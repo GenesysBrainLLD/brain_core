@@ -1,5 +1,5 @@
 #!/bin/sh
-# The two SDKs and the CLI as the packages of the release this tree is, npm archives and a wheel, written into a new folder once each is installed
+# The two SDKs as the packages of the release this tree is, an npm archive and a wheel, written into a new folder once each is installed
 # and passes the common vectors: tools/release-packages <folder>. With npm, and uv at the version the CI pins, on the PATH; the Python one
 # runs on the anchor's environment GENESYSBRAIN_PYTHON names, and with none named it refuses: it would leave a package that nothing has
 # run. Nothing is downloaded (tools/release/packages.ts).

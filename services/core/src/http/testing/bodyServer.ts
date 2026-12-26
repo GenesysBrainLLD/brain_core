@@ -48,7 +48,6 @@ import { createRequestProofVerifier } from '../requestProof.ts';
 import { createRotationRoute } from '../rotationRoute.ts';
 import { createSealedIngestRoute } from '../sealedIngestRoute.ts';
 import { createSearchRoute } from '../searchRoute.ts';
-import { createConversationListRoute } from '../conversationListRoute.ts';
 import { createConversationRoute } from '../conversationRoutes.ts';
 import { createMaskedHistoryRoute } from '../historyRoutes.ts';
 import { createHistoryRoute, createTurnRoute } from '../turnRoute.ts';
@@ -109,13 +108,12 @@ const core = await startHttpServer(createRequestListener({
         rotateClientKey: createRotationRoute({ database: { forRequest: reach }, origins, now }),
         getJob: createJobRoute({ database: { forRequest: reach }, reader, verifyRequestProof, now }),
         getCurrentCredential: createCredentialRoute({ database: { forRequest: reach }, verifyRequestProof, now }),
-        getSurface: createSurfaceRoute(null),
+        getSurface: createSurfaceRoute(),
         ingestMemory: createSealedIngestRoute({ database: { forRequest: reach }, reader, masker, origins, ingress, now }),
         search: createSearchRoute({
             database: { forRequest: reach }, reader, masker, origins, ingress, now, embed: reach, embeddingModel: EMBEDDING_SPACE_STAMP, vocabulary: { of: reach },
         }),
         createConversation: createConversationRoute({ database: { forRequest: reach }, reader, verifyRequestProof, now }),
-        listConversations: createConversationListRoute({ database: { forRequest: reach }, reader, verifyRequestProof, now }),
         sendMessage: createTurnRoute({
             database: { forRequest: reach }, reader, masker, origins, ingress, now, embed: reach, embeddingModel: EMBEDDING_SPACE_STAMP, vocabulary: { of: reach },
         }),
@@ -136,7 +134,7 @@ const core = await startHttpServer(createRequestListener({
         createEndUser: createEndUserRoute({ database: { forRequest: reach }, verifyRequestProof, now }),
         deleteEndUser: createDeleteEndUserRoute({ database: { forRequest: reach }, verifyRequestProof, now }),
         ...createPersonRequestRoutes({ database: { forRequest: reach }, verifyRequestProof, now }),
-        createProject: createProjectRoute({ database: { forRequest: reach }, reader, masker, verifyRequestProof, registrar: null }),
+        createProject: createProjectRoute({ database: { forRequest: reach }, reader, masker, verifyRequestProof }),
         createSpace: createSpaceRoute({ database: { forRequest: reach }, reader, masker, verifyRequestProof }),
         updateProject: createProjectSettingsRoute({ database: { forRequest: reach }, verifyRequestProof, now }),
         ...createPolicyRoutes({ database: { forRequest: reach }, verifyRequestProof, now }),

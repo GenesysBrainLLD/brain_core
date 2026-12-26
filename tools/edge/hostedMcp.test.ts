@@ -32,7 +32,7 @@ import { EDGE_HOST, OTHER, PROJECT, SPACE, SUBJECT, edgeWorld, mcpViewDocument, 
 import { answerWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 import { releaseDouble } from '../../services/masker/src/model/testing/releaseDouble.ts';
 import { releaseNames } from '../../services/core/src/repositories/testing/releaseSwitches.ts';
-import { ANSWER_DOWN, ANSWER_MODEL_WAIT, MCP_REFUSALS, PROBLEMS, PROJECT_READ_ONLY, QUOTA_SPENT, toolArgumentsStep, unknownParameter, type McpRefusal, type ProblemCode } from '../../packages/surface/src/index.ts';
+import { ANSWER_DOWN, ANSWER_MODEL_WAIT, MCP_REFUSALS, PROBLEMS, toolArgumentsStep, unknownParameter, type McpRefusal, type ProblemCode } from '../../packages/surface/src/index.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
 import { MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { RELEASE } from '../../packages/surface/src/release.ts';
@@ -476,14 +476,14 @@ test('@lesson at the edge a released part opens beside the candidates it picked 
 
 // @lesson -- red with the detail of an answer's refusal left out of the hosted MCP's result (services/masker/src/edge/mcp/server.ts,
 // answeredResult): a host's model reads that its answer is down or must wait, and no word of what to do next.
-test('@lesson an answer genesysbrain_search cannot give says what to do next in the text a host\'s model reads, as the REST edge says it: its model misconfigured or stopped, isError answer_unavailable, ask_rows and ANSWER_DOWN; its model unavailable, isError unavailable, retry and ANSWER_MODEL_WAIT; its quota spent, the same with QUOTA_SPENT', WAITS, async (t) => {
+test('@lesson an answer genesysbrain_search cannot give says what to do next in the text a host\'s model reads, as the REST edge says it: its model misconfigured or stopped, isError answer_unavailable, ask_rows and ANSWER_DOWN; its model unavailable, isError unavailable, retry and ANSWER_MODEL_WAIT', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const { bearer: child } = await world.child();
     const asked = { question: `What did ${CANARY} sign?`, spaces: [SPACE], want: 'answer' };
     const cases = [
         [{ misconfigured: 'invalid_api_key' }, 'answer_unavailable', 'ask_rows', ANSWER_DOWN], [{ stop: 'tenant_erased' }, 'answer_unavailable', 'ask_rows', ANSWER_DOWN],
-        [{ fail: 'server_error' }, 'unavailable', 'retry', ANSWER_MODEL_WAIT], [{ defer: null }, 'unavailable', 'retry', QUOTA_SPENT],
+        [{ fail: 'server_error' }, 'unavailable', 'retry', ANSWER_MODEL_WAIT],
     ] as const;
     for (const [outcome, code, action, detail] of cases) {
         world.model.script = (attempt) => (attempt.purpose === 'answer' ? outcome : undefined);
@@ -527,11 +527,6 @@ test('@lesson a Space its subject may not read is said to the host by its positi
     assert.deepEqual(await searched([SPACE]), [true, true, {
         code: 'project_not_active', title: 'The project is not active', action: 'ask_admin', retryable: false, nextStep: PROBLEMS.project_not_active.nextStep,
     }], 'about no Space');
-    await sql`UPDATE core.projects SET status = 'read_only' WHERE project_id = ${PROJECT}`;
-    const closing = { code: 'project_not_active', title: 'The project is not active', action: 'ask_admin', retryable: false, detail: PROJECT_READ_ONLY, nextStep: PROBLEMS.project_not_active.nextStep };
-    assert.deepEqual(await searched([SPACE]), [true, true, closing], 'a project its account is closing: the core\'s words, passed on');
-    const written = (await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: 'The depot is shut.' } })).body as { result: { isError?: boolean; content: Array<{ text: string }> } };
-    assert.deepEqual([written.result.isError, JSON.parse(written.result.content[0]!.text)], [true, closing], 'a write, in the same words');
     await sql`UPDATE core.projects SET status = 'active' WHERE project_id = ${PROJECT}`;
     assert.deepEqual((await searched([SPACE])).slice(0, 2), [undefined, false], 'the control');
 });

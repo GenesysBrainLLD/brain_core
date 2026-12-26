@@ -23,8 +23,6 @@ RENDERED_MEMBERS = ("values", "briefValues", "nowValues", "besideValues", "relea
 SEARCH_BESIDE = ("undecided", "not_compared", "challenged", "challenges")
 # The opened tools' operations, whose replies a rendering's rule holds as a search's (packages/masker-wire/src/tools.ts).
 TOOL_OPERATIONS = ("toolRecords", "toolUnitHistory", "toolEntity", "toolRead", "toolRecordSearch", "toolPrivate")
-# Those whose reply a frame renders whole, one section of the distinct tags its data holds (packages/masker-wire/src/tools.ts, toolRenders).
-TOOLS_RENDERED = ("toolRecords", "toolUnitHistory", "toolRead")
 # The operations whose reply a frame renders by its rows and its answer, the search's places for each: a search's and a turn's
 # (packages/masker-wire/src/index.ts, RENDERED_OPERATIONS).
 ROWS_OPERATIONS = ("search", "sendMessage")
@@ -122,14 +120,6 @@ def _strings_of(member):
     return found
 
 
-def _tool_tags_in(data):
-    """The tags of an opened tool's reply its rendering gives a slot each (packages/masker-wire/src/answer.ts, toolTagsIn): those of every
-    string its data holds, each once; none of a call the tool refused, or of no object."""
-    if not isinstance(data, (dict, list)) or (isinstance(data, dict) and "error" in data):
-        return []
-    return list(dict.fromkeys(tag for text in _strings_of(data) for tag in tags_in(text)))
-
-
 def _candidates_of(released):
     """How many candidates each of a released answer's lists holds, in the frame's order; -1 for one that is no list, which no frame counts."""
     return tuple(len(released[name]) if isinstance(released.get(name), list) else -1 for name, _ in _CANDIDATES)
@@ -168,7 +158,7 @@ def _beside_values(row):
 def places_of(operation_id, result):
     """The places of a masked result a frame renders, in the frame's order: a search's or a turn's rows' texts, then their briefs, its answer's
     text, its released answer, a release's part, each displaced row's words of what displaces it, then each row's values beside its statement
-    where one holds a value; a plan's steps, where one's result is a handle; a page's, records' or a history's reply whole (TOOLS_RENDERED), where it holds a tag; a list's identities' forms, `forms` of them an identity, each its `tag`,
+    where one holds a value; a plan's steps, where one's result is a handle; a list's identities' forms, `forms` of them an identity, each its `tag`,
     its own first (_own_tags), then its `pairs`. Each a dict {place, index, tags}; a plan's with each handle's kind and size as every step
     holding it writes them, or none to match; a released answer's with how many candidates of each list its frame picks among."""
     if not isinstance(result, dict):
@@ -219,9 +209,6 @@ def places_of(operation_id, result):
             same = seen is None or (_same(seen[0], kind) and _same(seen[1], of))
             handles[step["result"]] = (kind, of) if same else (_ABSENT, _ABSENT)
         return [] if not handles else [{"place": "steps", "index": 0, "tags": list(handles), "handles": handles}]
-    if operation_id in TOOLS_RENDERED:
-        tags = _tool_tags_in(data)
-        return [] if not tags else [{"place": "text", "index": 0, "tags": tags}]
     return []
 
 
@@ -332,10 +319,6 @@ def rendered(operation_id, result, frame):
         steps = values("steps", 0)
         data = result.get("data") if isinstance(result.get("data"), dict) else {}
         return {**result, "data": {**data, "values": [] if steps is None else steps}}
-    if operation_id in TOOLS_RENDERED:
-        # A tool's reply its one section renders, its values beside its rows as a plan's are beside its steps.
-        whole = values("text", 0)
-        return {**result, "data": {**(result["data"] if isinstance(result.get("data"), dict) else {}), "values": [] if whole is None else whole}}
     rows = []
     for index, row in enumerate(result["data"] if isinstance(result.get("data"), list) else []):
         if not isinstance(row, dict):

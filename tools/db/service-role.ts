@@ -81,16 +81,13 @@ import { getKeyStatement, listKeysStatement, readBarAccount, readDelegationAfter
 import { readProjectCreation, readSpaceCreation, writeProject, writeSpace } from '../../services/core/src/repositories/creations.ts';
 import { discoverProjects } from '../../services/core/src/repositories/discovery.ts';
 import { sweepAccounts } from '../../services/core/src/repositories/accountSweep.ts';
-import {
-    claimAccountPort, keepAccountCursor, nextAccountPortDue, readFollowsDue, readProjectCounts, readProjectStatus, readProjectsGone, releaseAccountPort, writeStandings,
-} from '../../services/core/src/repositories/accountPort.ts';
 import { sweepAuditLogs } from '../../services/core/src/repositories/auditSweep.ts';
 import { sweepSignIns } from '../../services/core/src/repositories/signInSweep.ts';
 import { releaseAudited } from '../../services/core/src/repositories/releaseAudits.ts';
 import { changePolicy, readPolicy } from '../../services/core/src/repositories/policy.ts';
 import { updateProjectSettings } from '../../services/core/src/repositories/projects.ts';
 import {
-    DeletionFailure, DELETION_KEPT_MS, deleteProject, deleteProjectGone, deleteSpace, earliestDue, nextDeletionDue, purgeDeletedProject, purgeDeletedSpace, purgeEndUserStep, PurgeStepFailure, putOffPurge,
+    DeletionFailure, DELETION_KEPT_MS, deleteProject, deleteSpace, earliestDue, nextDeletionDue, purgeDeletedProject, purgeDeletedSpace, purgeEndUserStep, PurgeStepFailure, putOffPurge,
 } from '../../services/core/src/repositories/deletions.ts';
 import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from '../../services/core/src/worker/ingestWorker.ts';
 import { END_USER_KEPT_MS } from '../../services/core/src/worker/deletionRunner.ts';
@@ -283,9 +280,6 @@ const POLICY_BEARER = 'gbs_service-role-policy-session-of-forty-three-';
 const DELETIONS_BEARER = 'gbs_service-role-deletions-session-of-forty-th';
 const GONE_PROJECT = 'prj-service-role-gone';
 const GONE_SPACE = 'space-service-role-gone';
-/** The project the account port's step suspends, counts and tells gone. */
-const TOLD_PROJECT = 'prj-service-role-told';
-const TOLD_OWNER = 'subject-service-role-told';
 /** A Space of the project with a document, which the worker deletes once it is marked. */
 const TYPED_SPACE = 'space-service-role-typed';
 const TYPED_DOCUMENT = `doc_${'78'.repeat(16)}`;
@@ -675,13 +669,12 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0 })),
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0, moved: true })),
         );
-        // The records tool's pages of units: a type read whole from its first unit, with the documents that say an end, as a reply in clear reads it, and as an answer does, with where what its rows say is written, a period asked or none; bounded by every filter, a value's tested on each front
+        // The records tool's pages of units: a type read whole from its first unit, and as an answer reads it, with where what its rows say is written, a period asked or none; bounded by every filter, a value's tested on each front
         // with the period it holds in, after a unit, which counts none; bounded by a key's field alone, at a unit; by a key's field with the
         // period it holds in, of a word, its fronts read by their addresses, and of a name, whose walk weighs what its fronts read through their
         // tags; the type's units of the reader's own writes held in a period, no value asked. No record is of the type: no unit, none counted.
         const units = { ...read, generation: 0, day: '2026-06-30', typeId: `typ_${'0a'.repeat(12)}`, keyFields: ['role'], rows: 25, walkMost: WALK_US_MOST };
         const whole = await readUnitPage(db, units);
-        const ended = await readUnitPage(db, { ...units, ending: true });
         const followed = await readUnitPage(db, { ...units, saidIn: true });
         const followedIn = await readUnitPage(db, { ...units, saidIn: true, heldIn: period });
         const held = await readUnitPage(db, { ...units, ...filter, keyFields: ['name'], heldIn: period, after: '0'.repeat(32) });
@@ -691,8 +684,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const heldAlone = await readUnitPage(db, { ...units, heldIn: period, filters: { writers: [MINE] } });
         wrong.push(
             none(whole.units), whole.counts.total === null && !whole.counts.anyOfType ? undefined : 'a type read whole counted a unit, or no total',
-            none(ended.units), ended.counts.total === null && !ended.counts.anyOfType ? undefined : 'a type read whole with its ends counted a unit, or no total',
-            none(followed.units), followed.counts.total === null && !followed.counts.anyOfType ? undefined : 'a type read whole with where its rows are written counted a unit, or no total',
+            none(followed.units), followed.counts.total === null && !followed.counts.anyOfType ? undefined : 'a type read whole with its ends counted a unit, or no total',
             none(followedIn.units), followedIn.counts.total === null ? undefined : `a type's units held in a period, with where each value is written, counted ${String(followedIn.counts.total)}`,
             none(held.units), held.counts.total === null ? undefined : `a bounded page of what holds counted ${String(held.counts.total)}`,
             none(keyHeld.units), keyHeld.counts.total === null ? undefined : `a key's field's page of what holds counted ${String(keyHeld.counts.total)}`,
@@ -825,7 +817,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                     ? undefined : `the line taken with every key read ${JSON.stringify(every)}`,
                 JSON.stringify(bare) === JSON.stringify({ rows: [line(null, null, ['Lot 1'], null)], counts: counts(1, 0, null) })
                     ? undefined : `the lines taken with no key read ${JSON.stringify(bare)}`,
-                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'], tableNo: 1, version: 1, documentId: COMPUTE_DOCUMENT }]) })
+                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'] }]) })
                     ? undefined : `a column no table names read ${JSON.stringify(nameless)}`,
                 JSON.stringify(named) === JSON.stringify({
                     writes: [{ memoryId: MEMORY_ID, namespace: COMPUTE_NS, space: SPACE, dictionary: [COMPUTE_PIECE.toString('base64url')] }],
@@ -1395,43 +1387,6 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             document.erased && document.caller?.session !== null && document.caller?.session !== undefined && document.caller.administers ? undefined : `the document's deletion answered ${JSON.stringify(document)}, where the Space holds it`,
         );
     });
-    // The account port, on a project of its own: every row the step writes goes at its end, or with the cleanup where a control refused it.
-    await run(STEP.accountPort, async () => {
-        const at = Date.now();
-        await db.execute(sql`INSERT INTO core.projects (project_id, owner_id, project_name) VALUES (${TOLD_PROJECT}, ${SUBJECT}, 'Told')`);
-        const [{ incarnation: told }] = await db.execute<{ incarnation: string }>(sql`SELECT incarnation_id AS incarnation FROM core.projects WHERE project_id = ${TOLD_PROJECT}`);
-        const claim = await claimAccountPort(db, at, 60_000);
-        if (claim === null) return 'the port was not taken, where no worker holds it';
-        const another = await claimAccountPort(db, at, 60_000);
-        const kept = await keepAccountCursor(db, claim.leaseId, 'c-1', at, 60_000);
-        const suspended = await writeStandings(db, claim.leaseId, [{ project: TOLD_PROJECT, incarnation: told, standing: 'suspended' }]);
-        const activated = await writeStandings(db, claim.leaseId, [{ project: TOLD_PROJECT, incarnation: told, standing: 'active' }]);
-        const closing = await writeStandings(db, claim.leaseId, [{ project: TOLD_PROJECT, incarnation: told, standing: 'read_only' }]);
-        const status = await readProjectStatus(db, { id: TOLD_PROJECT, incarnation: told });
-        const people = [{ project: TOLD_PROJECT, incarnation: told, owner: TOLD_OWNER, leavers: [{ subject: SUBJECT, leftAt: at }] }];
-        const follows = await readFollowsDue(db, people);
-        const followed = await sessions.forSubject(SUBJECT, 'revoke', (tx) => tx.followAccount({ leaseId: claim.leaseId, project: TOLD_PROJECT, incarnation: told, owner: TOLD_OWNER, leftAt: at, at }));
-        const followsAfter = await readFollowsDue(db, people);
-        const counts = await readProjectCounts(db, '', 500);
-        const deleted = await deleteProjectGone(db, TOLD_PROJECT, told, at);
-        const gone = [...await readProjectsGone(db, null, null, 500), ...await readProjectsGone(db, at, randomUUID(), 1)];
-        const lost = await releaseAccountPort(db, randomUUID(), {});
-        const released = await releaseAccountPort(db, claim.leaseId, { changesDueAt: at + 1_000, countsDueAt: at + 2_000, countedAt: at });
-        const due = await nextAccountPortDue(db);
-        await db.execute(sql`DELETE FROM core.account_port`);
-        await db.execute(sql`DELETE FROM core.projects WHERE project_id = ${TOLD_PROJECT}`);
-        await db.execute(sql`DELETE FROM core.deletion_audits WHERE project_ref = ${TOLD_PROJECT}`);
-        await db.execute(sql`DELETE FROM core.users WHERE subject = ${TOLD_OWNER}`);
-        return first(
-            another === null && kept && !lost && released && due === at + 1_000 ? undefined : `the port answered ${JSON.stringify([another, kept, lost, released, due])}`,
-            suspended?.suspended === 1 && activated?.activated === 1 ? undefined : `the standings answered ${JSON.stringify([suspended, activated])}`,
-            closing?.readOnly === 1 && status === 'read_only' ? undefined : `the read-only standing answered ${JSON.stringify([closing, status])}`,
-            follows.length === 1 && follows[0]!.subject === SUBJECT && follows[0]!.owner === TOLD_OWNER && followed?.owner === true && !followed.grant && followed.memberships === 0 && followsAfter.length === 0
-                ? undefined : `the owner told answered ${JSON.stringify([follows, followed, followsAfter])}`,
-            counts.some((each) => each.project === TOLD_PROJECT && each.incarnation === told && each.spaces === 0) && deleted && gone.some((each) => each.project === TOLD_PROJECT) ? undefined
-                : `the counts and the projects gone answered ${JSON.stringify([counts, deleted, gone])}`,
-        );
-    });
     await run(STEP.people, async () => {
         // An administrator's session of its own, logged out at the end; the person's grant and membership are the project's, deleted with it.
         const adminProof = { tokenHash: bearerSecretHash(PEOPLE_BEARER), at: SESSION_AT.getTime() + 1_000, thumbprint: KEY_THUMBPRINT };
@@ -1570,14 +1525,14 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const projectOperation = { keyDigest: '5e'.repeat(32), fingerprint: '5a'.repeat(32) };
         const spaceOperation = { keyDigest: '5b'.repeat(32), fingerprint: '5c'.repeat(32) };
         const project = await db.transaction((tx) => writeProject(tx, {
-            proof: creator, projectId: MADE_PROJECT, incarnation: randomUUID(), name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(41) },
+            proof: creator, projectId: MADE_PROJECT, name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(41) },
         }));
         // The operation again under another id: the row its operation names is another's, and nothing is written, the root neither.
         const taken = await db.transaction((tx) => writeProject(tx, {
-            proof: creator, projectId: `${MADE_PROJECT}-again`, incarnation: randomUUID(), name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(42) },
+            proof: creator, projectId: `${MADE_PROJECT}-again`, name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(42) },
         }));
         const stolen = await db.transaction((tx) => writeProject(tx, {
-            proof: { ...creator, thumbprint: NEXT_KEY.thumbprint }, projectId: `${MADE_PROJECT}-stolen`, incarnation: randomUUID(), name: 'A project made',
+            proof: { ...creator, thumbprint: NEXT_KEY.thumbprint }, projectId: `${MADE_PROJECT}-stolen`, name: 'A project made',
             operation: { keyDigest: '5d'.repeat(32), fingerprint: '5a'.repeat(32) }, root: { keyId: WRAP_KID, ciphertext: wrapBytes(43) },
         }));
         const space = await db.transaction((tx) => writeSpace(tx, {
@@ -1660,8 +1615,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         return session.session?.sessionId === sessionId && owners === `${KEY_ID}:app,${KEY_ID}:app_end_user` && read.every((r) => r === 'active,true,true') ? undefined
             : `read ${JSON.stringify([read, owners])}, where the session and the key hold, the key reads as its app and as ${END_USER}, and each reads the project and its Space`;
     });
-    // A conversation's creation: its first statement in its three forms, none made, then its write, once, and the made one read again; then
-    // its author's list, its first page and one after an id, under either credential.
+    // A conversation's creation: its first statement in its three forms, none made, then its write, once, and the made one read again.
     await run(STEP.conversations, async () => {
         const op = 'c7'.repeat(32);
         const none = await readConversationUnderSession(db, { projectId: PROJECT }, proof, { made: op });
@@ -1674,10 +1628,6 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const found = await readConversationUnderSession(db, { projectId: PROJECT }, proof, { made: op });
         const keyed = await readConversationUnderApiKey(db, { projectId: PROJECT }, keyProof, { made: op });
         const hers = await readConversationUnderApiKey(db, { projectId: PROJECT, endUser: END_USER }, keyProof, { made: op });
-        const mine = await readConversationUnderSession(db, { projectId: PROJECT }, proof, { list: { after: null, limit: 25 } });
-        const mineAfter = await readConversationUnderSession(db, { projectId: PROJECT }, proof, { list: { after: `conv_${'c7'.repeat(12)}`, limit: 25 } });
-        const apps = await readConversationUnderApiKey(db, { projectId: PROJECT }, keyProof, { list: { after: null, limit: 25 } });
-        const listed = (read: typeof mine) => 'listed' in read && read.listed !== null ? read.listed.some((c) => c.conversationId === `conv_${'c7'.repeat(12)}` && c.spaceId === SPACE && c.offRecord) : null;
         return first(
             none.credential?.kind === 'subject' && 'made' in none && none.made === null ? undefined : `read ${JSON.stringify(none)} before the creation, where the session holds and nothing is made`,
             written.kind === 'created' ? undefined : `the creation came to ${JSON.stringify(written)}, where it writes the conversation`,
@@ -1685,8 +1635,6 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             'made' in found && found.made?.offRecord === true ? undefined : `read ${JSON.stringify(found)} after the creation, where its operation's conversation is found`,
             keyed.credential?.kind === 'api_key' && 'made' in keyed && keyed.made === null && hers.credential?.kind === 'api_key' && hers.credential.owner?.kind === 'app_end_user'
                 ? undefined : `read ${JSON.stringify([keyed, hers])} under the key, where it holds, nothing of its lineage is made, and the end user is its app's`,
-            listed(mine) === true && listed(mineAfter) === false && listed(apps) === false
-                ? undefined : `listed ${JSON.stringify([mine, mineAfter, apps])}, where its author's first page alone holds the conversation, not the page after it nor the key's`,
         );
     });
     // A turn of the subject's conversation: its first statement's columns under a session and a key, then its write, which holds the
@@ -3145,12 +3093,11 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         for (const statement of [
             sql`DELETE FROM core.clusters WHERE project_id = ${PROJECT}`,
             sql`DELETE FROM core.projects WHERE project_id = ${PROJECT}`,
-            sql`DELETE FROM core.projects WHERE project_id IN (${GONE_PROJECT}, ${TOLD_PROJECT})`,
-            sql`DELETE FROM core.account_port`,
+            sql`DELETE FROM core.projects WHERE project_id = ${GONE_PROJECT}`,
             sql`DELETE FROM core.release_audits WHERE project_ref = ${PROJECT}`,
-            sql`DELETE FROM core.deletion_audits WHERE project_ref IN (${PROJECT}, ${GONE_PROJECT}, ${TOLD_PROJECT})`,
+            sql`DELETE FROM core.deletion_audits WHERE project_ref IN (${PROJECT}, ${GONE_PROJECT})`,
             sql`DELETE FROM core.users WHERE subject = ${SUBJECT}`,
-            sql`DELETE FROM core.users WHERE subject IN (${SECOND_SUBJECT}, ${PERSON}, ${LEAVER}, ${TOLD_OWNER})`,
+            sql`DELETE FROM core.users WHERE subject IN (${SECOND_SUBJECT}, ${PERSON}, ${LEAVER})`,
             sql`DELETE FROM core.authentication_sessions WHERE subject IN (${SUBJECT}, ${LEAVER})`,
             sql`DELETE FROM core.authentication_barriers WHERE subject = ${SUBJECT}`,
             sql`DELETE FROM core.authentication_sessions WHERE subject = ${EDGE_SUBJECT}`,
@@ -3175,7 +3122,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             + (SELECT count(*) FROM core.project_admins) + (SELECT count(*) FROM core.projects) + (SELECT count(*) FROM core.users)
             + (SELECT count(*) FROM core.authentication_sessions) + (SELECT count(*) FROM core.authentication_barriers) + (SELECT count(*) FROM core.oauth_refresh_families)
             + (SELECT count(*) FROM core.oauth_refresh_tokens) + (SELECT count(*) FROM core.oauth_codes) + (SELECT count(*) FROM core.oauth_authorizations)
-            + (SELECT count(*) FROM core.logout_epochs) + (SELECT count(*) FROM core.logout_clock) + (SELECT count(*) FROM core.account_port)
+            + (SELECT count(*) FROM core.logout_epochs) + (SELECT count(*) FROM core.logout_clock)
             + (SELECT count(*) FROM core.apps) + (SELECT count(*) FROM core.api_keys) + (SELECT count(*) FROM core.end_users) + (SELECT count(*) FROM core.enclave_wraps)
             + (SELECT count(*) FROM core.person_requests) + (SELECT count(*) FROM core.deletion_audits)
             + (SELECT count(*) FROM core.entity_identity) + (SELECT count(*) FROM core.entity_values) + (SELECT count(*) FROM core.tier3_namespaces)

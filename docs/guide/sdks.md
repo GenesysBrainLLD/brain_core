@@ -2,11 +2,11 @@
 
 This page covers the TypeScript SDK and the Python SDK: installing each, the client and the credential it calls with, each operation's
 call, what it returns and how it fails, what each takes of a later release, a reply in clear made readable, the pages of a list, a document
-sent page by page, what neither does, and the operations of an account service. The two are twins: each holds the same 73 operations of the
-core, the clients' table the surface's declaration emits, where [each operation's inputs and
-answer](#what-each-operation-takes-and-answers) are found, and each holds to the clients' common vectors (`packages/sdk/vectors.json`);
-neither calls the edge's operations, the sign-in's OAuth or the internal plane. An operation's inputs, its answer and its refusals are its
-own ([What an operation promises](promises.md)); the SDK adds the sealing, the proofs, the retries and the checks below.
+sent page by page, and what neither does. The two are twins: each holds the same 73 operations of the core, the clients' table the
+surface's declaration emits, where [each operation's inputs and answer](#what-each-operation-takes-and-answers) are found, and each holds
+to the clients' common vectors (`packages/sdk/vectors.json`); neither calls the edge's operations, the sign-in's OAuth or the internal
+plane. An operation's inputs, its answer and its refusals are its own ([What an operation promises](promises.md)); the SDK adds the
+sealing, the proofs, the retries and the checks below.
 
 ## Installing them
 
@@ -83,12 +83,6 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
 
   ```sh
   gh release verify-asset "v$RELEASE" "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
-  ```
-
-  Where and from which commit a package was made is signed too, by the run on GitHub that made it:
-
-  ```sh
-  gh attestation verify "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
   ```
 - **From a clone** of the repository, at a release's tag -- `git checkout v1.0.1` is release 1.0.1 --, each is used too, to the end of
   1.x. A TypeScript program imports `packages/sdk/src/index.ts` of the clone, whose packages are installed (`npm ci`), on
@@ -384,62 +378,16 @@ SDK of 1.0.1 or later takes them all, and hands the program the answer as it cam
   1.0.1 or later: the core's lines say, for each key, the client and the release its requests named, or that they named none, as a client of
   1.0.0 names none ([the installation's guide](../../deploy/README.md), section 7).
 
-## An account service
-
-An installation may answer to an account service of its operator's: who belongs to an account, its projects, its plan, its usage. Such an
-installation names the service's address in its description (`getSurface`, `x-gb-accounts`), and both SDKs call its operations as
-`client.account`, by group and name; a base installation names none, and every call there is refused `account_service_none` with nothing
-sent. The client takes the account token beside its credential, `accountToken` (`account_token` in Python): a person's access token issued
-for the service's address (`client.account.address()`), a management key of the account, `gbm_...`, or a function that gives one, asked for
-each request. In TypeScript, with the token in a file of the program's own, `account.token`:
-
-```ts
-const accountToken = () => readFileSync('account.token', 'utf8').trim();
-const people = new GenesysBrain({ endpoint: profile.endpoint, accountToken });
-const { items: accounts } = await people.account.accounts.list();
-for (const { id: account } of accounts) {
-    for await (const project of people.account.paginate('projects.list', { account })) console.log(project.name);
-}
-```
-
-In Python the groups and names are in its spelling, and an input named as a keyword of the language ends with an underscore, `from_`:
-
-```python
-people = GenesysBrain(profile["endpoint"], account_token=account_token)
-for account in people.account.accounts.list()["items"]:
-    for project in people.account.paginate("projects.list", account=account["id"]):
-        print(project["name"])
-```
-
-What differs from an operation of the core's:
-
-- **Credentials**: the account token goes to the service alone, and a credential of the core's -- a key, a session -- never does: one given
-  as the token is refused before any call, `credential_invalid`. The service's address is `https`, or `http` on the machine's own loopback;
-  no redirect is followed.
-- **The answer** is read for what the client uses, an object, a page's `items` and `next`, a secret, and not held to its schema: the service
-  ships apart from the clients, and may add to what it says. The tables both SDKs hold (`ACCOUNT_OPERATIONS`) are of the document this
-  repository pins, `packages/sdk/account-api.v1.json`.
-- **What it says of its sender** is the same, the SDK's name and its release, or `gb`'s.
-- **Sending again**: a read is sent again after no answer, a `429` or a `503`; a write after a `429` alone, since any other may have been done.
-- **A refusal** is a `GenesysBrainError` with the service's own code; its `action` and `nextStep` are read from its status.
-
-An account service may post its events to an address of the program's, each signed with the secret it gave for that address.
-`verifyAccountWebhook(secret, header, body)` (`verify_account_webhook`) answers whether a message is the service's own: the request's
-`gb-signature` header, and its body exactly as it arrived, checked before it is parsed. It calls nothing. The header is
-`t=<unix seconds>,v1=<hex>`, an HMAC-SHA256 under the secret over the time, a dot and the body; while the secret is rotated it carries a
-`v1` of each, and one that matches is enough. A time further than 300 seconds from the machine's clock is refused
-(`toleranceSeconds`, `tolerance_seconds`), so that an old message sent again proves nothing.
-
 ## A reply in clear
 
-A search, a chat's turn, a conversation's history, an administrator's list of identities, a page of a document, the records of a
-type, a unit's history and a computation can be asked in clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
+A search, a chat's turn, a conversation's history, an administrator's list of identities and a computation can be asked in
+clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
 `values`: each tag with its value, or with the reason it stays a tag ([Masking and the clear](masking.md#who-may-see-what-in-clear)).
-A tool's `values` stand once for the whole reply, beside its rows. `toolEntity` and `toolRecordSearch` answer masked, even asked in clear.
+The other tools answer masked, even asked in clear.
 
 - `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag that no result holds
   (`not_held`) followed by "(not available in this search)", and every other tag as it stands.
-- `render(text, received)` (`render`) gives the values of a text of the program's own -- a value a tool answered masked, or a text
+- `render(text, received)` (`render`) gives the values of a text of the program's own -- a value the records tool answered masked, or a text
   it wrote -- from the results it already received in clear, with no request: each tag with the first value one of them carries, else the
   first reason one of them gives, else `not_held`.
 
@@ -449,8 +397,7 @@ A tool's `values` stand once for the whole reply, beside its rows. `toolEntity` 
 
 - **A list** that answers a page, `{ data, nextCursor }`, is walked by `paginate(operationId, input)`, every page, an item at a time; an
   operation whose answer is no page is refused there, `invalid_request` -- `listSpaces`, whose one answer holds every Space in `data`,
-  among them ([What an operation promises](promises.md#bounds-and-the-pages-of-a-list)). A page of `listConversations` can be empty with
-  another after it ([Finding a conversation again](chat.md#finding-a-conversation-again)): the walk goes on to the null `nextCursor`.
+  among them ([What an operation promises](promises.md#bounds-and-the-pages-of-a-list)).
 - **A document** of several pages is `ingestDocument` (`ingest_document`): its pages' texts, each a sealed write under its own memory id and
   Idempotency-Key. Given `whole: true` (`whole=True`), the pages given are one version of the document, and once every page of it has come,
   its first stage retires the writer's pages its list leaves out: a document sent whole is sent with all its pages, and an update of some

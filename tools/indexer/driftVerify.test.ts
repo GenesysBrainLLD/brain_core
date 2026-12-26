@@ -1,5 +1,5 @@
 // `codemap verify` passes a fresh index; it refuses a stale one as `codemap check` does, and judges the manifests as they are only when told
-// to (`--as-is`): driftVerifyStale.test.ts. Its verdict once the tree is indexed again: tools/indexer/driftVerifyCurrent.test.ts. Built in a
+// to (`--as-is`): driftVerifyStale.test.ts. Its verdict once the tree is indexed again: tools/indexer/driftVerifyJudged.test.ts. Built in a
 // sandbox copy of the tree (tools/indexer/testing/driftSandbox.ts).
 
 import { test } from 'node:test';

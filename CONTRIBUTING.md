@@ -56,7 +56,7 @@ asks](docs/architecture/releases.md#the-gate).
 
 ## What the CI asks
 
-A push to any branch starts the CI (`.github/workflows/ci.yml`), and nothing else starts it; a newer push to the same branch cancels the run
+A push to any branch starts the CI (`.github/workflows/ci.yml`), and nothing else does; a newer push to the same branch cancels the run
 before it. A pull request starts no run of its own, and its checks are those of its head's run: wait for its `summary` before a merge.
 Which checks `main` requires is its administrator's setting on GitHub, held in no file of the repository.
 

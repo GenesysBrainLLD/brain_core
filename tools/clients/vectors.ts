@@ -281,7 +281,7 @@ const TOOL_DOCUMENT = `doc_${'0'.repeat(32)}`;
 /** A record's id, 32 lowercase hex, as a reply names one beside its Space. */
 const TOOL_RECORD = '0123456789abcdef'.repeat(2);
 
-/** A reply asked in clear that its path renders not, as an identity's places or the records nearest a question: masked all the same, each family on request. */
+/** A reply asked in clear that its path renders not, an opened tool's but a plan's: masked all the same, each family on request. */
 const CLEAR_ASKED = Object.freeze({
     requested: 'app_encrypted.v1', effective: 'masked', degradedReason: 'MODE_UNSUPPORTED',
     families: Object.fromEntries(['PERSON', 'ORGANIZATION', 'LOCATION', 'EMAIL', 'PHONE', 'IDENTIFIER', 'DOMAIN', 'AMOUNT', 'ADDRESS', 'DOB', 'CARD'].map((family) => [family, { exit: 'on_request' }])),

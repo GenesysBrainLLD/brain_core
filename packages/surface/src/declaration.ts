@@ -36,8 +36,7 @@ import {
     unmergeIdentities, updateApp, updateProject, vetoIdentities,
 } from './operations/administration.ts';
 import {
-    createConversation, deleteConversation, deleteMessage, edgeIngestMemory, forgetFacts, edgeSearch, ingestMemory, internalIngestMasked, listConversations, readHistory, readMaskedHistory, search,
-    sendMessage,
+    createConversation, deleteConversation, deleteMessage, edgeIngestMemory, forgetFacts, edgeSearch, ingestMemory, internalIngestMasked, readHistory, readMaskedHistory, search, sendMessage,
 } from './operations/content.ts';
 import {
     internalEdgeAdmit, internalEdgeAdmitSearch, internalEdgeCredential, internalEdgeGetJob, internalEdgeListIdentities, internalEdgeListSpaces, internalEdgeSearch,
@@ -235,7 +234,7 @@ export const SURFACE: Declaration = {
         getJob, ingestMemory, search, listKeys, createKey, getKey, revokeKey, listApps, createApp, getApp, updateApp, deleteApp, listClosingGrants, createClosingGrant,
         deleteClosingGrant, listTypes, declareType, closeType, deleteDocument,
         deleteSpace, deleteProject,
-        getPolicy, putPolicy, getMaskerCertificates, createConversation, listConversations, sendMessage, readMaskedHistory, readChanges, internalIngestMasked,
+        getPolicy, putPolicy, getMaskerCertificates, createConversation, sendMessage, readMaskedHistory, readChanges, internalIngestMasked,
         getAuthorizationServerMetadata, oauthAuthorize, oauthCallback, oauthConsent, oauthToken, readHistory, deleteConversation, deleteMessage, forgetFacts, adoptKey,
         revokeKeysHeldBy, edgeIngestMemory, edgeGetJob, edgeSearch, getProtectedResourceMetadata, getEdgeSurface, internalEdgeAdmit, internalEdgeGetJob,
         internalEdgeCredential, internalEdgeAdmitSearch, internalEdgeSearch, listSpaces, edgeListSpaces, internalEdgeListSpaces, edgeListIdentities,
@@ -243,7 +242,7 @@ export const SURFACE: Declaration = {
     ],
     cli: {
         description: "The gb CLI: JSON by default, data on stdout and diagnostics on stderr; each command an operation's "
-            + '(x-gb-cli), but the local commands, a closed set, and the account service\'s, which its own document declares. A local command calls no operation, but gb --admin, which opens '
+            + '(x-gb-cli), but the local commands, a closed set. A local command calls no operation, but gb --admin, which opens '
             + "the administrator's session with the exchange (calls createSession, use admin) and keeps it in the memory "
             + "store. An operation whose answer carries a secret declares its projected output (x-gb-cli-output). An "
             + "encrypted reply the CLI opens with the ephemeral private key it holds in memory: its view is on the plaintext.",
@@ -261,33 +260,6 @@ export const SURFACE: Declaration = {
                 nextStep: "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as "
                     + 'gb mcp serve does. A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a '
                     + "person's access to it, names the Space (--space) where the manifest names several.",
-            },
-            {
-                command: 'gb export',
-                usage: 'gb export --out <folder> [--project <projectId>] [--consent masked|clear] [--end-user <id>]',
-                description: "Writes what its caller may read of a project into a folder, as JSON Lines: the Spaces, the types, each document whole, each type's "
-                    + "units with their statements, and the caller's own conversations. Masked unless --consent clear is given, which lets out what the project's "
-                    + 'levels let out. A folder of its own, new or empty; stopped, the same command goes on where it stopped.',
-                nextStep: 'Read manifest.json, written last: it counts and digests each file, and says whether the project stood still at the end.',
-            },
-            {
-                command: 'gb account',
-                usage: 'gb account <group> <name> [<id>]... [--<input> <value>]...',
-                description: "An operation of the installation's account service, where it has one: its accounts, projects, configurations, connections, keys, "
-                    + 'members and usage. gb account --help lists them. An installation with none is said, and nothing is called.',
-                nextStep: 'Sign in with gb auth login, or give a management key (GB_ACCOUNT_TOKEN), then keep the account it acts on with gb account use <account>.',
-            },
-            {
-                command: 'gb account status',
-                usage: 'gb account status',
-                description: "The account service's address, or none; whether this profile is signed in to it, and to which accounts; the account and the project in use.",
-                nextStep: 'Keep one of the accounts it names with gb account use <account>, or sign in with gb auth login where it says signedIn false.',
-            },
-            {
-                command: 'gb account use',
-                usage: 'gb account use <account> [--project <project>]',
-                description: "Keeps the account, and a project of it, the gb account commands act on under this profile where a line names none. No secret, and no request.",
-                nextStep: 'Run the gb account commands without --account; a deletion still names what it deletes on its own line.',
             },
             {
                 command: 'gb profile add',

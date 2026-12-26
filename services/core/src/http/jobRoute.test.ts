@@ -15,12 +15,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { ADMISSION_TICKET_HEADER, SERVICE_IDENTITY } from '../../../../packages/masker-wire/src/index.ts';
 import { connectDatabase } from '../../../../packages/db/src/index.ts';
 import { projectIdOf } from '../../../../packages/seal/src/testing/ids.ts';
-import { JOB_WAITS, Job } from '../../../../packages/surface/src/index.ts';
+import { Job } from '../../../../packages/surface/src/index.ts';
 import { claimIngestJobsCounting, nextIngestJobDue, type ClaimedStageJob } from '../repositories/ingestJobs.ts';
 import { enqueueIngestJob, enqueueIngestJobUnderApiKey, firstStageOf, sealedFor } from '../repositories/testing/maskedJob.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
-import { INGEST_JOB_WAITS } from '../schema/index.ts';
 import { PostgresSessionStore } from '../repositories/authenticationSessions.ts';
 import { apiKeyWorld, newClientKey, type ClientKey, type WrittenKey } from '../repositories/testing/apiKeyWorld.ts';
 import { createSessionMint, type SessionMint } from '../session/mint.ts';
@@ -125,26 +124,6 @@ test('the subject that enqueued a job reads it: 200, every field without ?fields
     });
     assert.deepEqual([head.status, head.headers.get('retry-after'), await head.text()], [200, String(JOB_RETRY_AFTER_SECONDS), '']);
     assert.equal(statements().length, 1);
-});
-
-// @lesson -- red with the page's own row read for its wait (repositories/ingestJobs.ts, jobWaitsOn): the job the 202 names is the write's page, held
-// while its version's stage waits, and its client sees a job queued for days and no reason.
-test('@lesson a write whose stage waits for the model provider says what it waits on, through the page\'s job its 202 names: a spent quota, a project the provider does not take yet; nothing once the stage is taken', WAITS, async (t: TestContext) => {
-    assert.deepEqual([...JOB_WAITS], [...INGEST_JOB_WAITS], 'the surface\'s words are the column\'s');
-    const { jobId } = (await ingested('member')).body as { jobId: string };
-    const stage = await firstStageOf(h.scratch.db, jobId);
-    for (const waitingOn of [...INGEST_JOB_WAITS, null]) {
-        await h.scratch.sql`UPDATE core.ingest_jobs SET waiting_on = ${waitingOn} WHERE job_id = ${stage}`;
-        const reply = await read(bearers.member, path(PROJECT, jobId), t.signal);
-        const body = reply.body as Record<string, unknown>;
-        assert.deepEqual([reply.status, body.state, body.waitingOn, 'waitingOn' in body], [200, 'queued', waitingOn ?? undefined, waitingOn !== null]);
-        assert.ok(Job.safeParse(body).success, 'the declared Job takes it');
-        assert.equal(reply.statements.length, 1, 'read in the job\'s one statement');
-    }
-    await h.scratch.sql`UPDATE core.ingest_jobs SET waiting_on = 'provider_quota' WHERE job_id = ${stage}`;
-    const chosen = await read(bearers.member, `${path(PROJECT, jobId)}?fields=waitingOn`, t.signal);
-    assert.deepEqual(chosen.body, { jobId, state: 'queued', waitingOn: 'provider_quota' }, JSON.stringify(chosen.body));
-    await h.scratch.sql`UPDATE core.ingest_jobs SET waiting_on = NULL WHERE job_id = ${stage}`;
 });
 
 test('?fields= chooses among the job\'s fields, its id and state always; one not among them, or a list outside its grammar, is 400 before any statement', WAITS, async (t: TestContext) => {

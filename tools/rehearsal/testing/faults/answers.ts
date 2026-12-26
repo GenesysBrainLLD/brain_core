@@ -25,16 +25,6 @@ const THREADS = [
 ];
 const thread = (by: string): string => `${by}'s thread reads again, masked, as its turn went`;
 const AS_GIVEN = 'the answer, and what it remembered, as its turn gave them';
-const LIST = 'cli gb chat list';
-const [LISTED, AS_MADE] = ["the writer's own conversations are listed, each as it was made, with no word of their threads", 'the three, each as its creation answered it and the place of its last message alone'];
-/** What falls with a conversation's creation answered otherwise: the list, which is held to it. */
-const asMade = { also: [`${LISTED} › ${AS_MADE}`], because: 'the list gives it as it was made' };
-
-const [EXPORTED, TAKEN] = ['gb export runs whole on a key: its folder is a finished export, and its manifest says what it holds', "it holds what the writer's key reads, whole and masked: its Spaces, its documents, their records and its own threads"];
-
-const THREADS_TAKEN = 'its conversations as they are listed, each thread as it was read again';
-/** What falls with the writer's list or a thread read otherwise: the export, which is held to both. */
-const TAKEN_SO = { also: [`${TAKEN} › ${THREADS_TAKEN}`], because: 'the export is held to what the run read of them' };
 
 const answerOf = ({ by, asked, call, answer, other, unsaid }: Of, nth: number): Faults => {
     const [rests, gives] = [`${by}'s ${asked}: its answer rests on the words of the document that states it`, `${by}'s ${asked}: its answer gives ${answer} by the tag, beside rows of the Space asked`];
@@ -48,7 +38,7 @@ const answerOf = ({ by, asked, call, answer, other, unsaid }: Of, nth: number): 
         'at the version written': { call: `cli gb tools read#${nth + 1}`, set: { '/data/version': 2 }, also: [BY_ITS_WRITER], because: 'the passage it rests on is of the document it names' },
         'the very words that state it': [
             { call, set: { '/answer/restsOn/0/ordinal': 1 }, ...again, harm: 'an answer that rests on a passage of its document that does not state it' },
-            { call: `cli gb tools read#${nth + 1}`, words: { '/data/passages/1/text': unsaid }, also: [AS_ITS_PAGE], because: 'the passage reads otherwise than its page' },
+            { call: `cli gb tools read#${nth + 1}`, words: { '/data/passages/0/text': unsaid }, also: [AS_ITS_PAGE], because: 'the passage reads otherwise than its page' },
         ],
     };
     return {
@@ -79,39 +69,23 @@ export const ANSWERS_FAULTS: Table = {
         },
         'each turn is of its own conversation': {
             'each in the Space asked, neither private nor off the record': [
-                { call: 'cli gb chat new', set: { '/spaceId': '$kept' }, ...asMade }, { call: 'ts_sdk createConversation', set: { '/private': true }, ...asMade },
-                { call: 'python_sdk createConversation', set: { '/offRecord': true }, ...asMade },
+                { call: 'cli gb chat new', set: { '/spaceId': '$kept' } }, { call: 'ts_sdk createConversation', set: { '/private': true } }, { call: 'python_sdk createConversation', set: { '/offRecord': true } },
             ],
             "the CLI's": { call: 'cli gb chat send', set: { '/conversationId': '$none' } }, "the TypeScript SDK's": { call: 'ts_sdk sendMessage', set: { '/conversationId': '$conversation' } },
             "the Python SDK's": { call: 'python_sdk sendMessage', set: { '/conversationId': '$conversation' } },
             'three conversations': {
                 call: 'ts_sdk createConversation', set: { '/conversationId': '$conversation' }, because: "two turns are then said in one thread, the first of them the CLI's",
                 also: [
-                    ...asMade.also,
                     `${thread('the CLI')} › a turn and its answer, in their places`,
                     ...['a turn and its answer, in their places', 'the turn as it was said', AS_GIVEN].map((x) => `${thread('the TypeScript SDK')} › ${x}`),
                 ],
             },
             'three turns': { call: 'ts_sdk sendMessage', set: { '/message': '$turn' } },
         },
-        [LISTED]: {
-            [AS_MADE]: [
-                { call: LIST, gone: ['/data/0'], ...TAKEN_SO }, { call: LIST, set: { '/data/0/lastPosition': 0 }, ...TAKEN_SO },
-                ...[{ '/data/0/spaceId': '$kept' }, { '/data/0/private': true }, { '/data/0/offRecord': true }, { '/data/0/createdAt': '2026-12-20T00:00:00.000Z' }].map((set) => ({ call: LIST, set, ...TAKEN_SO })),
-                { call: LIST, set: { '/data/0/text': 'Who signed it?' }, ...TAKEN_SO },
-            ],
-        },
         ...Object.fromEntries(THREADS.map(({ by, read: call, answer, other }) => [thread(by), {
-            'a turn and its answer, in their places': [{ call, set: { '/data/1/role': 'turn' }, ...TAKEN_SO }, { call: [call, `${call}#2`], set: { '/nextCursor': '2' } }], 'the turn as it was said': { call, words: { '/data/0/text': ['signed', 'wrote'] }, ...TAKEN_SO },
-            [AS_GIVEN]: [{ words: { '/data/1/text': [`$${answer}`, `$${other}`] } }, { set: { '/data/1/answer/restsOn/0/ordinal': 1 } }, { set: { '/data/1/memory/offered': false } }].map((wrong) => ({ call, ...wrong, ...TAKEN_SO })),
+            'a turn and its answer, in their places': [{ call, set: { '/data/1/role': 'turn' } }, { call: [call, `${call}#2`], set: { '/nextCursor': '2' } }], 'the turn as it was said': { call, words: { '/data/0/text': ['signed', 'wrote'] } },
+            [AS_GIVEN]: [{ call, words: { '/data/1/text': [`$${answer}`, `$${other}`] } }, { call, set: { '/data/1/answer/restsOn/0/ordinal': 1 } }, { call, set: { '/data/1/memory/offered': false } }],
         }])),
-        [EXPORTED]: { 'settled, each file counted and digested, no other there, and printed so': [{ '/settled': false }, { '/documents': 9 }, { '/files': 1 }].map((set) => ({ call: 'cli gb export', set })) },
-        [TAKEN]: {
-            'the Spaces it reads': { call: 'export listSpaces', gone: ['/data/1'] },
-            'each document that stands there, every page read of it': [{ call: 'export readChanges', gone: ['/items/1'], harm: 'an export that leaves a document out and says nothing of it' }, { call: 'export toolRead#2', gone: ['/data/passages/1'] }],
-            'units of its types, each value read from one of those documents': [{ call: 'export toolRecords', onward: true, set: { '/data/rows': [] } }, { call: 'export toolRecords', set: { '/data/rows/0/front/party/0/said_by/0/document': '$none' }, ...NOT_THE_RUNS }],
-            [THREADS_TAKEN]: [{ call: 'export listConversations', gone: ['/data/0'] }, { call: 'export listConversations', set: { '/data/0/private': true } }, { call: 'export readMaskedHistory', gone: ['/data/1'] }],
-        },
         'a turn that asks to keep a fact keeps it, one, with the day it says, for the Space to read': {
             'one fact': { call: KEPT, set: { '/memory/remembered/-': '$/memory/remembered/0' } },
             'the day it says': { call: KEPT, words: { '/memory/remembered/0/text': ['9 February', '2 February'] }, ...asKept }, 'no tag but of the words said': { call: KEPT, words: { '/memory/remembered/0/text': ['$Corvane Logistics', '$Petra Lindqvist'] }, ...asKept },
@@ -152,7 +126,7 @@ export const ANSWERS_FAULTS: Table = {
         [WHOLE]: {
             [CLEAR]: [
                 { call: 'cli gb search', set: { '/answer/values': [{ tag: '$Maren Holtby', value: 'Maren Holtby' }] }, harm: 'a name beside its tag, in an answer asked masked' },
-                ...THREADS.flatMap(({ read, search, named }) => [{ call: read, words: { '/data/0/text': [`$${named}`, named] }, ...TAKEN_SO }, { call: search, words: { '/answer/text': [' says', ` says of ${named}`] } }] as const),
+                ...THREADS.flatMap(({ read, search, named }) => [{ call: read, words: { '/data/0/text': [`$${named}`, named] } }, { call: search, words: { '/answer/text': [' says', ` says of ${named}`] } }] as const),
             ],
             'each document named one the run wrote, in its Space': [{ '/data/1/documentId': '$none' }, { '/answer/restsOn/-': { documentId: '$none', ordinal: 1 } }].map((set) => (
                 { call: 'ts_sdk search', set, harm: "a document that is another customer's, among an answer's rows or its sources" })),

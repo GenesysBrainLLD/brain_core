@@ -11,7 +11,6 @@ import { WHOLE } from './testing/faults/shared.ts';
 import { TABLE } from './testing/table.ts';
 
 const HARMS = [
-    'an export that leaves a document out and says nothing of it',
     'an answer that rests on a passage of its document that does not state it', 'a name beside its tag, in an answer asked masked', 'a name beside a tag of a brief, to whom the clear is withheld',
     "a document that is another customer's, among an answer's rows or its sources",
     "a person's tag beside another's name, read in clear", "an approved host's reading in clear that leaves no line", 'an answer shown a marked name that leaves no line',

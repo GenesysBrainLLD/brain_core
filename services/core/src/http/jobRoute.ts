@@ -29,7 +29,7 @@ export function jobLocation(projectId: string, jobId: string): string {
 }
 
 /** The job's fields, each from its row, the edge's job read's too (edgeRoutes.ts): its id and state always; its kind, attempts, arrival,
- * once finished its end and its outcome, the worker's own by state (packages/surface/src/schemas/jobs.ts, JobOutcome), what it waits on at the model provider, and a page's
+ * once finished its end and its outcome, the worker's own by state (packages/surface/src/schemas/jobs.ts, JobOutcome), and a page's
  * document and the version it was received into, 0 where a newer one overtook it. `?fields=` chooses among them (x-gb-fields, a closed
  * list the boundary holds a request to), all of them without it. Never the job's body, which the route's statement does not read. */
 export function jobAnswer(job: IngestJobView, fields: readonly string[] | null): Record<string, unknown> {
@@ -41,7 +41,6 @@ export function jobAnswer(job: IngestJobView, fields: readonly string[] | null):
         enqueuedAt: job.enqueuedAt.toISOString(),
         ...(job.finishedAt === null ? {} : { finishedAt: job.finishedAt.toISOString() }),
         ...(job.outcome === null ? {} : { outcome: job.outcome }),
-        ...(job.waitingOn === null ? {} : { waitingOn: job.waitingOn }),
         ...(job.documentId === null ? {} : { documentId: job.documentId, version: job.version }),
     };
     if (fields === null) return all;

@@ -698,16 +698,16 @@ function anyLineOf(db: Executor, read: StoreRead) {
         .where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters))).limit(1));
 }
 
-/** A table's first line a read's counts show, of a table that names no column the read names, by its document at its version and its table's number; and, asked, where it is written. */
-export type HeadWithout = { readonly documentId: string; readonly tableNo: number; readonly version: number; readonly head: string[]; readonly saidIn?: SaidIn };
+/** A table's first line a read's counts show, of a table that names no column the read names, with, asked, where it is written. */
+export type HeadWithout = { readonly head: string[]; readonly saidIn?: SaidIn };
 /** The write a table's first line was masked in, its passage's: the table by its document and its number, columns of `of`. */
 const writeOfHead = (db: Pick<Executor, 'select'>, projectId: string, of: string) => db.select({ write: passages.tier3Ns }).from(tableLines)
     .innerJoin(passages, and(eq(passages.projectId, tableLines.projectId), eq(passages.documentId, tableLines.documentId), eq(passages.ordinal, tableLines.ordinal)))
     .where(and(eq(tableLines.projectId, projectId), sql`${tableLines.documentId} = ${sql.raw(`${of}.document_id`)}`, sql`${tableLines.tableNo} = ${sql.raw(`${of}.table_no`)}`, eq(tableLines.lineNo, 1)));
 
-/** The first lines of up to four tables of `headed` that `without` keeps, by document and table, each with its document's version and, asked, where it is written. */
+/** The first lines of up to four tables of `headed` that `without` keeps, by document and table, each with, asked, where it is written. */
 const headsWithoutOf = (db: Pick<Executor, 'select'>, read: StoreRead & SaidAsked, headed: ReturnType<typeof namedLines>['headed'], without: SQL) => sql<HeadWithout[] | null>`(SELECT pg_catalog.jsonb_agg(
-    pg_catalog.jsonb_build_object('documentId', w.document_id, 'tableNo', w.table_no, 'version', w.version, 'head', w.head${read.saidIn !== true ? sql`` : sql`,
+    pg_catalog.jsonb_build_object('head', w.head${read.saidIn !== true ? sql`` : sql`,
         'saidIn', pg_catalog.jsonb_build_array(w.document_id, w.version, (${writeOfHead(db, read.scope.projectId, 'w')}), w.owner_kind, w.owner_id, w.speaker)`}) ORDER BY w.document_id, w.table_no) FROM (
     SELECT DISTINCT ${headed.documentId} AS document_id, ${headed.tableNo} AS table_no, pg_catalog.to_jsonb(${headed.head}) AS head, ${headed.ownerKind} AS owner_kind,
         ${headed.ownerId} AS owner_id, ${headed.speaker} AS speaker, ${headed.version} AS version
@@ -1942,15 +1942,13 @@ const SPOKEN = sql.raw('(f.first_spoken IS NOT NULL OR f.field[1] IS NULL)');
 // undone where the replacer is replaced as wrong; the closing grants naming each writer; one item a statement and field, sorted as the
 // kernel reads them. `standings` asks each one's standing; `moved`, what the fields of its statements are read against (toldIn), in a
 // statement that names the readable rows once (readableOnce), and, of the statements `moved.of` keeps, their fields; `told`, of a front `told.matches`
-// keeps, the documents that say an end it tells and, asked, where the words its row shows come from, beside the records it names (ToldOfUnit), or, of a
+// keeps, where the words its row shows come from, beside the records it names, and the documents of those that say an end it tells (ToldOfUnit), or, of a
 // `history`, where the day each statement holds from comes from, by its key, where another says it (`begun`). To a model, `stood`: the standings, each
 // value a challenger gives in the place of its own with where it is written (BesideEntry); and `over`, where what ends or challenges an occurrence is,
 // which its reports' standings name nothing of.
 function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'> & FormedAt, standings: boolean, byAddress = false, moved?: { readonly of?: SQL },
-    told?: { readonly matches: SQL | undefined; readonly saidIn: boolean } | 'history') {
+    told?: { readonly matches: SQL | undefined } | 'history') {
     const u = (column: string) => (column === 'members' ? sql`(SELECT k.members FROM unit_members AS k)` : sql.raw(`"u"."${column}"`));
-    const ofRow = told === 'history' ? undefined : told;
-    const followed = ofRow?.saidIn === true;
     const project = sql`${read.scope.projectId}::pg_catalog.text`;
     const { records, docs } = moved !== undefined ? READ_ONCE : { records: readableRecords(db, read), docs: readableDocuments(db, read) };
     const grants = grantsOf(db, read);
@@ -2061,7 +2059,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
             CROSS JOIN LATERAL (SELECT s.document_id AS document, s.version, ${sql.raw(statementSaidIn('s'))} AS said WHERE NOT COALESCE(p.because = 'wrong' AND p.mandated, false) AND ((s.asserts = 'ends'
                         AND CASE WHEN ${endDay} > ${day} THEN ${endDay} = n.next
                             ELSE n.over OR s.mark_fields ?| n.fields OR (s.mark_fields = '{}' AND pg_catalog.cardinality(n.fields) > 0) END) OR (pg_catalog.upper(${ownPeriod}) <= ${day} AND ${says}) OR pg_catalog.upper(${ownPeriod}) = n.next)
-                UNION ALL SELECT p.by_document, b.by_version, ${documentSaidIn(db, read.scope.projectId, 'b', REPLACING_SAID, followed)}
+                UNION ALL SELECT p.by_document, b.by_version, ${documentSaidIn(db, read.scope.projectId, 'b', REPLACING_SAID)}
                     FROM (SELECT c.* FROM chain AS c WHERE c.by_document = p.by_document LIMIT 1) AS b
                     WHERE (p.because = 'changed' OR n.over) AND s.asserts NOT IN ('ends', 'proposes') AND p.mandated AND p.day <= ${day} AND ${says}) AS e
         WHERE n.over OR n.next IS NOT NULL OR pg_catalog.cardinality(n.fields) > 0`;
@@ -2085,7 +2083,8 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     /** A memory that replaces another and states nothing here, by its document's id so named: where its words are, its first page. */
     const replacing = (document: string) => sql`(SELECT ${documentSaidIn(db, read.scope.projectId, 'c', REPLACING_SAID)}
                         FROM chain AS c WHERE c.by_document = ${sql.raw(document)} LIMIT 1)`;
-    const inWindow = followed && read.heldIn !== undefined;
+    const ofRow = told === 'history' ? undefined : told;
+    const inWindow = ofRow !== undefined && read.heldIn !== undefined;
     // A state's items, each by itself: the kernel asked again of them, each a statement of its own, at a day past every other, where none stands in front beside
     // another -- what a unit of many values in front costs by their square --, and each says from when to when it held and which item closed it or found it wrong,
     // the statement of each by its place among the unit's (`nth`). Asked where a window is, or where one the row names not may have closed one its lists name.
@@ -2146,14 +2145,13 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
             CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(k.standings) AS e(e) CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(e.e -> 9) AS b(b)
             WHERE b.b ->> 0 = 'challenged' AND ${listed('challenged', 'e.e -> 0, e.e -> 1')}
         UNION SELECT u.document, u.record FROM (${undoing}) AS u WHERE f.front #>> '{occurrence,challenged}' = 'true')`;
-    const endsOf = (of: SQL) => sql`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(e.document, e.version)) FROM ${of} AS e WHERE e.version IS NOT NULL)`;
-    const toldOf = sql`(CASE WHEN ${ofRow?.matches ?? sql`true`} THEN ${!followed ? sql`pg_catalog.jsonb_build_object('ending', ${endsOf(sql`(${endedBy})`)})` : sql`(WITH ${timed},
+    const toldOf = sql`(CASE WHEN ${ofRow?.matches ?? sql`true`} THEN (WITH ${timed},
         ending AS MATERIALIZED (${endedBy}),
         ${hidden},
         ${alone},
         ${marking}${inWindow ? sql`,
         ${heldBy}` : sql``}
-        SELECT pg_catalog.jsonb_build_object('ending', ${endsOf(sql`ending`)},
+        SELECT pg_catalog.jsonb_build_object('ending', (SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(e.document, e.version)) FROM ending AS e WHERE e.version IS NOT NULL),
             'saidIn', (SELECT pg_catalog.jsonb_agg(DISTINCT q.said) FROM (
                 SELECT e.said FROM ending AS e
                 UNION ALL SELECT ${giving(sql`t.words = ${u('words')}`)}
@@ -2170,7 +2168,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                 UNION ALL SELECT COALESCE(t.said, ${replacing('m.document')}) FROM marking AS m LEFT JOIN timed AS t ON t.document = m.document AND t.record = m.record${inWindow ? sql`
                 UNION ALL SELECT t.said FROM held_by AS h JOIN timed AS t ON t.nth = h.statement
                 UNION ALL SELECT COALESCE(t.said, ${replacing('h.by_document')})
-                    FROM held_by AS h LEFT JOIN timed AS t ON t.nth = h.by_statement WHERE h.ends AND h.last < ${to} - 1 AND h.by_document IS NOT NULL` : sql``}) AS q WHERE q.said IS NOT NULL)))`} END)`;
+                    FROM held_by AS h LEFT JOIN timed AS t ON t.nth = h.by_statement WHERE h.ends AND h.last < ${to} - 1 AND h.by_document IS NOT NULL` : sql``}) AS q WHERE q.said IS NOT NULL))) END)`;
     // Of a history, the day a statement holds from where its own words do not say it: a correction's, or a memory's that found another wrong, from the start of the
     // one whose place it takes; a covered period's, from the change to its value within it. By a statement of its field that starts that day, of its value first.
     const begun = sql`(WITH ${timed} SELECT pg_catalog.jsonb_object_agg(q.name, q.said) FROM (
@@ -2277,7 +2275,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
             i.by_document AS replaced_by, i.because AS replaced_because, i.replaced_day, i.replaced_writer, i.replaced_mandated,
             i.each, i.passage_ordinal, i.start${moved !== undefined ? sql`, i.speaks, i.doubts` : sql``}
         FROM item AS i),
-    front AS (${moved === undefined && told !== 'history' && !followed ? sql`
+    front AS (${moved === undefined && told === undefined ? sql`
         SELECT ${unitFront((name) => itemsOf('r', byField, name), ask)} AS front
         FROM ranked AS r)` : sql`
         SELECT ${unitFront((name) => sql.raw(`i."${name}"`), { ...ask, each: sql`x.each`, ...shaped('x') })} AS front, i.*, x.each, x.flow, x.common_order, x.referenced, x.excluded
@@ -2872,15 +2870,15 @@ const frontMatches = (front: SQL, read: RecordFilter & Pick<HoldsAt, 'heldIn'>):
  * and what a filter of what holds may spend on the fronts it examines (WALK_US_MOST, the records tool's).
  */
 export type UnitAsk = RecordFilter & { readonly typeId: string; readonly keyFields: readonly string[]; readonly after?: string; readonly at?: string;
-    readonly rows: number; readonly walkMost: number; readonly ending?: true };
+    readonly rows: number; readonly walkMost: number };
 /** The records of a front value a unit's row names, its newest first; the rest counted (search/tools.ts). */
 export const SAID_BY_SHOWN = 3;
 /**
- * What a unit's row says that no record it names says: the documents that say an end its front tells, or the day of one to come, each with its version
- * (UnitAsk's `ending`); and, where a model reads it, where every such thing is written, those ends, the unit's words, a value's days, what closed or
- * challenges a record its lists name, and what held in a window asked.
+ * What a unit's row says that no record it names says, told where a model reads it: the documents that say an end its front tells, or the day of one to
+ * come, each with its version; and where every such thing is written, those ends, the unit's words, a value's days, what closed or challenges a record
+ * its lists name, and what held in a window asked.
  */
-export type ToldOfUnit = { readonly ending: ReadonlyArray<readonly [documentId: string, version: number]> | null; readonly saidIn?: readonly SaidIn[] | null };
+export type ToldOfUnit = { readonly ending: ReadonlyArray<readonly [documentId: string, version: number]> | null; readonly saidIn: readonly SaidIn[] | null };
 /** A unit as a page holds it: its key, its words and roots, what the kernel answers, the records it names, each with its facts and its mark; and, asked, ToldOfUnit. */
 export type UnitStored = { readonly key: string; readonly digest: string; readonly words: Record<string, unknown>; readonly roots: string; readonly front: Front;
     readonly shown: Record<string, ShownRecord & { readonly mine: boolean }> | null; readonly told: ToldOfUnit | null };
@@ -2967,16 +2965,14 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
         .as(sql`SELECT u.*, (pg_catalog.sum(${weight}) OVER (ORDER BY u.key_digest ROWS UNBOUNDED PRECEDING) - ${weight})::pg_catalog.int8 AS spent
             FROM ${reach} AS u ${whole ? sql`` : sql`LEFT JOIN ${found} AS f ON f.key_digest = u.key_digest`}`);
     const examined = sql`${walked}.spent < ${read.walkMost}::pg_catalog.int8`;
-    // What its units' rows say of an end, the documents alone where a client reads them, and where all that a model reads is written.
-    const told = read.saidIn === true || read.ending === true ? { matches, saidIn: read.saidIn === true } : undefined;
     const page = db.$with('page', {
         key: sql<string>`key`.as('key'), words: sql<Record<string, unknown>>`words`.as('words'), roots: sql<string>`roots`.as('roots'),
         front: sql<Front>`front`.as('front'), shown: sql<Record<string, ShownRecord> | null>`shown`.as('shown'), nth: sql<number>`nth`.as('nth'),
         digest: sql<string>`key_digest`.as('key_digest'), told: sql<UnitStored['told']>`told`.as('told'),
-    }).as(sql`SELECT u.ukey AS key, u.key_digest, u.words, u.roots, f.front, f.shown, ${told !== undefined ? sql`f.told` : sql`NULL::pg_catalog.jsonb AS told`}, (pg_catalog.row_number() OVER (ORDER BY u.key_digest))::pg_catalog.int4 AS nth
+    }).as(sql`SELECT u.ukey AS key, u.key_digest, u.words, u.roots, f.front, f.shown, ${read.saidIn === true ? sql`f.told` : sql`NULL::pg_catalog.jsonb AS told`}, (pg_catalog.row_number() OVER (ORDER BY u.key_digest))::pg_catalog.int4 AS nth
         FROM ${matches === undefined ? sql`(SELECT * FROM ${units} AS u WHERE ${after} ORDER BY u.key_digest LIMIT ${limit})`
             : sql`(SELECT * FROM ${walked} WHERE ${examined} ORDER BY ${walked}.key_digest)`} AS u
-        CROSS JOIN LATERAL ${frontOfUnit(db, read, false, whole, undefined, told)} AS f ${matches === undefined ? sql`` : sql`WHERE ${matches}`}
+        CROSS JOIN LATERAL ${frontOfUnit(db, read, false, whole, undefined, read.saidIn === true ? { matches } : undefined)} AS f ${matches === undefined ? sql`` : sql`WHERE ${matches}`}
         ORDER BY u.key_digest LIMIT ${limit}`);
     // Where a filter's walk stopped: the last unit it examined, and whether a unit is left after it.
     const walkEnd = matches === undefined ? sql<string | null>`NULL::pg_catalog.text` : sql<string | null>`(SELECT pg_catalog.max(${walked}.key_digest) FROM ${walked} WHERE ${examined})`;

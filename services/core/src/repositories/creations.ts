@@ -62,24 +62,21 @@ function writtenOf(row: WriteRow | undefined): Written {
 }
 
 /**
- * The project `projectId`, its incarnation `incarnation`, named `name`, made by the subject of the administrator's session `proof` names, its owner, with its account
+ * The project `projectId`, named `name`, made by the subject of the administrator's session `proof` names, its owner, with its account
  * and with the workspace's root `root` -- in the transaction `tx`, which the caller opens and commits. The root is written only once
- * the project is: an operation found another's, or a caller held no longer, writes no wrap. Two of one operation may name one id and one
- * incarnation (accounts/registration.ts): the second gives way on whichever index it meets the first's row at.
+ * the project is: an operation found another's, or a caller held no longer, writes no wrap.
  */
-export async function writeProject(tx: Transaction, input: {
-    readonly proof: SessionProof; readonly projectId: string; readonly incarnation: string; readonly name: string; readonly operation: CreationOperation; readonly root: MintedWrap;
-}): Promise<Written> {
+export async function writeProject(tx: Transaction, input: { readonly proof: SessionProof; readonly projectId: string; readonly name: string; readonly operation: CreationOperation; readonly root: MintedWrap }): Promise<Written> {
     const admin = liveSessionOfUse(tx, input.proof, 'admin');
     const [row] = await orFailure(tx.execute<WriteRow>(sql`WITH admin AS ${admin},
 account AS (
     INSERT INTO core.users (subject) SELECT admin.subject FROM admin ON CONFLICT (subject) DO NOTHING
 ),
 made AS (
-    INSERT INTO core.projects (project_id, incarnation_id, owner_id, project_name, created_by, creation_key_digest, creation_fingerprint)
-    SELECT ${input.projectId}, ${input.incarnation}::uuid, admin.subject, ${input.name}, admin.subject, ${input.operation.keyDigest}, ${input.operation.fingerprint} FROM admin
+    INSERT INTO core.projects (project_id, owner_id, project_name, created_by, creation_key_digest, creation_fingerprint)
+    SELECT ${input.projectId}, admin.subject, ${input.name}, admin.subject, ${input.operation.keyDigest}, ${input.operation.fingerprint} FROM admin
     WHERE NOT ${receipted('project', sql`admin.subject`, input.operation.keyDigest)}
-    ON CONFLICT DO NOTHING
+    ON CONFLICT (created_by, creation_key_digest) WHERE creation_key_digest IS NOT NULL DO NOTHING
     RETURNING project_id, created_at
 ),
 ${keptAt('project', input.operation.keyDigest)}

@@ -11,9 +11,8 @@
 // is one the central logger lists (services/core/src/log/events.ts, UNAUTHORIZED_REASONS): another does not compile.
 
 import type { IncomingHttpHeaders } from 'node:http';
-import type { AccountsUnavailable } from '../accounts/client.ts';
 import { ModelCallFailure } from '../../../../packages/model-client/src/index.ts';
-import { PROJECT_READ_ONLY, QUESTION_REFUSED, QUOTA_SPENT } from '../../../../packages/surface/src/index.ts';
+import { QUESTION_REFUSED } from '../../../../packages/surface/src/index.ts';
 import type { Unread } from '../embedding/queryEmbedder.ts';
 import { isApiKeyBearer, type ApiKey } from '../keys/apiKeys.ts';
 import type { UnauthorizedReason } from '../log/events.ts';
@@ -115,11 +114,6 @@ export function maskerUnavailable(refusal: string): ProblemAnswer {
     return { ...problem('masker_unavailable', {}, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal } };
 }
 
-/** The account service did not answer as its contract says: a creation asks it nothing twice and writes nothing, a retry may answer. */
-export function accountsUnavailable({ reason, status }: AccountsUnavailable): ProblemAnswer {
-    return { ...problem('accounts_unavailable', {}, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal: 'accounts_unavailable', accountsAnswer: reason, ...(status === null ? {} : { status }) } };
-}
-
 /**
  * The masker's work on a call ran out of the budget the route gave it, or the route had none left to give: the deadline's 503, a retry may answer,
  * never the masker's absence. The outcome names the refusal; the boundary's own deadline names `deadline`.
@@ -143,31 +137,10 @@ export function statementFailure(name: string, code: string | null, retryAfterSe
 }
 
 /**
- * The model's gateway does not take a project's calls: `status` is the project's as it was read then, null where it is gone. Of an active one it
- * learns within seconds, and the request is to be asked again; of any other it learned before the request's own gate did.
- */
-export class ProjectNotAdmitted extends Error {
-    readonly status: string | null;
-    constructor(status: string | null, options?: ErrorOptions) {
-        super("the model's gateway does not take the project's calls", options);
-        this.name = 'ProjectNotAdmitted';
-        this.status = status;
-    }
-}
-
-/** A project the model's gateway does not take, as the request's gate answers one that is not active or gone; an active one 503, to be asked again. */
-function notAdmitted({ name, status }: ProjectNotAdmitted): ProblemAnswer {
-    const outcome = { failure: name };
-    if (status === 'active') return unavailable(outcome);
-    if (status === null) return refused('project_not_found', {}, outcome);
-    return refused('project_not_active', status === 'read_only' ? { detail: PROJECT_READ_ONLY } : {}, outcome);
-}
-
-/**
  * A question with no vector to search by. Where its model may yet give one -- a rate, an overload, a timeout, a quota spent, an answer that held
  * none --, 503 to be asked again. Where the provider refuses the installation's key, its scope, its address or its account, which no wait ends,
  * model_provider_refused: whoever runs the installation puts it right. Another lasting refusal keeps the wait's code, as 1.x promises for a
- * case that has one, its detail saying who may end it, and so does a spent quota. Why is the line's alone, the provider's status and code (log/events.ts, `provider`).
+ * case that has one, its detail saying who may end it. Why is the line's alone, the provider's status and code (log/events.ts, `provider`).
  */
 export function noVector(unread: Unread | null, failure = 'no_vector'): ProblemAnswer {
     if (unread === null) return unavailable({ failure });
@@ -175,13 +148,11 @@ export function noVector(unread: Unread | null, failure = 'no_vector'): ProblemA
     const why = { failure, provider: { outcome, ...(status === null ? {} : { status }), ...(code === null ? {} : { code }) } };
     if (outcome === 'configuration' || outcome === 'stop') return { ...problem('model_provider_refused'), outcome: why };
     const answer = unavailable(why);
-    const detail = outcome === 'refused' ? QUESTION_REFUSED : outcome === 'deferred' ? QUOTA_SPENT : null;
-    return detail === null ? answer : { ...answer, body: { ...answer.body, detail } };
+    return outcome === 'refused' ? { ...answer, body: { ...answer.body, detail: QUESTION_REFUSED } } : answer;
 }
 
-/** Whatever else a route met, by its name alone; a model's refusal that ends the request -- a question's, or its answer's own searches' -- as noVector answers it, and a project its gateway does not take. */
+/** Whatever else a route met, by its name alone; a model's refusal that ends the request -- a question's, or its answer's own searches' -- as noVector answers it. */
 export function thrown(error: unknown): ProblemAnswer {
-    if (error instanceof ProjectNotAdmitted) return notAdmitted(error);
     if (error instanceof ModelCallFailure) return noVector(error, error.name);
     return internal({ failure: (error as Error | null)?.name ?? typeof error });
 }

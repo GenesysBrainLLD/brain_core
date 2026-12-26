@@ -52,7 +52,7 @@ test('the browser the CLI opens is handed no credential of the CLI\'s environmen
     writeFileSync(recording, `#!/bin/sh\n/usr/bin/env > "${records}/$$"\nexec "${world.env().BROWSER!}" "$@"\n`, { mode: 0o700 });
     const canaries: Readonly<Record<string, string>> = {
         GB_API_KEY: 'TEST-canary-api-key', GB_CLIENT_KEY: 'TEST-canary-client-key', GB_CREDENTIALS: join(world.home, 'TEST-canary.env'),
-        GB_SESSION: 'TEST-canary-session', GB_LOCAL_SECRET: 'TEST-canary-local-secret', GB_ACCOUNT_TOKEN: 'TEST-canary-account-token',
+        GB_SESSION: 'TEST-canary-session', GB_LOCAL_SECRET: 'TEST-canary-local-secret',
     };
     const env = { BROWSER: recording, ...canaries };
     ok(await world.gb(['auth', 'login', ...(world.keychain === null ? ['--out', join(world.home, 'session.env')] : [])], { env }), 'gb auth login');

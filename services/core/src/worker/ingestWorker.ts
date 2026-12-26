@@ -13,7 +13,7 @@ import type { DatabaseHandle, Listening } from '../../../../packages/db/src/inde
 import type { WireWrap } from '../../../../packages/masker-wire/src/index.ts';
 import { FailedOutcome, type ABANDON_REASONS } from '../../../../packages/surface/src/index.ts';
 import type { z } from '../../../../packages/surface/src/zod.ts';
-import { ModelCallDeferred, ModelCallFailure, isCredentialRefused, type ProjectRef, JsonCompletion, type JsonLineup, type JsonRequests, type ChatTransport } from '../../../../packages/model-client/src/index.ts';
+import { ModelCallDeferred, ModelCallFailure, type ProjectRef, JsonCompletion, type JsonLineup, type JsonRequests, type ChatTransport } from '../../../../packages/model-client/src/index.ts';
 import { FactEmbedder } from '../embedding/factEmbedder.ts';
 import type { EmbeddingTransport } from '../embedding/transport.ts';
 import type { SealedColumn } from '../ingest/contract.ts';
@@ -25,7 +25,7 @@ import { factEmbedderLines } from '../log/embedderLines.ts';
 import { errorNameOf, failureFields, jobOutcomeFields, poolFields } from '../log/fields.ts';
 import { WorkCalls, WorkEnded } from '../model/workCalls.ts';
 import type { ChangeOwners } from '../repositories/changeOwners.ts';
-import { StageProjectWaiting, endHeldPastHorizon, finishFirstStage, recoverStages, stagedJob, waitFirstStage, type HeldPage, type HeldPagesAfter } from '../repositories/documentStages.ts';
+import { endHeldPastHorizon, finishFirstStage, recoverStages, stagedJob, waitFirstStage, type HeldPage, type HeldPagesAfter } from '../repositories/documentStages.ts';
 import {
     INGEST_JOBS_CHANNEL, IngestJobFenced, claimIngestJobsCounting, deferBusyIngestJob, deferIngestJob, finishIngestJob, holdsIngestJob, nextIngestJobDue, readResealWraps, readTypeMap,
     releaseIngestJobs, retryIngestJob, sweepIngestJobs, type ClaimedStageJob, type IngestJobFinish, type IngestJobFinishUnhonoured, type IngestJobLease, type IngestJobOutcome,
@@ -38,7 +38,7 @@ import { errorChain } from '../repositories/postgresError.ts';
 import { isTransientStatementFailure } from '../repositories/statementFailures.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { DEADLINE_GRACE_MS, LONGEST_DEADLINE_MS, REQUEST_LIFE_MS } from '../http/server.ts';
-import { INGEST_JOB_ATTEMPTS, type IngestJobWaitsOn } from '../schema/index.ts';
+import { INGEST_JOB_ATTEMPTS } from '../schema/index.ts';
 
 /** The jobs a worker runs at once. Provisional. */
 export const INGEST_WORKER_CONCURRENCY = 20;
@@ -63,11 +63,6 @@ export const INGEST_JOB_RETRY_PAUSES_MS: readonly number[] = Object.freeze([1_00
  */
 export const INGEST_JOB_DEFERRAL_PAUSE_MS = 300_000;
 export const INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS = 3_600_000;
-/**
- * The first pause of a job whose project the model's gateway does not take yet (`admitsProjects`), doubled for each deferral before it as a
- * quota's is: a gateway learns of a new project within seconds, and one that never does is asked less and less often. Provisional.
- */
-export const INGEST_JOB_ADMISSION_PAUSE_MS = 10_000;
 /** The least a deferred job waits where the answer said a `retry-after`. Provisional. */
 export const INGEST_JOB_DEFERRAL_LEAST_MS = 1_000;
 
@@ -208,11 +203,6 @@ export type IngestWorkerOptions = {
     readonly embeddings: { readonly transport: EmbeddingTransport; readonly embeddingModelName: string };
     /** The owners the stages' change rows name, under the core's owner key (repositories/changeOwners.ts). */
     readonly changeOwners: ChangeOwners;
-    /**
-     * Whether the model's gateway admits each project by itself, as where the account port is on (accounts/client.ts): its 401 is then a project it
-     * has not learned of yet, or takes no more, and the job waits for it; false, and a 401 is the installation's own key, which lasts.
-     */
-    readonly admitsProjects?: boolean;
     readonly concurrency?: number;
     readonly jobDeadlineMs?: number;
     readonly leaseMarginMs?: number;
@@ -428,9 +418,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         }
         try {
             // The stage's document, version and stage, as its claim read them: what its version's pages' 202 lines name too.
-            // A project the gateway does not take is the operator's to see: a wrong key of the installation's refuses every one so.
-            const severity = ended.state === 'deferred' && 'failure' in (ended.outcome ?? {}) && (ended.outcome as { failure?: string }).failure === 'ModelCallMisconfigured' ? 'WARNING' : ATTEMPT_SEVERITY[ended.state];
-            logger?.process(severity, 'job_attempt_ended', {
+            logger?.process(ATTEMPT_SEVERITY[ended.state], 'job_attempt_ended', {
                 jobId: ended.jobId, documentId: job.documentId, version: job.version, stage: job.stage, attempt: ended.attempt, state: ended.state, durationMs: timerNow() - started,
                 ...(ended.outcome === undefined ? {} : { outcome: jobOutcomeFields(ended.outcome) }), pool: poolFields(database.connections()),
             });
@@ -752,11 +740,6 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
             if (await holdsIngestJob(database.db, job)) return finish(job, abandonedAtCommit());
             return { jobId: job.jobId, attempt: job.attempt, state: 'lease_lost' };
         }
-        if (error instanceof StageProjectWaiting) {
-            // Suspended since the claim: handed back, its attempt not counted, to be claimed once the project is active again.
-            const back = (await releaseIngestJobs(database.db, [job], at())).has(job.leaseId);
-            return { jobId: job.jobId, attempt: job.attempt, state: back ? 'released' : 'lease_lost' };
-        }
         if (signal.aborted && signal.reason instanceof WorkerClosing) {
             // Handed back by the close's one statement; else, passed over while a transaction of its own held it, now that it has ended.
             const back = (await signal.reason.handedBack).has(job.leaseId) || (await releaseIngestJobs(database.db, [job], at())).has(job.leaseId);
@@ -768,10 +751,6 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         const deadline = signal.aborted && signal.reason instanceof JobDeadlineExceeded && !(error instanceof ModelCallFailure);
         if (!deadline && error instanceof ModelCallDeferred) return deferred(job, error, unsaid);
         if (!deadline && maskerBusy(error)) return putBack(job, pauseMs(INGEST_JOB_RETRY_PAUSES_MS[0]!, job.busyDeferrals), failureOf(error), deferBusyIngestJob, 'deferred');
-        if (!deadline && options.admitsProjects === true && isCredentialRefused(error)) {
-            const pause = pauseMs(INGEST_JOB_ADMISSION_PAUSE_MS, job.deferrals - job.busyDeferrals);
-            return putBack(job, pause, failureOf(error), deferIngestJob, 'deferred', 'provider_admission');
-        }
         const outcome = deadline ? deadlineExceeded() : failureOf(error);
         if ((!deadline && lasting(error)) || job.attempt >= INGEST_JOB_ATTEMPTS) return finish(job, { state: 'failed', outcome });
         // The pause before the job's next attempt, or the wait an answer behind the failure said when it is longer, whole: a
@@ -790,7 +769,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         const answered = answeredWaitMs(error);
         const pause = answered === null || unsaid ? pauseMs(INGEST_JOB_DEFERRAL_PAUSE_MS, job.deferrals - job.busyDeferrals) : 0;
         const waitMs = Math.max(answered ?? 0, pause, INGEST_JOB_DEFERRAL_LEAST_MS);
-        return putBack(job, waitMs, failureOf(error), deferIngestJob, 'deferred', 'provider_quota');
+        return putBack(job, waitMs, failureOf(error), deferIngestJob, 'deferred');
     }
 
     /**
@@ -800,12 +779,11 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
      */
     async function putBack(
         job: ClaimedStageJob, waitMs: number, outcome: z.infer<typeof FailedOutcome>, put: typeof retryIngestJob, waiting: 'retried' | 'deferred',
-        waitingOn?: IngestJobWaitsOn,
     ): Promise<JobEnded> {
         const from = now();
         const pastHorizon = waitPastHorizon(from + waitMs);
         if (waitMs > horizonMs) return finish(job, { state: 'failed', outcome: pastHorizon });
-        const wait = { at: new Date(from), waitMs, horizonMs, pastHorizon, ...(waitingOn === undefined ? {} : { waitingOn }) };
+        const wait = { at: new Date(from), waitMs, horizonMs, pastHorizon };
         // A first stage ended so, past its horizon, ends with it the pages it leaves (documentStages.ts, waitFirstStage).
         const wrote = job.stage === 1 ? await waitFirstStage(database.db, job, wait, put) : await put(database.db, job, wait);
         if (wrote === 'failed') return { jobId: job.jobId, attempt: job.attempt, state: 'failed', outcome: pastHorizon };

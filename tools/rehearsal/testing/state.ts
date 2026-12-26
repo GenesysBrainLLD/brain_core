@@ -54,7 +54,7 @@ export type Message = {
     /** The documents an answer's completion was shown a passage of. */
     readonly shown?: readonly string[];
 };
-export type Conversation = { readonly conversationId: string; readonly spaceId: string; readonly writer: string; readonly messages: Message[]; readonly made: Readonly<Record<string, unknown>> };
+export type Conversation = { readonly conversationId: string; readonly spaceId: string; readonly writer: string; readonly messages: Message[] };
 
 /** Two identities an administrator linked; and two kept apart, by her veto or by an unmerge, told by the generation it published. */
 export type Link = readonly [string, string];

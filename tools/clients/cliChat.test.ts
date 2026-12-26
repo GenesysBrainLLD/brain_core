@@ -57,8 +57,8 @@ test('@lesson `gb chat send` takes no turn from its arguments: `--text` is no fl
 
 // @lesson -- red with `gb chat send`'s help made of its operation's inputs alone (apps/cli/src/commands/describe.ts, describeCommand): it
 // names a `--text` the command does not read, and no flag gives the turn.
-test('@lesson the help of `gb chat new`, `gb chat list`, `gb chat send`, `gb chat history` and `gb chat forget` is their operations\': each its summary and its arguments; the turn\'s argument given with --file, no `--text` among the flags, every argument\'s flag one of its flags; --clear among the history\'s', () => {
-    for (const [command, operationId] of [['gb chat new', 'createConversation'], ['gb chat list', 'listConversations'], ['gb chat send', 'sendMessage'], ['gb chat history', 'readMaskedHistory'],
+test('@lesson the help of `gb chat new`, `gb chat send`, `gb chat history` and `gb chat forget` is their operations\': each its summary and its arguments; the turn\'s argument given with --file, no `--text` among the flags, every argument\'s flag one of its flags; --clear among the history\'s', () => {
+    for (const [command, operationId] of [['gb chat new', 'createConversation'], ['gb chat send', 'sendMessage'], ['gb chat history', 'readMaskedHistory'],
         ['gb chat history --clear', 'readHistory'], ['gb chat forget', 'forgetFacts']] as const) {
         const described = describeCommand(pattern(command), ownFlags(pattern(command))) as {
             readonly operationId: string; readonly summary: string; readonly arguments: ReadonlyArray<{ readonly name: string; readonly flag: string | null }>; readonly flags: readonly string[];
@@ -90,9 +90,6 @@ test('@lesson `gb chat new` and `gb chat send` on the real core with an agent\'s
     const chosen = ok<Made>(await world.gb(['chat', 'new', '--private', '--off-record'], agent), 'gb chat new --private --off-record');
     assert.deepEqual([chosen.private, chosen.offRecord, chosen.conversationId === made.conversationId], [true, true, false], 'another, of its choices');
     const conversation = made.conversationId;
-    // The key's operations hold no history, which the list asks as a thread does.
-    const unlisted = await world.gb(['chat', 'list'], agent);
-    assert.ok(unlisted.status !== 0 && unlisted.stdout.includes('operation_not_permitted'), unlisted.stdout + unlisted.stderr);
     const asking = { ...agent, stdin: 'What did Orsolya Thrennick sign?' };
 
     const rows = ok<Turn>(await world.gb(['chat', 'send', conversation, '--file', '-', '--want', 'rows'], asking), 'gb chat send');
@@ -146,7 +143,7 @@ test('@lesson `gb chat new` and `gb chat send` on the real core with an agent\'s
 
 // @lesson -- red with `gb chat history` read as no command of its own (apps/cli/src/commands/chat.ts, history; packages/sdk/src/client.ts,
 // the history's header): --clear read masked, its page refused or paged again from its start, or another's conversation read.
-test('@lesson `gb chat history` and `gb chat history --clear` on the real core with an agent\'s key, four turns sent by `gb chat send`: its thread page by page, masked as it keeps it, --all every message once in NDJSON; --clear each value beside its tag, the computed one, both released answers opened and what each marked turn kept; the levels shut, presented masked; its page deleted, every answer resting on it retired; another app\'s conversation read as none; the app\'s own listed, page by page; a key that lost its Space reads none', async (t) => {
+test('@lesson `gb chat history` and `gb chat history --clear` on the real core with an agent\'s key, four turns sent by `gb chat send`: its thread page by page, masked as it keeps it, --all every message once in NDJSON; --clear each value beside its tag, the computed one, both released answers opened and what each marked turn kept; the levels shut, presented masked; its page deleted, every answer resting on it retired; another app\'s conversation read as none, a key that lost its Space reads none', async (t) => {
     const world = await clientsWorld(t, { double: NAMES, release: historyRelease() });
     const { agent, projectId, spaceId, keyId } = await personMakesAgent(world, { operations: ['ingest', 'search', 'chat', 'history'] });
     await releaseNames(world.h.scratch, projectId);
@@ -198,15 +195,6 @@ test('@lesson `gb chat history` and `gb chat history --clear` on the real core w
         const read = await world.gb(['chat', 'history', ...args], agent);
         assert.ok(read.status !== 0 && read.stdout.includes('conversation_not_found'), read.stdout + read.stderr);
     }
-    // The app's own conversations listed, another's not: this thread with the place of its last message, then one with none; --all a line each, page by page.
-    const empty = ok<{ conversationId: string }>(await world.gb(['chat', 'new', '--private'], agent), 'gb chat new --private').conversationId;
-    type Listed = { readonly conversationId: string; readonly private: boolean; readonly lastPosition: number };
-    const own = ok<{ readonly data: readonly Listed[]; readonly nextCursor: string | null }>(await world.gb(['chat', 'list'], agent), 'gb chat list');
-    const last = (await lines([])).at(-1)!.position;
-    assert.deepEqual([own.data.map((c) => [c.conversationId, c.private, c.lastPosition]), own.nextCursor],
-        [[[conversation, false, last], [empty, true, 0]].sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)), null]);
-    const walked = await world.gb(['--format', 'ndjson', 'chat', 'list', '--limit', '1', '--all'], agent);
-    assert.deepEqual(walked.stdout.split('\n').filter((line) => line !== '').map((line) => JSON.parse(line) as Listed), own.data, walked.stderr);
     // A key that lost the Space reads none of it.
     await world.h.scratch.sql`UPDATE core.api_keys SET space_ids = ${['space_' + '0'.repeat(24)]}::text[] WHERE key_id = ${keyId}`;
     for (const args of [[conversation], [conversation, '--clear']]) {

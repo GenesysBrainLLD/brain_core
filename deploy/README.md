@@ -240,7 +240,7 @@ model settings").
 keeps the address's path and does not repeat a final `/v1` (`packages/model-client/src/client.ts`). It passes a model's name through as
 given, and answers errors in OpenAI's shape: the client reads `error.code` and `error.type` before the status. Beyond OpenAI's own
 codes, the client acts on five (`packages/model-client/src/outcomes.ts`): `tenant_offboarded` stops the work and the calls in flight;
-`budget_exhausted` is a spent quota, the job deferred and a search answered `503 unavailable`; `idempotency_key_replayed` with a `retry-after` is a request still running, asked
+`budget_exhausted` is a spent quota, the job deferred; `idempotency_key_replayed` with a `retry-after` is a request still running, asked
 again under the same key after the wait, and without one a request that ended, whose answer is not given twice, so the call ends and the
 job's next attempt is a new call under a new key, run and paid again; `all_providers_rejected` and `upstream_content_filtered` are
 refusals that last, on any status. An embeddings answer names the model asked, or the part of `provider/model` after the slash: one that
@@ -428,7 +428,7 @@ keys the manifests name:
 |---|---|
 | `database` | `password`: the superuser's, which the database's first start sets |
 | `pooler` | `users`: the line `"svc_core" "<the service's password>"`, PgBouncer's users' file |
-| `core` | `database-url`: `postgresql://svc_core:<the service's password>@pooler:6432/genesysbrain`; `installer-url`: `postgresql://postgres:<the superuser's password>@database:5432/genesysbrain`, which the schema's step alone reads; `owner-key` and `ticket-key`: 32 random bytes each, base64url; `oidc-client-secret`; `model-key`; `tls-key`, `tls-cert` and `tls-ca`: the core's identity on the channel; `masker-certificates`: the certificates' document the core serves; `accounts-key` where the installation answers to an account service (section 7) |
+| `core` | `database-url`: `postgresql://svc_core:<the service's password>@pooler:6432/genesysbrain`; `installer-url`: `postgresql://postgres:<the superuser's password>@database:5432/genesysbrain`, which the schema's step alone reads; `owner-key` and `ticket-key`: 32 random bytes each, base64url; `oidc-client-secret`; `model-key`; `tls-key`, `tls-cert` and `tls-ca`: the core's identity on the channel; `masker-certificates`: the certificates' document the core serves |
 | `masker` | `secrets`: its `gbsecrets/1` document; `anchor`; `tls-key`, `tls-cert` and `tls-ca`: its identity on the channel; `edge-tls-key` and `edge-tls-cert`: the hosted MCP's host name's certificate chain and key; `model-key`; `release-key` where the release is configured |
 | `front` | `core.pem`: the core's host name's certificate chain, then its key |
 
@@ -1027,13 +1027,10 @@ nothing of them changed (`schema_refused`).
   and a gateway's `tenant_offboarded`, a code, an account stopped (`ModelCallStopped`): every write's job that meets either ends failed at
   its first attempt, and every search, chat turn and record search whose question meets it as its vector is made is refused
   `503 model_provider_refused`, which no client sends again and whose next step sends its reader to whoever runs the installation, until the
-  key, the address or the account is put right (below). With the account port on, the gateway admits each project by itself, so that a 401 is
-  taken for a project it has not learned of yet: each job goes back without counting its attempt, after 10 s and then twice as long to an
-  hour, for a week at most, its `job_attempt_ended` line a WARNING, and each search answers `503 unavailable`; the same line on every
-  project is a wrong key. Where the embeddings' model answers and the one that writes an answer is refused so,
+  key, the address or the account is put right (below). Where the embeddings' model answers and the one that writes an answer is refused so,
   only what asks for an answer is refused, `503 answer_unavailable`, whose next step is to ask for the rows alone. A spent quota -- a 402,
   OpenAI's `insufficient_quota` or a gateway's `budget_exhausted` -- puts each job back without counting its attempt, for a week at most
-  from the job's first wait, and each search answers `503 unavailable` meanwhile, its `detail` saying that whoever pays for the calls renews it. Another 4xx is a refusal, never tried again: a job ends
+  from the job's first wait, and each search answers `503 unavailable` meanwhile. Another 4xx is a refusal, never tried again: a job ends
   failed, and a search answers `503 unavailable`, its `detail` saying that a wait may not end it. A timeout, a dropped connection, an answer
   the client cannot read, a 408, a 429 or a 5xx, 529 among them, is tried again within the call, `GENESYSBRAIN_MODEL_ATTEMPTS` times in all:
   the next attempt waits for the answer's `retry-after` where it says 30 s or less, else a random pause under a ceiling that starts at 100
@@ -1193,40 +1190,7 @@ nothing of them changed (`schema_refused`).
   the family it comes from. It asks the issuer nothing: the barrier refuses every new session whatever the issuer holds, 401 with
   `subject_barred` on the core's line, and her MCP hosts' refresh is refused. It then reads her account again and prints one JSON line: it
   exits 0 only when the barrier stands and nothing is left live or open, 1 otherwise, and 2 for a call it cannot run -- no subject or
-  operator, no `DATABASE_URL`, or a subject no row can hold. No command lifts a bar; an account service that clears the person does, whoever
-  set it ("An account service", below).
-- **An account service.** An installation may answer to a service of its operator's own that knows who pays for what: it says who may
-  create a project, which projects are suspended, closing or gone, who owns each and who left its account, and which people are barred, and
-  is told what each project holds. The base answers
-  to none: `GENESYSBRAIN_ACCOUNTS_URL` and `GENESYSBRAIN_ACCOUNTS_KEY_FILE` are both empty, nothing is called, and a creation that names an
-  account is refused. To answer to one, `core.env` gives its base address, `https`, whose path is kept, and
-  `GENESYSBRAIN_ACCOUNTS_KEY_FILE=/run/core/own/accounts-key`; and the kustomization's `core` Secret gives `accounts-key`, a file of one line,
-  the credential the service knows this core by, sent to it as a bearer. One without the other refuses the start of both processes. A service
-  with an API of its own for people gives its address in `GENESYSBRAIN_ACCOUNTS_PUBLIC_URL`, which the core's description tells the clients
-  (`GET /v1/openapi.json`, `x-gb-accounts`): the core never calls it. The base's
-  network lets the core reach it on 443 alone (`kubernetes/network.yaml`). The core is always the caller, on three paths under the address
-  (`services/core/src/accounts/client.ts`), each call bounded at 3 s, following no redirect:
-  - `PUT /core/v1/projects/{project}`, by the API, before a project is created: its incarnation, its name, its creator's subject at the
-    issuer, and the account named, if one is. The service gives it a place, or refuses it, and the creation answers `account_required` with
-    the accounts to choose from, `not_an_account_member`, `plan_limit` or `account_suspended`. The same request asked again names the same
-    project, so that a lost answer takes no second place.
-  - `GET /core/v1/changes`, by the worker, every 30 s: the projects suspended, read-only, active again or gone, and the people barred or
-    cleared, since the cursor the database keeps. A suspended project answers `project_not_active`, and its queued work waits until it is
-    active again; a project its operator made `inactive` is not moved. A project whose account is closing is `read_only`: its documents,
-    records, feed and conversations are read, and so exported, by the people and the keys that read them before, while a write, a search,
-    an answer and a conversation made or deleted are `project_not_active`, whose `detail` says so; its queued work waits too.
-    Administration goes on in either. A project's `owner`, where the service names one, becomes its owner; and each of its `leavers` loses,
-    as of `left_at`, the project's administration and their Spaces, and with them the keys they hold, unless they are the owner, until
-    another administrator adopts those keys. What was granted after `left_at` stays, and a page told again changes nothing. A person named
-    owner again, or granted the administration again, has the keys they still hold back. A project gone is deleted as its owner's deletion deletes it. A person barred
-    is barred as by `./tools/bar-subject`, and one cleared may sign in again, also where the operator's own command barred them: an operator
-    who bars a person has the account service bar them too.
-  - `POST /core/v1/counts`, by the worker, every hour: for each live project its Spaces, its documents and the bytes of their masked text;
-    and the projects deleted. No name, person or text is in it.
-
-  While the service does not answer, or answers outside its contract, no project is created, 503 `accounts_unavailable`, and everything
-  else goes on as it stood: no project is suspended, closed or made active, no owner changes, and no person is barred or cleared. One worker at a time calls it; the lines
-  it writes: section 11, "Work put off".
+  operator, no `DATABASE_URL`, or a subject no row can hold. No command lifts a bar.
 - **Their zone and their Node.** The core's processes and the masker refuse to start in any time zone but UTC: the core's line is
   `core_start_refused`, its setting `TZ`, its reason `not_utc`; the masker's names `process_zone`. The images and the manifests set
   `TZ=UTC`, and a process started any other way is given it. The core's and the masker's processes read Unicode 17.0, and check their
@@ -1972,13 +1936,6 @@ row and the pause, never an id (`services/core/src/log/events.ts`). The reasons:
 A pass that fails before it can put a piece off writes `work_pass_failed`. A person's erasure whose attempt fails writes no line: its
 record keeps the failure's code, which `gb erasures get` reads (`lastFailure`); `work_put_off` names no erasure, and only a
 pass of the erasures' runner that fails writes `work_pass_failed`, its `work` `erasures`.
-
-Where the installation answers to an account service (section 7), a call of the worker's that it does not answer as its contract says
-writes one `accounts_unanswered` line: the call (`changes`, `counts`), the reason (`no_answer`, `timed_out`, `another_status`,
-`malformed_answer`), the status where there was one, and the pause before the next, 30 s for the changes and 5 minutes for the counts. A
-creation refused for the same reason says it on its own line, `http_answered`, under `accountsAnswer`. A pass that fails otherwise writes
-`work_pass_failed`, its `work` `accounts`. The watch has no part for the service: `accounts_unanswered` in the worker's log is what tells
-that suspensions no longer arrive.
 
 **What it does not see.** The watch runs on the machine it watches: a machine or a cluster that stops whole stops it too, and no alert
 goes, as nothing of the product checks it from outside the machine; a watch that ends alone is started again by its Deployment and says

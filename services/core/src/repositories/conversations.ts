@@ -54,29 +54,6 @@ export function madeOf(row: MadeRow | null): ConversationMade | null {
     return row === null ? null : { ...row, createdAt: new Date(row.createdAt) };
 }
 
-/** A conversation as its author's list shows it (listConversations): what its creation answered, and the place of its thread's last message. */
-export type ListedConversation = {
-    readonly conversationId: string;
-    readonly spaceId: string;
-    readonly private: boolean;
-    readonly offRecord: boolean;
-    readonly createdAt: string;
-    readonly lastPosition: number;
-};
-
-/** A page of the list asked: the conversations after one's id, as many as the limit and one more, which says whether another page follows. */
-export type ConversationListAsk = { readonly after: string | null; readonly limit: number };
-
-/** The page of the conversations of `owner`'s namespace in the project, by their ids, as the column of the statement that reads its caller: none of a caller of no namespace. */
-export function listColumns(projectId: SQLWrapper, owner: { readonly kind: string | SQLWrapper; readonly id: string | SQLWrapper }, ask: ConversationListAsk) {
-    return { listed: sql<readonly ListedConversation[]>`(SELECT coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('conversationId', c.conversation_id, 'spaceId', c.cluster_id,
-        'private', c.private, 'offRecord', c.off_record, 'createdAt', pg_catalog.to_char(c.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-        'lastPosition', c.last_position) ORDER BY c.conversation_id), '[]'::pg_catalog.jsonb)
-        FROM (SELECT l.conversation_id, l.cluster_id, l.private, l.off_record, l.created_at, l.last_position FROM core.conversations l
-            WHERE l.project_id = ${projectId} AND l.owner_kind = ${owner.kind}::pg_catalog.text AND l.owner_id = ${owner.id}::pg_catalog.text${ask.after === null ? sql`` : sql` AND l.conversation_id > ${ask.after}::pg_catalog.text`}
-            ORDER BY l.conversation_id LIMIT ${ask.limit + 1}::pg_catalog.int4) c)` };
-}
-
 /** What a creation writes, and under whom: the credential its first statement read, read again here. */
 export type ConversationWrite = {
     readonly projectId: string;

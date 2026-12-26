@@ -45,8 +45,6 @@ test('@lesson the view is the Spaces the request\'s gate admits each candidate t
     assert.deepEqual(of(subjectFacts('owner', { subjectIsOwner: true }), subject('owner')), ['a', 'b', 'c'], 'the owner: every live Space');
     assert.deepEqual(of(subjectFacts('steward', { subjectIsAdministrator: true }), subject('steward')), ['a', 'b', 'c'], 'an administrator: every live Space');
     assert.deepEqual(of(subjectFacts('member', { status: 'suspended' }), subject('member')), [], 'a project not active: none');
-    const closing = { facts: subjectFacts('member', { status: 'read_only' }), candidates: spaces, ...subject('member') };
-    assert.deepEqual([readerViewOf(closing).spaceIds, readerViewOf({ ...closing, callsNoModel: true }).spaceIds], [[], ['a', 'c']], 'a read-only project: the reads that call no model');
     const keyCandidates: ViewCandidates = { spaces: [candidate('a'), candidate('gone', { state: null }), candidate('r'), candidate('read-gone', { state: null })], catalog: null };
     const keyed = (operations: readonly ('search' | 'ingest')[], projectId = 'prj') => ({
         caller: { kind: 'api_key', projectId, spaceIds: ['a', 'gone'], readSpaceIds: ['r', 'read-gone'], operations } as SpaceReadCaller,

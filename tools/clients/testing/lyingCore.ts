@@ -151,7 +151,7 @@ export function lyingCases(honest: Honest, signer: ReplySigner) {
         ['a search\'s masked result holding values, told masked', 'reply_malformed', encrypted('search', told), 'search'],
         ['a row of no brief holding briefValues, rendered, rd its digest', 'reply_malformed', sealedFor('search', briefless, textSections(0)), 'search'],
         ['a frame without the row\'s place', 'reply_not_for_result', sealedFor('search', JSON.stringify(masked), textSections(1)), 'search'],
-        ['an opened tool\'s reply told masked, its data holding values', 'reply_malformed', encrypted('toolRecords', records), 'records'],
+        ['an opened tool no rendering answers, its data holding values', 'reply_malformed', encrypted('toolRecords', records), 'records'],
         ['an opened tool\'s row holding values', 'reply_malformed', encrypted('toolRecords', recordRow), 'records'],
         ['an opened tool\'s answer holding values', 'reply_malformed', encrypted('toolRecords', recordAnswer), 'records'],
         ['a search\'s masked result holding values at its top', 'reply_malformed', encrypted('search', searchTop), 'search'],

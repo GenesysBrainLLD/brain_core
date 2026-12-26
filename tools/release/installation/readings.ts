@@ -136,7 +136,6 @@ const GROWING: ReadonlySet<string> = new Set(['readChanges', 'changes', 'listIde
 /** What a text more moves beside what a list holds: the counts of its rows; and that the classes were published again since a follower's cursor. */
 const COUNTS: Readonly<Record<string, readonly string[]>> = {
     listIdentities: ['documents', 'passages', 'writings', 'forms', 'unsure', 'unsureOf'].map((name) => `data.*.${name}`), readChanges: ['reread'], changes: ['reread'],
-    listConversations: ['data.*.lastPosition'],
 };
 
 /**
@@ -220,8 +219,7 @@ export function readingsOf(made: Made): readonly Asked[] {
         if (name === 'endUser') ask('a search for the end user', 'end user of writer', 'search', { spaces: [alpha], question });
         else ask(`a search: ${name}`, 'key writer', 'search', { spaces: [alpha, beta], question });
     }
-    // In clear, each row's names and values beside its tags. A page, records and a history are read masked alone: a release before 1.1.0
-    // renders none of them, and every reading of them in clear would differ from what it answered.
+    // In clear, each row's names and values beside its tags, which no tool that reads a page renders.
     for (const [name, question] of Object.entries(QUESTIONS)) if (name !== 'endUser') ask(`a search in clear: ${name}`, 'owner', 'search', { spaces: [alpha, beta], question, ...CLEAR });
     ask('a search by a key that may not read in clear', 'key reader', 'search', { spaces: [alpha], question: QUESTIONS.english, ...CLEAR });
     ask("a search by the member", 'member', 'search', { spaces: [alpha], question: QUESTIONS.said });
@@ -237,8 +235,6 @@ export function readingsOf(made: Made): readonly Asked[] {
     if (ids['tag of an amount'] !== undefined) ask('a sum over a masked amount', 'owner', 'toolPrivate', { spaces: [alpha], steps: [{ op: 'sum', values: [id('tag of an amount'), '100'] }], ...CLEAR });
 
     // The chat.
-    ask("the owner's conversations", 'owner', 'listConversations');
-    ask("the end user's conversations", 'end user of writer', 'listConversations');
     for (const [name, conversationId] of named('conversation ')) {
         const by: By = name === 'of the end user' ? 'end user of writer' : 'owner';
         ask(`the conversation ${name}`, by, 'readMaskedHistory', { spaceId: alpha, conversationId });

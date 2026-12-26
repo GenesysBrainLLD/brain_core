@@ -247,7 +247,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
     const { masker, limiter } = options;
     const now = options.now ?? Date.now;
     const mintAnswer = options.mintAnswerId ?? mintAnswerId;
-    const entry = createSealedRead(options, { operation: 'chat', operationId: 'sendMessage', masks: true, catalog: false, callsNoModel: false, shown: shownRowsColumn });
+    const entry = createSealedRead(options, { operation: 'chat', operationId: 'sendMessage', masks: true, catalog: false, shown: shownRowsColumn });
 
     return Object.freeze({
         ...entry.door,
@@ -875,7 +875,7 @@ function historyAnswer(row: HistoryRow, names: AnswerNames, read: Awaited<Return
 export function createHistoryRoute(options: HistoryRouteOptions): Handler {
     const { masker } = options;
     const now = options.now ?? Date.now;
-    const entry = createSealedRead(options, { operation: 'history', operationId: HISTORY_RENDERED, masks: false, catalog: false, callsNoModel: true });
+    const entry = createSealedRead(options, { operation: 'history', operationId: HISTORY_RENDERED, masks: false, catalog: false });
     return Object.freeze({
         ...entry.door,
         async handle(request): Promise<RouteAnswer> {

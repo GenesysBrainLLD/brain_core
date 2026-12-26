@@ -176,7 +176,7 @@ test('@lesson a path of the masker\'s channel planted, served and called by no m
 });
 
 test('@lesson the reply\'s rendering with no caller of the core\'s is red, the reply signer\'s path: its routes\' calls gone, a suite\'s or a module no process runs left alone', () => {
-    const away = Object.fromEntries(['services/core/src/http/searchRoute.ts', 'services/core/src/http/toolRoute.ts', 'services/core/src/http/turnRoute.ts'].map((file) => {
+    const away = Object.fromEntries(['services/core/src/http/searchRoute.ts', 'services/core/src/http/turnRoute.ts'].map((file) => {
         assert.ok(TREE.get(file)!.includes('masker.replyRender('), file);
         return [file, TREE.get(file)!.replaceAll('masker.replyRender(', 'masker.strayRender(')];
     }));

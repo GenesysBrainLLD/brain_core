@@ -15,8 +15,7 @@ import { join } from 'node:path';
 import { OPENED_TOOL_NAMES, toolOperationId } from '../../../../packages/masker-wire/src/tools.ts';
 import { projectIdOf, spaceIdOf } from '../../../../packages/seal/src/testing/ids.ts';
 import { SessionExchangeBound } from '../../../../packages/surface/src/index.ts';
-import { servedDeclaration, servedDescription } from './surface.ts';
-import { createSurfaceRoute } from './surfaceRoute.ts';
+import { servedDeclaration } from './surface.ts';
 import { refusal, startHarness, type Harness, type Listener } from './testing/harness.ts';
 
 let h: Harness;
@@ -88,7 +87,7 @@ test('each listener serves exactly its plane\'s operations: OPTIONS on each oper
         'core oauthConsent', 'core oauthToken', 'core removeAdministrator', 'core removeMember', 'core revokeKey', 'core revokeKeysHeldBy',
         'core rotateClientKey', 'core search', 'core updateApp', 'core updateProject', 'core linkIdentities', 'core vetoIdentities', 'core unmergeIdentities',
         'core removeUnmerge', 'core proposeErasure', 'core confirmErasure', 'core getErasure', 'core getErasureRecipients', 'core createEndUser', 'core askErasure', 'core askVeto',
-        'core getPersonRequest', 'core listPersonRequests', 'core closePersonRequest', 'core getPolicy', 'core putPolicy', 'core createConversation', 'core listConversations', 'core sendMessage', 'core readHistory', 'core readMaskedHistory', 'core readChanges',
+        'core getPersonRequest', 'core listPersonRequests', 'core closePersonRequest', 'core getPolicy', 'core putPolicy', 'core createConversation', 'core sendMessage', 'core readHistory', 'core readMaskedHistory', 'core readChanges',
         'core createClosingGrant', 'core listClosingGrants', 'core deleteClosingGrant', 'core declareType', 'core closeType', 'core listTypes', 'internal internalEdgeAdmit', 'internal internalEdgeAdmitSearch', 'internal internalEdgeCredential', 'internal internalEdgeGetJob', 'internal internalEdgeListSpaces',
         'internal internalEdgeSearch', 'internal internalEdgeListIdentities', 'internal internalIngestMasked', ...OPENED_TOOL_NAMES.map((name) => `core ${toolOperationId(name)}`),
     ].sort());
@@ -110,17 +109,6 @@ test('GET /v1/openapi.json answers the committed served document, byte for byte,
     assert.equal(response.headers.get('etag'), `"${createHash('sha256').update(COMMITTED).digest('base64url')}"`);
     assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
     assert.deepEqual(statements(), []);
-});
-
-test('GET /v1/openapi.json of an installation whose account service people reach: the committed document and that service\'s address on its root, nothing else moved, under an ETag of its own', async () => {
-    const url = 'https://api.accounts.example/people';
-    const told = servedDescription(url);
-    const { 'x-gb-accounts': accounts, ...rest } = JSON.parse(Buffer.from(told.bytes).toString('utf8')) as Record<string, unknown>;
-    assert.deepEqual([accounts, rest], [{ url }, JSON.parse(COMMITTED.toString('utf8'))]);
-    assert.equal(told.etag, `"${createHash('sha256').update(told.bytes).digest('base64url')}"`);
-    const answer = await createSurfaceRoute(url).handle({} as never);
-    assert.deepEqual([answer.bytes, answer.headers?.etag], [told.bytes, told.etag]);
-    assert.ok(Buffer.from(servedDescription(null).bytes).equals(COMMITTED), 'told of none, the committed document still');
 });
 
 /** What a raw connection to the public listener reads once it has written `bytes`, until the server closes it; ended with its test. */
@@ -256,7 +244,7 @@ test('the served document describes the public listener\'s routes and nothing a 
     assert.deepEqual(operations.map((o) => o.route).sort(), SERVED.filter((o) => o.plane === 'core').map((o) => `${o.method} ${o.path}`).sort());
     // The request's proof on every route a bound credential goes, none but the rotation's, whose proofs are in its body, and the sealed
     // routes', whose proof is their envelope's; the API key's scheme, and its requirement on the routes that take a key -- the job's state,
-    // the current credential, the Spaces' list, the sealed ingest, the search and its tools, the feed, a conversation, their list, its turn, its history and their deletions, an
+    // the current credential, the Spaces' list, the sealed ingest, the search and its tools, the feed, a conversation, its turn, its history and their deletions, an
     // end user's mint and deletion, a person's requests and their state -- and on no other: an administration's route takes its session.
     const taking = (proof: string) => operations.filter((o) => (o.operation.parameters ?? []).some((p) => (p.name ?? document.components.parameters?.[String(p.$ref).split('/').pop() as string]?.name) === proof)).map((o) => o.route).sort();
     assert.deepEqual(taking('GB-Request-Proof'), [
@@ -266,7 +254,7 @@ test('the served document describes the public listener\'s routes and nothing a 
         'DELETE /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}',
         'DELETE /v1/projects/{projectId}/spaces/{spaceId}/documents/{documentId}', 'DELETE /v1/sessions/current',
         'GET /v1/credentials/current', 'GET /v1/projects', 'GET /v1/projects/{projectId}/administrators', 'GET /v1/projects/{projectId}/apps',
-        'GET /v1/projects/{projectId}/apps/{appId}', 'GET /v1/projects/{projectId}/closing-grants', 'GET /v1/projects/{projectId}/conversations', 'GET /v1/projects/{projectId}/erasures/{erasureId}',
+        'GET /v1/projects/{projectId}/apps/{appId}', 'GET /v1/projects/{projectId}/closing-grants', 'GET /v1/projects/{projectId}/erasures/{erasureId}',
         'GET /v1/projects/{projectId}/erasures/{erasureId}/recipients',
         'GET /v1/projects/{projectId}/jobs/{jobId}',
         'GET /v1/projects/{projectId}/keys', 'GET /v1/projects/{projectId}/keys/{keyId}', 'GET /v1/projects/{projectId}/person-requests',
@@ -291,7 +279,7 @@ test('the served document describes the public listener\'s routes and nothing a 
     assert.ok('apiKey' in (document.components.securitySchemes ?? {}), 'the API key\'s scheme');
     assert.deepEqual(operations.filter((o) => (o.operation.security ?? []).some((requirement) => 'apiKey' in requirement)).map((o) => o.route).sort(),
         ['DELETE /v1/projects/{projectId}/end-users/{endUserId}', 'DELETE /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}',
-            'DELETE /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}', 'GET /v1/credentials/current', 'GET /v1/projects/{projectId}/conversations', 'GET /v1/projects/{projectId}/jobs/{jobId}', 'GET /v1/projects/{projectId}/types', 'GET /v1/projects/{projectId}/person-requests/{requestId}', 'GET /v1/projects/{projectId}/spaces',
+            'DELETE /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}', 'GET /v1/credentials/current', 'GET /v1/projects/{projectId}/jobs/{jobId}', 'GET /v1/projects/{projectId}/types', 'GET /v1/projects/{projectId}/person-requests/{requestId}', 'GET /v1/projects/{projectId}/spaces',
             'POST /v1/projects/{projectId}/changes', 'POST /v1/projects/{projectId}/end-users', 'POST /v1/projects/{projectId}/erasure-requests', 'POST /v1/projects/{projectId}/search',
             'POST /v1/projects/{projectId}/spaces/{spaceId}/conversations', 'POST /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages',
             'POST /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/history',

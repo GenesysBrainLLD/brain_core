@@ -169,9 +169,6 @@ export function administratorOf(db: Executor, proof: SessionProof, projectId: st
         .where(exists(administersLiveProject(db, typeof projectId === 'string' ? sql`${projectId}` : projectId, sql`${caller.subject}`)));
 }
 
-/** Who an act the account service told is audited as -- a project's deletion, its other owner, the end of what one who left held --: no person asked it here. */
-export const ACCOUNTS_ACTOR = Object.freeze({ kind: 'system', id: 'accounts' } as const);
-
 /** A write's instant, the caller's, never the server's now(). */
 export const instant = (at: number): SQL => sql`${new Date(at).toISOString()}::pg_catalog.timestamptz`;
 

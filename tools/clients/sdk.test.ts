@@ -207,10 +207,6 @@ test('@lesson an opened tool through the SDK: entity from a name in clear, its p
     assert.match(text!.text, /^\[PERSON_[0-9a-f]{16}\] signed the lease of the TEST depot\.$/u);
     assert.equal(world.calls.tool, 3, 'each call opened by the masker');
     assert.ok(!JSON.stringify([found, passages, page]).includes('Orsolya'), 'no clear name in a reply');
-    // Asked in clear: the page masked as before, its tag once beside its value, opened by the masker's rendering.
-    const clear = await agent.toolRead({ projectId, spaces: [spaceId], doc: first!.document, passage: first!.passage, consent: { mode: 'clear' } });
-    const { values, ...masked } = clear.data;
-    assert.deepEqual([clear.presentation, masked, values], [CLEAR_RENDERED, page.data, [{ tag: found.data.tag, value: 'Orsolya Thrennick' }]]);
     // A cursor of the replies' form that no key holds: the tool's refusal by name.
     const refused = await agent.toolRecords({ projectId, spaces: [spaceId], type: 'agreement', cursor: [spaceId] });
     assert.deepEqual(refused.data, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it' });

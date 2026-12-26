@@ -56,7 +56,7 @@ export const KEY_OPERATION_OF = Object.freeze({
     search: 'search', listTypes: 'search', readChanges: 'search',
     toolRecords: 'search', toolUnitHistory: 'search', toolEntity: 'search', toolRead: 'search', toolRecordSearch: 'search', toolPrivate: 'search',
     createConversation: 'chat', sendMessage: 'chat', deleteConversation: 'chat', deleteMessage: 'chat', forgetFacts: 'chat',
-    readHistory: 'history', readMaskedHistory: 'history', listConversations: 'history',
+    readHistory: 'history', readMaskedHistory: 'history',
 } as const satisfies Readonly<Record<string, KeyOperation | null>>);
 
 /**
@@ -141,7 +141,7 @@ export type SpaceReadFacts = {
     | { readonly project: null }
     | {
         readonly project: {
-            /** `projects.status`: 'active' | 'inactive' | 'suspended' | 'read_only'. */
+            /** `projects.status`: 'active' | 'inactive' | 'suspended'. */
             readonly status: string;
             /** `projects.incarnation_id`. */
             readonly incarnationId: string;
@@ -165,11 +165,6 @@ export type SpaceReadRequest = {
     readonly spaceIds: readonly string[];
     /** The operation the read is for: required of an API key, which is held to its own; a subject is not asked. */
     readonly operation?: KeyOperation;
-    /**
-     * The read calls no model: said by each that calls none, which a `read_only` project answers. One that does not say it is refused there,
-     * so that a read made later is shut until it is declared.
-     */
-    readonly callsNoModel?: boolean;
 };
 
 export type SpaceReadDecision =
@@ -179,8 +174,6 @@ export type SpaceReadDecision =
         readonly reason: SpaceReadRefusal;
         /** The Spaces the refusal is about, in the scope's order, for not_a_member and space_not_found. */
         readonly spaceIds?: readonly string[];
-        /** For project_not_active: the project is `read_only`, and answers the reads that call no model. */
-        readonly readOnly?: true;
     };
 
 /** Facts read for another project, subject or scope than the request decided on: a fault of the caller, never an answer. */
@@ -233,9 +226,7 @@ export function decideRequestRead(facts: SpaceReadFacts, request: SpaceReadReque
         ? spaces.filter((s) => caller.projectId !== request.projectId || !(caller.spaceIds.includes(s.spaceId) || caller.readSpaceIds.includes(s.spaceId)))
         : project.subjectIsOwner || project.subjectIsAdministrator ? [] : spaces.filter((s) => !s.subjectIsMember);
     if (outside.length > 0) return refuse('not_a_member', outside);
-    if (project.status === 'read_only') {
-        if (request.callsNoModel !== true) return Object.freeze({ admitted: false as const, reason: 'project_not_active' as const, readOnly: true as const });
-    } else if (project.status !== 'active') return refuse('project_not_active');
+    if (project.status !== 'active') return refuse('project_not_active');
     const absent = spaces.filter((s) => !s.live);
     if (absent.length > 0) return refuse('space_not_found', absent);
     return Object.freeze({ admitted: true as const, scope: Object.freeze({ projectId: request.projectId, clusterIds: scope.spaceIds }) });

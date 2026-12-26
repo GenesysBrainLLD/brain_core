@@ -31,13 +31,6 @@ export const ABANDON_REASONS = ['project_gone', 'project_replaced'] as const;
 export const UNCHANGED_REASONS = ['older_version', 'another_list', 'erased'] as const;
 export type UnchangedReason = typeof UNCHANGED_REASONS[number];
 
-/**
- * What a queued job waits on at the model provider, put back with its attempt not counted: its quota or its budget, spent; or its taking the
- * project's calls, which a gateway that has not learned of a new project yet refuses.
- */
-export const JOB_WAITS = ['provider_quota', 'provider_admission'] as const;
-export type JobWait = typeof JOB_WAITS[number];
-
 const count = (minimum: number) => z.number().int().min(minimum);
 
 export const SucceededOutcome = component('SucceededOutcome', annotate(z.strictObject({
@@ -164,16 +157,11 @@ export const Job = component('Job', annotate(z.strictObject({
     enqueuedAt: z.iso.datetime().optional(),
     finishedAt: z.iso.datetime().optional(),
     outcome: JobOutcome.optional(),
-    waitingOn: annotate(z.enum(JOB_WAITS), {
-        description: "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and "
-            + "the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway "
-            + 'that has not learned of a new project. Absent for a job that waits on neither.',
-    }).optional(),
     documentId: documentNamed.documentId.optional(),
     version: documentNamed.version.optional(),
 }), {
     description: 'A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; '
-        + 'finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its '
+        + 'finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its '
         + 'body, which the row holds while the job waits or runs.',
 }));
 

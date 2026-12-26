@@ -44,7 +44,7 @@ const byId = (a: { readonly spaceId: string }, b: { readonly spaceId: string }):
 export function readableAnswer(facts: ProjectReadFacts, candidates: readonly NamedCandidate[], caller: SpaceReadCaller, released: readonly ExitFamily[]): RouteAnswer {
     if (facts.project === null) return refused('project_not_found');
     const release = nameRelease(released);
-    const data = admittedSpaces(facts, candidates, caller, 'search', true).map((candidate) => ({ spaceId: candidate.facts.spaceId, name: candidate.name ?? '', release })).sort(byId);
+    const data = admittedSpaces(facts, candidates, caller).map((candidate) => ({ spaceId: candidate.facts.spaceId, name: candidate.name ?? '', release })).sort(byId);
     return { status: 200, body: { data }, outcome: { spaces: data.length } };
 }
 

@@ -88,7 +88,6 @@ const ROUTES: Readonly<Record<string, (key: Asker, endUser: string) => ReturnTyp
     readMaskedHistory: async (key) => as(key, 'POST', `${CONVERSATION}/history/masked`, { body: { replyKey: (await generateReplyKey()).publicJwk } }),
     readChanges: (key) => as(key, 'POST', `/v1/projects/${PRJ}/changes`, { body: { spaces: [SPACE] } }),
     listTypes: (key) => as(key, 'GET', `/v1/projects/${PRJ}/types`),
-    listConversations: (key, endUser) => as(key, 'GET', `/v1/projects/${PRJ}/conversations`, { endUser }),
 };
 
 // @lesson -- red with the app's rate taken out of any route a key takes (answers.ts, pastAppRate; conversationRoutes.ts, readConversation), or

@@ -150,7 +150,7 @@ export function createFeedRoute(options: FeedRouteOptions): Handler {
             } catch (error) {
                 return error instanceof SpaceReadFactsFailure ? statementFailure(error.name, error.code) : thrown(error);
             }
-            const decided = decideSpaces({ facts: vouched.facts, candidates: vouched.candidates, caller: vouched.gate, operation: KEY_OPERATION_OF.readChanges, callsNoModel: true }, asked.spaces);
+            const decided = decideSpaces({ facts: vouched.facts, candidates: vouched.candidates, caller: vouched.gate, operation: KEY_OPERATION_OF.readChanges }, asked.spaces);
             if (!decided.admitted) return decided.answer;
             const { scope } = decided;
             const namespace = readerNamespace(vouched.reader);
