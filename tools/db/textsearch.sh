@@ -19,22 +19,29 @@ postgresql-17/postgresql-server-dev-17_17.12-1.pgdg12+1_arm64.deb f59a505f420c17
 postgresql-18/libpq-dev_18.7-1.pgdg12+2_amd64.deb b6e08ded6b38be61b8e704b6dd3ffd0aba0ccb5f1755dd7732220b168286ffdd
 postgresql-18/libpq-dev_18.7-1.pgdg12+2_arm64.deb 7ca972e57f9de09921383c5aa7e5beb5ab0b313ca0a21bcc6ba12b7d681c3d3e'
 
-# The archive, fetched into a new directory and held to its SHA-256 before anything reads it.
+digest() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
+
+# The address $1, fetched to the path $2 and held to the SHA-256 $3 before anything reads it. A connection refused, cut or reset, and a server
+# that says it is busy, are tried again for some two minutes, each wait twice the one before. Any other answer is taken once: without curl's
+# --fail, which would have it wait on a 404 as on a cut connection, what is not the file is told by its digest, with the server's own status.
+get() {
+  answered=$(curl -sSL --retry 7 --retry-all-errors --retry-max-time 120 -w '%{http_code}' -o "$2" "$1") || { echo "$1: not fetched, tried for two minutes" >&2; exit 1; }
+  actual=$(digest "$2")
+  [ "$actual" = "$3" ] || { echo "$1: answered HTTP $answered with a file of sha256 $actual, where $3 is pinned" >&2; exit 1; }
+}
+
+# The archive, fetched into a new directory and unpacked there.
 fetch() {
-  curl -sSfL --retry 3 -o "$1/pg_textsearch.tar.gz" "$URL"
-  actual=$( (sha256sum "$1/pg_textsearch.tar.gz" 2>/dev/null || shasum -a 256 "$1/pg_textsearch.tar.gz") | cut -d' ' -f1)
-  [ "$actual" = "$SHA256" ] || { echo "pg_textsearch $VERSION: sha256 $actual, where $SHA256 is pinned" >&2; exit 1; }
+  get "$URL" "$1/pg_textsearch.tar.gz" "$SHA256"
   mkdir "$1/src" && tar -xzf "$1/pg_textsearch.tar.gz" -C "$1/src" --strip-components=1
 }
 
-# A package's .deb, fetched to the path $1 and held to its pinned SHA-256 before apt reads it; a file with no pin stops the build.
+# A package's .deb, fetched to the path $1 before apt reads it; a file with no pin stops the build.
 deb() {
   file=${1##*/}
   pin=$(printf '%s\n' "$PINNED" | grep -F "/$file ") || { echo "$file: not pinned in textsearch.sh" >&2; exit 1; }
-  curl -sSfL --retry 3 -o "$1" "$DEBS/${pin%% *}" || { echo "$file: not fetched from $DEBS/${pin%% *}" >&2; exit 1; }
-  actual=$(sha256sum "$1" | cut -d' ' -f1)
-  [ "$actual" = "${pin#* }" ] || { echo "$file: sha256 $actual, where ${pin#* } is pinned" >&2; exit 1; }
-  echo "$file: sha256 $actual, as pinned ($DEBS/${pin%% *})"
+  get "$DEBS/${pin%% *}" "$1" "${pin#* }"
+  echo "$file: sha256 ${pin#* }, as pinned ($DEBS/${pin%% *})"
 }
 
 case "${1:-}" in
