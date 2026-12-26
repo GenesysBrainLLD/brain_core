@@ -64,7 +64,7 @@ export function make(folder: string, say: (line: string) => void): void {
         throw new Stopped(`${folder} holds ${beside.join(', ')} beside the releases' clones, and the end of the check removes the folder whole`, `name a folder that is the check's alone, or take that out of this one; then run this again${
             half.length === 0 ? '' : `. A \`make\` cut short leaves such a folder as ${half.join(', ')}, the key of its authority in it: once you have seen that it is one, rm -rf ${half.join(' ')}`}`);
     }
-    const id = randomBytes(4).toString('hex');
+    const id = `c${randomBytes(4).toString('hex')}`;
     const made = mkdtempSync(join(folder, '.server-'));
     try {
         const write = (path: string, text: string): void => { mkdirSync(join(made, dirname(path)), { recursive: true, mode: 0o700 }); writeFileSync(join(made, path), text, { mode: 0o600 }); };

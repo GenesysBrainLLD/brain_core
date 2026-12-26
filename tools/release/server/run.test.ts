@@ -44,7 +44,7 @@ async function ran(host: Host | undefined, ...argv: readonly string[]): Promise<
 /** A folder `make` was given, one for every lesson that only reads what it left, and its check's id; another a lesson may change, holding the same; and the id of another check. */
 let [made, own] = ['', ''];
 before(async () => { made = mkdtempSync(join(tmpdir(), 'server-check-')); await ran(undefined, 'make', made); own = readFileSync(partsOf(made).id, 'utf8').trim(); });
-const ANOTHER = '0badc0de';
+const ANOTHER = 'c0badc0de';
 after(() => { rmSync(made, { recursive: true, force: true }); });
 /** The files beneath a folder, by their paths in it. */
 const filesIn = (folder: string): string[] => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(folder.length + 1)).sort();

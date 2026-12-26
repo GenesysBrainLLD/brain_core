@@ -21,8 +21,11 @@ export const HOST_ADDRESS = '192.0.1.1';
 export const NAMESPACE = 'server-check';
 export const LABEL = 'genesysbrain/server-check';
 export const DNS_CONFIG = 'coredns-custom';
-/** The form of a check's id, which `make` draws; and what the manifests have in its place until `make` writes it in its copies of them. No label may hold that: a cluster refuses them as they stand here. */
-export const ID = /^[0-9a-f]{8}$/;
+/**
+ * The form of a check's id, which `make` draws, a letter first, so that no reader of YAML takes it for a number; and what the manifests have in
+ * its place until `make` writes it in its copies of them. No label may hold that: a cluster refuses them as they stand here.
+ */
+export const ID = /^c[0-9a-f]{8}$/;
 export const NO_ID_YET = '<id>';
 
 /** The namespace of the installation, as its manifests name it (deploy/kubernetes), and the realm of its people, as the guide has it made. */
