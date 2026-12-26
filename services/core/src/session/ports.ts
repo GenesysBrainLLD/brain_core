@@ -237,23 +237,9 @@ export type MintStanding = 'barred' | 'begun_before_kill' | 'free';
  */
 export type SubjectLock = 'mint' | 'revoke';
 
-/** What the account service says of a subject in a live project of an incarnation: who is to own it in their place, and when they left its account; null for what it does not say. */
-export type AccountFollow = {
-    readonly leaseId: string;
-    readonly project: string;
-    readonly incarnation: string;
-    readonly owner: string | null;
-    /** Epoch milliseconds: what was given after it stays. */
-    readonly leftAt: number | null;
-    readonly at: number;
-};
-
-/** What it came to: whether the project has another owner, whether a grant ended, and how many memberships. */
-export type AccountFollowed = { readonly owner: boolean; readonly grant: boolean; readonly memberships: number };
-
 /**
  * The steps of one transaction of a subject's sessions and delegations, each statement after the subject's lock: it reads what every holder of
- * the lock before it committed. A killer's step -- a barrier, a revocation, the end of a grant, another owner in the subject's place, the killer's common statement -- refuses a lock
+ * the lock before it committed. A killer's step -- a barrier, a revocation, the end of a grant, the killer's common statement -- refuses a lock
  * held shared before any statement (KillerWithoutExclusiveLock), and every writer of such a death is declared a killer or none (tools/census/killers.test.ts).
  */
 export interface SubjectTransaction {
@@ -289,12 +275,6 @@ export interface SubjectTransaction {
      * there, so that from the commit none of theirs holds. No key is revoked: another administrator may adopt one. Never the owner's.
      */
     endGrant(end: KillAsked): Promise<GrantEnded>;
-    /**
-     * What the account service says of the subject in a project, under the lease that holds the account port, in one statement: another owner
-     * in the subject's place, and the end of the administration and the memberships they held there when they left the account. Null where
-     * the lease holds the port no longer. No key is revoked: none of theirs holds from the commit, and an administrator may adopt one.
-     */
-    followAccount(follow: AccountFollow): Promise<AccountFollowed | null>;
     /** A rotation's first step behind the subject's lock: its caller read again, the key it replaces, locked, with its heir and the rotation's own operation's key. */
     lockReplaced(proof: SessionProof, projectId: string, keyId: string, keyDigest: string): Promise<ReplacedUnderLock>;
     /** The delegation's conditioned write: the key issued, rotated or adopted, and the key it replaced, in one statement; or nothing. */

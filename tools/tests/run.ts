@@ -53,18 +53,16 @@ export const HEAP_ARGUMENT = '--max-old-space-size=4096';
  * tools/script.test.ts runs its generator as a child. A run takes them first, TREE_AT_ONCE at once at most, then the rest.
  */
 export const TREE_FILES: readonly string[] = Object.freeze([
-    'tools/indexer/driftChanged.test.ts', 'tools/indexer/driftCheck.test.ts', 'tools/indexer/driftCheckAsIs.test.ts',
-    'tools/indexer/driftCheckCurrent.test.ts', 'tools/indexer/driftCheckRefusals.test.ts', 'tools/indexer/driftCheckStaleAlone.test.ts',
-    'tools/indexer/driftCheckStaleWhole.test.ts', 'tools/indexer/driftFresh.test.ts', 'tools/indexer/driftInvariants.test.ts',
+    'tools/indexer/drift.test.ts', 'tools/indexer/driftCheck.test.ts', 'tools/indexer/driftCheckJudged.test.ts',
+    'tools/indexer/driftCheckRefusals.test.ts', 'tools/indexer/driftCheckStale.test.ts', 'tools/indexer/driftInvariants.test.ts',
     'tools/indexer/driftInvariantsFuture.test.ts', 'tools/indexer/driftInvariantsTable.test.ts', 'tools/indexer/driftMissing.test.ts',
-    'tools/indexer/driftMissingRegenerated.test.ts', 'tools/indexer/driftUnreadable.test.ts', 'tools/indexer/driftUnreadableDrift.test.ts',
-    'tools/indexer/driftVerify.test.ts', 'tools/indexer/driftVerifyCurrent.test.ts', 'tools/indexer/driftVerifyStale.test.ts',
+    'tools/indexer/driftMissingRepaired.test.ts', 'tools/indexer/driftUnreadable.test.ts', 'tools/indexer/driftUnreadableDrift.test.ts',
+    'tools/indexer/driftVerify.test.ts', 'tools/indexer/driftVerifyJudged.test.ts', 'tools/indexer/driftVerifyStale.test.ts',
     'tools/indexer/symbols.test.ts', 'tools/indexer/testing/usageSandbox.test.ts', 'tools/indexer/testing/usageSandboxAugmentation.test.ts',
     'tools/indexer/testing/usageSandboxAugmentationImported.test.ts', 'tools/indexer/testing/usageSandboxAugmentationWritten.test.ts',
     'tools/indexer/testing/usageSandboxCase.test.ts', 'tools/indexer/testing/usageSandboxRefusals.test.ts',
     'tools/indexer/usageMaskedDoor.test.ts', 'tools/indexer/usageMaskedReachBetween.test.ts',
-    'tools/indexer/usageMaskedReachReexport.test.ts', 'tools/indexer/usageSearchEdgeDoors.test.ts',
-    'tools/indexer/usageSearchReadDoors.test.ts', 'tools/script.test.ts',
+    'tools/indexer/usageMaskedReachReexport.test.ts', 'tools/indexer/usageSearchDoors.test.ts', 'tools/script.test.ts',
 ]);
 /** Three, each with a child beside it, hold 18 GB: fourteen at once need more than a machine of 24 GB, and slow a child of 11 s past 120. */
 export const TREE_AT_ONCE = 3;

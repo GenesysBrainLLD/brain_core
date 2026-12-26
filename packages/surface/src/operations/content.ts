@@ -8,7 +8,7 @@ import type { Operation, Parameter } from '../model.ts';
 import { param } from '../parameters.ts';
 import { EncryptedReply, RenderedReply, ReplyKeyBody, SealedEnvelope } from '../schemas/common.ts';
 import {
-    ChatResult, Conversation, ConversationAsked, ConversationPage, EdgeIngestRequest, EdgeSearchRequest, Forgetting, ForgettingAsked, HistoryResult, MaskedMessagePage, SearchResult,
+    ChatResult, Conversation, ConversationAsked, EdgeIngestRequest, EdgeSearchRequest, Forgetting, ForgettingAsked, HistoryResult, MaskedMessagePage, SearchResult,
 } from '../schemas/content.ts';
 import { JobAccepted } from '../schemas/jobs.ts';
 import { KEY_CONES_READ, MEMBER_READ, REQUEST_PROOF_CODES, WRITE_RECEIVED, boundaryProblem, edgeProblem, json, noStore, problems } from './shared.ts';
@@ -309,40 +309,6 @@ export const createConversation: Operation = {
         'unauthorized', 'not_a_member', 'operation_not_permitted', 'project_not_found', 'project_not_active', 'space_not_found',
         'idempotency_key_reused', 'end_user_not_found', 'data_session_required', 'rate_limited', 'unavailable',
     ],
-    'x-gb-session-use': 'data',
-};
-
-export const listConversations: Operation = {
-    method: 'get',
-    path: '/v1/projects/{projectId}/conversations',
-    operationId: 'listConversations',
-    tags: ['conversations'],
-    summary: "The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message.",
-    description: "A conversation is its author's: a person's data session lists hers, an API key with its operation history its app's, and a key naming "
-        + "an end user (GB-End-User) that end user's, never another's, an administrator's session neither. One statement reads the credential, the project, "
-        + 'the Spaces it reads and the page. A conversation of a Space the caller reads no longer is left out, as its history would be refused, and the page '
-        + 'is not filled up: it can hold fewer than the limit with another page after it. No text of a thread, masked or in clear, which its history '
-        + 'gives. No call to the masker.',
-    security: [{ session: [] }, { apiKey: [] }],
-    parameters: [param('ProjectId'), param('RequestProof'), param('Limit'), param('Cursor'), param('EndUser')],
-    responses: {
-        '200': { description: "A page of the caller's own conversations.", headers: noStore(), content: json(ConversationPage) },
-        ...problems('400', '401', '403', '404', '429', '503'),
-        ...boundaryProblem(),
-    },
-    'x-gb-plane': 'core',
-    'x-gb-unit': '4-bis/4',
-    'x-gb-stability': 'preview',
-    'x-gb-credential': 'bound',
-    'x-gb-sealed': false,
-    'x-gb-proof': 'request',
-    'x-gb-idempotency': 'none',
-    'x-gb-cli': 'gb chat list',
-    'x-gb-mcp': false,
-    'x-gb-round-trips': '1 statement, 2 round trips',
-    'x-gb-next-step': 'Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).',
-    'x-gb-errors': ['invalid_request', ...REQUEST_PROOF_CODES, 'unbound_credential_edge_only', 'unauthorized', 'data_session_required', 'not_a_member',
-        'operation_not_permitted', 'project_not_found', 'project_not_active', 'end_user_not_found', 'rate_limited', 'unavailable'],
     'x-gb-session-use': 'data',
 };
 

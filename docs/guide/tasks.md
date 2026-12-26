@@ -91,16 +91,15 @@ none of its text, is [Deletion](deletion.md)'s. Sent again, the document is a ne
 
 ## A conversation read again and deleted
 
-Its author lists her conversations, and reads the thread of one, a page at a time, masked, or in clear where every level lets the values out:
+A conversation's thread is read by its author, a page at a time, masked, or in clear where every level lets the values out:
 
 ```sh
-gb chat list --all
 gb chat history --conversation-id <conversationId>
 gb chat history --conversation-id <conversationId> --clear
 gb chat delete --conversation-id <conversationId>
 ```
 
-The operations are listConversations, readMaskedHistory, readHistory and deleteConversation. The deletion takes the thread and the facts its turns
+The operations are readMaskedHistory, readHistory and deleteConversation. The deletion takes the thread and the facts its turns
 remembered, and retires every answer elsewhere that rested on them ([Deletion](deletion.md)). One turn of a conversation that still lives
 is deleted alone, its place kept empty: `gb chat delete --conversation-id <conversationId> --message <messageId>`, the `message` its turn
 answered with.

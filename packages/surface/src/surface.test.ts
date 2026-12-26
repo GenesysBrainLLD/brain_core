@@ -33,7 +33,7 @@ import { before4bis1 } from '../../../tools/surface/variants/helpers.ts';
 type JsonObject = Record<string, unknown>;
 
 /**
- * The operations the declaration's projection serves, by operationId: the 94 of its three planes -- 79 on the core's public listener and
+ * The operations the declaration's projection serves, by operationId: the 93 of its three planes -- 78 on the core's public listener and
  * 8 on its internal one (services/core/src/http/listeners.test.ts), and the edge's 7 in the masker (services/masker/src/edge/server.ts).
  */
 const SERVED_OPERATIONS = [
@@ -41,7 +41,7 @@ const SERVED_OPERATIONS = [
     'declareType', 'deleteClosingGrant', 'deleteConversation', 'deleteCurrentSession', 'deleteDocument', 'deleteEndUser', 'deleteMessage', 'deleteProject', 'deleteSpace', 'forgetFacts', 'edgeGetJob', 'edgeIngestMemory', 'edgeListIdentities', 'edgeListSpaces', 'edgeSearch', 'getApp', 'getAuthorizationServerMetadata',
     'getCurrentCredential', 'getEdgeSurface', 'getErasure', 'getErasureRecipients', 'getJob', 'getKey', 'getPersonRequest', 'listPersonRequests', 'getMaskerCertificates', 'getPolicy', 'getProtectedResourceMetadata', 'getSurface', 'ingestMemory', 'internalEdgeAdmit', 'internalEdgeAdmitSearch',
     'internalEdgeCredential', 'internalEdgeGetJob', 'internalEdgeListIdentities', 'internalEdgeListSpaces', 'internalEdgeSearch', 'internalIngestMasked', 'linkIdentities', 'listAdministrators', 'listApps',
-    'listClosingGrants', 'listConversations', 'listIdentities', 'listKeys', 'listMembers', 'listProjects', 'listSpaces', 'listTypes', 'oauthAuthorize', 'oauthCallback', 'oauthConsent', 'oauthToken', 'proposeErasure', 'putPolicy', 'readChanges', 'readHistory',
+    'listClosingGrants', 'listIdentities', 'listKeys', 'listMembers', 'listProjects', 'listSpaces', 'listTypes', 'oauthAuthorize', 'oauthCallback', 'oauthConsent', 'oauthToken', 'proposeErasure', 'putPolicy', 'readChanges', 'readHistory',
     'readMaskedHistory', 'removeAdministrator', 'removeMember', 'removeUnmerge', 'revokeKey', 'revokeKeysHeldBy', 'rotateClientKey', 'search', 'sendMessage', 'unmergeIdentities', 'updateApp', 'updateProject',
     'vetoIdentities',
     ...OPENED_TOOL_NAMES.map(toolOperationId),

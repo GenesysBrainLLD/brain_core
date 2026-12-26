@@ -1,7 +1,7 @@
 // The call reply.render: a reply asked in clear on the sealed path rendered by the edge's rules (edge/render.ts) and sealed for its reader's
 // reply key (docs/architecture/formats/client.md, gbreply/1). It presents the request's continuation, which binds its consent, its scope, its reply
 // key's thumbprint and, for an answer, its question's material and its results' namespace; a turn asked again, its envelope, admitted in
-// its place, binding the same but no question's material, its results those its thread kept; a history's page and an opened tool's reply, their envelopes too. One that lets no family out, or binds another
+// its place, binding the same but no question's material, its results those its thread kept. One that lets no family out, or binds another
 // reply key, is the core's mix-up, refused before any key is opened. The families rendered are those it binds that the levels the core read
 // again still let out. Each place of the masked result takes a section of the frame, each value at its family's cap, each handle at its
 // kind's and size's width; a release's part what the release kept for the request, else nothing, at one width; the head binds the request
@@ -9,7 +9,7 @@
 
 import { decodeBase64url, thumbprint } from '../../../../packages/anchor/src/index.ts';
 import {
-    EXIT_FAMILIES, SEALED_CLEAR, familyExits, toolRenders, type ClearRendering, type ExitFamily, type ExitPolicy, type KeptReleased, type ReleaseFamily, type ReleasedAnswerMember,
+    EXIT_FAMILIES, SEALED_CLEAR, familyExits, type ClearRendering, type ExitFamily, type ExitPolicy, type KeptReleased, type ReleaseFamily, type ReleasedAnswerMember,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { encodeFrame, sealRendered, slotOf, type FrameHandle, type FrameSection, type FrameSlot, type ReleasedPart, type ReleasedTail } from '../../../../packages/seal/src/index.ts';
 import { CodecRefused, blobEpoch, openReleasedAnswer } from '../codec/gbc1.ts';
@@ -17,12 +17,12 @@ import type { Clock } from '../custody/cache.ts';
 import type { Custody } from '../custody/custody.ts';
 import { openContinuation, type ContinuationBody } from '../custody/gbcap.ts';
 import { openReleased } from '../custody/requestSealed.ts';
-import { admitHistory, admitTool, admitTurn } from '../envelope/admission.ts';
+import { admitHistory, admitTurn } from '../envelope/admission.ts';
 import { boundConsent, exitsOf } from './exit.ts';
 import type { ReleaseLedger } from './release.ts';
 import { materialOf, renderAnswer, renderRows, type Rendered, type RenderScope } from '../edge/render.ts';
 import { refused } from './refusal.ts';
-import type { HistoryRenderCall, RenderedResult, ReplyRenderCall, ToolRenderCall } from './replyRenderCall.ts';
+import type { HistoryRenderCall, RenderedResult, ReplyRenderCall } from './replyRenderCall.ts';
 
 export type ReplyRenderDeps = { readonly custody: Custody; readonly clock: Clock; readonly releases: Pick<ReleaseLedger, 'part'> };
 
@@ -199,26 +199,7 @@ function historyRender(call: HistoryRenderCall, deps: ReplyRenderDeps): { readon
     return { answer: sealed, counts: { slots: sections.reduce((n, section) => n + section.slots.length, 0) } };
 }
 
-/**
- * An opened tool's reply in clear, under its call's envelope admitted again, its consent and its reply key bound as a history's: every tag of
- * the masked reply one section, a name by the first row it shows whose writing holds it, a Tier 3 value by the writing its tag names, as an
- * answer's text; no question's material, no result of a computation.
- */
-function toolRender(call: ToolRenderCall, deps: ReplyRenderDeps): { readonly answer: { readonly head: string; readonly piece: string }; readonly counts: ReplyRenderCounts } {
-    const admitted = admitTool(call, deps, call.tool);
-    const { consent } = boundConsent(exitsOf(admitted.consent.mode, call.context.policy, SEALED_CLEAR, toolRenders(admitted.tool)));
-    if (consent.mode !== 'clear') refused('capability_scope_mismatch');
-    if (thumbprint(admitted.header.rpk!) !== thumbprint(call.replyKey)) refused('reply_key_mismatch');
-    const scope = { custody: deps.custody, workspace: admitted.workspace, spaces: admitted.payload.spaces, out: familiesOut(consent.families, call.rendering.policy) };
-    const slots = answerSlots(scope, call.tags.join(' '), call.rendering, { material: { namespace: '', dictionary: { tier3: [], forms: [] } }, rn: null }, []);
-    const frame = encodeFrame([{ place: 'text', index: 0, slots }]);
-    const sealed = sealRendered({ replyKey: call.replyKey, operationId: call.operationId, proof: call.proof, result: call.result, frame }, deps.custody.currentReplySigner());
-    frame.fill(0);
-    return { answer: sealed, counts: { slots: slots.length } };
-}
-
-export function replyRender(call: ReplyRenderCall | HistoryRenderCall | ToolRenderCall, deps: ReplyRenderDeps): { readonly answer: { readonly head: string; readonly piece: string }; readonly counts: ReplyRenderCounts } {
-    if ('tool' in call) return toolRender(call, deps);
+export function replyRender(call: ReplyRenderCall | HistoryRenderCall, deps: ReplyRenderDeps): { readonly answer: { readonly head: string; readonly piece: string }; readonly counts: ReplyRenderCounts } {
     if (call.operationId === 'readHistory') return historyRender(call, deps);
     const { answer, released } = call.read;
     const body = boundOf(call, deps, answer === undefined && released === undefined ? 'rehydrate' : 'answer');

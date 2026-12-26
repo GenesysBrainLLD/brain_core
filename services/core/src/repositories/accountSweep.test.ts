@@ -7,7 +7,7 @@
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import postgres from 'postgres';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -171,7 +171,7 @@ const WRAP = { keyId: 'A'.repeat(43), ciphertext: new Uint8Array(60) };
 const operation = () => ({ keyDigest: hex(32), fingerprint: hex(32) });
 /** A project made by the session `proof` names, under an operation, in a transaction of its own: what its creation came to. */
 const project = (db: Database, proof: SessionProof, projectId: string, under = operation()) =>
-    db.transaction((tx) => writeProject(tx, { proof, projectId, incarnation: randomUUID(), name: 'A project', operation: under, root: WRAP }));
+    db.transaction((tx) => writeProject(tx, { proof, projectId, name: 'A project', operation: under, root: WRAP }));
 
 // @lesson -- red with a creation's receipt taken for a row that names an account, and with the receipt gone with it (accountSweep.ts, unnamed): the key of an old creation
 // would make its project again. Its statement writes the account's row before it finds the receipt: the next sweep takes that one too.

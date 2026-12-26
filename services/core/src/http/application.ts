@@ -28,9 +28,6 @@ import { createDeletionRoutes } from './deletionRoutes.ts';
 import { createChatDeletionRoutes } from './chatDeletionRoutes.ts';
 import { createAuthenticationExchange } from './authenticationExchange.ts';
 import { createMaskerCertificatesRoute, servedIngressKids } from './certificatesRoute.ts';
-import { isCredentialRefused } from '../../../../packages/model-client/src/index.ts';
-import type { AccountsClient } from '../accounts/client.ts';
-import { createProjectRegistrar } from '../accounts/registration.ts';
 import { createProjectRoute, createSpaceRoute } from './creationRoutes.ts';
 import { createDiscoveryRoute } from './discoveryRoute.ts';
 import { createEdgeRoutes } from './edgeRoutes.ts';
@@ -40,8 +37,6 @@ import { ticketKeyOf } from './admissionTicket.ts';
 import { createFeedRoute } from './feedRoute.ts';
 import { createIngestRoute } from './ingestRoute.ts';
 import { createPolicyRoutes } from './policyRoute.ts';
-import { readProjectStatus } from '../repositories/accountPort.ts';
-import { ProjectNotAdmitted } from './answers.ts';
 import { createProjectSettingsRoute } from './projectSettingsRoute.ts';
 import { createCredentialLimiter, type CredentialLimiter } from './credentialLimits.ts';
 import { createCredentialRoute } from './credentialRoute.ts';
@@ -52,7 +47,6 @@ import { stateKeyOf } from '../oauth/stateCookie.ts';
 import { createRequestProofVerifier } from './requestProof.ts';
 import { createLogoutRoute } from './logoutRoute.ts';
 import { createDeleteEndUserRoute, createEndUserRoute } from './endUserRoutes.ts';
-import { createConversationListRoute } from './conversationListRoute.ts';
 import { createConversationRoute } from './conversationRoutes.ts';
 import { createPersonRequestRoutes } from './personRequestRoutes.ts';
 import { changeOwnersOf } from '../repositories/changeOwners.ts';
@@ -122,10 +116,6 @@ export type CoreApplicationOptions = {
     readonly admissionTicketKeyPrevious?: Uint8Array | null;
     /** The key the change rows' owners are derived under (repositories/changeOwners.ts), the worker's too. */
     readonly ownerKey: Uint8Array;
-    /** What asks the account service for a project's place, where the installation answers to one: null, said and never left out, and a project is created on the core's word alone. */
-    readonly accounts: Pick<AccountsClient, 'askPlace'> | null;
-    /** The account service's address the description tells the clients (surface.ts): null, said and never left out, and it tells them of none. */
-    readonly accountsPublicUrl: string | null;
     /**
      * The hosted MCP's authorization server (oauthRoutes.ts): its issuer and the one resource it grants, the identity port's sign-in at
      * the provider and its user's state; the client metadata's fetch, the limit per address and the store that mints the provisional
@@ -180,17 +170,10 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
     const edgeList = createEdgeIdentityListRoute({ database, now });
     // A question's vector, its text cut told on a line of the request it is for; or why its model gave none, what the request is answered by.
     const queryEmbedding = {
-        embed: async (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined): Promise<QuestionVector> => {
+        embed: async (masked: string, project: { readonly id: string }, signal: AbortSignal, lines: RequestLines | undefined): Promise<QuestionVector> => {
             let unread: Unread | null = null;
-            try {
-                const vector = await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines), onUnread: (why) => { unread = why; } });
-                return vector ?? unread;
-            } catch (error) {
-                // With the account port on, the gateway admits each project by itself: its 401 is one it has not learned of yet, or one suspended,
-                // closing or gone, which it learned before this request's gate read it.
-                if (options.accounts === null || !isCredentialRefused(error)) throw error;
-                throw new ProjectNotAdmitted(await readProjectStatus(database.db, project), { cause: error });
-            }
+            const vector = await queryEmbedder.embedQuery(masked, project.id, { signal, ...queryEmbedderLines(lines), onUnread: (why) => { unread = why; } });
+            return vector ?? unread;
         },
         embeddingModel: queryEmbedder.embeddingModel,
     };
@@ -222,7 +205,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 rotateClientKey: createRotationRoute({ database, origins: options.publicOrigins, now }),
                 getJob: createJobRoute({ database, reader, now, limiter, verifyRequestProof }),
                 getCurrentCredential: createCredentialRoute({ database, now, limiter, verifyRequestProof }),
-                getSurface: createSurfaceRoute(options.accountsPublicUrl),
+                getSurface: createSurfaceRoute(),
                 ingestMemory: createSealedIngestRoute({
                     database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter,
                     ...(options.decideWrite === undefined ? {} : { decide: options.decideWrite }),
@@ -249,7 +232,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 revokeKey: keys.revokeKey,
                 adoptKey: keys.adoptKey,
                 revokeKeysHeldBy: keys.revokeKeysHeldBy,
-                createProject: createProjectRoute({ ...creation, registrar: options.accounts === null ? null : createProjectRegistrar(options.accounts, options.ownerKey), ...(options.mintProjectId === undefined ? {} : { mintId: options.mintProjectId }) }),
+                createProject: createProjectRoute({ ...creation, ...(options.mintProjectId === undefined ? {} : { mintId: options.mintProjectId }) }),
                 createSpace: createSpaceRoute({ ...creation, ...(options.mintSpaceId === undefined ? {} : { mintId: options.mintSpaceId }) }),
                 updateProject: createProjectSettingsRoute(administration),
                 getPolicy: policy.getPolicy,
@@ -278,7 +261,6 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 createEndUser: createEndUserRoute({ database, verifyRequestProof, now, limiter }),
                 deleteEndUser: createDeleteEndUserRoute({ database, verifyRequestProof, now, limiter }),
                 createConversation: createConversationRoute({ database, reader, verifyRequestProof, now, limiter }),
-                listConversations: createConversationListRoute({ database, reader, verifyRequestProof, now, limiter }),
                 sendMessage: createTurnRoute({ database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter, ...queryEmbedding, vocabulary }),
                 readHistory: createHistoryRoute({ database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter, vocabulary }),
                 readMaskedHistory: createMaskedHistoryRoute({ database, reader, verifyRequestProof, now, limiter }),

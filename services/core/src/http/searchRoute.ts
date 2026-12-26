@@ -30,7 +30,7 @@ import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
 import { createSealedRead, type SealedReadOptions } from './sealedRead.ts';
 import { RETRY_AFTER_SECONDS, type Handler, type RouteAnswer } from './server.ts';
-import { ANSWER_DOWN, ANSWER_MODEL_WAIT, QUOTA_SPENT } from '../../../../packages/surface/src/index.ts';
+import { ANSWER_DOWN, ANSWER_MODEL_WAIT } from '../../../../packages/surface/src/index.ts';
 
 /** What a sealed search keeps of its request's time after a rendering: the reply's encryption. */
 export const AFTER_THE_RENDERING_MS = 500;
@@ -78,13 +78,12 @@ export function readFailure(error: unknown, now: () => number): RouteAnswer {
 
 /**
  * A failure of a search's answer as the route answers it: its chat model's wait, as the masker's completion met it, 503 with its wait; its
- * quota spent, the same with a detail that says who renews it; its model not configured or stopped, or a check of the masker's between it and the core refused -- the continuation's among them, its reason
+ * model not configured or stopped, or a check of the masker's between it and the core refused -- the continuation's among them, its reason
  * on the line alone --, answer_unavailable, the rows alone the next step; any other as readFailure. The edge's search answers its own so.
  */
 export function answerFailure(error: unknown, now: () => number): RouteAnswer {
     if (error instanceof MaskerRefused && (error.refusal === 'model_unavailable' || error.refusal === 'model_deferred')) {
-        const detail = error.refusal === 'model_deferred' ? QUOTA_SPENT : ANSWER_MODEL_WAIT;
-        return { ...problem('unavailable', { detail }, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal: error.refusal } };
+        return { ...problem('unavailable', { detail: ANSWER_MODEL_WAIT }, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal: error.refusal } };
     }
     if (error instanceof MaskerRefused && ((MODEL_REFUSALS as readonly string[]).includes(error.refusal) || refusalAnswer(error.refusal).kind === 'defect')) {
         return { ...problem('answer_unavailable', { detail: ANSWER_DOWN }), outcome: { maskerRefusal: error.refusal } };
@@ -110,7 +109,7 @@ export function countsOf(served: ServedAnswer, routeCalls: number) {
 export function createSearchRoute(options: SearchRouteOptions): Handler {
     const { masker, limiter } = options;
     const now = options.now ?? Date.now;
-    const entry = createSealedRead(options, { operation: 'search', operationId: 'search', masks: true, catalog: false, callsNoModel: false });
+    const entry = createSealedRead(options, { operation: 'search', operationId: 'search', masks: true, catalog: false });
 
     return Object.freeze({
         ...entry.door,

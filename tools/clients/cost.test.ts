@@ -1,8 +1,7 @@
 // What the clients cost: a client adds no request to an operation. Each step of the agent's scenario through the CLI, counted on the
 // socket -- the core's requests, the provider's (its discovery document among them, one a sign-in), the browser's, and on the relay
 // the statements, the round trips and the connections, with the masker's calls -- makes the operation's own requests and only these
-// besides, each with its reason: the core's description read before a sign-in, which names the account service where there is one; the
-// administrator's session minted and closed around an administrator's command; and the masker's
+// besides, each with its reason: the administrator's session minted and closed around an administrator's command, and the masker's
 // certificates read before the first seal, once: a later run seals to the ones the CLI kept, verified again. And the costs, through
 // the clients: the sealed ingest 2 statements, 4 round trips and 1 call to the masker; a job's state 1 statement and 2 round trips; a
 // key 0 more than a session; the issue of a key 5 statements and 8 round trips, the CLI's run of it the exchange's and the logout's
@@ -105,8 +104,7 @@ test('each step of the agent\'s scenario through the CLI makes its operation\'s 
     const silent = { discovery: 1, authorize: 1, login: 0, token: 1 };
     assert.deepEqual(of('gb profile add').core, []);
     assert.deepEqual(of('gb init').core, []);
-    assert.deepEqual([of('gb auth login').core, of('gb auth login').provider, of('gb auth login').browser], [['GET /v1/openapi.json', 'POST /v1/sessions'], { discovery: 1, authorize: 1, login: 1, token: 1 }, 1],
-        'the core\'s description read first, which says whether the sign-in is for an account service too');
+    assert.deepEqual([of('gb auth login').core, of('gb auth login').provider, of('gb auth login').browser], [['POST /v1/sessions'], { discovery: 1, authorize: 1, login: 1, token: 1 }, 1]);
     for (const [step, own] of [['gb --admin projects create', 'POST /v1/projects'], ['gb --admin spaces create', 'POST /v1/projects/{prj}/spaces'],
         ['gb --admin apps create', 'POST /v1/projects/{prj}/apps'], ['gb --admin auth status', 'GET /v1/credentials/current'], ['gb --admin keys create', 'POST /v1/projects/{prj}/keys']] as const) {
         assert.deepEqual(of(step).core, [ADMIN_FRAME[0], own, ADMIN_FRAME[1]], `${step}: its operation inside the administrator's session's mint and close`);

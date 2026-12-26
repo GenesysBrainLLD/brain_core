@@ -6,11 +6,6 @@
 
 export { GenesysBrain, answersPage, connectProblem, fieldsRefused, mergedAnchorState, resumptionProblem, wholeProblem, type AnchorStateStore, type CallOptions, type CertificateStore, type ClientOptions, type Credential, type DocumentInput, type OperationMethods, type PageOptions, type PagedOperationId } from './client.ts';
 export { GenesysBrainError, refusedHere, stepOfCode, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode } from './errors.ts';
-export { AccountClient, accountAddressProblem, type AccountCallOptions, type AccountPageOptions, type AccountPagedOperationId, type AccountToken } from './account.ts';
-export { ACCOUNT_OPERATIONS, ACCOUNT_SCHEMAS } from './accountGenerated.ts';
-export { verifyAccountWebhook, type AccountWebhookOptions } from './webhook.ts';
-/** The account service's schemas by their names, apart from the core's: both have a Project. */
-export type * as AccountTypes from './accountGenerated.ts';
 export { CLIENT_PROBLEMS, CLIENT_STEPS, OPERATIONS, PROBLEMS, RELEASE, SCHEMAS } from './generated.ts';
 export type * from './generated.ts';
 export { REDACTED, SECRET_MIN_LENGTH, Secret, knowSecret, redact, redactJson } from './secret.ts';

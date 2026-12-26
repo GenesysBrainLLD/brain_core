@@ -16,7 +16,7 @@ import type { Namespace, NamespaceKind } from '../../../../packages/kernel-autho
 import { AbandonedOutcome, FailedOutcome, RefusedOutcome, SucceededOutcome, type FinishedJob, type JobOutcome } from '../../../../packages/surface/src/index.ts';
 import type { z } from '../../../../packages/surface/src/zod.ts';
 import type { ApiKey, ApiKeyProof } from '../keys/apiKeys.ts';
-import { INGEST_JOB_ATTEMPTS, INGEST_JOB_PENDING_STATES, documents, enclaveWraps, entityIdentity, ingestJobs, projects, clusters, type IngestJobState, type IngestJobWaitsOn } from '../schema/index.ts';
+import { INGEST_JOB_ATTEMPTS, INGEST_JOB_PENDING_STATES, documents, enclaveWraps, entityIdentity, ingestJobs, projects, clusters, type IngestJobState } from '../schema/index.ts';
 import type { Session, SessionProof, SessionRefusal } from '../session/ports.ts';
 import { administersLiveProject, apiKeyOf, keyRefused, presentedApiKey, type ApiKeyRefusal } from './apiKeys.ts';
 import { liveSession, underAnotherKey } from './authenticationSessions.ts';
@@ -195,14 +195,6 @@ function turnOf(db: Executor, after: string, most: number, firstStages: boolean)
 type Turn = ReturnType<typeof turnOf>;
 
 /**
- * Whether the project `projectId` names is none of those that wait: a live one its operator or its account suspended or left read-only, whose jobs stay queued,
- * no attempt counted and no call paid, until it is active again. The projects that wait are read once a statement, by their status's index;
- * a project deleted waits no more, its jobs claimed to be ended.
- */
-const notWaiting = (projectId: SQLWrapper): SQL => sql`${projectId} <> ALL (ARRAY(SELECT s.project_id FROM core.projects s
-    WHERE s.status IN ('inactive', 'suspended', 'read_only') AND s.deleted_at IS NULL))`;
-
-/**
  * Where the next turn starts, a column of the claim's: the walk's last project the turn locked a job of, `next`'s; where
  * it locked none, the walk's last, so that projects of jobs not yet due are passed; '' where it walked none. The fill never moves it.
  */
@@ -214,7 +206,7 @@ function pointerOf(next: { readonly jobId: SQLWrapper } & SQLWrapper, turn: Turn
 /**
  * Claims up to `limit` stage jobs due at `at`, leased to `leaseExpiresAt`, attempts counted -- none another worker holds, nor a page's --, with their projects'
  * incarnations: the turn's first, each project walked after `after` its first before any one's second, then the earliest; counting
- * those passed over, so that a worker that took fewer looks again. A project that waits has none claimed nor counted (notWaiting). With `firstStages`, first stages alone: what a worker claims past the masker's places.
+ * those passed over, so that a worker that took fewer looks again. With `firstStages`, first stages alone: what a worker claims past the masker's places.
  */
 export async function claimIngestJobsCounting(db: Executor, at: Date, limit: number, leaseExpiresAt: Date, after = '', firstStages = false): Promise<IngestClaim> {
     if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError(`a claim takes one job at least: ${limit}`);
@@ -228,7 +220,6 @@ export async function claimIngestJobsCounting(db: Executor, at: Date, limit: num
     const choice = sql`SELECT c.job_id FROM ${turn} w CROSS JOIN LATERAL (SELECT j.job_id, pg_catalog.row_number() OVER (ORDER BY j.available_at, j.enqueued_at, j.job_id) AS nth
             FROM core.ingest_jobs j WHERE j.project_id = w.project_id AND j.state = 'queued' AND j.kind = 'stage' AND j.available_at <= ${due}${firstStages ? sql` AND j.stage = 1` : sql``}
             ORDER BY j.available_at, j.enqueued_at, j.job_id LIMIT ${limit}) c
-        WHERE ${notWaiting(sql`w.project_id`)}
         ORDER BY c.nth, w.place LIMIT ${limit}`;
     // The lock names no table: the statement that takes it reads the queue alone, and Postgres refuses a relation named
     // with its schema in FOR UPDATE OF, as Drizzle writes one. The project is read in what the claim returns.
@@ -238,7 +229,7 @@ export async function claimIngestJobsCounting(db: Executor, at: Date, limit: num
     // The places the turn left -- its walk short of due jobs, or its choice held by another --, filled earliest first, past what it locked.
     const filled = db.$with('filled').as(db.select({ jobId: ingestJobs.jobId }).from(ingestJobs)
         .where(and(eq(ingestJobs.state, 'queued'), eq(ingestJobs.kind, 'stage'), lte(ingestJobs.availableAt, at),
-            sql`NOT EXISTS (SELECT 1 FROM ${next} WHERE ${next.jobId} = ${ingestJobs.jobId})`, notWaiting(ingestJobs.projectId), ...stages))
+            sql`NOT EXISTS (SELECT 1 FROM ${next} WHERE ${next.jobId} = ${ingestJobs.jobId})`, ...stages))
         .orderBy(asc(ingestJobs.availableAt), asc(ingestJobs.enqueuedAt), asc(ingestJobs.jobId))
         .limit(sql`${limit} - (SELECT pg_catalog.count(*) FROM ${next})` as unknown as number)
         .for('update', { skipLocked: true }));
@@ -249,7 +240,6 @@ export async function claimIngestJobsCounting(db: Executor, at: Date, limit: num
         attempts: sql`${ingestJobs.attempts} + 1`,
         leaseId: sql`pg_catalog.gen_random_uuid()`,
         leaseExpiresAt,
-        waitingOn: null,
     // The jobs picked read by the key too, an array: their count no plan estimates, the fill's limit being computed, so that the update reads
     // them alone, never the queue whole.
     }).from(picked)
@@ -287,7 +277,7 @@ export async function claimIngestJobsCounting(db: Executor, at: Date, limit: num
     const passed = db.$with('passed').as(db.select({ passedOver: sql<number>`count(*)::int`.as('passed_over'), after: pointerOf(next, turn).as('after') })
         .from(db.select({ jobId: ingestJobs.jobId }).from(ingestJobs)
             .where(and(eq(ingestJobs.state, 'queued'), eq(ingestJobs.kind, 'stage'), lte(ingestJobs.availableAt, at),
-                sql`NOT EXISTS (SELECT 1 FROM ${picked} WHERE ${picked.jobId} = ${ingestJobs.jobId})`, notWaiting(ingestJobs.projectId), ...stages))
+                sql`NOT EXISTS (SELECT 1 FROM ${picked} WHERE ${picked.jobId} = ${ingestJobs.jobId})`, ...stages))
             .limit(limit)
             .as('held')));
     // One row at least, whatever the claim took: the count's and the next turn's start, with the jobs claimed beside it, each on a row of its own.
@@ -430,8 +420,6 @@ export type IngestJobWait = {
     readonly waitMs: number;
     readonly horizonMs: number;
     readonly pastHorizon: z.infer<typeof FailedOutcome>;
-    /** What it waits on at the model provider, which its state's read says; none for any other wait. */
-    readonly waitingOn?: IngestJobWaitsOn;
 };
 
 /**
@@ -465,7 +453,6 @@ async function waitOrEnd(db: Executor, lease: IngestJobLease, wait: IngestJobWai
         ...(kind === 'busy' ? { busyDeferrals: sql`CASE WHEN ${past} THEN ${ingestJobs.busyDeferrals} ELSE ${ingestJobs.busyDeferrals} + 1 END` } : {}),
         availableAt: sql`CASE WHEN ${past} THEN ${ingestJobs.availableAt} ELSE ${availableAt.toISOString()}::pg_catalog.timestamptz END`,
         waitingSince: sql`${first.since}`,
-        waitingOn: sql`CASE WHEN ${past} THEN NULL ELSE ${wait.waitingOn ?? null}::pg_catalog.text END`,
         finishedAt: sql`CASE WHEN ${past} THEN ${wait.at.toISOString()}::pg_catalog.timestamptz END`,
         outcome: sql`CASE WHEN ${past} THEN ${JSON.stringify(outcome)}::pg_catalog.jsonb END`,
         request: sql`CASE WHEN ${past} THEN NULL ELSE ${ingestJobs.request} END`,
@@ -665,17 +652,6 @@ export class IngestJobReadFailure extends Error {
     }
 }
 
-/** The job's own columns its wait is read from, named by the statement that reads the job. */
-type JobWaitColumns = Record<'state' | 'waitingOn' | 'projectId' | 'documentId' | 'documentVersion', SQLWrapper>;
-
-/**
- * What a job queued waits on at the model provider, as its state's read says it: its own row's, and for a page held at its receipt that of the
- * queued stage of its document's version it is held for, by the version's index (ingest_jobs_document_idx).
- */
-export const jobWaitsOn = (job: JobWaitColumns): SQL<IngestJobWaitsOn | null> => sql<IngestJobWaitsOn | null>`CASE ${job.state} WHEN 'queued' THEN ${job.waitingOn}
-    WHEN 'held' THEN (SELECT s.waiting_on FROM core.ingest_jobs s WHERE s.project_id = ${job.projectId} AND s.document_id = ${job.documentId}
-        AND s.document_version = ${job.documentVersion} AND s.kind = 'stage' AND s.state = 'queued' ORDER BY s.stage LIMIT 1) END`;
-
 /** A job as its route answers it: never its request; its state the surface's (publicJobState). */
 export type IngestJobView = {
     readonly jobId: string;
@@ -685,8 +661,6 @@ export type IngestJobView = {
     /** Exactly when the job has finished, with its outcome. */
     readonly finishedAt: Date | null;
     readonly outcome: IngestJobOutcome | null;
-    /** What it waits on at the model provider, a page held by what the stage of its version waits on; null for a job that waits on neither. */
-    readonly waitingOn: IngestJobWaitsOn | null;
     /** The document a page was received into, the core's id, and the version received, 0 where a newer one overtook it; none for a job of no document. */
     readonly documentId: string | null;
     readonly version: number | null;
@@ -729,10 +703,6 @@ export async function readIngestJobUnderSession(
             enqueuedAt: ingestJobs.enqueuedAt,
             finishedAt: ingestJobs.finishedAt,
             outcome: jsonbAsStored(ingestJobs.outcome).as('outcome'),
-            waitingOn: jobWaitsOn({
-                state: ingestJobs.state, waitingOn: ingestJobs.waitingOn, projectId: ingestJobs.projectId,
-                documentId: ingestJobs.documentId, documentVersion: ingestJobs.documentVersion,
-            }).as('waits_on'),
             documentId: ingestJobs.documentId,
             documentVersion: ingestJobs.documentVersion,
             anotherKey: underAnotherKey(db, proof, sql`${session.sessionId} IS NULL`),
@@ -761,7 +731,7 @@ export async function readIngestJobUnderSession(
         session: vouched,
         job: Object.freeze({
             jobId: row.jobId, state: row.state, attempts: row.attempts, enqueuedAt: row.enqueuedAt, finishedAt: row.finishedAt,
-            outcome: row.outcome as IngestJobOutcome | null, waitingOn: row.waitingOn, documentId: row.documentId, version: row.documentVersion,
+            outcome: row.outcome as IngestJobOutcome | null, documentId: row.documentId, version: row.documentVersion,
         }),
     };
 }
@@ -798,10 +768,6 @@ export async function readIngestJobUnderApiKey(
             enqueuedAt: ingestJobs.enqueuedAt,
             finishedAt: ingestJobs.finishedAt,
             outcome: jsonbAsStored(ingestJobs.outcome).as('outcome'),
-            waitingOn: jobWaitsOn({
-                state: ingestJobs.state, waitingOn: ingestJobs.waitingOn, projectId: ingestJobs.projectId,
-                documentId: ingestJobs.documentId, documentVersion: ingestJobs.documentVersion,
-            }).as('waits_on'),
             documentId: ingestJobs.documentId,
             documentVersion: ingestJobs.documentVersion,
             clientKeyThumbprint: key.clientKeyThumbprint,
@@ -834,7 +800,7 @@ export async function readIngestJobUnderApiKey(
         key: held,
         job: Object.freeze({
             jobId: row.jobId, state: row.state, attempts: row.attempts, enqueuedAt: row.enqueuedAt, finishedAt: row.finishedAt,
-            outcome: row.outcome as IngestJobOutcome | null, waitingOn: row.waitingOn, documentId: row.documentId, version: row.documentVersion,
+            outcome: row.outcome as IngestJobOutcome | null, documentId: row.documentId, version: row.documentVersion,
         }),
     };
 }

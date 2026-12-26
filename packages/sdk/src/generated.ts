@@ -7,7 +7,7 @@ import type { Secret } from './secret.ts';
 import type { ClientOperation, ClientProblemEntry, ProblemEntry, TableJson } from './table.ts';
 
 /** The release this SDK, the CLI and the local MCP server are of, which each request says and the server's document names as its own. */
-export const RELEASE = "1.1.0-dev";
+export const RELEASE = "1.0.2-dev";
 
 /** The operations the core serves, by their operationId. */
 export type OperationId =
@@ -54,7 +54,6 @@ export type OperationId =
     | "listAdministrators"
     | "listApps"
     | "listClosingGrants"
-    | "listConversations"
     | "listIdentities"
     | "listKeys"
     | "listMembers"
@@ -1818,9 +1817,6 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   ],
   "envelopeOp": null,
   "errors": [
-   "account_required",
-   "account_suspended",
-   "accounts_unavailable",
    "admin_session_required",
    "body_too_complex",
    "body_too_large",
@@ -1837,9 +1833,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "malformed_idempotency_key",
    "masker_unavailable",
    "method_not_allowed",
-   "not_an_account_member",
    "not_found",
-   "plan_limit",
    "rate_limited",
    "request_timeout",
    "unauthorized",
@@ -1861,19 +1855,6 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "schema": {
      "description": "The operation's key, reused when the request is asked again: a lowercase UUIDv4, as the clients mint it, bare or as a structured field's string. An operation of the actor that calls: the subject, or a key's lineage.",
      "pattern": "^(?:\\"([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\\"|([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}))$",
-     "type": "string"
-    }
-   },
-   {
-    "in": "body",
-    "minted": false,
-    "name": "account",
-    "python": "account",
-    "required": false,
-    "schema": {
-     "description": "The account the project belongs to, by its id, where the installation answers to an account service: needed of a caller who may create in more than one, which account_required names. An installation that answers to none refuses it, invalid_request.",
-     "maxLength": 200,
-     "minLength": 1,
      "type": "string"
     }
    },
@@ -3630,7 +3611,6 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "enqueuedAt",
     "finishedAt",
     "outcome",
-    "waitingOn",
     "documentId",
     "version"
    ],
@@ -3668,7 +3648,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "required": false,
     "schema": {
      "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
-     "maxLength": 84,
+     "maxLength": 74,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     }
@@ -4794,117 +4774,6 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "safe": true,
   "sessionUse": "any",
   "summary": "The project's closing grants, for its owner or an administrator, by their ids: each with its writers, its scope and who gave it."
- },
- "listConversations": {
-  "body": null,
-  "bodyMost": null,
-  "cli": "gb chat list",
-  "credentials": [
-   "session",
-   "apiKey"
-  ],
-  "envelopeOp": null,
-  "errors": [
-   "body_too_complex",
-   "body_too_large",
-   "client_proof_invalid",
-   "client_proof_missing",
-   "client_proof_stale",
-   "data_session_required",
-   "deadline_exceeded",
-   "end_user_not_found",
-   "expectation_failed",
-   "internal",
-   "invalid_request",
-   "malformed_body",
-   "method_not_allowed",
-   "not_a_member",
-   "not_found",
-   "operation_not_permitted",
-   "project_not_active",
-   "project_not_found",
-   "rate_limited",
-   "request_timeout",
-   "unauthorized",
-   "unavailable",
-   "unbound_credential_edge_only",
-   "unstorable_text",
-   "unsupported_media_type"
-  ],
-  "fields": null,
-  "idempotency": "none",
-  "inputs": [
-   {
-    "in": "path",
-    "minted": false,
-    "name": "projectId",
-    "python": "project_id",
-    "required": true,
-    "schema": {
-     "pattern": "^prj_[a-f0-9]{24}$",
-     "type": "string"
-    }
-   },
-   {
-    "in": "query",
-    "minted": false,
-    "name": "limit",
-    "python": "limit",
-    "required": false,
-    "schema": {
-     "default": 25,
-     "description": "How many items the page holds at the most, from the cursor's on: 25 unless given, 100 at the most.",
-     "maximum": 100,
-     "minimum": 1,
-     "type": "integer"
-    }
-   },
-   {
-    "in": "query",
-    "minted": false,
-    "name": "cursor",
-    "python": "cursor",
-    "required": false,
-    "schema": {
-     "description": "Opaque: a page's nextCursor, never one a client builds.",
-     "maxLength": 512,
-     "type": "string"
-    }
-   },
-   {
-    "header": "GB-End-User",
-    "in": "header",
-    "minted": false,
-    "name": "endUser",
-    "python": "end_user",
-    "required": false,
-    "schema": {
-     "description": "With an API key alone: an end user of the key's app, the id the server minted for her (POST /v1/projects/{projectId}/end-users), eu_ and 24 lowercase hex, and no other text: the request's first statement finds her row, of the key's app, and an id no row of it holds is 404 end_user_not_found. The backend that holds the key keeps which of its users each id is, and its key never goes into a browser its end users are served. Never beside GB-Document-Page: a document is its app's, 400 invalid_request (end_user_with_a_page) before any statement.",
-     "pattern": "^eu_[a-f0-9]{24}$",
-     "type": "string"
-    }
-   }
-  ],
-  "keyBinding": null,
-  "mcp": null,
-  "method": "GET",
-  "nextStep": "Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).",
-  "operationId": "listConversations",
-  "path": "/v1/projects/{projectId}/conversations",
-  "proof": "request",
-  "repeatable": false,
-  "responses": [
-   {
-    "schema": {
-     "$ref": "#/components/schemas/ConversationPage"
-    },
-    "secrets": [],
-    "status": "200"
-   }
-  ],
-  "safe": true,
-  "sessionUse": "data",
-  "summary": "The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message."
  },
  "listIdentities": {
   "body": "json",
@@ -9348,19 +9217,17 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "responses": [
    {
     "reply": {
-     "asked": "GB-Rendering",
      "plaintext": {
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
-     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/RenderedReply"
+     "$ref": "#/components/schemas/EncryptedReply"
     },
     "secrets": [],
     "status": "200"
@@ -9368,7 +9235,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   ],
   "safe": true,
   "sessionUse": "data",
-  "summary": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers."
+  "summary": "A page of a document whole, in its order: its passages, and a table line by line."
  },
  "toolRecordSearch": {
   "body": "sealed",
@@ -10042,19 +9909,17 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "responses": [
    {
     "reply": {
-     "asked": "GB-Rendering",
      "plaintext": {
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
-     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/RenderedReply"
+     "$ref": "#/components/schemas/EncryptedReply"
     },
     "secrets": [],
     "status": "200"
@@ -10284,19 +10149,17 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "responses": [
    {
     "reply": {
-     "asked": "GB-Rendering",
      "plaintext": {
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
-     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/RenderedReply"
+     "$ref": "#/components/schemas/EncryptedReply"
     },
     "secrets": [],
     "status": "200"
@@ -11819,7 +11682,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   "type": "object"
  },
  "ClearPresentation": {
-  "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+  "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
   "oneOf": [
    {
     "additionalProperties": false,
@@ -12245,28 +12108,6 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "type": "boolean"
    }
   },
-  "type": "object"
- },
- "ConversationPage": {
-  "description": "A page of the caller's own conversations, by their ids. One of a Space the caller reads no longer is left out, so that a page can hold fewer than asked, none too, with another after it: only a null nextCursor ends the list.",
-  "properties": {
-   "data": {
-    "items": {
-     "$ref": "#/components/schemas/ListedConversation"
-    },
-    "type": "array"
-   },
-   "nextCursor": {
-    "type": [
-     "string",
-     "null"
-    ]
-   }
-  },
-  "required": [
-   "data",
-   "nextCursor"
-  ],
   "type": "object"
  },
  "Credential": {
@@ -13690,7 +13531,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "Job": {
   "additionalProperties": false,
-  "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+  "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
   "properties": {
    "attempts": {
     "maximum": 3,
@@ -13736,14 +13577,6 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
     "minimum": 0,
     "type": "integer"
-   },
-   "waitingOn": {
-    "description": "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway that has not learned of a new project. Absent for a job that waits on neither.",
-    "enum": [
-     "provider_quota",
-     "provider_admission"
-    ],
-    "type": "string"
    }
   },
   "required": [
@@ -14060,44 +13893,6 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   },
   "required": [
    "revoked"
-  ],
-  "type": "object"
- },
- "ListedConversation": {
-  "description": "A conversation of the caller's own list: what its creation answered, and how far its thread goes.",
-  "properties": {
-   "conversationId": {
-    "pattern": "^conv_[a-f0-9]{24}$",
-    "type": "string"
-   },
-   "createdAt": {
-    "format": "date-time",
-    "type": "string"
-   },
-   "lastPosition": {
-    "description": "The place of its thread's last message, 0 where it never had one: a message deleted since keeps its place, so a thread can hold fewer.",
-    "maximum": 2147483647,
-    "minimum": 0,
-    "type": "integer"
-   },
-   "offRecord": {
-    "type": "boolean"
-   },
-   "private": {
-    "type": "boolean"
-   },
-   "spaceId": {
-    "pattern": "^space_[a-f0-9]{24}$",
-    "type": "string"
-   }
-  },
-  "required": [
-   "conversationId",
-   "spaceId",
-   "private",
-   "offRecord",
-   "createdAt",
-   "lastPosition"
   ],
   "type": "object"
  },
@@ -16216,29 +16011,6 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  "Problem": {
   "description": "A refusal, application/problem+json (RFC 9457): code, action, retryable and nextStep beside the standard members; the extras typed by code. Never content, never a secret.",
   "properties": {
-   "accounts": {
-    "description": "account_required's: the accounts the caller may create the project in, each its id, which the creation names (account), and its name.",
-    "items": {
-     "properties": {
-      "id": {
-       "maxLength": 200,
-       "minLength": 1,
-       "type": "string"
-      },
-      "name": {
-       "maxLength": 500,
-       "type": "string"
-      }
-     },
-     "required": [
-      "id",
-      "name"
-     ],
-     "type": "object"
-    },
-    "maxItems": 100,
-    "type": "array"
-   },
    "action": {
     "description": "What to do about it.",
     "enum": [
@@ -16474,8 +16246,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "enum": [
      "active",
      "inactive",
-     "suspended",
-     "read_only"
+     "suspended"
     ],
     "type": "string"
    }
@@ -16495,14 +16266,8 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "ProjectCreate": {
   "additionalProperties": false,
-  "description": "A project's creation: its name, and the account it belongs to where the installation has accounts. The id is the server's, and the caller its owner.",
+  "description": "A project's creation: its name. The id is the server's, and the caller its owner.",
   "properties": {
-   "account": {
-    "description": "The account the project belongs to, by its id, where the installation answers to an account service: needed of a caller who may create in more than one, which account_required names. An installation that answers to none refuses it, invalid_request.",
-    "maxLength": 200,
-    "minLength": 1,
-    "type": "string"
-   },
    "name": {
     "description": "A label a human reads, kept as given: 3 to 200 UTF-16 code units.",
     "maxLength": 200,
@@ -18832,13 +18597,6 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "null"
       ]
      },
-     "brief": {
-      "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
-      "type": [
-       "object",
-       "null"
-      ]
-     },
      "host": {
       "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
       "pattern": "^[a-f0-9]{6}$",
@@ -18864,39 +18622,6 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "$ref": "#/components/schemas/RowWriting"
       },
       "type": "array"
-     },
-     "period": {
-      "additionalProperties": false,
-      "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
-      "properties": {
-       "from": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "label": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "to": {
-        "type": [
-         "string",
-         "null"
-        ]
-       }
-      },
-      "required": [
-       "from",
-       "to",
-       "label"
-      ],
-      "type": [
-       "object",
-       "null"
-      ]
      },
      "records": {
       "items": {
@@ -18937,13 +18662,6 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
      "tables": {
       "items": {
        "$ref": "#/components/schemas/RowWriting"
-      },
-      "type": "array"
-     },
-     "values": {
-      "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
-      "items": {
-       "$ref": "#/components/schemas/TagValue"
       },
       "type": "array"
      },
@@ -20379,27 +20097,6 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   ],
   "type": "object"
  },
- "ConversationPage": {
-  "properties": {
-   "data": {
-    "items": {
-     "$ref": "#/components/schemas/ListedConversation"
-    },
-    "type": "array"
-   },
-   "nextCursor": {
-    "type": [
-     "string",
-     "null"
-    ]
-   }
-  },
-  "required": [
-   "data",
-   "nextCursor"
-  ],
-  "type": "object"
- },
  "Credential": {
   "properties": {
    "appId": {
@@ -20943,9 +20640,6 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
    },
    "version": {
     "type": "integer"
-   },
-   "waitingOn": {
-    "type": "string"
    }
   },
   "required": [
@@ -21119,39 +20813,6 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   },
   "required": [
    "revoked"
-  ],
-  "type": "object"
- },
- "ListedConversation": {
-  "properties": {
-   "conversationId": {
-    "pattern": "^conv_[a-f0-9]{24}$",
-    "type": "string"
-   },
-   "createdAt": {
-    "type": "string"
-   },
-   "lastPosition": {
-    "type": "integer"
-   },
-   "offRecord": {
-    "type": "boolean"
-   },
-   "private": {
-    "type": "boolean"
-   },
-   "spaceId": {
-    "pattern": "^space_[a-f0-9]{24}$",
-    "type": "string"
-   }
-  },
-  "required": [
-   "conversationId",
-   "spaceId",
-   "private",
-   "offRecord",
-   "createdAt",
-   "lastPosition"
   ],
   "type": "object"
  },
@@ -21592,24 +21253,6 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "Problem": {
   "properties": {
-   "accounts": {
-    "items": {
-     "properties": {
-      "id": {
-       "type": "string"
-      },
-      "name": {
-       "type": "string"
-      }
-     },
-     "required": [
-      "id",
-      "name"
-     ],
-     "type": "object"
-    },
-    "type": "array"
-   },
    "action": {
     "type": "string"
    },
@@ -22443,12 +22086,6 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "null"
       ]
      },
-     "brief": {
-      "type": [
-       "object",
-       "null"
-      ]
-     },
      "host": {
       "pattern": "^[a-f0-9]{6}$",
       "type": [
@@ -22470,37 +22107,6 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "$ref": "#/components/schemas/RowWriting"
       },
       "type": "array"
-     },
-     "period": {
-      "properties": {
-       "from": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "label": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "to": {
-        "type": [
-         "string",
-         "null"
-        ]
-       }
-      },
-      "required": [
-       "from",
-       "to",
-       "label"
-      ],
-      "type": [
-       "object",
-       "null"
-      ]
      },
      "records": {
       "items": {
@@ -22529,12 +22135,6 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
      "tables": {
       "items": {
        "$ref": "#/components/schemas/RowWriting"
-      },
-      "type": "array"
-     },
-     "values": {
-      "items": {
-       "$ref": "#/components/schemas/TagValue"
       },
       "type": "array"
      },
@@ -22911,9 +22511,6 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
 /** The codes of the problem table, each of which travels on the wire. */
 export type ProblemCode =
     | "account_not_found"
-    | "account_required"
-    | "account_suspended"
-    | "accounts_unavailable"
     | "admin_session_required"
     | "answer_retired"
     | "answer_unavailable"
@@ -22978,7 +22575,6 @@ export type ProblemCode =
     | "method_not_allowed"
     | "model_provider_refused"
     | "not_a_member"
-    | "not_an_account_member"
     | "not_found"
     | "not_one_class"
     | "not_proposed"
@@ -22986,7 +22582,6 @@ export type ProblemCode =
     | "owner_not_removable"
     | "person_request_closed"
     | "person_request_not_found"
-    | "plan_limit"
     | "project_frozen"
     | "project_not_active"
     | "project_not_found"
@@ -23030,24 +22625,6 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
   "nextStep": "Name a person or a writer of the project by her subject.",
   "retryable": false,
   "status": 404
- },
- "account_required": {
-  "action": "fix_request",
-  "nextStep": "Create the project again naming one of the accounts this answer lists (accounts), by its id, as its account.",
-  "retryable": false,
-  "status": 409
- },
- "account_suspended": {
-  "action": "ask_admin",
-  "nextStep": "Ask who administers the account to settle what suspended it: it creates no project until then.",
-  "retryable": false,
-  "status": 403
- },
- "accounts_unavailable": {
-  "action": "retry",
-  "nextStep": "Ask again after Retry-After under the same Idempotency-Key: nothing was written, and the project asked for is the same.",
-  "retryable": true,
-  "status": 503
  },
  "admin_session_required": {
   "action": "use_admin_session",
@@ -23433,12 +23010,6 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
   "retryable": false,
   "status": 403
  },
- "not_an_account_member": {
-  "action": "ask_admin",
-  "nextStep": "Ask who administers the account for a role that creates projects, or name another account of yours.",
-  "retryable": false,
-  "status": 403
- },
  "not_found": {
   "action": "none",
   "nextStep": "Call a path and a method the served document declares (getSurface; at the edge, getEdgeSurface).",
@@ -23481,12 +23052,6 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
   "retryable": false,
   "status": 404
  },
- "plan_limit": {
-  "action": "ask_admin",
-  "nextStep": "Delete a project the account no longer needs (deleteProject), or ask who administers the account for a plan that holds more.",
-  "retryable": false,
-  "status": 409
- },
  "project_frozen": {
   "action": "ask_admin",
   "nextStep": "Read meanwhile, which a frozen project answers, and ask its owner: its writes wait for its operator to make it active again.",
@@ -23495,7 +23060,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "project_not_active": {
   "action": "ask_admin",
-  "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again, and one the detail calls read-only answers its reads alone.",
+  "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again.",
   "retryable": false,
   "status": 403
  },
@@ -23701,7 +23266,6 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
 
 /** The codes a client alone makes, never on the wire. */
 export type ClientProblemCode =
-    | "account_service_none"
     | "anchor_env_mismatch"
     | "anchor_expired"
     | "anchor_kid_mismatch"
@@ -23723,7 +23287,6 @@ export type ClientProblemCode =
     | "credential_not_stored"
     | "document_incomplete"
     | "document_plan_invalid"
-    | "export_incomplete"
     | "file_unreadable"
     | "file_unwritable"
     | "interrupted"
@@ -23764,9 +23327,6 @@ export type ClientProblemCode =
 
 /** The clients' own codes: each one's next step. */
 export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
- "account_service_none": {
-  "nextStep": "Ask the operator whether the installation has an account service: its description (getSurface) names none, so it has no accounts to call."
- },
  "anchor_env_mismatch": {
   "nextStep": "Use the profile of the environment the endpoint serves: the certificates are another environment's."
  },
@@ -23829,9 +23389,6 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
  },
  "document_plan_invalid": {
   "nextStep": "Read the plan it names, or remove it to send the document as a new one."
- },
- "export_incomplete": {
-  "nextStep": "Run the same command again: the export goes on where it stopped."
  },
  "file_unreadable": {
   "nextStep": "Name a file that exists and the user may read, by the flag or the setting the refusal names, then run the command again."
@@ -23948,21 +23505,6 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
 
 /** The SDKs' own causes whose code's step reads what their refusal does not carry, an issue. */
 export type ClientCause =
-    | "account_address_off"
-    | "account_answer_off"
-    | "account_input_off"
-    | "account_input_unknown"
-    | "account_no_operation"
-    | "account_no_page"
-    | "account_refused_missing"
-    | "account_refused_rate"
-    | "account_refused_request"
-    | "account_refused_role"
-    | "account_refused_state"
-    | "account_refused_token"
-    | "account_token_missing"
-    | "account_token_off"
-    | "account_unanswered"
     | "copies_past_most"
     | "document_off_form"
     | "document_unsendable"
@@ -23990,21 +23532,6 @@ export type ClientCause =
 
 /** Each of those causes' next step, which the SDK gives its refusal of it. */
 export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
- "account_address_off": "Report it to the operator: the address of the account service the core's description gives is none a client sends a credential to.",
- "account_answer_off": "Check what answers at the address of the account service, a proxy among them, and whether a write was done, before asking again.",
- "account_input_off": "Give the input the detail names in the form the detail says, as the operation declares it (ACCOUNT_OPERATIONS).",
- "account_input_unknown": "Call the operation with the inputs it takes alone (ACCOUNT_OPERATIONS): the one at the place the detail names is none of them.",
- "account_no_operation": "Call an operation of the account service by its id, a group and a name as projects.list, from the client's table (ACCOUNT_OPERATIONS).",
- "account_no_page": "Walk an operation of the account service that answers a page of items and next, by its id, and call any other once.",
- "account_refused_missing": "Check each id against the lists of the account the caller belongs to: one of another account reads as missing.",
- "account_refused_rate": "Wait for the answer's Retry-After, then call it again, fewer at once.",
- "account_refused_request": "Give the operation what the detail says, then call it again.",
- "account_refused_role": "Ask an administrator of the account for the role the operation takes, or for the change itself.",
- "account_refused_state": "Read what the operation names again, then settle what the detail says, or ask with what was read.",
- "account_refused_token": "Sign in again for the account service's address, or give a management key that is neither revoked nor expired.",
- "account_token_missing": "Give the client an account token: a person's access token for the account service's address, or a management key of the account.",
- "account_token_off": "Give the account token as it was issued, a person's access token or a management key, with no white space around it: a credential of the core is never sent to the account service.",
- "account_unanswered": "Ask again once the account service is reachable: read first whether a write was done, since it may have been.",
  "copies_past_most": "Copy into one write no more tags of masked reads than the detail says, its content and its records together, and the others into another write.",
  "document_off_form": "Give the document as the SDK takes it: the members it, its pages and its stop take alone, one page at least, and no end user, a document being its app's.",
  "document_unsendable": "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
@@ -24300,11 +23827,6 @@ export type ConversationAsked = {
     readonly offRecord?: boolean;
     readonly private?: boolean;
 };
-export type ConversationPage = {
-    readonly data: readonly ListedConversation[];
-    readonly nextCursor: string | null;
-    readonly [member: string]: unknown;
-};
 export type Credential = {
     readonly appId?: string;
     readonly bound: boolean;
@@ -24574,7 +24096,6 @@ export type Job = {
     readonly outcome?: JobOutcome;
     readonly state: "queued" | "running" | "succeeded" | "refused" | "failed" | "abandoned";
     readonly version?: number;
-    readonly waitingOn?: "provider_quota" | "provider_admission";
 };
 export type JobAccepted = {
     readonly documentId: string;
@@ -24627,15 +24148,6 @@ export type KeyRevocation = {
 };
 export type KeyRevocationResult = {
     readonly revoked: number;
-    readonly [member: string]: unknown;
-};
-export type ListedConversation = {
-    readonly conversationId: string;
-    readonly createdAt: string;
-    readonly lastPosition: number;
-    readonly offRecord: boolean;
-    readonly private: boolean;
-    readonly spaceId: string;
     readonly [member: string]: unknown;
 };
 export type ListedIdentity = {
@@ -24894,11 +24406,6 @@ export type PrivatePayload = {
     readonly writers?: readonly string[];
 };
 export type Problem = {
-    readonly accounts?: readonly ({
-        readonly id: string;
-        readonly name: string;
-        readonly [member: string]: unknown;
-    })[];
     readonly action: "fix_request" | "retry" | "use_new_idempotency_key" | "reauthenticate" | "sign_request" | "use_edge" | "seal_request" | "reseal" | "refresh_certificates" | "restart_login" | "ask_admin" | "use_admin_session" | "use_data_session" | "close_version" | "use_new_memory_id" | "list_spaces" | "ask_rows" | "none";
     readonly code: string;
     readonly currentEpoch?: number;
@@ -24938,11 +24445,10 @@ export type Project = {
     readonly projectId: string;
     readonly recordExtraction: boolean;
     readonly role: "owner" | "admin" | "member";
-    readonly status: "active" | "inactive" | "suspended" | "read_only";
+    readonly status: "active" | "inactive" | "suspended";
     readonly [member: string]: unknown;
 };
 export type ProjectCreate = {
-    readonly account?: string;
     readonly name: string;
 };
 export type ProjectPage = {
@@ -25308,24 +24814,15 @@ export type TokenResponse = {
 export type ToolResult = {
     readonly data: {
         readonly app?: string | null;
-        readonly brief?: {
-            readonly [member: string]: unknown;
-        } | null;
         readonly host?: string | null;
         readonly mine?: boolean;
         readonly order?: number | null;
         readonly passages?: readonly RowWriting[];
-        readonly period?: {
-            readonly from: string | null;
-            readonly label: string | null;
-            readonly to: string | null;
-        } | null;
         readonly records?: readonly RowWriting[];
         readonly rows?: readonly RowWriting[];
         readonly source?: "document" | "said" | null;
         readonly speaker?: "person" | "agent" | null;
         readonly tables?: readonly RowWriting[];
-        readonly values?: readonly TagValue[];
         readonly version?: number | null;
         readonly written_at?: string | null;
         readonly [member: string]: unknown;
@@ -25458,7 +24955,7 @@ export type VetoRequest = {
 };
 
 /** The members the fields select of Job. */
-export type JobField = "jobId" | "kind" | "state" | "attempts" | "enqueuedAt" | "finishedAt" | "outcome" | "waitingOn" | "documentId" | "version";
+export type JobField = "jobId" | "kind" | "state" | "attempts" | "enqueuedAt" | "finishedAt" | "outcome" | "documentId" | "version";
 /** A Job with the members `F` and those always there. */
 export type JobOf<F extends JobField> = Pick<Job, F | "jobId" | "state">;
 /** The members the fields select of SearchRow. */
@@ -25564,7 +25061,6 @@ export type Inputs = {
     };
     readonly createProject: {
         readonly idempotencyKey?: string;
-        readonly account?: string;
         readonly name: string;
     };
     readonly createSession: {
@@ -25726,12 +25222,6 @@ export type Inputs = {
         readonly projectId: string;
         readonly limit?: number;
         readonly cursor?: string;
-    };
-    readonly listConversations: {
-        readonly projectId: string;
-        readonly limit?: number;
-        readonly cursor?: string;
-        readonly endUser?: string;
     };
     readonly listIdentities: {
         readonly projectId: string;
@@ -26156,7 +25646,6 @@ export type Outputs = {
     readonly listAdministrators: AdministratorPage;
     readonly listApps: AppPage;
     readonly listClosingGrants: ClosingGrantPage;
-    readonly listConversations: ConversationPage;
     readonly listIdentities: IdentityList;
     readonly listKeys: ApiKeyPage;
     readonly listMembers: MemberPage;
@@ -26450,12 +25939,6 @@ export interface OperationMethodsOf<Options> {
      */
     readonly listClosingGrants: (input: Inputs["listClosingGrants"], options?: Options) => Promise<Outputs["listClosingGrants"]>;
     /**
-     * The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message. (listConversations: GET /v1/projects/{projectId}/conversations)
-     *
-     * Next step: Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).
-     */
-    readonly listConversations: (input: Inputs["listConversations"], options?: Options) => Promise<Outputs["listConversations"]>;
-    /**
      * Lists the project's identities for its administrator: each with its type, its class at the current generation and how many documents, passages and writings name it, and, asked in clear, its forms beside its tag and the pairs the judge is unsure of, rendered by the masker for the reply key. (listIdentities: POST /v1/projects/{projectId}/identity-lists)
      *
      * Next step: Read on by nextCursor; act on what it shows with linkIdentities, vetoIdentities or unmergeIdentities, or propose a person's erasure from an identity (proposeErasure).
@@ -26588,7 +26071,7 @@ export interface OperationMethodsOf<Options> {
      */
     readonly toolPrivate: (input: Inputs["toolPrivate"], options?: Options) => Promise<Outputs["toolPrivate"]>;
     /**
-     * A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers. (toolRead: POST /v1/projects/{projectId}/tools/read)
+     * A page of a document whole, in its order: its passages, and a table line by line. (toolRead: POST /v1/projects/{projectId}/tools/read)
      *
      * Next step: A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.
      */

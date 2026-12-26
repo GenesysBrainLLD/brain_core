@@ -294,7 +294,7 @@ add('E5_another_profile', (d) => { obj(response(op(d, 'createEdgeToken'), '201')
 const FIVE_SEGMENTS = ['^[A-Za-z0-9_-]+', '[A-Za-z0-9_-]+', '[A-Za-z0-9_-]+', '[A-Za-z0-9_-]+', '[A-Za-z0-9_-]+$'].join(`${String.fromCharCode(92)}.`);
 add('E5b_another_profile_by_its_form', (d) => { prop(sch(d, 'EncryptedReply'), 'reply').pattern = FIVE_SEGMENTS; }, [
     onDecl('POST /v1/edge-tokens: response 201 declares x-gb-reply and answers no encrypted reply'),
-    onDecl('POST /v1/projects/{projectId}/tools/entity: toolEntity 200 answers #/components/schemas/EncryptedReply in clear'),
+    onDecl('POST /v1/projects/{projectId}/tools/records: toolRecords 200 answers #/components/schemas/EncryptedReply in clear'),
 ], null, 'a JWE whose encrypted key is not empty (a wrapped key, not ECDH-ES direct): not gbcrep/1',
 { adapted: 'the search answers its reply with a rendering beside it (RenderedReply, gbreply/1): the form read where an opened tool answers EncryptedReply' });
 add('E6_cli_prints_the_plaintext', (d) => { pop(op(d, 'createEdgeToken'), 'x-gb-cli-output'); }, [

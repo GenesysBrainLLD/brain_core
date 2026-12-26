@@ -20,9 +20,6 @@ const CREATION_CODES = [
     'admin_session_required', 'idempotency_key_reused', 'rate_limited', 'masker_unavailable', 'unavailable',
 ] as const;
 
-/** What a project's creation refuses beside, where the installation answers to an account service. */
-const ACCOUNT_CODES = ['account_required', 'not_an_account_member', 'plan_limit', 'account_suspended', 'accounts_unavailable'] as const;
-
 const creation = {
     'x-gb-plane': 'core',
     'x-gb-unit': '4-bis/1',
@@ -49,22 +46,19 @@ export const createProject: Operation = {
         + 'comes with it (POST /v1/projects/{projectId}/spaces makes one). Asked again with the same Idempotency-Key and the same body, '
         + 'the same 201, the project of the first time, for as long as it lives; another body under the key, 422 idempotency_key_reused, '
         + 'and any body once the project is deleted: the key makes it no more. '
-        + 'A masker that does not answer, 503 masker_unavailable, nothing written. A caller\'s creations are limited, 429 past it. '
-        + 'An installation that answers to an account service asks it for the project\'s place first: refused there, 409 account_required with the '
-        + 'accounts to name one of, 403 not_an_account_member, 409 plan_limit or 403 account_suspended; without its answer, 503 '
-        + 'accounts_unavailable; and nothing written.',
+        + 'A masker that does not answer, 503 masker_unavailable, nothing written. A caller\'s creations are limited, 429 past it.',
     security: [{ session: [] }],
     parameters: [param('RequestProof'), param('IdempotencyKey')],
     requestBody: { required: true, content: json(ProjectCreate) },
     responses: {
         '201': { description: 'The project, its caller its owner.', content: json(Project) },
-        ...problems('400', '401', '403', '409', '422', '429', '503'),
+        ...problems('400', '401', '403', '422', '429', '503'),
         ...boundaryProblem(),
     },
     'x-gb-cli': 'gb projects create',
-    'x-gb-round-trips': "8 statements, 13 round trips, and 1 call from the core to the masker, its mint: the caller's session read, 1 statement and 2 round trips; the mint; then one transaction, BEGIN, the project with its owner's account conditioned on the session, the minting's own -- a savepoint, the project locked, its counter read, the root's wrap -- and COMMIT. Where the installation answers to an account service, 1 statement and 2 round trips more, the operation read before anything is asked, and 1 call to that service",
+    'x-gb-round-trips': "8 statements, 13 round trips, and 1 call from the core to the masker, its mint: the caller's session read, 1 statement and 2 round trips; the mint; then one transaction, BEGIN, the project with its owner's account conditioned on the session, the minting's own -- a savepoint, the project locked, its counter read, the root's wrap -- and COMMIT",
     'x-gb-next-step': 'Create its Spaces (createSpace), and the apps and keys its agents call with (createApp, createKey), under the projectId it answers.',
-    'x-gb-errors': [...CREATION_CODES, ...ACCOUNT_CODES],
+    'x-gb-errors': [...CREATION_CODES],
 };
 
 export const createSpace: Operation = {

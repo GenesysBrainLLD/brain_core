@@ -8,12 +8,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { envelopeProof, generateReplyKey, openReply, type KeyHeld } from '../../packages/client/src/index.ts';
 import { readFileSync } from 'node:fs';
-import { ModelCallDeferred } from '../../packages/model-client/src/index.ts';
-import { QUOTA_SPENT } from '../../packages/surface/src/index.ts';
 import {
-    RENDERING_HEADER, COMPUTE_MOST_VALUES, DOCUMENT_ID, FIELD_NAME, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAN_MOST_STEPS, TOOL_MOST_TEXTS, TYPE_NAME, toolOperationId, type OpenedToolName,
+    COMPUTE_MOST_VALUES, DOCUMENT_ID, FIELD_NAME, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAN_MOST_STEPS, TOOL_MOST_TEXTS, TYPE_NAME, toolOperationId, type OpenedToolName,
     type ToolMaskAnswer, type ToolMaskRequest, familyExits } from '../../packages/masker-wire/src/index.ts';
-import { RENDERED_PROFILE } from '../../packages/seal/src/formats.ts';
 import { spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { publishGeneration } from '../../services/core/src/repositories/identityGenerations.ts';
@@ -50,9 +47,9 @@ async function called(world: SealedWorld, session: Session, tool: OpenedToolName
     });
     const target = toolTarget(tool);
     const proof = await envelopeProof(session.key, envelope, { origin: ORIGIN, target });
-    const answer = await world.post({ bearer: session.bearer, envelope, proof, target, idempotencyKey: null, headers: { [RENDERING_HEADER]: RENDERED_PROFILE } });
+    const answer = await world.post({ bearer: session.bearer, envelope, proof, target, idempotencyKey: null });
     if (answer.status !== 200) return { answer, result: null };
-    const reply = await openReply(JSON.stringify(answer.body), { replyKey, operationId: toolOperationId(tool), proof, rendering: { signingKey: world.signingKey } });
+    const reply = await openReply(JSON.stringify(answer.body), { replyKey, operationId: toolOperationId(tool), proof });
     assert.ok(reply.ok, JSON.stringify(reply));
     return { answer, result: JSON.parse(new TextDecoder().decode(reply.plaintext)) as Result };
 }
@@ -155,16 +152,6 @@ test('@lesson record_search\'s question masked as a search\'s before its vector:
     assert.deepEqual(world.embedded.slice(embedded), [`What did ${person} lease?`], 'the vector of the masked question');
     assert.deepEqual(seen.map((s) => s.answer.counts.texts), [1]);
     assert.deepEqual(clearOf([seen.map((s) => s.answer), world.embedded]), []);
-});
-
-// @lesson -- red with the vector's failure answered by its name alone (toolRoute.ts, toolFailure): a spent quota is 500 internal.
-test('@lesson record_search whose vector\'s quota is spent is 503 unavailable, its detail saying who renews it; a tool that asks no vector answers', WAITS, async (t) => {
-    const world = await sealedWorld(t, { ner: ner(), embed: () => Promise.reject(new ModelCallDeferred({ status: 429, code: 'insufficient_quota' })) });
-    await catalogOf(world, PROJECT);
-    const session = await world.signIn();
-    const { answer } = await called(world, session, 'record_search', { spaces: [SPACE], query: `What did ${NAME} lease?` });
-    assert.deepEqual([answer.status, answer.body.code, answer.body.detail], [503, 'unavailable', QUOTA_SPENT], JSON.stringify(answer.body));
-    await data(world, session, 'records', { spaces: [SPACE], type: 'agreement' });
 });
 
 test('@lesson read holds no clear text: the masker opens its call and masks nothing, the core reads no vocabulary for it; a page whole in its order', WAITS, async (t) => {
@@ -342,16 +329,16 @@ test('@lesson an opened tool\'s call whose computation the masker refuses as a d
     assert.match(String((computed.steps as Array<{ result?: unknown }>)[0]?.result), /^\[RESULT_[0-9a-f]{16}_1\]$/, JSON.stringify(computed));
 });
 
-test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summary kept: its statements and round trips, its maskings, one call of the masker; a page, records and a history in clear, a statement and a call more', WAITS, async (t) => {
+test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summary kept: its statements and round trips, its maskings, one call of the masker', WAITS, async (t) => {
     const { world, session, lease } = await withTheRows(t);
     const relay = world.h.relay!;
-    const counted = async (tool: OpenedToolName, payload: Record<string, unknown>, mode: 'masked' | 'clear' = 'masked') => {
+    const counted = async (tool: OpenedToolName, payload: Record<string, unknown>) => {
         const before = relay.counts();
         world.h.log.clear();
-        const [calls, renders] = [world.calls.tool, world.calls.render];
-        const { answer } = await called(world, session, tool, { spaces: [SPACE], ...payload }, { consent: { mode } });
+        const calls = world.calls.tool;
+        const { answer } = await called(world, session, tool, { spaces: [SPACE], ...payload });
         const after = relay.counts();
-        return { status: answer.status, statements: statements(world).length, roundTrips: after.roundTrips - before.roundTrips, maskerCalls: world.calls.tool - calls + world.calls.render - renders, maskings: answer.outcome?.maskings };
+        return { status: answer.status, statements: statements(world).length, roundTrips: after.roundTrips - before.roundTrips, maskerCalls: world.calls.tool - calls, maskings: answer.outcome?.maskings };
     };
     // A first call of each opens the connections the pool keeps, and keeps the reader's view's summary; the ones after are counted on them.
     for (const tool of OPENED_TOOL_NAMES) {
@@ -368,11 +355,8 @@ test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summ
         entity: await counted('entity', { tag: NAME }),
         entityPassages: await counted('entity', { tag: NAME, list: 'passages' }),
         read: await counted('read', { doc: DOC, page: 1 }),
-        readInClear: await counted('read', { doc: DOC, page: 1 }, 'clear'),
         recordSearch: await counted('record_search', { query: NAME }),
         unitHistory: await counted('unit_history', { record: [SPACE, lease] }),
-        recordsInClear: await counted('records', { type: 'agreement' }, 'clear'),
-        historyInClear: await counted('unit_history', { record: [SPACE, lease] }, 'clear'),
     };
     t.diagnostic(JSON.stringify(cost));
     // As each operation declares them (x-gb-round-trips): the facts' statement, then the tool's own.
@@ -386,11 +370,8 @@ test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summ
         entity: { status: 200, statements: 6, roundTrips: 12, maskerCalls: 1, maskings: 1 },
         entityPassages: { status: 200, statements: 2, roundTrips: 4, maskerCalls: 1, maskings: 1 },
         read: { status: 200, statements: 4, roundTrips: 8, maskerCalls: 1, maskings: 0 },
-        readInClear: { status: 200, statements: 5, roundTrips: 10, maskerCalls: 2, maskings: 0 },
         recordSearch: { status: 200, statements: 2, roundTrips: 4, maskerCalls: 1, maskings: 1 },
         unitHistory: { status: 200, statements: 2, roundTrips: 4, maskerCalls: 1, maskings: 0 },
-        recordsInClear: { status: 200, statements: 4, roundTrips: 8, maskerCalls: 2, maskings: 0 },
-        historyInClear: { status: 200, statements: 3, roundTrips: 6, maskerCalls: 2, maskings: 0 },
     });
     // Where no summary is kept for the view, a call that may hold words in clear reads it, a statement more; read never does; a Space past the first, none more.
     const viewless = await world.signIn('TEST-second-reader');

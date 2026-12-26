@@ -5,8 +5,6 @@
 // name, a sealed payload whose envelope's op it does not know, an answer encrypted in a way no client opens. And createEdgeToken with
 // its encrypted answer and the reply key the client mints, and the authorization server's operations left out of the SDKs by the
 // declared rule. And the REST edge's defaults of a write, said in the edge's documents and in both tables.
-// And the account service's tables, from its own document (tools/clients/account.ts): an edit of a table or of the document caught, and
-// the shapes that generator refuses.
 // And a tuple written by its places in both tables, one of another length than its places refused.
 
 import { test } from 'node:test';
@@ -20,7 +18,6 @@ import ts from 'typescript';
 import { OPERATIONS, type Inputs, type OperationId, type Outputs } from '../../packages/sdk/src/generated.ts';
 import type { CallOptions, OperationMethods } from '../../packages/sdk/src/index.ts';
 import { TooDeep, VALIDATE_DEPTH, resolverOf, validate, type Json, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
-import { ACCOUNT_GENERATED, accountTable } from './account.ts';
 import { GENERATED, GenerationRefused, PYTHON_PROJECT, REPO, SDK_EXCLUDED_TAGS, clientTable, forTheSdks, generated, pythonOf, readSources, readWhole, readingDepth, typescriptOf, type GeneratorSources } from './generate.ts';
 
 const committed = (path: string) => readFileSync(join(REPO, path), 'utf8');
@@ -66,13 +63,13 @@ function editedServed(sources: GeneratorSources, edit: (served: Record<string, a
 
 test('the committed tables are the generator\'s output, byte for byte, in both languages, and so is the Python project\'s version', () => {
     const tables = generated();
-    assert.deepEqual([...tables.keys()].sort(), [GENERATED.commands, GENERATED.python, GENERATED.typescript, ACCOUNT_GENERATED.python, ACCOUNT_GENERATED.typescript, ...Object.keys(PYTHON_PROJECT)].sort());
+    assert.deepEqual([...tables.keys()].sort(), [GENERATED.commands, GENERATED.python, GENERATED.typescript, ...Object.keys(PYTHON_PROJECT)].sort());
     for (const [path, text] of tables) assert.equal(committed(path), text, `${path} is not the generator's output: run ./tools/emit-clients`);
     // The positive control: the table holds every operation the core serves for the SDKs, by its id, and nothing else.
     const served = readSources().served as { paths: Record<string, Record<string, { operationId: string; tags?: string[] }>> };
     const ids = Object.values(served.paths).flatMap((item) => Object.values(item).filter(forTheSdks).map((o) => o.operationId)).sort();
     // The core's own, the catalog's three among them, and one an opened tool (packages/masker-wire/src/tools.ts).
-    assert.equal(ids.length, 68 + OPENED_TOOL_NAMES.length);
+    assert.equal(ids.length, 67 + OPENED_TOOL_NAMES.length);
     assert.deepEqual(clientTable(readSources()).operations.map((o) => o.operationId), ids);
 });
 
@@ -135,46 +132,6 @@ test('a hand edit of a table, and an emission changed with the tables not writte
     // createKey's session use moved in the served document: both tables written from it differ from the committed ones.
     const moved = generated(editedServed(sources, (served) => { served.paths['/v1/projects/{projectId}/keys'].post['x-gb-session-use'] = 'data'; }));
     for (const path of [GENERATED.typescript, GENERATED.python]) assert.notEqual(moved.get(path), committed(path), `${path} written from another declaration`);
-});
-
-/** A deep copy of the account service's document, `edit` applied to it. */
-function editedAccount(sources: GeneratorSources, edit: (document: Record<string, any>) => void): GeneratorSources {
-    const account = structuredClone(sources.account) as Record<string, any>;
-    edit(account);
-    return { ...sources, account };
-}
-
-test('@lesson the account service\'s tables are its pinned document\'s: a hand edit of either, and the document changed with the tables not written again, are each another output; the core\'s tables hold none of its operations', () => {
-    const sources = readSources();
-    const tables = generated(sources);
-    for (const path of Object.values(ACCOUNT_GENERATED)) {
-        const edited = committed(path).replace('projects.list', 'projects.lost');
-        assert.notEqual(edited, committed(path), `the control edits ${path}`);
-        assert.notEqual(edited, tables.get(path));
-    }
-    const moved = generated(editedAccount(sources, (document) => { document.paths['/v1/accounts/{account}/projects'].get.summary = 'TEST another summary'; }));
-    for (const path of Object.values(ACCOUNT_GENERATED)) assert.notEqual(moved.get(path), committed(path), `${path} written from another document`);
-    for (const path of Object.values(GENERATED)) assert.equal(moved.get(path), committed(path), `${path}: the core's, of its own declaration alone`);
-    const document = sources.account as { paths: Record<string, Record<string, { operationId: string }>> };
-    const ids = Object.values(document.paths).flatMap((item) => Object.values(item)).map((operation) => operation.operationId).sort();
-    assert.ok(ids.length > 30, 'the control: the document read');
-    assert.deepEqual(accountTable(sources.account).operations.map((operation) => operation.operationId).sort(), ids, 'every operation of the document, and no other');
-});
-
-test('@lesson the account service\'s generator refuses what it cannot place, never guessing: two inputs of one name, one of a name a call has, an id in a path of no pattern, a body of undeclared members, a page with no after, two answers of success, a group of the client\'s own name', () => {
-    const sources = readSources();
-    const PROJECTS = '/v1/accounts/{account}/projects';
-    const refused = (edit: (document: Record<string, any>) => void, says: RegExp) => assert.throws(() => accountTable(editedAccount(sources, edit).account),
-        (error: unknown) => error instanceof GenerationRefused && says.test(error.message), String(says));
-    const parameter = (name: string) => ({ name, in: 'query', required: false, schema: { type: 'string' } });
-    refused((d) => { d.paths[PROJECTS].get.parameters.push(parameter('account')); }, /projects\.list: two inputs named account/);
-    refused((d) => { d.paths[PROJECTS].get.parameters.push(parameter('page')); }, /projects\.list: an input neither SDK names: page/);
-    refused((d) => { d.paths[PROJECTS].get.parameters = d.paths[PROJECTS].get.parameters.map((p: any) => (p.in === 'path' ? { ...p, schema: { type: 'string' } } : p)); }, /projects\.list: a path's account of no pattern/);
-    refused((d) => { d.paths[PROJECTS].get.parameters = d.paths[PROJECTS].get.parameters.filter((p: any) => p.name !== 'after'); }, /projects\.list: a page with no after/);
-    refused((d) => { d.paths['/v1/accounts/{account}/configurations'].post.requestBody.content['application/json'].schema = { type: 'object', properties: {} }; }, /configurations\.create: a body whose members are not all declared/);
-    refused((d) => { d.paths[PROJECTS].get.responses['202'] = d.paths[PROJECTS].get.responses['200']; }, /projects\.list: 2 answers of success/);
-    refused((d) => { d.paths[PROJECTS].get.operationId = 'call.list'; }, /call\.list: a group of a name the clients have/);
-    refused((d) => { d.paths[PROJECTS].get.operationId = 'listProjects'; }, /an operationId of no group and name/);
 });
 
 test('the generator refuses what it cannot classify: a body binding a key without its proof, two inputs of one name, an envelope\'s op it does not know, an operation with no next step, a client\'s own code on the wire', () => {

@@ -61,8 +61,6 @@ export type ClientReply = {
     readonly replyKey: { readonly in: 'body'; readonly property: string } | { readonly in: 'envelope'; readonly member: 'rpk' };
     /** The masker's rendering a reply asked in clear may carry beside it (gbreply/1): the SDK opens it and puts its values beside the tags. */
     readonly rendered?: 'gbreply/1';
-    /** The header a call asked in clear names that rendering in, where the operation answered masked before it rendered: the SDK sends it. */
-    readonly asked?: 'GB-Rendering';
 };
 
 /** A success response of an operation. */
@@ -124,33 +122,3 @@ export type ProblemEntry = { readonly status: number; readonly action: string; r
 
 /** A code a client alone makes, never on the wire: its next step. */
 export type ClientProblemEntry = { readonly nextStep: string };
-
-/** One input of an account service's operation: a segment of its path, a query parameter or a member of its JSON body. */
-export type AccountInput = {
-    readonly name: string;
-    /** Its keyword in Python: the name, a keyword of the language with a last underscore. */
-    readonly python: string;
-    readonly in: 'path' | 'query' | 'body';
-    readonly required: boolean;
-    /** Whether it carries a secret of the caller's, which the process knows before a refusal could quote it. */
-    readonly secret: boolean;
-    readonly schema: TableJson;
-};
-
-/** An operation of the account service, as its own document declares it (packages/sdk/account-api.v1.json). */
-export type AccountOperation = {
-    /** Its group and its name, `projects.list`. */
-    readonly operationId: string;
-    readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-    readonly path: string;
-    readonly summary: string;
-    readonly inputs: readonly AccountInput[];
-    /** Whether it takes a JSON body. */
-    readonly body: boolean;
-    /** Its answer's schema, or null for an answer with no body. */
-    readonly answer: TableJson | null;
-    /** The answer's members the SDK hands back in a Secret. */
-    readonly secrets: readonly string[];
-    /** Whether it answers a page, `{ items, next }`, the next asked by `after`. */
-    readonly paged: boolean;
-};

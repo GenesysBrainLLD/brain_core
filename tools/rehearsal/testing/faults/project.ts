@@ -106,9 +106,6 @@ const made: Faults = {
     'the working folder names the installation, the project, the app and the Space': {
         'its installation': { call: 'cli gb init', set: { '/endpoint': 'https://another.example.invalid' } }, 'its project': { call: 'cli gb init', set: { '/project': '$control' } }, 'its app': { call: 'cli gb init', set: { '/app': '$app_reader' } }, 'its Space': { call: 'cli gb init', set: { '/spaces/-': '$beta' } },
     },
-    'the CLI says the account service of the installation, or that it has none, and keeps the account it is given': {
-        'its answer, or its refusal where there is none': { call: 'cli gb account status', set: { '/service': 'https://accounts.example.invalid' } }, 'the account it keeps': { call: 'cli gb account status', set: { '/account': null } },
-    },
     ...links("the writer's key", 1, {
         'its kind': { call: KEY, set: { '/kind': 'session' } }, 'bound to its client key': { call: KEY, set: { '/bound': false } }, 'its key': { call: KEY, set: { '/keyId': '$key_reader' } }, 'its app': { call: KEY, set: { '/appId': '$app_reader' } },
         'its project': { call: KEY, set: { '/projectId': '$control' } }, 'the Spaces it writes, no other': clear['the Spaces it writes'], 'the Spaces it reads, no other': clear['the Spaces it reads'], 'its operations, no other': clear['its operations'],

@@ -60,7 +60,6 @@ test('one row a served operation, its method and path the declaration\'s, its ha
         'GET /v1/projects/{projectId}/apps core services/core/src/http/appRoutes.ts',
         'GET /v1/projects/{projectId}/apps/{appId} core services/core/src/http/appRoutes.ts',
         'GET /v1/projects/{projectId}/closing-grants core services/core/src/http/closingGrantRoutes.ts',
-        'GET /v1/projects/{projectId}/conversations core services/core/src/http/conversationListRoute.ts',
         'GET /v1/projects/{projectId}/jobs/{jobId} core services/core/src/http/jobRoute.ts',
         `GET /v1/projects/{projectId}/jobs/{jobId} edge ${EDGE_COMPOSITION}`,
         'GET /v1/projects/{projectId}/administrators core services/core/src/http/peopleRoutes.ts',
@@ -132,17 +131,17 @@ test('one row a served operation, its method and path the declaration\'s, its ha
 });
 
 test('a handler for an operation not served, one on the other plane\'s listener, a served operation with no handler, a handler of no imported factory, and a member of another operation\'s name are refused', () => {
-    const elsewhere = TEXT.replace('getSurface: createSurfaceRoute(options.accountsPublicUrl),', 'getSurface: createSurfaceRoute(options.accountsPublicUrl),\n                internalEdgeAdmit: edge.internalEdgeAdmit,')
+    const elsewhere = TEXT.replace('getSurface: createSurfaceRoute(),', 'getSurface: createSurfaceRoute(),\n                internalEdgeAdmit: edge.internalEdgeAdmit,')
         .replace(/ {16}internalEdgeAdmit: edge\.internalEdgeAdmit,\n(?=\s*internalEdgeGetJob)/, '');
     assert.notEqual(elsewhere, TEXT, 'the mutation applied');
     assert.throws(() => rowsOf(elsewhere), /a handler for internalEdgeAdmit, of the internal plane, on the core plane's listener/);
-    const stray = TEXT.replace('getSurface: createSurfaceRoute(options.accountsPublicUrl),', 'getSurface: createSurfaceRoute(options.accountsPublicUrl),\n                listMessages: createSurfaceRoute(),');
+    const stray = TEXT.replace('getSurface: createSurfaceRoute(),', 'getSurface: createSurfaceRoute(),\n                listMessages: createSurfaceRoute(),');
     assert.notEqual(stray, TEXT, 'the mutation applied');
     assert.throws(() => rowsOf(stray), /a handler for listMessages, which the declaration does not serve/);
-    const missing = TEXT.replace('getSurface: createSurfaceRoute(options.accountsPublicUrl),', '');
+    const missing = TEXT.replace('getSurface: createSurfaceRoute(),', '');
     assert.notEqual(missing, TEXT, 'the mutation applied');
     assert.throws(() => rowsOf(missing), /serves getSurface, which no handler of the composition serves/);
-    const unknown = TEXT.replace('getSurface: createSurfaceRoute(options.accountsPublicUrl),', 'getSurface: madeElsewhere(),');
+    const unknown = TEXT.replace('getSurface: createSurfaceRoute(),', 'getSurface: madeElsewhere(),');
     assert.throws(() => rowsOf(unknown), /getSurface's handler is made by no factory the composition imports/);
     const another = TEXT.replace('listApps: apps.listApps,', 'listApps: apps.getApp,');
     assert.notEqual(another, TEXT, 'the mutation applied');

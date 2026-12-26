@@ -9,7 +9,7 @@
 
 import { MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../seal/src/formats.ts';
 import { z, annotate, component } from '../zod.ts';
-import { ACCOUNT_ID_MOST, NameRelease } from './common.ts';
+import { NameRelease } from './common.ts';
 import { PROFILE_VERSION_MOST, SWITCHABLE_CATEGORIES, WITHOUT_A_READER } from '../../../masker-wire/src/index.ts';
 
 /** The longest name a creation takes, in UTF-16 code units: a bound of ours. */
@@ -22,11 +22,7 @@ const name = () => annotate(z.string().min(3).max(NAME_MAX), { description: `A l
 
 export const ProjectCreate = component('ProjectCreate', annotate(z.strictObject({
     name: name(),
-    account: annotate(z.string().min(1).max(ACCOUNT_ID_MOST), {
-        description: 'The account the project belongs to, by its id, where the installation answers to an account service: needed of a caller who may create in more '
-            + 'than one, which account_required names. An installation that answers to none refuses it, invalid_request.',
-    }).optional(),
-}), { description: "A project's creation: its name, and the account it belongs to where the installation has accounts. The id is the server's, and the caller its owner." }));
+}), { description: "A project's creation: its name. The id is the server's, and the caller its owner." }));
 
 /** The categories a profile offers without a reader in this version, as the masker declares them: what its operation's summary names too. */
 export const CATEGORIES_WITHOUT_A_READER = WITHOUT_A_READER.join(', ');
@@ -59,7 +55,7 @@ export const Project = component('Project', annotate(z.looseObject({
     role: annotate(z.enum(['owner', 'admin', 'member']), {
         description: "The caller's role in it: its owner; an administrator by a live grant; or a member of one of its live Spaces.",
     }),
-    status: z.enum(['active', 'inactive', 'suspended', 'read_only']),
+    status: z.enum(['active', 'inactive', 'suspended']),
     ownerId: annotate(z.string(), { description: "The owner's subject." }),
     administrators: annotate(z.array(z.string()), {
         description: 'Who administers it, rebuilt at each read from the owner and the live grants: the owner first, then the holders of a live grant by their '

@@ -10,7 +10,7 @@ export {
 } from './client.ts';
 export {
     BINDING, ModelCallDeferred, ModelCallFailure, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut,
-    ModelNotServed, OUTCOMES, PROVIDER_CODES, bindsMore, failureOfAnswer, identifierOf, isCredentialRefused, isFinalReplay, paramOf, systemCodeOf,
+    ModelNotServed, OUTCOMES, PROVIDER_CODES, bindsMore, failureOfAnswer, identifierOf, isFinalReplay, paramOf, systemCodeOf,
     type FailureFacts, type Outcome,
 } from './outcomes.ts';
 export {
@@ -19,7 +19,7 @@ export {
 } from './json.ts';
 export { LONGEST_WAIT_MS, backoffMs, retryAfterMs, waitBeforeRetry } from './retry.ts';
 export {
-    ApiKey, CHAT_PURPOSES, DEFAULTS, KNOWN_MODELS, MODEL_SETTINGS, RELEASE_CACHE_POLICIES, RELEASE_SETTINGS, SETTING_REASONS, SettingRefused, baseUrlOf, knownModel,
+    ApiKey, CHAT_PURPOSES, DEFAULTS, KNOWN_MODELS, MODEL_SETTINGS, RELEASE_CACHE_POLICIES, RELEASE_SETTINGS, SETTING_REASONS, SettingRefused, knownModel,
     modelSettingNames, readModelSettings, readReleaseSettings, type ChatPurpose, type ChatSettings, type HeaderNames, type ModelSettings, type ModelSettingsOf,
     type ReleaseCachePolicy, type ReleaseSettings, type SettingReason, type Surface,
 } from './settings.ts';

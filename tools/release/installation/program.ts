@@ -41,10 +41,9 @@ const ROUNDS_MOST = 12;
 /**
  * The readings that hold as they are read twice: one whose two answers differ says nothing of an installation, and is said, never kept; nor is
  * one that was refused for the moment alone each time it was asked, which would stand for its answer ever after.
- * One whose operation the clients lack, as an older release's lack a newer one's, is not asked.
  */
 export async function settledReadings(askers: Askers, made: Made, say: Say): Promise<Answered> {
-    const asked = readingsOf(made).filter(({ operation }) => !askers.clients.lack(operation));
+    const asked = readingsOf(made);
     for (let before = await readAll(askers, made, asked), n = 1; ; n += 1) {
         await askers.clock.sleep(5_000);
         const now = await readAll(askers, made, asked);
@@ -142,11 +141,7 @@ export async function read(askers: Askers, kept: Kept, { state: n = kept.states.
     await ended(w);
     if (restored) await hostBack(askers, made, say);
     let count = 0;
-    const again = state.readings.filter(({ name, operation, by }) => {
-        if (askers.clients.lack(operation)) {
-            say(`not asked: ${name} (${operation}), which these clients do not have`);
-            return false;
-        }
+    const again = state.readings.filter(({ by }) => {
         if (by !== KEPT_SESSION || (!restored && askers.sessionHolds)) return true;
         say(`not asked: the session kept, ${restored ? 'made after the copy' : 'whose hour is over'}`);
         return false;
@@ -222,7 +217,7 @@ export async function later(command: Later, askers: Askers, kept: Kept, mcpClien
     const { readings } = now;
     const wrong = [
         ...refusedOtherwise(readings, { ...refusalsOf(state.readings), ...taken?.refused }),
-        ...movedSince({ ...state, readings: state.readings.filter(({ operation }) => !askers.clients.lack(operation)) }, readings, taken === null ? undefined : [...taken.gone, ...taken.touched, ...holding(state, taken.gone)]),
+        ...movedSince(state, readings, taken === null ? undefined : [...taken.gone, ...taken.touched, ...holding(state, taken.gone)]),
         ...readings.flatMap(({ name, operation, answer }) => (taken?.gone ?? []).filter((held) => JSON.stringify(answer).includes(held)).map((held) => `${name} (${operation}) still holds ${held}, which was taken away`)),
     ];
     for (const line of wrong) say(line);

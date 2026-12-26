@@ -18,7 +18,6 @@ import type { GrantEnded, SessionProof } from '../session/ports.ts';
 import { administrationRefusal, readAdministrationCaller, type AdministrationRefusal } from './administration.ts';
 import { readApiKey } from './apiKeys.ts';
 import { PostgresSessionStore } from './authenticationSessions.ts';
-import { claimAccountPort } from './accountPort.ts';
 import { addAdministrator, addMember, removeMember } from './people.ts';
 import { readSpaceWriteFactsOfKeys } from './spaceWriteFacts.ts';
 import { apiKeyWorld, type WrittenKey } from './testing/apiKeyWorld.ts';
@@ -740,21 +739,4 @@ test('an add and a removal of one administrator at once, the removal first: the 
         assert.deepEqual([(await grantOf(subject))?.revoked_at, (await audited(subject)).length], [null, before + 1], there);
         assert.equal(await remove(owner.proof(), subject), 'removed', `${there}: the control, once the add has committed`);
     }
-});
-
-test('an owner who left the account: another owner in their place, and from the commit no key of theirs holds, in either form of the rule; none is revoked, and the new owner adopts one', async () => {
-    // The suite's own project, whose owner this lesson changes: the last of the suite.
-    const heir = 'heir-removal';
-    const key = await keys.key({ projectId: PRJ, appId: app, heldBy: OWNER, spaceIds: [S1], operations: ['ingest'], createdAt: new Date(h.clock.now()) });
-    assert.deepEqual(await holds(written(key)), [true, true], 'the control');
-    const [{ incarnation }] = await h.scratch.sql<{ incarnation: string }[]>`SELECT incarnation_id AS incarnation FROM core.projects WHERE project_id = ${PRJ}`;
-    const { leaseId } = (await claimAccountPort(h.database.db, h.clock.now(), 60_000))!;
-    const followed = await new PostgresSessionStore(h.database.db).forSubject(OWNER, 'revoke',
-        (tx) => tx.followAccount({ leaseId, project: PRJ, incarnation, owner: heir, leftAt: h.clock.now(), at: h.clock.now() }));
-    assert.deepEqual([followed?.owner, await holds(written(key)), await revokedOf(key.keyId)], [true, [false, false], null]);
-    const [client, target] = [newTestKey(), `/v1/projects/${PRJ}/keys/${key.keyId}/adoptions`];
-    const { bearer } = await signedIn(heir);
-    const adopted = await h.request('POST', target, { headers: auth(bearer), body: { clientKey: client.jwk, clientKeyProof: keyProofOf(client, { htu: `${ORIGIN}${target}`, iat: seconds(), bearer }) } });
-    assert.equal(adopted.status, 201, JSON.stringify(adopted.body));
-    assert.deepEqual([await holds(issued(adopted, client)), await revokedOf(key.keyId) === null], [[true, true], false]);
 });

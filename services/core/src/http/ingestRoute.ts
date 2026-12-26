@@ -14,7 +14,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import { SPACE_WRITE_REFUSALS, type SpaceWriteRefusal } from '../../../../packages/kernel-authorization/src/index.ts';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { ADMISSION_TICKET_HEADER, SERVICE_IDENTITY } from '../../../../packages/masker-wire/src/index.ts';
-import { PROJECT_READ_ONLY, SPEAKER_OF_A_KEY, WRITING_OF_A_VERSION } from '../../../../packages/surface/src/index.ts';
+import { SPEAKER_OF_A_KEY, WRITING_OF_A_VERSION } from '../../../../packages/surface/src/index.ts';
 import type { IngestRejection } from '../ingest/contract.ts';
 import { ticketNames, verifyTicket, type AdmissionTicket, type TicketKey } from './admissionTicket.ts';
 import { channelRefused, internal, statementFailure, thrown, unauthorized, unavailable } from './answers.ts';
@@ -46,7 +46,7 @@ export function refusedWrite(rejection: IngestRejection): ProblemAnswer {
         const state = rejection.reason === 'space_rekeying' ? 'rekeying' : 'active';
         return refused(code, { currentEpoch: rejection.currentEpoch, state });
     }
-    return refused(code, 'readOnly' in rejection && rejection.readOnly === true ? { detail: PROJECT_READ_ONLY } : {});
+    return refused(code);
 }
 
 /** A write's statement that failed, as a route answers it: its code's answer, and how a statement its request's end left ended. */
