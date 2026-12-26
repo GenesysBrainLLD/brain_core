@@ -101,12 +101,10 @@ function news(all: readonly Standing[], before: Said): string[] {
     return all.flatMap((of) => {
         const lines: string[] = [];
         const said = before[of.key];
-        const flawed = of.since.filter((release) => release.security !== null);
-        if (toRaise(of) && !stands(of, said)) lines.push(`${titleOf(of)}${flawed.length === 0 ? '' : `. Security: ${securityOf(of, flawed)}`}`);
-        else if (toRaise(of) && !of.rolling) {
-            const since = flawed.filter((release) => later(release.version, said!) > 0);
-            if (since.length > 0) lines.push(`${titleOf(of)}. Security: ${securityOf(of, since)}`);
-        }
+        const known = stands(of, said);
+        // Of a thing that was said, a release that corrects flaws and came after; of one that moves nearly every week, none.
+        const flawed = of.since.filter((release) => release.security !== null && (!known || (!of.rolling && later(release.version, said) > 0)));
+        if (toRaise(of) && (!known || flawed.length > 0)) lines.push(`${titleOf(of)}${flawed.length === 0 ? '' : `. Security: ${securityOf(of, flawed)}`}`);
         if (of.ending && before[lineKey(of)] !== of.end!.day) lines.push(`${endOf(of)}: its line ends within six months`);
         return lines;
     });

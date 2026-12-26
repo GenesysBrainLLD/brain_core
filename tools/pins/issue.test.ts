@@ -96,6 +96,19 @@ test('an image built again under its tag: said once; another build, the text alo
     assert.match(only().comments[2]!, /^Newly behind:\n\n- Node\.js 24\.24\.0: 24\.25\.0 is out, of 2027-01-03\n\n/);
 });
 
+test('two images of one thing: the one said, raised and built again since, is said anew, though the other stands where it was', async () => {
+    const [slim, whole] = ['node:24.24.0-bookworm-slim', 'node:24.24.0-bookworm'];
+    const [first, second] = ['ab'.repeat(32), 'cd'.repeat(32)];
+    const weekOf = async (ours: string, today: string): Promise<string[]> => {
+        const { tree, ask } = world({ pinned: RAISED, images: { [slim]: `sha256:${today}`, [whole]: `sha256:${'12'.repeat(32)}` } });
+        const held = new Map([...tree].map(([path, text]) => [path, text.replace(/(node:24\.24\.0-bookworm-slim@sha256:)[0-9a-f]{64}/, `$1${ours}`)])).set('other/Dockerfile', `FROM docker.io/library/${whole}@sha256:${'34'.repeat(32)}\n`);
+        await week(held, ask, issues(), DAY, []);
+        return GITHUB.written();
+    };
+    assert.deepEqual([await weekOf('56'.repeat(32), first), await weekOf('56'.repeat(32), first)], [['POST issues'], []]);
+    assert.deepEqual([await weekOf(first, second), only().comments.length], [['POST issues/1/comments', 'PATCH issues/1 body'], 1]);
+});
+
 test('a mark that somebody wrote over, whole or in one of its members, is no word on what was said: it is said again; a text sent back in another system\'s lines is the same one', async () => {
     await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     const { body } = only();
