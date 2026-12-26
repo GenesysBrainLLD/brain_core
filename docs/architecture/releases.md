@@ -563,9 +563,9 @@ one says it again. Alone, it lists its commands. **The query** that `./tools/ins
 `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a table, with its rows and their digest, all read at one instant, and what
 is under way.
 
-**In order.** The guide's commands are typed as they stand, from `$SOURCE`, each timed and logged: one that has to be typed otherwise, or
-added, is a fault of the page or of an image, corrected before the release. The guide is the last release's for the first turn,
-`$CHECK/last/deploy/README.md`, and the new one's, `$CHECK/next/deploy/README.md`, for all the others.
+**In order.** The guide's commands are typed as they stand, from `$SOURCE` but for `./tools/rehearse`, each timed and logged: one that has to
+be typed otherwise, or added, is a fault of the page or of an image, corrected before the release. The guide is the last release's for the
+first turn, `$CHECK/last/deploy/README.md`, and the new one's, `$CHECK/next/deploy/README.md`, for all the others.
 
 | Turn | What is done | What must hold |
 | --- | --- | --- |
@@ -573,7 +573,7 @@ added, is a fault of the page or of an image, corrected before the release. The 
 | 2. Filled | The audits' reader's role made, by section 8's command on `deploy/example/rehearsal/audits-role.sql`: the program requires it; `write` by the last release's clients, `read` by both; the query | No difference; no table `EMPTY`, and nothing `under way` |
 | 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
 | 4. Read | `read` and `add` by both releases' clients; the query; the folder copied (section 9), then `main.ts once`; `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
-| 5. The rehearsal | Section 8, on the stand-in, a new folder in `GENESYSBRAIN_REHEARSAL_OUT` at each run. The audits' role is there, and its command, which refuses to make it twice, is left out; what takes the counter off takes the role too, and it is made once more for the turns after | Every step passed, and nothing left |
+| 5. The rehearsal | Section 8, on the stand-in, `./tools/rehearse` itself typed in `$CHECK/next`, whose packages are those of the clients it runs; a new folder in `GENESYSBRAIN_REHEARSAL_OUT` at each run. The audits' role is there, and its command, which refuses to make it twice, is left out; what takes the counter off takes the role too, and it is made once more for the turns after | Every step passed, and nothing left |
 | 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; the upgrade again | No difference, what was written after the upgrade read too: only then may `Way back:` name this release |
 | 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy -- where nothing was put back, what the first `take` took away is a difference --, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
 
