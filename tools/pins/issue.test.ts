@@ -215,7 +215,7 @@ test('two of ours: the oldest is kept, the other closed, once', async () => {
 test('a source not read is said in the issue, which is not closed on it, and the run is red; read again, what was said is not said twice', async () => {
     await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     const away = await run({ pinned: { ...RAISED, uv: '0.13.5' }, pages: { [UV]: 'away' } });
-    assert.deepEqual([away.code, away.written, away.stderr], [1, ['PATCH issues/1 body'], 'Not read: uv. Run this again once their pages answer; a page of another form wants tools/pins/sources.ts changed.\n']);
+    assert.deepEqual([away.code, away.written, away.stderr], [1, ['PATCH issues/1 body'], 'Not read: uv. The answer says why, and what to do next; then run this again.\n']);
     assert.match(only().body, /\n\nNothing is behind among what could be read\.\n\n## Not read this week\n\nNeither behind nor current by this issue\.\n\n- uv: https:\/\/api\.github\.com\/repos\/astral-sh\/uv\/releases\?per_page=30&page=1 did not answer \(ECONNRESET\)\n/);
     assert.equal(only().state, 'open');
     const back = await run({ pinned: { ...RAISED, uv: '0.13.5' } });
@@ -309,7 +309,7 @@ test('the program as the workflow runs it, on this tree where no page is there t
     const { status, stdout, stderr } = await ranAlone('tools/node', ['tools/pins/issue.ts'], { GITHUB_API_URL: GITHUB.url, GITHUB_REPOSITORY: REPOSITORY, GITHUB_TOKEN: TOKEN });
     assert.deepEqual([status, GITHUB.written(), stdout.slice(stdout.lastIndexOf('\n\n'))], [1, ['PATCH issues/1 body'], '\n\nissue #1 is written again\n'], stderr);
     assert.match(stdout, /^What the tree pins, asked of each thing's own project on \d{4}-\d{2}-\d{2}\.\n/);
-    assert.match(stderr, /^Not read: Node\.js, .*\. Run this again once their pages answer; /);
+    assert.match(stderr, /^Not read: Node\.js, .*\. The answer says why, and what to do next; then run this again\.\n$/);
     assert.match(only().body, /\n\nNothing is behind among what could be read\.\n\n## Not read this week\n\n/);
 });
 

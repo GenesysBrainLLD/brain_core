@@ -1,8 +1,9 @@
 // What each thing's own project says of it today: its releases, until when it corrects a line, and what its registry holds under a tag.
 //
 // Each source is asked at the project's own public address, by a plain reading, and no third party that gathers them. A release that its
-// project calls a trial, or that its registry withdrew, is none. A source that does not answer, or answers in a form this does not read, is
-// NotRead, with its address: never an answer that reads as "nothing newer".
+// project calls a trial, or that its registry withdrew, is none; one by a name of another form is given as that, since it may be the newest. A
+// source that does not answer, or answers in a form this does not read, is NotRead, with its address: never an answer that reads as "nothing
+// newer".
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,11 +25,19 @@ export interface Release {
     readonly notes: string;
 }
 
+/** A release that its project lists by a name of another form: which version it is, is not known. */
+export interface Unnamed {
+    readonly day: string;
+    /** What was not read: the list's address and the name. */
+    readonly unread: string;
+}
+export type Listed = Release | Unnamed;
+
 /** Until when a project corrects a line. */
 export interface End { readonly day: string; readonly said: string; readonly page: string }
 
 export interface Wanted { readonly line: string | null; readonly ours: string }
-export type Releases = (ask: Ask, wanted: Wanted) => Promise<Release[]>;
+export type Releases = (ask: Ask, wanted: Wanted) => Promise<Listed[]>;
 export type Ends = (ask: Ask, line: string) => Promise<End>;
 
 /** Why nothing answered, in the word that is the same each time: the system's own code where there is one, the error's words otherwise. */
@@ -81,7 +90,10 @@ async function text(ask: Ask, url: string): Promise<string> {
     return answer.text;
 }
 
-const unread = (url: string, what: string): never => { throw new NotRead(`${url} answered in a form this does not read: ${what}`); };
+const otherForm = (url: string, what: string): string => `${url} answered in a form this does not read: ${what}`;
+const unread = (url: string, what: string): never => { throw new NotRead(otherForm(url, what)); };
+/** A name that a page writes, for an answer that a terminal shows and an issue of GitHub's holds: with no sign that either takes for its own. */
+const quoted = (name: string): string => `\`${name.replace(/[^ -~]|[`<>]/g, '?')}\``;
 
 /** What a source holds, read member by member: `members` says of each value whether it is one. */
 async function json(ask: Ask, url: string): Promise<unknown> {
@@ -125,13 +137,25 @@ function flaws(notes: string): string | null {
     return named === null ? null : `its notes name ${few(named)}`;
 }
 
+/** What a name says of a trial, after a number: `-alpha.1`, `rc2`, `.dev3`, `b4`. */
+const TRIAL = /\d[-._ ]?(?:(?:alpha|beta|rc|pre|preview|dev)(?![a-z])|[ab]\d+(?![a-z\d]))/i;
+/**
+ * A row of the list that a project keeps at `url`, by its name: a release at the version that `form` reads there, its groups joined by dots; a
+ * trial, by the name's own word, is none; and where the name is of another form, a release by that name. So none is passed over for what it is called.
+ */
+function listed(url: string, name: string, form: RegExp, when: () => string, about: (version: string) => Pick<Release, 'security' | 'notes'>): Listed[] {
+    if (TRIAL.test(name)) return [];
+    const version = form.exec(name)?.slice(1).join('.');
+    const day = when();
+    return [version === undefined ? { day, unread: otherForm(url, `a release called ${quoted(name)}, of ${day}`) } : { version, day, ...about(version) }];
+}
+
 const NODE_INDEX = 'https://nodejs.org/dist/index.json';
-export const nodeReleases: Releases = async (ask) => rows(await json(ask, NODE_INDEX), NODE_INDEX).flatMap((row) => {
-    const version = /^v(\d+\.\d+\.\d+)$/.exec(member(row, 'version', NODE_INDEX))?.[1];
-    if (version === undefined) return [];
-    if (typeof row.security !== 'boolean') return unread(NODE_INDEX, 'no security');
-    return [{ version, day: dayOf(row, 'date', NODE_INDEX), security: row.security ? 'Node.js calls it a security release' : null, notes: `https://nodejs.org/en/blog/release/v${version}` }];
-});
+export const nodeReleases: Releases = async (ask) => rows(await json(ask, NODE_INDEX), NODE_INDEX).flatMap((row) =>
+    listed(NODE_INDEX, member(row, 'version', NODE_INDEX), /^v(\d+\.\d+\.\d+)$/, () => dayOf(row, 'date', NODE_INDEX), (version) => ({
+        security: typeof row.security !== 'boolean' ? unread(NODE_INDEX, 'no security') : row.security ? 'Node.js calls it a security release' : null,
+        notes: `https://nodejs.org/en/blog/release/v${version}`,
+    })));
 
 const NODE_SCHEDULE = 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json';
 export const nodeEnd: Ends = async (ask, line) => {
@@ -166,37 +190,43 @@ export const postgresEnd: Ends = async (ask, line) => {
 };
 
 const PGVECTOR = 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md';
-/** Its changelog, where each release has a day: a version still to come says `unreleased` in its place. */
+/** Its changelog, where each release has a heading, with its day: a version still to come says `unreleased` in the day's place. */
 export const pgvectorReleases: Releases = async (ask) => {
-    const found = (await text(ask, PGVECTOR)).split(/^## /m).flatMap((section) => {
-        const [, version, day] = /^(\d+\.\d+\.\d+) \((.*)\)/.exec(section) ?? [];
-        return version === undefined || day === 'unreleased' ? [] : [{ version, day: dayIn(day!, PGVECTOR, `no day of ${version}`), security: flaws(section), notes: 'https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md' }];
+    const found = (await text(ask, PGVECTOR)).split(/^## /m).slice(1).flatMap((section) => {
+        const [, name, day = ''] = /^(.*?)(?: \((.*)\))?$/m.exec(section)!;
+        return day === 'unreleased' ? [] : listed(PGVECTOR, name!, /^(\d+\.\d+\.\d+)$/, () => dayIn(day, PGVECTOR, `no day of ${quoted(name!)}`), () => ({
+            security: flaws(section), notes: 'https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md',
+        }));
     });
     return found.length === 0 ? unread(PGVECTOR, 'no release with its day') : found;
 };
 
 /**
  * A project's releases on GitHub, the newest first, read page after page until ours, so that every later one is seen: a line that others
- * have overtaken stands pages down. `tag` reads a tag's version, its groups joined by dots; a draft, a trial, and a tag it does not read are none.
+ * have overtaken stands pages down. `tag` reads a tag's version, its groups joined by dots; a draft and a trial are none.
  */
 export const githubReleases = (repository: string, tag: RegExp): Releases => async (ask, { ours }) => {
-    const found: Release[] = [];
+    const found: Listed[] = [];
     for (let page = 1; page <= 10; page += 1) {
         const url = `https://api.github.com/repos/${repository}/releases?per_page=30&page=${page}`;
-        const listed = await json(ask, url);
+        const answer = await json(ask, url);
         // A list of exactly so many pages goes on with an empty one.
-        if (page > 1 && Array.isArray(listed) && listed.length === 0) break;
-        const list = rows(listed, url);
+        if (page > 1 && Array.isArray(answer) && answer.length === 0) break;
+        const list = rows(answer, url);
         for (const row of list) {
             if (typeof row.draft !== 'boolean' || typeof row.prerelease !== 'boolean') unread(url, 'no word of what is a trial');
-            const version = tag.exec(member(row, 'tag_name', url))?.slice(1).join('.');
-            if (row.draft === true || row.prerelease === true || version === undefined) continue;
-            found.push({ version, day: dayOfInstant(row, 'published_at', url), security: flaws(typeof row.body === 'string' ? row.body : ''), notes: member(row, 'html_url', url, /^https:\/\/github\.com\/[\w.\/%+-]+$/) });
+            if (row.draft === true || row.prerelease === true) continue;
+            found.push(...listed(url, member(row, 'tag_name', url), tag, () => dayOfInstant(row, 'published_at', url), () => ({
+                security: flaws(typeof row.body === 'string' ? row.body : ''), notes: member(row, 'html_url', url, /^https:\/\/github\.com\/[\w.\/%+-]+$/),
+            })));
         }
-        if (list.length < 30 || found.some((release) => release.version === ours)) break;
+        if (list.length < 30 || found.some((release) => 'version' in release && release.version === ours)) break;
     }
     return found;
 };
+
+/** An action's releases by their majors: it is pinned by one, whose tag its project moves to each release of it, whatever that one's own says after. */
+export const actionReleases = (repository: string): Releases => githubReleases(repository, /^v(\d+)/);
 
 /** A table's cells by row, as a page's HTML writes them, their marks taken out. */
 const cells = (page: string): string[][] => [...page.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)]
@@ -259,12 +289,14 @@ const pythonLine = async (ask: Ask, line: string): Promise<Row> => {
 export const pythonReleases: Releases = async (ask, { line }) => {
     const status = member(await pythonLine(ask, line!), 'status', PYTHON_LINES);
     return rows(await json(ask, PYTHON), PYTHON).flatMap((row) => {
-        const version = /^Python (\d+\.\d+\.\d+)$/.exec(member(row, 'name', PYTHON))?.[1];
-        if (version === undefined || row.pre_release !== false) return [];
-        return [{
-            version, day: dayOfInstant(row, 'release_date', PYTHON), notes: `https://www.python.org/downloads/release/python-${version.replaceAll('.', '')}/`,
+        const name = member(row, 'name', PYTHON);
+        if (typeof row.pre_release !== 'boolean') unread(PYTHON, 'no word of what is a trial');
+        // Beside Python stand other programs of its own, each with words of its name before the number: `Python install manager 26.5`.
+        if (row.pre_release === true || /^Python [a-z]+ /i.test(name)) return [];
+        return listed(PYTHON, name, /^Python (\d+\.\d+\.\d+)$/, () => dayOfInstant(row, 'release_date', PYTHON), (version) => ({
             security: status === 'security' ? `Python ${line} takes security corrections alone` : null,
-        }];
+            notes: `https://www.python.org/downloads/release/python-${version.replaceAll('.', '')}/`,
+        }));
     });
 };
 export const pythonEnd: Ends = async (ask, line) => {
@@ -291,15 +323,18 @@ export const ubuntuEnd: Ends = async (ask, line) => {
     return { day, said: monthOfDay(day), page: UBUNTU };
 };
 
-/** A package's releases on PyPI: one whose every file was withdrawn is none, and neither is a trial. */
+/** A package's releases on PyPI: one with no file left, all of them withdrawn or taken away, is none, and neither is a trial. */
 export const pypiReleases = (name: string): Releases => async (ask) => {
     const url = `https://pypi.org/pypi/${name}/json`;
     const answer = await json(ask, url);
     const releases = isRow(answer) && isRow(answer.releases) ? answer.releases : unread(url, 'no releases');
     return Object.entries(releases).flatMap(([version, files]) => {
-        if (!/^\d+(?:\.\d+)*$/.test(version) || !Array.isArray(files)) return [];
-        const first = files.find((file: unknown): file is Row => isRow(file) && file.yanked === false);
-        return first === undefined ? [] : [{ version, day: dayOfInstant(first, 'upload_time_iso_8601', url), security: null, notes: `https://pypi.org/project/${name}/${version}/` }];
+        const whole = Array.isArray(files) && files.every((file): file is Row => isRow(file) && typeof file.yanked === 'boolean') ? files : unread(url, 'no word of what was withdrawn');
+        const first = whole.find((file) => file.yanked === false);
+        // A release made again, `1.0.1.post1`, is a stable one, and comes after the one it corrects.
+        return first === undefined ? [] : listed(url, version, /^(\d+(?:\.\d+)*(?:\.post\d+)?)$/, () => dayOfInstant(first, 'upload_time_iso_8601', url), () => ({
+            security: null, notes: `https://pypi.org/project/${name}/${version}/`,
+        }));
     });
 };
 

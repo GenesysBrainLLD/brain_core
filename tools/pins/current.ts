@@ -3,12 +3,13 @@
 //
 // Behind is a thing whose line has a newer release, or whose image its registry has built again under the tag we pin; a line whose
 // corrections end within six months is said too. What the masker's two models run on, and their weights, stand apart: they are not raised for
-// being behind (docs/architecture/releases.md). A source that could not be read is said with its address, and nothing is taken for current on it.
+// being behind (docs/architecture/releases.md). A source that could not be read is said with its address, and so is a release by a name of another
+// form that may be the newest: nothing is taken for current on either.
 
 import { join } from 'node:path';
 import { invokedAsScript } from '../script.ts';
 import { at, exceptionOf, findings, nameOf, pinned, pinsOf, treeOf, type At, type Finding, type ImagePlace, type Tree } from './places.ts';
-import { asker, digestOf, githubReleases, huggingFaceRevision, NotRead, pypiReleases, versionOf, type Ask, type End, type Ends, type Release, type Releases } from './sources.ts';
+import { actionReleases, asker, digestOf, huggingFaceRevision, NotRead, pypiReleases, versionOf, type Ask, type End, type Ends, type Listed, type Release, type Releases, type Unnamed } from './sources.ts';
 import { THINGS } from './things.ts';
 
 /** What one thing is at, and what its project says today. */
@@ -65,8 +66,7 @@ function subjects(tree: Tree): Subject[] {
         ...rest.map((key): Subject => {
             const [, which, name] = /^(ner|judge):(.+)$/.exec(key) ?? [];
             const about = { key, name: nameOf(key), line: null, ours: pinned(places, key)!.replace(/^v(?=\d)/, ''), places: whole(key), images: [] };
-            // An action is pinned by its major, whose tag its project moves to each release of it.
-            if (which === undefined) return { ...about, use: 'a step of the CI, pinned by its major', releases: githubReleases(key, /^v(\d+)\.\d+\.\d+$/), apart: false };
+            if (which === undefined) return { ...about, use: 'a step of the CI, pinned by its major', releases: actionReleases(key), apart: false };
             const use = `what the masker's ${which === 'ner' ? 'first model, which finds names,' : 'second model, which judges them,'} ${name === 'weights' ? 'is' : 'runs on'}`;
             if (name !== 'weights') return { ...about, use, releases: pypiReleases(name!), apart: true };
             const model = /"model": *"([^"]+)"/.exec(tree.get(`services/masker/${which}-runtime/model.json`) ?? '')?.[1] ?? '';
@@ -87,13 +87,17 @@ export function later(a: string, b: string): number {
     return 0;
 }
 
-/** The releases of a line after ours, the newest first, each once. A list with none of the line, or none as new as ours, says nothing of it. */
-function after(releases: readonly Release[], line: string | null, ours: string): Release[] {
-    const ofLine = releases.filter((release) => line === null || `${release.version}.`.startsWith(`${line}.`));
-    if (!ofLine.some((release) => later(release.version, ours) >= 0)) {
-        throw new NotRead(ofLine.length === 0 ? `its project lists no release of the line ${line ?? 'it follows'}` : `the newest its project lists, ${ofLine.map((r) => r.version).sort(later).at(-1)!}, is older than ours, ${ours}: ours was withdrawn, or the list is not whole`);
-    }
-    return ofLine.filter((release, i) => later(release.version, ours) > 0 && ofLine.findIndex((other) => other.version === release.version) === i).sort((a, b) => later(b.version, a.version));
+/** The releases of a line after ours, the newest first, each once; and why the list does not say which is the newest, where it does not. */
+function after(list: readonly Listed[], line: string | null, ours: string): { readonly since: readonly Release[]; readonly why: string | null } {
+    const ofLine = list.filter((of): of is Release => 'version' in of && (line === null || `${of.version}.`.startsWith(`${line}.`)))
+        .sort((a, b) => later(b.version, a.version) || (b.day ?? '').localeCompare(a.day ?? ''));
+    const [newest] = ofLine;
+    // One of the newest's own day is told too: a day does not say which came first, and a look at the page costs less than a release missed.
+    const [unnamed, ...more] = list.filter((of): of is Unnamed => 'unread' in of && of.day >= (newest?.day ?? '')).sort((a, b) => b.day.localeCompare(a.day));
+    const why = unnamed !== undefined ? `${unnamed.unread}${more.length === 0 ? '' : `, and ${more.length} more`}`
+        : newest === undefined ? `its project lists no release of the line ${line ?? 'it follows'}`
+            : later(newest.version, ours) < 0 ? `the newest its project lists, ${newest.version}, is older than ours, ${ours}: ours was withdrawn, or the list is not whole` : null;
+    return { why, since: ofLine.filter((release, i) => later(release.version, ours) > 0 && release.version !== ofLine[i - 1]?.version) };
 }
 
 const sixMonthsBefore = (day: string): string => {
@@ -118,7 +122,9 @@ async function standing(subject: Subject, ask: Ask, today: string): Promise<Stan
     const [image] = images;
     // An image pinned by its digest alone says its version itself.
     const ours = subject.ours ?? (image !== undefined && image.tag === null ? await read(() => versionOf(ask, image.name, image.digest)) : null);
-    const since = releases === undefined || ours === null ? [] : await read(async () => after(await releases(ask, { line, ours }), line, ours)) ?? [];
+    const list = releases === undefined || ours === null ? null : await read(() => releases(ask, { line, ours }));
+    const { since, why } = list === null ? { since: [], why: null } : after(list, line, ours!);
+    if (why !== null) unread.push(why);
     const rebuilt = [];
     for (const [tag, digest] of new Map(images.map((of) => [of.tag ?? ours, of.digest]))) {
         if (tag === null) continue;
@@ -193,7 +199,8 @@ export function nextOf(all: readonly Standing[]): string[] {
         ...(all.some(toRaise) ? ['Raise each in a commit of its own, a security release before the rest, in every place named, its digests and its sha256 taken from its own project; '
             + 'tools/pins/places.test.ts is red until the places agree, and ./tools/ci says whether anything moved. docs/architecture/building-and-checking.md says what else moves with each.'] : []),
         ...(all.some((of) => of.ending) ? ['Before a line ends, move to one that its project goes on correcting: write it in tools/pins/things.ts; tools/pins/places.test.ts is then red until every place has moved with it.'] : []),
-        ...(all.some((of) => of.unread.length > 0) ? ['Where a page was not read, run ./tools/current again once it answers; one of another form wants tools/pins/sources.ts changed.'] : []),
+        ...(all.some((of) => of.unread.length > 0) ? ['Where a page did not answer, run ./tools/current again once it does. Where one answered in a form that is not read, open it and look, then have the form '
+            + 'read where that project\'s stands: in tools/pins/sources.ts or in tools/pins/things.ts.'] : []),
     ];
     return steps.length > 0 ? steps : ['Nothing: all that is raised for being behind is the newest of its line.'];
 }

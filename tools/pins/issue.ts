@@ -191,7 +191,7 @@ export async function week(tree: Tree, ask: Ask, issues: Issues, today: string, 
     try {
         const done = await keep(issues, all);
         const unread = all.filter((of) => of.unread.length > 0);
-        return { code: unread.length > 0 ? 1 : 0, stdout: `${stdout}${done.join('\n')}\n`, stderr: unread.length === 0 ? '' : `Not read: ${unread.map((of) => of.name).join(', ')}. Run this again once their pages answer; a page of another form wants tools/pins/sources.ts changed.\n` };
+        return { code: unread.length > 0 ? 1 : 0, stdout: `${stdout}${done.join('\n')}\n`, stderr: unread.length === 0 ? '' : `Not read: ${unread.map((of) => of.name).join(', ')}. The answer says why, and what to do next; then run this again.\n` };
     } catch (error) {
         if (!(error instanceof NotDone)) throw error;
         return { code: 1, stdout, stderr: `The issue is not kept: ${error.message}. Run this again: it goes on from what GitHub holds.\n` };

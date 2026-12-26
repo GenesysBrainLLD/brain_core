@@ -130,7 +130,7 @@ refuses a reading for its limit. It ends with what to do next, and its exit stat
 | 0 | Nothing is behind |
 | 1 | Something is behind, or a line ends within six months |
 | 2 | Two places of the tree do not agree, so nothing was asked: they are put right first |
-| 3 | A source was not read, or answered in a form that is not read (`tools/pins/sources.ts`): it is named, with its address, and what it would have said is not known |
+| 3 | A source was not read, or answered in a form that is not read (`tools/pins/sources.ts`): it is named, with its address, and what it would have said is not known. A stable release that its project lists by a name of another form is such an answer, where it is of the day of the newest one read or later: it is told by that name, beside what was read |
 
 **Every week, one issue** says the same to whoever watches the repository. `.github/workflows/pins.yml` runs `tools/pins/issue.ts` on Monday
 at 05:23 UTC, on `main` of this repository alone, with the job's own token, which reads the contents and writes issues. The issue is made

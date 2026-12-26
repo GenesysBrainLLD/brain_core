@@ -1,5 +1,6 @@
 // ./tools/current on the projects' pages as they stood on one day, with no network (testing/projects.ts): what is behind and what is not, and
-// each source in turn with a newer patch, a newer major, a trial, a release withdrawn, a page of another form, a refusal and no answer.
+// each source in turn with a newer patch, a newer major, a trial, a release withdrawn, a name, a day and a page of another form, a refusal and
+// no answer.
 //
 // @lesson -- a source that has moved, or refuses for the hour's limit, answers something, and a program that read "nothing newer" in it would
 // call a thing current for as long as nobody looks: what is not read is said, with its address, and the exit says it.
@@ -27,6 +28,9 @@ interface Source {
     readonly notes: string;
     /** The page with another release beside, one of all the lines' newest; a trial of it where `trial`. Absent where a project has none. */
     readonly with?: (text: string, version: string, trial: boolean) => string;
+    /** Where its project keeps a list of its releases by their names: the page with a row more, by any name and of any day; how it names a version;
+     * and names of another form, that say no trial. */
+    readonly list?: { readonly row: (text: string, name: string, day: string) => string; readonly name: (version: string) => string; readonly others: readonly string[] };
     readonly without?: (text: string, version: string) => string;
     /** The next major. */
     readonly major?: string;
@@ -35,26 +39,32 @@ interface Source {
 const inJson = (change: (value: Row[]) => unknown) => (text: string): string => JSON.stringify(change(JSON.parse(text) as Row[]));
 const github = (repository: string) => `https://api.github.com/repos/${repository}/releases?per_page=30&page=1`;
 /** A source on GitHub: `tag` writes a version's tag. A trial is marked as one, a draft, or a tag that says so with no mark. */
-const onGitHub = (repository: string, tag: (version: string) => string): Pick<Source, 'address' | 'with' | 'without'> => {
+const onGitHub = (repository: string, tag: (version: string) => string, ...others: readonly string[]): Pick<Source, 'address' | 'with' | 'without' | 'list'> => {
     const row = (of: string, marks: Row = {}): Row => ({ tag_name: of, draft: false, prerelease: false, published_at: '2026-12-25T01:00:00Z', html_url: `https://github.com/${repository}/releases/tag/${of}`, body: null, ...marks });
     return {
         address: github(repository),
+        list: { others, name: tag, row: (text, name, day) => inJson((rows) => [row(name, { published_at: `${day}T01:00:00Z` }), ...rows])(text) },
         with: (text, version, trial) => inJson((rows) => [...(trial ? [row(tag(version), { prerelease: true }), row(tag(version), { draft: true }), row(`${tag(version)}-rc.1`)] : [row(tag(version))]), ...rows])(text),
         without: (text, version) => inJson((rows) => rows.filter((of) => of.tag_name !== tag(version)))(text),
     };
 };
 const v = (version: string): string => `v${version}`;
 /** A source on PyPI, where a release withdrawn keeps its place and its files say it. */
-const onPyPI = (name: string): Pick<Source, 'address' | 'with' | 'without'> => ({
-    address: `https://pypi.org/pypi/${name}/json`,
-    with: (text, version, trial) => JSON.stringify({ releases: { ...(JSON.parse(text) as { releases: Row }).releases, [trial ? `${version}rc1` : version]: [{ upload_time_iso_8601: '2026-12-25T01:00:00Z', yanked: false }] } }),
-    without: (text, version) => JSON.stringify({ releases: { ...(JSON.parse(text) as { releases: Row }).releases, [version]: [{ upload_time_iso_8601: '2026-12-25T01:00:00Z', yanked: true }] } }),
-});
+const onPyPI = (name: string, ...others: readonly string[]): Pick<Source, 'address' | 'with' | 'without' | 'list'> => {
+    const row = (text: string, version: string, day: string, yanked = false) => JSON.stringify({ releases: { ...(JSON.parse(text) as { releases: Row }).releases, [version]: [{ upload_time_iso_8601: `${day}T01:00:00.123456Z`, yanked }] } });
+    return {
+        address: `https://pypi.org/pypi/${name}/json`,
+        list: { others, name: (version) => version, row },
+        with: (text, version, trial) => row(text, trial ? `${version}rc1` : version, '2026-12-25'),
+        without: (text, version) => row(text, version, '2026-12-25', true),
+    };
+};
 
 const POSTGRES = 'https://www.postgresql.org/versions.json';
 const SOURCES: readonly Source[] = [
     {
         key: 'node', notes: 'https://nodejs.org/en/blog/release/v24.24.0', address: 'https://nodejs.org/dist/index.json', earlier: '24.22.0', after: [['24.24.0', '2026-12-07', 'Node.js calls it a security release'], ['24.23.0', '2026-11-30', null]], major: '28.24.1',
+        list: { others: ['v24.25', '24.25.0', 'v24.25.0-1'], name: v, row: (text, name, day) => inJson((rows) => [{ version: name, date: day, lts: false, security: false }, ...rows])(text) },
         with: (text, version, trial) => inJson((rows) => [{ version: v(trial ? `${version}-rc.1` : version), date: '2026-12-25', lts: false, security: false }, ...rows])(text),
         without: (text, version) => inJson((rows) => rows.filter((row) => row.version !== v(version)))(text),
     },
@@ -66,11 +76,12 @@ const SOURCES: readonly Source[] = [
     },
     {
         key: 'pgvector', notes: 'https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md', address: 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', earlier: '0.8.6', after: [['1.0.0', '2026-12-08', null], ['0.8.7', '2026-10-01', null]], major: '2.0.0',
+        list: { others: ['1.1', 'v1.1.0', 'Version 1.1.0'], name: (version) => version, row: (text, name, day) => `## ${name} (${day})\n\n- A change\n\n${text}` },
         with: (text, version, trial) => `## ${version} (${trial ? 'unreleased' : '2026-12-25'})\n\n- A change\n\n${text}`,
         without: (text, version) => text.replace(new RegExp(String.raw`^## ${version} [\s\S]*?(?=^## )`, 'm'), ''),
     },
-    { key: 'pg_textsearch', notes: 'https://github.com/timescale/pg_textsearch/releases/tag/v1.7.0', ...onGitHub('timescale/pg_textsearch', v), earlier: '1.6.0', after: [['1.7.0', '2026-12-24', null], ['1.6.1', '2026-12-05', null]], major: '2.0.0' },
-    { key: 'pgbouncer', notes: 'https://github.com/pgbouncer/pgbouncer/releases/tag/pgbouncer_1_26_2', ...onGitHub('pgbouncer/pgbouncer', (version) => `pgbouncer_${version.replaceAll('.', '_')}`), earlier: '1.26.1', after: [['1.26.2', '2026-12-15', 'its notes name CVE-2026-145678, CVE-2025-2291, CVE-2026-145679 and 2 more']], major: '2.0.0' },
+    { key: 'pg_textsearch', notes: 'https://github.com/timescale/pg_textsearch/releases/tag/v1.7.0', ...onGitHub('timescale/pg_textsearch', v, 'v1.8', 'pg_textsearch-1.8.0'), earlier: '1.6.0', after: [['1.7.0', '2026-12-24', null], ['1.6.1', '2026-12-05', null]], major: '2.0.0' },
+    { key: 'pgbouncer', notes: 'https://github.com/pgbouncer/pgbouncer/releases/tag/pgbouncer_1_26_2', ...onGitHub('pgbouncer/pgbouncer', (version) => `pgbouncer_${version.replaceAll('.', '_')}`, 'pgbouncer_1_27', 'pgbouncer-1.27.0'), earlier: '1.26.1', after: [['1.26.2', '2026-12-15', 'its notes name CVE-2026-145678, CVE-2025-2291, CVE-2026-145679 and 2 more']], major: '2.0.0' },
     {
         key: 'haproxy', notes: 'https://www.haproxy.org/download/3.4/src/CHANGELOG', address: 'https://www.haproxy.org/', earlier: '3.4.10', after: [['3.4.11', '2026-12-23', null]], major: '4.0.1',
         with: (text, version, trial) => text.replace('<table>', `<table>\n<tr align=center>\n<td>${version.slice(0, 3)}${trial ? '-dev' : ''}</td><td>2026-12-25</td><td>2032-Q2 (LTS)</td><td>${trial ? `${version.slice(0, 3)}-dev1` : version}</td><td>2026-12-25</td>\n</tr>`),
@@ -83,22 +94,26 @@ const SOURCES: readonly Source[] = [
     {
         key: 'python', notes: 'https://www.python.org/downloads/release/python-31118/', address: 'https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false', earlier: '3.11.17', major: '4.0.0',
         after: [['3.11.18', '2026-10-25', 'Python 3.11 takes security corrections alone']],
+        list: {
+            others: ['Python 3.12', 'Python 3.11.19 (again)', 'CPython 3.11.19', '3.11.19'], name: (version) => `Python ${version}`,
+            row: (text, name, day) => inJson((rows) => [{ name, pre_release: false, release_date: `${day}T01:00:00Z` }, ...rows])(text),
+        },
         with: (text, version, trial) => inJson((rows) => [...(trial ? [{ name: `Python ${version}rc1`, pre_release: true }, { name: `Python ${version}rc1`, pre_release: false }, { name: `Python ${version}`, pre_release: true }] : [{ name: `Python ${version}`, pre_release: false }]).map((row) => ({ ...row, release_date: '2026-12-25T01:00:00Z' })), ...rows])(text),
         without: (text, version) => inJson((rows) => rows.filter((row) => row.name !== `Python ${version}`))(text),
     },
-    { key: 'uv', notes: 'https://github.com/astral-sh/uv/releases/tag/0.14.0', ...onGitHub('astral-sh/uv', (version) => version), earlier: '0.13.5', after: [['0.14.0', '2026-12-17', null], ['0.13.17', '2026-12-16', null], ['0.13.10', '2026-11-24', 'its notes name GHSA-vjvj-3m3f-fgmm']], major: '1.0.0' },
-    { key: 'k3s', notes: 'https://github.com/k3s-io/k3s/releases/tag/v1.37.4%2Bk3s1', ...onGitHub('k3s-io/k3s', v), earlier: '1.37.3+k3s1', after: [['1.37.4+k3s1', '2026-12-16', null]], major: '1.38.1+k3s1' },
-    { key: 'container-toolkit', notes: 'https://github.com/NVIDIA/nvidia-container-toolkit/releases/tag/v1.20.3', ...onGitHub('NVIDIA/nvidia-container-toolkit', v), earlier: '1.20.2', after: [['1.20.3', '2026-12-14', null]], major: '2.0.0' },
-    { key: 'device-plugin', notes: 'https://github.com/NVIDIA/k8s-device-plugin/releases/tag/v0.20.2', ...onGitHub('NVIDIA/k8s-device-plugin', v), earlier: '0.20.1', after: [['0.20.2', '2026-11-17', null]], major: '1.0.0' },
+    { key: 'uv', notes: 'https://github.com/astral-sh/uv/releases/tag/0.14.0', ...onGitHub('astral-sh/uv', (version) => version, '0.15', 'uv-0.15.0'), earlier: '0.13.5', after: [['0.14.0', '2026-12-17', null], ['0.13.17', '2026-12-16', null], ['0.13.10', '2026-11-24', 'its notes name GHSA-vjvj-3m3f-fgmm']], major: '1.0.0' },
+    { key: 'k3s', notes: 'https://github.com/k3s-io/k3s/releases/tag/v1.37.4%2Bk3s1', ...onGitHub('k3s-io/k3s', v, 'v1.37.5', 'v1.37.5+rke2r1'), earlier: '1.37.3+k3s1', after: [['1.37.4+k3s1', '2026-12-16', null]], major: '1.38.1+k3s1' },
+    { key: 'container-toolkit', notes: 'https://github.com/NVIDIA/nvidia-container-toolkit/releases/tag/v1.20.3', ...onGitHub('NVIDIA/nvidia-container-toolkit', v, 'v1.21', 'libnvidia-container-1.20.4'), earlier: '1.20.2', after: [['1.20.3', '2026-12-14', null]], major: '2.0.0' },
+    { key: 'device-plugin', notes: 'https://github.com/NVIDIA/k8s-device-plugin/releases/tag/v0.20.2', ...onGitHub('NVIDIA/k8s-device-plugin', v, 'v0.21', 'nvidia-device-plugin-0.20.3'), earlier: '0.20.1', after: [['0.20.2', '2026-11-17', null]], major: '1.0.0' },
     {
-        key: 'keycloak', notes: 'https://github.com/keycloak/keycloak/releases/tag/26.8.4', ...onGitHub('keycloak/keycloak', (version) => version), earlier: '26.8.2', major: '27.0.0',
+        key: 'keycloak', notes: 'https://github.com/keycloak/keycloak/releases/tag/26.8.4', ...onGitHub('keycloak/keycloak', (version) => version, '27.0', 'keycloak-26.8.5'), earlier: '26.8.2', major: '27.0.0',
         after: [['26.8.4', '2026-12-21', 'its notes name CVE-2026-118425, CVE-2026-28367, CVE-2026-28368 and 2 more'], ['26.8.3', '2026-12-15', 'its notes name CVE-2026-18967, CVE-2026-97176, CVE-2026-105302 and 2 more']],
     },
     {
-        key: 'actions/checkout', notes: 'https://github.com/actions/checkout/releases/tag/v7.0.1', ...onGitHub('actions/checkout', (version) => `v${version}.0.1`), earlier: '5', after: [['7', '2026-07-20', null], ['6', '2026-07-20', null]], major: '8',
+        key: 'actions/checkout', notes: 'https://github.com/actions/checkout/releases/tag/v7.0.1', ...onGitHub('actions/checkout', (version) => `v${version}.0.1`, '8.0.0', 'release-8'), earlier: '5', after: [['7', '2026-07-20', null], ['6', '2026-07-20', null]], major: '8',
         without: (text, version) => inJson((rows) => rows.filter((row) => !String(row.tag_name).startsWith(`v${version}.`)))(text),
     },
-    { key: 'judge:tokenizers', notes: 'https://pypi.org/project/tokenizers/1.0.1/', ...onPyPI('tokenizers'), earlier: '0.23.3', after: [['1.0.1', '2026-12-24', null]], major: '2.0.0' },
+    { key: 'judge:tokenizers', notes: 'https://pypi.org/project/tokenizers/1.0.1/', ...onPyPI('tokenizers', '1!0.1.0', '1.1.0-final'), earlier: '0.23.3', after: [['1.0.1', '2026-12-24', null]], major: '2.0.0' },
     { key: 'ner:weights', notes: 'https://huggingface.co/fastino/gliner2-privacy-filter-PII-multi/commits/main', address: 'https://huggingface.co/api/models/fastino/gliner2-privacy-filter-PII-multi', earlier: PINNED['ner:weights']!, after: [['bb79244e189b0b5ae62b0abe00922b5931800864', '2026-12-08', null]] },
 ];
 const lineOf = (key: string): string | null => THINGS.find((thing) => thing.key === key)?.line ?? null;
@@ -226,9 +241,12 @@ test('one member of a page that is not as its project writes it is not read eith
         ['postgres', POSTGRES, ofLine({ latestMinor: '13rc1' }), 'no latestMinor'], ['postgres', POSTGRES, ofLine({ latestMinor: 'rc1' }), 'no latestMinor'], ['postgres', POSTGRES, ofLine({ relDate: null }), 'no relDate'],
         ['postgres', 'https://www.postgresql.org/support/security/17/', () => '<table><tr><td>17.12</td></tr></table>', 'no flaw and what corrects it'],
         ['haproxy', 'https://www.haproxy.org/', (text) => text.replace('>3.4.11<', '>3.4-dev3<'), 'no release of the line 3.4'], ['haproxy', 'https://www.haproxy.org/', (text) => text.replaceAll('2026-12-23', 'soon'), 'no release of the line 3.4'],
-        ['pgvector', 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', (text) => text.replace(/\d{4}-\d{2}-\d{2}/g, 'soon'), 'no day of 1.0.0'],
+        ['pgvector', 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', (text) => text.replace(/\d{4}-\d{2}-\d{2}/g, 'soon'), 'no day of `1.0.0`'],
+        ['pgvector', 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', (text) => text.replace('## 1.0.1 (unreleased)', '## 1.0.1'), 'no day of `1.0.1`'],
         ['debian-archive', 'https://www.debian.org/lts/security/', (text) => text.replaceAll('<code>', ''), 'no security update'],
-        ['python', python, first({ release_date: 20261225 }), 'no release_date'], ['python', 'https://peps.python.org/api/release-cycle.json', (text) => text.replaceAll('"status"', '"state"'), 'no status'],
+        ['python', python, first({ release_date: 20261225 }), 'no release_date'], ['python', python, first({ pre_release: undefined }), 'no word of what is a trial'], ['python', 'https://peps.python.org/api/release-cycle.json', (text) => text.replaceAll('"status"', '"state"'), 'no status'],
+        // A release with no word of its files, or with a file that does not say whether it was withdrawn, may be one to have.
+        ...['null', '[null]', '[{}]', '[{"yanked":"no"}]'].map((files) => ['judge:tokenizers', 'https://pypi.org/pypi/tokenizers/json', (text: string) => text.replace('{"releases":{', `{"releases":{"1.0.2":${files},`), 'no word of what was withdrawn'] as const),
         ['judge:tokenizers', 'https://pypi.org/pypi/tokenizers/json', () => '{"releases":null}', 'no releases'], ['judge:tokenizers', 'https://pypi.org/pypi/tokenizers/json', (text) => text.replaceAll('upload_time_iso_8601', 'uploaded'), 'no upload_time_iso_8601'],
         ['ner:weights', model, () => JSON.stringify({ sha: `a${'a'.repeat(40)}`, lastModified: '2026-12-25T01:00:00.000Z' }), 'no sha'], ['ner:weights', model, () => JSON.stringify({ sha: 'a'.repeat(40), lastModified: 'today' }), 'no lastModified'],
     ];
@@ -285,6 +303,75 @@ test('a day is read whole, and is one that the calendar has: of another form, or
     }
 });
 
+/** A day some days after another, or before it. */
+const daysFrom = (day: string, days: number): string => new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
+/** What is said of a list with a release by a name of another form. */
+const unnamed = (address: string, name: string, day: string): string => `${address} answered in a form this does not read: a release called \`${name}\`, of ${day}`;
+
+test('a stable release by a name of another form, of the newest one\'s day or later, is told as not read, by that name and its day, beside what was read; an earlier one is passed over', async () => {
+    assert.deepEqual(SOURCES.filter((source) => source.list === undefined).map((source) => source.key), ['postgres', 'haproxy', 'debian-archive', 'ner:weights'], 'the control: the four that keep no list of names');
+    for (const source of SOURCES) {
+        if (source.list === undefined) continue;
+        const pinned = { [source.key]: source.earlier };
+        const newest = source.after[0]![1]!;
+        for (const name of source.list.others) {
+            for (const [day, isTold] of [[daysFrom(newest, 3), true], [newest, true], [daysFrom(newest, -1), false]] as const) {
+                const of = await answerOf(source, { pinned, pages: { [source.address]: source.list.row(page(source.address), name, day) } });
+                assert.deepEqual([told(of.since), of.unread], [source.after, isTold ? [unnamed(source.address, name, day)] : []], `${source.key}: ${name}, of ${day}`);
+            }
+        }
+    }
+});
+
+test('a trial is known by its name\'s own mark, whichever its project writes; and what only looks like one is told as not read', async () => {
+    for (const source of SOURCES) {
+        if (source.list === undefined) continue;
+        const { row, name } = source.list;
+        const [[newest]] = source.after as [Source['after'][number]];
+        const read = async (tail: string, day = '2026-12-27') => answerOf(source, { pinned: { [source.key]: newest }, pages: { [source.address]: row(page(source.address), `${name(source.major!)}${tail}`, day) } });
+        for (const mark of ['-alpha.1', '-beta.2', '-rc.3', '-pre.4', '-preview', '-dev', '-RC1', 'a1', 'b2', 'rc3', '.dev4', '_beta5', ' beta 6']) {
+            const of = await read(mark, 'soon');
+            assert.deepEqual([of.since, of.unread], [[], []], `${source.key}: ${mark}, of which nothing else is read`);
+        }
+        // An action is read by its major, whatever follows it.
+        if (source.key.startsWith('actions/')) continue;
+        for (const tail of ['-a1b2c3d', '-develop', '-bare', '-3b', '-prefix', '-src']) {
+            const of = await read(tail);
+            assert.deepEqual([of.since, of.unread], [[], [unnamed(source.address, `${name(source.major!)}${tail}`, '2026-12-27')]], `${source.key}: ${tail}`);
+        }
+    }
+});
+
+test('a name is held against the newest release read of the thing\'s own line, in whatever order they are listed; and what else a list holds is no release of the thing', async () => {
+    const of = (key: string) => SOURCES.find((source) => source.key === key)!;
+    const read = async (key: string, rows: readonly (readonly [name: string, day: string])[], pinned?: string) => {
+        const { address, list } = of(key);
+        const text = rows.reduce((so, [name, day]) => list!.row(so, name, day), page(address));
+        const [one, other] = await Promise.all([text, inJson((listed) => listed.toReversed())(text)].map((put) => answerOf({ key }, { pinned: pinned === undefined ? undefined : { [key]: pinned }, pages: { [address]: put } }))) as [Standing, Standing];
+        assert.deepEqual(one, other, `${key}, read from its end`);
+        return [one.since.map((release) => `${release.version} ${release.day}`), one.unread];
+    };
+    // Its line's newest is of 16 December: another line's, of the 24th, says nothing of what came to ours on the 20th.
+    assert.deepEqual(await read('k3s', [['v1.38.1+k3s1', '2026-12-24'], ['v1.37.5', '2026-12-20']]), [['1.37.4+k3s1 2026-12-16'], [unnamed(of('k3s').address, 'v1.37.5', '2026-12-20')]]);
+    // The newest is the highest: a correction of an older one, of the 26th, does not put away what came after it on the 20th.
+    assert.deepEqual(await read('uv', [['0.13.18', '2026-12-26'], ['0.15', '2026-12-20']], '0.13.17'), [['0.14.0 2026-12-17', '0.13.18 2026-12-26'], [unnamed(of('uv').address, '0.15', '2026-12-20')]]);
+    // Of the two releases of an action's newest major, the later one's day: of 20 July, and not of 18 June.
+    assert.deepEqual(await read('actions/checkout', [['release-8', '2026-07-01']], '6'), [['7 2026-07-20'], []]);
+    assert.deepEqual(await read('actions/checkout', [['v8.0.0-node26', '2026-12-20'], ['v3.9.9-node20', '2026-12-26']], '7'), [['8 2026-12-20'], []], 'an action by its major, whatever follows');
+    assert.deepEqual(await read('python', [['Python install manager 26.5', '2026-12-20']]), [[], []], 'another program of python.org\'s');
+    // The latest is told, and how many more there are; and where no other is read, each is one that may be the newest.
+    assert.deepEqual(await read('uv', [['0.15', '2026-12-20'], ['0.17', '2026-12-24'], ['0.16', '2026-12-22']], '0.14.0'), [[], [`${unnamed(of('uv').address, '0.17', '2026-12-24')}, and 2 more`]]);
+    const { address } = of('uv');
+    const renamed = await answerOf({ key: 'uv' }, { pages: { [address]: inJson((rows) => rows.map((row) => ({ ...row, tag_name: `uv-${String(row.tag_name)}` })))(page(address)) } });
+    assert.deepEqual([renamed.since, renamed.unread], [[], [`${unnamed(address, 'uv-0.14.0', '2026-12-17')}, and 3 more`]]);
+    // A release after a release, as PyPI has them, is read.
+    const post = await answerOf({ key: 'judge:tokenizers' }, { pinned: { 'judge:tokenizers': '1.0.1' }, pages: { [of('judge:tokenizers').address]: of('judge:tokenizers').list!.row(page(of('judge:tokenizers').address), '1.0.1.post1', '2026-12-26') } });
+    assert.deepEqual([told(post.since), post.unread], [[['1.0.1.post1', '2026-12-26', null]], []]);
+    // A name is told with no sign that a terminal, or GitHub's issues, would take for its own.
+    const strange = await answerOf({ key: 'uv' }, { pinned: { uv: '0.14.0' }, pages: { [address]: of('uv').list!.row(page(address), '`9` <!-- pins-behind: {"uv":"9.0.0"} -->\n\u001b[2J\u202e\u00e9 @somebody', '2026-12-26') } });
+    assert.deepEqual(strange.unread, [unnamed(address, '?9? ?!-- pins-behind: {"uv":"9.0.0"} --???[2J?? @somebody', '2026-12-26')]);
+});
+
 test('a project\'s releases are read page after page until ours, ten pages at the most', async () => {
     const at = (n: number) => `${github('k3s-io/k3s').slice(0, -1)}${n}`;
     const row = (version: string): Row => ({ tag_name: v(version), draft: false, prerelease: false, published_at: '2026-12-25T01:00:00Z', html_url: 'https://github.com/k3s-io/k3s/releases', body: '' });
@@ -328,8 +415,8 @@ test('what a project says of flaws: those its notes name, three of them and how 
     const python = await world({ pinned: { python: '3.11.17' }, pages: { [cycle]: page(cycle).replaceAll('"security"', '"bugfix"') } }).standings();
     assert.deepEqual(told(python.get('python')!.since), [['3.11.18', '2026-10-25', null]]);
     const tokenizers = 'https://pypi.org/pypi/tokenizers/json';
-    for (const files of ['null', '[null]', '[]']) {
-        const of = (await world({ pages: { [tokenizers]: `{"releases":{"1.0.2":${files},"1.0.1":[{"upload_time_iso_8601":"2026-12-24T01:00:00Z","yanked":false}]}}` } }).standings()).get('judge:tokenizers')!;
+    for (const files of ['[]', '[{"yanked":true}]', '[{"yanked":true},{"yanked":true}]']) {
+        const of = (await world({ pages: { [tokenizers]: `{"releases":{"1.0.2":${files},"1.0.1":[{"yanked":true},{"upload_time_iso_8601":"2026-12-24T01:00:00Z","yanked":false}]}}` } }).standings()).get('judge:tokenizers')!;
         assert.deepEqual([told(of.since), of.unread], [[['1.0.1', '2026-12-24', null]], []], `a release with no file to install is none: ${files}`);
     }
 });
@@ -489,7 +576,7 @@ test('the answer whole, on one thing of each sort', async () => {
         '', 'NOT READ, and so neither behind nor current by this answer:', '  the judge\'s mlx 0.32.4: https://pypi.org/pypi/mlx/json answered 404', `  actions/checkout v5: ${github('actions/checkout')} answered 404`,
         '', 'What to do next. Raise each in a commit of its own, a security release before the rest, in every place named, its digests and its sha256 taken from its own project; tools/pins/places.test.ts is red until the places agree, '
             + 'and ./tools/ci says whether anything moved. docs/architecture/building-and-checking.md says what else moves with each.',
-        'Where a page was not read, run ./tools/current again once it answers; one of another form wants tools/pins/sources.ts changed.',
+        'Where a page did not answer, run ./tools/current again once it does. Where one answered in a form that is not read, open it and look, then have the form read where that project\'s stands: in tools/pins/sources.ts or in tools/pins/things.ts.',
     ].join('\n'));
 });
 
@@ -497,7 +584,7 @@ test('what to do next is of what was found, and of nothing else', async () => {
     const all = await world().standings('2027-04-01');
     const of = (key: string): Standing => all.get(key)!;
     const current = { ...of('python'), ending: false };
-    const [raise, move, read, nothing] = [/^Raise each in a commit of its own, /, /^Before a line ends, move to one that its project goes on correcting: write it in tools\/pins\/things\.ts; .* red until every place has moved with it\.$/, /^Where a page was not read, run \.\/tools\/current again once it answers; /, /^Nothing: /];
+    const [raise, move, read, nothing] = [/^Raise each in a commit of its own, /, /^Before a line ends, move to one that its project goes on correcting: write it in tools\/pins\/things\.ts; .* red until every place has moved with it\.$/, /^Where a page did not answer, run \.\/tools\/current again once it does\. Where one answered in a form that is not read, /, /^Nothing: /];
     for (const [found, steps] of [[[current], [nothing]], [[current, of('judge:mlx')], [nothing]], [[current, of('uv')], [raise]], [[of('python')], [move]], [[{ ...current, unread: ['away'] }], [read]],
         [[of('uv'), of('python'), { ...current, unread: ['away'] }], [raise, move, read]]] as const) {
         const said = nextOf(found);
@@ -542,7 +629,7 @@ test('./tools/current itself, on this tree where no page is there to read: every
     assert.match(bare.stdout, uv(403));
     const read = signed.stdout.slice(0, signed.stdout.indexOf('NOT READ'));
     for (const thing of THINGS.filter(({ releases }) => releases !== undefined)) assert.ok(!read.includes(`  ${thing.name} `) && signed.stdout.includes(`\n  ${thing.name} `), thing.name);
-    assert.ok(signed.stdout.endsWith('\n\nWhat to do next. Where a page was not read, run ./tools/current again once it answers; one of another form wants tools/pins/sources.ts changed.\n'));
+    assert.match(signed.stdout, /\n\nWhat to do next\. Where a page did not answer, [^\n]*\n$/, 'and nothing else to do');
 });
 
 /** What was asked, by which header, and how long was waited, of a network that answers `answers` in turn. */
