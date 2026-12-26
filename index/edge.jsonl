@@ -8832,6 +8832,7 @@
 {"from_module":"tools/idp/oracle.ts","to_module":"tools/idp/keycloak.ts","kind":"import"}
 {"from_module":"tools/idp/oracle.ts","to_module":"tools/idp/lifetimes.ts","kind":"import"}
 {"from_module":"tools/idp/oracle.ts","to_module":"tools/idp/scenarios.ts","kind":"import"}
+{"from_module":"tools/idp/oracle.ts","to_module":"tools/idp/settings.ts","kind":"import"}
 {"from_module":"tools/idp/scenarios.ts","to_module":"packages/auth-server/src/index.ts","kind":"import-type"}
 {"from_module":"tools/idp/scenarios.ts","to_module":"packages/seal/src/commitment.ts","kind":"import"}
 {"from_module":"tools/idp/scenarios.ts","to_module":"tools/idp/lifetimes.ts","kind":"import-type"}
@@ -9243,6 +9244,7 @@
 {"from_module":"tools/pins/current.ts","to_module":"tools/pins/things.ts","kind":"import"}
 {"from_module":"tools/pins/current.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/pins/downloads.test.ts","to_module":"tools/pins/places.ts","kind":"import"}
+{"from_module":"tools/pins/downloads.test.ts","to_module":"tools/tests/testing/within.ts","kind":"import"}
 {"from_module":"tools/pins/issue.test.ts","to_module":"tools/pins/issue.ts","kind":"import"}
 {"from_module":"tools/pins/issue.test.ts","to_module":"tools/pins/testing/gitHub.ts","kind":"import"}
 {"from_module":"tools/pins/issue.test.ts","to_module":"tools/pins/testing/projects.ts","kind":"import"}
@@ -9330,6 +9332,8 @@
 {"from_module":"tools/product/testing/modelAnswers.test.ts","to_module":"services/core/src/ingest/document/records.ts","kind":"import"}
 {"from_module":"tools/product/testing/modelAnswers.test.ts","to_module":"services/core/src/ingest/document/schemaStep.ts","kind":"import"}
 {"from_module":"tools/product/testing/modelAnswers.test.ts","to_module":"services/core/src/ingest/document/testing/fixtures.ts","kind":"import"}
+{"from_module":"tools/product/testing/modelAnswers.test.ts","to_module":"services/core/src/ingest/document/testing/stageRows.ts","kind":"import"}
+{"from_module":"tools/product/testing/modelAnswers.test.ts","to_module":"services/masker/src/detectors/index.ts","kind":"import"}
 {"from_module":"tools/product/testing/modelAnswers.test.ts","to_module":"tools/product/testing/modelAnswers.ts","kind":"import"}
 {"from_module":"tools/product/testing/modelAnswers.ts","to_module":"packages/gbtag/src/grammar.ts","kind":"import"}
 {"from_module":"tools/product/testing/modelAnswers.ts","to_module":"packages/masker-wire/src/testing/steps.ts","kind":"import"}
@@ -9381,6 +9385,7 @@
 {"from_module":"tools/product/up.test.ts","to_module":"tools/edge/testing/world.ts","kind":"import"}
 {"from_module":"tools/product/up.test.ts","to_module":"tools/product/database.ts","kind":"import"}
 {"from_module":"tools/product/up.test.ts","to_module":"tools/product/testing/hostToken.ts","kind":"import"}
+{"from_module":"tools/product/up.test.ts","to_module":"tools/product/testing/modelAnswers.ts","kind":"import"}
 {"from_module":"tools/product/up.test.ts","to_module":"tools/product/testing/publicWeb.ts","kind":"import"}
 {"from_module":"tools/product/up.test.ts","to_module":"tools/product/testing/upWorld.ts","kind":"import"}
 {"from_module":"tools/product/up.test.ts","to_module":"tools/product/up.ts","kind":"import"}
@@ -10067,6 +10072,7 @@
 {"from_module":"tools/release/installation/people.ts","to_module":"tools/release/installation/readings.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import"}
+{"from_module":"tools/release/installation/program.test.ts","to_module":"tools/product/testing/modelAnswers.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/release/installation/clients.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/release/installation/kept.ts","kind":"import-type"}
@@ -10203,6 +10209,7 @@
 {"from_module":"tools/release/server/make.ts","to_module":"tools/release/server/cluster.ts","kind":"import"}
 {"from_module":"tools/release/server/make.ts","to_module":"tools/release/server/names.ts","kind":"import"}
 {"from_module":"tools/release/server/manifests.test.ts","to_module":"services/core/src/oauth/addresses.ts","kind":"import"}
+{"from_module":"tools/release/server/manifests.test.ts","to_module":"tools/copies/yaml.ts","kind":"import"}
 {"from_module":"tools/release/server/manifests.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/release/server/manifests.test.ts","to_module":"tools/release/server/make.ts","kind":"import"}
 {"from_module":"tools/release/server/manifests.test.ts","to_module":"tools/release/server/names.ts","kind":"import"}
