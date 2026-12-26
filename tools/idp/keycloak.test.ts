@@ -102,6 +102,14 @@ test('the core\'s client as the realm is made: the code with S256 to the core\'s
     }
 });
 
+test('an administrator of another name or password than the instance\'s: the realm is not made, and why is said by what the instance answered', async () => {
+    const provider = testInstance();
+    for (const other of [{ adminPassword: `${provider.at.adminPassword}\n` }, { adminUsername: 'TEST-another' }]) {
+        await assert.rejects(provider.asked(() => applyRealm({ ...provider.at, ...other }, OPTIONS)), { message: 'the administrator signing in: the instance answered 400' });
+    }
+    assert.equal(provider.clients.size, 0);
+});
+
 test('the realm applied again: every part kept, nothing asked to change; applied with another origin of the core\'s, its callback is that one\'s alone', async () => {
     const provider = testInstance();
     const first = await provider.asked(() => applyRealm(provider.at, OPTIONS));

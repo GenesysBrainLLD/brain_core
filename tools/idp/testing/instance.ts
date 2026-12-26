@@ -206,7 +206,8 @@ export function testInstance(
                 if (origin !== at.url) throw new Error(`asked of ${origin}`);
                 if (pathname === '/realms/master/protocol/openid-connect/token') {
                     const form = new URLSearchParams(String(init?.body));
-                    return form.get('username') === at.adminUsername && form.get('password') === at.adminPassword ? Response.json({ access_token: 'TEST-administrator' }) : new Response(null, { status: 401 });
+                    if (form.get('username') === at.adminUsername && form.get('password') === at.adminPassword) return Response.json({ access_token: 'TEST-administrator' });
+                    return Response.json({ error: 'invalid_grant', error_description: 'Invalid user credentials' }, { status: 400 });
                 }
                 const authorization = new Headers(init?.headers).get('authorization');
                 if (pathname === `/realms/${at.realm}/protocol/openid-connect/token`) return grant(authorization, new URLSearchParams(String(init?.body)));
