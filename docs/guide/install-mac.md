@@ -227,14 +227,15 @@ EOF
 
 A gateway compatible with OpenAI's API takes `OPENAI_BASE_URL=` its address beside them. The start reads this file into its environment
 without replacing a variable the terminal already holds (`services/core/src/process/names.ts`): a model's, a gateway's or an identity
-provider's setting exported in that terminal is the one it runs on. Start it from a terminal that has read `env.sh` alone, where `env |
-grep -E '^(GENESYSBRAIN_|OPENAI_)'` prints nothing. Where neither the file nor the environment gives any of the models' settings a value,
-the key's file and `OPENAI_BASE_URL` among them, the start runs a double of the models instead, which reaches no provider
+provider's setting exported in that terminal is the one it runs on. Start it from a terminal that has read `env.sh` alone, where `env | grep
+-E '^(GENESYSBRAIN_|OPENAI_)'` prints nothing. Where neither the file nor the environment gives any of the models' settings a value, the
+key's file and `OPENAI_BASE_URL` among them, the start runs a double of the models instead, which reaches no provider
 (`tools/product/testing/modelAnswers.ts`): it shows the steps of a write, a search and a turn of the chat, not what a model makes of your
-documents. Its answers begin `TEST A double answers, not a model`, and give the passage nearest to the question in words; of every document
-it writes the same invented event, and a record for each person named in it. Where some of those settings have a value and the others not,
-the API refuses to start, naming the setting it lacks -- or the masker, once the runtimes have loaded, for the answer's and the reasoning's
-models. A folder whose documents a double embedded is not one to name your models in: start your models in a folder of their own.
+documents. Its answers begin `TEST A double answers, not a model`, and give the passage nearest to the question in words; of each section of
+a document it writes the same invented event, followed by the section's own words, and a record for each person named there. Where some of
+those settings have a value and the others not, the API refuses to start, naming the setting it lacks -- or the masker, once the runtimes
+have loaded, for the answer's and the reasoning's models. A folder whose documents a double embedded is not one to name your models in:
+start your models in a folder of their own.
 
 Each attempt of a model call has its own budget where the call gives none: `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60,000 unless set, and
 `GENESYSBRAIN_EMBEDDING_TIMEOUT_MS`, 30,000 unless set, each a whole number of milliseconds from 1,000 to 2,147,483,647; an ingest stage's

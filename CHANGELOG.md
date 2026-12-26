@@ -130,7 +130,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `./tools/up` with no model of yours answers a turn of the chat too, as it does a search: with the passage nearest to the question, after
   words that say that a double answers, not a model ([the Mac's guide](docs/guide/install-mac.md#7-the-model-providers-key)). A turn that
   asked for an answer was refused, `answer_unavailable`, and a search's answer was the passage alone, with nothing to tell it from what a
-  model makes of one. And of a document sent there it writes a record for each person named, beside the invented event that was all it wrote.
+  model makes of one. And of each section of a document sent there it writes a record for each person named too, beside the invented event
+  that was all it wrote; each record says the section's words.
 - The next step of `internal`, a failure of the core's own, says of a write what that of `unavailable` says: that under the same
   Idempotency-Key it is the same write.
 
