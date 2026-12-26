@@ -13,7 +13,7 @@ export const NAMES = Object.freeze({ core: `core.${DOMAIN}`, mcp: `mcp.${DOMAIN}
 
 /**
  * The address of the MCP host: one the core takes, public by every rule it holds an address to (services/core/src/oauth/addresses.ts), and so
- * somebody's, or one day's: the host's node turns it to the stand-in while that stands, and nothing asks by its name before or after.
+ * somebody's, now or one day: the cluster's node turns it to the stand-in while that stands, and nothing asks by its name before or after.
  */
 export const HOST_ADDRESS = '192.0.1.1';
 
