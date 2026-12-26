@@ -73,6 +73,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   `reply_unauthentic`, `reply_not_for_result`, `reply_signature_invalid`, `reply_alg_unsupported`, `response_invalid`, `unexpected_answer`
   and `transport_failed`; `unavailable`, where a proxy's page came in the place of the core's answer; and the CLI's `output_too_deep` and
   `projection_invalid`. The codes and their actions are the same ([The two SDKs](docs/guide/sdks.md#what-a-call-does)).
+- The builds of the pooler's and the database's images, and of pg_textsearch on a Mac, try a download again for some two minutes after a
+  connection refused, cut or reset, where the first one ended them.
+- `./tools/up` with no model of yours answers a turn of the chat too, with the passage nearest to its question, as it does a search
+  ([the Mac's guide](docs/guide/install-mac.md#7-the-model-providers-key)). It refused one that asked for an answer, `answer_unavailable`.
 - The next step of `internal`, a failure of the core's own, says of a write what that of `unavailable` says: that under the same
   Idempotency-Key it is the same write.
 
