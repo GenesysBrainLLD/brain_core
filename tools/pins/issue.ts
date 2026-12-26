@@ -141,7 +141,7 @@ export function textOf(all: readonly Standing[], before: Said = {}): string {
         ...(behind.length > 0 ? [] : [unread.length > 0 ? 'Nothing is behind among what could be read.' : 'Nothing is behind.', '']),
         ...section('Behind', behind.flatMap((of, i) => [...(i === 0 ? [] : ['']), `### ${titleOf(of)}`, '', ...factsOf(of).map(([name, said]) => `- **${name}**: ${fact(said)}`)])),
         ...section('Lines that end within six months', all.filter((of) => of.ending).map((of) => `- ${endOf(of)}`)),
-        ...section('Not read this week', unread.length === 0 ? [] : ['Neither behind nor current by this issue.', '', ...unread]),
+        ...section('Not read this week', unread.length === 0 ? [] : ['What each would have said is not known.', '', ...unread]),
         ...section('What the two masking models run on', apart.length === 0 ? [] : [APART, '', ...apart.map((of) => `- ${titleOf(of)}`)]),
         ...section('What to do', [...nextOf(all).flatMap((step) => [step, '']), '`./tools/current` asks the same again from a clone, at any time.']),
         mark(all, before),

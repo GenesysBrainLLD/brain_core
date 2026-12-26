@@ -216,7 +216,7 @@ test('a source not read is said in the issue, which is not closed on it, and the
     await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     const away = await run({ pinned: { ...RAISED, uv: '0.13.5' }, pages: { [UV]: 'away' } });
     assert.deepEqual([away.code, away.written, away.stderr], [1, ['PATCH issues/1 body'], 'Not read: uv. The answer says why, and what to do next; then run this again.\n']);
-    assert.match(only().body, /\n\nNothing is behind among what could be read\.\n\n## Not read this week\n\nNeither behind nor current by this issue\.\n\n- uv: https:\/\/api\.github\.com\/repos\/astral-sh\/uv\/releases\?per_page=30&page=1 did not answer \(ECONNRESET\)\n/);
+    assert.match(only().body, /\n\nNothing is behind among what could be read\.\n\n## Not read this week\n\nWhat each would have said is not known\.\n\n- uv: https:\/\/api\.github\.com\/repos\/astral-sh\/uv\/releases\?per_page=30&page=1 did not answer \(ECONNRESET\)\n/);
     assert.equal(only().state, 'open');
     const back = await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     assert.deepEqual([back.code, back.written, only().comments], [0, ['PATCH issues/1 body'], []]);
@@ -225,6 +225,11 @@ test('a source not read is said in the issue, which is not closed on it, and the
     const half = await run({ ...flawed, images: { 'ghcr.io/astral-sh/uv:0.13.5': 403 } });
     assert.deepEqual([half.code, half.written, markOf(only().body)], [1, ['POST issues/1/comments', 'PATCH issues/1 body'], { uv: '0.14.2' }]);
     assert.deepEqual([(await run(flawed)).written, only().comments.length], [['PATCH issues/1 body'], 1]);
+    // A release by a name of another form: what was read stands as it did, that name among what was not, and once it is read it is news.
+    const named = await run({ ...flawed, pages: uv('0.15') });
+    assert.deepEqual([named.code, named.written, markOf(only().body)], [1, ['PATCH issues/1 body'], { uv: '0.14.0' }]);
+    assert.match(only().body, /\n### uv 0\.13\.5: 0\.14\.0 is out, of 2026-12-17\n[\s\S]*\n## Not read this week\n\nWhat each would have said is not known\.\n\n- uv: https:\/\/api\.github\.com\/\S+ answered in a form this does not read: a release called `0\.15`, of 2027-01-02\n/);
+    assert.deepEqual([(await run({ ...flawed, pages: uv('0.15.0', 'Corrects CVE-2027-10002.') })).written, only().comments.length], [['POST issues/1/comments', 'PATCH issues/1 body'], 2]);
     // With nothing behind and none of ours, a source not read makes no issue: the run is red.
     GITHUB.issues.length = 0;
     const none = await run({ pinned: RAISED, pages: { [UV]: 403, [NODE]: 403 } });

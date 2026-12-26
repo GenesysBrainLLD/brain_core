@@ -563,8 +563,12 @@ test('the answer: what is behind with what a person needs, the rest with its lin
     assert.match(stdout, /\nWhat to do next\. Raise each in a commit of its own, a security release before the rest, .*\n$/);
 });
 
-test('the answer whole, on one thing of each sort', async () => {
-    const all = await world({ pages: { 'https://pypi.org/pypi/mlx/json': 404, [github('actions/checkout')]: 404 } }).standings();
+test('the answer whole, on one thing of each sort; one behind with something not read stands in both places', async () => {
+    const [uv, tokenizers] = ['uv', 'judge:tokenizers'].map((key) => SOURCES.find((source) => source.key === key)!) as [Source, Source];
+    const all = await world({ pages: {
+        'https://pypi.org/pypi/mlx/json': 404, [github('actions/checkout')]: 404,
+        [uv.address]: uv.list!.row(page(uv.address), '0.15', '2026-12-20'), [tokenizers.address]: tokenizers.list!.row(page(tokenizers.address), '1!0.1.0', '2026-12-26'),
+    } }).standings();
     assert.equal(report(['python', 'uv', 'debian-archive', 'judge:mlx', 'judge:tokenizers', 'actions/checkout'].map((key) => all.get(key)!), DAY), [
         `What the tree pins, asked of each thing's own project on ${DAY}.`,
         '', 'Behind:',
@@ -574,7 +578,8 @@ test('the answer whole, on one thing of each sort', async () => {
         '      security: 4 security updates since ours: c-ares, ruby-rack, sssd, bubblewrap', '      notes: https://www.debian.org/lts/security/', '      to change: images/debian.sources:1',
         '', 'Not behind:', '  Python 3.11.18; its line, 3.11, is corrected until October 2027',
         '', APART, '  the judge\'s tokenizers 0.23.3: 1.0.1 is out, of 2026-12-24',
-        '', 'NOT READ, and so neither behind nor current by this answer:', '  the judge\'s mlx 0.32.4: https://pypi.org/pypi/mlx/json answered 404', `  actions/checkout v5: ${github('actions/checkout')} answered 404`,
+        '', 'NOT READ, and what each would have said is not known:', `  uv 0.13.5: ${unnamed(uv.address, '0.15', '2026-12-20')}`, '  the judge\'s mlx 0.32.4: https://pypi.org/pypi/mlx/json answered 404',
+        `  the judge's tokenizers 0.23.3: ${unnamed(tokenizers.address, '1!0.1.0', '2026-12-26')}`, `  actions/checkout v5: ${github('actions/checkout')} answered 404`,
         '', 'What to do next. Raise each in a commit of its own, a security release before the rest, in every place named, its digests and its sha256 taken from its own project; tools/pins/places.test.ts is red until the places agree, '
             + 'and ./tools/ci says whether anything moved. docs/architecture/building-and-checking.md says what else moves with each.',
         'Where a page did not answer, run ./tools/current again once it does. Where one answered in a form that is not read, open it and look, then have the form read where that project\'s stands: in tools/pins/sources.ts or in tools/pins/things.ts.',
@@ -605,7 +610,7 @@ test('the exit: 0 with nothing behind, whatever the models\' runtimes are at; 1 
     const away = world({ pages: { 'https://nodejs.org/dist/index.json': 'away' } });
     const unread = await run(away.tree, away.ask, DAY, findings(away.tree, EXCEPTED));
     assert.equal(unread.code, 3);
-    assert.match(unread.stdout, /^NOT READ, and so neither behind nor current by this answer:\n {2}Node\.js 24\.24\.0: https:\/\/nodejs\.org\/dist\/index\.json did not answer \(ECONNRESET\)$/m);
+    assert.match(unread.stdout, /^NOT READ, and what each would have said is not known:\n {2}Node\.js 24\.24\.0: https:\/\/nodejs\.org\/dist\/index\.json did not answer \(ECONNRESET\)$/m);
     assert.doesNotMatch(unread.stdout.slice(unread.stdout.indexOf('Not behind:'), unread.stdout.indexOf('NOT READ')), /Node\.js/, 'what was not read is not called current');
     assert.match(unread.stdout, /^ {2}uv 0\.13\.5: 0\.14\.0 is out/m, 'the others all the same');
     const { ask, asked, tree } = world();

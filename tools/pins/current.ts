@@ -33,7 +33,7 @@ export interface Standing {
     /** Whether it is one of those not raised for being behind. */
     readonly apart: boolean;
     readonly rolling: boolean;
-    /** The sources that could not be read, each with what it did. */
+    /** The sources that could not be read, or not whole, each with what it did. */
     readonly unread: readonly string[];
 }
 
@@ -217,8 +217,8 @@ export function report(all: readonly Standing[], today: string): string {
         ...section('Behind:', all.filter(toRaise).flatMap(told)),
         ...section('Its line ends within six months:', all.filter((of) => of.ending).map((of) => `  ${endOf(of)}`)),
         ...section('Not behind:', looked.filter((of) => !isBehind(of) && of.unread.length === 0).map(lined)),
-        ...section(APART, apart.filter((of) => of.unread.length === 0).map(lined)),
-        ...section('NOT READ, and so neither behind nor current by this answer:', all.flatMap((of) => of.unread.map((why) => `  ${of.name} ${shown(of.key, of.ours)}: ${why}`))),
+        ...section(APART, apart.filter((of) => isBehind(of) || of.unread.length === 0).map(lined)),
+        ...section('NOT READ, and what each would have said is not known:', all.flatMap((of) => of.unread.map((why) => `  ${of.name} ${shown(of.key, of.ours)}: ${why}`))),
         '', `What to do next. ${nextOf(all).join('\n')}`,
     ].join('\n');
 }
