@@ -2,9 +2,13 @@
 // served to ./tools/current with no network, and an invented tree that pins each thing as the repository did that day. A lesson changes what
 // the tree pins or what one address answers; the versions here are inputs, and no raise in the repository moves them.
 
-import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import type { Readable } from 'node:stream';
+import { text } from 'node:stream/consumers';
 import { pathToFileURL } from 'node:url';
 import { standings, type Standing } from '../current.ts';
 import type { Tree } from '../places.ts';
@@ -115,8 +119,27 @@ export function world({ pinned = {}, pages = {}, images = {}, front }: Change = 
 
 const REPO = join(import.meta.dirname, '../../..');
 
-/** A command of the repository's, run on this tree as a process of its own where no page is there to read (noPages.ts): its exit, and what it said. */
-export const ranAlone = (command: string, args: readonly string[], env: NodeJS.ProcessEnv): Promise<{ readonly status: unknown; readonly stdout: string; readonly stderr: string }> => new Promise((resolve) => {
+/** What ./tools/current is made of, but for the table of things. */
+const PROGRAM = ['tools/current', 'tools/node', 'tools/script.ts', 'tools/files.ts', 'tools/text.ts', 'tools/pins/current.ts', 'tools/pins/places.ts', 'tools/pins/sources.ts', 'tools/pins/registry.json'];
+
+/** A new repository that holds ./tools/current and these files, and its path. Its table excuses nothing: EXCEPTIONS names sentences of this one. */
+export function repositoryWith(files: Readonly<Record<string, string>>): string {
+    const repo = mkdtempSync(join(tmpdir(), 'pins-'));
+    execFileSync('git', ['init', '-q'], { cwd: repo });
+    for (const path of PROGRAM) cpSync(join(REPO, path), join(repo, path));
+    const table = readFileSync(join(REPO, 'tools/pins/things.ts'), 'utf8').replace(/(EXCEPTIONS: readonly Exception\[\] = \[)[\s\S]*?(\n\];)/, '$1$2');
+    for (const [path, held] of Object.entries({ 'package.json': '{ "type": "module" }\n', 'tools/pins/things.ts': table, ...files })) {
+        mkdirSync(dirname(join(repo, path)), { recursive: true });
+        writeFileSync(join(repo, path), held);
+    }
+    return repo;
+}
+
+/** A command of the repository's, or of another's, run on its tree as a process of its own where no page is there to read (noPages.ts): its exit,
+ * what it said, and each address it asked. */
+export async function ranAlone(command: string, args: readonly string[], env: NodeJS.ProcessEnv, repo = REPO): Promise<{ readonly status: unknown; readonly stdout: string; readonly stderr: string; readonly asked: readonly string[] }> {
     const NODE_OPTIONS = `${process.env['NODE_OPTIONS'] ?? ''} --import=${pathToFileURL(join(import.meta.dirname, 'noPages.ts')).href}`;
-    execFile(join(REPO, command), args, { cwd: REPO, encoding: 'utf8', env: { ...process.env, GENESYSBRAIN_NODE_BIN: process.execPath, ...env, NODE_OPTIONS } }, (error, stdout, stderr) => resolve({ status: error === null ? 0 : error.code, stdout, stderr }));
-});
+    const child = spawn(join(repo, command), args, { cwd: repo, env: { ...process.env, GENESYSBRAIN_NODE_BIN: process.execPath, ...env, NODE_OPTIONS }, stdio: ['ignore', 'pipe', 'pipe', 'pipe'] });
+    const [[status], stdout, stderr, asked] = await Promise.all([once(child, 'close') as Promise<unknown[]>, text(child.stdout!), text(child.stderr!), text(child.stdio[3] as Readable)]);
+    return { status, stdout, stderr, asked: asked.split('\n').slice(0, -1) };
+}

@@ -8,11 +8,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APART, exitOf, isBehind, later, nextOf, report, run, standings, type Standing } from './current.ts';
 import { findings } from './places.ts';
 import { asker, NotRead, type Release } from './sources.ts';
-import { ADDRESSES, DAY, EXCEPTED, page, PINNED, ranAlone, world, type Change } from './testing/projects.ts';
+import { ADDRESSES, DAY, EXCEPTED, page, PINNED, ranAlone, repositoryWith, world, type Change } from './testing/projects.ts';
 import { THINGS } from './things.ts';
 
 type Row = Record<string, unknown>;
@@ -636,6 +637,20 @@ test('./tools/current itself, on this tree where no page is there to read: every
     const read = signed.stdout.slice(0, signed.stdout.indexOf('NOT READ'));
     for (const thing of THINGS.filter(({ releases }) => releases !== undefined)) assert.ok(!read.includes(`  ${thing.name} `) && signed.stdout.includes(`\n  ${thing.name} `), thing.name);
     assert.match(signed.stdout, /\n\nWhat to do next\. Where a page did not answer, [^\n]*\n$/, 'and nothing else to do');
+});
+
+test('./tools/current itself, where two places of its tree do not agree: exit 2, nothing on standard output, and on standard error why, with each file and its line; nothing is asked', async (t) => {
+    const repo = repositoryWith({ 'guide.md': 'It runs on\nNode.js 24.24.0.\n', 'images/Dockerfile': 'FROM node:24.1.0-bookworm-slim\n' });
+    t.after(() => rmSync(repo, { recursive: true, force: true }));
+    const split = await ranAlone('tools/current', [], {}, repo);
+    assert.deepEqual([split.status, split.stdout, split.asked], [2, '', []]);
+    const [why, ...places] = split.stderr.trimEnd().split('\n');
+    assert.equal(why, 'The tree\'s own places do not agree, so nothing was asked: put these right first (tools/pins/places.test.ts).');
+    assert.deepEqual(places.map((place) => /^ {2}(\S+: Node\.js [\d.]+, where \S+ says [\d.]*\d)/.exec(place)?.[1]), ['guide.md:2: Node.js 24.24.0, where images/Dockerfile:1 says 24.1.0', 'images/Dockerfile:1: Node.js 24.1.0, where guide.md:2 says 24.24.0']);
+    writeFileSync(join(repo, 'guide.md'), 'It runs on\nNode.js 24.1.0.\n');
+    const agreed = await ranAlone('tools/current', [], {}, repo);
+    assert.deepEqual([agreed.status, agreed.stderr, agreed.asked.includes('https://nodejs.org/dist/index.json')], [3, '', true], 'the control: once the two agree, it goes on to ask');
+    assert.match(agreed.stdout, /^ {2}Node\.js 24\.1\.0: https:\/\/nodejs\.org\/dist\/index\.json answered 404$/m);
 });
 
 /** What was asked, by which header, and how long was waited, of a network that answers `answers` in turn. */
