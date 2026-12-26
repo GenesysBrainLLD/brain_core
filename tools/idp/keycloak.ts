@@ -3,13 +3,13 @@
 // The realm, minimal and hand-written, since an export carries secrets: tokens of ten minutes and sessions of an hour (lifetimes.ts); no
 // offline access -- the role and the scope out of every default and every client that issues a token --, since an offline session outlives
 // a logout everywhere (offlineAccessHeld reads both back); `genesysbrain-core`, the core's confidential client: the audience its port pins,
-// its introspection's (RFC 7662), its own sign-in's, sent back to the core's callback alone, and a service account of one role;
-// `genesysbrain-app`, the public client a user signs in at with PKCE, its ID tokens naming the core in their audience; in a TEST realm, the
-// oracle's clients (tools/idp/oracle.ts), and beside it a time realm of seconds (timeRealmOf). Applying it again changes nothing: every
-// part is read first and created or updated to the description, so a second run is the proof the description is the realm. And a client
-// that makes the realm's people and removes them, for whoever asks for one (applyPeopleClient).
+// its introspection's (RFC 7662), its own sign-in's, sent back to the core's callback alone, and a service account of one role, its tokens
+// taken by the admin interface (ADMIN_SCOPE); `genesysbrain-app`, the public client a user signs in at with PKCE, its ID tokens naming the
+// core in their audience; in a TEST realm, the oracle's clients (tools/idp/oracle.ts), and beside it a time realm of seconds (timeRealmOf).
+// Applying it again changes nothing: every part is read first and created or updated to the description, so a second run is the proof the
+// description is the realm. And a client that makes the realm's people and removes them, for whoever asks for one (applyPeopleClient).
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { REALM_LIFETIMES, type ProviderLifetimes } from './lifetimes.ts';
 
 /** A realm's lifetimes as Keycloak's realm representation names them, from their one copy (lifetimes.ts), which names no product. */
@@ -37,6 +37,11 @@ export const APP_CLIENT = 'genesysbrain-app';
 export const TEST_CLIENT_THIS_SERVICE = 'genesysbrain-test-oracle';
 export const TEST_CLIENT_ANOTHER_SERVICE = 'genesysbrain-test-other-service';
 export const TEST_CLIENT_WITHOUT_PERMISSION = 'genesysbrain-test-without-permission';
+/**
+ * The client scope without which Keycloak's admin interface takes no client's token, whatever its account's roles, since 26.8.2: that version
+ * makes it in every realm, at its start in those that it finds too, and gives it to its own clients alone. An older one has none, and asks for none.
+ */
+const ADMIN_SCOPE = 'kc-admin-api';
 /** Where the app's client is sent back: the one address the realm lets its authorization code go to. */
 export const APP_REDIRECT_URI = 'http://127.0.0.1/callback';
 /** Where the core's client is sent back, by the core's public origin: the path its surface declares, which keycloak.test.ts holds this to. */
@@ -117,7 +122,10 @@ const coreAudienceMapper = {
     config: { 'included.client.audience': CORE_CLIENT, 'id.token.claim': 'true', 'access.token.claim': 'true', 'introspection.token.claim': 'true' },
 };
 
-type ClientDescription = { readonly clientId: string; readonly representation: Record<string, unknown>; readonly mappers: readonly (typeof coreAudienceMapper)[] };
+/** A client as the code has it: `asksAdmin`, whether it asks the admin interface by a token of its own. */
+type ClientDescription = {
+    readonly clientId: string; readonly representation: Record<string, unknown>; readonly mappers: readonly (typeof coreAudienceMapper)[]; readonly asksAdmin: boolean;
+};
 
 /** What a realm is applied with: the core's client's secret and the core's public origin, and the TEST clients' secret in a TEST realm alone. */
 export type RealmOptions = {
@@ -152,14 +160,18 @@ function clients({ coreSecret, coreOrigin, testSecret }: RealmOptions): ClientDe
         },
     };
     const described: ClientDescription[] = [
-        { clientId: CORE_CLIENT, representation: core, mappers: [] },
-        { clientId: APP_CLIENT, representation: publicClient(APP_CLIENT, 'GenesysBrain app', false), mappers: [coreAudienceMapper] },
+        { clientId: CORE_CLIENT, representation: core, mappers: [], asksAdmin: true },
+        { clientId: APP_CLIENT, representation: publicClient(APP_CLIENT, 'GenesysBrain app', false), mappers: [coreAudienceMapper], asksAdmin: false },
     ];
     if (testSecret !== null) {
         described.push(
-            { clientId: TEST_CLIENT_THIS_SERVICE, representation: publicClient(TEST_CLIENT_THIS_SERVICE, 'TEST oracle', true), mappers: [coreAudienceMapper] },
-            { clientId: TEST_CLIENT_ANOTHER_SERVICE, representation: publicClient(TEST_CLIENT_ANOTHER_SERVICE, 'TEST another service', true), mappers: [] },
-            { clientId: TEST_CLIENT_WITHOUT_PERMISSION, representation: confidentialClient(TEST_CLIENT_WITHOUT_PERMISSION, 'TEST without permission', testSecret), mappers: [] },
+            { clientId: TEST_CLIENT_THIS_SERVICE, representation: publicClient(TEST_CLIENT_THIS_SERVICE, 'TEST oracle', true), mappers: [coreAudienceMapper], asksAdmin: false },
+            { clientId: TEST_CLIENT_ANOTHER_SERVICE, representation: publicClient(TEST_CLIENT_ANOTHER_SERVICE, 'TEST another service', true), mappers: [], asksAdmin: false },
+            // It asks as the core does, and is refused for the role that it lacks and for nothing else.
+            {
+                clientId: TEST_CLIENT_WITHOUT_PERMISSION, representation: confidentialClient(TEST_CLIENT_WITHOUT_PERMISSION, 'TEST without permission', testSecret),
+                mappers: [], asksAdmin: true,
+            },
         );
     }
     return described;
@@ -220,7 +232,27 @@ async function applyCoreRole(admin: Admin): Promise<Applied[]> {
     return [...said('role', account.missing, [...account.taken, ...groups.map(({ name }) => `the group ${name}`)]), ...said('role in scope', scope.missing, scope.taken)];
 }
 
-/** A client and its mappers held to their description, each made where it is not there: the client's id, and a line for each part. */
+/**
+ * The admin interface's scope held among a client's default ones, which every token of the client's has: whoever asks for a token names no
+ * scope, since a provider refuses a name that it does not know. In a realm that has none there is nothing to give, and nothing is refused.
+ */
+async function holdAdminScope(admin: Admin, id: string, clientId: string): Promise<Applied> {
+    const part = `client scope ${clientId}/${ADMIN_SCOPE}`;
+    const listed = async (path: string): Promise<string | undefined> => {
+        const scopes = expect(await admin.request('GET', path), [200], `reading ${path}`).body as readonly { readonly id: string; readonly name: string }[];
+        return scopes.find(({ name }) => name === ADMIN_SCOPE)?.id;
+    };
+    const scope = await listed('/client-scopes');
+    if (scope === undefined) return { part: `${part} (none in this realm: apply this again once its Keycloak is raised past 26.8.1)`, action: 'kept' };
+    if (await listed(`/clients/${id}/default-client-scopes`) === scope) return { part, action: 'kept' };
+    // Put among the default ones while it is an optional one it stays where it is, and the answer does not say so: it is taken out first.
+    const optional = await listed(`/clients/${id}/optional-client-scopes`) === scope;
+    if (optional) expect(await admin.request('DELETE', `/clients/${id}/optional-client-scopes/${scope}`), [204], `taking ${ADMIN_SCOPE} out of ${clientId}'s optional scopes`);
+    expect(await admin.request('PUT', `/clients/${id}/default-client-scopes/${scope}`), [204], `giving ${clientId} ${ADMIN_SCOPE}`);
+    return { part, action: optional ? 'updated' : 'created' };
+}
+
+/** A client, its mappers and its scope held to their description, each made where it is not there: the client's id, and a line for each part. */
 async function applyClient(admin: Admin, client: ClientDescription): Promise<{ readonly id: string; readonly applied: readonly Applied[] }> {
     const applied: Applied[] = [];
     const found = expect(await admin.request('GET', `/clients?clientId=${encodeURIComponent(client.clientId)}`), [200], `reading ${client.clientId}`);
@@ -255,17 +287,19 @@ async function applyClient(admin: Admin, client: ClientDescription): Promise<{ r
             applied.push({ part: `mapper ${client.clientId}/${mapper.name}`, action: 'kept' });
         }
     }
+    if (client.asksAdmin) applied.push(await holdAdminScope(admin, id, client.clientId));
     return { id, applied };
 }
 
 /**
  * A client that makes the realm's people and removes them, and signs no one in, as the rehearsal asks for one (deploy/README.md, section 8):
- * it keeps a secret, and its service account holds `manage-users` of realm-management and no other role. The realm is there already.
+ * it keeps a secret, its service account holds `manage-users` of realm-management and no other role, and the admin interface takes its
+ * tokens. The realm is there already.
  */
 export async function applyPeopleClient(instance: Instance, clientId: string, name: string, secret: string): Promise<Applied[]> {
     const admin = await signInAsAdministrator(instance);
     expect(await admin.request('GET', ''), [200], `reading the realm ${instance.realm}`);
-    const { id, applied } = await applyClient(admin, { clientId, representation: confidentialClient(clientId, name, secret), mappers: [] });
+    const { id, applied } = await applyClient(admin, { clientId, representation: confidentialClient(clientId, name, secret), mappers: [], asksAdmin: true });
     const account = expect(await admin.request('GET', `/clients/${id}/service-account-user`), [200], `reading ${clientId}'s service account`).body as { id?: unknown };
     const { missing, taken } = await holdToManageUsers(admin, `/users/${String(account.id)}/role-mappings`);
     return [
@@ -393,6 +427,18 @@ export async function realmLifetimes(instance: Instance): Promise<ProviderLifeti
     const admin = await signInAsAdministrator(instance);
     const realm = expect(await admin.request('GET', ''), [200], 'reading the realm').body as Record<string, unknown>;
     return { tokenSeconds: Number(realm.accessTokenLifespan), sessionIdleSeconds: Number(realm.ssoSessionIdleTimeout), sessionMaxSeconds: Number(realm.ssoSessionMaxLifespan) };
+}
+
+/**
+ * What the admin interface answers a client that asks it, by a token of its own, after a person who is nobody: 404 where the client may ask
+ * after people, 403 where its account has not the role for it, 401 where its token has not the interface's scope.
+ */
+export async function answeredToClient(instance: Pick<Instance, 'url' | 'realm'>, clientId: string, secret: string): Promise<number> {
+    const realm = encodeURIComponent(instance.realm);
+    const granted = expect(await call('POST', `${instance.url}/realms/${realm}/protocol/openid-connect/token`, {
+        form: { grant_type: 'client_credentials', client_id: clientId, client_secret: secret },
+    }), [200], `${clientId} asking for its token`).body as { access_token?: unknown };
+    return (await call('GET', `${instance.url}/admin/realms/${realm}/users/${randomUUID()}`, { headers: { authorization: `Bearer ${String(granted.access_token)}` } })).status;
 }
 
 /** What a TEST sign-in or a refresh holds: the ID token the oracle exchanges, and the refresh token that renews it. */

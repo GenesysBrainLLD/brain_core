@@ -1,23 +1,26 @@
 // The realm as code, held where no instance is needed, on an instance in memory that answers as the live one was measured to
 // (testing/instance.ts): the core's client as it is made, kept by a second application, put back where a hand changed it, no other
-// client touched; and the same of a client that makes the realm's people. What the code tells the core of its provider, read by the core's
-// own reader: every setting it asks for, its callback the one the realm sends a code to, each template's subject a whole segment of its
-// path (the ones the port refuses: packages/auth-server/src/configuration.test.ts). And a person's sign-in as a browser makes it, on a page
-// and answers written here.
+// client touched; the same of a client that makes the realm's people; and both answered by the provider's admin interface, on a version that
+// takes any client's token, on one that takes none without a scope, and where the first is raised to the second. What the code tells the core
+// of its provider, read by the core's own reader: every setting it asks for, its callback the one the realm sends a code to, each template's
+// subject a whole segment of its path (the ones the port refuses: packages/auth-server/src/configuration.test.ts). And a person's sign-in as
+// a browser makes it, on a page and answers written here.
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createSessionTerminator, createUserStateReader } from '../../packages/auth-server/src/index.ts';
+import {
+    createSessionTerminator, createUserStateReader, oidcVerifierConfigurationFromEnvironment, type SessionTerminationFailed, type UserStateUnavailable,
+} from '../../packages/auth-server/src/index.ts';
 import { readApiSettings, type ApiSettings } from '../../services/core/src/process/settings.ts';
 import { testEnvironment } from '../../services/core/src/process/testing/environment.ts';
 import {
-    APP_CLIENT, APP_REDIRECT_URI, CORE_CLIENT, TEST_CLIENT_ANOTHER_SERVICE, TEST_CLIENT_THIS_SERVICE, TEST_CLIENT_WITHOUT_PERMISSION, applyPeopleClient, applyRealm, authenticateInBrowser,
-    cookieHeader, cookiesAfter, coreCallbackOf, deploymentEnvironment, loginFormOf, type Applied,
+    APP_CLIENT, APP_REDIRECT_URI, CORE_CLIENT, TEST_CLIENT_ANOTHER_SERVICE, TEST_CLIENT_THIS_SERVICE, TEST_CLIENT_WITHOUT_PERMISSION, answeredToClient, applyPeopleClient, applyRealm,
+    authenticateInBrowser, cookieHeader, cookiesAfter, coreCallbackOf, deploymentEnvironment, loginFormOf, type Applied,
 } from './keycloak.ts';
-import { testInstance, type TestClient, type TestInstance } from './testing/instance.ts';
+import { TEST_VERSIONS, testInstance, type TestClient, type TestInstance } from './testing/instance.ts';
 
 process.env.TZ = 'UTC';
 
@@ -25,7 +28,12 @@ const INSTANCE = { url: 'https://127.0.0.1:18443', realm: 'genesysbrain-test' };
 const CORE_ORIGIN = 'https://core.example.test';
 const OPTIONS = { coreSecret: 'TEST-core-secret', coreOrigin: CORE_ORIGIN, testSecret: 'TEST-test-secret' };
 
+const PEOPLE_CLIENT = 'of-a-rehearsal';
+const applyPeople = (provider: TestInstance) => provider.asked(() => applyPeopleClient(provider.at, PEOPLE_CLIENT, 'Of a rehearsal', 'TEST-people'));
+
 const changed = (applied: readonly Applied[]): string[] => applied.filter(({ action }) => action !== 'kept').map(({ part, action }) => `${action} ${part}`);
+/** The part that is a client's scope for the admin interface. */
+const scopePart = (client: string): string => `client scope ${client}/kc-admin-api`;
 const clientOf = (provider: TestInstance, name: string): TestClient => {
     const client = provider.clients.get(name);
     assert.ok(client !== undefined, name);
@@ -44,6 +52,27 @@ const carriedBy = (provider: TestInstance, name: string): string[] | 'every one'
     const { fields, roleScope } = clientOf(provider, name);
     return fields.fullScopeAllowed === true ? 'every one' : rolesOf(provider, roleScope);
 };
+/** The clients that have the admin interface's scope among their default ones, or their optional ones, the provider's own among them. */
+const holdingAdminScope = (provider: TestInstance, list: 'default' | 'optional' = 'default'): string[] =>
+    [...provider.clients].filter(([, { scopes }]) => scopes[list].includes('kc-admin-api')).map(([name]) => name).sort();
+/**
+ * What the core's port is answered of `subject`, asking at the addresses the code gives by a token of `client`'s own: her state, then the
+ * end of her sessions; the reason in the place of each that could not be had.
+ */
+async function askedBy(provider: TestInstance, client: string, subject: string): Promise<readonly string[]> {
+    const environment = deploymentEnvironment(provider.at);
+    const configuration = oidcVerifierConfigurationFromEnvironment({ ...environment, GENESYSBRAIN_OIDC_CLIENT_ID: client, GENESYSBRAIN_OIDC_CLIENT_SECRET: String(clientOf(provider, client).secret) });
+    const signIn = {
+        authorizationUri: String(environment.GENESYSBRAIN_OIDC_AUTHORIZATION_URI), redirectUri: coreCallbackOf(CORE_ORIGIN),
+        userStateUriTemplate: String(environment.GENESYSBRAIN_OIDC_USER_STATE_URI_TEMPLATE),
+    };
+    const reason = (error: UserStateUnavailable | SessionTerminationFailed): string => error.reason;
+    const { gave } = await provider.asked(async () => {
+        const [reader, terminator] = [createUserStateReader(configuration, signIn), createSessionTerminator(configuration)];
+        return [await reader.stateOf(subject).catch(reason), await terminator.endSessions(subject).catch(reason)];
+    });
+    return gave;
+}
 /** A copy of every client but `name`, to be compared with a later one. */
 const othersThan = (provider: TestInstance, name: string): Map<string, TestClient> => structuredClone(new Map([...provider.clients].filter(([held]) => held !== name)));
 
@@ -97,7 +126,7 @@ test('what a hand changed on the core\'s client is put back, whatever it was, by
         const key = client?.id ?? of;
         to?.set(key, [...to.get(key) ?? [], role]);
     };
-    const byHand: ReadonlyArray<readonly [what: string, hand: (core: TestClient, provider: TestInstance) => void, says: readonly string[]]> = [
+    const byHand: ReadonlyArray<readonly [what: string, hand: (core: TestClient, provider: TestInstance) => void, says: readonly string[], writes?: number]> = [
         ['a callback more', (core) => { core.fields.redirectUris = [...core.fields.redirectUris as string[], 'https://other.example.test/oauth/callback']; }, [CLIENT]],
         ['a wildcard in the callback\'s place', (core) => { core.fields.redirectUris = ['https://core.example.test/*']; }, [CLIENT]],
         ['a web origin', (core) => { core.fields.webOrigins = ['*']; }, [CLIENT]],
@@ -125,6 +154,8 @@ test('what a hand changed on the core\'s client is put back, whatever it was, by
         ['a role more in its tokens\' scope', (core, provider) => given(provider, 'realm-management', 'realm-admin', core.roleScope), [taken('realm-management/realm-admin', 'role in scope')]],
         ['a role of the realm\'s in their scope', (core, provider) => given(provider, 'realm', 'by-hand', core.roleScope), [taken('the realm\'s by-hand', 'role in scope')]],
         ['its role out of their scope, reaching none', (core) => { core.roleScope.clear(); }, [`created role in scope ${CORE_CLIENT}/manage-users`]],
+        ['the admin interface\'s scope taken', ({ scopes }) => { scopes.default.splice(scopes.default.indexOf('kc-admin-api'), 1); }, [`created ${scopePart(CORE_CLIENT)}`]],
+        ['the admin interface\'s scope an optional one', ({ scopes }) => { scopes.optional.push(...scopes.default.splice(scopes.default.indexOf('kc-admin-api'), 1)); }, [`updated ${scopePart(CORE_CLIENT)}`], 2],
     ];
     const provider = testInstance();
     await provider.asked(() => applyRealm(provider.at, OPTIONS));
@@ -139,50 +170,110 @@ test('what a hand changed on the core\'s client is put back, whatever it was, by
     const core = structuredClone(clientOf(provider, CORE_CLIENT));
     const others = othersThan(provider, CORE_CLIENT);
     assert.deepEqual(accountOf(provider, 'installation-own'), ['in own', 'realm-management/manage-users', 'realm-management/realm-admin', 'realm-management/view-users', 'realm/default-roles-test']);
-    for (const [what, hand, says] of byHand) {
+    for (const [what, hand, says, asked = says.length] of byHand) {
         hand(clientOf(provider, CORE_CLIENT), provider);
         assert.notDeepEqual([clientOf(provider, CORE_CLIENT), accountOf(provider, CORE_CLIENT)], [core, ['realm-management/manage-users']], `${what}: the control, the change is there`);
         const { gave, writes } = await provider.asked(() => applyRealm(provider.at, OPTIONS));
-        assert.deepEqual([changed(gave), writes.length], [says, says.length], what);
-        const { fields, secret } = clientOf(provider, CORE_CLIENT);
-        assert.deepEqual([fields, secret, accountOf(provider, CORE_CLIENT), carriedBy(provider, CORE_CLIENT)], [core.fields, core.secret, ['realm-management/manage-users'], ['realm-management/manage-users']], what);
+        assert.deepEqual([changed(gave), writes.length], [says, asked], what);
+        const { fields, secret, scopes } = clientOf(provider, CORE_CLIENT);
+        assert.deepEqual([fields, secret, scopes, accountOf(provider, CORE_CLIENT), carriedBy(provider, CORE_CLIENT)],
+            [core.fields, core.secret, core.scopes, ['realm-management/manage-users'], ['realm-management/manage-users']], what);
         assert.deepEqual((await provider.asked(() => applyRealm(provider.at, OPTIONS))).writes, [], `${what}: the next one`);
         assert.deepEqual(othersThan(provider, CORE_CLIENT), others, `${what}: another client`);
     }
 });
 
+test('the core\'s client, and the one that makes people, ask the provider\'s admin interface by a token of their own and are answered, whichever version it is: a person\'s state, and the end of her sessions; a client without the role is refused for the role', async () => {
+    for (const version of TEST_VERSIONS) {
+        const provider = testInstance(undefined, version);
+        await provider.asked(() => applyRealm(provider.at, OPTIONS));
+        await applyPeople(provider);
+        for (const client of [CORE_CLIENT, PEOPLE_CLIENT]) {
+            provider.people.set('TEST-person', { enabled: true, sessions: 2 });
+            assert.deepEqual(await askedBy(provider, client, 'TEST-person'), ['active', 'ended'], `${version}, ${client}`);
+            assert.deepEqual(provider.people.get('TEST-person'), { enabled: true, sessions: 0 });
+            provider.people.set('TEST-person', { enabled: false, sessions: 1 });
+            assert.deepEqual([await askedBy(provider, client, 'TEST-person'), await askedBy(provider, client, 'TEST-nobody')], [['disabled', 'ended'], ['unknown', 'subject_unknown']], `${version}, ${client}`);
+        }
+        provider.people.set('TEST-person', { enabled: true, sessions: 2 });
+        assert.deepEqual(await askedBy(provider, TEST_CLIENT_WITHOUT_PERMISSION, 'TEST-person'), ['state_unavailable', 'termination_unavailable'], version);
+        assert.equal(provider.people.get('TEST-person')?.sessions, 2, 'and ends nothing');
+        const answers = [CORE_CLIENT, PEOPLE_CLIENT, TEST_CLIENT_WITHOUT_PERMISSION].map((name) => () => answeredToClient(provider.at, name, String(clientOf(provider, name).secret)));
+        assert.deepEqual((await provider.asked(() => Promise.all(answers.map((ask) => ask())))).gave, [404, 404, 403], version);
+    }
+});
+
+test('the admin interface\'s scope is given to the clients that ask that interface, and to no other of the code\'s or of the installation\'s; in a realm that has none, a line in its place says when the realm is applied again', async () => {
+    for (const version of TEST_VERSIONS) for (const testSecret of [null, OPTIONS.testSecret]) {
+        const provider = testInstance(undefined, version);
+        const apply = async () => [...(await provider.asked(() => applyRealm(provider.at, { ...OPTIONS, testSecret }))).gave, ...(await applyPeople(provider)).gave]
+            .filter(({ part }) => part.startsWith('client scope ')).map(({ part, action }) => `${action} ${part}`);
+        const asking = [CORE_CLIENT, ...(testSecret === null ? [] : [TEST_CLIENT_WITHOUT_PERMISSION]), PEOPLE_CLIENT];
+        const said = (action: string) => asking.map((client) => (version === '26.8.4' ? `${action} ${scopePart(client)}`
+            : `kept ${scopePart(client)} (none in this realm: apply this again once its Keycloak is raised past 26.8.1)`));
+        assert.deepEqual(await apply(), said('created'), version);
+        provider.make({ clientId: 'installation-own', publicClient: false, secret: 'TEST-own', serviceAccountsEnabled: true });
+        assert.deepEqual(await apply(), said('kept'), version);
+        assert.deepEqual([holdingAdminScope(provider), holdingAdminScope(provider, 'optional')], [version === '26.8.4' ? ['admin-cli', ...asking].sort() : [], []], version);
+    }
+});
+
+test('a realm made on the version that asks for no scope, its provider then raised to the one that does: who asks its admin interface is refused until the realm is applied once more, which makes the scope\'s parts and keeps every other', async () => {
+    const provider = testInstance(undefined, '26.8.1');
+    const apply = async () => {
+        const [realm, people] = [await provider.asked(() => applyRealm(provider.at, OPTIONS)), await applyPeople(provider)];
+        return { gave: [...realm.gave, ...people.gave], writes: [...realm.writes, ...people.writes] };
+    };
+    await apply();
+    const before = await apply();
+    assert.deepEqual([changed(before.gave), before.writes], [[], []], 'the control: the realm is as the code has it');
+    provider.raise();
+    provider.people.set('TEST-person', { enabled: true, sessions: 1 });
+    for (const client of [CORE_CLIENT, PEOPLE_CLIENT]) assert.deepEqual(await askedBy(provider, client, 'TEST-person'), ['state_unavailable', 'termination_unavailable'], `${client}: the control`);
+    const after = await apply();
+    assert.deepEqual([changed(after.gave), after.writes.length, after.gave.length], [
+        [CORE_CLIENT, TEST_CLIENT_WITHOUT_PERMISSION, PEOPLE_CLIENT].map((client) => `created ${scopePart(client)}`), 3, before.gave.length,
+    ], 'the scope\'s parts, and as many lines as before');
+    for (const client of [CORE_CLIENT, PEOPLE_CLIENT]) assert.deepEqual(await askedBy(provider, client, 'TEST-person'), ['active', 'ended'], client);
+    const again = await apply();
+    assert.deepEqual([changed(again.gave), again.writes], [[], []]);
+});
+
 test('a client that makes the realm\'s people: a secret, no way to sign anyone in, one role for its service account; kept by a second application, put back where a hand changed it; no other client touched; and no realm, no client', async () => {
     const provider = testInstance();
-    const apply = () => provider.asked(() => applyPeopleClient(provider.at, 'of-a-rehearsal', 'Of a rehearsal', 'TEST-people'));
+    const apply = () => applyPeople(provider);
     await assert.rejects(apply(), /reading the realm TEST/);
     assert.equal(provider.clients.size, 0, 'nothing is made in a realm that is not there');
 
     await provider.asked(() => applyRealm(provider.at, OPTIONS));
-    const others = othersThan(provider, 'of-a-rehearsal');
-    assert.deepEqual(changed((await apply()).gave), ['created client of-a-rehearsal', 'created role of-a-rehearsal/manage-users', 'updated no other role: of-a-rehearsal (taken away: the realm\'s default-roles-test)']);
-    const { fields, secret } = clientOf(provider, 'of-a-rehearsal');
+    const others = othersThan(provider, PEOPLE_CLIENT);
+    assert.deepEqual(changed((await apply()).gave), [
+        `created client ${PEOPLE_CLIENT}`, `created ${scopePart(PEOPLE_CLIENT)}`, `created role ${PEOPLE_CLIENT}/manage-users`, `updated no other role: ${PEOPLE_CLIENT} (taken away: the realm's default-roles-test)`,
+    ]);
+    const { fields, secret } = clientOf(provider, PEOPLE_CLIENT);
     assert.deepEqual([fields.enabled, fields.publicClient, secret, fields.serviceAccountsEnabled], [true, false, 'TEST-people', true]);
     assert.deepEqual([fields.standardFlowEnabled, fields.directAccessGrantsEnabled, fields.implicitFlowEnabled, fields.redirectUris], [false, false, false, []]);
-    assert.deepEqual(accountOf(provider, 'of-a-rehearsal'), ['realm-management/manage-users']);
+    assert.deepEqual(accountOf(provider, PEOPLE_CLIENT), ['realm-management/manage-users']);
     const again = await apply();
-    assert.deepEqual([changed(again.gave), again.writes, again.gave.length], [[], [], 3]);
+    assert.deepEqual([changed(again.gave), again.writes, again.gave.length], [[], [], 4]);
 
-    const made = structuredClone(clientOf(provider, 'of-a-rehearsal'));
+    const made = structuredClone(clientOf(provider, PEOPLE_CLIENT));
     const management = clientOf(provider, 'realm-management');
     const byHand: ReadonlyArray<readonly [what: string, hand: (client: TestClient) => void, says: readonly string[]]> = [
-        ['another secret', (client) => { client.secret = 'TEST-by-hand'; }, ['updated client of-a-rehearsal']],
-        ['a way to sign a person in', (client) => { client.fields.standardFlowEnabled = true; }, ['updated client of-a-rehearsal']],
-        ['its role taken', (client) => { client.account?.roles.clear(); }, ['created role of-a-rehearsal/manage-users']],
+        ['another secret', (client) => { client.secret = 'TEST-by-hand'; }, [`updated client ${PEOPLE_CLIENT}`]],
+        ['a way to sign a person in', (client) => { client.fields.standardFlowEnabled = true; }, [`updated client ${PEOPLE_CLIENT}`]],
+        ['its role taken', (client) => { client.account?.roles.clear(); }, [`created role ${PEOPLE_CLIENT}/manage-users`]],
         ['a role more', (client) => { client.account?.roles.set(management.id, [...management.roles.filter(({ name }) => name !== 'view-users')]); },
-            ['updated no other role: of-a-rehearsal (taken away: realm-management/realm-admin)']],
+            [`updated no other role: ${PEOPLE_CLIENT} (taken away: realm-management/realm-admin)`]],
+        ['the admin interface\'s scope taken', ({ scopes }) => { scopes.default.pop(); }, [`created ${scopePart(PEOPLE_CLIENT)}`]],
     ];
     for (const [what, hand, says] of byHand) {
-        hand(clientOf(provider, 'of-a-rehearsal'));
+        hand(clientOf(provider, PEOPLE_CLIENT));
         const { gave } = await apply();
-        assert.deepEqual([changed(gave), clientOf(provider, 'of-a-rehearsal').secret, clientOf(provider, 'of-a-rehearsal').fields, accountOf(provider, 'of-a-rehearsal')],
-            [says, 'TEST-people', made.fields, ['realm-management/manage-users']], what);
+        const { secret: kept, fields: now, scopes } = clientOf(provider, PEOPLE_CLIENT);
+        assert.deepEqual([changed(gave), kept, now, scopes, accountOf(provider, PEOPLE_CLIENT)], [says, 'TEST-people', made.fields, made.scopes, ['realm-management/manage-users']], what);
     }
-    assert.deepEqual(othersThan(provider, 'of-a-rehearsal'), others);
+    assert.deepEqual(othersThan(provider, PEOPLE_CLIENT), others);
 });
 
 /** The core's settings on `environment` beside what a deployment sets of its own, its public origin `origin`: read by the core's own reader. */

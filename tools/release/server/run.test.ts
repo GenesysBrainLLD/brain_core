@@ -408,7 +408,7 @@ test('client: the rehearsal\'s client in the guide\'s realm, by the administrato
     const { gave: { status, said } } = await provider.asked(() => ran(undefined, 'client', folder));
     const secret = readFileSync(partsOf(folder).rehearsalSecret, 'utf8').trim();
     assert.deepEqual([status, provider.clients.get(REHEARSAL_CLIENT)?.secret], [0, secret]);
-    assert.deepEqual(said.slice(0, -1), [`created client ${REHEARSAL_CLIENT}`, `created role ${REHEARSAL_CLIENT}/manage-users`, `updated no other role: ${REHEARSAL_CLIENT} (taken away: the realm's default-roles-test)`]);
+    assert.deepEqual(said.slice(0, -1), [`created client ${REHEARSAL_CLIENT}`, `created client scope ${REHEARSAL_CLIENT}/kc-admin-api`, `created role ${REHEARSAL_CLIENT}/manage-users`, `updated no other role: ${REHEARSAL_CLIENT} (taken away: the realm's default-roles-test)`]);
     assert.match(said.at(-1)!, /^what the check needs is there; next: /);
     assert.ok(![secret, adminPassword].some((held) => said.join('\n').includes(held)));
 });
