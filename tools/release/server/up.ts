@@ -140,7 +140,7 @@ export async function up(folder: string, host: Host, say: Say): Promise<void> {
             host, `read why: kubectl -n kube-system logs deployment/coredns; then ./tools/server-check up ${folder} again`);
     }
     say(`up: ${NAMES.issuer}, ${NAMES.models} and ${NAMES.host} answer from the host, and the cluster's DNS has each`);
-    say(`next: . ${settings}; then the guide's sections 3 and 4 with the values of docs/architecture/releases.md, and its realm (section 1); then ./tools/server-check client ${folder}`);
+    say(`next: . ${settings}; then the guide's sections 3 and 4 with the values of docs/architecture/releases.md; then its realm (section 1), typed in this clone; then ./tools/server-check client ${folder}`);
 }
 
 /** What a check brought and the installation it checked, taken off the cluster and the host: `given` its folder, or its id where the folder is gone. */

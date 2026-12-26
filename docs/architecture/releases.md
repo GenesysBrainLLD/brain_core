@@ -534,8 +534,9 @@ folder's check has an id of its own, by which its things are told from another c
    reads it first.
 5. Sections 3 and 4 of the last release's guide, by the table below, after `cd "$SOURCE"`: section 3 builds the images of the tree it is
    typed in, and names them by it.
-6. The realm, by the command of the guide's section 1, "Keycloak, as code", typed in `$SOURCE`; then the client in it by which the rehearsal
-   makes its people ([section 8](../../deploy/README.md#8-the-rehearsal)):
+6. The realm, by the command of the guide's section 1, "Keycloak, as code", typed in `$CHECK/next`: the Keycloak that `up` brings is the
+   new release's, and the last release's program may not know what it asks of a realm, as 1.0.1's does not. Then the client in it by which
+   the rehearsal makes its people ([section 8](../../deploy/README.md#8-the-rehearsal)):
 
    ```sh
    cd "$CHECK/next" && ./tools/server-check client "$CHECK"

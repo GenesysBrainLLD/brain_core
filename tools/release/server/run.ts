@@ -50,7 +50,7 @@ async function client(folder: string, say: (line: string) => void): Promise<void
         const applied = await applyPeopleClient({ url: `https://${NAMES.issuer}`, realm: REALM, adminUsername: ADMINISTRATOR, adminPassword }, REHEARSAL_CLIENT, 'GenesysBrain rehearsal', secret);
         for (const { part, action } of applied) say(`${action.padEnd(8)}${part}`);
     } catch (error) {
-        throw new Stopped(`the rehearsal's client: ${(error as Error).message}`, 'see that ./tools/server-check up ended, and that the guide\'s command for Keycloak made the realm (deploy/README.md, section 1, "Keycloak, as code"); then run this again');
+        throw new Stopped(`the rehearsal's client: ${(error as Error).message}`, 'see that ./tools/server-check up ended, and that the guide\'s command for Keycloak, typed in this clone, made the realm (deploy/README.md, section 1, "Keycloak, as code"); then run this again');
     }
     say('what the check needs is there; next: its first turn, from section 5 of the guide (docs/architecture/releases.md, "In order")');
 }
