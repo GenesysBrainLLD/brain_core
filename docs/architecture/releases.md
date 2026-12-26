@@ -208,8 +208,8 @@ well, [installed](https://cli.github.com) and signed in (`gh auth login`) as som
 `./tools/current` asks each thing's own project what the product, its CI and its guides are pinned to that is behind ([what is pinned, and
 looked at](building-and-checking.md#what-is-pinned-and-looked-at)). The repository's open issue says the same, as it was on Monday. What
 [the section on what the product runs on](#what-the-product-runs-on) asks to be raised now goes to `main` first, each thing in a commit of
-its own; what stays behind, the pull request of the release says, with why. Where a source could not be read, open its page yourself: of
-that thing nothing is known until you have.
+its own; what stays behind, the pull request of the release says, with why. Where a source was not read, or answered in a form that is not
+read, open its page yourself: what it would have said is not known until you have.
 
 ### The commit that makes it
 
