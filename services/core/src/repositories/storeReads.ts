@@ -2618,7 +2618,7 @@ export type MovedIn = {
 export type Held = { readonly displaced: Displacement | null; readonly beside: readonly Beside[]; readonly moved?: readonly Moved[]; readonly movedIn?: readonly MovedIn[] };
 
 /**
- * What one scalar reads beside each of `rows` (a passage's address, version, owner, Space and writer's key) at the day by the reader's rule,
+ * What one scalar reads beside each of `rows` (a passage's address, version, owner, speaker, Space and writer's key) at the day by the reader's rule,
  * by "<document> <ordinal>" (Held): what displaces it -- a passage of no record of a type by a readable replacement its writer, the mandate or
  * its Space's grant naming both wrote; else its records all behind (standingsOf); each link to what holds now --, what stands beside it. Of
  * `moved`, asked where a model reads the rows: what of a row's records, and of those of the words that displace it, no longer holds (toldIn),
