@@ -203,6 +203,14 @@ needs](building-and-checking.md#what-a-local-run-needs). Write the last release,
 the place of `v1.0.1`, and the one being made in that of `1.0.2`. The block that publishes, the last of all, wants GitHub's own `gh` as
 well, [installed](https://cli.github.com) and signed in (`gh auth login`) as somebody who may write to the repository.
 
+### What is behind
+
+`./tools/current` asks each thing's own project what the product, its CI and its guides are pinned to that is behind ([what is pinned, and
+looked at](building-and-checking.md#what-is-pinned-and-looked-at)). The repository's open issue says the same, as it was on Monday. What
+[the section on what the product runs on](#what-the-product-runs-on) asks to be raised now goes to `main` first, each thing in a commit of
+its own; what stays behind, the pull request of the release says, with why. Where a source could not be read, open its page yourself: of
+that thing nothing is known until you have.
+
 ### The commit that makes it
 
 On a branch from `main`, whose own run is green, the number loses its `-dev`:
@@ -299,7 +307,8 @@ wants first, in the same module, what reads its packages (`packagesIn`) and what
 leaves out, or says once where the lock takes it from two sources, stops it as well, named with what to do. The last line names the commit
 they are of, and says where the clone held a change beside it. `npm`'s holds the packages that build and check the code too, which `npm ci`
 installs on a Mac, each marked `cdx:npm:package:development`: 56 of its 62 in 1.0.0, and the product runs on the other six. What no lock
-holds, no bill says:
+holds, no bill says. `./tools/current` asks its projects of it, all but what this table leaves to a program's own lock, to Ubuntu and to the
+host:
 
 | In no bill | Where its version is |
 | --- | --- |
@@ -436,10 +445,13 @@ gate](#the-gate) asks. The branch goes to `main` like any other.
 
 ## What the product runs on
 
-Node, Postgres, the images' bases and the packages of the locks are raised every two months, all at once, after Postgres's own releases; and
-within a week where a vulnerability in one of them can be used against an installation set up as the guides say. The models and their
-runtimes are raised only when they have to be: another one changes what is masked, or has every project's identities judged again. Postgres
-stays 17 for the whole of 1.x, since another major asks every installation to carry its data over.
+A program tells what is behind, and a person raises it: nothing raises a version by itself, and nothing in the product looks for updates
+([what is pinned, and looked at](building-and-checking.md#what-is-pinned-and-looked-at)). Each thing is raised to the newest of the line it
+stays on, and a line that ends is told six months before. Node, Postgres, the images' bases and the packages of the locks are raised every
+two months, all at once, after Postgres's own releases; and within a week where a vulnerability in one of them can be used against an
+installation set up as the guides say. The models and their runtimes are raised only when they have to be: another one changes what is
+masked, or has every project's identities judged again. Postgres stays 17 for the whole of 1.x, since another major asks every installation
+to carry its data over.
 
 ## The check of an upgrade on a server
 
@@ -465,49 +477,116 @@ and of which an image may hold a copy and starts nothing; the lessons, and what 
 which make a trial's TEST material; and the release's own number, a line `"version":` of `package.json`, of its lock and of the documents. A
 lesson holds the list to what the images copy and to the files the guide names (`tools/deploy/images.test.ts`).
 
-**What it needs.** The first time it is some hours' work, none of it in the repository; kept, it serves every release after.
+**What it needs**, beside a host, is what an installation has of its owner's: names with their certificates, the people's issuer, a model
+provider, an MCP host. `./tools/server-check` (`tools/release/server/`) makes them in a folder, puts them on the host's cluster and takes
+them away at the end. Alone, it lists its commands; each says as it ends what comes next, and where it stops, why and what to do.
 
-- **A host** as sections 1 and 2 of the guide ask, nobody else's, with root on it and 100 GB free. Its port 443 need not be open to anyone:
-  the clients run on the host itself.
-- **The installation's names**, under `.test` and an authority of the trial's own: in the host's `/etc/hosts`, and in the cluster's DNS,
-  which k3s reads from a ConfigMap `coredns-custom` of `kube-system`.
-- **Keycloak** in the cluster, its realm made by `tools/idp/apply.ts`; and, of [section 8](../../deploy/README.md#8-the-rehearsal), the
-  rehearsal's client in it, and the audits' reader, which the program requires. Its role is made before the second turn, by that section's
-  command on `deploy/example/rehearsal/audits-role.sql`, which refuses to make it twice: at the fifth turn it is there, and the command is
-  left out. What takes the rehearsal's counter off takes the role too: it is made once more for the turns after.
-- **The MCP host's client document**, at an https address the core takes, which refuses one that is private or reserved
-  (`cimd_address_refused`). Where there is none, its name is given an address that nobody uses and no rule reserves, such as 192.0.1.1,
-  which the host turns to the pod that serves it: `iptables -t nat -I PREROUTING -d 192.0.1.1 -p tcp --dport 443 -j DNAT --to-destination
-  <the pod's address>:443`, made again whenever that pod is.
-- **A stand-in for the model provider**, an https server that answers `/v1/chat/completions` and `/v1/embeddings` in the forms the product
-  asks for: the check calls no real one. `tools/product/testing/modelAnswers.ts` holds such answers for the documents and the searches, and
-  `tools/release/installation/testing/world.ts` for the chat (`answering`). Texts that differ only in the digits of their tags must have one
-  vector: a question's masking draws the tag of an amount anew each time, and with a vector of its own for each one search answers otherwise
-  twice. And told to, it waits some 20 s before each answer about a document, so that one is still under way when the core is stopped.
-- **Three places of the source**: the guide's own, `$SOURCE`, which section 6 moves from one release to the other; and a clone of each of
-  the two releases with its packages (`npm ci`), whose clients are called. Until the new release has its tag, its commit stands for it.
+- **The names** are under `.test`, which nobody can own, their certificates of an authority made for this check alone, whose key is thrown
+  away once it has signed them. The cluster's DNS reads them from `coredns-custom`, k3s's ConfigMap for names of one's own, and the host
+  from the lines of its `/etc/hosts` that end in `# server-check`. The component `server/trust`, which the installation's kustomization
+  names, has the core's two processes and the masker trust that authority.
+- **The people's issuer** is a Keycloak on a database of its own.
+- **The model provider's stand-in** (`tools/release/server/testing/provider.ts`) is an https server that answers in the forms the product
+  asks for, as the lessons' doubles do (`tools/product/testing/modelAnswers.ts`): the check calls no real model. Texts that differ only in
+  the digits of their tags have one vector: a question's masking draws the tag of an amount anew each time, and with a vector of its own for
+  each one search answers otherwise twice.
+- **The MCP host** is its client document, which the stand-in serves too. The core refuses an address that is private or reserved
+  (`cimd_address_refused`), as all of a cluster's are. So the host's name is given 192.0.1.1, which nobody uses and no rule reserves, and
+  the cluster turns that address to the stand-in's pod, whichever it is (`externalIPs`, `tools/release/server/cluster/provider.yaml`).
+
+**Made ready**, in this order, as root on the host and in one shell:
+
+1. The host is one that section 1 of the guide takes, nobody else's, with 100 GB free, and Node 24, uv and git on its `PATH`. Its port 443
+   need not be open to anyone: the clients run on the host itself.
+2. The check's folder, and in it a clone of each of the two releases with its packages, whose clients are called. Until the new release has
+   its tag, its commit stands for it:
+
+   ```sh
+   CHECK=/root/server-check LAST=<the last release's tag> NEXT=<the new one's, or its commit>
+   install -d -m 0700 "$CHECK" && cd "$CHECK" &&
+     git clone https://github.com/GenesysBrainLLD/brain_core.git next && cp -R next last &&
+     git -C last checkout "$LAST" && git -C next checkout "$NEXT" &&
+     (cd last && npm ci) && (cd next && npm ci) && (cd next/packages/anchor/python && uv sync --frozen)
+   ```
+
+3. The cluster, by section 2 of the last release's guide, `$CHECK/last/deploy/README.md`, its `SOURCE` being `$CHECK/genesysbrain`: a third
+   clone, the guide's own, which section 6 moves from one release to the other. On a host that keeps the cluster of another check, that
+   clone alone, and whatever the section says otherwise than it did then.
+4. What the guide does not give:
+
+   ```sh
+   cd "$CHECK/next" && ./tools/server-check make "$CHECK" && ./tools/server-check up "$CHECK" && . "$CHECK/server/program.env"
+   ```
+
+   `up` ends once every name answers from the host and is in the cluster's DNS; typed again, it goes on from what stands. `program.env`
+   holds what the check's program and the rehearsal are told of the installation, and the trust of its names for every Node: any other shell
+   sets `CHECK` again and reads it first.
+5. Sections 3 and 4 of the last release's guide, by the table below.
+6. The realm, by the command of the guide's section 1, "Keycloak, as code", typed in `$SOURCE`; then the client in it by which the rehearsal
+   makes its people ([section 8](../../deploy/README.md#8-the-rehearsal)):
+
+   ```sh
+   cd "$CHECK/next" && ./tools/server-check client "$CHECK"
+   ```
+
+   It ends by saying that what the check needs is there: the first turn, below, goes on from section 5.
+
+| What the guide leaves to whoever installs | In the check |
+| --- | --- |
+| `SOURCE`, `INSTALLATION`, `REHEARSAL` | `$CHECK/genesysbrain`, `$CHECK/installation`, `$CHECK/installation-rehearsal` |
+| `<core host>`, `<mcp host>`, `<issuer>` | `core.server-check.test`, `mcp.server-check.test`, `id.server-check.test` |
+| The provider's address | `https://models.server-check.test/v1`: a line `OPENAI_BASE_URL=` more in `core.env` and in `masker.env`, the release's `GENESYSBRAIN_RELEASE_BASE_URL`, and at the rehearsal the counter's two |
+| The counter's two caps, at the rehearsal | `400` and `400`, the run's own: a call to the stand-in costs nothing |
+| The release's name, its cache and its days | `server-check`, `none_declared` and `0` |
+| The model key, the certificates of the two names, `authorities.pem` | `cp -R "$CHECK/server/given/." "$INSTALLATION/"`, once the example is copied there. `authorities.pem` is what [section 11](../../deploy/README.md#11-the-watch-and-its-alerts) gives the watch, and at the rehearsal what goes after the counter's certificate |
+| `components:` in the installation's kustomization | `../server/trust`, beside those that sections 9 and 11 add |
+| The masker's keys | TEST material, its environment `dev`, its recovery key in `$CHECK/recovery` |
+| Keycloak's administrator | `admin`, its password's file `$CHECK/server/cluster/secrets/admin-password` |
+| The folder of the copies | `$CHECK/copies` |
+
+Beside the guide's own sections this takes minutes: the clones and their packages one or two, `make` some seconds, and `up` the time to fetch
+three images, 510 MB in all, and to start Keycloak for the first time, each of its waits given up after ten minutes.
 
 **The program.** `./tools/installation` fills an installation by its public doors, keeps what every reading of it answers, and asks them all
-again later. It calls the clients of the clone `GENESYSBRAIN_INSTALLATION_CLIENTS` names, this tree's unless given, and says on its first
-line whose they are: read it, since nothing else tells one release's clients from the other's. It keeps what it wrote in a folder of its
-own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the rehearsal's, but for the counter's, the caps', Python's and the report's.
-What is wrong is a line, with its operation and its place, and an exit status of 1: a command that writes then keeps nothing, and the state
-before it stands, so that the next one says it again. Alone, it lists its commands. **The query** that `./tools/installation tables` writes
-is run by `psql` in the database, `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a table, with its rows and their digest,
-all read at one instant, and what is under way.
+again later. It is run in `$CHECK/next`, and calls the clients of the clone `GENESYSBRAIN_INSTALLATION_CLIENTS` names, this tree's unless
+given, `$CHECK/last` for the last release's. It says on its first line whose they are: read it, since nothing else tells one release's
+clients from the other's. It keeps what it wrote in a folder of its own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the
+rehearsal's, but for the counter's, the caps', Python's and the report's. `program.env` gives them all. What is wrong is a line, with its
+operation and its place, and an exit status of 1: a command that writes then keeps nothing, and the state before it stands, so that the next
+one says it again. Alone, it lists its commands. **The query** that `./tools/installation tables` writes is run by `psql` in the database,
+`psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a table, with its rows and their digest, all read at one instant, and what
+is under way.
 
 **In order.** The guide's commands are typed as they stand, each timed and logged: one that has to be typed otherwise, or added, is a fault
-of the page or of an image, corrected before the release. The guide is the last release's for the first turn, the tree's for all the others.
+of the page or of an image, corrected before the release. The guide is the last release's for the first turn,
+`$CHECK/last/deploy/README.md`, and the new one's, `$CHECK/next/deploy/README.md`, for all the others.
 
 | Turn | What is done | What must hold |
 | --- | --- | --- |
-| 1. The last release | `git show $LAST:deploy/README.md`: sections 1 to 5, 9 with copies to a folder, 11 | Every pod ready; and once the folder is copied and the first whole copy is there, ten minutes after the start, the watch's `main.ts once`: each check within its bound |
-| 2. Filled | `write` by the last release's clients, `read` by both; the query | No difference; no table `EMPTY`, and nothing `under way` |
+| 1. The last release | Sections 1 to 4, as above; 5, 9 with copies to a folder, 11 | Every pod ready; and once the folder is copied and the first whole copy is there, ten minutes after the start, the watch's `main.ts once`: each check within its bound |
+| 2. Filled | The audits' reader's role made, by section 8's command on `deploy/example/rehearsal/audits-role.sql`: the program requires it; `write` by the last release's clients, `read` by both; the query | No difference; no table `EMPTY`, and nothing `under way` |
 | 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
 | 4. Read | `read` and `add` by both releases' clients; the query; the folder copied (section 9), then `main.ts once`; `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
-| 5. The rehearsal | Section 8, on the stand-in, but for the audits' role, which is there; then that role made again | Every step passed, and nothing left |
+| 5. The rehearsal | Section 8, on the stand-in, a new folder in `GENESYSBRAIN_REHEARSAL_OUT` at each run. The audits' role is there, and its command, which refuses to make it twice, is left out; what takes the counter off takes the role too, and it is made once more for the turns after | Every step passed, and nothing left |
 | 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; the upgrade again | No difference, what was written after the upgrade read too: only then may `Way back:` name this release |
 | 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy -- where nothing was put back, what the first `take` took away is a difference --, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
+
+**Told to wait**, the stand-in takes 20 s before each answer about a document, so that one is still under way when the core is stopped; the
+second line lets it go:
+
+```sh
+kubectl -n server-check exec deployment/provider -- sh -c 'echo 20 > /tmp/wait'
+kubectl -n server-check exec deployment/provider -- rm -f /tmp/wait
+```
+
+**Timed**, beside the third turn and the sixth, each of these in a shell of its own in `$CHECK/next`, from before the core's stop until it
+is back. Where they say otherwise than the guide does of an upgrade's time (section 6) and of a pod's end (section 7), the guide is
+corrected:
+
+```sh
+./tools/server-check outage "$CHECK"   # how long the core and the hosted MCP do not answer; Ctrl-C ends it, and it says their sums
+./tools/server-check ends masker-0     # when each container of the masker's pod ends: the last release's in the third turn, the new one's in the sixth
+```
 
 A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
 <installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again: the step runs as the core's pods start, and the worker
@@ -520,13 +599,17 @@ that ranks or counts what is there is not compared (`moved`, in `tools/release/i
 of an answer that held something taken away: both are held only to be answered, or refused, as they must be. And the program writes the
 forms that a customer's installation holds most, not each one there is: `tools/release/installation/write.ts` says which.
 
-**How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states are
-read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first
-time and one afterwards, and seven to load them; the first start two; `write` twelve, seven of them the wait of an account's erasure; each
-upgrade or way back four to six; the rehearsal thirteen, and four each to put its counter on and to take it off.
+**How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states
+are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one afterwards, and
+seven to load them; the first start two; `write` twelve, seven of them the wait of an account's erasure; each upgrade or way back four to
+six; the rehearsal thirteen, and four each to put its counter on and to take it off.
 
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
 something else writes. A command of the guide that fails is a fault of the page or of what it starts: it is corrected in the tree, and the
-turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying `Way back: a copy alone`. At the end
-the installation goes with its secrets; the cluster, the image builder and the images' layers may stay for the next check.
+turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying `Way back: a copy alone`.
+
+**At the end**, `./tools/server-check away "$CHECK"` takes off the cluster the installation and all that `up` brought, known by the check's
+own label, and off the host the check's lines of `/etc/hosts`; what is somebody else's it leaves, and names. Its last line is the command
+that removes the folder, with the installation's secrets, the clones and what the program kept. The cluster, the image builder and the
+images' layers may stay for the next check.
