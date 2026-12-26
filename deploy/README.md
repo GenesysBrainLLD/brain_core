@@ -1405,7 +1405,9 @@ component.
   database's user alone, `install -d -o 999 -g 999 -m 0700 <the host's folder>`: the copies' containers run as 999, and a folder of the
   host's keeps in a pod the owner and the mode it has on the host. The ConfigMap `copies` names it, `GENESYSBRAIN_COPIES_HOST_FOLDER`,
   beside the place, `GENESYSBRAIN_COPIES_PLACE`, the path the pods see it at: the host's own, most simply, so that a command on the
-  host names the place as the pods do (`example/copies.env`). Nothing makes the folder: the database's pod waits until it is there. On
+  host names the place as the pods do (`example/copies.env`). Choose a path inside the containers whose parent directories user 999 can
+  traverse. If the host keeps the copies under `/root`, mount that folder at a different path in the containers, such as `/copies`, and set
+  `GENESYSBRAIN_COPIES_PLACE` to that path. Nothing makes the folder: the database's pod waits until it is there. On
   a NAS, the host mounts the share at its start, a line of its `/etc/fstab` (over NFS `hard`, as by default: a write waits for a server
   that stops rather than failing halfway), and the host's folder is one made inside the share, owned by 999 there -- by the NAS's own
   tools where the share maps the host's root to another user --, never the mount point: where the share is not mounted the folder is
