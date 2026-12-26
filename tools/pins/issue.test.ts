@@ -29,6 +29,8 @@ async function run(change: Change = {}, today = DAY): Promise<{ code: number; st
 const RAISED = { pgvector: '1.0.0', pg_textsearch: '1.7.0', haproxy: '3.4.11', 'debian-archive': '20261225T000000Z', uv: '0.14.0', k3s: '1.37.4+k3s1', keycloak: '26.8.4', 'actions/checkout': '7', 'actions/upload-artifact': '7' };
 const UV = 'https://api.github.com/repos/astral-sh/uv/releases?per_page=30&page=1';
 const NODE = 'https://nodejs.org/dist/index.json';
+const KEYCLOAK = 'https://api.github.com/repos/keycloak/keycloak/releases?per_page=30&page=1';
+const PYTHON_END = 'https://peps.python.org/api/release-cycle.json';
 /** uv's page with a release more. */
 const uv = (version: string, body = '') => ({ [UV]: JSON.stringify([{ tag_name: version, draft: false, prerelease: false, published_at: '2027-01-02T01:00:00Z', html_url: `https://github.com/astral-sh/uv/releases/tag/${version}`, body }, ...JSON.parse(page(UV)) as object[]]) });
 const nodeWith = (version: string, security: boolean) => ({ [NODE]: JSON.stringify([{ version: `v${version}`, date: '2027-01-03', lts: 'Krypton', security }, ...JSON.parse(page(NODE)) as object[]]) });
@@ -218,7 +220,28 @@ test('a source not read is said in the issue, which is not closed on it, and the
     assert.match(none.stderr, /^Not read: Node\.js, uv\. /);
 });
 
-test('a line that ends within six months is said in a comment, once, and holds the issue open', async () => {
+test('a release said before is what was said still, in a week when its page is not read and its image was built again: it is not said twice', async () => {
+    const away = { [KEYCLOAK]: 'away' } as const;
+    const said = (): unknown => (markOf(only().body) as Record<string, string>)['keycloak'];
+    await run();
+    assert.deepEqual([(await run({ pages: away })).written, said()], [['PATCH issues/1 body'], '26.8.4']);
+    assert.match(only().body, /^### Keycloak 26\.8\.1: its image was built again$/m, 'the control: that week its image is all there is to say');
+    assert.deepEqual([(await run()).written, only().comments], [['PATCH issues/1 body'], []]);
+    // One whose release was never said: its image is said, another build of it is the one that stands, and its release is new once its page answers.
+    GITHUB.issues.length = 0;
+    const built = (digest: string): Change => ({ pages: away, images: { 'quay.io/keycloak/keycloak:26.8.1': `sha256:${digest}`, 'quay.io/keycloak/keycloak:26.8.4': `sha256:${digest}` } });
+    await run(built('ab'.repeat(32)));
+    assert.deepEqual([(await run(built('ab'.repeat(32)))).written, said()], [[], 'ab'.repeat(32)]);
+    assert.deepEqual([(await run(built('cd'.repeat(32)))).written, said()], [['PATCH issues/1 body'], 'cd'.repeat(32)]);
+    await run();
+    assert.match(only().comments[0]!, /^Newly behind:\n\n- Keycloak 26\.8\.1: 26\.8\.4 is out, /);
+    // Raised to what was said: an image built again since is news, once.
+    const raised = { pinned: { keycloak: '26.8.4' }, ...built('ef'.repeat(32)) };
+    assert.deepEqual([(await run(raised)).written, only().comments[1]!.split('\n')[2], said()], [['POST issues/1/comments', 'PATCH issues/1 body'], '- Keycloak 26.8.4: its image was built again', 'ef'.repeat(32)]);
+    assert.deepEqual((await run(raised)).written, []);
+});
+
+test('a line that ends within six months is said in a comment, once, and holds the issue open; its end moved, said again', async () => {
     await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     await run({ pinned: RAISED });
     const ends = await run({ pinned: RAISED }, '2027-04-01');

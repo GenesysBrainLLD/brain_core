@@ -90,11 +90,10 @@ const lineKey = (of: Standing): string => `the line of ${of.key}`;
 const toRaise = (of: Standing): boolean => isBehind(of) && !of.apart;
 /** What asks for a person: a thing to raise, and any line that ends soon. */
 const asks = (of: Standing): boolean => of.ending || toRaise(of);
-/** What the issue says of a thing behind, as its mark holds it. */
-const saying = (of: Standing): string => of.since[0]?.version ?? of.rebuilt[0]!.today;
+const DIGEST = /^[0-9a-f]{64}$/;
 /** Whether what the issue said of a thing is still ahead of ours: what was said before a raise is no word on what came after it. */
 const stands = (of: Standing, said: string | undefined): said is string => said !== undefined
-    && (/^[0-9a-f]{64}$/.test(said) ? of.since.length === 0 && of.rebuilt.every((one) => one.ours !== said) : later(said, of.ours) > 0);
+    && (DIGEST.test(said) ? of.since.length === 0 && of.rebuilt.every((one) => one.ours !== said) : later(said, of.ours) > 0);
 
 /** What is new since the issue last spoke, a line each. */
 function news(all: readonly Standing[], before: Said): string[] {
@@ -110,12 +109,17 @@ function news(all: readonly Standing[], before: Said): string[] {
     });
 }
 
-/** The mark: what the text says now, and, of a thing not read this week, what it said before. */
+/**
+ * The mark: what the text says now, and, of a thing not read this week, what it said before. A release said before is still what was said
+ * where its project's page was not read, though its image was built again since: under the image's digest, it would be new again next week.
+ */
 function mark(all: readonly Standing[], before: Said): string {
     const said: Record<string, string | undefined> = {};
     for (const of of all) {
         const kept = of.unread.length > 0 ? before : {};
-        said[of.key] = toRaise(of) ? saying(of) : kept[of.key];
+        const last = kept[of.key];
+        const release = of.since[0]?.version ?? (stands(of, last) && !DIGEST.test(last) ? last : undefined);
+        said[of.key] = toRaise(of) ? release ?? of.rebuilt[0]!.today : last;
         said[lineKey(of)] = of.ending ? of.end!.day : kept[lineKey(of)];
     }
     return `<!-- pins-behind: ${JSON.stringify(said)} -->`;
