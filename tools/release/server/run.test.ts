@@ -267,7 +267,7 @@ test('program.env, read into a shell, is taken whole by the program and by the r
     assert.deepEqual([program.kept, program.clients, rehearsal.out], [join(folder, 'kept'), REPO, join(folder, 'report')], 'the clients are this clone\'s until the page names another\'s');
 });
 
-test('up: applied, the DNS started again, each workload waited for, the names written in the host\'s file beside the lines that are there; it ends once each name answers from the host and from the cluster\'s DNS, and run again it changes nothing', async (t) => {
+test('up: applied, the DNS started again, each workload waited for, the names written in the host\'s file beside the lines that are there; it ends once the issuer, the stand-in and the MCP host answer by their names from the host and stand in the cluster\'s DNS, and run again it changes nothing', async (t) => {
     const folder = temporary(t, 'server-check-up-');
     const cluster = clusterOf(t, { objects: [...HOST_OF_ITS_OWN], applied: [...APPLIED] });
     const host = hostOf(t);
