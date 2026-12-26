@@ -10,7 +10,8 @@ import { lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OPERATIONS } from '../../../packages/sdk/src/index.ts';
 import { RECORD_SEARCH_K } from '../../../services/core/src/repositories/storeReads.ts';
-import { asJson } from '../../rehearsal/contracts.ts';
+import { BY_A_DOUBLE } from '../../product/testing/modelAnswers.ts';
+import { asJson, listOf } from '../../rehearsal/contracts.ts';
 import type { Called } from './clients.ts';
 import { VALUES_READ } from './material.ts';
 import type { State } from './kept.ts';
@@ -70,7 +71,8 @@ test('an installation the program has written in', { timeout: 300_000 }, async (
         assert.deepEqual(IN_CLEAR.filter((value) => !clear.some(({ text }) => text.includes(`"value":"${value}"`))), []);
         assert.equal(w.state.readings.some(({ answer }) => JSON.stringify(answer).includes(FORBIDDEN)), false);
         // An answer of the chat stands, resting on what is left, and the one a name was shown for among them.
-        assert.equal((JSON.stringify(w.state.readings.find(({ name }) => name === 'the conversation kept private, in clear')?.answer).match(/"from":"memory"/g) ?? []).length > 1, true);
+        const kept = listOf(asJson(w.state.readings.find(({ name }) => name === 'the conversation kept private, in clear')?.answer).data);
+        assert.equal(kept.filter(({ role, text }) => role === 'answer' && String(text).startsWith(BY_A_DOUBLE)).length > 1, true);
     });
 
     await t.test('what is kept is in files of its user alone, and no state holds a secret', async () => {

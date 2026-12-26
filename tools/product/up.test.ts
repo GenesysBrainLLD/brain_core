@@ -32,6 +32,7 @@ import { DATABASE_NAME_VARIABLE, ensureDatabase } from './database.ts';
 import { environmentOf } from './up.ts';
 import { PUBLIC_WEB, type PublicWeb } from './testing/publicWeb.ts';
 import { asked, hostToken } from './testing/hostToken.ts';
+import { BY_A_DOUBLE } from './testing/modelAnswers.ts';
 import {
     DOUBLES_STOPPED, ENDS_WITHIN_MS, KEPT, NAMES, WAITS, alive, end, endedInTheirOrder, filesUnder, inShell, keeperOf, listens, secretsOf, under, upWorld, type UpWorld,
 } from './testing/upWorld.ts';
@@ -137,7 +138,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     // A name with nothing after it names nothing: the doubles stand for both.
     const up = turnedOn(t, { ...environment, [CORE_SETTINGS.modelKeyFile]: '', [IDENTITY_SETTINGS.issuer]: '' });
     await up.until(new RegExp(`^up: the database ${scratch.name} on ${new URL(maintenanceUrl()).host}, made$`, 'm'));
-    await up.until(/^up: the identity provider: its double\nup: the models: their double, its answers canned\nup: the release's destination: its double, at the models' address and on their key$/m);
+    await up.until(/^up: the identity provider: its double\nup: the models: their double, its answers written by no model\nup: the release's destination: its double, at the models' address and on their key$/m);
     const [, profileLine] = await up.until(/^gb (profile add .+)$/m) as unknown as [string, string];
     const [, edgeOrigin, authorityFile] = await up.until(/^up: the edge: (\S+), under the authority (.+)$/m) as unknown as [string, string, string];
     const authority = readFileSync(authorityFile, 'utf8');
@@ -172,14 +173,15 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     const found = await gb<Found>(['search', '--file', '-', '--want', 'answer'], QUESTION);
     assert.deepEqual([found.data.length, found.presentation.effective, found.answer?.stated, found.data[0]?.brief?.title], [1, 'masked', true, 'A meeting'], JSON.stringify(found));
     assert.match(found.data[0]!.text, MASKED);
-    assert.equal(found.answer?.text, found.data[0]!.text, 'the answer, of the row it rests on');
+    const answered = `${BY_A_DOUBLE}${found.data[0]!.text}`;
+    assert.equal(found.answer?.text, answered, 'the answer, of the row it rests on, which says whose it is');
     const entity = await gb<{ readonly data: { readonly tag: string; readonly passages: ReadonlyArray<{ readonly text: string }> } }>(['tools', 'entity', '--file', '-'], JSON.stringify({ tag: NAMES[0], list: 'passages' }));
     assert.ok(found.data[0]!.text.startsWith(entity.data.tag), 'the name asked, by its tag');
     assert.deepEqual(entity.data.passages.map(({ text }) => text), [found.data[0]!.text], JSON.stringify(entity));
     // And a turn of the chat, answered from the same row.
     const { conversationId } = await gb<{ readonly conversationId: string }>(['chat', 'new']);
     const turn = await gb<Found>(['chat', 'send', conversationId, '--file', '-', '--want', 'answer'], QUESTION);
-    assert.deepEqual([turn.data.map(({ text }) => text), turn.answer?.text], [[found.data[0]!.text], found.data[0]!.text], JSON.stringify(turn));
+    assert.deepEqual([turn.data.map(({ text }) => text), turn.answer?.text], [[found.data[0]!.text], answered], JSON.stringify(turn));
 
     // The edge, on a token of the person's session, as a curl sends it.
     const header = join(cli.home, 'edge.header');
@@ -188,7 +190,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     const atEdge = await asked(`${edgeOrigin}/v1/projects/${projectId}/search`, { method: 'POST', ca: authority, headers: { authorization: bearer, 'content-type': 'application/json' }, body: JSON.stringify({ spaces: [spaceId], question: QUESTION, want: 'answer' }) });
     assert.equal(atEdge.status, 200, atEdge.text);
     assert.deepEqual((JSON.parse(atEdge.text) as Found).data.map(({ text }) => text), [found.data[0]!.text]);
-    assert.equal((JSON.parse(atEdge.text) as Found).answer?.text, found.data[0]!.text);
+    assert.equal((JSON.parse(atEdge.text) as Found).answer?.text, answered);
 
     // The hosted MCP: the host found its authorization server by the edge's metadata, and the person approves it there.
     const api = words.at(-1) as string;
@@ -243,7 +245,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     const admittedFrom = Math.ceil(seconds + nanos / 1e9 + ENVELOPE_SKEW_SECONDS) * 1000;
     if (Date.now() < admittedFrom) await new Promise((resolve) => { setTimeout(resolve, admittedFrom - Date.now()); });
     const released = await inClear<Rendered & { readonly answer?: { readonly from?: string } }>(['search', '--file', '-', '--want', 'answer', '--clear', NAMES[0]!], QUESTION);
-    assert.deepEqual([released.answer?.text.startsWith(`${NAMES[0]} signed the lease`), released.answer?.from, released.answer?.values?.map((v) => v.value)],
+    assert.deepEqual([released.answer?.text.startsWith(`${BY_A_DOUBLE}${NAMES[0]} signed the lease`), released.answer?.from, released.answer?.values?.map((v) => v.value)],
         [true, 'memory', values.slice(1)], JSON.stringify(released));
     await up.until(/^masker (?=.*"message":"masker_call_answered")(?=.*"destination":"test-release").*$/m);
     const lease = /\[AMOUNT_[0-9a-f]{16}_1\]/u.exec(found.data[0]!.text)![0];
@@ -294,8 +296,8 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     held.holding = false;
     for (const go of held.go.splice(0)) go();
     relay.release();
-    assert.equal((await flying).answer?.text, found.data[0]!.text);
-    assert.equal(ok<Found>(await late, 'the search its relay held').answer?.text, found.data[0]!.text);
+    assert.equal((await flying).answer?.text, answered);
+    assert.equal(ok<Found>(await late, 'the search its relay held').answer?.text, answered);
     const stopped = await up.ended;
     assert.deepEqual([stopped.code, stopped.signal], [0, null], up.text());
     endedInTheirOrder(up, [['doubles', DOUBLES_STOPPED]]);

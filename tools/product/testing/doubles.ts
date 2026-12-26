@@ -2,11 +2,12 @@
 // of it: THE IDENTITY PROVIDER (services/core/src/session/testing/identityProvider.ts) behind TLS on localhost, where the core's port asks
 // it, with its front for a person's browser and for `gb` on the loopback (tools/clients/testing/provider.ts); and THE MODELS' ADDRESS,
 // OpenAI's double (packages/model-client/src/testing/openaiDouble.ts), whose answers are the suites' (modelAnswers.ts): each text's own
-// vector, a stage's brief, types and record, and, asked to answer a question, the row nearest to it; each purpose a model of its own, a call
-// answered on its purpose's alone; at the same address and on the same key, THE RELEASE'S DESTINATION, which answers its model alone. A
-// process of its own, run by path, that the product reaches at its addresses alone: `doubles.ts <order>`, a JSON of the ones to run, their
-// ports and the folder of their material. Its first line says what the core's environment is to hold, and the release's, the masker's; it
-// ends at SIGTERM, or at its stdin's end, its sign of life, which the core and the masker hold: its last line says so.
+// vector, a stage's brief, types and record, and, asked to answer a question, the row nearest to it, after words that say no model wrote
+// it; each purpose a model of its own, a call answered on its purpose's alone; at the same address and on the same key, THE RELEASE'S
+// DESTINATION, which answers its model alone. A process of its own, run by path, that the product reaches at its addresses alone:
+// `doubles.ts <order>`, a JSON of the ones to run, their ports and the folder of their material. Its first line says what the core's
+// environment is to hold, and the release's, the masker's; it ends at SIGTERM, or at its stdin's end, its sign of life, which the core and
+// the masker hold: its last line says so.
 
 import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:https';

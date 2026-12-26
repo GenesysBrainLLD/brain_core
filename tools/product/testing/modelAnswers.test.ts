@@ -1,11 +1,12 @@
 // What the provider's double answers (modelAnswers.ts), held to the prompts and the forms the product itself writes: every form it asks an
-// answer in has one that form's schema takes, with rows to answer from and with none; the row is the one nearest the question; a fact is
-// kept and forgotten as its turn asks; no two sections' records are alike; and one text has one vector, whatever digits its masking drew.
+// answer in has one that form's schema takes, with rows to answer from and with none, and says in its own words that no model wrote it;
+// the row is the one nearest the question; a fact is kept and forgotten as its turn asks; no two sections' records are alike; and one text
+// has one vector, whatever digits its masking drew.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
-import { tier12Tag, tier3Tag } from '../../../packages/gbtag/src/index.ts';
+import { parseTags, tier12Tag, tier3Tag } from '../../../packages/gbtag/src/index.ts';
 import * as wire from '../../../packages/masker-wire/src/index.ts';
 import type { AnswerSchema } from '../../../packages/model-client/src/index.ts';
 import { TEST_EMBEDDING_MODEL } from '../../../packages/model-client/src/testing/models.ts';
@@ -15,9 +16,14 @@ import { BRIEF_SCHEMA, briefPrompt } from '../../../services/core/src/ingest/doc
 import { recordsAnswerSchema, recordsPrompt } from '../../../services/core/src/ingest/document/records.ts';
 import { schemaAnswerSchema, schemaPrompt } from '../../../services/core/src/ingest/document/schemaStep.ts';
 import { GUARANTOR, LANDLORD, LEASE, TENANT, passage } from '../../../services/core/src/ingest/document/testing/fixtures.ts';
-import { DOES_NOT_KNOW, MODELS, RELEASE, answersOf, modelAnswer } from './modelAnswers.ts';
+import { STAGE_BRIEF } from '../../../services/core/src/ingest/document/testing/stageRows.ts';
+import { detectAll } from '../../../services/masker/src/detectors/index.ts';
+import { MODELS, RELEASE, answersOf, modelAnswer } from './modelAnswers.ts';
 
 const DAY = '2026-11-30';
+/** What whoever reads an answer alone is told: before the passage it gives, and where it has none to give. */
+const BEFORE = 'TEST A double answers, not a model, with the passage nearest to the question in words: ';
+const NONE = 'TEST A double answers, not a model: no passage was found, and it knows nothing else.';
 const [IDA, OWEN] = [tier12Tag('PERSON', '0123456789abcdef'), tier12Tag('PERSON', 'fedcba9876543210')];
 
 /** A row as the first search shows one, and what stands beneath its text. */
@@ -41,13 +47,15 @@ function writtenIn<T = Written>(form: AnswerSchema, prompt: string): T {
 const FORMS = Object.entries(wire).filter(([name]) => name.endsWith('_SCHEMA')).map(([, schema]) => schema as AnswerSchema);
 const form = (name: string): AnswerSchema => FORMS.find((held) => held.name === name)!;
 
-test('every form an answer is asked in has one: the text of the nearest row and its number, or, where no row is shown, no row and that it is unknown, in words where the form ends the reading', () => {
+// @lesson -- red with a row's text alone for an answer: whoever reads it alone, as `gb` prints it, takes a passage of their own document for
+// what a model made of it; and with one that says the memory does not hold it, and not who says so.
+test('@lesson every form an answer is asked in has one, whose own words say that a double gives it and no model: the nearest row\'s text after them, by its number, or, where no row is shown, no row and that it is unknown, in words where the form ends the reading', () => {
     assert.deepEqual([...new Set(FORMS.map(({ name }) => name))].sort(), ['chat_agent_step', 'chat_answer', 'chat_release_answer', 'chat_release_last_answer', 'search_agent_step', 'search_answer', 'search_release_answer']);
     for (const held of FORMS) for (const prompt of [direct, agent]) {
         const { text, rows, from } = writtenIn(held, prompt('Who keeps the spare key?', [row('The tide turned at noon.'), row('Ida keeps the spare key.', { ordinal: 2 })]));
-        assert.deepEqual([text, rows, from], ['Ida keeps the spare key.', [2], 'memory'], held.name);
+        assert.deepEqual([text, rows, from], [`${BEFORE}Ida keeps the spare key.`, [2], 'memory'], held.name);
         const none = writtenIn(held, prompt('Who keeps the spare key?', []));
-        assert.deepEqual([none.text, none.rows, none.from], [['search_answer', 'chat_answer', 'chat_release_answer'].includes(held.name) ? '' : DOES_NOT_KNOW, [], 'unknown'], `${held.name}, no row`);
+        assert.deepEqual([none.text, none.rows, none.from], [['search_answer', 'chat_answer', 'chat_release_answer'].includes(held.name) ? '' : NONE, [], 'unknown'], `${held.name}, no row`);
     }
     const { status, body } = modelAnswer({ path: '/v1/chat/completions', body: { model: 'any-model', messages: [], response_format: { type: 'json_schema', json_schema: { name: 'a_form_of_no_call' } } } });
     assert.deepEqual([status, (body as { error: { code: string } }).error.code], [404, 'model_not_found'], 'a form no call asks for');
@@ -61,7 +69,14 @@ test('the nearest row is the one that shares a tag with the question before any 
     assert.deepEqual(nearest(question, row('The harbour was calm.'), row('The harbour was rough.')).rows, [1], 'the first of two alike');
     const said = 'The harbour office wrote.\nIts letter names no day.';
     const beneath: ReadonlyArray<Partial<PromptRow>> = [{}, { alsoSaid: ['2026-11-01'] }, { displaced: { by: 'doc_b', day: DAY, writer: 'a member', now: 'The harbour office rang.' } }];
-    for (const more of beneath) assert.equal(nearest(question, row(said, more), row('Nothing else.', { documentId: 'doc_b' })).text, said, Object.keys(more).join());
+    for (const more of beneath) assert.equal(nearest(question, row(said, more), row('Nothing else.', { documentId: 'doc_b' })).text, `${BEFORE}${said}`, Object.keys(more).join());
+});
+
+test('what the double says of its own in an answer is nothing the product reads there: one line, no tag, no document\'s title, and to the masker\'s detectors no value, nor the label of a number the row begins with', () => {
+    for (const rows of [[row('12345678')], []]) {
+        const { text } = writtenIn(form('search_agent_step'), agent('Who keeps the spare key?', rows));
+        assert.deepEqual([text.includes('\n'), parseTags(text), text.toLowerCase().includes(STAGE_BRIEF.title.toLowerCase()), detectAll(text)], [false, [], false, []], text);
+    }
 });
 
 test('a fact its turn asks kept is kept in its speaker\'s words, and one asked forgotten is named by the id its conversation lists; a turn that asks neither keeps nothing', () => {

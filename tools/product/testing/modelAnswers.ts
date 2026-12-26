@@ -1,9 +1,9 @@
 // TEST MATERIAL ONLY. What a model provider's double answers the product's calls, said once for whoever stands in for one: the doubles
-// ./tools/up runs (testing/doubles.ts), the final proof's lessons, which put it behind the proof's relay, and the stand-in of the check of a
-// release (tools/release/server/testing/provider.ts), in that check's lessons and on its server. Each text has a vector of its own; a stage
-// its brief, its types and its section's records; and a question the row shown that shares most with it, in the form its call asks for. It
-// answers any model's name (modelAnswer), or each purpose's own model alone (answersOf). It imports nothing of the product's but the tags'
-// grammar and the settings' names: the stand-in's pod holds these files and no others.
+// ./tools/up runs (testing/doubles.ts), the final proof's lessons, which put it behind the proof's relay, and the stand-in of the check of
+// a release (tools/release/server/testing/provider.ts), in that check's lessons and on its server. Each text has a vector of its own; a
+// stage its brief, its types and its section's records; and a question the row shown that shares most with it, in the form its call asks
+// for, after words that say whose the answer is. It answers any model's name (modelAnswer), or each purpose's own model alone (answersOf).
+// It imports nothing of the product's but the tags' grammar and the settings' names: the stand-in's pod holds these files and no others.
 
 import type { ChatPurpose } from '../../../packages/model-client/src/index.ts';
 import { TEST_EMBEDDING_MODEL } from '../../../packages/model-client/src/testing/models.ts';
@@ -13,8 +13,12 @@ import { parseTags } from '../../../packages/gbtag/src/grammar.ts';
 import { vectorOf } from '../../../services/core/src/embedding/testing/vector.ts';
 import { STAGE_BRIEF, STAGE_RECORD, STAGE_SCHEMA } from '../../../services/core/src/ingest/document/testing/stageRows.ts';
 
-/** What the double's model answers where the memory does not hold the answer and its form asks for one: that it does not know it either. */
-export const DOES_NOT_KNOW = 'TEST The memory does not hold it, and I do not know it.';
+/** How each answer in words begins: whoever reads one alone, as `gb` prints it, sees whose it is, and that no model wrote it. */
+const NO_MODEL = 'TEST A double answers, not a model';
+/** What stands before the row's text wherever a row is answered from. */
+export const BY_A_DOUBLE = `${NO_MODEL}, with the passage nearest to the question in words: `;
+/** What it answers where no row is shown and its form asks for words: that it does not know it either. */
+const DOES_NOT_KNOW = `${NO_MODEL}: no passage was found, and it knows nothing else.`;
 
 /** A request as the doubles read it: its model, an embeddings' texts and width, a chat's messages and the format it asks its answer in. */
 type Asked = { readonly model?: string; readonly input?: readonly string[]; readonly dimensions?: number;
@@ -87,8 +91,8 @@ function written(format: string, prompt: string): unknown {
     const row = nearestRow(prompt);
     const { remember, forget } = askedToKeep(prompt);
     // Where no row is shown a direct answer says nothing, and the memory is read further; an agent's, which ends it, that it does not know.
-    const [direct, rows, from] = row === undefined ? ['', [], 'unknown'] as const : [row.text, [row.n], 'memory'] as const;
-    const last = row === undefined ? DOES_NOT_KNOW : row.text;
+    const [direct, rows, from] = row === undefined ? ['', [], 'unknown'] as const : [`${BY_A_DOUBLE}${row.text}`, [row.n], 'memory'] as const;
+    const last = row === undefined ? DOES_NOT_KNOW : direct;
     const step = answerWritten(last, rows, from);
     const remembers = remember.length + forget.length > 0;
     switch (format) {

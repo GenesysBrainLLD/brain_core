@@ -339,7 +339,7 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
     const [identity, models, release] = [named(IDENTITY), named([...new Set([...MODEL_NAMES, ...CHAT_SETTING_NAMES]), CORE_SETTINGS.modelKeyFile]), named(releaseNames)];
     const yours = (of: readonly string[]) => `yours, as ${of.join(', ')} says; none set, a double`;
     say(`the identity provider: ${identity.length === 0 ? 'its double' : yours(identity)}`);
-    say(`the models: ${models.length === 0 ? 'their double, its answers canned' : yours(models)}`);
+    say(`the models: ${models.length === 0 ? 'their double, its answers written by no model' : yours(models)}`);
     const releasing = release.length > 0 ? `yours, as ${release.join(', ')} says` : models.length === 0 ? 'its double, at the models\' address and on their key' : 'none, a search\'s mark refused';
     say(`the release's destination: ${releasing}`);
     const order: Order = { identity: identity.length > 0 ? null : { port: ports.provider, frontPort: ports.front }, models: models.length === 0, material: material() };

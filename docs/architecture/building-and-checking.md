@@ -769,9 +769,10 @@ runs it. At every push the CI runs the lessons of what the three decide (`tools/
 worker, the masker with its edge, and the NER's and the judge's runtimes where their interpreters and weights are given (`GB_NER_PYTHON` and
 `GB_NER_WEIGHTS`, `GB_JUDGE_PYTHON` and `GB_JUDGE_WEIGHTS`), on TEST material it makes in the folder and on a database of its own on the
 server `DATABASE_URL` names. Where neither the environment nor the settings' file (`.env` unless named) names an identity provider or a
-model, it runs the suites' doubles of them: their answers are canned, a question's being the row shown that shares most with it. Told to
-stop, it ends all it started. That server then holds a database and the core's two roles, so the checks need a cluster of their own. [A
-local installation on a Mac](../guide/install-mac.md) walks through every step: the runtimes, the settings, the sign-in.
+model, it runs the suites' doubles of them: the models' answers a question with the row shown that shares most with it, after words that
+say no model wrote it. Told to stop, it ends all it started. That server then holds a database and the core's two roles, so the checks need
+a cluster of their own. [A local installation on a Mac](../guide/install-mac.md) walks through every step: the runtimes, the settings, the
+sign-in.
 
 The masker's certificates in that folder hold for 90 days from its first run; each start says until when, and none succeeds past it.
 A start warns of that end from two weeks before, and once a day while it is on. `./tools/renew-certificates <folder>`
