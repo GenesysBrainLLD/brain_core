@@ -5,9 +5,9 @@
 // when built: so this file puts its own in place while it builds the port, and the platform's back at once. That fetch answers the
 // provider's addresses, keeps the counts the suites read, and refuses any other address as a refused connection would. Its answers
 // follow the realm's lifetimes (tools/idp/lifetimes.ts) in whole seconds, as the provider's, and are held to a live provider's by
-// tools/idp/scenarios.ts, which providerScenarios.test.ts runs on this double and tools/idp/oracle.ts on a live one; the code flow and
-// the question of a user's state by subject are in no scenario. The tokens are signed here over WebCrypto, sharing no code with the
-// verifier, so a mistake in one is not cancelled by the other; the port reads this provider's clock, the session layer the suite's own.
+// tools/idp/scenarios.ts, which providerScenarios.test.ts runs on this double and tools/idp/oracle.ts on a live one; the code flow is in
+// no scenario. The tokens are signed here over WebCrypto, sharing no code with the verifier, so a mistake in one is not cancelled by the
+// other; the port reads this provider's clock, the session layer the suite's own.
 
 import { Buffer } from 'node:buffer';
 import { createHash, randomBytes, webcrypto } from 'node:crypto';
@@ -31,7 +31,7 @@ export const AUTHORIZATION_URI = 'https://issuer.session-suite.example/authorize
 export const USER_STATE_URI_TEMPLATE = 'https://issuer.session-suite.example/users/{subject}';
 /** A TEST secret, the provider's for this suite's client. */
 export const CLIENT_SECRET = 'session-suite-secret-TEST';
-/** A client this provider grants a token but does not allow to end a user's sessions: a deployment that forgot the role. */
+/** A client this provider grants a token but does not allow to ask after a user nor to end their sessions: a deployment that forgot the role. */
 const WITHOUT_PERMISSION = 'session-suite-without-permission';
 const WITHOUT_PERMISSION_SECRET = 'session-suite-without-permission-secret-TEST';
 const CLIENTS = new Map([[AUDIENCE, CLIENT_SECRET], [WITHOUT_PERMISSION, WITHOUT_PERMISSION_SECRET]]);
@@ -41,7 +41,7 @@ const KEY_ID = 'session-suite-key-1';
 
 /**
  * How a port is built against this provider: as configured, with a secret it refuses, at an address it does not answer,
- * or as the client it does not allow to end a user's sessions.
+ * or as the client it does not allow to ask after a user nor to end their sessions.
  */
 export type PortVariant = 'configured' | 'refused_credentials' | 'unreachable' | 'without_permission';
 

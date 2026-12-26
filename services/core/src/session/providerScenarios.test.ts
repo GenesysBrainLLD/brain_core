@@ -9,13 +9,13 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import {
-    ADMISSION_REFUSAL_REASONS, AdmissionRefused, SessionTerminationFailed, TERMINATION_FAILURE_REASONS, TokenRejected,
-    type SessionTerminator, type TokenVerifier,
+    ADMISSION_REFUSAL_REASONS, AdmissionRefused, SessionTerminationFailed, TERMINATION_FAILURE_REASONS, TokenRejected, USER_STATE_FAILURE_REASONS, UserStateUnavailable,
+    type SessionTerminator, type TokenVerifier, type UserStateReader,
 } from '../../../../packages/auth-server/src/index.ts';
 import { REALM_LIFETIMES, TIME_REALM_LIFETIMES, type ProviderLifetimes } from '../../../../tools/idp/lifetimes.ts';
 import {
     PROVIDER_SCENARIOS, TIME_MARGIN_SECONDS, TIME_SCENARIOS, mintOutcomeOfAdmitted, scenarioNonce, waitUntil, type AdmitOutcome, type EndSessionsOutcome, type HeldTimes,
-    type MintOutcome, type NonceAsked, type ProviderScenario, type TokenName,
+    type MintOutcome, type NonceAsked, type ProviderScenario, type StateOutcome, type TokenName,
 } from '../../../../tools/idp/scenarios.ts';
 import { identityProvider } from './testing/identityProvider.ts';
 
@@ -44,6 +44,15 @@ const claimsOf = (asked: NonceAsked | undefined): { readonly claims?: Record<str
     const nonce = asked === undefined ? null : scenarioNonce(asked);
     return nonce === null ? {} : { claims: { nonce } };
 };
+
+async function stateOf(userState: UserStateReader, subject: string): Promise<StateOutcome> {
+    try {
+        return await userState.stateOf(subject);
+    } catch (error) {
+        if (error instanceof UserStateUnavailable) return error.reason;
+        throw error;
+    }
+}
 
 async function ended(terminator: SessionTerminator, subject: string): Promise<EndSessionsOutcome> {
     try {
@@ -112,6 +121,9 @@ async function run(scenario: ProviderScenario, lifetimes: ProviderLifetimes): Pr
                 if (step.expect === 'audience_mismatch' || step.expect === 'expired') assert.equal(idp.introspections(), asked, `${where}: the provider was asked`);
                 break;
             }
+            case 'state':
+                assert.equal(await stateOf(idp.port(step.port).userState, subject), step.expect, where);
+                break;
             case 'end_sessions':
                 assert.equal(await ended(idp.port(step.port).terminator, subject), step.expect, where);
                 break;
@@ -135,13 +147,14 @@ for (const scenario of TIME_SCENARIOS) {
     test(`on the double, in time: ${scenario.name}`, () => run(scenario, TIME_REALM_LIFETIMES));
 }
 
-test('the table exercises every answer of the port\'s two closed sets, and both ends', () => {
-    const seen = new Set<string>();
-    for (const scenario of [...PROVIDER_SCENARIOS, ...TIME_SCENARIOS]) {
-        for (const step of scenario.steps) if (step.kind === 'admit' || step.kind === 'end_sessions') seen.add(step.expect);
-    }
-    for (const outcome of [...ADMISSION_REFUSAL_REASONS, ...TERMINATION_FAILURE_REASONS, 'admitted', 'ended', 'subject_unknown']) {
-        assert.ok(seen.has(outcome), `no scenario expects ${outcome}`);
+test('the table exercises every answer of the port\'s three questions, each one\'s closed set of failures among them', () => {
+    const steps = [...PROVIDER_SCENARIOS, ...TIME_SCENARIOS].flatMap((scenario) => scenario.steps);
+    for (const [kind, outcomes] of [
+        ['admit', [...ADMISSION_REFUSAL_REASONS, 'admitted']], ['state', [...USER_STATE_FAILURE_REASONS, 'active', 'disabled', 'unknown']],
+        ['end_sessions', [...TERMINATION_FAILURE_REASONS, 'ended', 'subject_unknown']],
+    ] as const) {
+        const seen = new Set<string>(steps.flatMap((step) => (step.kind === kind ? [step.expect] : [])));
+        for (const outcome of outcomes) assert.ok(seen.has(outcome), `no ${kind} expects ${outcome}`);
     }
 });
 
