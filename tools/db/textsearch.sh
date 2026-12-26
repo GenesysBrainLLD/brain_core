@@ -1,10 +1,15 @@
 #!/bin/sh
 # pg_textsearch, BM25 in Postgres, built from its archive pinned here by version and SHA-256: the one place the pin is written.
 # The extension's library must be preloaded (shared_preload_libraries) before ddl.sql can create it.
-#   textsearch.sh build             inside a Debian image of Postgres 17, as root: build and install it, the tools removed after
-#   textsearch.sh container <id>    from the host, into a running container of that image (CI's service): build it there, preload
-#                                   it with ALTER SYSTEM, restart the container and wait until it answers
-#   textsearch.sh prefix <pg_config> into a Postgres built from source on this machine; preloading is the cluster's
+#   textsearch.sh build [<archive>]          inside a Debian image of Postgres 17, as root: build and install it, the tools removed after,
+#                                            and pack what was installed into <archive>, where one is named
+#   textsearch.sh container <id> [<folder>]  from the host, into a running container of that image (CI's service): build it there, then
+#                                            preload it with ALTER SYSTEM, restart the container and wait until it answers. With <folder>,
+#                                            the build it keeps is installed in place of a new one, if its SHA-256 is the one written when
+#                                            it was built; else the new one is kept there
+#   textsearch.sh key <id>                   the name to keep that container's build under, of all it is made of: the architecture, the
+#                                            image, this script
+#   textsearch.sh prefix <pg_config>         into a Postgres built from source on this machine; preloading is the cluster's
 set -eu
 PG_TEXTSEARCH_VERSION=1.5.1
 SHA256=2e7fb76ed96176afc6d16cc5d095ced2cb233ff27fbeaa8c7bfffc82e02f7498
@@ -75,6 +80,10 @@ case "${1:-}" in
     work=$(mktemp -d) && fetch "$work"
     make -s -C "$work/src" -j"$(nproc)" PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config > /dev/null 2>&1
     make -s -C "$work/src" install PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config > /dev/null
+    if [ -n "${2:-}" ]; then
+      make -s -C "$work/src" install DESTDIR="$work/installed" PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config > /dev/null
+      tar -cf "$2" -C "$work/installed" .
+    fi
     apt-get purge -y -qq --auto-remove build-essential postgresql-server-dev-17 libpq-dev > /dev/null
     rm -rf "$work" "$headers" "$dev" /var/lib/apt/lists/*
     now=$(dpkg-query -W -f='${Version}' postgresql-17)
@@ -82,13 +91,33 @@ case "${1:-}" in
     ;;
   container)
     id=${2:?the container}
-    docker cp "$0" "$id:/tmp/textsearch.sh"
-    docker exec "$id" sh /tmp/textsearch.sh build
+    kept=${3:+$3/pg_textsearch.tar}
+    archive=/tmp/pg_textsearch.tar
+    if [ -n "$kept" ] && [ -f "$kept" ] && [ "$(digest "$kept")" = "$(cat "$kept.sha256" 2>/dev/null)" ]; then
+      echo "pg_textsearch $PG_TEXTSEARCH_VERSION from the build kept in $3, whose sha256 is $(cat "$kept.sha256")"
+      docker cp "$kept" "$id:$archive"
+      docker exec "$id" tar -xf "$archive" -C / --no-overwrite-dir
+    else
+      [ ! -f "$kept" ] || echo "$kept is not the build whose sha256 was written with it: it is built again" >&2
+      docker cp "$0" "$id:/tmp/textsearch.sh"
+      docker exec "$id" sh /tmp/textsearch.sh build ${kept:+"$archive"}
+      if [ -n "$kept" ]; then
+        mkdir -p "$3"
+        docker cp "$id:$archive" "$kept"
+        digest "$kept" > "$kept.sha256"
+      fi
+    fi
     docker exec "$id" psql -X -q -U postgres -d postgres -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_textsearch'"
     docker restart "$id" > /dev/null
     tries=0
     until docker exec "$id" pg_isready -q -U postgres -d postgres; do tries=$((tries + 1)); [ "$tries" -lt 60 ] || exit 1; sleep 1; done
     docker exec "$id" psql -X -tA -U postgres -d postgres -c 'SHOW shared_preload_libraries' -c 'SHOW server_version'
+    ;;
+  key)
+    id=${2:?the container}
+    arch=$(docker exec "$id" dpkg --print-architecture)
+    image=$(docker inspect --format '{{.Image}}' "$id")
+    echo "pg_textsearch-$arch-${image#sha256:}-$(digest "$0")"
     ;;
   prefix)
     config=${2:?the pg_config of the prefix}
@@ -97,5 +126,5 @@ case "${1:-}" in
     rm -rf "$work"
     echo "pg_textsearch $PG_TEXTSEARCH_VERSION installed into $("$config" --pkglibdir): preload it, shared_preload_libraries = 'pg_textsearch'"
     ;;
-  *) echo 'usage: tools/db/textsearch.sh build | container <id> | prefix <pg_config>' >&2; exit 64 ;;
+  *) echo 'usage: tools/db/textsearch.sh build [<archive>] | container <id> [<folder>] | key <id> | prefix <pg_config>' >&2; exit 64 ;;
 esac

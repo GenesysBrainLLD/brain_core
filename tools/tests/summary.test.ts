@@ -582,9 +582,9 @@ function actionFindings(text: string): string[] {
 test('every action the workflows use is of a major written for Node 24, which the runner runs it on as written', () => {
     // @lesson -- red with an action of a major written for Node 20 (actionFindings): the runner forces it onto Node 24 with a warning,
     // a runtime its release was never made for, until the runner refuses it.
-    const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
-    assert.deepEqual(actionFindings(text), []);
-    assert.deepEqual([[...text.matchAll(USES)].length, usesKeys(text).length], [15, 15], 'the control: every action the workflow names, read');
+    const counted = (text: string) => [[...text.matchAll(USES)].length, usesKeys(text).length];
+    assert.deepEqual([...WORKFLOWS].map(([file, text]) => [file, counted(text), actionFindings(text)]), [['ci.yml', [17, 17], []], ['pins.yml', [2, 2], []]], 'and the control: every action a workflow names, read');
+    const text = WORKFLOWS.get('ci.yml')!;
     // The negative controls, in the same run: a major of Node 20, an action this does not know, one named by a branch.
     assert.deepEqual(actionFindings(text.replace('uses: actions/checkout@v5', 'uses: actions/checkout@v4')),
         ['actions/checkout@v4 is written for a Node before 24, which the runner forces onto it']);
@@ -601,7 +601,7 @@ test('every action the workflows use is of a major written for Node 24, which th
     assert.deepEqual(actionFindings(text.replace('    steps:\n', '    steps:\n      - {uses: actions/checkout@v4}\n')), ['a uses this does not read: - {uses: actions/checkout@v4}']);
     assert.deepEqual(actionFindings(text.replace('- uses: actions/checkout@v5', '- "uses": actions/checkout@v5')), ['a uses this does not read: - "uses": actions/checkout@v5']);
     assert.deepEqual(actionFindings(text.replace('    steps:\n', '    steps:\n      - {name: a,uses: actions/checkout@v4}\n')), ['a uses this does not read: - {name: a,uses: actions/checkout@v4}']);
-    assert.equal(usesKeys(text.replace('    steps:\n', '    steps:\n      # uses: an action named in a comment\n')).length, 15, 'a comment\'s words aside');
+    assert.equal(usesKeys(text.replace('    steps:\n', '    steps:\n      # uses: an action named in a comment\n')).length, 17, 'a comment\'s words aside');
 });
 
 /** The `github` context of a run, as far as a concurrency group reads it. */

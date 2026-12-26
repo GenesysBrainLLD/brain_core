@@ -103,9 +103,34 @@ jobs:
 
       # BM25 in the database: pg_textsearch, built from its pinned archive inside the service's container, whose image has no way to
       # take a server's argument, then preloaded with ALTER SYSTEM and the container restarted (tools/db/textsearch.sh).
+      # The runner's cache keeps one build, under a name of all it is made of, and a job installs it in place of its own. Where the cache
+      # holds none -- the script or the image changed, or GitHub let it go -- every job builds, waiting for no other, and this one keeps its
+      # build; the shards' plan counts a job that builds (tools/tests/shards.test.ts).
+      - &textsearch-key
+        name: the name pg_textsearch's build is kept under
+        id: textsearch
+        run: |
+          key=$(sh tools/db/textsearch.sh key "${{ job.services.postgres.id }}")
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - &textsearch-kept
+        name: pg_textsearch's build, where one is kept
+        id: textsearch-kept
+        uses: actions/cache/restore@v5
+        env:
+          # A download that hangs is given up after a minute, where the action would wait ten, and the job builds.
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+        with:
+          path: /home/runner/.cache/genesysbrain/pg_textsearch
+          key: ${{ steps.textsearch.outputs.key }}
       - &textsearch
         name: pg_textsearch, in the service's Postgres
-        run: sh tools/db/textsearch.sh container "${{ job.services.postgres.id }}"
+        run: sh tools/db/textsearch.sh container "${{ job.services.postgres.id }}" /home/runner/.cache/genesysbrain/pg_textsearch
+      - name: pg_textsearch's build, saved
+        if: steps.textsearch-kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: /home/runner/.cache/genesysbrain/pg_textsearch
+          key: ${{ steps.textsearch.outputs.key }}
 
       # The runner's psql is 16 and the server 17. The runner's own repositories offer no 17: its 16 came from PGDG,
       # the PostgreSQL project's repository, at the image's build, and PGDG's source is gone from it. This adds that
@@ -177,6 +202,8 @@ jobs:
       - *setup-node
       - *npm-install
       - *runner
+      - *textsearch-key
+      - *textsearch-kept
       - *textsearch
       # The suites that run gate 13's SQL keep the runner's psql: the client of the server's major is
       # installed where gate 13 runs, at 11 to 24 s a job.
@@ -456,6 +483,8 @@ jobs:
       - *setup-node
       - *npm-install
       - *runner
+      - *textsearch-key
+      - *textsearch-kept
       - *textsearch
       - *uv-step
       - *python-3-11
