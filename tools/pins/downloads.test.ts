@@ -5,12 +5,12 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type ServerResponse } from 'node:http';
+import type { AddressInfo, Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 
 import { treeOf } from './places.ts';
 
@@ -69,10 +69,20 @@ test('every file the CI, the images and their scripts fetch by curl is tried aga
     assert.equal(downloadsOf(new Map([['tools/new.sh', 'curl -sSfL -o new.tar.gz https://a.test/new.tar.gz\n']])).findings.length, 3);
 });
 
-// @lesson -- red with curl's --retry alone, which answers a server that says it is busy and no connection cut: one cut connection of an
-// archive's download was a red run of the whole CI. The script itself, on a server of the lesson's, whose archive is invented; the one that
-// builds it, a stand-in.
-test('a download cut once, reset once, refused at first or answered busy is made again; a page that says the file is not there, and another file, are refused at once, the status said', async (t) => {
+/** What a server of these lessons answers, by the words of the address: its first request the first word, each one after it the next, or the last again. */
+const ANSWERS: Readonly<Record<string, (response: ServerResponse, archive: Buffer) => void>> = {
+    whole: (response, archive) => { response.writeHead(200, { 'Content-Length': archive.length }).end(archive); },
+    absent: (response) => { response.writeHead(404).end('not here'); },
+    another: (response) => { response.writeHead(200).end('another file'); },
+    busy: (response) => { response.writeHead(503).end('busy'); },
+    reset: (response) => { response.socket!.resetAndDestroy(); },
+    cut: (response, archive) => { response.writeHead(200, { 'Content-Length': archive.length }).write(archive.subarray(0, 50), () => setTimeout(() => response.socket!.destroy(), 20)); },
+};
+
+const listen = (server: Server, port = 0) => new Promise<number>((resolve) => { server.listen(port, '127.0.0.1', () => resolve((server.address() as AddressInfo).port)); });
+
+/** The script itself, its archive invented and the program that builds it a stand-in, beside a server that answers by ANSWERS. */
+function beside(t: TestContext) {
     const dir = mkdtempSync(join(tmpdir(), 'downloads-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     mkdirSync(join(dir, 'pg_textsearch-1'));
@@ -82,52 +92,59 @@ test('a download cut once, reset once, refused at first or answered busy is made
     mkdirSync(join(dir, 'bin'));
     writeFileSync(join(dir, 'bin/make'), '#!/bin/sh\necho "$*" >> "$CASE/made"\n', { mode: 0o755 });
     writeFileSync(join(dir, 'pg_config'), '#!/bin/sh\necho invented\n', { mode: 0o755 });
-    const script = readFileSync(join(REPO, 'tools/db/textsearch.sh'), 'utf8');
+    const script = readFileSync(join(REPO, 'tools/db/textsearch.sh'), 'utf8').replace(/^SHA256=.*$/m, `SHA256=${createHash('sha256').update(archive).digest('hex')}`);
 
-    let asked = 0;
-    let first: 'cut' | 'reset' | 'busy' | 'none' = 'none';
-    let later: 'whole' | 'absent' | 'another' = 'whole';
-    const server: Server = createServer((request, response) => {
-        asked++;
-        const answer = (status: number, body: Buffer | string): void => { response.writeHead(status, { 'Content-Length': Buffer.byteLength(body) }).end(body); };
-        if (asked === 1 && first === 'reset') { request.socket.resetAndDestroy(); return; }
-        if (asked === 1 && first === 'busy') { answer(503, 'busy'); return; }
-        if (asked === 1 && first === 'cut') { response.writeHead(200, { 'Content-Length': archive.length }); response.write(archive.subarray(0, 50), () => setTimeout(() => request.socket.destroy(), 20)); return; }
-        if (later === 'absent') answer(404, 'not here');
-        else answer(200, later === 'whole' ? archive : 'another file');
+    const asked = new Map<string, number>();
+    const server = createServer((request, response) => {
+        const words = request.url!.split('/').slice(1);
+        const before = asked.get(request.url!) ?? 0;
+        asked.set(request.url!, before + 1);
+        ANSWERS[words[Math.min(before, words.length - 1)]!]!(response, archive);
     });
-    const listen = (port: number) => new Promise<number>((resolve) => { server.listen(port, '127.0.0.1', () => resolve((server.address() as AddressInfo).port)); });
-    const port = await listen(0);
-    t.after(() => server.close());
-    writeFileSync(join(dir, 'textsearch.sh'), script.replace(/^URL=.*$/m, `URL=http://127.0.0.1:${port}/archive.tar.gz`).replace(/^SHA256=.*$/m, `SHA256=${createHash('sha256').update(archive).digest('hex')}`));
-    const fetched = (what: typeof first, then: typeof later) => new Promise<{ code: number | null; stderr: string; asked: number; made: boolean }>((resolve) => {
-        [asked, first, later] = [0, what, then];
-        rmSync(join(dir, 'made'), { force: true });
-        const child = spawn('/bin/sh', ['textsearch.sh', 'prefix', join(dir, 'pg_config')], { cwd: dir, env: { PATH: `${join(dir, 'bin')}:${process.env['PATH']}`, CASE: dir, TMPDIR: dir }, stdio: ['ignore', 'ignore', 'pipe'] });
-        let stderr = '';
-        child.stderr.setEncoding('utf8').on('data', (text: string) => { stderr += text; });
-        child.on('close', (code) => resolve({ code, stderr, asked, made: spawnSync('test', ['-s', join(dir, 'made')]).status === 0 }));
-    });
-    for (const what of ['none', 'cut', 'reset', 'busy'] as const) {
-        const { code, stderr, asked: times, made } = await fetched(what, 'whole');
-        assert.deepEqual([code, times, made], [0, what === 'none' ? 1 : 2, true], `${what}: ${stderr}`);
-    }
-    for (const [then, status] of [['absent', 404], ['another', 200]] as const) {
-        const refused = await fetched('none', then);
-        assert.deepEqual([refused.code, refused.asked, refused.made], [1, 1, false], `${then}: asked once, and nothing built`);
-        assert.match(refused.stderr, new RegExp(`^http://127\\.0\\.0\\.1:${port}/archive\\.tar\\.gz: answered HTTP ${status} with a file of sha256 [0-9a-f]{64}, where [0-9a-f]{64} is pinned\n$`));
-    }
-    // Refused at first: nothing listens there until half a second on.
-    await new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); });
+    t.after(() => { server.close(); server.closeAllConnections(); });
+
+    /** The script as `text` has it, told to fetch from `url`: how it ended, and whether it built. `hears` is given what it says as it says it. */
+    const fetches = (url: string, text: (script: string) => string = (as) => as, hears: (stderr: string) => void = () => {}) =>
+        new Promise<{ code: number | null; stderr: string; made: boolean }>((resolve) => {
+            const own = mkdtempSync(join(dir, 'case-'));
+            writeFileSync(join(own, 'textsearch.sh'), text(script).replace(/^URL=.*$/m, `URL=${url}`));
+            const child = spawn('/bin/sh', ['textsearch.sh', 'prefix', join(dir, 'pg_config')], { cwd: own, env: { PATH: `${join(dir, 'bin')}:${process.env['PATH']}`, CASE: own, TMPDIR: own }, stdio: ['ignore', 'ignore', 'pipe'] });
+            t.after(() => child.kill('SIGKILL'));
+            let stderr = '';
+            child.stderr.setEncoding('utf8').on('data', (said: string) => { stderr += said; hears(stderr); });
+            child.on('close', (code) => resolve({ code, stderr, made: existsSync(join(own, 'made')) }));
+        });
+    return { server, fetches, asked: (url: string) => asked.get(new URL(url).pathname) ?? 0 };
+}
+
+// @lesson -- red with curl's --retry alone, which answers a server that says it is busy and no connection cut: one cut connection of an
+// archive's download was a red run of the whole CI.
+test('a download cut once, reset once, refused at first or answered busy is made again; a page that says the file is not there, and another file, are refused at once, the status said', async (t) => {
+    const { server, fetches, asked } = beside(t);
+    const address = `http://127.0.0.1:${await listen(server)}`;
+    await Promise.all(['whole', 'cut/whole', 'reset/whole', 'busy/whole'].map(async (words) => {
+        const url = `${address}/${words}`;
+        const { code, stderr, made } = await fetches(url);
+        assert.deepEqual([code, asked(url), made], [0, words.split('/').length, true], `${words}: ${stderr}`);
+    }));
+    await Promise.all(([['absent', 404], ['another', 200]] as const).map(async ([word, status]) => {
+        const url = `${address}/${word}`;
+        const { code, stderr, made } = await fetches(url);
+        assert.deepEqual([code, asked(url), made], [1, 1, false], `${word}: asked once, and nothing built`);
+        assert.equal(stderr.replace(/[0-9a-f]{64}/g, '<sha256>'), `${url}: answered HTTP ${status} with a file of sha256 <sha256>, where <sha256> is pinned\n`);
+    }));
     // Refused for good: said as such, and nothing built. One try more alone, where the script's own seven take two minutes.
-    const own = readFileSync(join(dir, 'textsearch.sh'), 'utf8');
-    writeFileSync(join(dir, 'textsearch.sh'), own.replace('--retry 7', '--retry 1'));
-    const never = await fetched('none', 'whole');
-    assert.deepEqual([never.code, never.made, never.stderr.trimEnd().split('\n').at(-1)], [1, false, `http://127.0.0.1:${port}/archive.tar.gz: not fetched, tried for two minutes`], never.stderr);
-    writeFileSync(join(dir, 'textsearch.sh'), own);
-    const waiting = fetched('none', 'whole');
-    await new Promise((resolve) => { setTimeout(resolve, 500); });
-    await listen(port);
+    const { port } = server.address() as AddressInfo;
+    await new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); });
+    const url = `${address}/whole`;
+    const never = await fetches(url, (script) => script.replace('--retry 7', '--retry 1'));
+    assert.deepEqual([never.code, never.made, never.stderr.trimEnd().split('\n').at(-1)], [1, false, `${url}: not fetched, tried for two minutes`], never.stderr);
+    // Refused at first: the server listens there once curl has said so.
+    let refused = (): void => {};
+    const first = new Promise<void>((resolve) => { refused = resolve; });
+    const waiting = fetches(url, undefined, (stderr) => { if (/^curl: \(7\) /m.test(stderr)) refused(); });
+    await Promise.race([first, waiting]);
+    await listen(server, port);
     const { code, stderr, made } = await waiting;
-    assert.deepEqual([code, made, /Couldn't connect|Failed to connect/.test(stderr)], [0, true, true], stderr);
+    assert.deepEqual([code, made, /^curl: \(7\) /m.test(stderr)], [0, true, true], stderr);
 });
