@@ -1,6 +1,6 @@
-// tools/db/textsearch.sh's build held to its stops: each check it makes before apt installs the build's tools stops the build there; however
-// it stops, what it had fetched goes. And the build that is kept: under a name of all it is made of, taken in place of a new one while it is
-// the one whose sha256 was written with it.
+// tools/db/textsearch.sh's build held to its stops: each check it makes before apt installs the build's tools stops the build there, and a
+// compilation that fails stops it with the compiler's words; however it stops, what it had fetched goes. And the build that is kept: under a
+// name of all it is made of, taken in place of a new one while it is the one whose sha256 was written with it.
 //
 // @lesson -- apt's plan of its downloads is searched for the two pinned packages once apt has made it: a plan apt cannot make
 // holds no URI, and a search of its output alone would read it as a plan that fetches neither. The build runs here on stubs of
@@ -19,6 +19,7 @@ import { workflowJobs, WORKFLOWS } from '../tests/testing/workflow.ts';
 
 const REPO = join(import.meta.dirname, '../..');
 const SCRIPT = readFileSync(join(REPO, 'tools/db/textsearch.sh'), 'utf8');
+const VERSION = /^PG_TEXTSEARCH_VERSION=(.+)$/m.exec(SCRIPT)![1]!;
 const NAMES = ['apt-get', 'apt-mark', 'curl', 'dpkg', 'dpkg-query', 'make', 'mktemp', 'nproc', 'pg_config', 'rm', 'sha256sum', 'tar'];
 
 // One stub for every name: it logs its call, and answers as the case's PLAN says apt's plan goes. The call that FAILS matches does what it
@@ -34,6 +35,7 @@ case $name in
   pg_config) echo /an/invented/lib ;;
   sha256sum) printf '%s  %s\\n' "$(grep -F "\${1##*/} " "$CASE/digests" | cut -d' ' -f2)" "$1" ;;
   curl) out=; prev=; for a; do [ "$prev" = -o ] && out=$a; prev=$a; done; mkdir -p "\${out%/*}"; echo 'invented bytes' > "$out" ;;
+  make) i=0; while [ $i -lt 60 ]; do i=$((i + 1)); echo "what the compiler says, line $i"; done ;;
   rm) if [ -n "$HOLDS" ]; then echo $$ > "$CASE/removing"; until [ -e "$CASE/go" ]; do sleep 0.01; done; fi; exec /bin/rm "$@" ;;
   apt-get) case "$*" in
       *--print-uris*) case "$PLAN" in
@@ -132,15 +134,32 @@ test('a plan that fetches a pinned package stops the build before apt installs a
 
 const PREFIX = ['prefix', 'pg_config'];
 
+// @lesson -- red with the compiler's words thrown away, and with its failure passed over: whoever builds the server from source was told that
+// the extension was installed, and met a server that does not start.
+test('a compilation or an install that fails ends the script with the compiler\'s last words, what was not done and what to do; one that ends well says nothing of its own', async () => {
+    const ends = [
+        [['build'], 'make *src -j1 *', 'built', 1], [['build'], 'make *src install *', 'installed', 2], [['build', '/an/archive.tar'], 'make *DESTDIR*', 'packed', 3],
+        [PREFIX, 'make *src PG_CONFIG=*', 'built', 1], [PREFIX, 'make *src install *', 'installed', 2],
+    ] as const;
+    const came = await Promise.all(ends.map(async ([command, fails, what]) => {
+        const { status, stdout, stderr, calls } = await run(command, { fails });
+        const last = `what the compiler says, line 60\nmake: an invented error\npg_textsearch ${VERSION} was not ${what}: put right what is said above, then run this again\n`;
+        return [command.join(' '), what, `ended ${status}`, stderr.endsWith(last) ? 'and says why' : `and says: ${stderr}`, calls.filter((c) => c.startsWith('make ')).length, /installed into/.test(stdout)];
+    }));
+    assert.deepEqual(came, ends.map(([command, , what, times]) => [command.join(' '), what, 'ended 1', 'and says why', times, false]));
+    const { status, stdout, stderr } = await run(PREFIX);
+    assert.deepEqual([status, stdout, stderr], [0, `pg_textsearch ${VERSION} installed into /an/invented/lib: preload it, shared_preload_libraries = 'pg_textsearch'\n`, '']);
+});
+
 /** The two shells that are `sh` where the script runs, Debian's and the Mac's: the runner has both, and so has a Mac. */
 const SHELLS = ['/bin/dash', '/bin/bash'];
 
-// @lesson -- red without the script's traps: a file that did not come, one that was another and an interruption each left the work folder and
-// the .debs behind.
-test('however the script ends, what it had fetched goes: where a download fails, another file came, or it is stopped by hand, with the status that a shell gives the signal', async () => {
+// @lesson -- red without the script's traps: a file that did not come, one that was another, a compilation that failed and an interruption each
+// left the work folder and the .debs behind.
+test('however the script ends, what it had fetched goes: where a download or the compilation fails, another file came, or it is stopped by hand, with the status that a shell gives the signal', async () => {
     const ends = SHELLS.flatMap((shell) => [
-        ...['curl *server-dev-17_*', 'curl *libpq-dev_*', 'curl *pg_textsearch.tar.gz *', 'sha256sum *libpq-dev_*', 'sha256sum *pg_textsearch.tar.gz'].map((fails) => [['build'], { shell, fails }, 1] as const),
-        ...['curl *', 'sha256sum *'].map((fails) => [PREFIX, { shell, fails }, 1] as const),
+        ...['curl *server-dev-17_*', 'curl *libpq-dev_*', 'curl *pg_textsearch.tar.gz *', 'sha256sum *libpq-dev_*', 'sha256sum *pg_textsearch.tar.gz', 'make *', 'make *install *'].map((fails) => [['build'], { shell, fails }, 1] as const),
+        ...['curl *', 'sha256sum *', 'make *', 'make *install *'].map((fails) => [PREFIX, { shell, fails }, 1] as const),
         ...['mktemp *', 'tar *'].flatMap((fails) => [['build'], PREFIX].map((command) => [command, { shell, fails }, 2] as const)),
         ...([['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]] as const).flatMap(([signal, status]) =>
             [['build'], PREFIX].flatMap((command) => ['curl *', 'make *'].map((holds) => [command, { shell, holds, signal }, status] as const))),
@@ -148,8 +167,8 @@ test('however the script ends, what it had fetched goes: where a download fails,
     const told = (command: readonly string[], how: Case, status: number | null, left: readonly string[]) => `${command.join(' ')}, ${JSON.stringify(how)}: ended ${status}, ${left.join(' and ') || 'nothing'} left`;
     const came = await Promise.all(ends.map(async ([command, how]) => {
         const { status, stderr, left } = await run(command, how);
-        // Stopped by hand, it does not say of a download that it was tried for two minutes.
-        return `${told(command, how, status, left)}${'holds' in how && /not fetched/.test(stderr) ? `, and says: ${stderr}` : ''}`;
+        // Stopped by hand, it does not say of a download that it was tried for two minutes, nor of a compilation that it failed.
+        return `${told(command, how, status, left)}${'holds' in how && /not fetched|was not/.test(stderr) ? `, and says: ${stderr}` : ''}`;
     }));
     assert.deepEqual(came, ends.map(([command, how, status]) => told(command, how, status, [])));
 });

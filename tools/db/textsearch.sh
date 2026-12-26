@@ -54,6 +54,17 @@ deb() {
   echo "$file: sha256 ${pin#* }, as pinned ($DEBS/${pin%% *})"
 }
 
+# make on what was fetched, for the Postgres of $config, by the arguments after the first, which says what comes of it. Quiet where all is
+# well; where it is not, the script ends with the compiler's last words, what was not done and what to do.
+made() {
+  what=$1
+  shift
+  make -s -C "$work/src" "$@" PG_CONFIG="$config" > "$work/make.log" 2>&1 && return
+  tail -n 40 "$work/make.log" >&2
+  echo "pg_textsearch $PG_TEXTSEARCH_VERSION was not $what: put right what is said above, then run this again" >&2
+  exit 1
+}
+
 # However the script ends, stopped by hand too, what it had fetched goes: its work folder, and the two .debs in apt's cache.
 work= headers= dev=
 trap 'trap "" HUP INT TERM; rm -rf ${work:+"$work"} ${headers:+"$headers"} ${dev:+"$dev"}' EXIT
@@ -89,11 +100,12 @@ case "${1:-}" in
       echo "apt would fetch a pinned package rather than install its checked .deb" >&2; exit 1
     fi
     apt-get install -y -qq --no-install-recommends $tools > /dev/null
+    config=/usr/lib/postgresql/17/bin/pg_config
     fetch
-    make -s -C "$work/src" -j"$(nproc)" PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config > /dev/null 2>&1
-    make -s -C "$work/src" install PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config > /dev/null
+    made built -j"$(nproc)"
+    made installed install
     if [ -n "${2:-}" ]; then
-      make -s -C "$work/src" install DESTDIR="$work/installed" PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config > /dev/null
+      made packed install DESTDIR="$work/installed"
       tar -cf "$2" -C "$work/installed" .
     fi
     apt-get purge -y -qq --auto-remove build-essential postgresql-server-dev-17 libpq-dev > /dev/null
@@ -134,7 +146,8 @@ case "${1:-}" in
   prefix)
     config=${2:?the pg_config of the prefix}
     fetch
-    make -s -C "$work/src" PG_CONFIG="$config" > /dev/null 2>&1 && make -s -C "$work/src" install PG_CONFIG="$config" > /dev/null
+    made built
+    made installed install
     echo "pg_textsearch $PG_TEXTSEARCH_VERSION installed into $("$config" --pkglibdir): preload it, shared_preload_libraries = 'pg_textsearch'"
     ;;
   *) echo 'usage: tools/db/textsearch.sh build [<archive>] | container <id> [<folder>] | key <id> | prefix <pg_config>' >&2; exit 64 ;;
