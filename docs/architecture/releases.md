@@ -496,19 +496,22 @@ them away at the end. Alone, it lists its commands; each says as it ends what co
 
 **Made ready**, in this order, as root on the host and in one shell:
 
-1. The host is one that section 1 of the guide takes, nobody else's, with 100 GB free, and Node 24, uv and git on its `PATH`. Its port 443
-   need not be open to anyone: the clients run on the host itself.
-2. The check's folder, and in it a clone of each of the two releases with its packages, whose clients are called. Until the new release has
-   its tag, its commit stands for it:
+1. The host is one that section 1 of the guide takes, nobody else's, with 100 GB free, and Node 24, uv, git and openssl on its `PATH`. Its
+   port 443 need not be open to anyone: the clients run on the host itself.
+2. The check's folder, which holds nothing else, since the end of the check removes it whole; and in it a clone of each of the two releases
+   with its packages, whose clients are called. Until the new release has its tag, its commit stands for it. Typed again after it stopped
+   half way, it begins anew:
 
    ```sh
-   CHECK=/root/server-check LAST=<the last release's tag> NEXT=<the new one's, or its commit>
-   install -d -m 0700 "$CHECK" && cd "$CHECK" &&
+   CHECK=/srv/server-check LAST=<the last release's tag> NEXT=<the new one's, or its commit>
+   install -d -m 0700 "$CHECK" && cd "$CHECK" && rm -rf next last &&
      git clone https://github.com/GenesysBrainLLD/brain_core.git next && cp -R next last &&
      git -C last checkout "$LAST" && git -C next checkout "$NEXT" &&
      (cd last && npm ci) && (cd next && npm ci) && (cd next/packages/anchor/python && uv sync --frozen)
    ```
 
+   Another path does as well, but for one under `/root`: the pods see the folder of the copies at the host's own path, and in their image
+   `/root` is shut to the user who writes them.
 3. The cluster, by section 2 of the last release's guide, `$CHECK/last/deploy/README.md`, its `SOURCE` being `$CHECK/genesysbrain`: a third
    clone, the guide's own, which section 6 moves from one release to the other. On a host that keeps the cluster of another check, that
    clone alone, and whatever the section says otherwise than it did then.
@@ -518,10 +521,12 @@ them away at the end. Alone, it lists its commands; each says as it ends what co
    cd "$CHECK/next" && ./tools/server-check make "$CHECK" && ./tools/server-check up "$CHECK" && . "$CHECK/server/program.env"
    ```
 
-   `up` ends once every name answers from the host and is in the cluster's DNS; typed again, it goes on from what stands. `program.env`
-   holds what the check's program and the rehearsal are told of the installation, and the trust of its names for every Node: any other shell
-   sets `CHECK` again and reads it first.
-5. Sections 3 and 4 of the last release's guide, by the table below.
+   `up` ends once the issuer, the stand-in and the MCP host answer from the host by their names, which are in the cluster's DNS too; the
+   installation's own two answer from the first turn on. Typed again, it goes on from what stands. `program.env` holds what the check's
+   program and the rehearsal are told of the installation, and the trust of its names for every Node: any other shell sets `CHECK` again and
+   reads it first.
+5. Sections 3 and 4 of the last release's guide, by the table below, after `cd "$SOURCE"`: section 3 builds the images of the tree it is
+   typed in, and names them by it.
 6. The realm, by the command of the guide's section 1, "Keycloak, as code", typed in `$SOURCE`; then the client in it by which the rehearsal
    makes its people ([section 8](../../deploy/README.md#8-the-rehearsal)):
 
@@ -542,7 +547,8 @@ them away at the end. Alone, it lists its commands; each says as it ends what co
 | `components:` in the installation's kustomization | `../server/trust`, beside those that sections 9 and 11 add |
 | The masker's keys | TEST material, its environment `dev`, its recovery key in `$CHECK/recovery` |
 | Keycloak's administrator | `admin`, its password's file `$CHECK/server/cluster/secrets/admin-password` |
-| The folder of the copies | `$CHECK/copies` |
+| The folder of the copies, on the host and as the pods see it (section 9) | `$CHECK/copies`, both |
+| The watch (section 11) | Its installation's name `server-check`, and the line `GENESYSBRAIN_WATCH_COPIES`, which the example leaves out by a `#`; no alerts, since they want a mail server |
 
 Beside the guide's own sections this takes minutes: the clones and their packages one or two, `make` some seconds, and `up` the time to fetch
 three images, 510 MB in all, and to start Keycloak for the first time, each of its waits given up after ten minutes.
@@ -557,8 +563,8 @@ one says it again. Alone, it lists its commands. **The query** that `./tools/ins
 `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a table, with its rows and their digest, all read at one instant, and what
 is under way.
 
-**In order.** The guide's commands are typed as they stand, each timed and logged: one that has to be typed otherwise, or added, is a fault
-of the page or of an image, corrected before the release. The guide is the last release's for the first turn,
+**In order.** The guide's commands are typed as they stand, from `$SOURCE`, each timed and logged: one that has to be typed otherwise, or
+added, is a fault of the page or of an image, corrected before the release. The guide is the last release's for the first turn,
 `$CHECK/last/deploy/README.md`, and the new one's, `$CHECK/next/deploy/README.md`, for all the others.
 
 | Turn | What is done | What must hold |
@@ -592,12 +598,13 @@ A release with a step of the schema has one turn more in the third: its core's A
 <installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again: the step runs as the core's pods start, and the worker
 would change rows besides. A table it changes has another digest, and must have the rows the step says.
 
-**What it does not see**: an erasure stopped between two of its steps, and a document half sent. What no reading shows is seen by the query
-alone, and only while the two releases have one schema: the tables `UNSEEN` names, in `tools/release/installation/tables.ts`, and, of any
-other, the rows and the members that no answer holds, such as the audit's line of a member added. What a later writing moves in an answer
-that ranks or counts what is there is not compared (`moved`, in `tools/release/installation/readings.ts`), nor, after a `take`, what is left
-of an answer that held something taken away: both are held only to be answered, or refused, as they must be. And the program writes the
-forms that a customer's installation holds most, not each one there is: `tools/release/installation/write.ts` says which.
+**What it does not see**: the mail of an alert, an erasure stopped between two of its steps, and a document half sent. What no reading shows
+is seen by the query alone, and only while the two releases have one schema: the tables `UNSEEN` names, in
+`tools/release/installation/tables.ts`, and, of any other, the rows and the members that no answer holds, such as the audit's line of a
+member added. What a later writing moves in an answer that ranks or counts what is there is not compared (`moved`, in
+`tools/release/installation/readings.ts`), nor, after a `take`, what is left of an answer that held something taken away: both are held only
+to be answered, or refused, as they must be. And the program writes the forms that a customer's installation holds most, not each one there
+is: `tools/release/installation/write.ts` says which.
 
 **How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states
 are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one afterwards, and
@@ -611,5 +618,5 @@ turn is made again from its start. Where turn 6 alone is red the release may sti
 
 **At the end**, `./tools/server-check away "$CHECK"` takes off the cluster the installation and all that `up` brought, known by the check's
 own label, and off the host the check's lines of `/etc/hosts`; what is somebody else's it leaves, and names. Its last line is the command
-that removes the folder, with the installation's secrets, the clones and what the program kept. The cluster, the image builder and the
-images' layers may stay for the next check.
+that removes the folder, with the installation's secrets, the clones and all that the check kept: what is wanted of it, such as the
+rehearsal's report, is kept elsewhere first. The cluster, the image builder and the images' layers may stay for the next check.

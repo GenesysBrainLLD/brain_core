@@ -1,6 +1,6 @@
 // `./tools/server-check up <folder>` and its opposite, `away`: what `make` made, applied to the cluster of a host of the check's own, and
-// taken from it at the end with the installation that was checked. `up` ends only once every name answers where it is asked from: the
-// issuer's, the models' and the MCP host's, over https from the host, and from the cluster's DNS. Run again it goes on from what stands.
+// taken from it at the end with the installation that was checked. `up` ends only once what it brought answers by its names: the issuer's, the
+// models' and the MCP host's, over https from the host, each in the cluster's DNS too. Run again it goes on from what stands.
 // Neither touches what is somebody's: an installation, a namespace or names in the cluster's DNS that have not the check's label stop `up`
 // before it applies anything, and `away` leaves them, saying so. On the host itself they write one file, its names (/etc/hosts), and there
 // the lines that end in the check's mark alone.

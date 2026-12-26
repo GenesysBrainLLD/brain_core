@@ -1,7 +1,7 @@
 // What the check of a release on a server is called by (docs/architecture/releases.md, "The check of an upgrade on a server"): the names the
 // installation, its issuer, its models and its MCP host answer at, under .test, which no one can own; what the check brings to the cluster,
-// all of it with one label, so that its end finds it and nothing else; and the document of its MCP host. The manifests write the same names
-// (cluster/, trust/), and a lesson holds the two together (manifests.test.ts).
+// each object with one label or in a namespace that has it, so that its end finds it and nothing else; and the document of its MCP host. The
+// manifests write the same names (cluster/, trust/), and a lesson holds the two together (manifests.test.ts).
 
 import { APP_REDIRECT_URI } from '../../idp/keycloak.ts';
 
