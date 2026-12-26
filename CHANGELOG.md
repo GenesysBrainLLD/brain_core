@@ -13,11 +13,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   interface answers 401 to a client without the client scope `kc-admin-api`, and the realms made by 1.0.0 and 1.0.1 do not give it to the
   core's. So no MCP host signs in to the hosted MCP or renews what it signed in with: it is answered 503, and the core's log says why,
   `state_unavailable`. And `gb auth login --close-compromise` ends the product's sessions and leaves Keycloak's, `provider_not_ended`. `gb`
-  goes on signing people in, so nothing else shows it. The command gives the core's client that scope, and says `kept` of every other part.
-  Whoever raises an older Keycloak types it right after: only then has the realm that scope. To stay on 1.0.0 or 1.0.1, give it by hand, in
-  Keycloak's console: the installation's realm, **Clients**, `genesysbrain-core`, **Client scopes**, **Add client scope**; tick
-  `kc-admin-api`, then **Add**, **Default**. A client that you made for [the rehearsal](deploy/README.md#8-the-rehearsal) is given it there,
-  in any release: no command of ours makes that one.
+  goes on signing people in, so nothing else shows it. The command gives the core's client that scope, and says `kept` of every other part;
+  nothing is started again. Whoever raises an older Keycloak types it right after: only then has the realm that scope. To stay on 1.0.0 or
+  1.0.1, give it by hand, in Keycloak's console: the installation's realm, **Clients**, `genesysbrain-core`, **Client scopes**, **Add client
+  scope**; tick `kc-admin-api`, then **Add**, **Default**. A client that you made for [the rehearsal](deploy/README.md#8-the-rehearsal) is
+  given it there, in any release: no command of ours makes that one.
 - **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
   Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
   conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of
