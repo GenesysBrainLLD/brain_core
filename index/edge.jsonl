@@ -10066,6 +10066,7 @@
 {"from_module":"tools/release/installation/people.ts","to_module":"tools/release/installation/kept.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/people.ts","to_module":"tools/release/installation/readings.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"tools/release/installation/program.test.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/release/installation/clients.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/release/installation/kept.ts","kind":"import-type"}
