@@ -1,9 +1,10 @@
 // TEST MATERIAL ONLY. What a model provider's double answers the product's calls, said once for whoever stands in for one: the doubles
 // ./tools/up runs (testing/doubles.ts), the final proof's lessons, which put it behind the proof's relay, and the stand-in of the check of
-// a release (tools/release/server/testing/provider.ts), in that check's lessons and on its server. Each text has a vector of its own; a
-// stage its brief, its types and its section's records; and a question the row shown that shares most with it, in the form its call asks
-// for, after words that say whose the answer is. It answers any model's name (modelAnswer), or each purpose's own model alone (answersOf).
-// It imports nothing of the product's but the tags' grammar and the settings' names: the stand-in's pod holds these files and no others.
+// a release (tools/release/server/testing/provider.ts), in that check's lessons and on its server. A text has one vector, each time it is
+// masked; a stage its brief, its types and its section's records; and a question the row shown that shares most with it, in the form its
+// call asks for, after words that say whose the answer is. It answers any model's name (modelAnswer), or each purpose's own model alone
+// (answersOf). It imports nothing of the product's but the tags' grammar and the settings' names: the stand-in's pod holds these files and
+// no others.
 
 import type { ChatPurpose } from '../../../packages/model-client/src/index.ts';
 import { TEST_EMBEDDING_MODEL } from '../../../packages/model-client/src/testing/models.ts';
@@ -69,8 +70,10 @@ function askedToKeep(prompt: string): { readonly remember: readonly WrittenFact[
 
 /**
  * A section's records: the suites' event on its first passage, and, where the types offered hold it, one of the role of each person its
- * passages name. Each says what its section says too, the tags left out, so that no two sections' are alike: of records with one vector the
- * search for the nearest takes those its index meets first, others once the rows are laid down again.
+ * passages name. Each says what its section says too, the tags left out: of records with one vector the search for the nearest takes those
+ * its index meets first, others once the rows are laid down again. The sections that the check of a release writes, and its lessons,
+ * differ in their words, so that no two of their records are alike (tools/release/installation/program.test.ts); two that differ in their
+ * tags alone have the same event.
  */
 function recordsOf(prompt: string): readonly unknown[] {
     const passages = [...prompt.matchAll(/^<passage ordinal="(\d+)" page="\d+">\n([\s\S]*?)\n<\/passage>$/gm)].map(([, ordinal, text]) => ({ ordinal: Number(ordinal), text: text! }));

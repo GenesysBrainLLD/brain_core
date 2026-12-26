@@ -1,7 +1,7 @@
 // What the provider's double answers (modelAnswers.ts), held to the prompts and the forms the product itself writes: every form it asks an
 // answer in has one that form's schema takes, with rows to answer from and with none, and says in its own words that no model wrote it;
-// the row is the one nearest the question; a fact is kept and forgotten as its turn asks; no two sections' records are alike; and one text
-// has one vector, whatever digits its masking drew.
+// the row is the one nearest the question; a fact is kept and forgotten as its turn asks; a section's records say its own words; and one
+// text has one vector, whatever digits its masking drew.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,7 +107,7 @@ test('a document\'s stages have their brief, its types and its section\'s record
 
 // @lesson -- red with one event written of every section, and one role of a person wherever she is named: a Space then holds more records with
 // one vector than the search for the nearest takes, and which of them it gives changes once the rows are laid down again, as a restore does.
-test('@lesson no two sections\' records are alike, though both name the same person: each says its own section, on one line and without its tags, and says it again when asked again', () => {
+test('@lesson two sections of other words have other records, though both name the same person: each says its own section, on one line and without its tags, and says it again when asked again; two that differ in their tags alone have the same event', () => {
     const statements = (...texts: readonly string[]): readonly string[] => {
         const section = texts.map((text, i) => passage(i + 1, 1, text));
         const { records } = writtenIn<{ records: Array<{ statement: string }> }>(recordsAnswerSchema(BASE_VOCABULARY, section.map(({ ordinal }) => ordinal)), recordsPrompt(section, null, BASE_VOCABULARY));
@@ -117,6 +117,8 @@ test('@lesson no two sections\' records are alike, though both name the same per
     assert.deepEqual(statements(...kept), ['A meeting took place. The register. keeps it for .', `${IDA} is named in the text with ${LANDLORD}. The register. keeps it for .`]);
     assert.equal(new Set([...statements(...kept), ...statements(...rang)]).size, 4);
     assert.deepEqual(statements(...kept), statements(...kept));
+    const [event, role] = statements('The register.', `${OWEN} keeps it\nfor ${LANDLORD}.`);
+    assert.deepEqual([event, role === statements(...kept)[1]], [statements(...kept)[0], false], 'another person in the same words');
 });
 
 test('one text has one vector each time it is masked, though its amounts, its addresses and its dates of birth are then tagged anew; another text, or another person in it, has another', () => {
