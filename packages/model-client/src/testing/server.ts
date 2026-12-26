@@ -18,9 +18,12 @@ export type Received = {
     abandoned: boolean;
 };
 
+/** An answer written: its status, its body, its headers over the double's own. */
+export type Answered = { readonly status: number; readonly body?: unknown; readonly headers?: Readonly<Record<string, string>> };
+
 /** What the double answers a request with. */
 export type Answer =
-    | { readonly status: number; readonly body?: unknown; readonly headers?: Readonly<Record<string, string>> }
+    | Answered
     /** The connection dropped, no answer written. */
     | { readonly drop: true }
     /** No answer at all, until the client goes. */
