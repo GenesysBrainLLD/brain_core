@@ -21,7 +21,7 @@ const REPO = join(import.meta.dirname, '../..');
 /** The one form of a download. A server that says nothing for thirty seconds is given up: in the handshake by the first option, after it by the
  * two others, which leave alone a line that is slow and still brings something. */
 const GIVEN_UP = '--connect-timeout 30 --speed-limit 1 --speed-time 30';
-/** Then it is tried again: 1, 2, 4 ... 64 seconds between its eight tries, 127 in all, none begun past two minutes. */
+/** Then it is tried again: 1, 2, 4 ... 64 seconds between its eight tries, 127 in all; past two minutes no wait for another one begins. */
 const TRIED = '--retry 7 --retry-all-errors --retry-max-time 120';
 const READ = /^\.github\/workflows\/|(?:^|\/|\.)Dockerfile$|\.sh$/;
 
