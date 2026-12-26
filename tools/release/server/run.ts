@@ -25,11 +25,12 @@ const USAGE = `usage: ./tools/server-check <command>
 The order, and what is done between them: docs/architecture/releases.md, "The check of an upgrade on a server"`;
 
 /** The host this runs on, asked as any program of it would. */
-const HOST: Host = {
+export const HOST: Host = {
     async get(url) {
         const answer = await fetch(url, { signal: AbortSignal.timeout(5000) });
         return { status: answer.status, body: await answer.json().catch(() => null) as unknown };
     },
+    ask: (url) => askedOnce(url),
     async resolve(server, name) {
         const asking = new Resolver({ timeout: 2000, tries: 1 });
         asking.setServers([server]);
@@ -53,11 +54,11 @@ async function client(folder: string, say: (line: string) => void): Promise<void
 }
 
 /** Watched until the first signal, which ends the watch and lets it say its sums. */
-async function outageUntilTold(folder: string, say: (line: string) => void): Promise<void> {
+async function outageUntilTold(folder: string, host: Host, say: (line: string) => void): Promise<void> {
     if (!existsSync(partsOf(folder).authority)) throw new Stopped(`${partsOf(folder).authority} is not there, and no name of the check is trusted without it`, 'name the folder that `make` was given');
     const told = new AbortController();
     process.once('SIGINT', () => told.abort());
-    await outage({ asked: ASKED, ask: (url) => askedOnce(url), now: Date.now, over: told.signal, async pause(ms) { await pause(ms, undefined, { signal: told.signal }).catch(() => {}); } }, say);
+    await outage({ asked: ASKED, ask: host.ask, now: Date.now, over: told.signal, async pause(ms) { await pause(ms, undefined, { signal: told.signal }).catch(() => {}); } }, say);
 }
 
 /** The person's folder, its absolute path: one that stands as it is in a line of a shell's, since the commands print such lines and `program.env` is one. */
@@ -69,12 +70,12 @@ function folderOf(given: string): string {
 
 /** The program run on `argv`: its exit status. */
 export async function run(argv: readonly string[], say: (line: string) => void, host: Host = HOST): Promise<number> {
-    const [command, given, ...rest] = argv;
+    const [command = '', given = '', ...rest] = argv;
     const commands: Readonly<Record<string, (named: string) => void | Promise<void>>> = {
         make: (folder) => make(folder, say), up: (folder) => up(folder, host, say), client: (folder) => client(folder, say),
-        outage: (folder) => outageUntilTold(folder, say), ends: (pod) => ends(pod, say), away: (folder) => away(folder, host, say),
+        outage: (folder) => outageUntilTold(folder, host, say), ends: (pod) => ends(pod, say), away: (folder) => away(folder, host, say),
     };
-    if (command === undefined || !Object.hasOwn(commands, command) || given === undefined || given === '' || rest.length > 0) { say(USAGE); return 2; }
+    if (!Object.hasOwn(commands, command) || given === '' || rest.length > 0) { say(USAGE); return 2; }
     try {
         await commands[command]!(command === 'ends' ? given : folderOf(given));
         return 0;

@@ -25,7 +25,7 @@ export function kubectl(args: readonly string[], next: string): string {
 /** An object as the cluster holds it; null where it is not there. */
 export function objectOf(kind: string, name: string, namespace?: string): Record<string, any> | null {
     const held = kubectl([...(namespace === undefined ? [] : ['--namespace', namespace]), 'get', kind, name, '--ignore-not-found', '--output=json'], 'see that kubectl reaches the cluster: kubectl get nodes');
-    return held.trim() === '' ? null : JSON.parse(held) as Record<string, any>;
+    return held === '' ? null : JSON.parse(held) as Record<string, any>;
 }
 
 /** Whose an object is: nobody's where it is not there, the check's where it has its label, somebody's otherwise. */

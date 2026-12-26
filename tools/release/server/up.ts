@@ -11,9 +11,13 @@ import { Stopped, kubectl, objectOf, whose } from './cluster.ts';
 import { CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, partsOf } from './names.ts';
 import { whyNot } from './outside.ts';
 
-/** What a command asks beside the cluster's API: an https address, as any client of the host's; a name, of one DNS server; the host's file of names; and a wait. */
+/**
+ * What a command asks beside the cluster's API: an https address, as any client of the host's, and whether one answers, on a connection of its
+ * own; a name, of one DNS server; the host's file of names; and a wait.
+ */
 export type Host = {
     get(url: string): Promise<{ readonly status: number; readonly body: unknown }>;
+    ask(url: string): Promise<string | null>;
     resolve(server: string, name: string): Promise<readonly string[]>;
     readonly names: string;
     pause(ms: number): Promise<void>;
@@ -31,12 +35,14 @@ export function named(text: string, addresses: Readonly<Record<string, string>>)
     return `${others}${others === '' || others.endsWith('\n') ? '' : '\n'}${Object.entries(addresses).map(([name, address]) => `${address} ${name} ${MARK}\n`).join('')}`;
 }
 
-/** The file of names written where that changes it. */
-function writeNames(file: string, addresses: Readonly<Record<string, string>>): void {
-    const [before, after] = [readFileSync(file, 'utf8'), named(readFileSync(file, 'utf8'), addresses)];
-    if (after === before) return;
+/** The file of names written where that changes it: whether it did. */
+function writeNames(file: string, addresses: Readonly<Record<string, string>>): boolean {
+    const before = readFileSync(file, 'utf8');
+    const after = named(before, addresses);
+    if (after === before) return false;
     try {
         writeFileSync(file, after);
+        return true;
     } catch (error) {
         throw new Stopped(`${file} cannot be written: ${(error as Error).message}`, 'run this as root, on the host of the cluster');
     }
@@ -120,8 +126,7 @@ export async function away(folder: string, host: Host, say: Say): Promise<void> 
         dnsAgain();
         say('taken away: the check\'s names in the cluster\'s DNS');
     }
-    writeNames(host.names, {});
-    say(`taken away: the check's lines of ${host.names}`);
+    if (writeNames(host.names, {})) say(`taken away: the check's lines of ${host.names}`);
     const others = kubectl(['get', 'priorityclasses,persistentvolumes', '--output=json'], again);
     for (const { kind, metadata, spec } of (JSON.parse(others) as { items: Array<{ kind: string; metadata: { name: string }; spec?: { claimRef?: { namespace?: string } } }> }).items) {
         if (kind === 'PriorityClass' ? metadata.name.startsWith(`${INSTALLATION}-`) : [INSTALLATION, NAMESPACE].includes(String(spec?.claimRef?.namespace))) left.push(`${kind}/${metadata.name}`);

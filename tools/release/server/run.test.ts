@@ -2,12 +2,14 @@
 // a cluster's objects in a file and every call made of it; Keycloak's double; and a file in the place of the host's /etc/hosts. What `make`
 // leaves, held to who reads it: the names' certificates, the guide's example of an installation's folder, the program's and the rehearsal's
 // settings. No command changes what is somebody's, each says what comes next, and where it stops, why and what to do; none says a secret.
+// What they ask of the host itself is asked here of a server on 127.0.0.1, but for a name of a DNS server's: no lesson asks one.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { X509Certificate, createPrivateKey } from 'node:crypto';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer as plainServer } from 'node:http';
 import { createServer, type Server } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -23,8 +25,8 @@ import { settingsOf } from '../../rehearsal/environment.ts';
 import { installationSettingsOf } from '../installation/settings.ts';
 import { modulesOf } from './make.ts';
 import { ADMINISTRATOR, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, REALM, REHEARSAL_CLIENT, clientDocument, CLIENT_ADDRESS, partsOf } from './names.ts';
-import { ASKED, askedOnce, outage } from './outside.ts';
-import { run } from './run.ts';
+import { ASKED, askedOnce, outage, whyNot } from './outside.ts';
+import { HOST, run } from './run.ts';
 import { named, type Host } from './up.ts';
 
 const temporary = (t: TestContext, prefix: string): string => {
@@ -56,7 +58,11 @@ const namespace = args[0] === '--namespace' ? args.splice(0, 2)[1] : undefined;
 const [verb, kind, name] = args;
 const is = (object) => object.kind.toLowerCase() === kind && object.metadata.name === name && object.metadata.namespace === namespace;
 const within = (object, space) => object.metadata.namespace === space || (object.kind === 'Namespace' && object.metadata.name === space);
-if (verb === 'get' && args.includes('--watch')) { for (const line of cluster.watch ?? []) process.stdout.write(line + '\\n'); if (cluster.watchEnds) end(cluster.watchEnds); }
+if (verb === 'get' && args.includes('--watch')) {
+    for (const line of cluster.watch ?? []) process.stdout.write(line + '\\n');
+    if (cluster.watchEnds === null) process.once('SIGTERM', () => { appendFileSync(file + '.calls', 'the watch is ended\\n'); process.exit(0); }), setInterval(() => {}, 1000);
+    else if (cluster.watchEnds) end(cluster.watchEnds);
+}
 else if (verb === 'get' && args.includes('--ignore-not-found')) { const held = cluster.objects.find(is); if (held) process.stdout.write(JSON.stringify(held, null, 4) + '\\n'); }
 else if (verb === 'get') process.stdout.write(JSON.stringify({ kind: 'List', items: cluster.objects.filter((object) => kind.split(',').some((asked) => [asked, asked.replace(/s$/, ''), asked.replace(/es$/, '')].includes(object.kind.toLowerCase()))) }, null, 4) + '\\n');
 else if (verb === 'apply' && kind === '--kustomize') keep([...cluster.objects, ...cluster.applied]);
@@ -67,7 +73,8 @@ else if (verb === 'delete' && cluster.objects.some(is)) keep(cluster.objects.fil
 else end('error: TEST a call the lesson does not know: ' + args.join(' '));
 `;
 
-type Cluster = { objects: Manifest[]; applied?: Manifest[]; fails?: string; watch?: readonly string[]; watchEnds?: string };
+/** What the double holds: `fails` how a call begins that fails; `watch` what a watch says, and `watchEnds` why it ends then, null where it goes on until it is ended, as kubectl's own does. */
+type Cluster = { objects: Manifest[]; applied?: Manifest[]; fails?: string; watch?: readonly string[]; watchEnds?: string | null };
 const object = (kind: string, name: string, namespace?: string, rest: Manifest = {}, labels: Manifest = {}): Manifest => ({ kind, metadata: { name, ...(namespace === undefined ? {} : { namespace }), labels }, ...rest });
 const service = (name: string, namespace: string, clusterIP: string): Manifest => object('Service', name, namespace, { spec: { clusterIP } });
 const OURS = { [LABEL]: 'true' };
@@ -104,6 +111,7 @@ function hostOf(t: TestContext, wrong: Record<string, { why: unknown; times: num
     return {
         names, waits: 0,
         async pause() { this.waits += 1; },
+        ask: () => assert.fail('no command but `outage` asks so'),
         async get(url) {
             const why = inVain(url);
             if (why instanceof Error) throw why;
@@ -133,13 +141,30 @@ test('./tools/server-check hands its line to the program, and to its process the
     mkdirSync(dirname(partsOf(folder).authority), { recursive: true });
     writeFileSync(partsOf(folder).authority, '');
     assert.deepEqual(lines('up', folder)[0], partsOf(folder).authority);
+    // The program itself, on Node's own: what it says on its standard output, and its exit.
+    const itself = (...argv: readonly string[]): unknown[] => { const { status, stdout, stderr } = spawnSync(join(REPO, 'tools/server-check'), argv, { encoding: 'utf8', env: { PATH: process.env['PATH'], GENESYSBRAIN_NODE_BIN: process.execPath } }); return [status, stdout.split('\n')[0], stderr]; };
+    assert.deepEqual([itself(), itself('make', join(folder, 'none'))], [[2, 'usage: ./tools/server-check <command>', ''], [1, `stopped: ${join(folder, 'none')} is not a folder`, '']]);
+});
+
+test('the host is asked for an address as any program of it would: its status and its JSON, none where it is no JSON', async (t) => {
+    const server = plainServer((request, response) => { response.writeHead(request.url === '/json' ? 200 : 502).end(request.url === '/json' ? '{"a":1}' : '<html>'); });
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+    t.after(() => { server.closeAllConnections(); server.close(); });
+    const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    assert.deepEqual([await HOST.get(`${at}/json`), await HOST.get(`${at}/page`)], [{ status: 200, body: { a: 1 } }, { status: 502, body: null }]);
+    await assert.rejects(HOST.get('http://127.0.0.1:1/'), TypeError);
+    const from = performance.now();
+    await HOST.pause(20);
+    assert.ok(performance.now() - from >= 15);
+    assert.equal(HOST.names, '/etc/hosts');
 });
 
 test('make: an authority whose key is kept nowhere, and a certificate of its own for each name, valid for that name alone; the manifests with the stand-in\'s files and their secrets; each file its user\'s alone; no secret said, and none the same twice', async (t) => {
     const folder = temporary(t, 'server-check-made-');
     const { status, said } = await ran(undefined, 'make', folder);
-    assert.equal(status, 0);
-    assert.match(said.at(-1)!, new RegExp(`^next: \\./tools/server-check up ${folder}, as root on the host`));
+    assert.deepEqual([status, said.length], [0, 2]);
+    assert.match(said[0]!, new RegExp(`^made ${partsOf(folder).server}: the check's authority and its certificates`));
+    assert.match(said[1]!, new RegExp(`^next: \\./tools/server-check up ${folder}, as root on the host`));
     const server = (path: string, of = folder): string => readFileSync(join(partsOf(of).server, path), 'utf8');
 
     const authority = new X509Certificate(server('authority/ca.pem'));
@@ -178,12 +203,15 @@ test('make is not made over what is there, nor in a folder that is not; where op
     const folder = temporary(t, 'server-check-refused-');
     const missing = await ran(undefined, 'make', join(folder, 'none'));
     assert.deepEqual([missing.status, missing.said[1]], [1, `what to do: make it, for the check alone: install -d -m 0700 ${join(folder, 'none')}`]);
-    const path = process.env['PATH'];
-    process.env['PATH'] = folder;
+    const [bin, path] = [temporary(t, 'server-check-openssl-'), process.env['PATH']];
     try {
-        const { status, said } = await ran(undefined, 'make', folder);
-        assert.equal(status, 1);
-        assert.match(said[0]!, /^stopped: openssl genpkey: .*ENOENT/);
+        process.env['PATH'] = bin;
+        const absent = await ran(undefined, 'make', folder);
+        assert.equal(absent.status, 1);
+        assert.match(absent.said[0]!, /^stopped: openssl genpkey: .*ENOENT/);
+        writeFileSync(join(bin, 'openssl'), '#!/bin/sh\necho "a line before" >&2; echo "TEST the reason" >&2; exit 1\n', { mode: 0o755 });
+        assert.deepEqual(await ran(undefined, 'make', join(bin, 'openssl')), { status: 1, said: [`stopped: ${bin}/openssl is not a folder`, `what to do: make it, for the check alone: install -d -m 0700 ${bin}/openssl`] });
+        assert.equal((await ran(undefined, 'make', folder)).said[0], 'stopped: openssl genpkey: TEST the reason');
         assert.deepEqual(readdirSync(folder), []);
     } finally {
         process.env['PATH'] = path;
@@ -230,6 +258,7 @@ test('up: applied, the DNS started again, each workload waited for, the names wr
     cpSync(made, folder, { recursive: true });
     const first = await ran(host, 'up', folder);
     assert.deepEqual([first.status, first.said.slice(1, 4)], [0, ['ready: deployment/provider', 'ready: statefulset/issuer-database', 'ready: deployment/issuer']], first.said.join('\n'));
+    assert.equal(first.said.at(-2), `up: ${NAMES.issuer}, ${NAMES.models} and ${NAMES.host} answer from the host, and the cluster's DNS has each`);
     assert.match(first.said.at(-1)!, new RegExp(`^next: \\. ${partsOf(folder).settings}; .*\\./tools/server-check client ${folder}$`));
     const [looked, done] = [cluster.calls(), ['apply', 'rollout']];
     const changes = looked.filter((call) => done.some((verb) => call.split(' ').includes(verb)));
@@ -271,6 +300,7 @@ test('up asks each name again until it answers as it must, a minute at the most,
     for (const [what, why, last] of [
         [issuer, refused, `stopped: https://${NAMES.issuer} from the host: connect ECONNREFUSED 10.43.1.1:443`],
         [issuer, { status: 200, body: { issuer: 'https://another' } }, `stopped: https://${NAMES.issuer} from the host: it answers 200, its issuer "https://another"`],
+        [issuer, { status: 503, body: { issuer: `https://${NAMES.issuer}/realms/master` } }, `stopped: https://${NAMES.issuer} from the host: it answers 503, its issuer "https://${NAMES.issuer}/realms/master"`],
         [`https://${NAMES.host}/client.json`, { status: 404, body: null }, `stopped: https://${NAMES.host} from the host: it answers 404, its client_id undefined`],
         [NAMES.host, ['203.0.113.9'], `stopped: ${NAMES.host} in the cluster's DNS: it says 203.0.113.9, not ${HOST_ADDRESS}`],
         [NAMES.models, [], `stopped: ${NAMES.models} in the cluster's DNS: it says nothing, not 10.43.1.2`],
@@ -285,6 +315,7 @@ test('up asks each name again until it answers as it must, a minute at the most,
     const held = hostOf(t);
     chmodSync(held.names, 0o444);
     if (process.getuid?.() !== 0) assert.match((await up(held)).said.at(-1)!, /^what to do: run this as root/);
+    await assert.rejects(up({ ...hostOf(t), names: join(made, 'none') }), { code: 'ENOENT' }, 'what no command foresees is not said as a stop of its own');
     const path = process.env['PATH'];
     process.env['PATH'] = made;
     try {
@@ -295,7 +326,7 @@ test('up asks each name again until it answers as it must, a minute at the most,
 });
 
 test('the host\'s file of names keeps every line that is not the check\'s, whether its last one ends or not', () => {
-    for (const text of ['', HOSTS, HOSTS.trimEnd(), `${HOSTS}\n\n`]) {
+    for (const text of ['', HOSTS, HOSTS.trimEnd(), `${HOSTS}\n\n`, `${HOSTS}10.0.0.8 a.example # server-check of somebody's\n`]) {
         const written = named(text, { 'a.server-check.test': '10.0.0.1' });
         assert.equal(written, `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}10.0.0.1 a.server-check.test # server-check\n`);
         assert.equal(named(written, { 'a.server-check.test': '10.0.0.2' }), written.replace('10.0.0.1', '10.0.0.2'));
@@ -317,8 +348,22 @@ test('client: the rehearsal\'s client in the guide\'s realm, by the administrato
     const { gave: { status, said } } = await provider.asked(() => ran(undefined, 'client', folder));
     const secret = readFileSync(partsOf(folder).rehearsalSecret, 'utf8').trim();
     assert.deepEqual([status, provider.clients.get(REHEARSAL_CLIENT)?.secret], [0, secret]);
+    assert.deepEqual(said.slice(0, -1), [`created client ${REHEARSAL_CLIENT}`, `created role ${REHEARSAL_CLIENT}/manage-users`, `updated no other role: ${REHEARSAL_CLIENT} (taken away: the realm's default-roles-test)`]);
     assert.match(said.at(-1)!, /^what the check needs is there; next: /);
     assert.ok(![secret, adminPassword].some((held) => said.join('\n').includes(held)));
+});
+
+test('outage is asked of the core and of the hosted MCP until the first signal, which ends its wait at once and has it say its sums; without the check\'s authority it does not start', async (t) => {
+    const folder = temporary(t, 'server-check-outage-');
+    assert.deepEqual(await ran(HOST, 'outage', folder), { status: 1, said: [`stopped: ${partsOf(folder).authority} is not there, and no name of the check is trusted without it`, 'what to do: name the folder that `make` was given'] });
+    const [asked, from] = [new Set<string>(), performance.now()];
+    const host: Host = { ...HOST, async ask(url) { asked.add(url); return null; } };
+    const watching = ran(host, 'outage', made);
+    await new Promise((resolve) => { setTimeout(resolve, 300); });
+    process.emit('SIGINT');
+    const { status, said } = await watching;
+    assert.deepEqual([status, said.slice(-2), [...asked]], [0, ['the core: answered every time', 'the hosted MCP: answered every time'], ASKED.map(({ url }) => url)]);
+    assert.ok(performance.now() - from < 1500, 'the hosted MCP\'s two seconds are not waited out');
 });
 
 test('outage: a line when an address stops answering and when it answers again, with how long that was; at the end the times, their sum and the longest, one that lasts still told as such', async () => {
@@ -332,22 +377,24 @@ test('outage: a line when an address stops answering and when it answers again, 
         return said.slice(1);
     };
     assert.deepEqual(await watched([], 900), ['00:00:00.000 the core answers', 'the core: answered every time']);
-    assert.deepEqual(await watched([[600, 1500], [3000, 3300]], 6000), [
+    assert.deepEqual(await watched([[500, 1400], [2900, 3200]], 6000), [
         '00:00:00.000 the core answers', '00:00:00.600 the core does not answer: refused', '00:00:01.500 the core answers again, after 0.9 s',
         '00:00:03.000 the core does not answer: refused', '00:00:03.300 the core answers again, after 0.3 s', 'the core: 2 times without an answer, 1.2 s in all, the longest 0.9 s',
     ]);
-    assert.deepEqual(await watched([[0, 9000]], 3000), ['00:00:00.000 the core does not answer: refused', 'the core: 1 time without an answer, 3.0 s in all, the longest 3.0 s, and does not answer now']);
+    assert.deepEqual(await watched([[0, 100]], 500), ['00:00:00.000 the core does not answer: refused', '00:00:00.300 the core answers again, after 0.3 s', 'the core: 1 time without an answer, 0.3 s in all, the longest 0.3 s']);
+    assert.deepEqual(await watched([[600, 9000]], 3000), ['00:00:00.000 the core answers', '00:00:00.600 the core does not answer: refused', 'the core: 1 time without an answer, 2.4 s in all, the longest 2.4 s, and does not answer now']);
     // What is asked is public, on the names' two origins, and within the requests a minute the hosted MCP's edge gives an address.
     assert.deepEqual(ASKED.map(({ url }) => url), [`https://${NAMES.core}${getMaskerCertificates.path}`, `https://${NAMES.mcp}${getProtectedResourceMetadata.path}`]);
     assert.ok(60_000 / ASKED[1]!.every <= EDGE_LIMITS.perAddress.perMinute / 2);
 });
 
-test('an address is asked on a connection of its own each time: an answer of 200 is one, and any other, a connection refused and two seconds of silence are not', async (t) => {
+test('an address is asked on a connection of its own each time: an answer of 200 is one, and any other, one cut before its end, a connection refused and two seconds of silence are not', async (t) => {
     const authority = testIdentity({ commonName: 'TEST authority' });
     const leaf = testIdentity({ commonName: 'localhost', issuer: authority, dnsName: 'localhost' });
     let connections = 0;
     const server: Server = createServer({ cert: leaf.certificate, key: keyPem(leaf) }, (request, response) => {
         if (request.url === '/silent') return;
+        if (request.url === '/cut') { response.writeHead(200, { 'content-length': '9' }).write('{'); setTimeout(() => request.socket.destroy(), 50); return; }
         response.writeHead(request.url === '/well' ? 200 : 503);
         response.end('{}');
     }).on('connection', () => { connections += 1; });
@@ -355,7 +402,7 @@ test('an address is asked on a connection of its own each time: an answer of 200
     t.after(() => { server.closeAllConnections(); server.close(); });
     const { port } = server.address() as AddressInfo;
     const ask = (path: string): Promise<string | null> => askedOnce(`https://localhost:${port}${path}`, { ca: authority.certificate });
-    assert.deepEqual([await ask('/well'), await ask('/well'), await ask('/busy'), connections], [null, null, 'it answers 503', 3]);
+    assert.deepEqual([await ask('/well'), await ask('/well'), await ask('/busy'), await ask('/cut'), connections], [null, null, 'it answers 503', 'aborted', 4]);
     const from = performance.now();
     assert.equal(await ask('/silent'), 'no answer in 2 s');
     assert.ok(performance.now() - from >= 1900);
@@ -363,6 +410,8 @@ test('an address is asked on a connection of its own each time: an answer of 200
     server.closeAllConnections();
     await new Promise<void>((resolve) => { server.close(() => resolve()); });
     assert.match(String(await ask('/well')), /ECONNREFUSED/);
+    // What refused it is said in words whatever form it is thrown in: a cause, a code alone, neither.
+    assert.deepEqual([new TypeError('fetch failed', { cause: new Error('the cause') }), Object.assign(new Error(''), { code: 'ECONNREFUSED' }), new RangeError('')].map(whyNot), ['the cause', 'ECONNREFUSED', 'RangeError']);
 });
 
 test('ends: each container of a pod, those that start before the others among them, with the seconds from when the pod was asked to end, its exit code and why; what ended before is not told, what ran and was not seen to end is; and a pod that is not there stops it', async (t) => {
@@ -381,29 +430,47 @@ test('ends: each container of a pod, those that start before the others among th
         event('MODIFIED', asked, { ...start, masker: ended(13, 0, 'Completed'), ner: ended(15, 143, 'Error') }),
     ];
     const last = { ...start, masker: ended(13, 0, 'Completed'), ner: ended(15, 143, 'Error'), judge: ended(130, 137) };
-    const cluster = clusterOf(t, { objects: [], watch: [...watch, event('DELETED', asked, last)] });
+    const cluster = clusterOf(t, { objects: [], watch: [...watch, event('DELETED', asked, last)], watchEnds: null });
     assert.deepEqual(await ran(undefined, 'ends', 'masker-0'), {
         status: 0, said: [
             `masker-0 is watched, asked nothing yet: end it in another shell, by the upgrade or by kubectl -n ${INSTALLATION} delete pod masker-0`, '10:00:10 masker-0 asked to end, with 120 s of grace',
             'masker ended 3 s after, exit code 0, Completed', 'ner ended 5 s after, exit code 143, Error', 'judge ended 120 s after, exit code 137', 'masker-0 is gone, every container of it that ran ended',
         ],
     });
-    assert.deepEqual(cluster.calls(), [`--namespace ${INSTALLATION} get pod masker-0 --watch --output-watch-events --output=json`]);
-    cluster.set({ watch: [event('ADDED', asked, start), event('DELETED', asked, { ...last, judge: RUNNING })] });
-    const { said } = await ran(undefined, 'ends', 'masker-0');
-    assert.deepEqual([said[0], said.at(-1)], ['10:00:10 masker-0 asked to end, with 120 s of grace', 'masker-0 is gone; no end was told of judge: see the kubelet\'s log, journalctl -u k3s']);
+    const calls = cluster.calls();
+    for (const from = Date.now(); calls.length < 2 && Date.now() - from < 10_000; calls.push(...cluster.calls())) await new Promise((resolve) => { setTimeout(resolve, 20); });
+    assert.deepEqual(calls, [`--namespace ${INSTALLATION} get pod masker-0 --watch --output-watch-events --output=json`, 'the watch is ended']);
+    cluster.set({ watch: [event('ADDED', asked, start), event('DELETED', asked, { ...last, masker: ended(10, 1), judge: RUNNING })], watchEnds: undefined });
+    assert.deepEqual((await ran(undefined, 'ends', 'masker-0')).said, [
+        '10:00:10 masker-0 asked to end, with 120 s of grace', 'ner ended 5 s after, exit code 143, Error', 'masker ended 0 s after, exit code 1',
+        'masker-0 is gone; no end was told of judge: see the kubelet\'s log, journalctl -u k3s',
+    ]);
+    // One that no node took has no container's state, and one whose image is not there has a state that is no run.
+    const waiting = { waiting: { reason: 'ImagePullBackOff' } };
+    const untaken = JSON.stringify({ type: 'ADDED', object: { kind: 'Pod', metadata: { name: 'masker-0', ...asked }, status: {} } });
+    cluster.set({ watch: [untaken, event('DELETED', asked, { own: waiting, ner: waiting, judge: waiting, masker: waiting })] });
+    assert.deepEqual((await ran(undefined, 'ends', 'masker-0')).said, ['10:00:10 masker-0 asked to end, with 120 s of grace', 'masker-0 is gone, every container of it that ran ended']);
     cluster.set({ watch: [], watchEnds: 'Error from server (NotFound): pods "masker-0" not found' });
     const none = await ran(undefined, 'ends', 'masker-0');
     assert.deepEqual([none.status, none.said[0]], [1, 'stopped: the pod masker-0: Error from server (NotFound): pods "masker-0" not found']);
-    cluster.set({ watch: watch.slice(0, 2), watchEnds: undefined });
-    assert.deepEqual((await ran(undefined, 'ends', 'masker-0')).said.slice(1), ['stopped: the pod masker-0: its watch ended', `what to do: see its name and its state: kubectl -n ${INSTALLATION} get pods; then run this again`]);
+    cluster.set({ watch: watch.slice(0, 1), watchEnds: undefined });
+    const { said: cut } = await ran(undefined, 'ends', 'masker-0');
+    assert.match(cut[0]!, /^masker-0 is watched, asked nothing yet/);
+    assert.deepEqual(cut.slice(1), ['stopped: the pod masker-0: its watch ended', `what to do: see its name and its state: kubectl -n ${INSTALLATION} get pods; then run this again`]);
+    const path = process.env['PATH'];
+    process.env['PATH'] = made;
+    try {
+        assert.equal((await ran(undefined, 'ends', 'masker-0')).said[0], 'stopped: the pod masker-0: spawn kubectl ENOENT');
+    } finally {
+        process.env['PATH'] = path;
+    }
 });
 
 test('away: the installation under check, what `up` brought, its names in the DNS and in the host\'s file, and nothing else; what is somebody\'s stays, and is said, with what is left of the check\'s own', async (t) => {
     const folder = temporary(t, 'server-check-away-');
     mkdirSync(partsOf(folder).installation);
     writeFileSync(join(partsOf(folder).installation, 'kustomization.yaml'), '');
-    const theirs = [object('Namespace', 'of-somebody'), object('Service', 'a', 'of-somebody'), object('PersistentVolume', 'pv-of-somebody', undefined, { spec: { claimRef: { namespace: 'of-somebody' } } }), object('PriorityClass', 'system-node-critical')];
+    const theirs = [object('PriorityClass', `of-${INSTALLATION}-of-somebody`), object('Namespace', 'of-somebody'), object('Service', 'a', 'of-somebody'), object('PersistentVolume', 'pv-of-somebody', undefined, { spec: { claimRef: { namespace: 'of-somebody' } } }), object('PriorityClass', 'system-node-critical')];
     const installation = (labels: Manifest) => [object('Namespace', INSTALLATION, undefined, {}, labels), object('StatefulSet', 'database', INSTALLATION), object('PriorityClass', `${INSTALLATION}-data`)];
     const host = hostOf(t);
     const brought = (): void => writeFileSync(host.names, named(HOSTS, { [NAMES.core]: '198.51.100.7' }));
@@ -418,8 +485,13 @@ test('away: the installation under check, what `up` brought, its names in the DN
         `--namespace kube-system delete configmap ${DNS_CONFIG}`, '--namespace kube-system rollout restart deployment/coredns', '--namespace kube-system rollout status deployment/coredns --timeout=300s',
     ]);
     assert.equal(readFileSync(host.names, 'utf8'), HOSTS);
-    assert.deepEqual([said.filter((line) => line.startsWith('left: ')), said.at(-1)!.startsWith(`next: rm -rf ${folder}, which holds the installation's secrets`)], [[], true], said.join('\n'));
-    assert.deepEqual([(await ran(host, 'away', folder)).status, cluster.calls().filter((call) => call.includes('delete'))], [0, []], 'again: nothing is there to take');
+    assert.deepEqual(said.slice(0, -1), [
+        `taken away: the namespace ${INSTALLATION}, its volumes with it`, `taken away: the namespace ${NAMESPACE}, its volumes with it`, 'taken away: the check\'s names in the cluster\'s DNS', `taken away: the check's lines of ${host.names}`,
+    ]);
+    assert.ok(said.at(-1)!.startsWith(`next: rm -rf ${folder}, which holds the installation's secrets`), said.at(-1));
+    chmodSync(host.names, 0o444);
+    assert.deepEqual([await ran(host, 'away', folder), cluster.calls().filter((call) => call.includes('delete'))], [{ status: 0, said: said.slice(-1) }, []], 'again: nothing is there to take, nothing is said to have been, and no file is written');
+    chmodSync(host.names, 0o644);
 
     brought();
     const held = [...HOST_OF_ITS_OWN, ...theirs, ...installation({}), object('Namespace', NAMESPACE), object('ConfigMap', DNS_CONFIG, 'kube-system')];
