@@ -76,10 +76,10 @@ function subjects(tree: Tree): Subject[] {
 }
 
 const REVISION = /^[0-9a-f]{40}$/;
-/** Which of two versions is the later: by their numbers, one after the other; of two revisions, which have no order, any other than ours. */
+/** Which of two versions is the later: by their numbers, one after the other, what has none before any; of two revisions, which have no order, any other than ours. */
 export function later(a: string, b: string): number {
     if (REVISION.test(a)) return a === b ? 0 : 1;
-    const [x, y] = [a, b].map((version) => version.match(/\d+/g)!.map(Number)) as [number[], number[]];
+    const [x, y] = [a, b].map((version) => (version.match(/\d+/g) ?? []).map(Number)) as [number[], number[]];
     for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
         const by = (x[i] ?? 0) - (y[i] ?? 0);
         if (by !== 0) return by;

@@ -115,7 +115,7 @@ test('two images of one thing: the one said, raised and built again since, is sa
 test('a mark that somebody wrote over, whole or in one of its members, is no word on what was said: it is said again; a text sent back in another system\'s lines is the same one', async () => {
     await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     const { body } = only();
-    for (const over of ['{"uv":3}', '{uv}', '{}']) {
+    for (const over of ['{"uv":3}', '{"uv":"the newest"}', '{uv}', '{}']) {
         only().body = body.replace(/pins-behind: .* -->/, `pins-behind: ${over} -->`);
         only().comments.length = 0;
         assert.deepEqual([(await run({ pinned: { ...RAISED, uv: '0.13.5' } })).written, only().comments.length, only().body === body], [['POST issues/1/comments', 'PATCH issues/1 body'], 1, true], over);

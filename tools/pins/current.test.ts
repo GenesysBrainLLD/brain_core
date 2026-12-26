@@ -383,7 +383,7 @@ test('a line is its numbers whole: a release of another whose number only begins
 });
 
 test('versions by their numbers, a revision by whether it is another', () => {
-    assert.ok(later('1.10.0', '1.9.9') > 0 && later('1.9.9', '1.10.0') < 0 && later('1.37.4+k3s2', '1.37.4+k3s1') > 0 && later('17.2', '17.12') < 0 && later('1.0.1', '1.0') > 0 && later('1.0', '1.0.1') < 0);
+    assert.ok(later('1.10.0', '1.9.9') > 0 && later('1.9.9', '1.10.0') < 0 && later('1.37.4+k3s2', '1.37.4+k3s1') > 0 && later('17.2', '17.12') < 0 && later('1.0.1', '1.0') > 0 && later('1.0', '1.0.1') < 0 && later('1.0', '?') > 0 && later('the newest', '1.0') < 0);
     assert.deepEqual([later('7', '7'), later('1.0', '1.0.0'), later('a'.repeat(40), 'a'.repeat(40)), later('a'.repeat(40), 'b'.repeat(40))], [0, 0, 0, 1]);
 });
 
