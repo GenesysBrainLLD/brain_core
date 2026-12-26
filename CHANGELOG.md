@@ -137,9 +137,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   was shown. So is an answer read off a version of a document that was sent again since, once a person the document names is erased, or the
   masking profile withholds it. A count of tables' lines goes with the documents of the lines it counted, masked or in clear, and not with a
   person named on a line it only counted, whose words it does not hold. How many records a list holds still ties an answer to none of them.
-  What a client reads is as it was, and so is what a turn may forget. Which document a fact that the model remembers may replace follows what
-  its model was shown: one of which a reply showed the first line of a table alone is among them now, and one whose rows were all cut from
-  the replies is not.
+  What a client reads and what a turn may forget are as they were; and so is which document a fact that the model remembers may replace,
+  except one whose rows were all cut from the replies, which it may replace no longer.
 - An answer no longer goes with what its model was not shown: a table's line, a passage or a page that a tool read and cut from its reply for
   want of room, and a tool's reply that no step of the agent followed, its time run out. The deletion of their documents took the answer, with
   the later ones of its conversation.
