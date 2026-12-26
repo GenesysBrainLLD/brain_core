@@ -159,7 +159,7 @@ commit it by itself, a `fix` where the product runs on it ([the types](../../CON
 | uv | The workflow's step and the Mac's guide hold a sha256 each, and the two runtimes' images its image's digest; `./tools/release-bills` refuses another version than the workflow's |
 | HAProxy | A digest alone, in `deploy/kubernetes/kustomization.yaml`: `./tools/current` reads its version off the image |
 | k3s | The sha256 of its three files, in section 2 of [the deploy's guide](../../deploy/README.md). The check on a server relies on a Service's `externalIPs`, which Kubernetes calls deprecated: whether the new release still has it on is looked at (`tools/release/server/cluster/provider.yaml`) |
-| Keycloak | The live oracle runs on it (`idp-live`), and [by hand](#the-live-identity-providers-job) on the same release; the issuer of the check on a server is the same image |
+| Keycloak | Its upgrading guide is read first, a patch's too: one may change what its admin interface asks of the clients that use it, the core's and the rehearsal's. The live oracle runs on it (`idp-live`), and [by hand](#the-live-identity-providers-job) on the same release; where it answers otherwise than the one before, the lessons' double does too (`tools/idp/testing/instance.ts`). The issuer of the check on a server is the same image |
 | An action of the workflows | Its first major written for Node 24, in `NODE_24_FROM` (`tools/tests/summary.test.ts`), where the action is new |
 
 ## `./tools/ci` and its parts
