@@ -96,7 +96,7 @@ const SOURCES: readonly Source[] = [
         key: 'python', notes: 'https://www.python.org/downloads/release/python-31118/', address: 'https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false', earlier: '3.11.17', major: '4.0.0',
         after: [['3.11.18', '2026-10-25', 'Python 3.11 takes security corrections alone']],
         list: {
-            others: ['Python 3.12', 'Python 3.11.19 (again)', 'CPython 3.11.19', '3.11.19'], name: (version) => `Python ${version}`,
+            others: ['Python 3.12', 'Python 3.11.19 (again)', 'Python release 3.11.19', 'CPython 3.11.19', '3.11.19'], name: (version) => `Python ${version}`,
             row: (text, name, day) => inJson((rows) => [{ name, pre_release: false, release_date: `${day}T01:00:00Z` }, ...rows])(text),
         },
         with: (text, version, trial) => inJson((rows) => [...(trial ? [{ name: `Python ${version}rc1`, pre_release: true }, { name: `Python ${version}rc1`, pre_release: false }, { name: `Python ${version}`, pre_release: true }] : [{ name: `Python ${version}`, pre_release: false }]).map((row) => ({ ...row, release_date: '2026-12-25T01:00:00Z' })), ...rows])(text),

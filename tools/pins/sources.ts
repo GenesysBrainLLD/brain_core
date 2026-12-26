@@ -292,8 +292,8 @@ export const pythonReleases: Releases = async (ask, { line }) => {
     return rows(await json(ask, PYTHON), PYTHON).flatMap((row) => {
         const name = member(row, 'name', PYTHON);
         if (typeof row.pre_release !== 'boolean') unread(PYTHON, 'no word of what is a trial');
-        // Beside Python stand other programs of its own, each with words of its name before the number: `Python install manager 26.5`.
-        if (row.pre_release === true || /^Python [a-z]+ /i.test(name)) return [];
+        // Beside Python stands a program of its own, which is no release of it: `Python install manager 26.5`.
+        if (row.pre_release === true || name.startsWith('Python install manager ')) return [];
         return listed(PYTHON, name, /^Python (\d+\.\d+\.\d+)$/, () => dayOfInstant(row, 'release_date', PYTHON), (version) => ({
             security: status === 'security' ? `Python ${line} takes security corrections alone` : null,
             notes: `https://www.python.org/downloads/release/python-${version.replaceAll('.', '')}/`,
