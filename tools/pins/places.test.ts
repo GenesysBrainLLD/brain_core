@@ -23,6 +23,9 @@ const HUB = /^FROM (\S+\/library\/)node:/m.exec(TREE.get('deploy/images/core/Doc
 /** The files that hold a pin or a sentence excused, and the table: what the cases change, read in a hundredth of the time. */
 const HELD: Tree = new Map([...TREE].filter(([path]) => [...PINS.places, ...PINS.images, ...PINS.sums, ...EXCEPTIONS, { path: 'tools/pins/things.ts' }].some((place) => place.path === path)));
 
+/** What is said, after what to write, of a version that a sentence may hold. */
+const OR_EXCUSED = ', or name the sentence in EXCEPTIONS (tools/pins/things.ts) if it pins nothing, as one that tells what was measured on that version';
+
 /** The tree with one line of one file written otherwise. */
 function changed(place: At, write: (line: string) => string): Tree {
     const lines = HELD.get(place.path)!.split('\n');
@@ -83,6 +86,8 @@ test('any one place changed by hand is red on its own line, which says what stan
         const here = found.find((finding) => finding.path === place.path && finding.line === place.line && finding.what.startsWith(`${nameOf(place.thing)} ${other}, where `));
         assert.ok(here, `${place.path}:${place.line} said ${other}, not ${place.says}: ${JSON.stringify(found)}`);
         assert.match(here.what, place.whole ? written(place.says) : /where tools\/pins\/things\.ts keeps it on /, 'what the others say');
+        // What a sentence may hold is told where one that pins nothing goes; an action and a runtime's package stand in none.
+        assert.equal(here.what.endsWith(`: write the same${OR_EXCUSED}`), THINGS.some((thing) => thing.key === place.thing), here.what);
         tried += 1;
     }
     assert.ok(tried > 100, `${tried} places changed`);
@@ -128,23 +133,23 @@ test('a digest moved in one place is red there, and so is a file\'s sha256, or a
 const DIGEST = `sha256:${'cd'.repeat(32)}`;
 /** A new file, by its path and its text, and what is said of the version it names. */
 const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, line?: number]> = [
-    ['.github/workflows/nightly.yml', 'jobs:\n  a:\n    steps:\n\n      - uses: actions/setup-node@v5\n        with:\n          node-version: \'24.1.0\'\n', /^Node\.js 24\.1\.0, where \d+ other places, .+ the first, say 24\.\d+\.\d+$/, 7],
+    ['.github/workflows/nightly.yml', 'jobs:\n  a:\n    steps:\n\n      - uses: actions/setup-node@v5\n        with:\n          node-version: \'24.1.0\'\n', /^Node\.js 24\.1\.0, where \d+ other places, .+ the first, say 24\.\d+\.\d+: write/, 7],
     ['deploy/images/another/Dockerfile', `FROM ${HUB}node:24.1.0-bookworm-slim@${DIGEST}\n`, /^Node\.js 24\.1\.0, where /],
     ['deploy/images/another/Dockerfile', '# Node\n# 24.1.0, the runtime.\n', /^Node\.js 24\.1\.0, where /, 2],
-    ['deploy/images/another/Dockerfile', 'FROM node:22-bookworm-slim\n', /^Node\.js 22, where tools\/pins\/things\.ts keeps it on 24$/],
+    ['deploy/images/another/Dockerfile', 'FROM node:22-bookworm-slim\n', /^Node\.js 22, where tools\/pins\/things\.ts keeps it on 24: write the same, /],
     ['tools/another.sh', 'NODE_VERSION=24.1.0\n', /^Node\.js 24\.1\.0, where /],
     ['tools/another.sh', 'curl -sSfLO https://nodejs.org/dist/v24.1.0/SHASUMS256.txt\n', /^Node\.js 24\.1\.0, where /],
     ['tools/another/run.ts', 'export const IMAGE = \'node:24.1.0\';\n', /^Node\.js 24\.1\.0, where /],
     ['.nvmrc', 'v24.1.0\n', /^Node\.js 24\.1\.0, where /],
     ['apps/another/.node-version', '24.1.0\n', /^Node\.js 24\.1\.0, where /],
-    ['deploy/images/another/Dockerfile', 'FROM node:trixie-slim\n', /^Node\.js trixie, where tools\/pins\/things\.ts keeps it on 24$/],
+    ['deploy/images/another/Dockerfile', 'FROM node:trixie-slim\n', /^Node\.js trixie, where tools\/pins\/things\.ts keeps it on 24: write the same, /],
     ['docs/guide/another.md', 'It was tried at Node.js version 24.1.0 alone.\n', /^Node\.js 24\.1\.0, where /],
     ['docs/guide/another.md', 'With psql 17.1 on the `PATH`.\n', /^PostgreSQL 17\.1, where /],
     ['tools/another.sh', 'apt-get install postgresql-client-17=17.1-1.pgdg12+1\n', /^PostgreSQL 17\.1, where /],
     ['tools/another.sh', 'apt-get install postgresql-server-dev-17=17.1-1.pgdg12+1\n', /^PostgreSQL 17\.1, where /],
     ['tools/another.sh', 'curl -sSfLO https://github.com/timescale/pg_textsearch/archive/refs/tags/v1.0.0.tar.gz\n', /^pg_textsearch 1\.0\.0, where /],
     ['tools/another.sh', 'curl -sSfLO https://www.python.org/ftp/python/3.11.1/Python.tgz\n', /^Python 3\.11\.1, where /],
-    ['apps/another/package.json', '{ "engines": { "node": ">=22" } }\n', /^Node\.js 22, where tools\/pins\/things\.ts keeps it on 24$/],
+    ['apps/another/package.json', '{ "engines": { "node": ">=22" } }\n', /^Node\.js 22, where tools\/pins\/things\.ts keeps it on 24: write the same, /],
     ['docs/guide/another.md', 'With Node.js 24.1.0 on the `PATH`.\n', /^Node\.js 24\.1\.0, where /],
     ['docs/guide/another.md', 'The `node` on the `PATH`,\nwhich is 24.1.0 here.\n', /^Node\.js 24\.1\.0, in words this reads no pin in: write the name right before the version, or name the sentence in EXCEPTIONS/, 2],
     ['tools/another.sh', 'curl -sSfLO https://ftp.postgresql.org/pub/source/v17.1/postgresql.tar.bz2\n', /^PostgreSQL 17\.1, where /],
@@ -153,17 +158,17 @@ const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, lin
     ['deploy/images/another/Dockerfile', 'ENV PG_VERSION=17.1\n', /^PostgreSQL 17\.1, where /],
     ['docs/guide/another.md', 'It wants pg_textsearch 1.0.0.\n', /^pg_textsearch 1\.0\.0, where /],
     ['tools/another.sh', 'curl -sSfLO https://www.pgbouncer.org/downloads/files/1.1.0/a.tar.gz\n', /^PgBouncer 1\.1\.0, where /],
-    ['deploy/another.yaml', `image: ${HUB}haproxy:3.2.1\n`, /^HAProxy 3\.2\.1, where tools\/pins\/things\.ts keeps it on 3\.4: the two move together$/],
-    ['deploy/images/another/Dockerfile', `FROM ${HUB}debian:trixie-slim\n`, /^Debian trixie, where tools\/pins\/things\.ts keeps it on 12$/],
+    ['deploy/another.yaml', `image: ${HUB}haproxy:3.2.1\n`, /^HAProxy 3\.2\.1, where tools\/pins\/things\.ts keeps it on 3\.4: move the two together, /],
+    ['deploy/images/another/Dockerfile', `FROM ${HUB}debian:trixie-slim\n`, /^Debian trixie, where tools\/pins\/things\.ts keeps it on 12: write the same, /],
     ['tools/another.sources', 'URIs: http://snapshot.debian.org/archive/debian/20260101T000000Z\n', /^Debian's archive 20260101T000000Z, where /],
-    ['services/another/pyproject.toml', 'requires-python = "==3.12.*"\n', /^Python 3\.12, where tools\/pins\/things\.ts keeps it on 3\.11$/],
+    ['services/another/pyproject.toml', 'requires-python = "==3.12.*"\n', /^Python 3\.12, where tools\/pins\/things\.ts keeps it on 3\.11: write the same, /],
     ['services/another/.python-version', '3.11.1\n', /^Python 3\.11\.1, where /],
     ['tools/another.sh', 'pip install uv==0.1.0\n', /^uv 0\.1\.0, where /],
     ['docs/guide/another.md', 'curl -o k3s https://github.com/k3s-io/k3s/releases/download/v1.37.1%2Bk3s1/k3s\n', /^k3s 1\.37\.1\+k3s1, where /],
     ['docs/guide/another.md', 'apt-get install nvidia-container-toolkit-base=1.1.0-1\n', /^NVIDIA's container toolkit 1\.1\.0, where /],
     ['deploy/another.yaml', `image: nvcr.io/nvidia/k8s-device-plugin:v0.1.0@${DIGEST}\n`, /^NVIDIA's device plugin 0\.1\.0, where /],
     ['tools/release/another.yaml', `image: quay.io/keycloak/keycloak:26.1.0@${DIGEST}\n`, /^Keycloak 26\.1\.0, where /],
-    ['.github/workflows/nightly.yml', 'jobs:\n  a:\n    runs-on: ubuntu-22.04\n', /^Ubuntu 22\.04, where tools\/pins\/things\.ts keeps it on 24\.04$/, 3],
+    ['.github/workflows/nightly.yml', 'jobs:\n  a:\n    runs-on: ubuntu-22.04\n', /^Ubuntu 22\.04, where tools\/pins\/things\.ts keeps it on 24\.04: write the same, /, 3],
     ['.github/workflows/nightly.yml', '\n      - uses: actions/cache/restore@v3\n', /^actions\/cache v3, where /, 2],
     ['.github/workflows/nightly.yml', '      - name: a step\n        uses: "actions/checkout@v3" # by hand\n', /^actions\/checkout v3, where /, 2],
     ['services/masker/ner-runtime/another/pyproject.toml', 'dependencies = [\n    "gliner2[local]==1.0.0",\n]\n', /^the NER's gliner2 1\.0\.0, where /, 2],
@@ -195,10 +200,10 @@ test('a new file that pins another version is red the day it is written, whateve
     assert.deepEqual(findings(new Map(HELD).set('docs/guide/another.md', 'On Debian 12.9, or Ubuntu 24.04.3.\n')), []);
     const uv = pinned(PLACES, 'uv')!;
     assert.deepEqual(findings(new Map(HELD).set('docs/guide/another.md', `The \`uv\` on the \`PATH\`,\nwhich is ${uv} here.\n`)).map((finding) => finding.what),
-        [`uv ${uv}, in words this reads no pin in: write the name right before the version, or name the sentence in EXCEPTIONS (tools/pins/things.ts)`]);
+        [`uv ${uv}, in words this reads no pin in: write the name right before the version${OR_EXCUSED}`]);
     // Two new files that differ from the tree and from each other: each is told what every other place says.
     const [one] = findings(new Map(HELD).set('a.sh', 'NODE_VERSION=24.1.0\n').set('b.sh', 'NODE_VERSION=24.2.0\n'));
-    assert.match(one!.what, /^Node\.js 24\.1\.0, where \d+ other places, [^;]+ the first, say 24\.\d+\.\d+; b\.sh:1 says 24\.2\.0$/);
+    assert.match(one!.what, /^Node\.js 24\.1\.0, where \d+ other places, [^;]+ the first, say 24\.\d+\.\d+; b\.sh:1 says 24\.2\.0: write the same, /);
 });
 
 test('a line left for another is red once, though every place says the same: the table is what says which line it is', () => {
@@ -211,7 +216,7 @@ test('a line left for another is red once, though every place says the same: the
         }
         assert.equal(pinned(pinsOf(tree).places, 'keycloak'), other, 'the control: every place of Keycloak');
         const { path, line } = PLACES.find((place) => place.thing === 'keycloak' && place.whole)!;
-        assert.deepEqual(findings(tree).filter((finding) => finding.what.startsWith('Keycloak ')), [{ path, line, what: `Keycloak ${other}, where tools/pins/things.ts keeps it on 26: the two move together` }]);
+        assert.deepEqual(findings(tree).filter((finding) => finding.what.startsWith('Keycloak ')), [{ path, line, what: `Keycloak ${other}, where tools/pins/things.ts keeps it on 26: move the two together${OR_EXCUSED}` }]);
     }
 });
 
@@ -231,6 +236,18 @@ test('what was measured on a version is no pin: a sentence of a program\'s sourc
     for (const taken of EXCEPTIONS) {
         const found = findings(all, EXCEPTIONS.filter((e) => e !== taken));
         assert.ok(found.length > 0 && found.every((finding) => finding.path === taken.path), `without the exception for ${taken.path}, "${taken.words}": ${JSON.stringify(found)}`);
+    }
+});
+
+test('whoever tells of another version, in whatever way, is told that a sentence which pins nothing is named in EXCEPTIONS; and once it is, nothing is red', () => {
+    for (const [path, words] of [
+        ['docs/guide/another.md', 'On Node.js 24.1.0 it took longer.'], ['docs/guide/another.md', 'On Node.js 22 it took longer.'], ['docs/guide/another.md', 'HAProxy 3.2.1 took longer.'],
+        ['docs/guide/another.md', 'The `node` on the `PATH`, which was 24.1.0, took longer.'], ['services/core/src/another.ts', '// Measured with node:24.1.0, it took longer.'],
+    ] as const) {
+        const tree = new Map(HELD).set(path, `${words}\n`);
+        const found = findings(tree);
+        assert.deepEqual(found.map((finding) => [finding.path, finding.line, finding.what.endsWith(OR_EXCUSED)]), [[path, 1, true]], `${words}: ${JSON.stringify(found)}`);
+        assert.deepEqual(findings(tree, [...EXCEPTIONS, { path, words, why: 'what was measured' }]), [], words);
     }
 });
 

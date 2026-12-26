@@ -110,7 +110,8 @@ One thing has one version wherever it is written: in the workflows, the images, 
 their locks, and the lines that the guides have typed. `tools/pins/things.ts` names each thing, what it is for and the line it stays on, and
 `tools/pins/places.ts` reads its places off the whole tree, so that a new file is held the day it is written. At every push, with no
 network, `tools/pins/places.test.ts` is red where one place says another version than the others, an image's tag another digest, or a file's
-name another sha256: it says the file, the line, what stands there and what the others say.
+name another sha256: it says the file, the line, what stands there and what the others say, and of a version what to do with a sentence that
+pins nothing.
 
 A place is a version that stands beside its thing's name. A program's source pins only as a machine reads it, an image's tag or a package's
 `==`, so its sentences may say what was measured on an older version. A document or a configuration pins in a sentence too: one that pins

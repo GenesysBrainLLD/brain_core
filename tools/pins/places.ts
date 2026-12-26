@@ -39,6 +39,8 @@ export interface Finding extends At { readonly what: string }
 export type Tree = ReadonlyMap<string, string>;
 
 const TABLE = 'tools/pins/things.ts';
+/** What else is done of a version that is not the tree's, where a sentence may hold it. */
+const OR_EXCUSED = `, or name the sentence in EXCEPTIONS (${TABLE}) if it pins nothing, as one that tells what was measured on that version`;
 const LOCK = /\/uv\.lock$/;
 const LEFT_OUT = /^(?:CHANGELOG\.md|package-lock\.json)$|\.jsonl$|\.test\.ts$|_test\.py$|\/testing\//;
 const SOURCE = /\.(?:[cm]?[jt]s|py|sql)$/;
@@ -167,15 +169,16 @@ export function pinned(places: readonly Place[], key: string): string | null {
 
 export const at = (place: At): string => `${place.path}:${place.line}`;
 
-/** The places that say another thing than most do, each with what every other says; where no saying has more places than another, all of them. */
-function differing<P extends At>(places: readonly P[], says: (place: P) => string, called: (place: P) => string): Finding[] {
+/** The places that say another thing than most do, each with what every other says and what is to do; where no saying has more places than
+ * another, all of them. */
+function differing<P extends At>(places: readonly P[], says: (place: P) => string, called: (place: P) => string, todo = ''): Finding[] {
     const groups = grouped(places, says);
     const most = Math.max(...groups.map(([, group]) => group.length));
     const agreed = groups.filter(([, group]) => group.length === most);
     return places.filter((place) => agreed.length > 1 || agreed[0]![0] !== says(place)).map((place) => {
         const others = groups.filter(([said]) => said !== says(place))
             .map(([said, group]) => `${group.length === 1 ? `${at(group[0]!)} says` : `${group.length} other places, ${at(group[0]!)} the first, say`} ${said}`);
-        return { path: place.path, line: place.line, what: `${called(place)} ${says(place)}, where ${others.join('; ')}` };
+        return { path: place.path, line: place.line, what: `${called(place)} ${says(place)}, where ${others.join('; ')}${todo}` };
     });
 }
 
@@ -189,7 +192,7 @@ function unread(thing: Thing, version: string | null, tree: Tree, read: Readonly
     return [...tree].filter(([path, text]) => !SOURCE.test(path) && named.test(text)).flatMap(([path, text]) => {
         const lines = text.split('\n');
         return lines.flatMap((line, i) => [...line.matchAll(stands)].filter((m) => (named.test(line) || named.test(lines[i - 1] ?? '')) && !read.has(`${thing.key} ${m[1]!.replace('%2B', '+')} ${path}:${i + 1}`))
-            .map((m) => ({ path, line: i + 1, what: `${thing.name} ${m[1]!}, in words this reads no pin in: write the name right before the version, or name the sentence in EXCEPTIONS (${TABLE})` })));
+            .map((m) => ({ path, line: i + 1, what: `${thing.name} ${m[1]!}, in words this reads no pin in: write the name right before the version${OR_EXCUSED}` })));
     });
 }
 
@@ -227,15 +230,17 @@ export function findings(tree: Tree, exceptions: readonly Exception[] = EXCEPTIO
     const read = new Set(pins.places.map((place) => `${place.thing} ${place.says} ${at(place)}`));
     const bare = new Set(pins.images.filter((image) => image.tag === null).map((image) => image.name));
     const wrong = [
-        ...grouped(places.filter((place) => place.whole), (place) => place.thing).flatMap(([thing, of]) => differing(of, (place) => place.says, () => nameOf(thing))),
+        // An action stands in a `uses:` and a runtime's package in its project: neither in a sentence.
+        ...grouped(places.filter((place) => place.whole), (place) => place.thing)
+            .flatMap(([key, of]) => differing(of, (place) => place.says, () => nameOf(key), THINGS.some((thing) => thing.key === key) ? `: write the same${OR_EXCUSED}` : '')),
         ...THINGS.flatMap((thing) => {
             const version = pinned(places, thing.key);
             const first = places.find((place) => place.thing === thing.key && place.says === version);
             const off = thing.line !== null && version !== null && !`${version}.`.startsWith(`${thing.line}.`);
             return [
-                ...(off ? [{ path: first!.path, line: first!.line, what: `${thing.name} ${version}, where ${TABLE} keeps it on ${thing.line}: the two move together` }] : []),
+                ...(off ? [{ path: first!.path, line: first!.line, what: `${thing.name} ${version}, where ${TABLE} keeps it on ${thing.line}: move the two together${OR_EXCUSED}` }] : []),
                 ...places.filter((place) => place.thing === thing.key && !place.whole && place.says !== thing.line)
-                    .map((place) => ({ path: place.path, line: place.line, what: `${thing.name} ${place.says}, where ${TABLE} keeps it on ${thing.line}` })),
+                    .map((place) => ({ path: place.path, line: place.line, what: `${thing.name} ${place.says}, where ${TABLE} keeps it on ${thing.line}: write the same${OR_EXCUSED}` })),
                 ...unread(thing, version, tree, read).filter((finding) => !excused(finding)),
             ];
         }),
