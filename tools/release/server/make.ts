@@ -50,7 +50,7 @@ export function modulesOf(kustomization: string): readonly string[] {
 
 /** The clones that the page has in the folder before `make`: its end removes the folder whole, so nothing that is not the check's may be in it. */
 export const CLONES: readonly string[] = ['next', 'last', 'genesysbrain'];
-/** The folder where `make` puts its files until they are whole: one that is cut short leaves it, its authority's key in it, and the next takes it away. */
+/** How the folder is called where `make` puts its files until they are whole: one that is cut short leaves it. */
 const HALF_MADE = /^\.server-\w{6}$/;
 
 /** The check's own files in `<folder>/server`, which must not be there yet. */
@@ -59,9 +59,11 @@ export function make(folder: string, say: (line: string) => void): void {
     if (!existsSync(folder) || !statSync(folder).isDirectory()) throw new Stopped(`${folder} is not a folder`, `make it, for the check alone: install -d -m 0700 ${folder}`);
     if (existsSync(settings)) throw new Stopped(`${server} is there already, and is not made again over itself`, `go on with it: ./tools/server-check up ${folder}; or, to begin again, ./tools/server-check away ${folder}, whose last line says how`);
     const beside = readdirSync(folder).filter((name) => !CLONES.includes(name));
-    const others = beside.filter((name) => !HALF_MADE.test(name));
-    if (others.length > 0) throw new Stopped(`${folder} holds ${others.join(', ')} beside the releases' clones, and the end of the check removes the folder whole`, 'name a folder that is the check\'s alone, or take that out of this one; then run this again');
-    for (const half of beside) rmSync(join(folder, half), { recursive: true });
+    if (beside.length > 0) {
+        const half = beside.filter((name) => HALF_MADE.test(name)).map((name) => join(folder, name));
+        throw new Stopped(`${folder} holds ${beside.join(', ')} beside the releases' clones, and the end of the check removes the folder whole`, `name a folder that is the check's alone, or take that out of this one; then run this again${
+            half.length === 0 ? '' : `. A \`make\` cut short leaves such a folder as ${half.join(', ')}, the key of its authority in it: once you have seen that it is one, rm -rf ${half.join(' ')}`}`);
+    }
     const id = randomBytes(4).toString('hex');
     const made = mkdtempSync(join(folder, '.server-'));
     try {
