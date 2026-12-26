@@ -128,6 +128,19 @@ const lets = (own: Manifest, side: 'egress' | 'ingress', peer: Manifest | null, 
 const reaches = (from: Manifest, to: Manifest, port: number): boolean => lets(from, 'egress', to, port) && lets(to, 'ingress', from, port);
 const podOf = (workload: Manifest): Manifest => workload.spec.template.metadata.labels;
 
+test('policies are read as Kubernetes takes them: a side that no policy of a pod\'s names is open, and on one that is named a pod gets through where a rule names its port, and its peer or none', () => {
+    const [own, other] = [{ of: 'one' }, { of: 'two' }];
+    const out = (selector: Manifest, ...to: Manifest[]): Manifest => ({ kind: 'NetworkPolicy', spec: { podSelector: selector, policyTypes: ['Egress'], egress: [{ to, ports: [{ port: 443 }, { port: 5432 }] }] } });
+    const among = (operator: string): Manifest => ({ matchExpressions: [{ key: 'of', operator, values: ['one', 'three'] }] });
+    const asked = (objects: readonly Manifest[], side: 'egress' | 'ingress' = 'egress'): boolean[] => [443, 5432, 80].map((port) => lets(own, side, other, port, objects));
+    const [open, shut, named] = [[true, true, true], [false, false, false], [true, true, false]];
+    const there = { podSelector: { matchLabels: other } };
+    assert.deepEqual([asked([]), asked([out({ matchLabels: other })]), asked([out(among('In'), there)], 'ingress')], [open, open, open], 'none, another pod\'s, and one of the other side');
+    assert.deepEqual([asked([out({})]), asked([out(among('In'), there)]), asked([out({}, { podSelector: { matchLabels: own } })])], [named, named, shut]);
+    assert.deepEqual([asked([out({}, { namespaceSelector: {}, ...there })]), asked([{ kind: 'NetworkPolicy', spec: { podSelector: {}, policyTypes: ['Egress'] } }])], [shut, shut], 'a pod of another namespace, and no rule');
+    assert.throws(() => asked([out(among('NotIn'), there)]), /an operator the lessons do not read: NotIn/);
+});
+
 test('the counter\'s relay is reached by the core\'s two processes and the masker alone, its control by no pod; it reaches 443 outside the cluster, as they do, and none of the installation\'s pods', () => {
     const workloads = ON.filter((o) => o.spec?.template !== undefined);
     const own = podOf(counter('Deployment'));

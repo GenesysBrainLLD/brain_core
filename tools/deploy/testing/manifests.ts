@@ -69,9 +69,11 @@ const takes = (selector: Manifest, labels: Manifest): boolean => Object.entries(
  */
 export function letsThrough(objects: readonly Manifest[], own: Manifest, side: 'egress' | 'ingress', peer: Manifest | null, port: number): boolean {
     const held = objects.filter((o) => o['kind'] === 'NetworkPolicy' && o['spec'].policyTypes.some((type: string) => type.toLowerCase() === side) && takes(o['spec'].podSelector, own));
-    const names = (rule: Manifest): Manifest[] | undefined => rule[side === 'ingress' ? 'from' : 'to'];
-    return held.length === 0 || held.some((policy) => ((policy['spec'][side] ?? []) as Manifest[]).some((rule) => (rule['ports'] as Manifest[]).some((x) => x['port'] === port)
-        && (names(rule)?.some((x) => (x['ipBlock'] !== undefined ? x['ipBlock'].cidr === '0.0.0.0/0' : peer !== null && x['namespaceSelector'] === undefined && takes(x['podSelector'], peer))) ?? true)));
+    const named = (x: Manifest): boolean => (x['ipBlock'] !== undefined ? x['ipBlock'].cidr === '0.0.0.0/0' : peer !== null && x['namespaceSelector'] === undefined && takes(x['podSelector'], peer));
+    return held.length === 0 || held.some((policy) => ((policy['spec'][side] ?? []) as Manifest[]).some((rule) => {
+        const peers = (rule[side === 'ingress' ? 'from' : 'to'] ?? []) as Manifest[];
+        return (rule['ports'] as Manifest[]).some((x) => x['port'] === port) && (peers.length === 0 || peers.some(named));
+    }));
 }
 
 /** Whether a selector's labels, `<key> in (<value>,...)` or `<key>=<value>`, are an object's; a selector of another form is refused. */
