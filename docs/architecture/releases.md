@@ -594,7 +594,7 @@ is back. Where they say otherwise than the guide does of an upgrade's time (sect
 corrected:
 
 ```sh
-./tools/server-check outage "$CHECK"   # how long the core and the hosted MCP do not answer; Ctrl-C ends it, and it says their sums
+./tools/server-check outage "$CHECK"   # how long the core and the hosted MCP do not answer, at the least and at the most; Ctrl-C ends it, and it says the sums
 ./tools/server-check ends masker-0     # when each container of the masker's pod ends: the last release's in the third turn, the new one's in the sixth
 ```
 

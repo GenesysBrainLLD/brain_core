@@ -3,7 +3,8 @@
 // leaves, held to who reads it: the names' certificates, the guide's example of an installation's folder, the program's and the rehearsal's
 // settings. No command changes what is somebody's or another check's, each says what comes next, and where it stops, why and what to do;
 // none says a secret.
-// What they ask of the host itself is asked here of a server on 127.0.0.1, but for a name of a DNS server's: no lesson asks one.
+// What they ask of the host itself is asked here of a server on 127.0.0.1, but for a name of a DNS server's: no lesson asks one. A wait of
+// theirs is held to what ends it, or to a clock of the lesson's own: none to how fast the machine is.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,7 +64,8 @@ const is = (object) => object.kind.toLowerCase() === kind && object.metadata.nam
 const within = (object, space) => object.metadata.namespace === space || (object.kind === 'Namespace' && object.metadata.name === space);
 if (verb === 'get' && args.includes('--watch')) {
     // Who reads its last line may end it at once: it can say so before it says a line. One that nobody ends is over by itself after a while.
-    if (cluster.watchEnds === null) process.once('SIGTERM', () => { appendFileSync(file + '.calls', 'the watch is ended\\n'); process.exit(0); }), setTimeout(() => {}, 20_000);
+    const over = (why) => { appendFileSync(file + '.calls', 'the watch ' + why + '\\n'); process.exit(0); };
+    if (cluster.watchEnds === null) process.once('SIGTERM', () => over('is ended')), setTimeout(over, 20_000, 'was ended by nobody');
     for (const line of cluster.watch ?? []) process.stdout.write(line + '\\n');
     if (cluster.watchEnds) end(cluster.watchEnds);
 }
@@ -168,6 +170,10 @@ test('the host is asked for an address as any program of it would: its status an
     const from = performance.now();
     await HOST.pause(20);
     assert.ok(performance.now() - from >= 15);
+    const told = new AbortController();
+    const [never, already] = [HOST.pause(2 ** 30, told.signal), HOST.pause(2 ** 30, AbortSignal.abort())];
+    told.abort();
+    await Promise.all([never, already]);
     assert.equal(HOST.names, '/etc/hosts');
 });
 
@@ -410,38 +416,69 @@ test('client: the rehearsal\'s client in the guide\'s realm, by the administrato
 test('outage is asked of the core and of the hosted MCP until the first signal, which ends its wait at once and has it say its sums; without the check\'s authority it does not start', async (t) => {
     const folder = temporary(t, 'server-check-outage-');
     assert.deepEqual(await ran({ ...HOST, ask: () => assert.fail('nothing is asked without it') }, 'outage', folder), { status: 1, said: [`stopped: ${partsOf(folder).authority} is not there, and no name of the check is trusted without it`, 'what to do: name the folder that `make` was given'] });
-    const [asked, from] = [new Set<string>(), performance.now()];
+    const [asked, waits]: [string[], number[]] = [[], []];
     let watching!: ReturnType<typeof ran>;
+    // Each address is asked once, and then waits a time that the signal alone ends.
     await new Promise<void>((resolve) => {
-        watching = ran({ ...HOST, async ask(url) { if (asked.add(url).size === ASKED.length) resolve(); return null; } }, 'outage', made);
+        const pause = (ms: number, told?: AbortSignal): Promise<void> => new Promise((over) => {
+            told!.addEventListener('abort', () => over(), { once: true });
+            if (waits.push(ms) === ASKED.length) resolve();
+        });
+        watching = ran({ ...HOST, pause, async ask(url) { asked.push(url); return null; } }, 'outage', made);
     });
     process.emit('SIGINT');
     const { status, said } = await watching;
-    assert.deepEqual([status, said.slice(-3, -1), [...asked]], [0, ['the core: answered every time', 'the hosted MCP: answered every time'], ASKED.map(({ url }) => url)]);
+    assert.deepEqual([status, asked, waits], [0, ASKED.map(({ url }) => url), ASKED.map(({ every }) => every)]);
+    for (const [at, name] of [[-3, 'the core'], [-2, 'the hosted MCP']] as const) assert.match(said.at(at)!, new RegExp(`^${name}: answered every time; asked 1 time in `));
     assert.match(said.at(-1)!, /^next: hold these to what the guide says of how long an upgrade takes \(deploy\/README\.md, section 6\); /);
-    assert.ok(performance.now() - from < 1900, 'the hosted MCP\'s two seconds are not waited out');
 });
 
-test('outage: a line when an address stops answering and when it answers again, with how long that was; at the end the times, their sum and the longest, one that lasts still told as such', async () => {
-    const watched = async (silent: ReadonlyArray<readonly [from: number, to: number]>, until: number): Promise<string[]> => {
-        let clock = 0;
-        const said: string[] = [];
-        await outage({
-            asked: [{ name: 'the core', url: 'https://a', every: 250 }], now: () => clock, pause: async (ms) => { clock += ms; }, over: { get aborted() { return clock >= until; } },
-            ask: async () => { const answer = silent.some(([from, to]) => clock >= from && clock < to) ? 'refused' : null; clock += 50; return answer; },
-        }, (line) => said.push(line));
-        return said.slice(1, -1);
-    };
-    assert.deepEqual(await watched([], 900), ['00:00:00.000 the core answers', 'the core: answered every time']);
-    assert.deepEqual(await watched([[500, 1400], [2900, 3200]], 6000), [
-        '00:00:00.000 the core answers', '00:00:00.600 the core does not answer: refused', '00:00:01.500 the core answers again, after 0.9 s',
-        '00:00:03.000 the core does not answer: refused', '00:00:03.300 the core answers again, after 0.3 s', 'the core: 2 times without an answer, 1.2 s in all, the longest 0.9 s',
+/** What `outage` says of an address, on a clock of the lesson's own: `answers` what an asking gets that reaches it at a moment, and how long after; `every` the wait between two askings; `until` its end. */
+async function watched(answers: (clock: number) => readonly [wrong: string | null, after: number], until: number, every = 250): Promise<string[]> {
+    let clock = 0;
+    const said: string[] = [];
+    await outage({
+        asked: [{ name: 'the core', url: 'https://a', every }], now: () => clock, pause: async (ms) => { clock += ms; }, over: { get aborted() { return clock >= until; } },
+        ask: async () => { clock += 20; const [wrong, after] = answers(clock); clock += after; return wrong; },
+    }, (line) => said.push(line));
+    return said.slice(1, -1);
+}
+/** An address that does not answer in some spans of time: it refuses at once, or takes the asking and says nothing for its two seconds. */
+const silent = (spans: ReadonlyArray<readonly [from: number, to: number]>, waits = false) => (clock: number): readonly [string | null, number] => (!spans.some(([from, to]) => clock >= from && clock < to) ? [null, 30] : waits ? ['no answer in 2 s', 1980] : ['refused', 30]);
+
+test('outage: a line when an address stops answering and when it answers again, with how long that was by its bounds; at the end the silences, their sum and the longest, and one that lasts still, or that was there first, told at its least', async () => {
+    assert.deepEqual(await watched(silent([]), 900, 240), ['00:00:00.000 the core answers', 'the core: answered every time; asked 4 times in 1.2 s: a silence of up to 0.4 s may have been missed']);
+    assert.deepEqual(await watched(silent([[500, 1400], [2900, 3200]]), 6000), [
+        '00:00:00.000 the core answers', '00:00:00.600 the core does not answer: refused', '00:00:01.500 the core answers again, after 0.5 to 1.3 s',
+        '00:00:03.000 the core does not answer: refused', '00:00:03.300 the core answers again, after 0.0 to 0.7 s',
+        'the core: 2 times without an answer, 0.5 to 1.9 s in all, the longest 0.5 to 1.3 s; asked 20 times in 6.0 s: a silence of up to 0.4 s may have been missed',
     ]);
-    assert.deepEqual(await watched([[0, 100]], 500), ['00:00:00.000 the core does not answer: refused', '00:00:00.300 the core answers again, after 0.3 s', 'the core: 1 time without an answer, 0.3 s in all, the longest 0.3 s']);
-    assert.deepEqual(await watched([[600, 9000]], 3000), ['00:00:00.000 the core answers', '00:00:00.600 the core does not answer: refused', 'the core: 1 time without an answer, 2.4 s in all, the longest 2.4 s, and does not answer now']);
+    assert.deepEqual(await watched(silent([[0, 100]]), 500), ['00:00:00.000 the core does not answer: refused', '00:00:00.300 the core answers again, after at least 0.0 s', 'the core: 1 time without an answer, at least 0.0 s in all, the longest at least 0.0 s; asked 2 times in 0.6 s: a silence of up to 0.3 s may have been missed']);
+    assert.deepEqual(await watched(silent([[600, 9000]]), 3000), ['00:00:00.000 the core answers', '00:00:00.600 the core does not answer: refused', 'the core: 1 time without an answer, at least 2.0 s in all, the longest at least 2.0 s, and does not answer now; asked 10 times in 3.0 s: a silence of up to 0.4 s may have been missed']);
     // What is asked is public, on the names' two origins, and within the requests a minute the hosted MCP's edge gives an address.
     assert.deepEqual(ASKED.map(({ url }) => url), [`https://${NAMES.core}${getMaskerCertificates.path}`, `https://${NAMES.mcp}${getProtectedResourceMetadata.path}`]);
     assert.ok(60_000 / ASKED[1]!.every <= EDGE_LIMITS.perAddress.perMinute / 2);
+});
+
+// @lesson -- red with a silence told as the time from the first asking in vain to the first answered: 1.2 s of one were none, and 2.1 s were 4.
+test('outage says no more than its askings tell: however long a silence is and wherever between them it falls, it is within the bounds told, or shorter than what is said to have been missed', async () => {
+    for (const every of [250, 2000]) for (const waits of [false, true]) for (let from = 1000; from < 5400; from += 170) for (const lasted of [40, 180, 240, 700, 1180, 2080, 3300, 7000]) {
+        const last = (await watched(silent([[from, from + lasted]], waits), 20_000, every)).at(-1)!;
+        const [, least, most] = /, ([\d.]+) to ([\d.]+) s in all, the longest \1 to \2 s; /.exec(last) ?? [];
+        const [, missed] = /a silence of up to ([\d.]+) s may have been missed$/.exec(last)!;
+        const holds = least === undefined ? last.startsWith('the core: answered every time; ') && lasted <= Number(missed) * 1000 : Number(least) * 1000 <= lasted && lasted <= Number(most) * 1000;
+        assert.ok(holds, `${lasted} ms from ${from}, asked every ${every} ms, ${waits ? 'left to wait' : 'refused'}: ${last}`);
+    }
+});
+
+test('outage: an edge that says it is asked too often is no silence: it is told once as it comes, and counted apart; a silence ends at it as at any answer', async () => {
+    const [often, ANSWERS] = [['it answers 429', 30], [null, 30]] as const;
+    assert.deepEqual(await watched((clock) => (clock > 600 && clock < 1300 ? often : ANSWERS), 2000), [
+        '00:00:00.000 the core answers', '00:00:00.600 the core answers that it is asked too often (429), which is no silence and is counted apart',
+        'the core: answered every time; asked 7 times in 2.1 s, 3 of them too often (429): a silence of up to 0.4 s may have been missed',
+    ]);
+    const mixed = await watched((clock) => (clock > 600 && clock < 1000 ? ['refused', 30] : clock < 1300 ? often : ANSWERS), 2000);
+    assert.deepEqual(mixed.filter((line) => /again|every time|1 time/.test(line)).map((line) => line.replace(/;.*/, '')), ['00:00:01.200 the core answers again, after 0.2 to 1.0 s', 'the core: 1 time without an answer, 0.2 to 1.0 s in all, the longest 0.2 to 1.0 s']);
 });
 
 test('an address is asked on a connection of its own each time: an answer of 200 is one, and any other, one cut before its end, a connection refused and two seconds of silence are not', async (t) => {
@@ -461,8 +498,7 @@ test('an address is asked on a connection of its own each time: an answer of 200
     assert.deepEqual([await ask('/well'), await ask('/well'), await ask('/busy'), await ask('/cut'), connections], [null, null, 'it answers 503', 'aborted', 4]);
     const from = performance.now();
     assert.equal(await ask('/silent'), 'no answer in 2 s');
-    const silent = performance.now() - from;
-    assert.ok(silent >= 1900 && silent < 10_000, `${silent} ms`);
+    assert.ok(performance.now() - from >= 1900);
     assert.match(String(await askedOnce(`https://localhost:${port}/well`)), /unable to verify the first certificate/, 'by an authority the process does not trust');
     server.closeAllConnections();
     await new Promise<void>((resolve) => { server.close(() => resolve()); });
@@ -496,7 +532,7 @@ test('ends: each container of a pod, those that start before the others among th
         ],
     });
     const calls = cluster.calls();
-    for (const from = Date.now(); calls.length < 2 && Date.now() - from < 10_000; calls.push(...cluster.calls())) await new Promise((resolve) => { setTimeout(resolve, 20); });
+    for (; calls.length < 2; calls.push(...cluster.calls())) await new Promise((resolve) => { setTimeout(resolve, 20); });
     assert.deepEqual(calls, [`--namespace ${INSTALLATION} get pod masker-0 --watch --output-watch-events --output=json`, 'the watch is ended']);
     cluster.set({ watch: [event('ADDED', asked, start), event('DELETED', asked, { ...last, masker: ended(10, 1), judge: RUNNING })], watchEnds: undefined });
     assert.deepEqual((await ran(undefined, 'ends', 'masker-0')).said, [

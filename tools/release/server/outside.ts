@@ -11,7 +11,6 @@ import { INSTALLATION, NAMES } from './names.ts';
 type Say = (line: string) => void;
 /** What follows from a time that is not the guide's. */
 const OTHERWISE = 'where they say otherwise, the guide is corrected';
-const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
 /**
  * What is asked, by its name in a line, and how often: the core four times a second, for the document by which the front itself knows that it
@@ -28,11 +27,15 @@ export function whyNot(error: unknown): string {
     return held.message || held.code || String(held);
 }
 
+/** An answer that is not the one asked for, in a line; and that of an edge which an address asked too often: an answer still, and no silence. */
+const answering = (status: number | undefined): string => `it answers ${status}`;
+const TOO_OFTEN = answering(429);
+
 /** An address asked once, on a connection of its own as a new client's is, for two seconds at the most: null where it answers 200, else what it does instead. */
 export const askedOnce = (url: string, options: RequestOptions = {}): Promise<string | null> => new Promise((resolve) => {
     const asked = request(url, { ...options, agent: false, signal: AbortSignal.timeout(2000) }, (answer) => {
         answer.resume();
-        answer.on('end', () => resolve(answer.statusCode === 200 ? null : `it answers ${answer.statusCode}`));
+        answer.on('end', () => resolve(answer.statusCode === 200 ? null : answering(answer.statusCode)));
         answer.on('error', (error) => resolve(whyNot(error)));
     });
     asked.on('error', (error) => resolve(error.name === 'AbortError' ? 'no answer in 2 s' : whyNot(error)));
@@ -49,30 +52,63 @@ export type Watching = {
 };
 
 /**
+ * How long a silence was, in milliseconds, by the askings about it. The shortest it may have been: from the end of the first one in vain to
+ * the start of the last. The longest: from the start of the last one answered before it to the end of the first answered after it, since an
+ * asking is answered at some moment between its start and its end; null where the watch began or ended in it.
+ */
+type Silence = { readonly shortest: number; readonly longest: number | null };
+
+/** What silences come to, each of their bounds by `of`: the shortest rounded down to a tenth of a second and the longest up, so that both hold. */
+function told(silences: readonly Silence[], of: (...ms: number[]) => number): string {
+    const shortest = (Math.floor(of(...silences.map((silence) => silence.shortest)) / 100) / 10).toFixed(1);
+    const longest = silences.map((silence) => silence.longest);
+    return longest.includes(null) ? `at least ${shortest} s` : `${shortest} to ${upTo(of(...longest as number[]))}`;
+}
+const upTo = (ms: number): string => `${(Math.ceil(ms / 100) / 10).toFixed(1)} s`;
+const sum = (...ms: number[]): number => ms.reduce((all, one) => all + one, 0);
+
+/**
  * Each address asked again and again until the watch is told to end: a line when it stops answering, with why, and when it answers again,
- * with how long that was, from the first asking it did not answer to the first it did; then each one's times, their sum and the longest.
+ * with how long that was; then each one's silences, their sum and the longest, how often it was asked in fact, and how long a silence that
+ * no asking met may have been.
  */
 export async function outage({ asked, ask, now, pause, over }: Watching, say: Say): Promise<void> {
     const at = (ms: number): string => new Date(ms).toISOString().slice(11, 23);
     say(`asking ${asked.map(({ name, every }) => `${name} every ${every} ms`).join(', ')}: start the upgrade in another shell, and end this with Ctrl-C once it is over`);
     const totals = await Promise.all(asked.map(async ({ name, url, every }) => {
-        let silentSince: number | null = null;
-        const silences: number[] = [];
-        for (let first = true; !over.aborted; first = false) {
-            const askedAt = now();
+        const [from, silences]: [number, Silence[]] = [now(), []];
+        let [times, tooOften, missed] = [0, 0, 0];
+        /** When the last asking answered began; and, of those in vain since, the end of the first and the start of the last. */
+        let answered: number | null = null;
+        let inVain = null as { readonly since: number; readonly last: number } | null;
+        while (!over.aborted) {
+            const start = now();
             const wrong = await ask(url);
-            if (wrong !== null && silentSince === null) {
-                silentSince = askedAt;
-                say(`${at(askedAt)} ${name} does not answer: ${wrong}`);
-            } else if (wrong === null && silentSince !== null) {
-                silences.push(askedAt - silentSince);
-                silentSince = null;
-                say(`${at(askedAt)} ${name} answers again, after ${seconds(silences.at(-1)!)}`);
-            } else if (first) say(`${at(askedAt)} ${name} answers`);
+            const end = now();
+            times += 1;
+            if (wrong === TOO_OFTEN) {
+                tooOften += 1;
+                if (tooOften === 1) say(`${at(start)} ${name} answers that it is asked too often (429), which is no silence and is counted apart`);
+            }
+            if (wrong !== null && wrong !== TOO_OFTEN) {
+                if (inVain === null) say(`${at(start)} ${name} does not answer: ${wrong}`);
+                inVain = { since: inVain?.since ?? end, last: start };
+            } else {
+                if (inVain !== null) {
+                    silences.push({ shortest: Math.max(0, inVain.last - inVain.since), longest: answered === null ? null : end - answered });
+                    say(`${at(start)} ${name} answers again, after ${told(silences.slice(-1), sum)}`);
+                } else if (answered === null) say(`${at(start)} ${name} answers`);
+                else missed = Math.max(missed, end - answered);
+                answered = start;
+                inVain = null;
+            }
             await pause(every);
         }
-        if (silentSince !== null) silences.push(now() - silentSince);
-        return `${name}: ${silences.length === 0 ? 'answered every time' : `${silences.length} time${silences.length === 1 ? '' : 's'} without an answer, ${seconds(silences.reduce((sum, ms) => sum + ms, 0))} in all, the longest ${seconds(Math.max(...silences))}`}${silentSince === null ? '' : ', and does not answer now'}`;
+        if (inVain !== null) silences.push({ shortest: Math.max(0, inVain.last - inVain.since), longest: null });
+        else if (answered !== null) missed = Math.max(missed, now() - answered);
+        const silent = silences.length === 0 ? 'answered every time' : `${silences.length} time${silences.length === 1 ? '' : 's'} without an answer, ${told(silences, sum)} in all, the longest ${told(silences, Math.max)}`;
+        return `${name}: ${silent}${inVain === null ? '' : ', and does not answer now'}; asked ${times} time${times === 1 ? '' : 's'} in ${upTo(now() - from)}${
+            tooOften === 0 ? '' : `, ${tooOften} of them too often (429)`}${missed === 0 ? '' : `: a silence of up to ${upTo(missed)} may have been missed`}`;
     }));
     for (const line of totals) say(line);
     say(`next: hold these to what the guide says of how long an upgrade takes (deploy/README.md, section 6); ${OTHERWISE}`);

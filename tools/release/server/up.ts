@@ -12,14 +12,14 @@ import { whyNot } from './outside.ts';
 
 /**
  * What a command asks beside the cluster's API: an https address, as any client of the host's, and whether one answers, on a connection of its
- * own; a name, of one DNS server; the host's file of names; and a wait.
+ * own; a name, of one DNS server; the host's file of names; and a wait, over at once where it is told so.
  */
 export type Host = {
     get(url: string): Promise<{ readonly status: number; readonly body: unknown }>;
     ask(url: string): Promise<string | null>;
     resolve(server: string, name: string): Promise<readonly string[]>;
     readonly names: string;
-    pause(ms: number): Promise<void>;
+    pause(ms: number, told?: AbortSignal): Promise<void>;
 };
 type Say = (line: string) => void;
 

@@ -39,7 +39,7 @@ export const HOST: Host = {
         return asking.resolve4(name);
     },
     names: '/etc/hosts',
-    async pause(ms) { await pause(ms); },
+    async pause(ms, told) { await pause(ms, undefined, { signal: told }).catch(() => {}); },
 };
 
 /** The rehearsal's client in the realm, made or held to what the guide asks of it (deploy/README.md, section 8). */
@@ -60,7 +60,7 @@ async function outageUntilTold(folder: string, host: Host, say: (line: string) =
     if (!existsSync(partsOf(folder).authority)) throw new Stopped(`${partsOf(folder).authority} is not there, and no name of the check is trusted without it`, 'name the folder that `make` was given');
     const told = new AbortController();
     process.once('SIGINT', () => told.abort());
-    await outage({ asked: ASKED, ask: host.ask, now: Date.now, over: told.signal, async pause(ms) { await pause(ms, undefined, { signal: told.signal }).catch(() => {}); } }, say);
+    await outage({ asked: ASKED, ask: host.ask, now: Date.now, over: told.signal, pause: (ms) => host.pause(ms, told.signal) }, say);
 }
 
 /** The person's folder, its absolute path: one that stands as it is in a line of a shell's, since the commands print such lines and `program.env` is one. */
