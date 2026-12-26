@@ -18,7 +18,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   Keycloak's console: the realm, **Clients**, the core's client, **Client scopes**, **Add client scope**; tick `kc-admin-api`, then **Add**,
   **Default**. That is the way in a realm made by hand, where the command would make clients of its own; to stay on 1.0.0 or 1.0.1, whose
   client is `genesysbrain-core`; and for a client that you made for [the rehearsal](deploy/README.md#8-the-rehearsal), in any release, since
-  no command of ours makes that one. Nothing is started again.
+  the guide's command does not make that one. Nothing is started again.
 - **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
   Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
   conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of
@@ -138,9 +138,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 ### Fixed
 
 - With a Keycloak of 26.8.2 or later, MCP hosts sign in to the hosted MCP and renew what they signed in with, and `gb auth login
-  --close-compromise` ends the person's sessions at Keycloak too, once this release's `tools/idp/apply.ts` has been run on the realm (above,
-  first of the Upgrade notes): it gives the core's client the scope `kc-admin-api`, which Keycloak's admin interface asks of its callers from
-  that version on. On an older Keycloak, which has no such scope, nothing changes, and the program says to run it again once that is raised.
+  --close-compromise` ends the person's sessions at Keycloak too, once the core's client in the realm has the scope `kc-admin-api`, which
+  Keycloak's admin interface asks of its callers from that version on: the first of the Upgrade notes, above, says how it is given. The
+  guide's command for the realm gives it now. On an older Keycloak, which has no such scope, nothing changes, and the command says to type
+  it again once that is raised.
 - The model that writes an answer is told which values of what it reads no longer hold. Where a later statement moved one value of a fact
   and left another standing -- a loan returned, its borrower the same --, it read the older statement as one that held whole: a direct
   answer could count a returned book among those on loan, or give two prices for one article. Each row now tells it which of its values no

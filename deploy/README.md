@@ -200,10 +200,10 @@ reads one member of a 200 answer, `enabled`, a boolean, and a 404 as no such per
 token endpoint answers 400 `invalid_grant`. Keycloak's user endpoint, the one `deploy/example/core.env` names, answers so; another issuer
 needs an address that does. No answer, or an answer outside the protocol, refuses that sign-in or renewal, the person never taken as active:
 a sign-in from the CLI is answered 401, its line naming `subject_state_unavailable`, and an MCP host's, or its renewal, 503, its line naming
-`state_unavailable`. So while the issuer cannot be reached no one signs in, and no MCP host renews its credential of 15 minutes, which runs
-out. The key set serves `GENESYSBRAIN_OIDC_KEY_SET_FRESH_SECONDS` after its fetch; past that, a fetch that fails refuses every token as
-`key_set_unavailable`, and the older set is never used. The sessions already minted, and the keys, ask the issuer nothing: they serve to
-their end.
+`state_unavailable`, or `provider_unavailable` where the issuer is away as the person comes back from it. So while the issuer cannot be
+reached no one signs in, and no MCP host renews its credential of 15 minutes, which runs out. The key set serves
+`GENESYSBRAIN_OIDC_KEY_SET_FRESH_SECONDS` after its fetch; past that, a fetch that fails refuses every token as `key_set_unavailable`, and
+the older set is never used. The sessions already minted, and the keys, ask the issuer nothing: they serve to their end.
 
 **A sign-in the core refuses** is answered 401 `unauthorized`, and the answer says nothing more. Its reason is on the core's
 `http_answered` line for the operation `createSession`, as `outcome.reason`, and each points at the issuer or its settings:
@@ -700,9 +700,9 @@ may go on running.
 **The people's realm, in Keycloak**: the core's client is given the client scope `kc-admin-api`. It is due where Keycloak is 26.8.2 or later
 and that client has it not: 1.0.0 or 1.0.1 was the last to apply the realm, or Keycloak was raised since, or the realm was made by hand.
 Until then no MCP host signs in, and a logout everywhere leaves the issuer's sessions as they are (section 1). Where section 1's command
-made the realm ("Keycloak, as code"), type it again, from a clone of the source at the new release: it is done once it says `created client
-scope genesysbrain-core/kc-admin-api`, or `kept` of that part with nothing in brackets. In a realm made by hand, not that command but the
-console, as section 1 says. The core may go on running.
+made the realm ("Keycloak, as code"), type it again, from a clone of the source at the new release: it is done once it says `created`,
+`updated` or `kept` of the part `client scope genesysbrain-core/kc-admin-api`, with nothing in brackets. In a realm made by hand, not that
+command but the console, as section 1 says. The core may go on running.
 
 **Before**, keep what going back needs:
 
