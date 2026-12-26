@@ -625,14 +625,14 @@ pattern, the uploads, and what the weekly workflow may do.
 ### What a run fetches
 
 Every job: Node, by its action. Those that install the lock: npm's packages, each held to its integrity. Those with a Postgres: its image,
-by its digest, and what pg_textsearch is built of, its archive and the server's headers, each held to its sha256, unless a build is kept.
-Those that run Python: uv's archive, held to its sha256, a Python, and the locks' wheels, held to theirs. The gates' job: `psql` 17, from
-PostgreSQL's own repository. And where the change asks for their jobs, the models' weights, each file held to `model.json`, and Keycloak's
-image, by its digest.
+by its digest, and, unless a build of pg_textsearch is kept, what it is built of: its archive, the server's headers and libpq's, each held
+to its sha256, and a compiler, from Debian's own mirrors. Those that run Python: uv's archive, held to its sha256, a Python, and the locks'
+wheels, held to theirs. The gates' job: `psql` 17, from PostgreSQL's own repository. And where the change asks for their jobs, the models'
+weights, each file held to `model.json`, and Keycloak's image, by its digest.
 
-What `curl` fetches (uv's archive, pg_textsearch's and, in the pooler's image, PgBouncer's) is tried again after a connection refused, cut
-or reset, and after a server that says it is busy, each wait twice the one before, for some two minutes. An answer that will not change is
-taken once: a 404, or another file under the same name, is told by its digest, and stops the build at once.
+What `curl` fetches (uv's archive; pg_textsearch's, with the two packages of headers; in the pooler's image, PgBouncer's) is tried again
+after a connection refused, cut or reset, and after a server that says it is busy, each wait twice the one before, for some two minutes. An
+answer that will not change is taken once: a 404, or another file under the same name, is told by its digest, and stops the build at once.
 
 **One build of pg_textsearch is kept** by the runner's cache, under a name of all it is made of, which `sh tools/db/textsearch.sh key <id>`
 prints: the architecture, the image's id, the script's own sha256. A job that finds it installs it in its service's container, held first to
