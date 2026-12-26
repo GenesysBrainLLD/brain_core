@@ -646,8 +646,9 @@ and on the cluster it is the last column of what stands:
 kubectl get namespaces,configmaps --all-namespaces --selector genesysbrain/server-check --label-columns genesysbrain/server-check
 ```
 
-Look first at what stands, and that nobody needs it: an installation goes with its data. Then, as root on the host, in any clone of the
-source that has the command, with no package installed:
+Look first at what stands, and that nobody needs it: an installation goes with its data. Then, as root on the host, in a clone of the
+source, where no package need be installed. It is of the release that was checked or of a later one, since 1.0.0 and 1.0.1 do not have the
+command:
 
 ```sh
 ./tools/server-check away <the check's id>
