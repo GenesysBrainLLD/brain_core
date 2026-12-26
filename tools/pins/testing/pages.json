@@ -1,0 +1,444 @@
+{
+ "day": "2026-12-26",
+ "pages": {
+  "https://nodejs.org/dist/index.json": {
+   "json": [
+    { "version": "v27.0.0-alpha.0.5.0", "date": "2026-12-23", "lts": false, "security": false },
+    { "version": "v26.15.1", "date": "2026-12-17", "lts": "Lithium", "security": false },
+    { "version": "v24.24.0", "date": "2026-12-07", "lts": "Krypton", "security": true },
+    { "version": "v24.23.0", "date": "2026-11-30", "lts": "Krypton", "security": false },
+    { "version": "v24.22.0", "date": "2026-10-14", "lts": "Krypton", "security": false },
+    { "version": "v24.21.0", "date": "2026-09-07", "lts": "Krypton", "security": false },
+    { "version": "v22.24.0", "date": "2026-12-07", "lts": "Jod", "security": true }
+   ]
+  },
+  "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json": {
+   "json": {
+    "v22": { "start": "2024-04-24", "lts": "2024-10-29", "maintenance": "2025-10-21", "end": "2027-04-30", "codename": "Jod" },
+    "v24": { "start": "2025-05-06", "lts": "2025-10-28", "maintenance": "2026-10-20", "end": "2028-04-30", "codename": "Krypton" },
+    "v26": { "start": "2026-05-05", "lts": "2026-10-28", "maintenance": "2027-10-20", "end": "2029-04-30", "codename": "Lithium" }
+   }
+  },
+  "https://www.postgresql.org/versions.json": {
+   "json": [
+    { "current": false, "eolDate": "2028-11-09", "firstRelDate": "2023-09-14", "latestMinor": "16", "major": "16", "relDate": "2026-11-12", "supported": true },
+    { "current": false, "eolDate": "2029-11-08", "firstRelDate": "2024-09-26", "latestMinor": "12", "major": "17", "relDate": "2026-11-12", "supported": true },
+    { "current": false, "eolDate": "2030-11-14", "firstRelDate": "2025-09-25", "latestMinor": "7", "major": "18", "relDate": "2026-11-12", "supported": true },
+    { "current": true, "eolDate": "2031-11-19", "firstRelDate": "2026-11-19", "latestMinor": "0", "major": "19", "relDate": "2026-11-19", "supported": true }
+   ]
+  },
+  "https://www.postgresql.org/support/security/17/": {
+   "lines": [
+    "<table class=\"table table-striped\">",
+    "  <tbody>",
+    "      <tr>",
+    "        <td>",
+    "          <span class=\"nobr\"><a href=\"/support/security/CVE-2026-120154/\">CVE-2026-120154</a></span><br/>",
+    "          <a href=\"/about/news/postgresql-187-1712-1616-1520-1425-and-19-rc-2-released-3442/\">Announcement</a><br/>",
+    "        </td>",
+    "        <td>18, 17, 16, 15, 14</td>",
+    "        <td>18.7, 17.12, 16.16, 15.20, 14.25</td>",
+    "        <td>core server<br/>",
+    "          <a href=\"https://nvd.nist.gov/vuln-metrics/cvss/v3-calculator?vector=AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N\">4.3</a><br/><span class=\"cvssvector\">AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N</span>",
+    "    </td>",
+    "        <td>PostgreSQL INSERT ... ON CONFLICT can read rows despite row security policies<br/><br/><a href=\"/support/security/CVE-2026-120154/\">more details</a></td>",
+    "      </tr>",
+    "      <tr>",
+    "        <td>",
+    "          <span class=\"nobr\"><a href=\"/support/security/CVE-2026-120153/\">CVE-2026-120153</a></span><br/>",
+    "          <a href=\"/about/news/postgresql-187-1712-1616-1520-1425-and-19-rc-2-released-3442/\">Announcement</a><br/>",
+    "        </td>",
+    "        <td>18, 17, 16, 15, 14</td>",
+    "        <td>18.7, 17.12, 16.16, 15.20, 14.25</td>",
+    "        <td>core server<br/>",
+    "          <a href=\"https://nvd.nist.gov/vuln-metrics/cvss/v3-calculator?vector=AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H\">7.2</a><br/><span class=\"cvssvector\">AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H</span>",
+    "    </td>",
+    "        <td>PostgreSQL extension-script substitutions allow SQL injection through object names<br/><br/><a href=\"/support/security/CVE-2026-120153/\">more details</a></td>",
+    "      </tr>",
+    "      <tr>",
+    "        <td>",
+    "          <span class=\"nobr\"><a href=\"/support/security/CVE-2026-19385/\">CVE-2026-19385</a></span><br/>",
+    "          <a href=\"/about/news/postgresql-186-1711-1615-1519-1424-and-19-beta-3-released-3365/\">Announcement</a><br/>",
+    "        </td>",
+    "        <td>18, 17, 16, 15, 14</td>",
+    "        <td>18.6, 17.11, 16.15, 15.19, 14.24</td>",
+    "        <td>client<br/>",
+    "          <a href=\"https://nvd.nist.gov/vuln-metrics/cvss/v3-calculator?vector=AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H\">8.8</a><br/><span class=\"cvssvector\">AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H</span>",
+    "    </td>",
+    "        <td>PostgreSQL pg_dump heap buffer overflow executes arbitrary code<br/><br/><a href=\"/support/security/CVE-2026-19385/\">more details</a></td>",
+    "      </tr>",
+    "  </tbody>",
+    "</table>"
+   ]
+  },
+  "https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md": {
+   "lines": [
+    "## 1.0.1 (unreleased)",
+    "",
+    "- Fixed possible error with index scans on replicas during HNSW vacuuming",
+    "- Fixed compilation error with musl on aarch64",
+    "",
+    "## 1.0.0 (2026-12-08)",
+    "",
+    "- Enabled iterative index scans by default for HNSW",
+    "- Changed default probes to `sqrt(lists)` for IVFFlat",
+    "",
+    "## 0.8.7 (2026-10-01)",
+    "",
+    "- Fixed buffer overflow with IVFFlat index build - [more info](https://github.com/pgvector/pgvector/issues/1036)",
+    "- Fixed error with `avg` aggregate when no matching rows",
+    "",
+    "## 0.8.6 (2026-07-29)",
+    "",
+    "- Fixed buffer overflow with IVFFlat index build on 32-bit systems - [more info](https://github.com/pgvector/pgvector/issues/1006)",
+    "- Fixed array to `sparsevec` cast not limiting non-zero elements",
+    ""
+   ]
+  },
+  "https://api.github.com/repos/timescale/pg_textsearch/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "v1.7.0", "draft": false, "prerelease": false, "published_at": "2026-12-24T01:07:31Z", "html_url": "https://github.com/timescale/pg_textsearch/releases/tag/v1.7.0", "body": "## pg_textsearch 1.7.0" },
+    { "tag_name": "v1.6.1", "draft": false, "prerelease": false, "published_at": "2026-12-05T01:10:24Z", "html_url": "https://github.com/timescale/pg_textsearch/releases/tag/v1.6.1", "body": "# pg_textsearch 1.6.1" },
+    { "tag_name": "v1.6.0", "draft": false, "prerelease": false, "published_at": "2026-11-23T17:00:47Z", "html_url": "https://github.com/timescale/pg_textsearch/releases/tag/v1.6.0", "body": "## pg_textsearch 1.6.0" },
+    { "tag_name": "v1.5.1", "draft": false, "prerelease": false, "published_at": "2026-10-02T03:25:14Z", "html_url": "https://github.com/timescale/pg_textsearch/releases/tag/v1.5.1", "body": "Bugfix release based on v1.5.0." },
+    { "tag_name": "v1.5.0", "draft": false, "prerelease": false, "published_at": "2026-10-01T18:48:28Z", "html_url": "https://github.com/timescale/pg_textsearch/releases/tag/v1.5.0", "body": "# pg_textsearch 1.5.0" }
+   ]
+  },
+  "https://api.github.com/repos/pgbouncer/pgbouncer/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "pgbouncer_1_26_2", "draft": false, "prerelease": false, "published_at": "2026-12-15T12:31:14Z", "html_url": "https://github.com/pgbouncer/pgbouncer/releases/tag/pgbouncer_1_26_2", "body": "**2026-12-15  -  PgBouncer 1.26.2  -  \"Ten for the price of one\"**\nCorrects CVE-2026-145678, CVE-2025-2291, CVE-2026-145679, CVE-2026-145680, CVE-2026-145681." },
+    { "tag_name": "pgbouncer_1_26_1", "draft": false, "prerelease": false, "published_at": "2026-10-14T08:28:57Z", "html_url": "https://github.com/pgbouncer/pgbouncer/releases/tag/pgbouncer_1_26_1", "body": "**2026-10-14  -  PgBouncer 1.26.1  -  \"Only startup once\"**\nCorrects CVE-2026-107350, CVE-2026-107349, CVE-2026-107348, CVE-2026-6668." }
+   ]
+  },
+  "https://api.github.com/repos/astral-sh/uv/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "0.14.0", "draft": false, "prerelease": false, "published_at": "2026-12-17T22:59:47Z", "html_url": "https://github.com/astral-sh/uv/releases/tag/0.14.0", "body": "Release Notes" },
+    { "tag_name": "0.13.17", "draft": false, "prerelease": false, "published_at": "2026-12-16T21:39:26Z", "html_url": "https://github.com/astral-sh/uv/releases/tag/0.13.17", "body": "Release Notes" },
+    { "tag_name": "0.13.10", "draft": false, "prerelease": false, "published_at": "2026-11-24T21:15:44Z", "html_url": "https://github.com/astral-sh/uv/releases/tag/0.13.10", "body": "Corrects GHSA-vjvj-3m3f-fgmm." },
+    { "tag_name": "0.13.5", "draft": false, "prerelease": false, "published_at": "2026-10-22T01:35:54Z", "html_url": "https://github.com/astral-sh/uv/releases/tag/0.13.5", "body": "Release Notes" }
+   ]
+  },
+  "https://api.github.com/repos/k3s-io/k3s/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "v1.38.0-rc3+k3s1", "draft": false, "prerelease": true, "published_at": "2026-12-21T15:53:01Z", "html_url": "https://github.com/k3s-io/k3s/releases/tag/v1.38.0-rc3%2Bk3s1", "body": "This release updates Kubernetes, and fixes a number of issues." },
+    { "tag_name": "v1.37.4+k3s1", "draft": false, "prerelease": false, "published_at": "2026-12-16T18:11:43Z", "html_url": "https://github.com/k3s-io/k3s/releases/tag/v1.37.4%2Bk3s1", "body": "This release updates Kubernetes, and fixes a number of issues." },
+    { "tag_name": "v1.37.4-rc3+k3s1", "draft": false, "prerelease": true, "published_at": "2026-12-11T12:58:37Z", "html_url": "https://github.com/k3s-io/k3s/releases/tag/v1.37.4-rc3%2Bk3s1", "body": "This release updates Kubernetes, and fixes a number of issues." },
+    { "tag_name": "v1.36.8+k3s1", "draft": false, "prerelease": false, "published_at": "2026-12-16T18:09:27Z", "html_url": "https://github.com/k3s-io/k3s/releases/tag/v1.36.8%2Bk3s1", "body": "This release updates Kubernetes, and fixes a number of issues." },
+    { "tag_name": "v1.37.3+k3s1", "draft": false, "prerelease": false, "published_at": "2026-12-02T20:32:23Z", "html_url": "https://github.com/k3s-io/k3s/releases/tag/v1.37.3%2Bk3s1", "body": "This release updates Kubernetes, and fixes a number of issues." }
+   ]
+  },
+  "https://api.github.com/repos/NVIDIA/nvidia-container-toolkit/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "v1.20.3", "draft": false, "prerelease": false, "published_at": "2026-12-14T21:56:06Z", "html_url": "https://github.com/NVIDIA/nvidia-container-toolkit/releases/tag/v1.20.3", "body": "This release is a unified release of the NVIDIA Container Toolkit." },
+    { "tag_name": "v1.20.2", "draft": false, "prerelease": false, "published_at": "2026-11-17T06:32:16Z", "html_url": "https://github.com/NVIDIA/nvidia-container-toolkit/releases/tag/v1.20.2", "body": "This release is a unified release of the NVIDIA Container Toolkit." },
+    { "tag_name": "v1.20.0-rc.1", "draft": false, "prerelease": true, "published_at": "2026-07-09T00:15:06Z", "html_url": "https://github.com/NVIDIA/nvidia-container-toolkit/releases/tag/v1.20.0-rc.1", "body": "This release is a unified release of the NVIDIA Container Toolkit." }
+   ]
+  },
+  "https://api.github.com/repos/NVIDIA/k8s-device-plugin/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "v0.20.2", "draft": false, "prerelease": false, "published_at": "2026-11-17T14:59:53Z", "html_url": "https://github.com/NVIDIA/k8s-device-plugin/releases/tag/v0.20.2", "body": "" },
+    { "tag_name": "v0.20.1", "draft": false, "prerelease": false, "published_at": "2026-09-22T20:00:53Z", "html_url": "https://github.com/NVIDIA/k8s-device-plugin/releases/tag/v0.20.1", "body": "" }
+   ]
+  },
+  "https://api.github.com/repos/keycloak/keycloak/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "nightly", "draft": false, "prerelease": true, "published_at": "2022-09-27T02:22:00Z", "html_url": "https://github.com/keycloak/keycloak/releases/tag/nightly", "body": "" },
+    { "tag_name": "26.8.4", "draft": false, "prerelease": false, "published_at": "2026-12-21T08:32:23Z", "html_url": "https://github.com/keycloak/keycloak/releases/tag/26.8.4", "body": "Corrects CVE-2026-118425, CVE-2026-28367, CVE-2026-28368, CVE-2026-28369, CVE-2026-125652." },
+    { "tag_name": "26.8.3", "draft": false, "prerelease": false, "published_at": "2026-12-15T15:53:20Z", "html_url": "https://github.com/keycloak/keycloak/releases/tag/26.8.3", "body": "Corrects CVE-2026-18967, CVE-2026-97176, CVE-2026-105302, CVE-2026-107604, CVE-2026-89298." },
+    { "tag_name": "26.8.2", "draft": false, "prerelease": false, "published_at": "2026-11-05T16:00:19Z", "html_url": "https://github.com/keycloak/keycloak/releases/tag/26.8.2", "body": "Corrects CVE-2026-92358, CVE-2026-105305, CVE-2026-107623, CVE-2026-107889, CVE-2026-111497." },
+    { "tag_name": "26.8.1", "draft": false, "prerelease": false, "published_at": "2026-10-13T08:58:15Z", "html_url": "https://github.com/keycloak/keycloak/releases/tag/26.8.1", "body": "Corrects CVE-2026-15943, CVE-2026-18569, CVE-2026-82968, CVE-2026-94001, CVE-2026-94000." },
+    { "tag_name": "26.7.5", "draft": false, "prerelease": false, "published_at": "2026-09-30T17:44:19Z", "html_url": "https://github.com/keycloak/keycloak/releases/tag/26.7.5", "body": "Corrects CVE-2026-16103, CVE-2026-9798, CVE-2026-18206, CVE-2026-18203, CVE-2026-18207." }
+   ]
+  },
+  "https://api.github.com/repos/actions/checkout/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "v7.0.1", "draft": false, "prerelease": false, "published_at": "2026-07-20T15:10:05Z", "html_url": "https://github.com/actions/checkout/releases/tag/v7.0.1", "body": "" },
+    { "tag_name": "v6.1.0", "draft": false, "prerelease": false, "published_at": "2026-07-20T15:23:28Z", "html_url": "https://github.com/actions/checkout/releases/tag/v6.1.0", "body": "" },
+    { "tag_name": "v5.1.0", "draft": false, "prerelease": false, "published_at": "2026-07-20T15:27:58Z", "html_url": "https://github.com/actions/checkout/releases/tag/v5.1.0", "body": "" },
+    { "tag_name": "v7.0.0", "draft": false, "prerelease": false, "published_at": "2026-06-18T13:53:05Z", "html_url": "https://github.com/actions/checkout/releases/tag/v7.0.0", "body": "" },
+    { "tag_name": "v5.0.0", "draft": false, "prerelease": false, "published_at": "2025-08-11T12:39:13Z", "html_url": "https://github.com/actions/checkout/releases/tag/v5.0.0", "body": "" }
+   ]
+  },
+  "https://api.github.com/repos/actions/upload-artifact/releases?per_page=30&page=1": {
+   "json": [
+    { "tag_name": "v7.0.2", "draft": false, "prerelease": false, "published_at": "2026-10-07T10:08:14Z", "html_url": "https://github.com/actions/upload-artifact/releases/tag/v7.0.2", "body": "" },
+    { "tag_name": "v3.2.2-node20", "draft": false, "prerelease": false, "published_at": "2026-03-17T12:44:40Z", "html_url": "https://github.com/actions/upload-artifact/releases/tag/v3.2.2-node20", "body": "" },
+    { "tag_name": "v6.0.0", "draft": false, "prerelease": false, "published_at": "2025-12-12T18:51:31Z", "html_url": "https://github.com/actions/upload-artifact/releases/tag/v6.0.0", "body": "" }
+   ]
+  },
+  "https://www.haproxy.org/": {
+   "lines": [
+    "<table>",
+    "<tr align=center>",
+    "<td><a href=\"http://git.haproxy.org/?p=haproxy-3.5.git\">3.5</a></td>",
+    "<td>2026-12-02</td>",
+    "<td>2028-Q1 (stable)</td>",
+    "<td><a href=\"/download/3.5/src/haproxy-3.5.2.tar.gz\">3.5.2</a></td>",
+    "<td><a href=\"/download/3.5/src/CHANGELOG\">2026-12-23</a></td>",
+    "</tr>",
+    "<tr align=center>",
+    "<td><a href=\"http://git.haproxy.org/?p=haproxy-3.4.git\">3.4</a></td>",
+    "<td>2026-06-03</td>",
+    "<td><b>2031-Q2 (LTS)</b></td>",
+    "<td><a href=\"/download/3.4/src/haproxy-3.4.11.tar.gz\">3.4.11</a></td>",
+    "<td><a href=\"/download/3.4/src/CHANGELOG\">2026-12-23</a></td>",
+    "</tr>",
+    "<tr align=center>",
+    "<td><a href=\"http://git.haproxy.org/?p=haproxy-3.3.git\">3.3</a></td>",
+    "<td>2025-11-26</td>",
+    "<td>2027-Q1 (stable)</td>",
+    "<td><a href=\"/download/3.3/src/haproxy-3.3.21.tar.gz\">3.3.21</a></td>",
+    "<td><a href=\"/download/3.3/src/CHANGELOG\">2026-12-23</a></td>",
+    "</tr>",
+    "</table>"
+   ]
+  },
+  "https://debian.pages.debian.net/distro-info-data/debian.csv": {
+   "lines": [
+    "version,codename,series,created,release,eol,eol-lts,eol-elts",
+    "11,Bullseye,bullseye,2019-07-06,2021-08-14,2024-08-14,2026-08-31,2031-06-30",
+    "12,Bookworm,bookworm,2021-08-14,2023-06-10,2026-07-11,2028-06-30,2033-06-30",
+    "13,Trixie,trixie,2023-06-10,2025-08-09,2028-08-09,2030-06-30,2035-06-30",
+    "14,Forky,forky,2025-08-09"
+   ]
+  },
+  "https://www.debian.org/lts/security/": {
+   "lines": [
+    "<h2>Recent Advisories</h2>",
+    "<p>",
+    "<code>[24 Dec 2026]</code> <strong><a href=\"https://security-tracker.debian.org/tracker/DLA-5010-1\"> T</a> &ensp;<a href=\"https://lists.debian.org/debian-lts-announce/2026/12/msg00053.html\">DLA-5010-1 c-ares</a></strong> security update<br>",
+    "<code>[24 Dec 2026]</code> <strong><a href=\"https://security-tracker.debian.org/tracker/DLA-5009-1\"> T</a> &ensp;<a href=\"https://lists.debian.org/debian-lts-announce/2026/12/msg00052.html\">DLA-5009-1 ruby-rack</a></strong> security update<br>",
+    "<code>[23 Dec 2026]</code> <strong><a href=\"https://security-tracker.debian.org/tracker/DLA-5008-1\"> T</a> &ensp;<a href=\"https://lists.debian.org/debian-lts-announce/2026/12/msg00051.html\">DLA-5008-1 sssd</a></strong> security update<br>",
+    "<code>[21 Dec 2026]</code> <strong><a href=\"https://security-tracker.debian.org/tracker/DLA-4998-1\"> T</a> &ensp;<a href=\"https://lists.debian.org/debian-lts-announce/2026/12/msg00041.html\">DLA-4998-1 bubblewrap</a></strong> security update<br>",
+    "<code>[20 Dec 2026]</code> <strong><a href=\"https://security-tracker.debian.org/tracker/DLA-4997-1\"> T</a> &ensp;<a href=\"https://lists.debian.org/debian-lts-announce/2026/12/msg00040.html\">DLA-4997-1 davical</a></strong> security update<br>",
+    "<code>[19 Dec 2026]</code> <strong><a href=\"https://security-tracker.debian.org/tracker/DLA-4996-1\"> T</a> &ensp;<a href=\"https://lists.debian.org/debian-lts-announce/2026/12/msg00039.html\">DLA-4996-1 wordpress</a></strong> security update<br>",
+    "</p>"
+   ]
+  },
+  "https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false": {
+   "json": [
+    { "name": "Python 3.11.17", "is_published": true, "pre_release": false, "release_date": "2026-10-01T01:19:41Z", "release_notes_url": "https://docs.python.org/release/3.11.17/whatsnew/changelog.html" },
+    { "name": "Python 3.11.18", "is_published": true, "pre_release": false, "release_date": "2026-10-25T21:02:29Z", "release_notes_url": "https://docs.python.org/release/3.11.18/whatsnew/changelog.html" },
+    { "name": "Python 3.11.9", "is_published": true, "pre_release": false, "release_date": "2024-04-02T13:36:13Z", "release_notes_url": "https://docs.python.org/release/3.11.9/whatsnew/changelog.html#python-3-11-9" },
+    { "name": "Python 3.14.11", "is_published": true, "pre_release": false, "release_date": "2026-12-08T15:41:14Z", "release_notes_url": "https://docs.python.org/release/3.14.11/whatsnew/changelog.html" },
+    { "name": "Python 3.15.3", "is_published": true, "pre_release": false, "release_date": "2026-12-08T15:34:24Z", "release_notes_url": "https://docs.python.org/release/3.15.3/whatsnew/changelog.html" }
+   ]
+  },
+  "https://peps.python.org/api/release-cycle.json": {
+   "json": {
+    "3.10": { "status": "end-of-life", "first_release": "2021-10-04", "end_of_life": "2026-10-01" },
+    "3.11": { "status": "security", "first_release": "2022-10-24", "end_of_life": "2027-10" },
+    "3.15": { "status": "bugfix", "first_release": "2026-10-09", "end_of_life": "2031-10" }
+   }
+  },
+  "https://raw.githubusercontent.com/kubernetes/website/main/data/releases/schedule.yaml": {
+   "lines": [
+    "# Use \"schedule-builder\" to maintain this file:",
+    "# https://github.com/kubernetes/release/tree/master/cmd/schedule-builder",
+    "# For example by running:",
+    "# schedule-builder -uc data/releases/schedule.yaml -e data/releases/eol.yaml",
+    "---",
+    "schedules:",
+    "- endOfLifeDate: \"2028-02-28\"",
+    "  maintenanceModeStartDate: \"2027-12-28\"",
+    "  next:",
+    "    cherryPickDeadline: \"2027-01-08\"",
+    "    release: 1.38.1",
+    "    targetDate: \"2027-01-12\"",
+    "  release: \"1.38\"",
+    "  releaseDate: \"2026-12-16\"",
+    "- endOfLifeDate: \"2027-10-28\"",
+    "  maintenanceModeStartDate: \"2027-08-28\"",
+    "  next:",
+    "    cherryPickDeadline: \"2027-01-08\"",
+    "    release: 1.37.5",
+    "    targetDate: \"2027-01-12\"",
+    "  previousPatches:",
+    "  - cherryPickDeadline: \"2026-12-04\"",
+    "    release: 1.37.4",
+    "    targetDate: \"2026-12-08\"",
+    "  release: \"1.37\"",
+    "  releaseDate: \"2026-08-26\"",
+    "- endOfLifeDate: \"2027-06-28\"",
+    "  maintenanceModeStartDate: \"2027-04-28\"",
+    "  next:",
+    "    cherryPickDeadline: \"2027-01-08\"",
+    "    release: 1.36.9",
+    "    targetDate: \"2027-01-12\"",
+    "  previousPatches:",
+    "  - cherryPickDeadline: \"2026-12-04\"",
+    "    release: 1.36.8",
+    "    targetDate: \"2026-12-08\"",
+    "  release: \"1.36\"",
+    "  releaseDate: \"2026-04-22\""
+   ]
+  },
+  "https://ubuntu.com/about/release-cycle": {
+   "lines": [
+    "<table>",
+    "<tr>",
+    "<td style=\"overflow: visible;\">",
+    "<span class=\"p-heading--5\">",
+    "26.04 LTS",
+    "</span>",
+    "<br />",
+    "<p class=\"p-text--small u-no-margin--bottom\">",
+    "Ubuntu 26.04 LTS",
+    "</p>",
+    "<span class=\"p-text--small u-text--muted\">",
+    "Released: Apr 2026",
+    "</span>",
+    "</td>",
+    "<td>",
+    "May 2031",
+    "</td>",
+    "<!-- Expanded security maintenance -->",
+    "<td>",
+    "May 2036",
+    "</td>",
+    "<!-- Break/bug support -->",
+    "<td>",
+    "May 2036",
+    "</td>",
+    "<!-- Legacy support -->",
+    "<td>",
+    "May 2041",
+    "</td>",
+    "<!-- Compliance standards met -->",
+    "<td>",
+    "</td>",
+    "</tr>",
+    "<tr>",
+    "<td style=\"overflow: visible;\">",
+    "<span class=\"p-heading--5\">",
+    "24.04 LTS",
+    "</span>",
+    "<br />",
+    "<p class=\"p-text--small u-no-margin--bottom\">",
+    "Ubuntu 24.04 LTS",
+    "</p>",
+    "<span class=\"p-text--small u-text--muted\">",
+    "Released: Apr 2024",
+    "</span>",
+    "</td>",
+    "<td>",
+    "May 2029",
+    "</td>",
+    "<!-- Expanded security maintenance -->",
+    "<td>",
+    "May 2034",
+    "</td>",
+    "<!-- Break/bug support -->",
+    "<td>",
+    "May 2034",
+    "</td>",
+    "<!-- Legacy support -->",
+    "<td>",
+    "May 2039",
+    "</td>",
+    "<!-- Compliance standards met -->",
+    "<td>",
+    "</td>",
+    "</tr>",
+    "<tr>",
+    "<td style=\"overflow: visible;\">",
+    "<span class=\"p-heading--5\">24.04 LTS</span>",
+    "<br />",
+    "<p class=\"p-text--small u-no-margin--bottom\">Ubuntu 24.04 LTS</p>",
+    "<span class=\"p-text--small u-text--muted\">Released: Apr 2024</span>",
+    "</td>",
+    "<td>",
+    "<p class=\"p-text--small-caps u-no-margin--bottom\">Standard security maintenance</p>",
+    "May 2029",
+    "</td>",
+    "<td>",
+    "<!-- Expanded security maintenance -->",
+    "<p class=\"p-text--small-caps u-no-margin--bottom\">Expanded security maintenance</p>",
+    "<p >May 2034</p>",
+    "<!-- Break/bug support -->",
+    "<p class=\"p-text--small-caps u-no-margin--bottom\">Break/bug support</p>",
+    "<p >May 2034</p>",
+    "<!-- Legacy add-on -->",
+    "<p class=\"p-text--small-caps u-no-margin--bottom\">Legacy add-on</p>",
+    "<p >",
+    "May 2039",
+    "</p>",
+    "<!-- Compliance standards -->",
+    "<p class=\"p-text--small-caps u-no-margin--bottom\">Compliance standards status</p>",
+    "</td>",
+    "</tr>",
+    "</table>"
+   ]
+  },
+  "https://pypi.org/pypi/torch/json": {
+   "json": {
+    "releases": {
+     "2.16.0": [{ "upload_time_iso_8601": "2026-12-17T15:29:08.554089Z", "yanked": false }],
+     "2.14.1": [{ "upload_time_iso_8601": "2026-09-30T17:43:48.426734Z", "yanked": false }],
+     "2.15.0": [{ "upload_time_iso_8601": "2026-10-28T15:16:30.290742Z", "yanked": false }]
+    }
+   }
+  },
+  "https://pypi.org/pypi/transformers/json": {
+   "json": {
+    "releases": {
+     "5.27.1": [{ "upload_time_iso_8601": "2026-12-11T15:38:10.458478Z", "yanked": false }],
+     "5.24.0": [{ "upload_time_iso_8601": "2026-11-21T12:24:29.434583Z", "yanked": false }],
+     "5.16.1": [{ "upload_time_iso_8601": "2026-08-26T14:48:55.083127Z", "yanked": false }]
+    }
+   }
+  },
+  "https://pypi.org/pypi/gliner2/json": {
+   "json": {
+    "releases": {
+     "2.2.2": [{ "upload_time_iso_8601": "2026-12-23T16:22:40.430442Z", "yanked": false }],
+     "2.1.0": [{ "upload_time_iso_8601": "2026-10-09T17:49:12.815656Z", "yanked": false }]
+    }
+   }
+  },
+  "https://pypi.org/pypi/mlx/json": {
+   "json": {
+    "releases": {
+     "0.33.0": [{ "upload_time_iso_8601": "2026-12-18T07:27:14.136009Z", "yanked": false }],
+     "0.32.4": [{ "upload_time_iso_8601": "2026-10-14T21:15:37.060131Z", "yanked": false }]
+    }
+   }
+  },
+  "https://pypi.org/pypi/mlx-lm/json": {
+   "json": {
+    "releases": {
+     "0.32.2": [{ "upload_time_iso_8601": "2026-10-16T02:49:33.320649Z", "yanked": false }],
+     "0.31.0": [{ "upload_time_iso_8601": "2026-03-07T03:49:27.909190Z", "yanked": true }]
+    }
+   }
+  },
+  "https://pypi.org/pypi/tokenizers/json": {
+   "json": {
+    "releases": {
+     "1.0.1": [{ "upload_time_iso_8601": "2026-12-24T14:45:15.211386Z", "yanked": false }],
+     "1.0.0rc6": [{ "upload_time_iso_8601": "2026-12-10T14:44:20.576575Z", "yanked": false }],
+     "0.23.3": [{ "upload_time_iso_8601": "2026-10-09T10:00:51.457208Z", "yanked": false }],
+     "0.20.4": [{ "upload_time_iso_8601": "2024-11-26T17:07:24.807261Z", "yanked": true }]
+    }
+   }
+  },
+  "https://huggingface.co/api/models/fastino/gliner2-privacy-filter-PII-multi": {
+   "json": { "id": "fastino/gliner2-privacy-filter-PII-multi", "sha": "bb79244e189b0b5ae62b0abe00922b5931800864", "lastModified": "2026-12-08T21:48:52.000Z" }
+  },
+  "https://huggingface.co/api/models/mlx-community/Qwen3.5-4B-MLX-4bit": {
+   "json": { "id": "mlx-community/Qwen3.5-4B-MLX-4bit", "sha": "32f3e8ecf65426fc3306969496342d504bfa13f3", "lastModified": "2026-03-02T15:00:30.000Z" }
+  }
+ },
+ "images": { "ghcr.io/astral-sh/uv:0.13.5": "sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff", "ghcr.io/astral-sh/uv:0.14.0": "sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f", "nvcr.io/nvidia/k8s-device-plugin:v0.20.2": "sha256:7673383d44a84bece724d9ca8feeadf4eee69cd46475fdff614cbbca6732d463", "quay.io/keycloak/keycloak:26.8.1": "sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332", "quay.io/keycloak/keycloak:26.8.4": "sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165", "debian:bookworm-slim": "sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c", "haproxy:3.4.10": "sha256:83dffabaa2d52b0df01eb1c5bfb1e09e0264091324a9cdcc05bc2ea732b9d4ee", "haproxy:3.4.11": null, "node:24.24.0-bookworm-slim": "sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202", "python:3.11.18-slim-bookworm": "sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254", "pgvector/pgvector:0.8.7-pg17": "sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd", "pgvector/pgvector:1.0.0-pg17-bookworm": "sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba" },
+ "front": {
+  "schemaVersion": 2,
+  "mediaType": "application/vnd.oci.image.index.v1+json",
+  "manifests": [
+   {
+    "digest": "sha256:a2b66321a528f40afe2a3c8a5e9348da6e4d665f224f263d0642b04e7eb441b5",
+    "platform": { "architecture": "amd64", "os": "linux" },
+    "annotations": { "org.opencontainers.image.base.name": "debian:trixie-slim", "org.opencontainers.image.created": "2026-12-19T02:13:23Z", "org.opencontainers.image.version": "3.4.10" }
+   }
+  ]
+ }
+}

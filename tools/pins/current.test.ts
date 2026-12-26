@@ -1,0 +1,330 @@
+// ./tools/current on the projects' pages as they stood on one day, with no network (testing/projects.ts): what is behind and what is not, and
+// each source in turn with a newer patch, a newer major, a trial, a release withdrawn, a page of another form, a refusal and no answer.
+//
+// @lesson -- a source that has moved, or refuses for the hour's limit, answers something, and a program that read "nothing newer" in it would
+// call a thing current for as long as nobody looks: what is not read is said, with its address, and the exit says it.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { exitOf, isBehind, later, report, run, type Standing } from './current.ts';
+import { findings } from './places.ts';
+import { asker, NotRead, type Release } from './sources.ts';
+import { ADDRESSES, DAY, page, PINNED, world, type Change } from './testing/projects.ts';
+import { THINGS } from './things.ts';
+
+type Row = Record<string, unknown>;
+/** One source: the thing it tells of, a version of ours from some releases before, those that came after it, and its page as its project
+ * would write it with a release more and with one less. */
+interface Source {
+    readonly key: string;
+    readonly address: string;
+    readonly earlier: string;
+    /** After the earlier one: version, day and what is said of its flaws, the newest first. */
+    readonly after: readonly (readonly [version: string, day: string | null, security: string | null])[];
+    /** The page with another release beside, one of all the lines' newest; a trial of it where `trial`. Absent where a project has none. */
+    readonly with?: (text: string, version: string, trial: boolean) => string;
+    readonly without?: (text: string, version: string) => string;
+    /** The next major. */
+    readonly major?: string;
+}
+
+const inJson = (change: (value: Row[]) => unknown) => (text: string): string => JSON.stringify(change(JSON.parse(text) as Row[]));
+const github = (repository: string) => `https://api.github.com/repos/${repository}/releases?per_page=30&page=1`;
+/** A source on GitHub: `tag` writes a version's tag. A trial is marked as one, a draft, or a tag that says so with no mark. */
+const onGitHub = (repository: string, tag: (version: string) => string): Pick<Source, 'address' | 'with' | 'without'> => {
+    const row = (of: string, marks: Row = {}): Row => ({ tag_name: of, draft: false, prerelease: false, published_at: '2026-12-25T01:00:00Z', html_url: `https://github.com/${repository}/releases/tag/${of}`, body: '', ...marks });
+    return {
+        address: github(repository),
+        with: (text, version, trial) => inJson((rows) => [...(trial ? [row(tag(version), { prerelease: true }), row(tag(version), { draft: true }), row(`${tag(version)}-rc.1`)] : [row(tag(version))]), ...rows])(text),
+        without: (text, version) => inJson((rows) => rows.filter((of) => of.tag_name !== tag(version)))(text),
+    };
+};
+const v = (version: string): string => `v${version}`;
+/** A source on PyPI, where a release withdrawn keeps its place and its files say it. */
+const onPyPI = (name: string): Pick<Source, 'address' | 'with' | 'without'> => ({
+    address: `https://pypi.org/pypi/${name}/json`,
+    with: (text, version, trial) => JSON.stringify({ releases: { ...(JSON.parse(text) as { releases: Row }).releases, [trial ? `${version}rc1` : version]: [{ upload_time_iso_8601: '2026-12-25T01:00:00Z', yanked: false }] } }),
+    without: (text, version) => JSON.stringify({ releases: { ...(JSON.parse(text) as { releases: Row }).releases, [version]: [{ upload_time_iso_8601: '2026-12-25T01:00:00Z', yanked: true }] } }),
+});
+
+const POSTGRES = 'https://www.postgresql.org/versions.json';
+const SOURCES: readonly Source[] = [
+    {
+        key: 'node', address: 'https://nodejs.org/dist/index.json', earlier: '24.22.0', after: [['24.24.0', '2026-12-07', 'Node.js calls it a security release'], ['24.23.0', '2026-11-30', null]], major: '28.0.0',
+        with: (text, version, trial) => inJson((rows) => [{ version: v(trial ? `${version}-rc.1` : version), date: '2026-12-25', lts: false, security: false }, ...rows])(text),
+        without: (text, version) => inJson((rows) => rows.filter((row) => row.version !== v(version)))(text),
+    },
+    {
+        key: 'postgres', address: POSTGRES, earlier: '17.10', major: '20.1',
+        after: [['17.12', '2026-11-12', 'PostgreSQL says it corrects CVE-2026-120154, CVE-2026-120153'], ['17.11', null, 'PostgreSQL says it corrects CVE-2026-19385']],
+        with: (text, version, trial) => inJson((rows) => [...rows, { major: '20', latestMinor: trial ? 'beta1' : version.split('.')[1], relDate: '2026-12-25', eolDate: '2031-11-01', supported: !trial }])(text),
+        without: (text) => inJson((rows) => rows.map((row) => (row.major === '17' ? { ...row, latestMinor: '11' } : row)))(text),
+    },
+    {
+        key: 'pgvector', address: 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', earlier: '0.8.6', after: [['1.0.0', '2026-12-08', null], ['0.8.7', '2026-10-01', null]], major: '2.0.0',
+        with: (text, version, trial) => `## ${version} (${trial ? 'unreleased' : '2026-12-25'})\n\n- A change\n\n${text}`,
+        without: (text, version) => text.replace(new RegExp(String.raw`^## ${version} [\s\S]*?(?=^## )`, 'm'), ''),
+    },
+    { key: 'pg_textsearch', ...onGitHub('timescale/pg_textsearch', v), earlier: '1.6.0', after: [['1.7.0', '2026-12-24', null], ['1.6.1', '2026-12-05', null]], major: '2.0.0' },
+    { key: 'pgbouncer', ...onGitHub('pgbouncer/pgbouncer', (version) => `pgbouncer_${version.replaceAll('.', '_')}`), earlier: '1.26.1', after: [['1.26.2', '2026-12-15', 'its notes name CVE-2026-145678, CVE-2025-2291, CVE-2026-145679 and 2 more']], major: '2.0.0' },
+    {
+        key: 'haproxy', address: 'https://www.haproxy.org/', earlier: '3.4.10', after: [['3.4.11', '2026-12-23', null]], major: '4.0.1',
+        with: (text, version, trial) => text.replace('<table>', `<table>\n<tr align=center>\n<td>${version.slice(0, 3)}${trial ? '-dev' : ''}</td><td>2026-12-25</td><td>2032-Q2 (LTS)</td><td>${trial ? `${version.slice(0, 3)}-dev1` : version}</td><td>2026-12-25</td>\n</tr>`),
+        without: (text, version) => text.replaceAll(version, '3.4.10'),
+    },
+    {
+        key: 'debian-archive', address: 'https://www.debian.org/lts/security/', earlier: '20261220T000000Z',
+        after: [['20261224T235959Z', '2026-12-24', '5 security updates since ours: c-ares, ruby-rack, sssd, bubblewrap, davical']],
+    },
+    {
+        key: 'python', address: 'https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false', earlier: '3.11.17', major: '4.0.0',
+        after: [['3.11.18', '2026-10-25', 'Python 3.11 takes security corrections alone']],
+        with: (text, version, trial) => inJson((rows) => [...(trial ? [{ name: `Python ${version}rc1`, pre_release: true }, { name: `Python ${version}rc1`, pre_release: false }, { name: `Python ${version}`, pre_release: true }] : [{ name: `Python ${version}`, pre_release: false }]).map((row) => ({ ...row, release_date: '2026-12-25T01:00:00Z' })), ...rows])(text),
+        without: (text, version) => inJson((rows) => rows.filter((row) => row.name !== `Python ${version}`))(text),
+    },
+    { key: 'uv', ...onGitHub('astral-sh/uv', (version) => version), earlier: '0.13.5', after: [['0.14.0', '2026-12-17', null], ['0.13.17', '2026-12-16', null], ['0.13.10', '2026-11-24', 'its notes name GHSA-vjvj-3m3f-fgmm']], major: '1.0.0' },
+    { key: 'k3s', ...onGitHub('k3s-io/k3s', v), earlier: '1.37.3+k3s1', after: [['1.37.4+k3s1', '2026-12-16', null]], major: '1.38.1+k3s1' },
+    { key: 'container-toolkit', ...onGitHub('NVIDIA/nvidia-container-toolkit', v), earlier: '1.20.2', after: [['1.20.3', '2026-12-14', null]], major: '2.0.0' },
+    { key: 'device-plugin', ...onGitHub('NVIDIA/k8s-device-plugin', v), earlier: '0.20.1', after: [['0.20.2', '2026-11-17', null]], major: '1.0.0' },
+    {
+        key: 'keycloak', ...onGitHub('keycloak/keycloak', (version) => version), earlier: '26.8.2', major: '27.0.0',
+        after: [['26.8.4', '2026-12-21', 'its notes name CVE-2026-118425, CVE-2026-28367, CVE-2026-28368 and 2 more'], ['26.8.3', '2026-12-15', 'its notes name CVE-2026-18967, CVE-2026-97176, CVE-2026-105302 and 2 more']],
+    },
+    {
+        key: 'actions/checkout', ...onGitHub('actions/checkout', (version) => `v${version}.0.1`), earlier: '5', after: [['7', '2026-07-20', null], ['6', '2026-07-20', null]], major: '8',
+        without: (text, version) => inJson((rows) => rows.filter((row) => !String(row.tag_name).startsWith(`v${version}.`)))(text),
+    },
+    { key: 'judge:tokenizers', ...onPyPI('tokenizers'), earlier: '0.23.3', after: [['1.0.1', '2026-12-24', null]], major: '2.0.0' },
+    { key: 'ner:weights', address: 'https://huggingface.co/api/models/fastino/gliner2-privacy-filter-PII-multi', earlier: PINNED['ner:weights']!, after: [['bb79244e189b0b5ae62b0abe00922b5931800864', '2026-12-08', null]] },
+];
+const lineOf = (key: string): string | null => THINGS.find((thing) => thing.key === key)?.line ?? null;
+const told = (releases: readonly Release[]) => releases.map((release) => [release.version, release.day, release.security]);
+
+/** A world's answer on one source, and that of every other thing beside the same tree's on the day's own pages. */
+async function answerOf(source: Source, change: Change): Promise<Standing> {
+    const [of, before] = await Promise.all([world(change).standings(), world({ pinned: change.pinned }).standings()]);
+    for (const [key, standing] of of) if (key !== source.key) assert.deepEqual(standing, before.get(key), `${key}, beside ${source.key}`);
+    return of.get(source.key)!;
+}
+
+test('what is behind on the day the pages were read, each thing asked of its own project and of nobody else', async () => {
+    const { standings: ask, asked, tree } = world();
+    const all = await ask();
+    assert.deepEqual([...all.values()].filter(isBehind).map((of) => `${of.key} ${of.ours} -> ${of.since[0]!.version}`), [
+        'pgvector 0.8.7 -> 1.0.0', 'pg_textsearch 1.5.1 -> 1.7.0', 'haproxy 3.4.10 -> 3.4.11', 'debian-archive 20261221T000000Z -> 20261224T235959Z', 'uv 0.13.5 -> 0.14.0', 'k3s 1.37.3+k3s1 -> 1.37.4+k3s1',
+        'keycloak 26.8.1 -> 26.8.4', 'actions/checkout 5 -> 7', 'actions/upload-artifact 6 -> 7', 'judge:mlx 0.32.4 -> 0.33.0', 'judge:tokenizers 0.23.3 -> 1.0.1', 'judge:transformers 5.24.0 -> 5.27.1', 'ner:gliner2 2.1.0 -> 2.2.2',
+        'ner:torch 2.14.1 -> 2.16.0', 'ner:transformers 5.16.1 -> 5.27.1', `ner:weights ${PINNED['ner:weights']} -> bb79244e189b0b5ae62b0abe00922b5931800864`,
+    ]);
+    assert.deepEqual([...all.values()].flatMap((of) => of.unread), []);
+    assert.deepEqual([...all.values()].filter((of) => of.end !== null).map((of) => `${of.key} ${of.line}: ${of.end!.said}`), [
+        'node 24: 2028-04-30', 'postgres 17: 2029-11-08', 'haproxy 3.4: 2031-Q2 (LTS)', 'debian 12: 2028-06-30, by its long-term support', 'python 3.11: October 2027', 'k3s 1.37: 2027-10-28, Kubernetes 1.37\'s own', 'ubuntu 24.04: May 2029',
+    ]);
+    assert.deepEqual([...all.values()].filter((of) => of.apart).map((of) => of.key), ['judge:mlx', 'judge:mlx-lm', 'judge:tokenizers', 'judge:transformers', 'judge:weights', 'ner:gliner2', 'ner:torch', 'ner:transformers', 'ner:weights']);
+    const keycloak = all.get('keycloak')!;
+    assert.deepEqual(keycloak.places.map((place) => `${place.path}:${place.line}`), ['.github/workflows/ci.yml:3', '.github/workflows/ci.yml:3'], 'the places a raise changes: its version, its digest');
+    assert.deepEqual([keycloak.image, all.get('haproxy')!.image, all.get('k3s')!.image], ['quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165', null, undefined], 'the newest\'s image: by its digest, not there yet, none');
+    assert.equal(all.get('pgvector')!.image, 'pgvector/pgvector:1.0.0-pg17-bookworm@sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba', 'on Debian 12, which its tag names');
+    // Every thing of the table is pinned here, every address recorded is read, and no host but the projects' own is.
+    assert.deepEqual(THINGS.filter((thing) => !all.get(thing.key)?.places.length && thing.key !== 'ubuntu').map((thing) => thing.key), [], 'the control: every row of the table');
+    assert.equal(tree.get('guide.md')?.includes('Ubuntu 24.04'), true);
+    assert.deepEqual(ADDRESSES.filter((address) => !asked.includes(address)), [], 'the control: every page recorded is asked');
+    assert.deepEqual([...new Set(asked.map((address) => new URL(address).host))].sort(), [
+        'api.github.com', 'auth.docker.io', 'debian.pages.debian.net', 'ghcr.io', 'huggingface.co', 'nodejs.org', 'nvcr.io', 'peps.python.org', 'pypi.org', 'quay.io', 'raw.githubusercontent.com', 'registry-1.docker.io',
+        'ubuntu.com', 'www.debian.org', 'www.haproxy.org', 'www.postgresql.org', 'www.python.org',
+    ]);
+    assert.ok(asked.every((address) => address.startsWith('https://')));
+});
+
+test('every thing that has releases has its source here', () => {
+    const here = new Set(SOURCES.map((source) => source.key));
+    assert.deepEqual(THINGS.filter((thing) => thing.releases !== undefined && !here.has(thing.key)).map((thing) => thing.key), []);
+});
+
+test('ours the newest of its line is not behind; a newer major is behind only where a thing follows no line, and a trial never', async () => {
+    for (const source of SOURCES) {
+        const newest = source.key === 'debian-archive' ? '20261225T000000Z' : source.after[0]![0];
+        const pinned = { [source.key]: newest };
+        assert.deepEqual(told((await answerOf(source, { pinned })).since), [], source.key);
+        if (source.with === undefined || source.major === undefined) continue;
+        const text = page(source.address);
+        const trial = await answerOf(source, { pinned, pages: { [source.address]: source.with(text, source.major, true) } });
+        assert.deepEqual([told(trial.since), trial.unread], [[], []], `${source.key}: a trial of ${source.major}`);
+        const major = await answerOf(source, { pinned, pages: { [source.address]: source.with(text, source.major, false) } });
+        assert.deepEqual([major.since.map((release) => release.version), major.unread], [lineOf(source.key) === null ? [source.major] : [], []], `${source.key}: ${source.major}`);
+    }
+});
+
+test('a newer patch is behind, with each release since ours, its day and what its project says of its flaws', async () => {
+    for (const source of SOURCES) {
+        const of = await answerOf(source, { pinned: { [source.key]: source.earlier } });
+        assert.deepEqual([told(of.since), of.unread], [source.after, []], source.key);
+        for (const release of of.since) assert.match(release.notes, /^https:\/\/[^ ]+$/, source.key);
+    }
+});
+
+test('a release withdrawn is not the newest; and where it is ours, the source is not read rather than ours called current', async () => {
+    for (const source of SOURCES) {
+        if (source.without === undefined) continue;
+        const [[newest], ...rest] = source.after as [Source['after'][number], ...Source['after']];
+        const pages = { [source.address]: source.without(page(source.address), newest) };
+        assert.notEqual(pages[source.address], page(source.address), `the control: ${source.key}'s page without ${newest}`);
+        if (source.key !== 'postgres' && source.key !== 'haproxy') assert.deepEqual(told((await answerOf(source, { pinned: { [source.key]: source.earlier }, pages })).since), rest, source.key);
+        else assert.ok(!(await answerOf(source, { pinned: { [source.key]: source.earlier }, pages })).since.some((release) => release.version === newest), source.key);
+        const ours = await answerOf(source, { pinned: { [source.key]: newest }, pages });
+        assert.deepEqual(ours.since, [], source.key);
+        assert.match(ours.unread.join('\n'), /^the newest its project lists, [^ ]+, is older than ours, [^ ]+: ours was withdrawn, or the list is not whole$/, source.key);
+    }
+});
+
+test('a page of another form, a refusal and no answer are each not read, by their address; every other thing is told as before', async () => {
+    const moved = '<!doctype html><title>This page has moved</title><table><tr><td>24</td></tr></table>';
+    for (const source of SOURCES) {
+        for (const [put, said] of [[moved, 'answered in a form this does not read: '], ['{"moved":true}', 'answered in a form this does not read: '], ['[]', 'answered in a form this does not read: '],
+            ['[{"moved":true}]', 'answered in a form this does not read: '], [403, 'answered 403'], [404, 'answered 404'], [500, 'answered 500'], ['away', 'did not answer (ECONNRESET)']] as const) {
+            const of = await answerOf(source, { pages: { [source.address]: put } });
+            assert.deepEqual([of.since, of.unread.filter((why) => why.startsWith(`${source.address} ${said}`)).length], [[], 1], `${source.key}, ${put}: ${JSON.stringify(of.unread)}`);
+        }
+    }
+});
+
+test('the end of a line that is not read is said, and its releases are told all the same', async () => {
+    const ends: readonly (readonly [key: string, address: string, text: (page: string) => string])[] = [
+        ['node', 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json', (text) => text.replace('"v24"', '"24"')],
+        ['postgres', POSTGRES, (text) => text.replaceAll('eolDate', 'eol')],
+        ['haproxy', 'https://www.haproxy.org/', (text) => text.replace('2031-Q2', 'in five years')],
+        ['debian', 'https://debian.pages.debian.net/distro-info-data/debian.csv', (text) => text.replace('eol-lts', 'lts')],
+        ['python', 'https://peps.python.org/api/release-cycle.json', (text) => text.replaceAll('end_of_life', 'ends')],
+        ['k3s', 'https://raw.githubusercontent.com/kubernetes/website/main/data/releases/schedule.yaml', (text) => text.replaceAll('endOfLifeDate', 'eol')],
+        ['ubuntu', 'https://ubuntu.com/about/release-cycle', (text) => text.replaceAll('May 2029', 'in 2029')],
+    ];
+    assert.deepEqual(ends.map(([key]) => key).sort(), THINGS.filter((thing) => thing.end !== undefined).map((thing) => thing.key).sort(), 'the control: every thing whose line ends');
+    for (const [key, address, write] of ends) {
+        const text = write(page(address));
+        assert.notEqual(text, page(address), `the control: ${key}`);
+        const before = (await world().standings()).get(key)!;
+        const of = (await world({ pages: { [address]: text } }).standings()).get(key)!;
+        assert.deepEqual([of.end, of.since, of.unread.length], [null, before.since, 1], `${key}: ${JSON.stringify(of.unread)}`);
+        assert.ok(of.unread[0]!.startsWith(`${address} answered in a form this does not read: `), of.unread[0]);
+    }
+});
+
+test('an image built again under its tag is behind, told as that; a tag gone, a registry that refuses and one that gives no digest are not read', async () => {
+    const tag = 'node:24.24.0-bookworm-slim';
+    const node = async (now: string | null | number) => (await world({ images: { [tag]: now } }).standings()).get('node')!;
+    const again = await node(`sha256:${'ab'.repeat(32)}`);
+    assert.deepEqual([again.since, again.rebuilt.map((one) => [one.image, one.today]), isBehind(again)], [[], [[tag, 'ab'.repeat(32)]], true]);
+    assert.match(report([again], DAY), /^ {2}Node\.js 24\.24\.0: its image was built again\n[\s\S]*^ {6}built again: its image node:24\.24\.0-bookworm-slim is sha256:(?:ab){32} today, and ours is sha256:[0-9a-f]{64}: the same release on newer packages$/m);
+    for (const [now, why] of [[null, 'the registry of node holds 24.24.0-bookworm-slim no more'], [403, 'https://registry-1.docker.io/v2/library/node/manifests/24.24.0-bookworm-slim answered 403'],
+        ['', `the registry of ${tag} answered in a form this does not read: no digest`]] as const) {
+        const of = await node(now);
+        assert.deepEqual([of.rebuilt, isBehind(of), of.unread], [[], false, [why]]);
+    }
+    // The front is pinned by its digest alone, and its version is what whoever built the image wrote on it.
+    const token = 'https://auth.docker.io/token?service=registry-1.docker.io&scope=repository%3Alibrary%2Fhaproxy%3Apull';
+    const front = (await world({ pages: { [token]: '{}' } }).standings()).get('haproxy')!;
+    assert.deepEqual([front.ours, front.since, front.unread], ['3.4', [], [`${token} answered in a form this does not read: no token`]], 'a registry that gives nobody a token: ours is not known, and nothing is said of it');
+});
+
+test('a line is told from six months before its end, not a day sooner', async () => {
+    const at = async (today: string) => (await world().standings(today)).get('python')!;
+    assert.deepEqual([(await at('2027-03-31')).ending, (await at('2027-04-01')).ending], [false, true]);
+    const text = report([await at('2027-04-01')], '2027-04-01');
+    assert.match(text, /^Its line ends within six months:\n {2}Python 3\.11, corrected until October 2027 \(https:\/\/devguide\.python\.org\/versions\/\)$/m);
+    assert.doesNotMatch(report([await at('2027-03-31')], '2027-03-31'), /Its line ends/);
+});
+
+test('versions by their numbers, a revision by whether it is another', () => {
+    assert.ok(later('1.10.0', '1.9.9') > 0 && later('1.9.9', '1.10.0') < 0 && later('1.37.4+k3s2', '1.37.4+k3s1') > 0 && later('17.2', '17.12') < 0);
+    assert.deepEqual([later('7', '7'), later('1.0', '1.0.0'), later('a'.repeat(40), 'a'.repeat(40)), later('a'.repeat(40), 'b'.repeat(40))], [0, 0, 0, 1]);
+});
+
+test('the answer: what is behind with what a person needs, the rest with its line, what the models run on apart, what was not read, and what to do next', async () => {
+    const { tree, ask } = world();
+    const { code, stdout, stderr } = await run(tree, ask, DAY, findings(tree, []));
+    assert.deepEqual([code, stderr], [1, '']);
+    const uv = stdout.slice(stdout.indexOf('  uv 0.13.5'), stdout.indexOf('  k3s '));
+    assert.deepEqual(uv.trimEnd().split('\n'), [
+        '  uv 0.13.5: 0.14.0 is out, of 2026-12-17',
+        '      what it is for: installs the Python environments, each from its lock',
+        '      security: 0.13.10, its notes name GHSA-vjvj-3m3f-fgmm',
+        '      its image: ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f',
+        '      notes: https://github.com/astral-sh/uv/releases/tag/0.14.0',
+        '      to change: images/Dockerfile:3',
+    ]);
+    assert.match(stdout, /^ {2}HAProxy 3\.4\.10: 3\.4\.11 is out, of 2026-12-23\n.*\n {6}its image: its registry holds none yet: it can be pinned once it does\n {6}its line: 3\.4, corrected until 2031-Q2 \(LTS\) \(https:\/\/www\.haproxy\.org\/\)$/m);
+    assert.match(stdout, /^ {2}Debian's archive 2026-12-21: 2026-12-24 is out$/m);
+    assert.match(stdout, /^ {2}actions\/checkout v5: v7 is out, of 2026-07-20$/m);
+    assert.match(stdout, /^Not behind:\n {2}Node\.js 24\.24\.0; its line, 24, is corrected until 2028-04-30\n/m);
+    const apart = stdout.slice(stdout.indexOf('What the masker\'s two models run on'));
+    assert.match(apart, /^.* are not raised for being behind: .*\n {2}the judge's mlx 0\.32\.4: 0\.33\.0 is out, of 2026-12-18\n/);
+    assert.doesNotMatch(stdout.slice(0, stdout.indexOf(apart)), /the NER's|the judge's/, 'what the models run on, in its own section alone');
+    assert.doesNotMatch(stdout, /NOT READ/);
+    assert.match(stdout, /\nWhat to do next\. Raise each in a commit of its own, a security release before the rest, .*\n$/);
+});
+
+test('the exit: 0 with nothing behind, whatever the models\' runtimes are at; 1 with something; 3 with a source not read; 2, and nothing asked, where the tree\'s own places do not agree', async () => {
+    const of = [...(await world().standings()).values()];
+    const current = of.filter((standing) => !isBehind(standing));
+    const [behind] = of.filter((standing) => isBehind(standing) && !standing.apart);
+    const apart = of.filter((standing) => isBehind(standing) && standing.apart);
+    assert.deepEqual([exitOf(current), exitOf([...current, ...apart]), exitOf([...current, behind!]), exitOf([...current, { ...current[0]!, ending: true }]), exitOf([behind!, { ...current[0]!, unread: ['away'] }])], [0, 0, 1, 1, 3]);
+    const away = world({ pages: { 'https://nodejs.org/dist/index.json': 'away' } });
+    const unread = await run(away.tree, away.ask, DAY, findings(away.tree, []));
+    assert.equal(unread.code, 3);
+    assert.match(unread.stdout, /^NOT READ, and so neither behind nor current by this answer:\n {2}Node\.js 24\.24\.0: https:\/\/nodejs\.org\/dist\/index\.json did not answer \(ECONNRESET\)$/m);
+    assert.doesNotMatch(unread.stdout.slice(unread.stdout.indexOf('Not behind:'), unread.stdout.indexOf('NOT READ')), /Node\.js/, 'what was not read is not called current');
+    assert.match(unread.stdout, /^ {2}uv 0\.13\.5: 0\.14\.0 is out/m, 'the others all the same');
+    const { ask, asked, tree } = world();
+    const two = new Map(tree).set('another.md', 'Node.js 24.1.0\n');
+    const split = await run(two, ask, DAY, findings(two, []));
+    assert.deepEqual([split.code, split.stdout, asked], [2, '', []]);
+    assert.match(split.stderr, /^The tree's own places do not agree, so nothing was asked: .*\n {2}(?:another\.md:1|images\/Dockerfile:1): Node\.js 24\./);
+    const typed = spawnSync(join(import.meta.dirname, '../current'), ['--raise'], { encoding: 'utf8' });
+    assert.deepEqual([typed.status, typed.stdout, typed.stderr], [2, '', 'usage: tools/current\n']);
+});
+
+/** What was asked, by which header, and how long was waited, of a network that answers `answers` in turn. */
+function network(answers: readonly (number | string)[]) {
+    const asked: { url: string; agent: string | null; authorization: string | null; names: string[] }[] = [];
+    const waited: number[] = [];
+    const fetching = (async (url: string, init: RequestInit) => {
+        const headers = new Headers(init.headers);
+        asked.push({ url, agent: headers.get('user-agent'), authorization: headers.get('authorization'), names: [...headers.keys()] });
+        const next = answers[Math.min(asked.length, answers.length) - 1]!;
+        if (typeof next === 'string') throw new TypeError('fetch failed', { cause: Object.assign(new Error(next), { code: next }) });
+        return new Response(`answer ${asked.length}`, { status: next });
+    }) as typeof fetch;
+    return { asked, waited, fetching, pause: async (ms: number) => { waited.push(ms); } };
+}
+
+test('an address that does not answer, or whose server fails, is asked three times over fifteen seconds; any other answer is taken as it is', async () => {
+    for (const [answers, status, times, waited] of [[[200], 200, 1, []], [[404], 404, 1, []], [['ECONNRESET', 200], 200, 2, [5_000]], [[503, 'ECONNREFUSED', 200], 200, 3, [5_000, 10_000]], [[500], 500, 3, [5_000, 10_000]], [[429], 429, 3, [5_000, 10_000]]] as const) {
+        const net = network(answers);
+        const answer = await asker(net)('https://nodejs.org/dist/index.json');
+        assert.deepEqual([answer.status, answer.text, net.asked.length, net.waited], [status, `answer ${times}`, times, waited], JSON.stringify(answers));
+    }
+    const gone = network(['ENOTFOUND']);
+    await assert.rejects(asker(gone)('https://nodejs.org/dist/index.json'), (error) => error instanceof NotRead && error.message === 'https://nodejs.org/dist/index.json did not answer (ENOTFOUND)');
+    assert.equal(gone.asked.length, 3);
+});
+
+test('an address is asked under a name that says nothing of who asks; the job\'s token goes to GitHub\'s addresses alone, and only once their limit refuses', async () => {
+    const [node, git] = ['https://nodejs.org/dist/index.json', github('astral-sh/uv')];
+    const token = 'a-token-of-a-test';
+    const net = network([200, 200, 403, 200, 200, 200]);
+    const ask = asker({ ...net, token });
+    assert.deepEqual([(await ask(node)).status, (await ask(git)).status, (await ask(git)).status, (await ask(git)).status, (await ask(node)).status], [200, 200, 200, 200, 200]);
+    assert.deepEqual(net.asked.map(({ url, authorization }) => [url, authorization]), [[node, null], [git, null], [git, null], [git, `Bearer ${token}`], [git, `Bearer ${token}`], [node, null]], 'the third is refused and asked again, signed; those after it signed from the first');
+    assert.deepEqual([net.waited, [...new Set(net.asked.map(({ agent }) => agent))], [...new Set(net.asked.flatMap(({ names }) => names))].sort()], [[], ['version-check'], ['authorization', 'user-agent']]);
+    const elsewhere = network([403]);
+    assert.equal((await asker({ ...elsewhere, token })(node)).status, 403);
+    assert.deepEqual(elsewhere.asked.map(({ authorization }) => authorization), [null], 'another host\'s refusal brings no token');
+    const refused = network([403]);
+    assert.equal((await asker({ ...refused, token })(git)).status, 403);
+    assert.deepEqual(refused.asked.map(({ authorization }) => authorization), [null, `Bearer ${token}`], 'refused with it too: asked no more');
+    const none = network([403]);
+    assert.equal((await asker(none)(git)).status, 403);
+    assert.equal(none.asked.length, 1, 'with no token, a refusal is the answer');
+});
