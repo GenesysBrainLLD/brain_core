@@ -359,7 +359,8 @@ test('up asks each name again until it answers as it must, a minute at the most,
     ] as const) {
         const host = hostOf(t, { [what]: { why, times: Number.POSITIVE_INFINITY } });
         const { status, said } = await up(host);
-        assert.deepEqual([status, said.at(-2), host.waits, said.at(-1)!.startsWith('what to do: ')], [1, last, 60, true], what);
+        const next = what.startsWith('https:') ? `see the lines of ${host.names} that end in "# server-check ${own}", and kubectl -n ${NAMESPACE} get pods,services` : 'read why: kubectl -n kube-system logs deployment/coredns';
+        assert.deepEqual([status, said.at(-2), host.waits, said.at(-1)], [1, last, 60, `what to do: ${next}; then ./tools/server-check up ${made} again`], what);
     }
     const failing = await up(hostOf(t), { fails: `--namespace ${NAMESPACE} rollout status deployment/issuer` });
     assert.deepEqual([failing.status, failing.said.at(-2)], [1, `stopped: kubectl --namespace ${NAMESPACE} rollout status deployment/issuer --timeout=600s: error: TEST the reason`]);

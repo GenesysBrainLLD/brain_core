@@ -79,7 +79,10 @@ test('the stand-in\'s pod is given each module it loads and no other, each put b
 });
 
 test('the commands start in a clone of the source alone, with no package installed, as the page has whoever ends a check whose folder is gone', () => {
-    for (const path of loadedBy('tools/release/server/run.ts')) assert.deepEqual([...read(path).matchAll(/^(?:import|export) (?!type )[^;]*? from '([^.'][^']*)';$/gm)].map(([, from]) => from!).filter((from) => !from.startsWith('node:')), [], path);
+    // However a module is asked for: by a name, for what it does alone, or as the program runs.
+    const asked = (text: string): string[] => [...text.matchAll(/^import '([^']+)'|^(?:import|export) (?!type )[^;]*? from '([^']+)'|\bimport\(\s*'([^']+)'/gm)].map(([, ...names]) => names.find((name) => name !== undefined)!);
+    assert.deepEqual(asked("import a, { b } from 'a';\nimport type { C } from 'c';\nimport 'd';\nexport * from './e.ts';\nconst f = await import('f');\n"), ['a', 'd', './e.ts', 'f'], 'the control');
+    for (const path of loadedBy('tools/release/server/run.ts')) assert.deepEqual(asked(read(path)).filter((from) => !/^(?:node:|\.)/.test(from)), [], path);
 });
 
 // @lesson -- red with the MCP host's address a Service's own: the core refuses it, `cimd_address_refused`, since a cluster's are private.
