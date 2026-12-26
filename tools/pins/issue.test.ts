@@ -75,6 +75,7 @@ test('a thing newly behind: its comment, then the text; a newer release of one a
 
 test('several things newly behind at once are said in one comment, a line each', async () => {
     await run({ pinned: { ...RAISED, uv: '0.13.5' } });
+    assert.doesNotMatch(only().body, /Nothing is behind/, 'one thing is');
     const many = await run();
     assert.equal(many.done, 'issue #1: a comment says 8 newly behind\nissue #1 is written again');
     assert.match(only().comments[0]!, /^Newly behind:\n\n(?:- [^\n]+ is out[^\n]*\n){8}\nThe text at the top says what each is for and what to change\.$/);
@@ -272,9 +273,13 @@ test('the program as the workflow runs it, on this tree where no page is there t
 
 test('where the tree\'s own places do not agree, nothing is asked and the issue is left as it is', async () => {
     const { tree, ask, asked } = world();
-    const split = await week(tree, ask, issues(), DAY, [{ path: 'a.md', line: 3, what: 'Node.js 24.1.0, where …' }, { path: 'b.md', line: 1, what: 'Node.js 24.2.0, where …' }]);
-    assert.deepEqual([split.code, split.stdout, asked, GITHUB.written()], [1, '', [], []]);
-    assert.match(split.stderr, /^The tree's own places do not agree, .*\n {2}a\.md:3: Node\.js 24\.1\.0, where …\n {2}b\.md:1: Node\.js 24\.2\.0, where …\n$/);
+    const wrong = [{ path: 'a.md', line: 3, what: 'Node.js 24.1.0, where …' }, { path: 'b.md', line: 1, what: 'Node.js 24.2.0, where …' }];
+    for (const some of [wrong, wrong.slice(1)]) {
+        const split = await week(tree, ask, issues(), DAY, some);
+        assert.deepEqual([split.code, split.stdout, asked, GITHUB.written()], [1, '', [], []]);
+        assert.match(split.stderr, /^The tree's own places do not agree, .*\n/);
+        assert.ok(split.stderr.endsWith(`.\n${some.map(({ path, line, what }) => `  ${path}:${line}: ${what}\n`).join('')}`), split.stderr);
+    }
     // By hand, with one of its three settings missing.
     const set = { GITHUB_API_URL: GITHUB.url, GITHUB_REPOSITORY: REPOSITORY, GITHUB_TOKEN: TOKEN };
     for (const missing of Object.keys(set)) {
