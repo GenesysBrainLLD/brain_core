@@ -7,7 +7,7 @@ kind: ConfigMap
 metadata:
   name: coredns-custom
   namespace: kube-system
-  labels: { genesysbrain/server-check: "true" }
+  labels: { genesysbrain/server-check: "<id>" }
 data:
   server-check.override: |
     rewrite name exact id.server-check.test issuer.server-check.svc.cluster.local

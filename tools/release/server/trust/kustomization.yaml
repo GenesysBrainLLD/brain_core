@@ -1,7 +1,7 @@
 # What the folder of an installation under check is given beside what the guide says (docs/architecture/releases.md, "The check of an upgrade
 # on a server"): the trust of the check's own authority, authority.pem, which `./tools/server-check make` puts here in a copy of this folder,
-# in the three processes that call the issuer, the models and the MCP host; and the check's mark on the installation's namespace, by which its
-# end knows it from an installation of somebody's. The kustomization names it: `components: [../server/trust]`.
+# in the three processes that call the issuer, the models and the MCP host; and the check's id on the installation's namespace, by which its
+# end knows it from an installation of somebody's, or of another check. The kustomization names it: `components: [../server/trust]`.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 patches:

@@ -479,12 +479,14 @@ lesson holds the list to what the images copy and to the files the guide names (
 
 **What it needs**, beside a host, is what an installation has of its owner's: names with their certificates, the people's issuer, a model
 provider, an MCP host. `./tools/server-check` (`tools/release/server/`) makes them in a folder, puts them on the host's cluster and takes
-them away at the end. Alone, it lists its commands; each says as it ends what comes next, and where it stops, why and what to do.
+them away at the end. Alone, it lists its commands; each says as it ends what comes next, and where it stops, why and what to do. Each
+folder's check has an id of its own, by which its things are told from another check's and from somebody's: the value of the label
+`genesysbrain/server-check` on the cluster, and the end of its lines in the host's `/etc/hosts`.
 
 - **The names** are under `.test`, which nobody can own, their certificates of an authority made for this check alone, whose key is thrown
   away once it has signed them. The cluster's DNS reads them from `coredns-custom`, k3s's ConfigMap for names of one's own, and the host
-  from the lines of its `/etc/hosts` that end in `# server-check`. The component `server/trust`, which the installation's kustomization
-  names, has the core's two processes and the masker trust that authority.
+  from the lines of its `/etc/hosts` that end in `# server-check` and the check's id. The component `server/trust`, which the
+  installation's kustomization names, has the core's two processes and the masker trust that authority.
 - **The people's issuer** is a Keycloak on a database of its own.
 - **The model provider's stand-in** (`tools/release/server/testing/provider.ts`) is an https server that answers in the forms the product
   asks for, as the lessons' doubles do (`tools/product/testing/modelAnswers.ts`): the check calls no real model. Texts that differ only in
@@ -618,6 +620,16 @@ something else writes. A command of the guide that fails is a fault of the page 
 turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying `Way back: a copy alone`.
 
 **At the end**, `./tools/server-check away "$CHECK"` takes off the cluster the installation and all that `up` brought, known by the check's
-own label, and off the host the check's lines of `/etc/hosts`; what is somebody else's it leaves, and names. Its last line is the command
-that removes the folder, with the installation's secrets, the clones and all that the check kept: what is wanted of it, such as the
+id, and off the host the check's lines of `/etc/hosts`; what is another check's or somebody's it leaves, and names. Its last line is the
+command that removes the folder, with the installation's secrets, the clones and all that the check kept: what is wanted of it, such as the
 rehearsal's report, is kept elsewhere first. The cluster, the image builder and the images' layers may stay for the next check.
+
+Where the folder of a check that still stands is gone, `away` takes the check's id in its place. Its lines of `/etc/hosts` end in it, and on
+the cluster it is the last column of what stands:
+
+```sh
+kubectl get namespaces,configmaps --all-namespaces --selector genesysbrain/server-check --label-columns genesysbrain/server-check
+```
+
+Look first at what stands, and that nobody needs it: an installation goes with its data. Of an installation taken away so, the priority
+classes stay, which only its folder named; `away` names them.

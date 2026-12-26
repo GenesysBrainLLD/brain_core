@@ -13,9 +13,10 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { refusedAddress } from '../../../services/core/src/oauth/addresses.ts';
+import { documentsOf } from '../../copies/yaml.ts';
 import { REPO, letsThrough, manifests, merged, type Manifest } from '../../deploy/testing/manifests.ts';
 import { make } from './make.ts';
-import { ADMINISTRATOR, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, partsOf } from './names.ts';
+import { ADMINISTRATOR, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, NO_ID_YET, partsOf } from './names.ts';
 import { CLIENT_PATH } from './testing/provider.ts';
 
 const CLUSTER = 'tools/release/server/cluster';
@@ -81,7 +82,7 @@ test('the stand-in\'s pod is given each module it loads and no other, each put b
 test('each name, address, label and namespace is the one the commands and the page give; each name of the cluster\'s DNS leads to a Service that is there, on the port its pod listens on; the MCP host\'s address is one the core takes, and a Service\'s own is not', () => {
     const text = [...readdirSync(join(REPO, CLUSTER)).map((file) => read(`${CLUSTER}/${file}`)), ...readdirSync(join(REPO, TRUST)).map((file) => read(`${TRUST}/${file}`))].join('\n');
     assert.deepEqual([...new Set(text.match(/[\w.-]+\.test\b/g))].filter((name) => !(Object.values(NAMES) as string[]).includes(name)), [], 'no other name');
-    assert.deepEqual([one(`Namespace/${NAMESPACE}`).metadata.labels, one(`ConfigMap/${DNS_CONFIG}`).metadata.labels], [{ [LABEL]: 'true' }, { [LABEL]: 'true' }]);
+    assert.deepEqual([one(`Namespace/${NAMESPACE}`).metadata.labels, one(`ConfigMap/${DNS_CONFIG}`).metadata.labels], [{ [LABEL]: NO_ID_YET }, { [LABEL]: NO_ID_YET }]);
     for (const object of [...BROUGHT, ...KUSTOMIZATION.configMapGenerator.map((made: Manifest) => ({ kind: 'ConfigMap', metadata: made })), ...KUSTOMIZATION.secretGenerator.map((made: Manifest) => ({ kind: 'Secret', metadata: made }))]) {
         if (object.kind !== 'Namespace') assert.equal(object.metadata.namespace, object.metadata.name === DNS_CONFIG ? 'kube-system' : NAMESPACE, idOf(object));
     }
@@ -172,7 +173,7 @@ test('Keycloak starts by the options the CI\'s live lesson starts it by, at the 
 test('the installation\'s folder gains the check\'s authority in the three processes that call a name of the check\'s, where each finds it, and the label its end looks for; nothing else of it changes', () => {
     assert.deepEqual([COMPONENT.kind, COMPONENT.configMapGenerator], ['Component', [{ name: 'server-check-authority', namespace: INSTALLATION, files: ['authority.pem'] }]]);
     const [namespace, ...processes] = PATCHES as [Manifest, ...Manifest[]];
-    assert.deepEqual([idOf(namespace), namespace.metadata.labels], [`Namespace/${INSTALLATION}`, { [LABEL]: 'true' }]);
+    assert.deepEqual([idOf(namespace), namespace.metadata.labels], [`Namespace/${INSTALLATION}`, { [LABEL]: NO_ID_YET }]);
     assert.deepEqual(processes.map(idOf), ['Deployment/core-api', 'Deployment/core-worker', 'StatefulSet/masker']);
     // The rehearsal's overlay takes this setting's place in the same three containers, its own file holding both authorities.
     const rehearsal = manifests('deploy/rehearsal/addresses.yaml');
@@ -189,6 +190,17 @@ test('the installation\'s folder gains the check\'s authority in the three proce
         assert.ok((podOf(one(idOf(patch), rehearsal)).containers as Manifest[]).some(({ name, env }) => name === own.name && (env as Manifest[]).some((setting) => setting.name === trust!.name)), `${idOf(patch)}: the rehearsal's`);
     }
     assert.deepEqual(BASE.flatMap((object) => (object.spec?.template === undefined ? [] : (podOf(object).containers as Manifest[]).flatMap(({ env = [] }) => (env as Manifest[]).filter(({ name }) => name === 'NODE_EXTRA_CA_CERTS')))), [], 'none of the base\'s has one');
+});
+
+test('what tells one check from another is its id, the value of the label on each object that has it, in the manifests that `make` leaves; as they stand in the tree a cluster refuses them, since no label may hold what is in its place', () => {
+    const server = partsOf(folder).server;
+    const id = readFileSync(partsOf(folder).id, 'utf8').trim();
+    const held = [...KUSTOMIZATION.resources.map((file: string) => `cluster/${file}`), ...COMPONENT.patches.map(({ path }: Manifest) => `trust/${path}`)]
+        .flatMap((path: string) => documentsOf(readFileSync(join(server, path), 'utf8')) as Manifest[]).filter(({ metadata }) => metadata.labels !== undefined);
+    assert.deepEqual(held.map((object) => [idOf(object), object.metadata.labels]), [`Namespace/${NAMESPACE}`, `ConfigMap/${DNS_CONFIG}`, `Namespace/${INSTALLATION}`].map((object) => [object, { [LABEL]: id }]));
+    // What Kubernetes takes as a label's value: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
+    const VALUE = /^([A-Za-z0-9]([\w.-]{0,61}[A-Za-z0-9])?)?$/;
+    assert.deepEqual([VALUE.test(id), VALUE.test(NO_ID_YET)], [true, false]);
 });
 
 /** A volume as the kubelet lays one out: its files in a folder of their moment, `..data` leading there, and the first step of each path a link through it. */

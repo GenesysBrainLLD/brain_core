@@ -1,6 +1,6 @@
 // kubectl for the commands of the check on a server (run.ts): run as the person's shell finds it, on the cluster it is set to; what it
-// answers, or why the command stops, in kubectl's own last line, with what to do then. And whose an object is: the check's, by its label,
-// or somebody's, which no command of the check changes or takes away.
+// answers, or why the command stops, in kubectl's own last line, with what to do then. And whose an object is: a check's, by the id that its
+// label holds, or somebody's. A command of a check changes and takes away its own check's alone.
 
 import { spawnSync } from 'node:child_process';
 import { LABEL } from './names.ts';
@@ -28,8 +28,8 @@ export function objectOf(kind: string, name: string, namespace?: string): Record
     return held === '' ? null : JSON.parse(held) as Record<string, any>;
 }
 
-/** Whose an object is: nobody's where it is not there, the check's where it has its label, somebody's otherwise. */
-export function whose(kind: string, name: string, namespace?: string): 'nobody' | 'the check' | 'somebody' {
+/** Whose an object is, by its label: null where it is not there; else the id of the check it is of, null where it has none and is somebody's. */
+export function heldBy(kind: string, name: string, namespace?: string): null | { readonly check: string | null } {
     const held = objectOf(kind, name, namespace);
-    return held === null ? 'nobody' : held.metadata?.labels?.[LABEL] === 'true' ? 'the check' : 'somebody';
+    return held === null ? null : { check: held.metadata?.labels?.[LABEL] ?? null };
 }

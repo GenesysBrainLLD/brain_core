@@ -1,7 +1,8 @@
 // What the check of a release on a server is called by (docs/architecture/releases.md, "The check of an upgrade on a server"): the names the
 // installation, its issuer, its models and its MCP host answer at, under .test, which no one can own; what the check brings to the cluster,
-// each object with one label or in a namespace that has it, so that its end finds it and nothing else; and the document of its MCP host. The
-// manifests write the same names (cluster/, trust/), and a lesson holds the two together (manifests.test.ts).
+// each object with one label or in a namespace that has it, the label's value the check's own id, so that its end finds it and nothing else,
+// another check's among the rest; and the document of its MCP host. The manifests write the same names (cluster/, trust/), and a lesson holds
+// the two together (manifests.test.ts).
 
 import { APP_REDIRECT_URI } from '../../idp/keycloak.ts';
 
@@ -17,6 +18,9 @@ export const HOST_ADDRESS = '192.0.1.1';
 export const NAMESPACE = 'server-check';
 export const LABEL = 'genesysbrain/server-check';
 export const DNS_CONFIG = 'coredns-custom';
+/** The form of a check's id, which `make` draws; and what the manifests have in its place until `make` writes it in its copies of them. No label may hold that: a cluster refuses them as they stand here. */
+export const ID = /^[0-9a-f]{8}$/;
+export const NO_ID_YET = '<id>';
 
 /** The namespace of the installation, as its manifests name it (deploy/kubernetes), and the realm of its people, as the guide has it made. */
 export const INSTALLATION = 'genesysbrain';
@@ -32,6 +36,6 @@ export const ADMINISTRATOR = 'admin';
 
 /** Where what `make` made is, in the folder the person names. */
 export const partsOf = (folder: string) => Object.freeze({
-    server: `${folder}/server`, authority: `${folder}/server/authority/ca.pem`, cluster: `${folder}/server/cluster`, administrator: `${folder}/server/cluster/secrets/admin-password`,
+    server: `${folder}/server`, id: `${folder}/server/id`, authority: `${folder}/server/authority/ca.pem`, cluster: `${folder}/server/cluster`, administrator: `${folder}/server/cluster/secrets/admin-password`,
     rehearsalSecret: `${folder}/server/rehearsal-client-secret`, settings: `${folder}/server/program.env`, installation: `${folder}/installation`,
 });

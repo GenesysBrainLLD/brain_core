@@ -1,9 +1,9 @@
 // `./tools/server-check make <folder>`: what the check of a release on a server needs and the guide does not give, in <folder>/server, made
-// whole or not at all. An authority of the check's own (authority/), its key thrown away once it has signed a certificate for each name; the
-// manifests of the issuer, of the stand-in for the models and of the names, beside the stand-in's files and every secret of theirs, for `up`
-// to apply (cluster/); the component that has the installation trust that authority (trust/); the files the installation's folder takes from
-// here, as the guide names them (given/); and what the program and the rehearsal are told (program.env). Each file is its user's alone, and
-// no secret is printed.
+// whole or not at all. The check's id, by which what it brings is told from another check's (id); an authority of its own (authority/), its key
+// thrown away once it has signed a certificate for each name; the manifests of the issuer, of the stand-in for the models and of the names,
+// beside the stand-in's files and every secret of theirs, for `up` to apply (cluster/); the component that has the installation trust that
+// authority (trust/); the files the installation's folder takes from here, as the guide names them (given/); and what the program and the
+// rehearsal are told (program.env). Each file is its user's alone, and no secret is printed.
 
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -14,7 +14,7 @@ import { APP_CLIENT } from '../../idp/keycloak.ts';
 import { SETTINGS } from '../../rehearsal/environment.ts';
 import { OWN_SETTINGS } from '../installation/settings.ts';
 import { Stopped } from './cluster.ts';
-import { CLIENT_ADDRESS, NAMES, REALM, REHEARSAL_CLIENT, clientDocument, partsOf } from './names.ts';
+import { CLIENT_ADDRESS, NAMES, NO_ID_YET, REALM, REHEARSAL_CLIENT, clientDocument, partsOf } from './names.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 /** The days a certificate of the check lasts, and its authority with them: a check takes a day. */
@@ -62,6 +62,7 @@ export function make(folder: string, say: (line: string) => void): void {
     const others = beside.filter((name) => !HALF_MADE.test(name));
     if (others.length > 0) throw new Stopped(`${folder} holds ${others.join(', ')} beside the releases' clones, and the end of the check removes the folder whole`, 'name a folder that is the check\'s alone, or take that out of this one; then run this again');
     for (const half of beside) rmSync(join(folder, half), { recursive: true });
+    const id = randomBytes(4).toString('hex');
     const made = mkdtempSync(join(folder, '.server-'));
     try {
         const write = (path: string, text: string): void => { mkdirSync(join(made, dirname(path)), { recursive: true, mode: 0o700 }); writeFileSync(join(made, path), text, { mode: 0o600 }); };
@@ -85,7 +86,8 @@ export function make(folder: string, say: (line: string) => void): void {
         rmSync(signing, { recursive: true });
         write('authority/ca.pem', authority);
 
-        for (const part of ['cluster', 'trust']) for (const file of readdirSync(join(import.meta.dirname, part))) write(`${part}/${file}`, readFileSync(join(import.meta.dirname, part, file), 'utf8'));
+        write('id', `${id}\n`);
+        for (const part of ['cluster', 'trust']) for (const file of readdirSync(join(import.meta.dirname, part))) write(`${part}/${file}`, readFileSync(join(import.meta.dirname, part, file), 'utf8').replaceAll(NO_ID_YET, id));
         for (const path of modulesOf(read('cluster/kustomization.yaml'))) write(`cluster/code/${path}`, readFileSync(join(REPO, path), 'utf8'));
         write('cluster/client.json', clientDocument(CLIENT_ADDRESS));
         for (const [name, { key, certificate }] of Object.entries({ provider, issuer })) { write(`cluster/secrets/${name}.pem`, certificate); write(`cluster/secrets/${name}.key`, key); }
@@ -106,6 +108,6 @@ export function make(folder: string, say: (line: string) => void): void {
         rmSync(made, { recursive: true, force: true });
         throw error;
     }
-    say(`made ${server}: the check's authority and its certificates, its manifests, the installation's trust, and program.env`);
+    say(`made ${server}: the check's authority and its certificates, its manifests, the installation's trust, and program.env; ${id} is the check's id`);
     say(`next: ./tools/server-check up ${folder}, as root on the host of the cluster (sections 1 and 2 of deploy/README.md)`);
 }

@@ -10,7 +10,7 @@ import { applyPeopleClient } from '../../idp/keycloak.ts';
 import { invokedAsScript } from '../../script.ts';
 import { Stopped } from './cluster.ts';
 import { make } from './make.ts';
-import { ADMINISTRATOR, NAMES, REALM, REHEARSAL_CLIENT, partsOf } from './names.ts';
+import { ADMINISTRATOR, ID, NAMES, REALM, REHEARSAL_CLIENT, partsOf } from './names.ts';
 import { ASKED, askedOnce, ends, outage } from './outside.ts';
 import { away, up, type Host } from './up.ts';
 
@@ -23,7 +23,7 @@ const USAGE = `usage: ./tools/server-check <command>
   outage <folder>   how long the installation does not answer, asked from the host until Ctrl-C: beside an upgrade, in a shell of its own
   ends <pod>        when each container of a pod of the installation's ends once the pod is asked to: beside an upgrade too
   away <folder>     takes the installation under check and all that \`up\` brought off the cluster and the host, and nothing else; the folder
-                    itself is removed by the command it ends with
+                    itself is removed by the command it ends with. Where the folder is gone, the check's id is given in its place
 The order, and what is done between them: docs/architecture/releases.md, "The check of an upgrade on a server"`;
 
 /** The host this runs on, asked as any program of it would. */
@@ -73,13 +73,13 @@ function folderOf(given: string): string {
 /** The program run on `argv`: its exit status. */
 export async function run(argv: readonly string[], say: (line: string) => void, host: Host = HOST): Promise<number> {
     const [command = '', given = '', ...rest] = argv;
-    const commands: Readonly<Record<string, (named: string) => void | Promise<void>>> = {
-        make: (folder) => make(folder, say), up: (folder) => up(folder, host, say), client: (folder) => client(folder, say),
-        outage: (folder) => outageUntilTold(folder, host, say), ends: (pod) => ends(pod, say), away: (folder) => away(folder, host, say),
+    const commands: Readonly<Record<string, () => void | Promise<void>>> = {
+        make: () => make(folderOf(given), say), up: () => up(folderOf(given), host, say), client: () => client(folderOf(given), say),
+        outage: () => outageUntilTold(folderOf(given), host, say), ends: () => ends(given, say), away: () => away(ID.test(given) ? given : folderOf(given), host, say),
     };
     if (!Object.hasOwn(commands, command) || given === '' || rest.length > 0) { say(USAGE); return 2; }
     try {
-        await commands[command]!(command === 'ends' ? given : folderOf(given));
+        await commands[command]!();
         return 0;
     } catch (error) {
         if (!(error instanceof Stopped)) throw error;

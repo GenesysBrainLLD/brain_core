@@ -2,4 +2,4 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: server-check
-  labels: { genesysbrain/server-check: "true" }
+  labels: { genesysbrain/server-check: "<id>" }
