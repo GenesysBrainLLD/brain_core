@@ -192,7 +192,7 @@ export function nextOf(all: readonly Standing[]): string[] {
     const steps = [
         ...(all.some(toRaise) ? ['Raise each in a commit of its own, a security release before the rest, in every place named, its digests and its sha256 taken from its own project; '
             + 'tools/pins/places.test.ts is red until the places agree, and ./tools/ci says whether anything moved. docs/architecture/building-and-checking.md says what else moves with each.'] : []),
-        ...(all.some((of) => of.ending) ? ['Before a line ends, move to one that its project goes on correcting: write it in tools/pins/things.ts, and tools/pins/places.test.ts names every place that is still on the old one.'] : []),
+        ...(all.some((of) => of.ending) ? ['Before a line ends, move to one that its project goes on correcting: write it in tools/pins/things.ts; tools/pins/places.test.ts is then red until every place has moved with it.'] : []),
         ...(all.some((of) => of.unread.length > 0) ? ['Where a page was not read, run ./tools/current again once it answers; one of another form wants tools/pins/sources.ts changed.'] : []),
     ];
     return steps.length > 0 ? steps : ['Nothing: all that is raised for being behind is the newest of its line.'];

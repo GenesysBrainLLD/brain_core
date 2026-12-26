@@ -442,7 +442,7 @@ test('what to do next is of what was found, and of nothing else', async () => {
     const all = await world().standings('2027-04-01');
     const of = (key: string): Standing => all.get(key)!;
     const current = { ...of('python'), ending: false };
-    const [raise, move, read, nothing] = [/^Raise each in a commit of its own, /, /^Before a line ends, move to one that its project goes on correcting: write it in tools\/pins\/things\.ts, /, /^Where a page was not read, run \.\/tools\/current again once it answers; /, /^Nothing: /];
+    const [raise, move, read, nothing] = [/^Raise each in a commit of its own, /, /^Before a line ends, move to one that its project goes on correcting: write it in tools\/pins\/things\.ts; .* red until every place has moved with it\.$/, /^Where a page was not read, run \.\/tools\/current again once it answers; /, /^Nothing: /];
     for (const [found, steps] of [[[current], [nothing]], [[current, of('judge:mlx')], [nothing]], [[current, of('uv')], [raise]], [[of('python')], [move]], [[{ ...current, unread: ['away'] }], [read]],
         [[of('uv'), of('python'), { ...current, unread: ['away'] }], [raise, move, read]]] as const) {
         const said = nextOf(found);
