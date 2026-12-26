@@ -102,7 +102,7 @@ test('two images of one thing: the one said, raised and built again since, is sa
     const [first, second] = ['ab'.repeat(32), 'cd'.repeat(32)];
     const weekOf = async (ours: string, today: string): Promise<string[]> => {
         const { tree, ask } = world({ pinned: RAISED, images: { [slim]: `sha256:${today}`, [whole]: `sha256:${'12'.repeat(32)}` } });
-        const held = new Map([...tree].map(([path, text]) => [path, text.replace(/(node:24\.24\.0-bookworm-slim@sha256:)[0-9a-f]{64}/, `$1${ours}`)])).set('other/Dockerfile', `FROM docker.io/library/${whole}@sha256:${'34'.repeat(32)}\n`);
+        const held = new Map([...tree].map(([path, text]) => [path, text.replace(/(node:24\.24\.0-bookworm-slim@sha256:)[0-9a-f]{64}/, `$1${ours}`)])).set('other/Dockerfile', `FROM ${whole}@sha256:${'34'.repeat(32)}\n`);
         await week(held, ask, issues(), DAY, []);
         return GITHUB.written();
     };

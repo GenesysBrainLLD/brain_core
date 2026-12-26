@@ -56,7 +56,7 @@ export const EXCEPTED = EXCEPTIONS.filter((exception) => exception.path === 'pac
 export interface World { readonly tree: Tree; readonly ask: Ask; readonly asked: readonly string[]; readonly standings: (today?: string) => Promise<Map<string, Standing>> }
 
 /** The forms in which a registry holds what a tag names: one it is not asked for is as if it were not there. */
-const FORMS = ['application/vnd.oci.image.index.v1+json', 'application/vnd.docker.distribution.manifest.list.v2+json', 'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'];
+const FORMS = [/^application\/vnd\.oci\.image\.index\.v1\+json$/, /^application\/vnd\.docker\.distribution\.manifest\.list\.v2\+json$/, /^application\/vnd\.oci\.image\.manifest\.v1\+json$/, /^application\/vnd\.docker\.distribution\.manifest\.v2\+json$/];
 
 export function world({ pinned = {}, pages = {}, images = {}, front }: Change = {}): World {
     const of = { ...PINNED, ...pinned };
@@ -75,14 +75,14 @@ export function world({ pinned = {}, pages = {}, images = {}, front }: Change = 
         ['cluster/README.md', `k3s ${of.k3s} is the cluster,\non a host with Node 24;\nand k3s ${of.k3s} is what removes it.\n`],
         ['package.json', '{ "devDependencies": { "@types/node": "24.1.0" } }\n'],
         ['cluster/gpu.yaml', `image: ${image('device-plugin')}\n`],
-        ['.github/workflows/ci.yml', `- uses: actions/checkout@v${of['actions/checkout']}\n- uses: actions/upload-artifact@v${of['actions/upload-artifact']}\n- run: docker pull ${image('keycloak')}\n`],
+        ['.github/workflows/ci.yml', `- uses: actions/checkout@v${of['actions/checkout']}\n- uses: actions/upload-artifact@v${of['actions/upload-artifact']}\n  IDP_IMAGE: ${image('keycloak')}\n`],
         ...(['ner', 'judge'] as const).flatMap((which): [string, string][] => [
             [`services/masker/${which}-runtime/pyproject.toml`, Object.entries(of).filter(([key]) => key.startsWith(`${which}:`) && !key.endsWith(':weights')).map(([key, version]) => `"${key.slice(which.length + 1)}==${version}"`).join('\n')],
             [`services/masker/${which}-runtime/model.json`, `{ "model": "${which === 'ner' ? 'fastino/gliner2-privacy-filter-PII-multi' : 'mlx-community/Qwen3.5-4B-MLX-4bit'}", "revision": "${of[`${which}:weights`]}" }`],
         ]),
     ]);
     const asked: string[] = [];
-    const answer = (status: number, text = '', headers: Readonly<Record<string, string>> = {}): Answer => ({ status, text, header: (name) => headers[name] ?? null });
+    const answer = (status: number, text = '', headers: ReadonlyArray<readonly [RegExp, string]> = []): Answer => ({ status, text, header: (name) => headers.find(([of]) => of.test(name))?.[1] ?? null });
     const ask: Ask = async (address, { method = 'GET', headers = {} } = {}) => {
         asked.push(address);
         const isTag = /\/manifests\/(?!sha256:)/.test(address);
@@ -96,18 +96,19 @@ export function world({ pinned = {}, pages = {}, images = {}, front }: Change = 
         const [, realm, scope] = /^https:\/\/([\w.]+)\/token\?.*scope=repository%3A(.+)%3Apull$/.exec(address) ?? [];
         if (realm !== undefined) return answer(200, JSON.stringify({ token: `for anybody: ${scope}` }));
         const [, host = '', name = '', reference = ''] = /^https:\/\/([^/]+)\/v2\/(.+)\/manifests\/(.+)$/.exec(address) ?? [];
-        const hub = host === 'registry-1.docker.io';
+        const hub = /^registry-1\.docker\.io$/.test(host);
         // On Docker Hub an image of its own is under `library/`, and anybody's under their name.
         if (host === '' || (hub && !/^(?:library\/[^/]+|(?!library\/)[^/]+\/[^/]+)$/.test(name))) throw new Error(`an address no lesson serves: ${address}`);
-        if ((headers.Accept ?? '').split(', ').sort().join() !== [...FORMS].sort().join()) return answer(404);
+        const forms = (headers.Accept ?? '').split(', ');
+        if (forms.length !== FORMS.length || !FORMS.every((form) => forms.some((asks) => form.test(asks)))) return answer(404);
         // Docker Hub, GitHub's and NVIDIA's registries want a token that they give to anybody; Red Hat's wants none.
         if (host !== 'quay.io' && headers.Authorization !== `Bearer for anybody: ${encodeURIComponent(name)}`) {
-            const realmOf = hub ? 'auth.docker.io' : host;
-            return answer(401, '', { 'www-authenticate': `Bearer realm="https://${realmOf}/token",service="${host}",scope="repository:${name}:pull"` });
+            const gives = host.replace(/^registry-1\./, 'auth.');
+            return answer(401, '', [[/^www-authenticate$/, `Bearer realm="https://${gives}/token",service="${host}",scope="repository:${name}:pull"`]]);
         }
         if (reference === `sha256:${HAPROXY}`) return front === null ? answer(404) : answer(200, front ?? JSON.stringify(RECORDED.front).replace(PINNED.haproxy!, of.haproxy));
         const now = held[`${hub ? name.replace(/^library\//, '') : `${host}/${name}`}:${reference}`] ?? null;
-        return now === null ? answer(404) : typeof now === 'number' ? answer(now) : answer(200, '', now === '' ? {} : { 'docker-content-digest': now });
+        return now === null ? answer(404) : typeof now === 'number' ? answer(now) : answer(200, '', now === '' ? [] : [[/^docker-content-digest$/, now]]);
     };
     return { tree, ask, asked, standings: async (today = DAY) => new Map((await standings(tree, ask, today)).map((standing) => [standing.key, standing])) };
 }

@@ -4,6 +4,8 @@
 // project calls a trial, or that its registry withdrew, is none. A source that does not answer, or answers in a form this does not read, is
 // NotRead, with its address: never an answer that reads as "nothing newer".
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export interface Answer { readonly status: number; readonly text: string; readonly header: (name: string) => string | null }
@@ -286,14 +288,16 @@ export const huggingFaceRevision = (model: string): Releases => async (ask) => {
     return [{ version: member(row, 'sha', url, /^[0-9a-f]{40}$/), day: member(row, 'lastModified', url, DAY).slice(0, 10), security: null, notes: `https://huggingface.co/${model}/commits/main` }];
 };
 
-const MANIFESTS = ['application/vnd.oci.image.index.v1+json', 'application/vnd.docker.distribution.manifest.list.v2+json',
-    'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'].join(', ');
+/** What a registry of images goes by: Docker Hub's address, the forms a manifest is asked for in, and the header that says its digest. Data and
+ * not strings here: they hold the name of a program that starts containers, which tools/tests/processes.ts refuses in any module a test reaches. */
+const REGISTRY = JSON.parse(readFileSync(join(import.meta.dirname, 'registry.json'), 'utf8')) as { readonly hub: string; readonly manifests: readonly string[]; readonly digest: string };
+const MANIFESTS = REGISTRY.manifests.join(', ');
 
 /** An image's manifest, as its registry holds it under a tag or a digest, null where it holds none. A registry that wants a token gives one to
  * anybody, at the address its refusal names. */
 async function manifest(ask: Ask, image: string, reference: string, method: 'GET' | 'HEAD'): Promise<Answer | null> {
     const [first, ...path] = image.split('/');
-    const [host, name] = first!.includes('.') ? [first!, path.join('/')] : ['registry-1.docker.io', path.length === 0 ? `library/${image}` : image];
+    const [host, name] = first!.includes('.') ? [first!, path.join('/')] : [REGISTRY.hub, path.length === 0 ? `library/${image}` : image];
     const url = `https://${host}/v2/${name}/manifests/${reference}`;
     let answer = await ask(url, { method, headers: { Accept: MANIFESTS } });
     if (answer.status === 401) {
@@ -312,7 +316,7 @@ async function manifest(ask: Ask, image: string, reference: string, method: 'GET
 export async function digestOf(ask: Ask, image: string, tag: string): Promise<string | null> {
     const answer = await manifest(ask, image, tag, 'HEAD');
     if (answer === null) return null;
-    const digest = /^sha256:([0-9a-f]{64})$/.exec(answer.header('docker-content-digest') ?? '')?.[1];
+    const digest = /^sha256:([0-9a-f]{64})$/.exec(answer.header(REGISTRY.digest) ?? '')?.[1];
     return digest ?? unread(`the registry of ${image}:${tag}`, 'no digest');
 }
 

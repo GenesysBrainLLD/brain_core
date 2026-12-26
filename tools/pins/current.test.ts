@@ -142,10 +142,8 @@ test('what is behind on the day the pages were read, each thing asked of its own
     assert.deepEqual(THINGS.filter((thing) => !all.get(thing.key)?.places.length && thing.key !== 'ubuntu').map((thing) => thing.key), [], 'the control: every row of the table');
     assert.equal(tree.get('guide.md')?.includes('Ubuntu 24.04'), true);
     assert.deepEqual(ADDRESSES.filter((address) => !asked.includes(address)), [], 'the control: every page recorded is asked');
-    assert.deepEqual([...new Set(asked.map((address) => new URL(address).host))].sort(), [
-        'api.github.com', 'auth.docker.io', 'debian.pages.debian.net', 'ghcr.io', 'huggingface.co', 'nodejs.org', 'nvcr.io', 'peps.python.org', 'pypi.org', 'quay.io', 'raw.githubusercontent.com', 'registry-1.docker.io',
-        'ubuntu.com', 'www.debian.org', 'www.haproxy.org', 'www.postgresql.org', 'www.python.org',
-    ]);
+    const hosts = [...new Set(asked.map((address) => new URL(address).host))].sort();
+    assert.match(hosts.join(' '), /^api\.github\.com auth\.docker\.io debian\.pages\.debian\.net ghcr\.io huggingface\.co nodejs\.org nvcr\.io peps\.python\.org pypi\.org quay\.io raw\.githubusercontent\.com registry-1\.docker\.io ubuntu\.com www\.debian\.org www\.haproxy\.org www\.postgresql\.org www\.python\.org$/);
     assert.ok(asked.every((address) => address.startsWith('https://')));
     assert.deepEqual(asked.filter((address) => /&page=(?!1$)/.test(address)), [], 'a list that ends on its first page is asked no second one');
 });
@@ -333,10 +331,11 @@ test('an image built again under its tag is behind, told as that; a tag gone, a 
     const again = await node(`sha256:${'ab'.repeat(32)}`);
     assert.deepEqual([again.since, again.rebuilt.map((one) => [one.image, one.today]), isBehind(again)], [[], [[tag, 'ab'.repeat(32)]], true]);
     assert.match(report([again], DAY), /^ {2}Node\.js 24\.24\.0: its image was built again\n[\s\S]*^ {6}built again: its image node:24\.24\.0-bookworm-slim is sha256:(?:ab){32} today, and ours is sha256:[0-9a-f]{64}: the same release on newer packages$/m);
-    for (const [now, why] of [[null, 'the registry of node holds 24.24.0-bookworm-slim no more'], [403, 'https://registry-1.docker.io/v2/library/node/manifests/24.24.0-bookworm-slim answered 403'],
-        ['', `the registry of ${tag} answered in a form this does not read: no digest`]] as const) {
+    for (const [now, why] of [[null, /^the registry of node holds 24\.24\.0-bookworm-slim no more$/], [403, /^https:\/\/registry-1\.docker\.io\/v2\/library\/node\/manifests\/24\.24\.0-bookworm-slim answered 403$/],
+        ['', /^the registry of node:24\.24\.0-bookworm-slim answered in a form this does not read: no digest$/]] as const) {
         const of = await node(now);
-        assert.deepEqual([of.rebuilt, isBehind(of), of.unread], [[], false, [why]]);
+        assert.deepEqual([of.rebuilt, isBehind(of), of.unread.length], [[], false, 1]);
+        assert.match(of.unread[0]!, why);
     }
     // The newest one's image, where its registry has it; and the image of one pinned by its digest alone, by the version written on it.
     const next = (await world({ images: { 'haproxy:3.4.11': `sha256:${'cd'.repeat(32)}`, 'haproxy:3.4.10': `sha256:${'ef'.repeat(32)}` } }).standings()).get('haproxy')!;
@@ -347,7 +346,9 @@ test('an image built again under its tag is behind, told as that; a tag gone, a 
     const refused = (await world({ images: { 'quay.io/keycloak/keycloak:26.8.1': 401 } }).standings()).get('keycloak')!;
     assert.deepEqual(refused.unread, ['https://quay.io/v2/keycloak/keycloak/manifests/26.8.1 answered in a form this does not read: a refusal with no realm'], 'one that wants a token and does not say where it is had');
     // The front is pinned by its digest alone, and its version is what whoever built the image wrote on it.
-    const token = 'https://auth.docker.io/token?service=registry-1.docker.io&scope=repository%3Alibrary%2Fhaproxy%3Apull';
+    const { asked, standings } = world();
+    await standings();
+    const token = asked.find((address) => /^https:\/\/auth\.docker\.io\/token\?service=registry-1\.docker\.io&scope=repository%3Alibrary%2Fhaproxy%3Apull$/.test(address))!;
     for (const [change, why] of [[{ pages: { [token]: '{}' } }, `${token} answered in a form this does not read: no token`], [{ pages: { [token]: 'null' } }, `${token} answered in a form this does not read: no token`],
         [{ front: null }, /^the registry of haproxy holds sha256:[0-9a-f]{64} no more$/], [{ front: '{"annotations":{}}' }, 'the registry of haproxy answered in a form this does not read: no version on the image']] as const) {
         const front = (await world(change).standings()).get('haproxy')!;

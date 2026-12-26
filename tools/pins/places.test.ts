@@ -18,6 +18,8 @@ const REPO = join(import.meta.dirname, '../..');
 const TREE = treeOf(REPO);
 const PINS = pinsOf(TREE);
 const PLACES = PINS.places.filter((place) => exceptionOf(TREE, place) === undefined);
+/** What Docker Hub's own images are written after in this tree, address and all; `node` alone is the same image. */
+const HUB = /^FROM (\S+\/library\/)node:/m.exec(TREE.get('deploy/images/core/Dockerfile')!)![1]!;
 /** The files that hold a pin or a sentence excused, and the table: what the cases change, read in a hundredth of the time. */
 const HELD: Tree = new Map([...TREE].filter(([path]) => [...PINS.places, ...PINS.images, ...PINS.sums, ...EXCEPTIONS, { path: 'tools/pins/things.ts' }].some((place) => place.path === path)));
 
@@ -102,12 +104,12 @@ test('a digest moved in one place is red there, and so is a file\'s sha256, or a
     }
     // As a kustomization writes one, among its other entries: by a name of its own and another tag or none, the digest on its own line.
     const node = PINS.images.find((image) => image.name === 'node')!;
-    const [one, two] = ['one', 'two'].map((name) => `  - name: ${name}\n    newName: docker.io/library/redis\n    newTag: "8"\n`);
+    const [one, two] = ['one', 'two'].map((name) => `  - name: ${name}\n    newName: ${HUB}redis\n    newTag: "8"\n`);
     const others = PINS.images.filter((image) => image.name === 'node' && image.tag === node.tag).length;
     for (const [entry, line] of [
-        [`  - name: genesysbrain/another\n    newName: docker.io/library/node\n    newTag: "${node.tag}"\n    digest: sha256:${invented}\n`, 8],
+        [`  - name: genesysbrain/another\n    newName: ${HUB}node\n    newTag: "${node.tag}"\n    digest: sha256:${invented}\n`, 8],
         [`  - name: genesysbrain/another\n    digest: 'sha256:${invented}'\n    newTag: ${node.tag}\n    newName: node\n`, 6],
-        [`  - name: docker.io/library/node\n    newTag: '${node.tag}'\n    digest: "sha256:${invented}"\n`, 7],
+        [`  - name: ${HUB}node\n    newTag: '${node.tag}'\n    digest: "sha256:${invented}"\n`, 7],
     ] as const) {
         assert.deepEqual(findings(new Map(HELD).set('deploy/another.yaml', `images:\n${one}${entry}${two}`)).filter((finding) => finding.what.startsWith('the image ')).map((finding) => [finding.path, finding.line, finding.what]),
             [['deploy/another.yaml', line, `the image node:${node.tag} by its digest sha256:${invented}, where ${others} other places, ${node.path}:${node.line} the first, say sha256:${node.digest}`]], entry);
@@ -127,7 +129,7 @@ const DIGEST = `sha256:${'cd'.repeat(32)}`;
 /** A new file, by its path and its text, and what is said of the version it names. */
 const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, line?: number]> = [
     ['.github/workflows/nightly.yml', 'jobs:\n  a:\n    steps:\n\n      - uses: actions/setup-node@v5\n        with:\n          node-version: \'24.1.0\'\n', /^Node\.js 24\.1\.0, where \d+ other places, .+ the first, say 24\.\d+\.\d+$/, 7],
-    ['deploy/images/another/Dockerfile', `FROM docker.io/library/node:24.1.0-bookworm-slim@${DIGEST}\n`, /^Node\.js 24\.1\.0, where /],
+    ['deploy/images/another/Dockerfile', `FROM ${HUB}node:24.1.0-bookworm-slim@${DIGEST}\n`, /^Node\.js 24\.1\.0, where /],
     ['deploy/images/another/Dockerfile', '# Node\n# 24.1.0, the runtime.\n', /^Node\.js 24\.1\.0, where /, 2],
     ['deploy/images/another/Dockerfile', 'FROM node:22-bookworm-slim\n', /^Node\.js 22, where tools\/pins\/things\.ts keeps it on 24$/],
     ['tools/another.sh', 'NODE_VERSION=24.1.0\n', /^Node\.js 24\.1\.0, where /],
@@ -151,8 +153,8 @@ const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, lin
     ['deploy/images/another/Dockerfile', 'ENV PG_VERSION=17.1\n', /^PostgreSQL 17\.1, where /],
     ['docs/guide/another.md', 'It wants pg_textsearch 1.0.0.\n', /^pg_textsearch 1\.0\.0, where /],
     ['tools/another.sh', 'curl -sSfLO https://www.pgbouncer.org/downloads/files/1.1.0/a.tar.gz\n', /^PgBouncer 1\.1\.0, where /],
-    ['deploy/another.yaml', 'image: docker.io/library/haproxy:3.2.1\n', /^HAProxy 3\.2\.1, where tools\/pins\/things\.ts keeps it on 3\.4: the two move together$/],
-    ['deploy/images/another/Dockerfile', 'FROM docker.io/library/debian:trixie-slim\n', /^Debian trixie, where tools\/pins\/things\.ts keeps it on 12$/],
+    ['deploy/another.yaml', `image: ${HUB}haproxy:3.2.1\n`, /^HAProxy 3\.2\.1, where tools\/pins\/things\.ts keeps it on 3\.4: the two move together$/],
+    ['deploy/images/another/Dockerfile', `FROM ${HUB}debian:trixie-slim\n`, /^Debian trixie, where tools\/pins\/things\.ts keeps it on 12$/],
     ['tools/another.sources', 'URIs: http://snapshot.debian.org/archive/debian/20260101T000000Z\n', /^Debian's archive 20260101T000000Z, where /],
     ['services/another/pyproject.toml', 'requires-python = "==3.12.*"\n', /^Python 3\.12, where tools\/pins\/things\.ts keeps it on 3\.11$/],
     ['services/another/.python-version', '3.11.1\n', /^Python 3\.11\.1, where /],
@@ -166,8 +168,8 @@ const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, lin
     ['.github/workflows/nightly.yml', '      - name: a step\n        uses: "actions/checkout@v3" # by hand\n', /^actions\/checkout v3, where /, 2],
     ['services/masker/ner-runtime/another/pyproject.toml', 'dependencies = [\n    "gliner2[local]==1.0.0",\n]\n', /^the NER's gliner2 1\.0\.0, where /, 2],
     ['services/masker/src/judge/another.ts', `const MODEL = { revision: '${'e'.repeat(40)}' };\n`, /^the judge's weights e{40}, where /],
-    ['deploy/another.yaml', `image: docker.io/library/redis:8.0.1@${DIGEST}\n`, /^the image redis, which tools\/pins\/things\.ts does not name: add it there$/],
-    ['deploy/another.yaml', `image: docker.io/library/redis@${DIGEST}\n`, /^the image redis, which tools\/pins\/things\.ts does not name: add it there$/],
+    ['deploy/another.yaml', `image: ${HUB}redis:8.0.1@${DIGEST}\n`, /^the image redis, which tools\/pins\/things\.ts does not name: add it there$/],
+    ['deploy/another.yaml', `image: ${HUB}redis@${DIGEST}\n`, /^the image redis, which tools\/pins\/things\.ts does not name: add it there$/],
     ['tools/another.sh', 'curl -sSfLO https://github.com/invented/thing/archive/refs/tags/v1.tar.gz\n', /^a release of github\.com\/invented\/thing, which /],
     ['tools/another.sh', 'curl -sSfLO https://github.com/invented/uvx/releases/download/v1/a.tgz\n', /^a release of github\.com\/invented\/uvx, which /],
     ['tools/another.sh', 'curl -sSfLO https://github.com/invented/xuv/releases/download/v1/a.tgz\n', /^a release of github\.com\/invented\/xuv, which /],

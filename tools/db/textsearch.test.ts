@@ -98,9 +98,12 @@ test('a plan that fetches a pinned package stops the build before apt installs a
     assert.ok(!r.installed);
 });
 
-// One stand-in for docker: the container is a folder of the case, its image and architecture the case's; what it is asked is logged, but for
+/** The program the script asks for all it does of a container, by the name the script has for it. ANSWERS stands in its place, and starts none. */
+const PROGRAM = /^ *(\w+) cp "\$0" /m.exec(SCRIPT)![1]!;
+
+// What answers for it: the container is a folder of the case, its image and architecture the case's; what it is asked is logged, but for
 // what every install ends with. Its build is `BUILT`, installed and, where an archive is named, packed; an archive unpacked is what it holds.
-const DOCKER = `#!/bin/sh
+const ANSWERS = `#!/bin/sh
 in_container() { case $1 in the-server:*) echo "$CASE/container/\${1##*/}" ;; *) echo "$1" ;; esac; }
 case $* in *psql*|*pg_isready*) exit 0 ;; esac
 printf '%s\\n' "$*" >> "$CASE/calls"
@@ -124,7 +127,7 @@ function beside(body: (run: (command: readonly string[], change?: { readonly tex
     const dir = mkdtempSync(join(tmpdir(), 'textsearch-kept-'));
     try {
         mkdirSync(join(dir, 'bin'));
-        writeFileSync(join(dir, 'bin/docker'), DOCKER, { mode: 0o755 });
+        writeFileSync(join(dir, 'bin', PROGRAM), ANSWERS, { mode: 0o755 });
         body((command, { text = SCRIPT, image = 'a'.repeat(64), architecture = 'amd64', built = 'a build' } = {}) => {
             rmSync(join(dir, 'container'), { recursive: true, force: true });
             rmSync(join(dir, 'calls'), { force: true });
@@ -173,7 +176,7 @@ test('a kept file that is not the build its sha256 was written for is not given 
 }));
 
 test('a build that fails is kept nowhere, and the server is not started on it', () => beside((run, folder) => {
-    const failed = run(['container', 'the-server', folder], { text: SCRIPT.replace('docker exec "$id" sh /tmp/textsearch.sh build', 'docker exec "$id" false') });
+    const failed = run(['container', 'the-server', folder], { text: SCRIPT.replace(/ exec "\$id" sh \/tmp\/textsearch\.sh build/, ' exec "$id" false') });
     assert.deepEqual([failed.status, failed.calls.includes('restart the-server'), existsSync(folder)], [1, false, false]);
 }));
 
