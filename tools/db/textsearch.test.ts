@@ -24,13 +24,14 @@ const NAMES = ['apt-get', 'apt-mark', 'curl', 'dpkg', 'dpkg-query', 'make', 'mkt
 
 // One stub for every name: it logs its call, and answers as the case's PLAN says apt's plan goes. The call that FAILS matches does what it
 // does and fails; the one that HOLDS matches waits to be stopped, its pid said, and then what the script takes away waits for the case's word.
+// The work folder's path has a space in it, as one under somebody's own TMPDIR may.
 const STUB = `#!/bin/sh
 name=\${0##*/}
 printf '%s %s\\n' "$name" "$*" >> "$CASE/calls"
 case $name in
   dpkg-query) case "$*" in *libpq5) echo '18.7-1.pgdg12+2' ;; *) echo '17.12-1.pgdg12+1' ;; esac ;;
   dpkg) echo amd64 ;;
-  mktemp) mkdir "$CASE/work" && echo "$CASE/work" ;;
+  mktemp) mkdir "$CASE/a folder" && echo "$CASE/a folder" ;;
   nproc) echo 1 ;;
   pg_config) echo /an/invented/lib ;;
   sha256sum) printf '%s  %s\\n' "$(grep -F "\${1##*/} " "$CASE/digests" | cut -d' ' -f2)" "$1" ;;
@@ -97,7 +98,7 @@ Promise<{ status: number | null; stdout: string; stderr: string; calls: string[]
         }
         writeFileSync(join(dir, 'go'), '');
         const status = await ended;
-        const left = [...(existsSync(join(dir, 'work')) ? ['the work folder'] : []), ...(existsSync(join(dir, 'cache')) ? readdirSync(join(dir, 'cache')) : [])];
+        const left = [...(existsSync(join(dir, 'a folder')) ? ['the work folder'] : []), ...(existsSync(join(dir, 'cache')) ? readdirSync(join(dir, 'cache')) : [])];
         return { status, stdout, stderr, calls: read('calls').replaceAll(dir, '').trimEnd().split('\n'), installed: existsSync(join(dir, 'installed')), left };
     } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -112,7 +113,7 @@ test('a plan apt makes, fetching neither pinned package: the build installs the 
     assert.ok(r.calls.some((c) => c.startsWith('rm -rf ') && c.endsWith(' /lists/*')), 'apt\'s lists go too');
     // Installed into the server's folders, and, where an archive is named, into one of its own too, which is what the archive holds.
     const packed = (await run(['build', '/an/archive.tar'])).calls;
-    const [installed, again, pack] = ['make -s -C /work/src install PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config', 'make -s -C /work/src install DESTDIR=/work/installed PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config', 'tar -cf /an/archive.tar -C /work/installed .'];
+    const [installed, again, pack] = ['make -s -C /a folder/src install PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config', 'make -s -C /a folder/src install DESTDIR=/a folder/installed PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config', 'tar -cf /an/archive.tar -C /a folder/installed .'];
     assert.deepEqual(packed.slice(packed.indexOf(installed!), packed.indexOf(installed!) + 3), [installed, again, pack]);
     assert.deepEqual([r.calls.includes(installed!), r.calls.includes(again!), r.calls.some((c) => c.startsWith('tar -cf'))], [true, false, false], 'the control: none is named');
 });
