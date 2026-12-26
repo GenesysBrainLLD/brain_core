@@ -16,7 +16,7 @@ import { refusedAddress } from '../../../services/core/src/oauth/addresses.ts';
 import { documentsOf } from '../../copies/yaml.ts';
 import { REPO, letsThrough, manifests, merged, type Manifest } from '../../deploy/testing/manifests.ts';
 import { make } from './make.ts';
-import { ADMINISTRATOR, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, NO_ID_YET, partsOf } from './names.ts';
+import { ADMINISTRATOR, CLASSES, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, NO_ID_YET, partsOf } from './names.ts';
 import { CLIENT_PATH } from './testing/provider.ts';
 
 const CLUSTER = 'tools/release/server/cluster';
@@ -76,6 +76,10 @@ test('the stand-in\'s pod is given each module it loads and no other, each put b
     const put = Object.fromEntries((podOf(one('Deployment/provider')).volumes.find(({ name }: Manifest) => name === 'code').configMap.items as Manifest[]).map(({ key, path }) => [key, path]));
     assert.deepEqual(Object.fromEntries(Object.entries(given).map(([key, file]) => [key, file.replace(/^code\//, '')])), put);
     assert.deepEqual(Object.values(put).sort(), [...loadedBy(ENTRY)].sort());
+});
+
+test('the commands start in a clone of the source alone, with no package installed, as the page has whoever ends a check whose folder is gone', () => {
+    for (const path of loadedBy('tools/release/server/run.ts')) assert.deepEqual([...read(path).matchAll(/^(?:import|export) (?!type )[^;]*? from '([^.'][^']*)';$/gm)].map(([, from]) => from!).filter((from) => !from.startsWith('node:')), [], path);
 });
 
 // @lesson -- red with the MCP host's address a Service's own: the core refuses it, `cimd_address_refused`, since a cluster's are private.
@@ -190,6 +194,16 @@ test('the installation\'s folder gains the check\'s authority in the three proce
         assert.ok((podOf(one(idOf(patch), rehearsal)).containers as Manifest[]).some(({ name, env }) => name === own.name && (env as Manifest[]).some((setting) => setting.name === trust!.name)), `${idOf(patch)}: the rehearsal's`);
     }
     assert.deepEqual(BASE.flatMap((object) => (object.spec?.template === undefined ? [] : (podOf(object).containers as Manifest[]).flatMap(({ env = [] }) => (env as Manifest[]).filter(({ name }) => name === 'NODE_EXTRA_CA_CERTS')))), [], 'none of the base\'s has one');
+});
+
+// @lesson -- `away` takes an installation's namespace and the priority classes it knows by name: whatever else the guide's manifests put outside would stay.
+test('all that the guide\'s manifests make an installation of is in its namespace, but that namespace and the priority classes that `away` takes', () => {
+    const { namespace: base } = manifests('deploy/kubernetes/kustomization.yaml')[0]!;
+    // deploy/cluster is the cluster's own, which stays (the guide's section 2); a file with no kind is a program's settings.
+    const files = readdirSync(join(REPO, 'deploy'), { recursive: true, encoding: 'utf8' }).filter((path) => path.endsWith('.yaml') && !path.startsWith('cluster/'));
+    const objects = files.flatMap((path) => manifests(`deploy/${path}`).filter(({ kind }) => ![undefined, 'Kustomization', 'Component'].includes(kind)).map((object) => ({ id: idOf(object), kind: object.kind, namespace: object.metadata.namespace ?? (path.startsWith('kubernetes/') ? base : undefined) })));
+    const outside = objects.filter(({ kind, namespace }) => !['Deployment', 'Job', 'NetworkPolicy', 'Service', 'StatefulSet'].includes(kind) || namespace !== INSTALLATION);
+    assert.deepEqual([objects.length > 40, outside.map(({ id }) => id).sort()], [true, [`Namespace/${INSTALLATION}`, ...CLASSES.map((name) => `PriorityClass/${name}`)]]);
 });
 
 test('what tells one check from another is its id, the value of the label on each object that has it, in the manifests that `make` leaves; as they stand in the tree a cluster refuses them, since no label may hold what is in its place', () => {

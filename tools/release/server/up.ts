@@ -5,9 +5,8 @@
 // host, its names (/etc/hosts). What is another check's, or somebody's, stops `up` before it applies anything; `away` leaves it, saying so.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Stopped, heldBy, kubectl, objectOf } from './cluster.ts';
-import { CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, ID, INSTALLATION, LABEL, NAMES, NAMESPACE, partsOf } from './names.ts';
+import { CLASSES, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, ID, INSTALLATION, LABEL, NAMES, NAMESPACE, partsOf } from './names.ts';
 import { whyNot } from './outside.ts';
 
 /**
@@ -95,9 +94,10 @@ function idOf(folder: string): string {
     return held;
 }
 
+/** What to do where the cluster's DNS does not start, or does not say what it must: `typed` is the command that asked it. */
+const readDns = (typed: string): string => `read why: kubectl -n kube-system logs deployment/coredns; then ./tools/server-check ${typed} again`;
 /** CoreDNS started again, so that it reads the check's names, or no longer does. */
-function dnsAgain(): void {
-    const next = 'read why: kubectl -n kube-system logs deployment/coredns';
+function dnsAgain(next: string): void {
     kubectl(['--namespace', 'kube-system', 'rollout', 'restart', 'deployment/coredns'], next);
     kubectl(['--namespace', 'kube-system', 'rollout', 'status', 'deployment/coredns', '--timeout=300s'], next);
 }
@@ -119,7 +119,7 @@ export async function up(folder: string, host: Host, say: Say): Promise<void> {
 
     kubectl(['apply', '--kustomize', cluster], `read what it refuses; ./tools/server-check up ${folder} again goes on from there`);
     say('applied: the stand-in for the models, the issuer, and their names in the cluster\'s DNS; the first start fetches their images');
-    dnsAgain();
+    dnsAgain(readDns(`up ${folder}`));
     for (const workload of ['deployment/provider', 'statefulset/issuer-database', 'deployment/issuer']) {
         kubectl(['--namespace', NAMESPACE, 'rollout', 'status', workload, '--timeout=600s'], `read why: kubectl -n ${NAMESPACE} describe pods; kubectl -n ${NAMESPACE} logs ${workload}; then ./tools/server-check up ${folder} again`);
         say(`ready: ${workload}`);
@@ -141,7 +141,7 @@ export async function up(folder: string, host: Host, say: Say): Promise<void> {
     const dns = addressOf('kube-dns', 'kube-system');
     for (const [name, address] of [[NAMES.issuer, issuer], [NAMES.models, models], [NAMES.host, HOST_ADDRESS]] as const) {
         await until(`${name} in the cluster's DNS`, async () => { const held = await host.resolve(dns, name); return held.join() === address ? null : `it says ${held.join() || 'nothing'}, not ${address}`; },
-            host, `read why: kubectl -n kube-system logs deployment/coredns; then ./tools/server-check up ${folder} again`);
+            host, readDns(`up ${folder}`));
     }
     say(`up: ${NAMES.issuer}, ${NAMES.models} and ${NAMES.host} answer from the host, and the cluster's DNS has each`);
     say(`next: . ${settings}; then the guide's sections 3 and 4 with the values of docs/architecture/releases.md; then its realm (section 1), typed in this clone; then ./tools/server-check client ${folder}`);
@@ -167,8 +167,8 @@ export async function away(given: string, host: Host, say: Say): Promise<void> {
     };
 
     if (isIts(MARKED.installation)) {
-        // The installation's own folder names what of it no namespace holds.
-        if (folder !== null && existsSync(join(partsOf(folder).installation, 'kustomization.yaml'))) kubectl(['delete', '--kustomize', partsOf(folder).installation, '--ignore-not-found', '--timeout=600s'], again);
+        // Its priority classes, which no namespace holds, go first: its namespace is what tells this, typed again, that something of it is left.
+        kubectl(['delete', 'priorityclass', ...CLASSES, '--ignore-not-found'], again);
         takeNamespace(INSTALLATION);
     }
     // The names go before what they lead to: the MCP host's address is somebody's as soon as the stand-in's pod is gone (cluster/provider.yaml).
@@ -177,13 +177,13 @@ export async function away(given: string, host: Host, say: Say): Promise<void> {
     if (isIts(MARKED.dns)) {
         // Emptied, read so by the DNS, and only then deleted: while it is there, this typed again starts the DNS again.
         kubectl(['--namespace', 'kube-system', 'patch', 'configmap', DNS_CONFIG, '--type=merge', '--patch={"data":null}'], again);
-        dnsAgain();
+        dnsAgain(readDns(`away ${given}`));
         kubectl(['--namespace', 'kube-system', 'delete', 'configmap', DNS_CONFIG], again);
         say('taken away: the check\'s names in the cluster\'s DNS');
     }
     if (isIts(MARKED.check)) takeNamespace(NAMESPACE);
 
-    /** What of the check's stands in no namespace: the installation's priorities, and the volumes that a claim held. */
+    /** What stands in no namespace and may be the check's: an installation's priority classes, by how they are called, and the volumes that a claim held. */
     const beside = (): string[] => (JSON.parse(kubectl(['get', 'priorityclasses,persistentvolumes', '--output=json'], again)) as { items: Array<{ kind: string; metadata: { name: string }; spec?: { claimRef?: { namespace?: string } } }> }).items
         .filter(({ kind, metadata, spec }) => {
             const of = kind === 'PriorityClass' ? (metadata.name.startsWith(`${INSTALLATION}-`) ? INSTALLATION : null) : [INSTALLATION, NAMESPACE].find((name) => name === spec?.claimRef?.namespace) ?? null;
@@ -198,5 +198,6 @@ export async function away(given: string, host: Host, say: Say): Promise<void> {
     }
     left.push(...held);
     for (const what of left) say(`left: ${what}`);
-    say(`next: ${left.length === 0 ? '' : 'look at what is left; '}${folder === null ? '' : `keep elsewhere what you want of ${folder}, such as the rehearsal's report; then rm -rf ${folder}: the installation's secrets, the clones and all that the check kept go with it; `}the cluster, the image builder and the images' layers stay for another check`);
+    const look = left.length === 0 ? '' : `look at what is left${held.length === 0 ? '' : `, and once you know that nobody needs it: kubectl delete ${held.join(' ')}`}; `;
+    say(`next: ${look}${folder === null ? '' : `keep elsewhere what you want of ${folder}, such as the rehearsal's report; then rm -rf ${folder}: the installation's secrets, the clones and all that the check kept go with it; `}the cluster, the image builder and the images' layers stay for another check`);
 }

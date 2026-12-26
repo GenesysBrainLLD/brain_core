@@ -510,8 +510,10 @@ folder's check has an id of its own, by which its things are told from another c
 
 1. The host is one that section 1 of the guide takes, nobody else's, with 100 GB free, and Node 24, uv, git and OpenSSL 3 on its `PATH`. Its
    port 443 need not be open to anyone: the clients run on the host itself. Where it has a cluster already, `kubectl get namespaces` lists
-   there neither `genesysbrain`, an installation's, nor `server-check`, another check's: `up` stops where either stands. Such a check is
-   ended first, as is said below, **At the end**; for an installation of somebody's, take another host.
+   there neither `genesysbrain`, an installation's, nor `server-check`, another check's. Such a check is ended first, as is said below, **At
+   the end**; for an installation of somebody's, take another host. `up`, below, looks too, and at the names that it would give the
+   cluster's DNS and `/etc/hosts`: where one of these is there and not its own check's, it stops before it applies anything, and says whose
+   it is and what to do.
 2. The check's folder, which holds nothing else, since the end of the check removes it whole; and in it a clone of each of the two releases
    with its packages, whose clients are called. Its path is of letters, digits, `.`, `_`, `-` and `/` alone: `./tools/server-check` prints
    lines of a shell that hold it, and takes no other. Until the new release has its tag, its commit stands for it. Typed again after it
@@ -637,12 +639,16 @@ id, and off the host the check's lines of `/etc/hosts`; what is another check's 
 command that removes the folder, with the installation's secrets, the clones and all that the check kept: what is wanted of it, such as the
 rehearsal's report, is kept elsewhere first. The cluster, the image builder and the images' layers may stay for the next check.
 
-Where the folder of a check that still stands is gone, `away` takes the check's id in its place. Its lines of `/etc/hosts` end in it, and on
-the cluster it is the last column of what stands:
+Where the folder of a check that still stands is gone, `away` takes the check's id in its place. The check's lines of `/etc/hosts` end in it,
+and on the cluster it is the last column of what stands:
 
 ```sh
 kubectl get namespaces,configmaps --all-namespaces --selector genesysbrain/server-check --label-columns genesysbrain/server-check
 ```
 
-Look first at what stands, and that nobody needs it: an installation goes with its data. Of an installation taken away so, the priority
-classes stay, which only its folder named; `away` names them.
+Look first at what stands, and that nobody needs it: an installation goes with its data. Then, as root on the host, in any clone of the
+source that has the command, with no package installed:
+
+```sh
+./tools/server-check away <the check's id>
+```

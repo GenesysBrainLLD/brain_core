@@ -26,7 +26,7 @@ import { testInstance } from '../../idp/testing/instance.ts';
 import { settingsOf } from '../../rehearsal/environment.ts';
 import { installationSettingsOf } from '../installation/settings.ts';
 import { CLONES, modulesOf } from './make.ts';
-import { ADMINISTRATOR, DNS_CONFIG, HOST_ADDRESS, ID, INSTALLATION, LABEL, NAMES, NAMESPACE, NO_ID_YET, REALM, REHEARSAL_CLIENT, clientDocument, CLIENT_ADDRESS, partsOf } from './names.ts';
+import { ADMINISTRATOR, CLASSES, DNS_CONFIG, HOST_ADDRESS, ID, INSTALLATION, LABEL, NAMES, NAMESPACE, NO_ID_YET, REALM, REHEARSAL_CLIENT, clientDocument, CLIENT_ADDRESS, partsOf } from './names.ts';
 import { ASKED, askedOnce, outage, whyNot } from './outside.ts';
 import { HOST, run } from './run.ts';
 import { named, type Host } from './up.ts';
@@ -74,9 +74,8 @@ else if (verb === 'get') process.stdout.write(JSON.stringify({ kind: 'List', ite
 else if (verb === 'apply' && kind === '--kustomize') keep([...cluster.objects, ...cluster.applied]);
 else if (verb === 'rollout') { if (args.join(' ') === 'rollout restart deployment/coredns') keep(cluster.objects, { dns: cluster.objects.find((object) => object.metadata.name === 'coredns-custom')?.data }); process.stdout.write('done\\n'); }
 else if (verb === 'patch' && args.slice(3).join(' ') === '--type=merge --patch={"data":null}' && cluster.objects.some(is)) keep(cluster.objects.map((object) => (is(object) ? { ...object, data: undefined } : object)));
-else if (verb === 'delete' && kind === '--kustomize') keep(cluster.objects.filter((object) => !within(object, 'genesysbrain') && object.metadata.name !== 'genesysbrain-data'));
 else if (verb === 'delete' && kind === 'namespace') keep(cluster.objects.filter((object) => !within(object, name) && object.spec?.claimRef?.namespace !== name));
-else if (verb === 'delete' && cluster.objects.some(is)) keep(cluster.objects.filter((object) => !is(object)));
+else if (verb === 'delete' && (cluster.objects.some(is) || args.includes('--ignore-not-found'))) keep(cluster.objects.filter((object) => !is(object)));
 else end('error: TEST a call the lesson does not know: ' + args.join(' '));
 if (last) end('error: TEST the reason');
 `;
@@ -365,6 +364,8 @@ test('up asks each name again until it answers as it must, a minute at the most,
     const failing = await up(hostOf(t), { fails: `--namespace ${NAMESPACE} rollout status deployment/issuer` });
     assert.deepEqual([failing.status, failing.said.at(-2)], [1, `stopped: kubectl --namespace ${NAMESPACE} rollout status deployment/issuer --timeout=600s: error: TEST the reason`]);
     assert.match(failing.said.at(-1)!, /logs deployment\/issuer; then \.\/tools\/server-check up /);
+    const undone = await up(hostOf(t), { fails: '--namespace kube-system rollout status' });
+    assert.deepEqual([undone.status, undone.said.at(-1)], [1, `what to do: read why: kubectl -n kube-system logs deployment/coredns; then ./tools/server-check up ${made} again`]);
     // The MCP host's name leads to somebody's address until the stand-in's pod is ready: no name is in the host's file before.
     const early = hostOf(t);
     assert.deepEqual([(await up(early, { fails: `--namespace ${NAMESPACE} rollout status deployment/provider` })).status, readFileSync(early.names, 'utf8')], [1, HOSTS]);
@@ -387,7 +388,6 @@ test('the host\'s file of names keeps every line that is not the check\'s, anoth
         assert.equal(written, `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}10.0.0.1 a.server-check.test # server-check ${own}\n`);
         assert.equal(named(written, own, { 'a.server-check.test': '10.0.0.2' }), written.replace('10.0.0.1', '10.0.0.2'));
         assert.equal(named(written, own, {}).trimEnd(), text.trimEnd());
-    }
         assert.equal(named(text, own, {}), text, 'one that holds none of the check\'s');
         assert.equal(named(`${written}10.0.0.3 c.example`, own, {}), `${named(written, own, {})}10.0.0.3 c.example`, 'what comes after the check\'s lines');
         assert.equal(named(written.slice(0, -1), own, {}), named(written, own, {}), 'the check\'s last line without its end');
@@ -408,6 +408,7 @@ test('up and away write back every byte of what is somebody\'s in the host\'s fi
     for (const text of [theirs, theirs.subarray(0, -2)]) {
         writeFileSync(host.names, text);
         assert.deepEqual([(await ran(host, 'away', made)).said.length, readFileSync(host.names).equals(text)], [1, true]);
+    }
 });
 
 test('client: the rehearsal\'s client in the guide\'s realm, by the administrator and with the secret that `make` made; before the realm is there it stops, and says so', async (t) => {
@@ -583,13 +584,11 @@ test('ends: each container of a pod, those that start before the others among th
 /** What stands beside a check on its cluster, somebody's and the cluster's own; an installation, its namespace as `labels` say; and a volume that a claim of a namespace's holds. */
 const volume = (name: string, namespace: string): Manifest => object('PersistentVolume', name, undefined, { spec: { claimRef: { namespace } } });
 const THEIRS = [object('PriorityClass', `of-${INSTALLATION}-of-somebody`), object('Namespace', 'of-somebody'), object('Service', 'a', 'of-somebody'), volume('pv-of-somebody', 'of-somebody'), object('PriorityClass', 'system-node-critical')];
-const installation = (labels: Manifest): Manifest[] => [object('Namespace', INSTALLATION, undefined, {}, labels), object('StatefulSet', 'database', INSTALLATION), object('PriorityClass', `${INSTALLATION}-data`)];
-/** The check's folder with an installation's in it, and the host's file with the check's lines and `more`. */
+const installation = (labels: Manifest): Manifest[] => [object('Namespace', INSTALLATION, undefined, {}, labels), object('StatefulSet', 'database', INSTALLATION), ...CLASSES.map((name) => object('PriorityClass', name))];
+/** A folder that `make` was given, and the host's file with its check's lines and `more`. */
 function brought(t: TestContext, more = ''): { readonly folder: string; readonly host: ReturnType<typeof hostOf> } {
     const [folder, host] = [temporary(t, 'server-check-away-'), hostOf(t)];
     cpSync(made, folder, { recursive: true });
-    mkdirSync(partsOf(folder).installation);
-    writeFileSync(join(partsOf(folder).installation, 'kustomization.yaml'), '');
     writeFileSync(host.names, `${named(HOSTS, own, { [NAMES.core]: '198.51.100.7' })}${more}`);
     return { folder, host };
 }
@@ -602,10 +601,10 @@ test('away: the installation under check, its names in the host\'s file and in t
     assert.equal(status, 0);
     assert.deepEqual(cluster.held().objects, [...HOST_OF_ITS_OWN, ...THEIRS]);
     assert.deepEqual(cluster.calls().filter((call) => !call.includes('get ')), [
-        `delete --kustomize ${partsOf(folder).installation} --ignore-not-found --timeout=600s`, `delete namespace ${INSTALLATION} --ignore-not-found --timeout=600s`,
+        `delete priorityclass ${CLASSES.join(' ')} --ignore-not-found`, `delete namespace ${INSTALLATION} --ignore-not-found --timeout=600s`,
         `--namespace kube-system patch configmap ${DNS_CONFIG} --type=merge --patch={"data":null}`, '--namespace kube-system rollout restart deployment/coredns', '--namespace kube-system rollout status deployment/coredns --timeout=300s',
         `--namespace kube-system delete configmap ${DNS_CONFIG}`, `delete namespace ${NAMESPACE} --ignore-not-found --timeout=600s`,
-    ], 'the stand-in goes after the names that lead to it');
+    ], 'what no namespace holds goes before the namespace that says whose it is, and the stand-in after the names that lead to it');
     assert.equal(readFileSync(host.names, 'utf8'), HOSTS);
     assert.deepEqual(said.slice(0, -1), [
         `taken away: the namespace ${INSTALLATION}, its volumes with it`, `taken away: the check's lines of ${host.names}`, 'taken away: the check\'s names in the cluster\'s DNS', `taken away: the namespace ${NAMESPACE}, its volumes with it`,
@@ -651,7 +650,7 @@ test('away leaves what is another check\'s or somebody\'s on the cluster and in 
     }
 });
 
-test('away by the check\'s id, where its folder is gone, takes what that check has and says how what is left is known; a folder that `make` was not given stops it, and what to do is that', async (t) => {
+test('away by the check\'s id, where its folder is gone, takes all that that check has; a folder that `make` was not given stops it, and what to do is that', async (t) => {
     const folder = temporary(t, 'server-check-gone-');
     const cluster = clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(of(ANOTHER)), ...applied(ANOTHER)] });
     for (const text of [null, 'an id\n']) {
@@ -665,23 +664,26 @@ test('away by the check\'s id, where its folder is gone, takes what that check h
     const host = hostOf(t);
     writeFileSync(host.names, named(HOSTS, ANOTHER, { [NAMES.core]: '198.51.100.7' }));
     const { status, said } = await ran(host, 'away', ANOTHER);
-    assert.deepEqual([status, cluster.held().objects.filter((held) => !HOST_OF_ITS_OWN.some(({ metadata }) => metadata.name === held.metadata.name)), readFileSync(host.names, 'utf8')], [0, [object('PriorityClass', `${INSTALLATION}-data`)], HOSTS]);
-    assert.deepEqual([leftOf(said), said.at(-1)], [[`left: PriorityClass/${INSTALLATION}-data`], 'next: look at what is left; the cluster, the image builder and the images\' layers stay for another check']);
-    const failing = clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...applied(ANOTHER)], fails: 'delete namespace' });
-    assert.match((await ran(hostOf(t), 'away', ANOTHER)).said.at(-1)!, new RegExp(`then \\./tools/server-check away ${ANOTHER} again$`));
-    assert.equal(failing.held().objects.length, HOST_OF_ITS_OWN.length + 3);
+    assert.deepEqual([status, cluster.held().objects, readFileSync(host.names, 'utf8')], [0, HOST_OF_ITS_OWN, HOSTS]);
+    assert.deepEqual([leftOf(said), said.at(-1)], [[], 'next: the cluster, the image builder and the images\' layers stay for another check']);
+    for (const [fails, more] of [['delete namespace', 3], ['--namespace kube-system rollout', 4]] as const) {
+        const failing = clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...applied(ANOTHER)], fails });
+        assert.match((await ran(hostOf(t), 'away', ANOTHER)).said.at(-1)!, new RegExp(`; then \\./tools/server-check away ${ANOTHER} again$`), fails);
+        assert.equal(failing.held().objects.length, HOST_OF_ITS_OWN.length + more, fails);
+    }
 });
 
-test('away tells what is left of the check\'s own that no namespace holds: a priority class at once, a volume once the cluster has had a minute to take it away', async (t) => {
-    const { folder, host } = brought(t);
-    // The folder's kustomization is not there: the namespace goes all the same, and what it named beside it is told.
-    rmSync(partsOf(folder).installation, { recursive: true });
-    clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(of(own)), volume('pv-kept', NAMESPACE)] });
-    assert.deepEqual([leftOf((await ran(host, 'away', folder)).said), host.waits], [[`left: PriorityClass/${INSTALLATION}-data`, 'left: PersistentVolume/pv-kept'], 60]);
+test('away tells what is left that no namespace holds, and the command that removes it: a priority class that this release does not know at once, a volume once the cluster has had a minute to take it away', async (t) => {
+    const { folder, host } = brought(t, `10.0.0.8 ${NAMES.host}\n`);
+    const another = object('PriorityClass', `${INSTALLATION}-another`);
+    clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(of(own)), another, volume('pv-kept', NAMESPACE)] });
+    const { said } = await ran(host, 'away', folder);
+    assert.deepEqual([leftOf(said), host.waits], [[`left: ${NAMES.host} in ${host.names}, in lines that are somebody's`, `left: PriorityClass/${INSTALLATION}-another`, 'left: PersistentVolume/pv-kept'], 60]);
+    assert.ok(said.at(-1)!.startsWith(`next: look at what is left, and once you know that nobody needs it: kubectl delete PriorityClass/${INSTALLATION}-another PersistentVolume/pv-kept; keep elsewhere what you want of `), said.at(-1));
     // Nothing of the cluster's takes a priority class away.
     const atOnce = hostOf(t);
-    clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(of(own))] });
-    assert.deepEqual([leftOf((await ran(atOnce, 'away', folder)).said), atOnce.waits], [[`left: PriorityClass/${INSTALLATION}-data`], 0]);
+    clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(of(own)), another] });
+    assert.deepEqual([leftOf((await ran(atOnce, 'away', folder)).said), atOnce.waits], [[`left: PriorityClass/${INSTALLATION}-another`], 0]);
     // One that goes some seconds after its claim, as k3s's own do, is not told as left.
     const slow = clusterOf(t, { objects: [...HOST_OF_ITS_OWN, volume('pv-going', INSTALLATION)] });
     const patient = { ...hostOf(t), async pause() { this.waits += 1; if (this.waits === 3) slow.set({ objects: [...HOST_OF_ITS_OWN] }); } };
