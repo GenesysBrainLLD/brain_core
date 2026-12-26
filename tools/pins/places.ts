@@ -170,7 +170,7 @@ export const at = (place: At): string => `${place.path}:${place.line}`;
 /** The places that say another thing than most do, each with what every other says; where no saying has more places than another, all of them. */
 function differing<P extends At>(places: readonly P[], says: (place: P) => string, called: (place: P) => string): Finding[] {
     const groups = grouped(places, says);
-    const most = Math.max(0, ...groups.map(([, group]) => group.length));
+    const most = Math.max(...groups.map(([, group]) => group.length));
     const agreed = groups.filter(([, group]) => group.length === most);
     return places.filter((place) => agreed.length > 1 || agreed[0]![0] !== says(place)).map((place) => {
         const others = groups.filter(([said]) => said !== says(place))

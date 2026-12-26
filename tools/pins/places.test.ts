@@ -169,6 +169,7 @@ const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, lin
     ['deploy/another.yaml', `image: docker.io/library/redis@${DIGEST}\n`, /^the image redis, which tools\/pins\/things\.ts does not name: add it there$/],
     ['tools/another.sh', 'curl -sSfLO https://github.com/invented/thing/archive/refs/tags/v1.tar.gz\n', /^a release of github\.com\/invented\/thing, which /],
     ['tools/another.sh', 'curl -sSfLO https://github.com/invented/uvx/releases/download/v1/a.tgz\n', /^a release of github\.com\/invented\/uvx, which /],
+    ['tools/another.sh', 'curl -sSfLO https://github.com/invented/xuv/releases/download/v1/a.tgz\n', /^a release of github\.com\/invented\/xuv, which /],
     ['tools/another.sh', 'REDIS_VERSION=8.0.1\n', /^a version set as REDIS_VERSION, of a thing which tools\/pins\/things\.ts does not name: add it there$/],
     ['tools/another.sh', 'VERSION=8.0.1\n', /^a version set as VERSION, of a thing which /],
     ['tools/another.sh', 'curl -sSfLO https://github.com/invented/thing/releases/download/v1/a.tgz\n', /^a release of github\.com\/invented\/thing, which /],
@@ -193,15 +194,17 @@ test('a new file that pins another version is red the day it is written, whateve
 });
 
 test('a line left for another is red once, though every place says the same: the table is what says which line it is', () => {
-    // At a version that another thing is at too: what is told is the place of the one whose line it is not.
-    const [tree, other] = [new Map(HELD), pinned(PLACES, 'node')!];
-    for (const place of PLACES.filter((of) => of.whole && of.thing === 'keycloak')) {
-        const lines = tree.get(place.path)!.split('\n');
-        tree.set(place.path, lines.with(place.line - 1, lines[place.line - 1]!.replace(written(place.says), other)).join('\n'));
+    // At a version that another thing is at too: what is told is the place of the one whose line it is not. And at one that holds its line's number further on.
+    for (const other of [pinned(PLACES, 'node')!, '24.26.1']) {
+        const tree = new Map(HELD);
+        for (const place of PLACES.filter((of) => of.whole && of.thing === 'keycloak')) {
+            const lines = tree.get(place.path)!.split('\n');
+            tree.set(place.path, lines.with(place.line - 1, lines[place.line - 1]!.replace(written(place.says), other)).join('\n'));
+        }
+        assert.equal(pinned(pinsOf(tree).places, 'keycloak'), other, 'the control: every place of Keycloak');
+        const { path, line } = PLACES.find((place) => place.thing === 'keycloak' && place.whole)!;
+        assert.deepEqual(findings(tree).filter((finding) => finding.what.startsWith('Keycloak ')), [{ path, line, what: `Keycloak ${other}, where tools/pins/things.ts keeps it on 26: the two move together` }]);
     }
-    assert.equal(pinned(pinsOf(tree).places, 'keycloak'), other, 'the control: every place of Keycloak');
-    const { path, line } = PLACES.find((place) => place.thing === 'keycloak' && place.whole)!;
-    assert.deepEqual(findings(tree).filter((finding) => finding.what.startsWith('Keycloak ')), [{ path, line, what: `Keycloak ${other}, where tools/pins/things.ts keeps it on 26: the two move together` }]);
 });
 
 test('what was measured on a version is no pin: a sentence of a program\'s source, and those EXCEPTIONS names, each of them needed', () => {
