@@ -26,11 +26,14 @@ postgresql-18/libpq-dev_18.7-1.pgdg12+2_arm64.deb 7ca972e57f9de09921383c5aa7e5be
 
 digest() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
 
-# The address $1, fetched to the path $2 and held to the SHA-256 $3 before anything reads it. A connection refused, cut or reset, and a server
-# that says it is busy, are tried again for some two minutes, each wait twice the one before. Any other answer is taken once: without curl's
-# --fail, which would have it wait on a 404 as on a cut connection, what is not the file is told by its digest, with the server's own status.
+# The address $1, fetched to the path $2 and held to the SHA-256 $3 before anything reads it. A connection refused, cut or reset, a server
+# that says it is busy, and one that takes the connection and says nothing for thirty seconds, in its handshake, before its first byte or
+# after some, are tried again for some two minutes, each wait twice the one before; a slow line that still brings something is not cut. Any
+# other answer is taken once: without curl's --fail, which would have it wait on a 404 as on a cut connection, what is not the file is told
+# by its digest, with the server's own status.
 get() {
-  answered=$(curl -sSL --retry 7 --retry-all-errors --retry-max-time 120 -w '%{http_code}' -o "$2" "$1") || { echo "$1: not fetched, tried for two minutes" >&2; exit 1; }
+  answered=$(curl -sSL --connect-timeout 30 --speed-limit 1 --speed-time 30 --retry 7 --retry-all-errors --retry-max-time 120 \
+    -w '%{http_code}' -o "$2" "$1") || { echo "$1: not fetched, tried for two minutes" >&2; exit 1; }
   actual=$(digest "$2")
   [ "$actual" = "$3" ] || { echo "$1: answered HTTP $answered with a file of sha256 $actual, where $3 is pinned" >&2; exit 1; }
 }
