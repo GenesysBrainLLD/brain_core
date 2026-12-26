@@ -283,7 +283,8 @@ function otherwise(day: string): string[] {
     if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return [...more, `${day}T00:00:00Z`, day.slice(0, 7), day.replace(/-\d{2}-/, '-13-'), day.replace(/-\d{2}-/, '-00-'), day.replace(/-\d{2}-\d{2}$/, '-02-30'), day.replace(/\d{2}$/, '00')];
     if (/\dT\d/.test(day)) return [...more, day.slice(0, 10), day.replace('Z', ''), day.replace('Z', '+02:00'), day.replace(/-\d{2}-/, '-13-'), day.replace(/-\d{2}-\d{2}T/, '-02-30T'), day.replace(/T\d{2}/, 'T25'), day.replace(/:\d{2}/, ':61')];
     if (/^\d{4}-\d{2}$/.test(day)) return [...more, `${day}-32`, `${day}-24T00:00:00Z`, day.replace(/\d{2}$/, '13'), day.replace(/\d{2}$/, '00'), day.replace(/\d{2}$/, '02-30')];
-    if (/Q/.test(day)) return [...more, day.replace('Q2', 'Q5'), day.replace('Q2', 'Q22'), day.replace('Q2', 'Q')];
+    // A remark on it stands in the answer, and in the issue, as the page writes it: words alone, that call nobody and lead nowhere.
+    if (/Q/.test(day)) return [...more, day.replace('Q2', 'Q5'), day.replace('Q2', 'Q22'), day.replace('Q2', 'Q'), day.replace('LTS', '@somebody'), day.replace('LTS', 'www.thing.example')];
     return [...more, day.replace(/[A-Z]\w+/, 'Foo'), day.replace(/[A-Z]\w+/, 'December'), day.replace(/[A-Z]\w+/, '12'), ...(/^\d/.test(day) ? [day.replace(/^\d+/, '32'), day.replace(/^\d+ \w+/, '31 Nov'), day.replace(/^\d+/, '3')] : [])];
 }
 

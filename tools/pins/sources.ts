@@ -242,7 +242,7 @@ export const haproxyReleases: Releases = async (ask, { line }) => {
     return [{ version, day: dayIn(day, HAPROXY, what), security: null, notes: `https://www.haproxy.org/download/${line}/src/CHANGELOG` }];
 };
 export const haproxyEnd: Ends = async (ask, line) => {
-    const [said, year, quarter] = /^(\d{4})-Q([1-4])(?: \([^()]+\))?$/.exec((await haproxyLine(ask, line))[2] ?? '') ?? unread(HAPROXY, `no end of the line ${line}`);
+    const [said, year, quarter] = /^(\d{4})-Q([1-4])(?: \([\w, -]+\))?$/.exec((await haproxyLine(ask, line))[2] ?? '') ?? unread(HAPROXY, `no end of the line ${line}`);
     return { day: `${year}-${String(Number(quarter) * 3 - 2).padStart(2, '0')}-01`, said, page: HAPROXY };
 };
 
