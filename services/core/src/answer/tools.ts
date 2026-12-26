@@ -12,8 +12,8 @@ import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused } from '../masker/channel.ts';
 import { ANSWER_K, searchPassages } from '../repositories/passageSearch.ts';
 import type { StoreRead } from '../repositories/storeReads.ts';
-import { modelRowOf, movedFrom, movedVersions, withRoom, type FoundPassage } from '../search/rows.ts';
-import type { Writer } from '../search/written.ts';
+import { modelRowOf, movedFragments, movedFrom, movedVersions, withRoom, type FoundPassage } from '../search/rows.ts';
+import { saidInOf, type Fragment } from '../search/written.ts';
 import { REPLY_CHARACTERS, TOOLS, recordSearch, type ReadSet, type ToolCall, type ToolOptions } from '../search/tools.ts';
 import type { PrivateDeps, ResultLedger } from './contract.ts';
 import type { OnLines } from './private.ts';
@@ -81,9 +81,16 @@ export const foundVersions = (found: readonly FoundPassage[]): Array<readonly [d
     ...row.alsoSaid.map((copy) => [copy.documentId, copy.version] as const),
     ...row.beside.flatMap((b) => (b.version === null ? [] : [[b.by, b.version] as const])), ...movedVersions([row])]);
 
-/** The writers of the fragments rows found show: each row's, each displacing passage's, each value's beside a row and each's that says what no longer holds. */
-export const foundWriters = (found: readonly FoundPassage[]): Writer[] => found.flatMap((row) => [row, ...(row.displaced === null ? [] : [row.displaced]), ...row.beside,
-    ...movedFrom(row)]);
+/**
+ * What rows found show, as the reply or the prompt that shows them tells it (search/written.ts, Fragment): each row's words, with its document's
+ * brief and each copy its writer's same words folded into it, whose day the row gives; the words that displace it, with each link that leads to them,
+ * whose day theirs may be; each value beside it; and each statement that says what of it no longer holds, with the record whose value that is.
+ */
+export const foundFragments = (found: readonly FoundPassage[]): Fragment[] => found.flatMap((row): Fragment[] => [
+    saidInOf(row, row.textNs), ...(row.brief === null || row.brief === undefined ? [] : [saidInOf(row, row.briefNs)]),
+    ...row.alsoSaid.map((copy) => saidInOf({ ...copy, speaker: row.speaker }, copy.write ?? null)),
+    ...(row.displaced === null ? [] : row.displaced.links.map((link) => saidInOf({ ...link, documentId: link.by }, link.nowNs))),
+    ...row.beside.flatMap((b) => [b.saidIn ?? b, ...(b.valueIn == null ? [] : [b.valueIn])]), ...movedFragments(row)]);
 
 /** A refusal of a tool's, which the model reads and the step counts: never an answer. */
 export type ToolRefusal = { readonly error: string };
@@ -118,12 +125,12 @@ export type ToolDeps = {
     /** Told of each call the tools make of the vectors' model, for the request's counts. */
     readonly counted?: { vector(): void };
     /**
-     * Told of the version of each document whose passages or lines a reply shows, or a statement of which says that a value no longer holds
-     * (search/tools.ts, ToolOptions): what an answer in clear holds its rows to, and what a kept one falls with.
+     * Told of the version of each document whose passages or lines a tool's reply shows, or a statement of which says that a value it shows no longer
+     * holds (search/tools.ts, ToolOptions): what an answer in clear holds its rows to, first and asked again, and a fact replaces at.
      */
     readonly onVersions?: (versions: ReadonlyArray<readonly [documentId: string, version: number]>) => void;
-    /** Told of the writer of every fragment a reply shows (search/tools.ts, ToolOptions), a search's rows among them. */
-    readonly onWriters?: ToolOptions['onWriters'];
+    /** Told of every fragment a reply shows, by where its words are written and by whom (search/tools.ts, ToolOptions), a search's rows among them. */
+    readonly onShown?: ToolOptions['onShown'];
 };
 
 /** An agent's tools, one set a request: each call read whole by its tool, every row a reply shows kept (ShownRows). */
@@ -157,7 +164,7 @@ export function agentTools(deps: ToolDeps) {
         const fitting = withRoom(best.map(modelRowOf), (some) => JSON.stringify(reply(some)).length <= REPLY_CHARACTERS);
         const rows = best.filter((_, at) => fitting[at] !== null);
         deps.onVersions?.(foundVersions(rows));
-        deps.onWriters?.(foundWriters(rows));
+        deps.onShown?.(foundFragments(rows));
         showFound(rows, shown);
         return reply(fitting.filter((row) => row !== null));
     }
@@ -168,7 +175,7 @@ export function agentTools(deps: ToolDeps) {
         const vector = await vectorOf(words);
         if (!Array.isArray(vector)) return vector;
         return recordSearch(deps.db, classRead, { vector, embeddingModel: deps.vectors.embeddingModel }, {
-            forModel: true, day: deps.day, ...(deps.onVersions === undefined ? {} : { onVersions: deps.onVersions }), ...(deps.onWriters === undefined ? {} : { onWriters: deps.onWriters }) });
+            forModel: true, day: deps.day, ...(deps.onVersions === undefined ? {} : { onVersions: deps.onVersions }), ...(deps.onShown === undefined ? {} : { onShown: deps.onShown }) });
     }
 
     /**
@@ -181,7 +188,7 @@ export function agentTools(deps: ToolDeps) {
         const sets: { set: ReadSet | null; lines: Partial<Record<string, ReadSet>> } = { set: null, lines: {} };
         const options = {
             day: deps.day, onRead: (set: ReadSet) => { sets.set = set; },
-            ...(deps.onVersions === undefined ? {} : { onVersions: deps.onVersions }), ...(deps.onWriters === undefined ? {} : { onWriters: deps.onWriters }), forModel: true as const,
+            ...(deps.onVersions === undefined ? {} : { onVersions: deps.onVersions }), ...(deps.onShown === undefined ? {} : { onShown: deps.onShown }), forModel: true as const,
         };
         let reply: unknown;
         switch (name as AgentToolName) {

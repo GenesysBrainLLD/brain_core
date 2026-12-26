@@ -10,7 +10,7 @@
 # GenesysBrain
 
 GenesysBrain is source-available under the [brain_core License](LICENSE.md). Commercial use, and use by any organization, requires a paid
-license or a separate agreement.
+license or a separate agreement, except for the client software and evaluations of up to 30 days.
 
 GenesysBrain keeps a memory for agents and people. A writer sends a text into a Space of a project: a service of its own, the masker,
 reads it first and hides each name and personal value it finds behind a tag, and the core builds from the masked text the passages a

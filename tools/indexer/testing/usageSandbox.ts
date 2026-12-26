@@ -57,7 +57,8 @@ const NAMED = new WeakMap<SourceFile, string>();
 /**
  * The sandbox of `dir` let go, its project and its reading with it, and the parses kept for a program made anew: for a lesson that has asked
  * its last verdict and makes generate()'s index beside the sandbox's, the two programs and their checkers never held at once under the
- * heap a runner of 2 GB gives a process. A verdict asked of it after is refused, as of a sandbox never made.
+ * heap a test file's process is given; and for each whose directory is gone, once another is copied. A verdict asked of it after is
+ * refused, as of a sandbox never made.
  */
 export function released(dir: string): void {
     SANDBOXES.delete(dir);
@@ -69,9 +70,9 @@ function startFromNothing(dir: string): void {
     SANDBOXES.set(dir, { project: moduleProject(), modules: new Map() });
 }
 
-/** What the indexer reads of the tree, copied (treeCopy.ts), and its modules parsed. */
+/** What the indexer reads of the tree, copied (treeCopy.ts), and its modules parsed, once every sandbox whose directory is gone is let go. */
 export function sandboxCopy(): string {
-    for (const gone of [...SANDBOXES.keys()].filter((dir) => !existsSync(dir))) SANDBOXES.delete(gone);
+    for (const gone of [...SANDBOXES.keys()].filter((dir) => !existsSync(dir))) released(gone);
     const dir = mkdtempSync(join(tmpdir(), 'codemap-usage-'));
     copyWhatTheIndexerReads(REPO, dir);
     startFromNothing(dir);

@@ -1,8 +1,8 @@
 // What a deletion takes was made into: the writes derived from it, which name it among their sources (core.tier3_namespaces.sources), and those
-// derived from these, to their end; and the answers, in any thread and any Space, whose completions were shown one of those writes or one of the
-// facts taken, or whose reads saw or rest on a version taken, a document's or the catalog's (core.conversation_messages.source_writes,
-// source_facts, source_versions, source_types), with every later answer of each such thread, which reads the answers before it among its last
-// messages. Each answer found is retired in place: its text the note that says why (RETIRED_NOTES), its entries, tags, keys, member, results and
+// derived from these, to their end; and the answers, in any thread and any Space, whose completions were shown one of those writes, one of the
+// facts taken or words of a document's version taken, whose reads saw that version, or which rest on a version taken of the catalog's
+// (core.conversation_messages.source_writes, source_facts, source_versions, source_types), with every later answer of each such thread, which
+// reads the answers before it among its last messages. Each answer found is retired in place: its text the note that says why (RETIRED_NOTES), its entries, tags, keys, member, results and
 // released answer gone with its sources; its place and its id stay. ONE statement, each level read by an index of the sources, in the
 // transaction of the deletion that takes the writes, after the counter or the mark it moved first; every row of a thread the deletion writes,
 // those it retires and its own, locked in it as one set in their places' order, so that no taker of a thread's rows in that order waits on it
@@ -80,6 +80,23 @@ SELECT d.ns FROM derived d ORDER BY d.ns`);
 const NO_OWN = sql`SELECT NULL::pg_catalog.text AS cluster_id, NULL::pg_catalog.text AS conversation_id, NULL::pg_catalog.int4 AS position,
     NULL::pg_catalog.text AS ns, false AS place, false AS going WHERE false`;
 
+/** A list of what a deletion took, a value a row. */
+const listed = (values: readonly string[]) => sql`SELECT l.v FROM pg_catalog.unnest(${sql.param([...values])}::pg_catalog.text[]) AS l(v)`;
+/**
+ * How many values of a list the walk looks up at once. An index of lists reads the answers of each value it is asked and holds every answer it finds against all
+ * of them, so that a list looked up whole costs its length at every answer: tens of thousands of versions, as a change of the profile withholds, tens of seconds.
+ */
+const LOOKED_UP_AT_ONCE = 256;
+/**
+ * The places of the project's answers whose `sources`, a column of `a`, hold one of `values`, a SELECT of one column: the list in parts, each looked up in the sources' own index,
+ * fenced, so that the planner weighs a part it does not know and never its elements one by one, past some hundreds of which it would read every answer of the
+ * project instead. An answer two parts find is found twice.
+ */
+const restingOn = (projectId: string, sources: SQL, values: SQL): SQL => sql`SELECT m.cluster_id, m.conversation_id, m.position
+    FROM (SELECT pg_catalog.array_agg(n.v) AS part FROM (SELECT v.v, pg_catalog.row_number() OVER () - 1 AS n FROM (${values}) AS v(v)) AS n GROUP BY n.n / ${sql.raw(String(LOOKED_UP_AT_ONCE))}) AS p
+    CROSS JOIN LATERAL (SELECT a.cluster_id, a.conversation_id, a.position FROM core.conversation_messages a
+        WHERE a.project_id = ${projectId} AND a.role = 'answer' AND pg_catalog.cardinality(${sources}) > 0 AND ${sources} && p.part OFFSET 0) AS m`;
+
 /** Past every place of a thread, int4's greatest: where the answers a place retires end (walkOf's `places`). */
 const THREAD_END = 2147483647;
 
@@ -96,16 +113,20 @@ ${derivedOf(projectId, taken.writes, sql`
     UNION
     SELECT o.ns FROM own o WHERE o.ns IS NOT NULL`)},
 resting AS (
-    SELECT m.cluster_id, m.conversation_id, m.position FROM core.conversation_messages m
-    WHERE m.project_id = ${projectId} AND m.role = 'answer' AND (
-        (pg_catalog.cardinality(m.source_writes) > 0 AND m.source_writes && ARRAY(SELECT d.ns FROM derived d))
-        OR (pg_catalog.cardinality(m.source_versions) > 0 AND m.source_versions && ${sql.param([...taken.versions])}::pg_catalog.text[])
-        OR (pg_catalog.cardinality(m.source_facts) > 0 AND m.source_facts && ${sql.param([...taken.facts])}::pg_catalog.text[])
-        OR (pg_catalog.cardinality(m.source_types) > 0 AND m.source_types && ${sql.param([...(taken.types ?? [])])}::pg_catalog.text[]))
-    UNION ALL
-    SELECT o.cluster_id, o.conversation_id, o.position FROM own o WHERE o.place
+    ${restingOn(projectId, sql`a.source_writes`, sql`SELECT d.ns FROM derived d`)}
+    UNION ALL ${restingOn(projectId, sql`a.source_versions`, listed(taken.versions))}
+    UNION ALL ${restingOn(projectId, sql`a.source_facts`, listed(taken.facts))}
+    UNION ALL ${restingOn(projectId, sql`a.source_types`, listed(taken.types ?? []))}
+    UNION ALL SELECT o.cluster_id, o.conversation_id, o.position FROM own o WHERE o.place
 ),
-threads AS (SELECT r.cluster_id, r.conversation_id, pg_catalog.min(r.position) AS position FROM resting r GROUP BY r.cluster_id, r.conversation_id),
+-- Each thread from its first such place, once. Handed on as lists, whose length the planner does not weigh: a thread's rows are read by their places, never
+-- every message of the table for a deletion it takes for a large one.
+threads AS (
+    SELECT t.cluster_id, t.conversation_id, t.position FROM (
+        SELECT pg_catalog.array_agg(g.cluster_id) AS spaces, pg_catalog.array_agg(g.conversation_id) AS conversations, pg_catalog.array_agg(g.position) AS positions
+        FROM (SELECT r.cluster_id, r.conversation_id, pg_catalog.min(r.position) AS position FROM resting r GROUP BY r.cluster_id, r.conversation_id) AS g) AS l
+    CROSS JOIN LATERAL ROWS FROM (pg_catalog.unnest(l.spaces), pg_catalog.unnest(l.conversations), pg_catalog.unnest(l.positions)) AS t(cluster_id, conversation_id, position)
+),
 copied AS (
     SELECT t.cluster_id, t.conversation_id, t.position FROM core.memory_ids c
     JOIN core.conversation_messages t ON t.project_id = c.project_id AND t.cluster_id = c.cluster_id AND t.conversation_id = c.conversation_id

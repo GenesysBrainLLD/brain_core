@@ -49,13 +49,14 @@ test('every read and every count of the tools holds to decideMemoryRead, row by 
             // Of no document and no role's period: each record unknown to the two filters, counted as the kernel allows it.
             const { counts: unknown } = await readCountedRecords(s.db, { ...read, typeName: 'event', documentIn: year, roleIn: year, today });
             assert.deepEqual([unknown.matching, unknown.unknownDocument, unknown.unknownRole], [0, records.size, records.size], `unknown counts: ${at}`);
-            const roles = await readRoles(s.db, { ...read, typeName: 'event', participant: first });
+            const roles = await readRoles(s.db, { ...read, typeName: 'event', participant: first, saidIn: true });
             assert.deepEqual({ ...roles, roles: roles.roles.map(({ role, records: n }) => ({ role, records: n })) },
                 records.size === 0 ? { roles: [], total: 0 } : { roles: [{ role: 'party', records: records.size }], total: 1 }, `roles: ${at}`);
             // Each role's writers, the namespaces of the records the kernel allows alone.
             const namespaceOf = (w: { readonly ownerKind: string; readonly ownerId: string }) => `${w.ownerKind} ${w.ownerId}`;
             assert.deepEqual(new Set(roles.roles.flatMap((r) => r.writers.map(namespaceOf))), new Set([...records].map((key) => namespaceOf(FACTS.records.get(key)!))),
                 `roles' writers: ${at}`);
+            assert.ok(roles.roles.every((r) => r.saidIn !== null && r.writers.some((w) => namespaceOf(w) === `${r.saidIn![3]} ${r.saidIn![4]}`)), `the record that writes each role, one of theirs: ${at}`);
             // Each record's standing in its unit, read with its page: the same rows, each marked.
             const marked = await answered(`standings: ${at}`, () => allPages((after) => readCountedRecords(s.db, { ...read, ...filter, standingsAt: today, take: all(after) })));
             assert.deepEqual([marked.map(recordKey), marked.every((row) => typeof row.standing?.[0] === 'string')], [counted.map(recordKey), true], `standings: ${at}`);

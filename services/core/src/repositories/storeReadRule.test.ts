@@ -111,7 +111,7 @@ test('a row the kernel refuses fails the read, never answers it', () => {
 test('@lesson each value that holds now in the place of one that no longer does, and each other statement that says so, is decided again by the kernel, with its mark: one its reader may not read fails the read', () => {
     const read: StoreRead = { reader: { kind: 'subject', subject: 'subject-b' }, scope: { projectId: 'prj', clusterIds: ['space-1'] } };
     const now: MovedNow = { value: 'room 9', day: '2026-11-21', bound: false, by: `doc_${'1'.repeat(32)}`, sourceDoc: null, version: 1, record: 'r'.repeat(32), ordinal: 1, projectId: 'prj', clusterId: 'space-1',
-        ownerKind: 'subject', ownerId: 'subject-b', spacePublication: null, speaker: 'person', host: null };
+        ownerKind: 'subject', ownerId: 'subject-b', spacePublication: null, speaker: 'person', host: null, saidIn: null };
     const told = (values: readonly MovedNow[], rests?: readonly MovedFrom[]) => decidedMoved([{ field: 'office', value: 'room 4', now: values, since: null, notCompared: false, never: false, ended: null, rests: rests ?? [], displacing: false, fact: null }], read);
     assert.deepEqual(told([now]).map((m) => m.now), [[{ ...now, mine: true }]]);
     assert.throws(() => told([now, { ...now, ownerId: 'subject-a' }]), ReadRuleDisagreement);

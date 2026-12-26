@@ -5,6 +5,7 @@
 // whose document the reader does not read names none. Two forms: the client's, members of the row; the model's, labels, which name no app, client, instant or subject.
 
 import { ownedBy, readerNamespace, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
+import type { SaidIn } from '../repositories/storeReads.ts';
 import type { DOCUMENT_SOURCES, DOCUMENT_SPEAKERS } from '../schema/core-hierarchy.ts';
 
 type DocumentSource = typeof DOCUMENT_SOURCES[number];
@@ -95,6 +96,19 @@ export function creatorClassOf(facts: Pick<WrittenFacts, 'ownerKind' | 'ownerId'
 
 /** Who wrote a fragment a model is shown, as the statement that read the fragment read its row: the namespace and the declared speaker. */
 export type Writer = Pick<WrittenFacts, 'ownerKind' | 'ownerId' | 'speaker'>;
+/**
+ * A fragment a reply shows its model -- a passage, a record, a table's line or its first, a role, a form, a candidate, a day --, told once the reply is
+ * written by where its words are written, which says who wrote them (storeReads.ts, SaidIn): what an answer that gives them falls with, and whether they are
+ * an agent's text (agentWrote), so that no reply tells the one and leaves out the other. By a writer alone where no document says the words, as a type's, or
+ * where another place than the one told says them too, as a role's.
+ */
+export type Fragment = SaidIn | Writer;
+/** Where a row's words are written, as a reply that shows them tells it: its document at the version read, the write `write`, its writer. */
+export const saidInOf = (row: Writer & { readonly documentId: string; readonly version: number }, write: string | null): SaidIn => [row.documentId, row.version, write, row.ownerKind, row.ownerId, row.speaker];
+/** Who wrote a fragment told. */
+export const writerIn = (fragment: Fragment): Writer => ('ownerKind' in fragment ? fragment : { ownerKind: fragment[3], ownerId: fragment[4], speaker: fragment[5] });
+/** Where the words of fragments told are written, those told by a writer alone aside. */
+export const placesIn = (fragments: readonly Fragment[]): SaidIn[] => fragments.flatMap((fragment) => ('ownerKind' in fragment ? [] : [fragment]));
 
 /**
  * Whether a fragment `writer` wrote is an agent's text to `reader`: an agent spoke it, and it is not a key's own namespace's, whose words

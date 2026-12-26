@@ -369,7 +369,8 @@ A key polls the feed with its `search` operation, over its two cones.
 In a conversation, the model may remember facts held to its speaker's words. Each fact it remembers is published to the Space's
 members, unless the conversation is private, the credential is an end user's, or the thread has shown the model an agent's text.
 An agent's text is any text a prompt of the turn showed the model whose speaker is an agent, except, where a key asks, a text of
-the key's own namespace; a person's own agent counts, and so does an agent's turn under a person's session.
+the key's own namespace; a person's own agent counts, and so does an agent's turn under a person's session. What an agent's statement did
+to a record that the prompt showed, or to one that closed it, counts too, as closing it, ending a value of it or standing beside it.
 Once a thread has shown one, every fact it remembers from then on is kept to its asker.
 So what an agent wrote cannot lead the model to publish a fact to the Space in a person's name. Who reads a fact is never the model's
 word: the asker publishes a fact kept private after an agent's text by a gesture of their own, in a later turn, where they may write in
