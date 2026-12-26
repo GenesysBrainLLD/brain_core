@@ -1,15 +1,16 @@
-// tools/db/textsearch.sh's build held to its stops: each check it makes before apt installs the build's tools stops the build there. And the
-// build that is kept: under a name of all it is made of, taken in place of a new one while it is the one whose sha256 was written with it.
+// tools/db/textsearch.sh's build held to its stops: each check it makes before apt installs the build's tools stops the build there; however
+// it stops, what it had fetched goes. And the build that is kept: under a name of all it is made of, taken in place of a new one while it is
+// the one whose sha256 was written with it.
 //
 // @lesson -- apt's plan of its downloads is searched for the two pinned packages once apt has made it: a plan apt cannot make
 // holds no URI, and a search of its output alone would read it as a plan that fetches neither. The build runs here on stubs of
-// apt-get, apt-mark, curl, dpkg, dpkg-query, make, mktemp, nproc, sha256sum and tar, each logging its call, the script's two apt
-// directories moved under the case's own, and the digests the stubs give the pinned ones: what is held is where the build stops.
+// apt-get, apt-mark, curl, dpkg, dpkg-query, make, mktemp, nproc, pg_config, rm, sha256sum and tar, each logging its call, the script's
+// two apt directories moved under the case's own, and the digests the stubs give the pinned ones: what is held is where the build stops.
 
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -18,9 +19,10 @@ import { workflowJobs, WORKFLOWS } from '../tests/testing/workflow.ts';
 
 const REPO = join(import.meta.dirname, '../..');
 const SCRIPT = readFileSync(join(REPO, 'tools/db/textsearch.sh'), 'utf8');
-const NAMES = ['apt-get', 'apt-mark', 'curl', 'dpkg', 'dpkg-query', 'make', 'mktemp', 'nproc', 'sha256sum', 'tar'];
+const NAMES = ['apt-get', 'apt-mark', 'curl', 'dpkg', 'dpkg-query', 'make', 'mktemp', 'nproc', 'pg_config', 'rm', 'sha256sum', 'tar'];
 
-// One stub for every name: it logs its call, and answers as the case's PLAN says apt's plan goes.
+// One stub for every name: it logs its call, and answers as the case's PLAN says apt's plan goes. The call that FAILS matches does what it
+// does and fails; the one that HOLDS matches waits to be stopped, its pid said, and then what the script takes away waits for the case's word.
 const STUB = `#!/bin/sh
 name=\${0##*/}
 printf '%s %s\\n' "$name" "$*" >> "$CASE/calls"
@@ -29,8 +31,10 @@ case $name in
   dpkg) echo amd64 ;;
   mktemp) mkdir "$CASE/work" && echo "$CASE/work" ;;
   nproc) echo 1 ;;
+  pg_config) echo /an/invented/lib ;;
   sha256sum) printf '%s  %s\\n' "$(grep -F "\${1##*/} " "$CASE/digests" | cut -d' ' -f2)" "$1" ;;
   curl) out=; prev=; for a; do [ "$prev" = -o ] && out=$a; prev=$a; done; mkdir -p "\${out%/*}"; echo 'invented bytes' > "$out" ;;
+  rm) if [ -n "$HOLDS" ]; then echo $$ > "$CASE/removing"; until [ -e "$CASE/go" ]; do sleep 0.01; done; fi; exec /bin/rm "$@" ;;
   apt-get) case "$*" in
       *--print-uris*) case "$PLAN" in
           fails) echo 'E: an invented planning error' >&2; exit 100 ;;
@@ -39,20 +43,35 @@ case $name in
       install\\ -y\\ *build-essential*) : > "$CASE/installed" ;;
     esac ;;
 esac
+case "$name $*" in
+  $FAILS) echo "$name: an invented error" >&2; exit 2 ;;
+  $HOLDS) echo $$ > "$CASE/held"; exec sleep 60 ;;
+esac
 exit 0
 `;
 
-/** The build, run on the stubs with apt's plan as `plan` says, packed into `archive` where one is named: its exit, its stderr, and the calls
- * the stubs logged. */
-function build(plan: 'made' | 'fails' | 'fetches', ...archive: string[]): { status: number | null; stderr: string; calls: string[]; installed: boolean } {
+interface Case {
+    /** What apt's plan of the tools' install comes to. */
+    readonly plan?: 'made' | 'fails' | 'fetches';
+    /** The call of a stub that fails, as a shell's pattern. */
+    readonly fails?: string;
+    /** The call that waits until the script is stopped by `signal`: given to it and to what it runs, as a terminal does, then again while it
+     * takes away what it had. */
+    readonly holds?: string;
+    readonly signal?: NodeJS.Signals;
+    readonly shell?: string;
+    readonly env?: Readonly<Record<string, string>>;
+}
+
+/** The script's `command` run on the stubs as the case has it: its exit, what it said, the calls the stubs logged, and what is left of all it had
+ * fetched, its work folder and the files in apt's cache. */
+async function run(command: readonly string[], { plan = 'made', fails = '', holds = '', signal = 'SIGINT', shell = '/bin/sh', env = {} }: Case = {}):
+Promise<{ status: number | null; stdout: string; stderr: string; calls: string[]; installed: boolean; left: string[] }> {
     const dir = mkdtempSync(join(tmpdir(), 'textsearch-'));
     try {
         const bin = join(dir, 'bin');
         mkdirSync(bin);
-        for (const name of NAMES) {
-            writeFileSync(join(bin, name), STUB);
-            chmodSync(join(bin, name), 0o755);
-        }
+        for (const name of NAMES) writeFileSync(join(bin, name), STUB, { mode: 0o755 });
         const copy = SCRIPT.replaceAll('/var/cache/apt/archives', join(dir, 'cache')).replaceAll('/var/lib/apt/lists', join(dir, 'lists'));
         assert.ok(!/\/var\/(cache|lib)\/apt/.test(copy), 'the copy writes under the case alone');
         writeFileSync(join(dir, 'textsearch.sh'), copy);
@@ -60,42 +79,89 @@ function build(plan: 'made' | 'fails' | 'fetches', ...archive: string[]): { stat
         const source = /^SHA256=([0-9a-f]{64})$/m.exec(SCRIPT)?.[1];
         assert.equal(pins.length, 2, 'two pinned .debs for amd64');
         writeFileSync(join(dir, 'digests'), [...pins, `pg_textsearch.tar.gz ${source}`].join('\n') + '\n');
-        const r = spawnSync('/bin/sh', [join(dir, 'textsearch.sh'), 'build', ...archive], {
-            cwd: dir, encoding: 'utf8', timeout: 60_000,
-            env: { PATH: `${bin}:/usr/bin:/bin`, CASE: dir, PLAN: plan, TMPDIR: dir },
+        const child = spawn(shell, [join(dir, 'textsearch.sh'), ...command], {
+            argv0: 'sh', cwd: dir, stdio: ['ignore', 'pipe', 'pipe'],
+            env: { ...env, PATH: `${bin}:/usr/bin:/bin`, CASE: dir, PLAN: plan, FAILS: fails, HOLDS: holds, TMPDIR: dir },
         });
-        const calls = existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').replaceAll(dir, '').trimEnd().split('\n') : [];
-        return { status: r.status, stderr: r.stderr, calls, installed: existsSync(join(dir, 'installed')) };
+        let [stdout, stderr] = ['', ''];
+        child.stdout.setEncoding('utf8').on('data', (said: string) => { stdout += said; });
+        child.stderr.setEncoding('utf8').on('data', (said: string) => { stderr += said; });
+        let over = false;
+        const ended = new Promise<number | null>((resolve) => { child.on('close', (status) => { over = true; resolve(status); }); });
+        const read = (name: string) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), 'utf8') : '');
+        for (const waiting of holds === '' ? [] : ['held', 'removing']) {
+            while (!over && !read(waiting).endsWith('\n')) await new Promise((resolve) => { setTimeout(resolve, 5); });
+            if (!over) for (const pid of [child.pid!, Number(read(waiting))]) process.kill(pid, signal);
+        }
+        writeFileSync(join(dir, 'go'), '');
+        const status = await ended;
+        const left = [...(existsSync(join(dir, 'work')) ? ['the work folder'] : []), ...(existsSync(join(dir, 'cache')) ? readdirSync(join(dir, 'cache')) : [])];
+        return { status, stdout, stderr, calls: read('calls').replaceAll(dir, '').trimEnd().split('\n'), installed: existsSync(join(dir, 'installed')), left };
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
 }
 
-test('a plan apt makes, fetching neither pinned package: the build installs the checked files and builds', () => {
-    const r = build('made');
-    assert.equal(r.status, 0, r.stderr);
+test('a plan apt makes, fetching neither pinned package: the build installs the checked files and builds', async () => {
+    const r = await run(['build']);
+    assert.deepEqual([r.status, r.stderr, r.left], [0, '', []]);
     assert.ok(r.installed);
     assert.ok(r.calls.some((c) => c.startsWith('make ')));
+    assert.ok(r.calls.some((c) => c.startsWith('rm -rf ') && c.endsWith(' /lists/*')), 'apt\'s lists go too');
     // Installed into the server's folders, and, where an archive is named, into one of its own too, which is what the archive holds.
-    const packed = build('made', '/an/archive.tar').calls;
+    const packed = (await run(['build', '/an/archive.tar'])).calls;
     const [installed, again, pack] = ['make -s -C /work/src install PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config', 'make -s -C /work/src install DESTDIR=/work/installed PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config', 'tar -cf /an/archive.tar -C /work/installed .'];
     assert.deepEqual(packed.slice(packed.indexOf(installed!), packed.indexOf(installed!) + 3), [installed, again, pack]);
     assert.deepEqual([r.calls.includes(installed!), r.calls.includes(again!), r.calls.some((c) => c.startsWith('tar -cf'))], [true, false, false], 'the control: none is named');
 });
 
-test('a plan apt cannot make stops the build with apt\'s message, before apt installs anything', () => {
-    const r = build('fails');
+test('a plan apt cannot make stops the build with apt\'s message, before apt installs anything', async () => {
+    const r = await run(['build'], { plan: 'fails' });
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /E: an invented planning error/);
     assert.ok(!r.installed, 'apt installed nothing');
     assert.ok(!r.calls.some((c) => c.startsWith('make ')), 'nothing was built');
 });
 
-test('a plan that fetches a pinned package stops the build before apt installs anything', () => {
-    const r = build('fetches');
+test('a plan that fetches a pinned package stops the build before apt installs anything', async () => {
+    const r = await run(['build'], { plan: 'fetches' });
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /apt would fetch a pinned package/);
     assert.ok(!r.installed);
+});
+
+const PREFIX = ['prefix', 'pg_config'];
+
+/** The two shells that are `sh` where the script runs, Debian's and the Mac's: the runner has both, and so has a Mac. */
+const SHELLS = ['/bin/dash', '/bin/bash'];
+
+// @lesson -- red without the script's traps: a file that did not come, one that was another and an interruption each left the work folder and
+// the .debs behind.
+test('however the script ends, what it had fetched goes: where a download fails, another file came, or it is stopped by hand, with the status that a shell gives the signal', async () => {
+    const ends = SHELLS.flatMap((shell) => [
+        ...['curl *server-dev-17_*', 'curl *libpq-dev_*', 'curl *pg_textsearch.tar.gz *', 'sha256sum *libpq-dev_*', 'sha256sum *pg_textsearch.tar.gz'].map((fails) => [['build'], { shell, fails }, 1] as const),
+        ...['curl *', 'sha256sum *'].map((fails) => [PREFIX, { shell, fails }, 1] as const),
+        ...['mktemp *', 'tar *'].flatMap((fails) => [['build'], PREFIX].map((command) => [command, { shell, fails }, 2] as const)),
+        ...([['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]] as const).flatMap(([signal, status]) =>
+            [['build'], PREFIX].flatMap((command) => ['curl *', 'make *'].map((holds) => [command, { shell, holds, signal }, status] as const))),
+    ]);
+    const told = (command: readonly string[], how: Case, status: number | null, left: readonly string[]) => `${command.join(' ')}, ${JSON.stringify(how)}: ended ${status}, ${left.join(' and ') || 'nothing'} left`;
+    const came = await Promise.all(ends.map(async ([command, how]) => {
+        const { status, stderr, left } = await run(command, how);
+        // Stopped by hand, it does not say of a download that it was tried for two minutes.
+        return `${told(command, how, status, left)}${'holds' in how && /not fetched/.test(stderr) ? `, and says: ${stderr}` : ''}`;
+    }));
+    assert.deepEqual(came, ends.map(([command, how, status]) => told(command, how, status, [])));
+});
+
+test('nothing that the script\'s environment names is taken away', async () => {
+    const somebodys = mkdtempSync(join(tmpdir(), 'textsearch-somebodys-'));
+    try {
+        const { status } = await run([], { env: { work: somebodys, headers: somebodys, dev: somebodys } });
+        assert.deepEqual([status, existsSync(somebodys)], [64, true]);
+    } finally {
+        rmSync(somebodys, { recursive: true, force: true });
+    }
 });
 
 /** The program the script asks for all it does of a container, by the name the script has for it. ANSWERS stands in its place, and starts none. */

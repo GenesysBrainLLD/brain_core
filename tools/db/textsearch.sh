@@ -38,10 +38,12 @@ get() {
   [ "$actual" = "$3" ] || { echo "$1: answered HTTP $answered with a file of sha256 $actual, where $3 is pinned" >&2; exit 1; }
 }
 
-# The archive, fetched into a new directory and unpacked there.
+# The archive, fetched into a new work folder and unpacked there.
 fetch() {
-  get "$URL" "$1/pg_textsearch.tar.gz" "$SHA256"
-  mkdir "$1/src" && tar -xzf "$1/pg_textsearch.tar.gz" -C "$1/src" --strip-components=1
+  work=$(mktemp -d)
+  get "$URL" "$work/pg_textsearch.tar.gz" "$SHA256"
+  mkdir "$work/src"
+  tar -xzf "$work/pg_textsearch.tar.gz" -C "$work/src" --strip-components=1
 }
 
 # A package's .deb, fetched to the path $1 before apt reads it; a file with no pin stops the build.
@@ -51,6 +53,13 @@ deb() {
   get "$DEBS/${pin%% *}" "$1" "${pin#* }"
   echo "$file: sha256 ${pin#* }, as pinned ($DEBS/${pin%% *})"
 }
+
+# However the script ends, stopped by hand too, what it had fetched goes: its work folder, and the two .debs in apt's cache.
+work= headers= dev=
+trap 'trap "" HUP INT TERM; rm -rf ${work:+"$work"} ${headers:+"$headers"} ${dev:+"$dev"}' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 case "${1:-}" in
   build)
@@ -80,7 +89,7 @@ case "${1:-}" in
       echo "apt would fetch a pinned package rather than install its checked .deb" >&2; exit 1
     fi
     apt-get install -y -qq --no-install-recommends $tools > /dev/null
-    work=$(mktemp -d) && fetch "$work"
+    fetch
     make -s -C "$work/src" -j"$(nproc)" PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config > /dev/null 2>&1
     make -s -C "$work/src" install PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config > /dev/null
     if [ -n "${2:-}" ]; then
@@ -88,7 +97,7 @@ case "${1:-}" in
       tar -cf "$2" -C "$work/installed" .
     fi
     apt-get purge -y -qq --auto-remove build-essential postgresql-server-dev-17 libpq-dev > /dev/null
-    rm -rf "$work" "$headers" "$dev" /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/*
     now=$(dpkg-query -W -f='${Version}' postgresql-17)
     [ "$now" = "$server" ] || { echo "pg_textsearch's build moved the server from $server to $now" >&2; exit 1; }
     ;;
@@ -124,9 +133,8 @@ case "${1:-}" in
     ;;
   prefix)
     config=${2:?the pg_config of the prefix}
-    work=$(mktemp -d) && fetch "$work"
+    fetch
     make -s -C "$work/src" PG_CONFIG="$config" > /dev/null 2>&1 && make -s -C "$work/src" install PG_CONFIG="$config" > /dev/null
-    rm -rf "$work"
     echo "pg_textsearch $PG_TEXTSEARCH_VERSION installed into $("$config" --pkglibdir): preload it, shared_preload_libraries = 'pg_textsearch'"
     ;;
   *) echo 'usage: tools/db/textsearch.sh build [<archive>] | container <id> [<folder>] | key <id> | prefix <pg_config>' >&2; exit 64 ;;
