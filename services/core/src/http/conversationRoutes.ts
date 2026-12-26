@@ -72,7 +72,7 @@ function foundAnswer(made: ConversationMade | null, fingerprint: string): RouteA
  * A conversation's first statement's refusal, in its order: the credential, a session of the data plane, the end user a key names, the
  * gate on the Space for what the route's call asks of a key.
  */
-export function readRefusal(read: ConversationRead, spaceId: string, call: 'createConversation' | 'deleteConversation' | 'deleteMessage' | 'forgetFacts' | 'readMaskedHistory' | 'listConversations'): RouteAnswer | null {
+export function readRefusal(read: ConversationRead, spaceId: string, call: 'createConversation' | 'deleteConversation' | 'deleteMessage' | 'forgetFacts' | 'readMaskedHistory'): RouteAnswer | null {
     if (read.credential === null) return unauthorized(read.reason);
     const { credential } = read;
     let caller: SpaceReadCaller;
@@ -86,7 +86,7 @@ export function readRefusal(read: ConversationRead, spaceId: string, call: 'crea
         caller = keyCallerOf(key, credential.owner.kind);
     }
     const candidates = { spaces: read.spaces.map(epochless), catalog: null };
-    const decided = decideSpaces({ facts: read.facts, candidates, caller, operation: KEY_OPERATION_OF[call], callsNoModel: call === 'readMaskedHistory' || call === 'listConversations' }, [spaceId]);
+    const decided = decideSpaces({ facts: read.facts, candidates, caller, operation: KEY_OPERATION_OF[call] }, [spaceId]);
     return decided.admitted ? null : decided.answer;
 }
 

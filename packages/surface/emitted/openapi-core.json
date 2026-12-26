@@ -110,7 +110,7 @@
     "name": "fields",
     "required": false,
     "schema": {
-     "maxLength": 84,
+     "maxLength": 74,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     }
@@ -179,16 +179,6 @@
     "required": true,
     "schema": {
      "pattern": "^prj_[a-f0-9]{24}$",
-     "type": "string"
-    }
-   },
-   "Rendering": {
-    "description": "On a tool's call asked in clear: the rendering its client opens, gbreply/1, which then comes beside the reply (rendered). A call without it, or that names another, is answered masked all the same (MODE_UNSUPPORTED), as 1.0.1 answered it. The SDKs send it from the consent.",
-    "in": "header",
-    "name": "GB-Rendering",
-    "required": false,
-    "schema": {
-     "const": "gbreply/1",
      "type": "string"
     }
    },
@@ -1306,7 +1296,7 @@
     "type": "object"
    },
    "ClearPresentation": {
-    "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+    "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
     "oneOf": [
      {
       "additionalProperties": false,
@@ -1732,28 +1722,6 @@
       "type": "boolean"
      }
     },
-    "type": "object"
-   },
-   "ConversationPage": {
-    "description": "A page of the caller's own conversations, by their ids. One of a Space the caller reads no longer is left out, so that a page can hold fewer than asked, none too, with another after it: only a null nextCursor ends the list.",
-    "properties": {
-     "data": {
-      "items": {
-       "$ref": "#/components/schemas/ListedConversation"
-      },
-      "type": "array"
-     },
-     "nextCursor": {
-      "type": [
-       "string",
-       "null"
-      ]
-     }
-    },
-    "required": [
-     "data",
-     "nextCursor"
-    ],
     "type": "object"
    },
    "Credential": {
@@ -3177,7 +3145,7 @@
    },
    "Job": {
     "additionalProperties": false,
-    "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+    "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
     "properties": {
      "attempts": {
       "maximum": 3,
@@ -3223,14 +3191,6 @@
       "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
       "minimum": 0,
       "type": "integer"
-     },
-     "waitingOn": {
-      "description": "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway that has not learned of a new project. Absent for a job that waits on neither.",
-      "enum": [
-       "provider_quota",
-       "provider_admission"
-      ],
-      "type": "string"
      }
     },
     "required": [
@@ -3547,44 +3507,6 @@
     },
     "required": [
      "revoked"
-    ],
-    "type": "object"
-   },
-   "ListedConversation": {
-    "description": "A conversation of the caller's own list: what its creation answered, and how far its thread goes.",
-    "properties": {
-     "conversationId": {
-      "pattern": "^conv_[a-f0-9]{24}$",
-      "type": "string"
-     },
-     "createdAt": {
-      "format": "date-time",
-      "type": "string"
-     },
-     "lastPosition": {
-      "description": "The place of its thread's last message, 0 where it never had one: a message deleted since keeps its place, so a thread can hold fewer.",
-      "maximum": 2147483647,
-      "minimum": 0,
-      "type": "integer"
-     },
-     "offRecord": {
-      "type": "boolean"
-     },
-     "private": {
-      "type": "boolean"
-     },
-     "spaceId": {
-      "pattern": "^space_[a-f0-9]{24}$",
-      "type": "string"
-     }
-    },
-    "required": [
-     "conversationId",
-     "spaceId",
-     "private",
-     "offRecord",
-     "createdAt",
-     "lastPosition"
     ],
     "type": "object"
    },
@@ -5703,29 +5625,6 @@
    "Problem": {
     "description": "A refusal, application/problem+json (RFC 9457): code, action, retryable and nextStep beside the standard members; the extras typed by code. Never content, never a secret.",
     "properties": {
-     "accounts": {
-      "description": "account_required's: the accounts the caller may create the project in, each its id, which the creation names (account), and its name.",
-      "items": {
-       "properties": {
-        "id": {
-         "maxLength": 200,
-         "minLength": 1,
-         "type": "string"
-        },
-        "name": {
-         "maxLength": 500,
-         "type": "string"
-        }
-       },
-       "required": [
-        "id",
-        "name"
-       ],
-       "type": "object"
-      },
-      "maxItems": 100,
-      "type": "array"
-     },
      "action": {
       "description": "What to do about it.",
       "enum": [
@@ -5961,8 +5860,7 @@
       "enum": [
        "active",
        "inactive",
-       "suspended",
-       "read_only"
+       "suspended"
       ],
       "type": "string"
      }
@@ -5982,14 +5880,8 @@
    },
    "ProjectCreate": {
     "additionalProperties": false,
-    "description": "A project's creation: its name, and the account it belongs to where the installation has accounts. The id is the server's, and the caller its owner.",
+    "description": "A project's creation: its name. The id is the server's, and the caller its owner.",
     "properties": {
-     "account": {
-      "description": "The account the project belongs to, by its id, where the installation answers to an account service: needed of a caller who may create in more than one, which account_required names. An installation that answers to none refuses it, invalid_request.",
-      "maxLength": 200,
-      "minLength": 1,
-      "type": "string"
-     },
      "name": {
       "description": "A label a human reads, kept as given: 3 to 200 UTF-16 code units.",
       "maxLength": 200,
@@ -8319,13 +8211,6 @@
          "null"
         ]
        },
-       "brief": {
-        "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
-        "type": [
-         "object",
-         "null"
-        ]
-       },
        "host": {
         "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
         "pattern": "^[a-f0-9]{6}$",
@@ -8351,39 +8236,6 @@
          "$ref": "#/components/schemas/RowWriting"
         },
         "type": "array"
-       },
-       "period": {
-        "additionalProperties": false,
-        "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
-        "properties": {
-         "from": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "label": {
-          "type": [
-           "string",
-           "null"
-          ]
-         },
-         "to": {
-          "type": [
-           "string",
-           "null"
-          ]
-         }
-        },
-        "required": [
-         "from",
-         "to",
-         "label"
-        ],
-        "type": [
-         "object",
-         "null"
-        ]
        },
        "records": {
         "items": {
@@ -8424,13 +8276,6 @@
        "tables": {
         "items": {
          "$ref": "#/components/schemas/RowWriting"
-        },
-        "type": "array"
-       },
-       "values": {
-        "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
-        "items": {
-         "$ref": "#/components/schemas/TagValue"
         },
         "type": "array"
        },
@@ -9280,7 +9125,7 @@
   "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. The core's document: the operations with the bound credentials (session gbs_, apiKey gbk_), each with the request proof (GB-Request-Proof) or the sealed envelope (application/jose with GB-Envelope-Proof), and the ones without a credential (the exchange, the certificates, the hosted MCP's authorization server).",
   "summary": "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
   "title": "GenesysBrain API",
-  "version": "1.1.0-dev"
+  "version": "1.0.2-dev"
  },
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "openapi": "3.1.2",
@@ -10057,7 +9902,7 @@
   },
   "/v1/openapi.json": {
    "get": {
-    "description": "The core's document as it is served: its operations, each with the requirements in force. Emitted once, never per request. The edge serves its own; the internal document is never served. Where the installation answers to an account service that people reach, its root carries x-gb-accounts, { url }: the address of that service's own API.",
+    "description": "The core's document as it is served: its operations, each with the requirements in force. Emitted once, never per request. The edge serves its own; the internal document is never served.",
     "operationId": "getSurface",
     "responses": {
      "200": {
@@ -10191,7 +10036,7 @@
     "x-gb-stability": "stable"
    },
    "post": {
-    "description": "Any authenticated user, with the administrator's session and its request proof; the caller becomes the project's owner. The id is the server's, prj_ and 24 lowercase hex, in the authority's grammar. The masker mints the workspace's root, and the project and the root's wrap are written in one transaction, at READ COMMITTED, conditioned on the caller's session; no Space comes with it (POST /v1/projects/{projectId}/spaces makes one). Asked again with the same Idempotency-Key and the same body, the same 201, the project of the first time, for as long as it lives; another body under the key, 422 idempotency_key_reused, and any body once the project is deleted: the key makes it no more. A masker that does not answer, 503 masker_unavailable, nothing written. A caller's creations are limited, 429 past it. An installation that answers to an account service asks it for the project's place first: refused there, 409 account_required with the accounts to name one of, 403 not_an_account_member, 409 plan_limit or 403 account_suspended; without its answer, 503 accounts_unavailable; and nothing written.",
+    "description": "Any authenticated user, with the administrator's session and its request proof; the caller becomes the project's owner. The id is the server's, prj_ and 24 lowercase hex, in the authority's grammar. The masker mints the workspace's root, and the project and the root's wrap are written in one transaction, at READ COMMITTED, conditioned on the caller's session; no Space comes with it (POST /v1/projects/{projectId}/spaces makes one). Asked again with the same Idempotency-Key and the same body, the same 201, the project of the first time, for as long as it lives; another body under the key, 422 idempotency_key_reused, and any body once the project is deleted: the key makes it no more. A masker that does not answer, 503 masker_unavailable, nothing written. A caller's creations are limited, 429 past it.",
     "operationId": "createProject",
     "parameters": [
      {
@@ -10229,9 +10074,6 @@
       "$ref": "#/components/responses/Problem"
      },
      "403": {
-      "$ref": "#/components/responses/Problem"
-     },
-     "409": {
       "$ref": "#/components/responses/Problem"
      },
      "422": {
@@ -10282,12 +10124,7 @@
      "idempotency_key_reused",
      "rate_limited",
      "masker_unavailable",
-     "unavailable",
-     "account_required",
-     "not_an_account_member",
-     "plan_limit",
-     "account_suspended",
-     "accounts_unavailable"
+     "unavailable"
     ],
     "x-gb-idempotency": "required",
     "x-gb-idempotency-window": {
@@ -10298,7 +10135,7 @@
     "x-gb-next-step": "Create its Spaces (createSpace), and the apps and keys its agents call with (createApp, createKey), under the projectId it answers.",
     "x-gb-plane": "core",
     "x-gb-proof": "request",
-    "x-gb-round-trips": "8 statements, 13 round trips, and 1 call from the core to the masker, its mint: the caller's session read, 1 statement and 2 round trips; the mint; then one transaction, BEGIN, the project with its owner's account conditioned on the session, the minting's own -- a savepoint, the project locked, its counter read, the root's wrap -- and COMMIT. Where the installation answers to an account service, 1 statement and 2 round trips more, the operation read before anything is asked, and 1 call to that service",
+    "x-gb-round-trips": "8 statements, 13 round trips, and 1 call from the core to the masker, its mint: the caller's session read, 1 statement and 2 round trips; the mint; then one transaction, BEGIN, the project with its owner's account conditioned on the session, the minting's own -- a savepoint, the project locked, its counter read, the root's wrap -- and COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
     "x-gb-stability": "stable"
@@ -11670,120 +11507,6 @@
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
     "x-gb-stability": "stable"
-   }
-  },
-  "/v1/projects/{projectId}/conversations": {
-   "get": {
-    "description": "A conversation is its author's: a person's data session lists hers, an API key with its operation history its app's, and a key naming an end user (GB-End-User) that end user's, never another's, an administrator's session neither. One statement reads the credential, the project, the Spaces it reads and the page. A conversation of a Space the caller reads no longer is left out, as its history would be refused, and the page is not filled up: it can hold fewer than the limit with another page after it. No text of a thread, masked or in clear, which its history gives. No call to the masker.",
-    "operationId": "listConversations",
-    "parameters": [
-     {
-      "$ref": "#/components/parameters/ProjectId"
-     },
-     {
-      "$ref": "#/components/parameters/RequestProof"
-     },
-     {
-      "$ref": "#/components/parameters/Limit"
-     },
-     {
-      "$ref": "#/components/parameters/Cursor"
-     },
-     {
-      "$ref": "#/components/parameters/EndUser"
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ConversationPage"
-        }
-       }
-      },
-      "description": "A page of the caller's own conversations.",
-      "headers": {
-       "Cache-Control": {
-        "schema": {
-         "const": "no-store",
-         "type": "string"
-        }
-       }
-      }
-     },
-     "400": {
-      "$ref": "#/components/responses/Problem"
-     },
-     "401": {
-      "$ref": "#/components/responses/Problem"
-     },
-     "403": {
-      "$ref": "#/components/responses/Problem"
-     },
-     "404": {
-      "$ref": "#/components/responses/Problem"
-     },
-     "429": {
-      "$ref": "#/components/responses/Problem"
-     },
-     "503": {
-      "$ref": "#/components/responses/Problem"
-     },
-     "default": {
-      "$ref": "#/components/responses/BoundaryProblem"
-     }
-    },
-    "security": [
-     {
-      "session": []
-     },
-     {
-      "apiKey": []
-     }
-    ],
-    "servers": [
-     {
-      "description": "The core: the sealed routes and the ones without content.",
-      "url": "https://api.{domain}",
-      "variables": {
-       "domain": {
-        "default": "example.invalid"
-       }
-      }
-     }
-    ],
-    "summary": "The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message.",
-    "tags": [
-     "conversations"
-    ],
-    "x-gb-cli": "gb chat list",
-    "x-gb-credential": "bound",
-    "x-gb-errors": [
-     "invalid_request",
-     "client_proof_missing",
-     "client_proof_stale",
-     "client_proof_invalid",
-     "unbound_credential_edge_only",
-     "unauthorized",
-     "data_session_required",
-     "not_a_member",
-     "operation_not_permitted",
-     "project_not_found",
-     "project_not_active",
-     "end_user_not_found",
-     "rate_limited",
-     "unavailable"
-    ],
-    "x-gb-idempotency": "none",
-    "x-gb-mcp": false,
-    "x-gb-next-step": "Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).",
-    "x-gb-plane": "core",
-    "x-gb-proof": "request",
-    "x-gb-round-trips": "1 statement, 2 round trips",
-    "x-gb-sealed": false,
-    "x-gb-session-use": "data",
-    "x-gb-stability": "preview"
    }
   },
   "/v1/projects/{projectId}/end-users": {
@@ -13200,7 +12923,6 @@
      "enqueuedAt",
      "finishedAt",
      "outcome",
-     "waitingOn",
      "documentId",
      "version"
     ],
@@ -16636,7 +16358,7 @@
   },
   "/v1/projects/{projectId}/tools/read": {
    "post": {
-    "description": "The page that starts the document opens with its brief, null before one is written, and its period, the days it says it covers. A page longer than a reply comes in parts, none ending inside a tag, the cursor naming where the next resumes. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear by a client that names the rendering it opens (GB-Rendering), the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the first statement and again once the tool ran, with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile refused, 401 unauthorized or 403 not_a_member, nothing in clear --: each tag of the reply once beside its value or why it stays a tag (data's values), the masker's rendering sealed for rpk (rendered, gbreply/1), which the core relays and cannot open, the request's release in the project's audit; a row replaced or taken from its reader between the two reads keeps its tags; a reply that holds no tag has no rendering and no release; no family let out, the reply is masked and says why (degradedReason). A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "A page longer than a reply comes in parts, the cursor naming where the next resumes. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolRead",
     "parameters": [
      {
@@ -16647,9 +16369,6 @@
      },
      {
       "$ref": "#/components/parameters/EndUser"
-     },
-     {
-      "$ref": "#/components/parameters/Rendering"
      }
     ],
     "requestBody": {
@@ -16667,11 +16386,11 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/RenderedReply"
+         "$ref": "#/components/schemas/EncryptedReply"
         }
        }
       },
-      "description": "The tool's reply, masked, encrypted by the core for rpk (gbcrep/1); its tags rendered in clear, the masker's rendering beside it (gbreply/1).",
+      "description": "The tool's reply, masked, encrypted by the core for rpk (gbcrep/1).",
       "headers": {
        "Cache-Control": {
         "schema": {
@@ -16685,7 +16404,6 @@
         "$ref": "#/components/schemas/ToolResult"
        },
        "profile": "gbcrep/1",
-       "rendered": "gbreply/1",
        "replyKey": {
         "in": "envelope",
         "member": "rpk"
@@ -16736,7 +16454,7 @@
       }
      }
     ],
-    "summary": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers.",
+    "summary": "A page of a document whole, in its order: its passages, and a table line by line.",
     "tags": [
      "tools"
     ],
@@ -16777,7 +16495,7 @@
     "x-gb-next-step": "A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
     "x-gb-plane": "core",
     "x-gb-proof": "envelope",
-    "x-gb-round-trips": "counted with the reader's view's summary kept, whatever the Spaces the payload names: the credential, the project, the reader's candidates and what the masker's call carries in 1 statement, the view's summary in 1 more where none is kept and the call may hold words in clear; 1 call to the masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate's refusal, the masker not called where it is the envelope's own; a page 4 statements and 8 round trips, the tool's 3 among them, and, asked in clear where it holds a tag, 1 statement and 2 round trips more, which read the levels again and write its release, and 1 more call to the masker (reply.render); no masking and no summary read; no model's call",
+    "x-gb-round-trips": "counted with the reader's view's summary kept, whatever the Spaces the payload names: the credential, the project, the reader's candidates and what the masker's call carries in 1 statement, the view's summary in 1 more where none is kept and the call may hold words in clear; 1 call to the masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate's refusal, the masker not called where it is the envelope's own; a page 4 statements and 8 round trips, the tool's 3 among them; no masking and no summary read; no model's call",
     "x-gb-safe": true,
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/ReadPayload",
@@ -16935,7 +16653,7 @@
   },
   "/v1/projects/{projectId}/tools/records": {
    "post": {
-    "description": "A row is a unit, what its records are about: its front field by field at the caller's today -- one value, or several no source proved over the others, each with who said it and its day, the latest stated first --, what ended (\"undecided\" where no source orders the end against the front, an end each statement in front it may close carries beside it in a search's row and a record's mark, \"undecided\" with no value), how many earlier, corrected, proposed and planned statements stand behind it with the newest three of each, and \"next_change\", the day its front next changes by the sources known; of an occurrence, its status and the range of its count. \"field\" and \"contains\" read a value in front, or a key's field; \"held_in\" what held over a period, and with it \"field\" and \"contains\" the values that held then, together on one of its days, a row saying in \"held_in\" each value that held then with its days there, the last inclusive. A reply says whether it is \"complete\" and \"next_cursor\", where the next page starts: 25 units or 60 lines a page at most, a reply 12,000 characters at most, a row longer than a reply in parts; a filter of what holds (\"field\" and \"contains\" on a value in front, \"held_in\") reads the units a page may examine in one statement's time, so that its page may hold fewer than 25 units, or none, and still continue, until a reply says \"complete\"; how many units match (\"total\") where a participant, a mention, a role, a document, a period or a key's field bounds them and no filter of what holds is asked, none where nothing does or one is. A cursor holds the type's id, the last unit's key and the classes' generation: a renamed type keeps its place, and a reply says \"reread\" where the classes moved since. Names and words are written in clear where the memory holds them masked: \"participant\" and \"mentions\" a name, or a tag as a reply writes it; a role; the values of \"field\", \"contains\", \"contains_any\" and \"cell\", and a column's name. The masker masks them as it masks a question, and the core reads the call masked. A type's name, a field's as \"field\" and \"contains\" key it, and any other name of \"where\" pass where the catalog holds them -- a type of it or \"table_line\", the type's own fields --, and a call naming any other is refused by the tool naming the member it stands in and listing the catalog, never the name; a document's id, a number, a day and a cursor pass as written, each held to its form first. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear by a client that names the rendering it opens (GB-Rendering), the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the first statement and again once the tool ran, with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile refused, 401 unauthorized or 403 not_a_member, nothing in clear --: each tag of the reply once beside its value or why it stays a tag (data's values), the masker's rendering sealed for rpk (rendered, gbreply/1), which the core relays and cannot open, the request's release in the project's audit; a row replaced or taken from its reader between the two reads keeps its tags; a reply that holds no tag has no rendering and no release; no family let out, the reply is masked and says why (degradedReason). A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "A row is a unit, what its records are about: its front field by field at the caller's today -- one value, or several no source proved over the others, each with who said it and its day, the latest stated first --, what ended (\"undecided\" where no source orders the end against the front, an end each statement in front it may close carries beside it in a search's row and a record's mark, \"undecided\" with no value), how many earlier, corrected, proposed and planned statements stand behind it with the newest three of each, and \"next_change\", the day its front next changes by the sources known; of an occurrence, its status and the range of its count. \"field\" and \"contains\" read a value in front, or a key's field; \"held_in\" what held over a period, and with it \"field\" and \"contains\" the values that held then, together on one of its days, a row saying in \"held_in\" each value that held then with its days there, the last inclusive. A reply says whether it is \"complete\" and \"next_cursor\", where the next page starts: 25 units or 60 lines a page at most, a reply 12,000 characters at most, a row longer than a reply in parts; a filter of what holds (\"field\" and \"contains\" on a value in front, \"held_in\") reads the units a page may examine in one statement's time, so that its page may hold fewer than 25 units, or none, and still continue, until a reply says \"complete\"; how many units match (\"total\") where a participant, a mention, a role, a document, a period or a key's field bounds them and no filter of what holds is asked, none where nothing does or one is. A cursor holds the type's id, the last unit's key and the classes' generation: a renamed type keeps its place, and a reply says \"reread\" where the classes moved since. Names and words are written in clear where the memory holds them masked: \"participant\" and \"mentions\" a name, or a tag as a reply writes it; a role; the values of \"field\", \"contains\", \"contains_any\" and \"cell\", and a column's name. The masker masks them as it masks a question, and the core reads the call masked. A type's name, a field's as \"field\" and \"contains\" key it, and any other name of \"where\" pass where the catalog holds them -- a type of it or \"table_line\", the type's own fields --, and a call naming any other is refused by the tool naming the member it stands in and listing the catalog, never the name; a document's id, a number, a day and a cursor pass as written, each held to its form first. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolRecords",
     "parameters": [
      {
@@ -16946,9 +16664,6 @@
      },
      {
       "$ref": "#/components/parameters/EndUser"
-     },
-     {
-      "$ref": "#/components/parameters/Rendering"
      }
     ],
     "requestBody": {
@@ -16966,11 +16681,11 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/RenderedReply"
+         "$ref": "#/components/schemas/EncryptedReply"
         }
        }
       },
-      "description": "The tool's reply, masked, encrypted by the core for rpk (gbcrep/1); its tags rendered in clear, the masker's rendering beside it (gbreply/1).",
+      "description": "The tool's reply, masked, encrypted by the core for rpk (gbcrep/1).",
       "headers": {
        "Cache-Control": {
         "schema": {
@@ -16984,7 +16699,6 @@
         "$ref": "#/components/schemas/ToolResult"
        },
        "profile": "gbcrep/1",
-       "rendered": "gbreply/1",
        "replyKey": {
         "in": "envelope",
         "member": "rpk"
@@ -17076,7 +16790,7 @@
     "x-gb-next-step": "A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
     "x-gb-plane": "core",
     "x-gb-proof": "envelope",
-    "x-gb-round-trips": "counted with the reader's view's summary kept, whatever the Spaces the payload names: the credential, the project, the reader's candidates and what the masker's call carries in 1 statement, the view's summary in 1 more where none is kept and the call may hold words in clear; 1 call to the masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate's refusal, the masker not called where it is the envelope's own, the catalog's names among what it carries; a page of a type's units 3 statements and 6 round trips, the tool's 2 among them, and 1 masking where \"where\" holds a name or words in clear; a page of table lines found by a cell's text 2 statements and 4 round trips, and 2 maskings, the column's name and its text; a call naming a type, a field or a filter the catalog does not hold 1 statement and 2 round trips, the tool's refusal, no masking; no model's call; asked in clear, where the reply holds a tag, 1 statement and 2 round trips more, which read the levels again and write its release, and 1 more call to the masker (reply.render)",
+    "x-gb-round-trips": "counted with the reader's view's summary kept, whatever the Spaces the payload names: the credential, the project, the reader's candidates and what the masker's call carries in 1 statement, the view's summary in 1 more where none is kept and the call may hold words in clear; 1 call to the masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate's refusal, the masker not called where it is the envelope's own, the catalog's names among what it carries; a page of a type's units 3 statements and 6 round trips, the tool's 2 among them, and 1 masking where \"where\" holds a name or words in clear; a page of table lines found by a cell's text 2 statements and 4 round trips, and 2 maskings, the column's name and its text; a call naming a type, a field or a filter the catalog does not hold 1 statement and 2 round trips, the tool's refusal, no masking; no model's call",
     "x-gb-safe": true,
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/RecordsPayload",
@@ -17086,7 +16800,7 @@
   },
   "/v1/projects/{projectId}/tools/unit-history": {
    "post": {
-    "description": "The unit is named by one of its records, by its id as a reply gives it, [its Space, its id]. A reply says how many statements the unit holds (\"total\"), whether it is \"complete\", and \"next_cursor\", where the next page starts: 25 statements a page at most, a reply 12,000 characters at most, a statement longer than a reply in parts. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear by a client that names the rendering it opens (GB-Rendering), the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the first statement and again once the tool ran, with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile refused, 401 unauthorized or 403 not_a_member, nothing in clear --: each tag of the reply once beside its value or why it stays a tag (data's values), the masker's rendering sealed for rpk (rendered, gbreply/1), which the core relays and cannot open, the request's release in the project's audit; a row replaced or taken from its reader between the two reads keeps its tags; a reply that holds no tag has no rendering and no release; no family let out, the reply is masked and says why (degradedReason). A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "The unit is named by one of its records, by its id as a reply gives it, [its Space, its id]. A reply says how many statements the unit holds (\"total\"), whether it is \"complete\", and \"next_cursor\", where the next page starts: 25 statements a page at most, a reply 12,000 characters at most, a statement longer than a reply in parts. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolUnitHistory",
     "parameters": [
      {
@@ -17097,9 +16811,6 @@
      },
      {
       "$ref": "#/components/parameters/EndUser"
-     },
-     {
-      "$ref": "#/components/parameters/Rendering"
      }
     ],
     "requestBody": {
@@ -17117,11 +16828,11 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/RenderedReply"
+         "$ref": "#/components/schemas/EncryptedReply"
         }
        }
       },
-      "description": "The tool's reply, masked, encrypted by the core for rpk (gbcrep/1); its tags rendered in clear, the masker's rendering beside it (gbreply/1).",
+      "description": "The tool's reply, masked, encrypted by the core for rpk (gbcrep/1).",
       "headers": {
        "Cache-Control": {
         "schema": {
@@ -17135,7 +16846,6 @@
         "$ref": "#/components/schemas/ToolResult"
        },
        "profile": "gbcrep/1",
-       "rendered": "gbreply/1",
        "replyKey": {
         "in": "envelope",
         "member": "rpk"
@@ -17227,7 +16937,7 @@
     "x-gb-next-step": "A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
     "x-gb-plane": "core",
     "x-gb-proof": "envelope",
-    "x-gb-round-trips": "counted with the reader's view's summary kept, whatever the Spaces the payload names: the credential, the project, the reader's candidates and what the masker's call carries in 1 statement, the view's summary in 1 more where none is kept and the call may hold words in clear; 1 call to the masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate's refusal, the masker not called where it is the envelope's own; a page 2 statements and 4 round trips, the tool's 1 among them; no masking and no summary read; no model's call; asked in clear, where the reply holds a tag, 1 statement and 2 round trips more, which read the levels again and write its release, and 1 more call to the masker (reply.render)",
+    "x-gb-round-trips": "counted with the reader's view's summary kept, whatever the Spaces the payload names: the credential, the project, the reader's candidates and what the masker's call carries in 1 statement, the view's summary in 1 more where none is kept and the call may hold words in clear; 1 call to the masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate's refusal, the masker not called where it is the envelope's own; a page 2 statements and 4 round trips, the tool's 1 among them; no masking and no summary read; no model's call",
     "x-gb-safe": true,
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/UnitHistoryPayload",

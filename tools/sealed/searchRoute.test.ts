@@ -9,10 +9,6 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { envelopeProof, generateReplyKey, importClientKey, openReply, type KeyHeld } from '../../packages/client/src/index.ts';
-import { ModelCallDeferred } from '../../packages/model-client/src/index.ts';
-import { QUOTA_SPENT } from '../../packages/surface/src/index.ts';
-import { ProjectNotAdmitted } from '../../services/core/src/http/answers.ts';
-import { RETRY_AFTER_SECONDS } from '../../services/core/src/http/server.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { SEARCH_MOST_ROWS, familyExits } from '../../packages/masker-wire/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
@@ -328,21 +324,6 @@ test('@lesson a statement of the search that fails is answered by its code, as e
     assert.match(String((search.outcome as { code?: unknown }).code), /^[0-9A-Z]{5}$/, 'its SQLSTATE');
     const { answer } = await asked(world, session, { question: 'What did Orsolya Thrennick sign?', spaces: [SPACE] });
     assert.equal(answer.status, 200, 'the control: both back, the search served');
-});
-
-// @lesson -- red with a vector's failure answered by its name alone (answers.ts, thrown): a spent quota is 500 internal, and so is a
-// project its gateway is about to learn of.
-test('@lesson a sealed search whose vector\'s quota is spent is 503 unavailable, its detail saying who renews it; whose project the model\'s gateway does not take yet, the same with no detail', WAITS, async (t) => {
-    let refusal: Error = new ModelCallDeferred({ status: 429, code: 'insufficient_quota' });
-    const world = await sealedWorld(t, { ner: ner(), embed: () => Promise.reject(refusal) });
-    const session = await world.signIn();
-    const seen = async () => {
-        const { answer } = await asked(world, session, { question: 'What did Orsolya Thrennick sign?', spaces: [SPACE] });
-        return [answer.status, answer.body.code, answer.body.detail, answer.headers.get('retry-after'), world.answers.at(-1)?.outcome];
-    };
-    assert.deepEqual(await seen(), [503, 'unavailable', QUOTA_SPENT, String(RETRY_AFTER_SECONDS), { failure: 'ModelCallDeferred', provider: { outcome: 'deferred', status: 429, code: 'insufficient_quota' } }]);
-    refusal = new ProjectNotAdmitted('active');
-    assert.deepEqual(await seen(), [503, 'unavailable', undefined, String(RETRY_AFTER_SECONDS), { failure: 'ProjectNotAdmitted' }]);
 });
 
 // @lesson -- red with the masked question taken past the vector to the search's own check (searchRoute.ts): a NUL is 500 internal,

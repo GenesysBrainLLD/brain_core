@@ -1,6 +1,6 @@
 // A refusal as the wire carries it: application/problem+json (RFC 9457), built from the problem table (packages/surface/src/problems.ts)
 // -- the code's type, title, status, action and retryable -- and the extras its code carries, `issues`, `spacePositions`, `readSpacePositions`,
-// `writerPositions`, `currentEpoch`, `state`, `detail`, `openVersion`, `heir` and `accounts`. The one maker of a refusal's body: the boundary and every route answer through it, and the
+// `writerPositions`, `currentEpoch`, `state`, `detail`, `openVersion` and `heir`. The one maker of a refusal's body: the boundary and every route answer through it, and the
 // boundary answers 500 for a refusal that is not a problem of the table (services/core/src/http/server.ts). AN ISSUE says where the request
 // is wrong and the code of what is wrong: in the body by a JSON Pointer (RFC 6901), in a parameter by where it is and its name; a name the
 // operation does not declare by its place alone (position), never as written. Its message is the schema's words or the place's, never a
@@ -61,8 +61,6 @@ export type ProblemExtras = {
     readonly openVersion?: string;
     /** The key that replaced the one a replacement named, for key_already_replaced. */
     readonly heir?: string;
-    /** The accounts a project's creation may name, for account_required. */
-    readonly accounts?: ReadonlyArray<{ readonly id: string; readonly name: string }>;
     /** A constant explanation of the code's, never a value of the request. */
     readonly detail?: string;
 };

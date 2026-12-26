@@ -11,7 +11,7 @@ import {
     MAX_CONVERSATION_ANCHORS, MAX_ERASURE_IDENTITIES, MAX_TEXT_ENTRIES, MEMORY_ID, NAME_ERASURE_KEYS, OPENED_TOOL_NAMES, PIECE_KEY, RELEASED_TAG, RELEASED_TAGS_MOST, RENDERED_OPERATIONS, RESERVED_MEMORY_ID, RESULT_KINDS, RESULT_TAG,
     HISTORY_RENDERED, PAGE_MOST, SEARCH_MOST_ROWS, SESSION_ID, SPEAKERS, STEP_LISTS, TYPE_NAME, isClearRendering, isExitPolicy, isFamilies, isHistoryRendering, isKeptReleased,
     WRITTEN_FORM, isLedgerSummary, isReleasedAnswerMember, isSearchAnswerMember, isVetoes, releasedCited, type LedgerSummary, type ReleasedAnswerMember, type SearchAnswerMember,
-    isToolRendering, toolMasks, toolOperationId, toolRenders, toolTagsIn,
+    toolMasks,
     toolReadsCatalog, type ClassesOperation, type ExitFamily, type ExitPolicy, type KnownIdentity, type MaskSession, type OpenedToolName, type ResultKind,
     type CompletionPurpose, type KeptReleased, type SealedRow, type Speaker, type StepInput, type TextInPlace, type Vetoes, FIELD_TYPES, TYPED_ID, type FieldType, type TypedContract,
     RECORD_MAC, SELECTOR, type RecordBinding,
@@ -43,7 +43,7 @@ import type { KeyMintCall } from '../calls/keyMint.ts';
 import type { PlanComputeCall, PlanRenderingCall } from '../calls/planComputeCall.ts';
 import type { QuestionMaskCall } from '../calls/questionMask.ts';
 import type { TurnMaskCall } from '../calls/turnMask.ts';
-import type { HistoryMessage, HistoryRenderCall, ReleaseCall, RenderedResult, ReplyRenderCall, ToolRenderCall } from '../calls/replyRenderCall.ts';
+import type { HistoryMessage, HistoryRenderCall, ReleaseCall, RenderedResult, ReplyRenderCall } from '../calls/replyRenderCall.ts';
 import { canonicalJson } from '../canonicalJson.ts';
 import type { ToolMaskCall } from '../calls/toolMask.ts';
 import type { QuestionVocabulary } from '../pipeline/question.ts';
@@ -540,10 +540,8 @@ export function readRelease(body: unknown): ReleaseCall {
  * within its bound, the operation; its masked result holding no member a rendering gives, its rows objects, at most a search's; a rendering
  * of the edge's shape for them (isClearRendering); the answer's handles, within a computation's bound, each of its result's kind and size.
  */
-export function readReplyRender(body: unknown): ReplyRenderCall | HistoryRenderCall | ToolRenderCall {
+export function readReplyRender(body: unknown): ReplyRenderCall | HistoryRenderCall {
     const op = body !== null && typeof body === 'object' ? (body as Readonly<Record<string, unknown>>).operationId : undefined;
-    const tool = OPENED_TOOL_NAMES.find((name) => toolRenders(name) && toolOperationId(name) === op);
-    if (tool !== undefined) return toolRenderedOf(body, tool);
     return op === HISTORY_RENDERED ? historyRenderedOf(body) : renderedOf(body, false).call;
 }
 
@@ -601,31 +599,6 @@ function historyRenderedOf(body: unknown): HistoryRenderCall {
         envelope: textOf(call.envelope), context: questionContextOf(call.context), replyKey: replyKey!.jwk, proof, operationId: HISTORY_RENDERED, result, rendering,
         read: { data: messages.map(({ text, answer }) => ({ text, ...(answer === undefined ? {} : { answer }) })) },
     };
-}
-
-/**
- * An opened tool's reply's rendering: its envelope and its context, the operation the tool's own; a reply key of the anchor's grammar, the
- * proof within its bound; its masked reply holding no member a rendering gives and a tag at the least, which alone asks a rendering; a
- * rendering of a tool's shape for its tags (isToolRendering).
- */
-function toolRenderedOf(body: unknown, tool: OpenedToolName): ToolRenderCall {
-    const call = exactly(body, ['envelope', 'context', 'replyKey', 'proof', 'operationId', 'result', 'rendering']);
-    const proof = textOf(call.proof);
-    const replyKey = ecPublicKey(call.replyKey);
-    const context = questionContextOf(call.context);
-    if (proof === '' || proof.length > MOST_PROOF_CHARACTERS || replyKey === null || context.operation !== tool) malformed();
-    const result = textOf(call.result);
-    let read: unknown;
-    try {
-        read = JSON.parse(result);
-    } catch {
-        malformed();
-    }
-    const shaped = objectOf(read);
-    const tags = toolTagsIn(shaped.data);
-    const { rendering } = call;
-    if (tags.length === 0 || holdsRendered(shaped) || !isToolRendering(rendering, tags)) return malformed();
-    return { envelope: textOf(call.envelope), context: { ...context, operation: tool }, tool, replyKey: replyKey!.jwk, proof, operationId: toolOperationId(tool), result, tags, rendering };
 }
 
 /**

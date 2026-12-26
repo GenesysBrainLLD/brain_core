@@ -45,7 +45,6 @@ import traceback
 import types
 import unittest
 import unittest.mock
-import urllib.request
 import uuid
 
 # Imported by its path: under -I the script's directory is not on sys.path. No bytecode is written beside it.
@@ -642,10 +641,7 @@ class HeadsOverHttps(unittest.TestCase):
             file.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(chain)
-        # From Python 3.12 the opener reads the certificates it trusts where it is made, at the import: one is made here.
-        strict = genesysbrain.client
-        with unittest.mock.patch.dict(os.environ, {"SSL_CERT_FILE": chain}), unittest.mock.patch.object(strict, "_OPENER", urllib.request.build_opener(
-                urllib.request.ProxyHandler({}), strict._NoRedirect(), strict._StrictHTTPHandler(), strict._StrictHTTPSHandler())):
+        with unittest.mock.patch.dict(os.environ, {"SSL_CERT_FILE": chain}):
             for case in VECTORS["heads"]:
                 with self.subTest(case=case["name"]):
                     Heads.check(self, case, tls)
@@ -1190,7 +1186,6 @@ class KeywordsByPlace(unittest.TestCase):
             "VerifiedKey": "the anchor's verifier's answer", "MemoryAnchorState": "the client's own state of its anchor, its store the caller's",
             "ReplyKeyDirectory": "the client's own keys of its renderings", "RotationRequest": "made by rotation_proofs, a module function",
             "DocumentRequest": "made by a document's flow for its send", "DocumentAnswer": "a send's answer to ingest_document, a module function",
-            "AccountClient": "made by the client, its account",
             "DocumentIngested": "a document's result", "PageIngested": "a page's result", "PageProblem": "a page a document's refusal names",
         }
         exported = {name: getattr(package, name) for package in (genesysbrain, genesysbrain_client) for name in package.__all__ if inspect.isclass(getattr(package, name))}
@@ -3708,134 +3703,6 @@ class Rereads(unittest.TestCase):
         clock[0] = NOW_MS + 200_000
         read = self.reads
         self.assertEqual((self.searched(b), self.reads - read), ("TEST Zorabel Nuvvik", 0), "a client that never missed, at its start, the interval past: no read")
-
-
-class Account(unittest.TestCase):
-    """The account service's operations, `client.account`: the cases of packages/sdk/account-vectors.json, the twin of
-    tools/clients/accountClient.test.ts, against a double of the core and of the account service."""
-
-    TOKEN = "gbm_TEST-management-key"
-    SERVICE = "https://accounts.example.test"
-    CORE = "https://api.example.test"
-
-    def client(self, accounts, answers, **options):
-        """A client whose core names `accounts`, and whose account service gives `answers` in their order: with what each was sent."""
-        world = types.SimpleNamespace(sent=[], bearers=[], core_requests=[], waits=[], left=list(answers))
-
-        def transport(request):
-            if request.url.startswith(self.CORE + "/"):
-                world.core_requests.append(request.headers)
-                return TransportAnswer(200, {}, json.dumps({} if accounts is None else {"x-gb-accounts": {"url": accounts}}).encode())
-            self.assertEqual((request.headers["accept"], request.headers.get("content-type")), ("application/json", None if request.body is None else "application/json"))
-            self.assertEqual(request.headers["user-agent"], SELF, "its User-Agent, the SDK's name and release and nothing else")
-            world.sent.append({"method": request.method, "url": request.url, "body": None if request.body is None else json.loads(request.body)})
-            world.bearers.append(request.headers["authorization"])
-            answer = world.left.pop(0)
-            if "failed" in answer:
-                raise OSError(f"TEST failed with {request.headers['authorization']}")
-            return TransportAnswer(answer["status"], answer["headers"], answer["text"].encode())
-
-        world.client = GenesysBrain(self.CORE, transport=transport, sleep=world.waits.append, random=lambda: 0, **options)
-        return world
-
-    def called(self, client, case):
-        """One operation by its group's function, or its walk to the end; an id of no operation by `call`."""
-        operation = genesysbrain.ACCOUNT_OPERATIONS.get(case["call"])
-        named = {} if operation is None else {entry["name"]: entry["python"] for entry in operation["inputs"]}
-        inputs = {named.get(name, name): value for name, value in case["input"].items()}
-        if case.get("walk"):
-            return list(client.account.paginate(case["call"], **inputs))
-        if operation is None:
-            return client.account.call(case["call"], **inputs)
-        group, name = case["call"].split(".")
-        return getattr(getattr(client.account, python_name(group)), python_name(name))(**inputs)
-
-    def test_every_case_of_the_file(self):
-        """@lesson -- red with one SDK reading, sending or refusing a call to the account service as the other does not."""
-        cases = json.loads(pathlib.Path(HERE, "..", "..", "sdk", "account-vectors.json").read_text("utf-8"))["cases"]
-        self.assertGreater(len(cases), 30, "the control: the file read")
-        for case in cases:
-            with self.subTest(case["what"]):
-                world = self.client(case["accounts"], case["answers"], account_token=case["token"])
-                if "refused" in case:
-                    expected = dict(case["refused"])
-                    step, detail = expected.pop("step"), expected.pop("detail")
-                    with self.assertRaises(GenesysBrainError) as caught:
-                        self.called(world.client, case)
-                    error = caught.exception
-                    self.assertEqual(
-                        {"code": error.code, "status": error.status, "action": error.action, "retryable": error.retryable, "requestId": error.request_id, "exhausted": error.exhausted}, expected)
-                    self.assertEqual(error.next_step, CLIENT_PROBLEMS["account_service_none"]["nextStep"] if step is None else CLIENT_STEPS[step])
-                    if detail is not None:
-                        self.assertEqual(error.detail, detail)
-                    if case["token"] is not None:
-                        self.assertNotIn(case["token"], repr(error) + str(error))
-                else:
-                    answer = self.called(world.client, case)
-                    for name, secret in case.get("secrets", {}).items():
-                        self.assertNotIn(secret, repr(answer))
-                        given = answer.pop(name)
-                        self.assertIsInstance(given, Secret)
-                        self.assertEqual(given.reveal(), secret)
-                    self.assertEqual(answer, case["result"])
-                self.assertEqual(world.sent, case["requests"])
-                self.assertEqual(set(world.bearers), {f"Bearer {case['token']}"} if case["requests"] else set())
-                self.assertEqual(len(world.core_requests), 1 if case["asksTheCore"] else 0)
-                self.assertFalse([headers for headers in world.core_requests if "authorization" in {name.lower() for name in headers}], "the account token never goes to the core")
-                self.assertEqual(len(world.waits), len(case["waits"]))
-                for waited, wanted in zip(world.waits, case["waits"]):
-                    self.assertTrue(waited > 0 if wanted is None else waited == wanted, waited)
-                self.assertEqual(world.left, [])
-
-    def test_the_addresses_a_credential_is_sent_to(self):
-        """@lesson -- red with an address one SDK sends the account token to, and the other does not."""
-        addresses = json.loads(pathlib.Path(HERE, "..", "..", "sdk", "account-vectors.json").read_text("utf-8"))["addresses"]
-        for address in addresses["held"]:
-            self.assertIsNone(genesysbrain.account_address_problem(address), address)
-        for address in addresses["refused"]:
-            self.assertIsInstance(genesysbrain.account_address_problem(address), str, address)
-
-    def test_the_messages_the_service_posts(self):
-        """@lesson -- red with a message one SDK takes as the service's own, and the other does not."""
-        webhooks = json.loads(pathlib.Path(HERE, "..", "..", "sdk", "account-vectors.json").read_text("utf-8"))["webhooks"]
-        self.assertEqual({case["verified"] for case in webhooks}, {True, False}, "the control: the file holds both")
-        for case in webhooks:
-            options = {"now": case["now"], **({} if case["toleranceSeconds"] is None else {"tolerance_seconds": case["toleranceSeconds"]})}
-            for secret, body in ((case["secret"], case["body"]), (Secret(case["secret"]), case["body"].encode())):
-                self.assertIs(genesysbrain.verify_account_webhook(secret, case["header"], body, **options), case["verified"], case["what"])
-        signed = webhooks[0]
-        for options in ({"now": float("nan")}, {"now": signed["now"], "tolerance_seconds": float("nan")}, {}):
-            self.assertIs(genesysbrain.verify_account_webhook(signed["secret"], signed["header"], signed["body"], **options), False)
-
-    def test_a_token_a_function_gives_and_the_address_read_once(self):
-        """@lesson -- red with a token's function asked once for a call that is sent again, or the address read for each call."""
-        page = {"status": 200, "headers": {}, "text": '{"items":[],"next":null}'}
-        tokens = iter(range(1, 9))
-        world = self.client(self.SERVICE, [{"status": 429, "headers": {"retry-after": "1"}, "text": ""}, page, page], account_token=lambda: Secret(f"TEST-token-{next(tokens)}"))
-        for _ in range(2):
-            world.client.account.projects.list(account="acc_" + "a" * 20)
-        self.assertEqual(world.bearers, ["Bearer TEST-token-1", "Bearer TEST-token-2", "Bearer TEST-token-3"])
-        self.assertEqual(len(world.core_requests), 1)
-
-    def test_a_credential_given_is_sent_and_never_shown(self):
-        """@lesson -- red with a provider's credential the service quotes back in a refusal shown in its detail."""
-        secret = "TEST-provider-credential"
-        world = self.client(self.SERVICE, [{"status": 422, "headers": {}, "text": json.dumps({"error": {"code": "invalid_request", "message": f"TEST {secret}"}})}], account_token=self.TOKEN)
-        with self.assertRaises(GenesysBrainError) as caught:
-            world.client.account.connections.update(account="acc_" + "a" * 20, connection="con_" + "c" * 20, credential=Secret(secret))
-        self.assertEqual(caught.exception.detail, f"TEST {REDACTED}")
-        self.assertEqual([sent["body"] for sent in world.sent], [{"credential": secret}])
-        with self.assertRaises(GenesysBrainError):
-            GenesysBrain(self.CORE, account_token=7)
-        with self.assertRaises(GenesysBrainError) as caught:
-            world.client.account.address(velmorande=1)
-        self.assertEqual(caught.exception.detail, "address's keyword at place 0, from 0, is none it takes")
-
-    def test_every_operation_is_a_function_of_its_group_that_says_what_it_does(self):
-        for operation_id, operation in genesysbrain.ACCOUNT_OPERATIONS.items():
-            group, name = operation_id.split(".")
-            function = getattr(getattr(self.client(None, []).client.account, python_name(group)), python_name(name))
-            self.assertEqual(function.__doc__, f"{operation['summary']} ({operation['method']} {operation['path']})")
 
 
 if __name__ == "__main__":

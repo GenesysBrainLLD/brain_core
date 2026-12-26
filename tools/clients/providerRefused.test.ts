@@ -17,7 +17,7 @@ import { OPENAI_ERRORS, embeddingsAnswer, openaiDouble, openaiError } from '../.
 import type { Answer } from '../../packages/model-client/src/testing/server.ts';
 import { answerWritten, callWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 import { GenesysBrainError, MCP_PROTOCOL_VERSION, exportClientKey, generateClientKey, type ApiKeyCreated, type App, type GenesysBrain, type Secret } from '../../packages/sdk/src/index.ts';
-import { PROBLEMS, QUESTION_REFUSED, QUOTA_SPENT, SURFACE } from '../../packages/surface/src/index.ts';
+import { PROBLEMS, QUESTION_REFUSED, SURFACE } from '../../packages/surface/src/index.ts';
 import { bearerSecretHash } from '../../services/core/src/bearer/bearerSecret.ts';
 import { vectorOf } from '../../services/core/src/embedding/testing/transport.ts';
 import { insertEdgeChild, insertEdgeMcpToken, insertRefreshFamily } from '../../services/core/src/repositories/testing/edgeCredentials.ts';
@@ -38,7 +38,6 @@ type Said = { readonly code?: unknown; readonly action?: unknown; readonly retry
 
 const WAIT = ['unavailable', 'retry', true, 503, undefined] as const;
 const REFUSED = ['model_provider_refused', 'ask_admin', false, 503, undefined] as const;
-const SPENT = ['unavailable', 'retry', true, 503, QUOTA_SPENT] as const;
 const LASTING = ['unavailable', 'retry', true, 503, QUESTION_REFUSED] as const;
 
 /** Each thing the provider answers the question's call with: what the caller reads, and what the core's line holds of it. */
@@ -46,7 +45,7 @@ const CAUSES: ReadonlyArray<readonly [what: string, answer: Answer, said: readon
     ['a rate limit', OPENAI_ERRORS.rateLimited('31'), WAIT, { failure: 'no_vector', provider: { outcome: 'retry', status: 429, code: 'rate_limit_exceeded' } }],
     ['an overload, with no code', OPENAI_ERRORS.overloaded(), WAIT, { failure: 'no_vector', provider: { outcome: 'retry', status: 503 } }],
     ['no answer at all', { drop: true }, WAIT, { failure: 'no_vector', provider: { outcome: 'retry' } }],
-    ['a quota spent', OPENAI_ERRORS.quota(), SPENT, { failure: 'no_vector', provider: { outcome: 'deferred', status: 429, code: 'insufficient_quota' } }],
+    ['a quota spent', OPENAI_ERRORS.quota(), WAIT, { failure: 'no_vector', provider: { outcome: 'deferred', status: 429, code: 'insufficient_quota' } }],
     ['the key refused', OPENAI_ERRORS.invalidKey(KEY), REFUSED, { failure: 'ModelCallMisconfigured', provider: { outcome: 'configuration', status: 401, code: 'invalid_api_key' } }],
     ['the scope refused, by a code no list holds', openaiError(403, 'invalid_request_error', 'a_code_of_its_own', 'TEST'), REFUSED,
         { failure: 'ModelCallMisconfigured', provider: { outcome: 'configuration', status: 403, code: 'unlisted' } }],
@@ -198,7 +197,7 @@ test('@lesson the provider\'s refusal is the same at every door: the REST edge, 
             return tool((JSON.parse(written[0]!) as { result: Parameters<typeof tool>[0] }).result);
         }],
     ];
-    const cases = [[OPENAI_ERRORS.invalidKey(KEY), REFUSED, 4], [OPENAI_ERRORS.modelNotFound(MODEL), LASTING, 7], [OPENAI_ERRORS.quota(), SPENT, 7]] as const;
+    const cases = [[OPENAI_ERRORS.invalidKey(KEY), REFUSED, 4], [OPENAI_ERRORS.modelNotFound(MODEL), LASTING, 7], [OPENAI_ERRORS.quota(), WAIT, 7]] as const;
     for (const [door, ask] of doors) {
         assert.equal((await meeting(null, ask)).said, null, `${door}: the control, the vector given`);
         for (const [answer, said] of cases) assert.deepEqual(members((await meeting(answer, ask)).said), said, `${door}: ${String(said[0])}`);

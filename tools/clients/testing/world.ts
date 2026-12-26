@@ -169,10 +169,6 @@ export type ClientsWorldOptions = {
     readonly holdingText?: string;
     /** The release's destination a search's marked names are shown to (services/masker/src/model/port.ts): none, every mark refused. */
     readonly release?: ReleasePort;
-    /** The account service's address the core's description tells the clients: none unless given. */
-    readonly accountsPublicUrl?: string;
-    /** False for a world of no keychain on macOS too, its secrets in files alone. */
-    readonly keychain?: false;
 };
 
 /** Whether this machine has a keychain a suite can make: macOS's `security`. */
@@ -186,7 +182,7 @@ function makeKeychain(path: string, password: string): void {
 }
 
 /** A home for the CLI and its person, who logs in with `password`, taken away with its keychain by `close`; its clock the machine's unless `now` gives one, the CLI's GB_NOW. */
-export function cliHome(t: Pick<TestContext, 'after'>, options: { readonly person: string; readonly password: string; readonly now?: () => number; readonly keychain?: false }): CliHome & { readonly close: () => Promise<void> } {
+export function cliHome(t: Pick<TestContext, 'after'>, options: { readonly person: string; readonly password: string; readonly now?: () => number }): CliHome & { readonly close: () => Promise<void> } {
     // Its real path: macOS's temporary folder is a link (/var to /private/var), and the CLI says where a secret went at its real path.
     const home = realpathSync(mkdtempSync(join(tmpdir(), 'gb-clients-')));
     chmodSync(home, 0o700);
@@ -198,7 +194,7 @@ export function cliHome(t: Pick<TestContext, 'after'>, options: { readonly perso
     const stateHome = join(home, '.local', 'state');
     const workdir = join(home, 'work');
     for (const dir of [configHome, stateHome, workdir]) mkdirSync(dir, { recursive: true });
-    const keychain = KEYCHAIN_HERE && options.keychain !== false ? join(home, 'suite.keychain-db') : null;
+    const keychain = KEYCHAIN_HERE ? join(home, 'suite.keychain-db') : null;
     if (keychain !== null) makeKeychain(keychain, `TEST${randomBytes(12).toString('hex')}`);
     const browserLog = join(home, 'browser.log');
     const browser = join(home, 'browser');
@@ -349,7 +345,7 @@ export async function clientsWorld(t: TestContext, options: ClientsWorldOptions 
     const h = await startHarness({
         relay: options.holdingText === undefined ? {} : { holding: 'cancel', holdingText: options.holdingText }, masker: channel, maskerCertificates: { certificates: material.document.certificates },
         ...(hosts === null ? {} : { authorizationServer: { fetchMetadata: createMetadataFetch({ resolver: hosts.resolver, connector: hosts.connector }) } }),
-        ...(options.embeddings === undefined ? {} : { embeddings: options.embeddings }), ...(options.accountsPublicUrl === undefined ? {} : { accountsPublicUrl: options.accountsPublicUrl }),
+        ...(options.embeddings === undefined ? {} : { embeddings: options.embeddings }),
         ...(options.mintProjectId === undefined ? {} : { mintProjectId: options.mintProjectId }), ...(options.mintSpaceId === undefined ? {} : { mintSpaceId: options.mintSpaceId }),
     });
     closers.push(() => h.close());
@@ -389,7 +385,7 @@ export async function clientsWorld(t: TestContext, options: ClientsWorldOptions 
     const provider = await providerFront(h.idp, { subject: PERSON, password });
     closers.push(() => provider.close());
 
-    const { close, ...cli } = cliHome(t, { person: PERSON, password, now: () => h.clock.now(), ...(options.keychain === undefined ? {} : { keychain: options.keychain }) });
+    const { close, ...cli } = cliHome(t, { person: PERSON, password, now: () => h.clock.now() });
     closers.push(close);
     const { home, keychain } = cli;
     const anchorFile = join(home, 'anchor.json');

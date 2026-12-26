@@ -40,11 +40,11 @@ export function fingerprintOf(held: readonly HeldPart[]): string {
  * one copy of the set, which the reader's view and the Spaces' list (http/spacesRoute.ts) read.
  */
 export function admittedSpaces<C extends { readonly facts: SpaceReadSpaceFacts }>(facts: ProjectReadFacts, candidates: readonly C[], caller: SpaceReadCaller,
-    operation: 'search' | 'chat' | 'history' = 'search', callsNoModel = false): readonly C[] {
+    operation: 'search' | 'chat' | 'history' = 'search'): readonly C[] {
     const { projectId, project } = facts;
     return project === null ? [] : candidates.filter((candidate) => decideRequestRead(
         { projectId, subject: facts.subject, project, spaces: [candidate.facts] },
-        { projectId, caller, spaceIds: [candidate.facts.spaceId], callsNoModel, ...(caller.kind === 'api_key' ? { operation } : {}) },
+        { projectId, caller, spaceIds: [candidate.facts.spaceId], ...(caller.kind === 'api_key' ? { operation } : {}) },
     ).admitted);
 }
 
@@ -86,12 +86,10 @@ export function readerViewOf(input: {
     readonly facts: ProjectReadFacts; readonly candidates: ViewCandidates; readonly caller: SpaceReadCaller; readonly reader: MemoryReader;
     /** A key's operation its gate decides each candidate for: a search's, unless a turn's or a history's. */
     readonly operation?: 'search' | 'chat' | 'history';
-    /** The request calls no model, as its gate was told. */
-    readonly callsNoModel?: boolean;
 }): ReaderView {
     const { facts, candidates, caller, reader } = input;
     const { projectId } = facts;
-    const admitted = admittedSpaces(facts, candidates.spaces, caller, input.operation, input.callsNoModel);
+    const admitted = admittedSpaces(facts, candidates.spaces, caller, input.operation);
     const spaceIds = admitted.map((candidate) => candidate.facts.spaceId).sort(codeUnits);
     const bySpace = new Map<string, CandidateSpace>(admitted.map((candidate) => [candidate.facts.spaceId, candidate]));
     const parts = viewParts(reader, spaceIds);

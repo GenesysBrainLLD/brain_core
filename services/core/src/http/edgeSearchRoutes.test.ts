@@ -14,8 +14,6 @@ import {
     type CompletionRequest,
     type CompletionStep, type ModelRefusal,
 } from '../../../../packages/masker-wire/src/index.ts';
-import { createAccountsClient } from '../accounts/client.ts';
-import { accountServiceDouble } from '../accounts/testing/service.ts';
 import { PROMPT_DIGEST } from '../answer/prompts.ts';
 import { bearerSecretHash } from '../bearer/bearerSecret.ts';
 import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
@@ -25,34 +23,22 @@ import { KNOWN_IDENTITIES_BOUND } from '../repositories/sealedIngestFacts.ts';
 import { TEST_CLIENT_ID, insertEdgeChild, insertEdgeMcpToken, insertRefreshFamily } from '../repositories/testing/edgeCredentials.ts';
 import { spacePublicationOf } from '../../../../packages/kernel-authorization/src/index.ts';
 import { lexicalText, lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
-import { embeddingDouble, type EmbeddingOutcome } from '../embedding/testing/transport.ts';
 import { mintTicket } from './admissionTicket.ts';
 import { countStructure, twice } from './bodyStructure.ts';
 import { CARRIED_ROOTS_MOST, EDGE_SEARCH_LARGEST_STRUCTURE, anchorsOf, createEdgeSearchRoutes } from './edgeSearchRoutes.ts';
-import { RETRY_AFTER_SECONDS } from './server.ts';
-import { maskerWith, rows, startHarness, type Harness, type HarnessOptions } from './testing/harness.ts';
-import { ANSWER_DOWN, ANSWER_MODEL_WAIT, PROJECT_READ_ONLY, QUOTA_SPENT } from '../../../../packages/surface/src/index.ts';
+import { maskerWith, rows, startHarness, type Harness } from './testing/harness.ts';
+import { ANSWER_DOWN, ANSWER_MODEL_WAIT } from '../../../../packages/surface/src/index.ts';
 
 const WAITS = { timeout: 30_000 };
 const masker = SERVICE_IDENTITY.masker;
 
 let h: Harness;
-/** What a question's vector meets, a lesson's own while it runs. */
-let vectorsMeet: EmbeddingOutcome = { embed: true };
-/** The vectors' double the searches embed their questions with, each request it was asked in order. */
-const asked = embeddingDouble(() => vectorsMeet);
-/** What comes between a request's gate and its vector, where a lesson says. */
-let meanwhile: (() => Promise<unknown>) | null = null;
-const vectors: typeof asked = { ...asked, embeddings: async (request, options) => { await meanwhile?.(); return asked.embeddings(request, options); } };
 /** Every completion the masker was asked, in order; each answered by a lesson's `completing`, and with none of it the masker is unavailable. */
 const completions: CompletionRequest[] = [];
 let completing: ((request: CompletionRequest) => CompletionAnswer | Error) | null = null;
 
-/** The suite's world on a harness of its own, `accounts` the account port's client where it is on. */
-async function started(accounts?: HarnessOptions['accounts']): Promise<Harness> {
-    const h = await startHarness({
-        ...(accounts === undefined ? {} : { accounts }),
-        embeddings: vectors,
+before(async () => {
+    h = await startHarness({
         relay: { holding: 'cancel' },
         masker: maskerWith({
             completion: async (request) => {
@@ -78,10 +64,7 @@ async function started(accounts?: HarnessOptions['accounts']): Promise<Harness> 
     await w.member('other', 'default', 'member');
     // The root the core carries and never opens: TEST bytes of a wrap's length, under a kid of the grammar.
     await insertRootWrap(h.database.db, { projectId: 'prj', generation: 0, keyId: `${'A'.repeat(42)}A`, ciphertext: randomBytes(60) });
-    return h;
-}
-
-before(async () => { h = await started(); });
+});
 after(async () => { await h?.close(); });
 
 const statements = () => h.log.statements().map((text) => text.trim()).filter((text) => !/pg_catalog\.pg_type/.test(text));
@@ -276,73 +259,6 @@ test('@lesson the edge\'s search refuses before its body a peer that is not the 
     assert.deepEqual([expired.status, expired.outcome, expired.statements], [401, { reason: 'ticket_expired' }, []]);
 });
 
-// @lesson -- red with the composition's embedder handed no project (application.ts, queryEmbedding): a gateway in front of the vectors' model
-// read no project on a question's call, and could tell neither whose configuration nor whose budget it was.
-test('@lesson a search question\'s vector is asked for its project: its id and its incarnation, the pair a document\'s vectors carry', WAITS, async () => {
-    const { bearer } = await child('member');
-    const admitted = await admitSearch(bearer, ['default']);
-    assert.equal(admitted.status, 200, JSON.stringify(admitted.body));
-    const before = vectors.requests.length;
-    const asked = await search(String((admitted.body as { ticket: string }).ticket));
-    assert.equal(asked.status, 200, JSON.stringify(asked.body));
-    const [{ incarnation }] = await h.scratch.sql<Array<{ incarnation: string }>>`SELECT incarnation_id AS incarnation FROM core.projects WHERE project_id = 'prj'`;
-    assert.deepEqual(vectors.requests.slice(before).map((request) => request.project), [{ id: 'prj', incarnation }]);
-});
-
-// @lesson -- red with a quota answered as any call that did not answer (answers.ts, noVector): a search whose vectors' quota is spent says to
-// ask again after five seconds, for as long as nobody pays, and not that somebody has to.
-test('@lesson a question whose vectors\' quota is spent is 503 unavailable, its detail saying who renews it; a vector that merely did not come, the same with no detail', WAITS, async () => {
-    const { bearer } = await child('member');
-    const ticket = String(((await admitSearch(bearer, ['default'])).body as { ticket: string }).ticket);
-    const seen = async (meet: EmbeddingOutcome) => {
-        vectorsMeet = meet;
-        const reply = await search(ticket);
-        const body = reply.body as { code?: unknown; detail?: unknown; retryable?: unknown };
-        return [reply.status, body.code, body.detail, body.retryable, reply.headers.get('retry-after'), reply.outcome];
-    };
-    try {
-        for (const defer of [null, 30_000]) assert.deepEqual(await seen({ defer }), [503, 'unavailable', QUOTA_SPENT, true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector', provider: { outcome: 'deferred', status: 429, code: 'insufficient_quota' } }], `a wait of ${defer}`);
-        assert.deepEqual(await seen({ fail: '503' }), [503, 'unavailable', undefined, true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector', provider: { outcome: 'retry', status: 503 } }], 'the control');
-    } finally {
-        vectorsMeet = { embed: true };
-    }
-});
-
-// @lesson -- red with a gateway's 401 answered alike whatever the installation (http/application.ts, queryEmbedding): the first search of a project
-// its gateway has not learned of yet is 503 model_provider_refused, which nobody asks again.
-test('@lesson where the account port is on, a gateway\'s 401 on a question\'s vector is a project it has not learned of yet: 503 unavailable and its wait; with the port off it is the installation\'s own key, 503 model_provider_refused', WAITS, async () => {
-    const seen = async () => {
-        const { bearer } = await child('member');
-        const reply = await search(String(((await admitSearch(bearer, ['default'])).body as { ticket: string }).ticket));
-        return [reply.status, (reply.body as { code?: unknown }).code, reply.headers.get('retry-after'), reply.outcome];
-    };
-    const off = h;
-    const service = await accountServiceDouble(() => ({ status: 201, body: { account: 'org_1' } }));
-    vectorsMeet = { misconfigured: '401: the project is not known' };
-    try {
-        assert.deepEqual(await seen(), [503, 'model_provider_refused', null, { failure: 'ModelCallMisconfigured', provider: { outcome: 'configuration', status: 401, code: 'invalid_api_key' } }], 'the port off');
-        h = await started(createAccountsClient({ service: service.service, callMs: 1_000 }));
-        assert.deepEqual(await seen(), [503, 'unavailable', String(RETRY_AFTER_SECONDS), { failure: 'ProjectNotAdmitted' }], 'the port on');
-        // @lesson -- red with that 401 answered alike whatever the project's standing: a search of a project suspended after its gate read it
-        // was told to ask again, and before that was an internal error.
-        for (const [status, detail] of [['suspended', undefined], ['inactive', undefined], ['read_only', PROJECT_READ_ONLY]] as const) {
-            const { bearer } = await child('member');
-            const { ticket } = (await admitSearch(bearer, ['default'])).body as { ticket: string };
-            meanwhile = async () => h.scratch.sql`UPDATE core.projects SET status = ${status}`;
-            const reply = await search(String(ticket));
-            meanwhile = null;
-            await h.scratch.sql`UPDATE core.projects SET status = 'active'`;
-            const body = reply.body as { code?: unknown; detail?: unknown };
-            assert.deepEqual([reply.status, body.code, body.detail, reply.outcome], [403, 'project_not_active', detail, { failure: 'ProjectNotAdmitted' }], status);
-        }
-    } finally {
-        vectorsMeet = { embed: true };
-        if (h !== off) await h.close();
-        h = off;
-        await service.close();
-    }
-});
-
 // @lesson -- one embedder serves every request of its process: a question's text cut to what one input holds is said on a line of the
 // request it is for, with its trace, never on a line of the process.
 test('@lesson a question past what one input of the vectors holds is embedded cut, and said so on its request\'s line: the purpose query, the request\'s trace', WAITS, async () => {
@@ -483,7 +399,7 @@ test('@lesson an answer asked at the edge\'s search: the rows, then the direct a
 // @lesson -- red with a completion its model refused answered as the masker's failure, or as the request's end where the model declined
 // (searchRoute.ts, answerFailure; direct.ts; agent.ts): a model a later call may reach is no 503, a model its operator fixes answers no
 // action an agent can follow, a step the model declined fails the request, and none says what to do next.
-test('@lesson a completion refused by its model\'s outcome answers the edge\'s search by that outcome: unavailable and deferred 503 and its wait, the second\'s text saying who renews the quota, misconfigured or stopped answer_unavailable and the rows alone, each named on its line and saying what to do next, in its action and its text; declined, the direct answer and the agent\'s step, the request answered with no answer, its cause and its next step, its line naming the refusal and counting each completion and the model\'s requests', WAITS, async () => {
+test('@lesson a completion refused by its model\'s outcome answers the edge\'s search by that outcome: unavailable or deferred 503 and its wait, misconfigured or stopped answer_unavailable and the rows alone, each named on its line and saying what to do next, in its action and its text; declined, the direct answer and the agent\'s step, the request answered with no answer, its cause and its next step, its line naming the refusal and counting each completion and the model\'s requests', WAITS, async () => {
     const { bearer } = await child('member');
     const ticket = String(((await admitSearch(bearer, ['default'])).body as { ticket: string }).ticket);
     const refusedBy = (refusal: ModelRefusal) => {
@@ -492,8 +408,8 @@ test('@lesson a completion refused by its model\'s outcome answers the edge\'s s
     };
     try {
         // Each says what to do next, the same text for an agent's JSON and a person's: ask again after the wait, or ask for the rows alone.
-        const failures: ReadonlyArray<readonly [ModelRefusal, string, string | undefined, string, Readonly<Record<string, unknown>>]> = [
-            ['model_unavailable', 'unavailable', ANSWER_MODEL_WAIT, 'retry', { refusal: 'model_unavailable' }], ['model_deferred', 'unavailable', QUOTA_SPENT, 'retry', { refusal: 'model_deferred' }],
+        const failures: ReadonlyArray<readonly [ModelRefusal, string, string, string, Readonly<Record<string, unknown>>]> = [
+            ['model_unavailable', 'unavailable', ANSWER_MODEL_WAIT, 'retry', { refusal: 'model_unavailable' }], ['model_deferred', 'unavailable', ANSWER_MODEL_WAIT, 'retry', { refusal: 'model_deferred' }],
             ['model_misconfigured', 'answer_unavailable', ANSWER_DOWN, 'ask_rows', { maskerRefusal: 'model_misconfigured' }],
             ['model_stopped', 'answer_unavailable', ANSWER_DOWN, 'ask_rows', { maskerRefusal: 'model_stopped' }],
         ];

@@ -128,7 +128,7 @@ function membershipRead(db: Executor, scope: SpaceScope, subject: string) {
 
 type World = {
     projects: Array<{
-        projectId: string; owner: string; status: 'active' | 'inactive' | 'suspended' | 'read_only'; state: 'active' | 'frozen'; tombstoned: boolean;
+        projectId: string; owner: string; status: 'active' | 'inactive' | 'suspended'; state: 'active' | 'frozen'; tombstoned: boolean;
         incarnationId: string;
         grants: Array<{ subject: string; revoked: boolean }>;
         spaces: Array<{ spaceId: string; state: 'active' | 'rekeying'; epoch: number; tombstoned: boolean }>;
@@ -188,7 +188,7 @@ function world(seed: number): World {
                 }
             }
             return {
-                projectId, owner: g.pick(SUBJECTS), status: g.pick(['active', 'active', 'inactive', 'suspended', 'read_only'] as const),
+                projectId, owner: g.pick(SUBJECTS), status: g.pick(['active', 'active', 'inactive', 'suspended'] as const),
                 state: g.pick(['active', 'active', 'frozen'] as const), tombstoned: g.coin(0.15),
                 incarnationId: `00000000-0000-4000-8000-${(seed * 2 + n).toString(16).padStart(12, '0')}`,
                 grants: SUBJECTS.filter(() => g.coin(0.35)).map((subject) => ({ subject, revoked: g.coin(0.4) })),
@@ -217,7 +217,7 @@ function kindsOf(w: World, projectId: string, spaceId: string, subject: string):
 }
 
 const KINDS = [
-    'a project that is not there', 'a tombstoned project', 'status active', 'status inactive', 'status suspended', 'status read_only', 'state active', 'state frozen',
+    'a project that is not there', 'a tombstoned project', 'status active', 'status inactive', 'status suspended', 'state active', 'state frozen',
     'the owner', 'an administrator', 'a revoked grant', 'a Space that is not there', 'a tombstoned Space', 'a Space active', 'a Space rekeying',
     'an epoch past 0', 'a member', 'a membership tombstoned',
 ];

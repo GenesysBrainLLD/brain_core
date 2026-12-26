@@ -98,8 +98,7 @@ export const getSurface: Operation = {
     tags: ['surface'],
     summary: "This surface's description, emitted from its declaration.",
     description: "The core's document as it is served: its operations, each with the requirements in force. Emitted once, never "
-        + 'per request. The edge serves its own; the internal document is never served. Where the installation answers to '
-        + 'an account service that people reach, its root carries x-gb-accounts, { url }: the address of that service\'s own API.',
+        + 'per request. The edge serves its own; the internal document is never served.',
     security: [],
     responses: {
         '200': { description: 'This document.', headers: etag(), content: json(z.looseObject({})) },

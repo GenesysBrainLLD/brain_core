@@ -1,8 +1,8 @@
 // The journey's sixth step: searches and turns through every door but the edge's REST, each answer held to the passage that states it --
-// the run's, at its version, the very words with the name's tag in them --; the thread read again as its turns gave it; what the writer's
-// key reads taken out by `gb export` (exports.ts); a fact a turn keeps, then forgets, nothing else with it but the answers shown it; a turn
-// and a conversation deleted. Everything here is asked masked: no answer writes in clear what the masker keeps behind a tag in its
-// question, as the same question's turn reads. A question whose model came to no answer is asked again, as its reply says to.
+// the run's, at its version, the very words with the name's tag in them --; the thread read again as its turns gave it; a fact a turn
+// keeps, then forgets, nothing else with it but the answers shown it; a turn and a conversation deleted. Everything here is asked masked:
+// no answer writes in clear what the masker keeps behind a tag in its question, as the same question's turn reads. A question whose
+// model came to no answer is asked again, as its reply says to.
 
 import { MCP_PROTOCOL_VERSION } from '../../../packages/sdk/src/index.ts';
 import { RETIRED_NOTES } from '../../../services/core/src/repositories/derivedAnswers.ts';
@@ -11,7 +11,6 @@ import { asJson, listOf, MCP_VIEW, texts, type Json } from '../contracts.ts';
 import { AMOUNT, ENGLISH, FACT, GERMAN, SPANISH, type RehearsalDocument } from '../material.ts';
 import { STAGES_MS, type Language, type Own, type Rehearsal, type Step } from '../rehearsal.ts';
 import { hostAuthorized } from '../signIns.ts';
-import { exportHolds } from './exports.ts';
 import { cliFeed, dataOf, feedRead, groundsOf, readAs, settled, tool, units, type Reads } from './readings.ts';
 import { strangerIn, went } from './replies.ts';
 
@@ -141,13 +140,6 @@ export const ANSWERS: Step = {
             "the CLI's": turn.conversationId === conversation, "the TypeScript SDK's": sdkTurn.conversationId === sdkConversation, "the Python SDK's": pyTurn.conversationId === pyConversation,
             'three conversations': new Set([conversation, sdkConversation, pyConversation]).size === 3, 'three turns': new Set([turn.message, sdkTurn.message, pyTurn.message]).size === 3,
         }));
-        const listed = await r.pages(async (cursor) => r.ok(await r.key('writer', ['chat', 'list', ...(cursor === null ? [] : ['--cursor', cursor])]), "the writer's conversations"));
-        checks.push(check("the writer's own conversations are listed, each as it was made, with no word of their threads", {
-            'the three, each as its creation answered it and the place of its last message alone': [opened, sdkOpened, pyOpened].every((c) => {
-                const { lastPosition, ...made } = asJson(listed.items.find((item) => item.conversationId === c.conversationId));
-                return sameSet(Object.keys(made), Object.keys(c)) && Object.entries(made).every(([name, value]) => c[name] === value) && Number(lastPosition) >= 1;
-            }),
-        }, listed.items));
         const thread = await threadOf(r, conversation);
         checks.push(check("the CLI's thread reads again, masked, as its turn went", threadHolds(r, thread, ENGLISH.question, turn), thread.items.map((m) => m.text)));
         const from = (cursor: string | null): Json => (cursor === null ? {} : { cursor });
@@ -155,7 +147,6 @@ export const ANSWERS: Step = {
         checks.push(check("the TypeScript SDK's thread reads again, masked, as its turn went", threadHolds(r, sdkThread, GERMAN.question, sdkTurn), sdkThread.items.map((m) => m.text)));
         const pyThread = await r.pages((cursor) => python('readMaskedHistory', { space_id: alpha, conversation_id: pyConversation, ...from(cursor) }, "the Python SDK's thread"));
         checks.push(check("the Python SDK's thread reads again, masked, as its turn went", threadHolds(r, pyThread, SPANISH.question, pyTurn), pyThread.items.map((m) => m.text)));
-        await exportHolds(r, checks, listed.items, { [conversation]: thread.items, [sdkConversation]: sdkThread.items, [pyConversation]: pyThread.items });
         await deleted(r, checks, say, await keptAndForgotten(r, checks, say));
     },
 };

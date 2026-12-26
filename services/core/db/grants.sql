@@ -14,7 +14,7 @@
 -- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched; a table made later reaches
 -- it whether the installing role makes it, as this install does, or the schema's owner does.
 
--- core: owns 68 tables
+-- core: owns 67 tables
 CREATE ROLE "svc_core_owner" NOINHERIT NOLOGIN;
 CREATE ROLE "svc_core" NOINHERIT LOGIN;
 ALTER SCHEMA "core" OWNER TO "svc_core_owner";

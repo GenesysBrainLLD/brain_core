@@ -1,6 +1,5 @@
 // The CLI `gb`: every command of its view over an operation the core serves, made from the generated table and run through the
-// TypeScript SDK, and commands of its own -- `gb --admin`, `gb shell`, `gb init`, `gb profile add`, `gb mcp serve`, `gb export`, and `gb account`, the account
-// service's operations (commands/account.ts). A command that
+// TypeScript SDK, and five commands of its own -- `gb --admin`, `gb shell`, `gb init`, `gb profile add`, `gb mcp serve`. A command that
 // needs more than its inputs -- the sign-in and the credential's store, the key a body binds, the sealed ingest and its document, the
 // job's wait, a question, a turn or a tool's call read off a file, a list of identities in its forms -- has a handler of its own
 // (commands/); the local MCP server is apps/cli/src/mcp/server.ts.
@@ -19,10 +18,8 @@ import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
 import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type Split } from './args.ts';
 import { bannerOf, unicodeOf } from './banner.ts';
 import { closeAdminSession, edgeToken, login, logout, openAdminSession, rotateKey } from './commands/auth.ts';
-import { accountCommandOf, accountCommands, accountFlags, describeAccount, runAccount } from './commands/account.ts';
 import { history, remove, send } from './commands/chat.ts';
 import { describe, describeCommand } from './commands/describe.ts';
-import { runExport } from './commands/export.ts';
 import { listIdentities } from './commands/identities.ts';
 import { adoptKey, createKey } from './commands/keys.ts';
 import { init, profileAdd } from './commands/local.ts';
@@ -165,7 +162,6 @@ async function allPages(ctx: Context, run: CommandRun, input: unknown, line: ((i
 }
 
 async function runCommand(ctx: Context, line: Line): Promise<number> {
-    if (line.words[0] === 'account') return runAccount(ctx, line.words.slice(1), line.rest, { words: line.at.words.slice(1), rest: line.at.rest });
     return runOperation(ctx, commandLineOf(ctx, line));
 }
 
@@ -276,8 +272,6 @@ export function shellIo(io: Io): Io {
 /** The flags whose value is JSON of the command a shell's line names by its words as its blanks part them: each value one word of the line (shellWords). */
 function jsonFlagsOf(line: string): ReadonlySet<string> {
     const { words, rest } = readArgv(shellWords(line, new Set()));
-    const account = words[0] === 'account' ? accountCommandOf(words.slice(1)) : null;
-    if (account !== null) return new Set([...accountFlags(account.operation)].filter(([, spec]) => spec.json === true).map(([flag]) => `--${flag}`));
     const pattern = commandOf(words, rest);
     const flags = pattern === null ? [] : [...flagsOf(OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation, ownFlags(pattern))];
     return new Set(flags.filter(([, spec]) => spec.json === true).map(([flag]) => `--${flag}`));
@@ -340,13 +334,6 @@ function helpOf(words: readonly string[], at: readonly number[]): Readonly<Recor
         return { command: c.command, session: c.session, summary, nextStep };
     });
     const local = LOCAL_COMMANDS.filter((c) => begins(c.command));
-    // The account service's commands are its document's, not the core's: listed where the words ask for them, under the group's own view.
-    if (words[0] === 'account') {
-        const listed = accountCommands(words.slice(1)).map(({ words: own, operation }) => ({ command: ['gb account', ...own].join(' '), summary: operation.summary }));
-        if (listed.length === 0 && local.length === 0) noCommand(words, at);
-        const group = words.length === 1 ? local.find((c) => c.command === 'gb account') : undefined;
-        return { ...group, commands: listed, localCommands: local.filter((c) => c !== group), flags: Object.keys(GLOBAL_FLAGS).map((flag) => `--${flag}`) };
-    }
     if (commands.length === 0 && local.length === 0) noCommand(words, at);
     return { commands, localCommands: local, flags: Object.keys(GLOBAL_FLAGS).map((flag) => `--${flag}`) };
 }
@@ -359,18 +346,14 @@ function localCommandOf(words: readonly string[], admin: boolean): LocalCommandV
     const named = words[0] === 'describe' && words.length === 1 ? (admin ? 'gb --admin' : null)
         : words[0] === 'profile' && words[1] === 'add' ? 'gb profile add'
             : words[0] === 'init' ? 'gb init'
-                : words[0] === 'export' ? 'gb export'
                 : words[0] === 'mcp' && words[1] === 'serve' ? 'gb mcp serve'
                     : words[0] === 'shell' ? 'gb shell'
-                        : words[0] === 'account' && (words[1] === 'use' || words[1] === 'status') ? `gb account ${words[1]}`
-                            : admin && words.length === 0 ? 'gb --admin' : null;
+                        : admin && words.length === 0 ? 'gb --admin' : null;
     return named === null ? undefined : LOCAL_COMMANDS.find((c) => c.command === named);
 }
 
 /** The command a line names as its help is asked -- `gb memories ingest`, `gb keys revoke --held-by`, the CLI's own --, or null for none. */
 function commandNamed(words: readonly string[], rest: readonly string[]): string | null {
-    const account = words[0] === 'account' ? accountCommandOf(words.slice(1)) : null;
-    if (account !== null) return ['gb account', ...account.words].join(' ');
     const pattern = commandOf(words, rest);
     if (pattern === null) return localCommandOf(words, false)?.command ?? null;
     return ['gb', ...pattern.words, ...pattern.embedded.map((flag) => `--${flag}`)].join(' ');
@@ -431,8 +414,7 @@ export async function main(io: Io): Promise<number> {
         const local = localCommandOf(words, globals.has('admin'));
         if (globals.has('help') || (local !== undefined && words[0] === 'describe' && words.length === 1)) {
             const helped = local === undefined && words.length > 0 ? commandOf(words, rest) : null;
-            const account = words[0] === 'account' ? accountCommandOf(words.slice(1)) : null;
-            const view = account !== null ? describeAccount(account) : local ?? (helped === null ? helpOf(words, read.at.words) : describeCommand(helped, ownFlags(helped)));
+            const view = local ?? (helped === null ? helpOf(words, read.at.words) : describeCommand(helped, ownFlags(helped)));
             // Its view made first: a help refused prints no banner.
             if (globals.has('help')) printBannerOf(io, format, mcpLine);
             printResult(io.streams, format, view);
@@ -440,11 +422,6 @@ export async function main(io: Io): Promise<number> {
         }
         if (words[0] === 'profile' && words[1] === 'add') return profileAdd(io, places, format, tokensFrom(read, 2));
         if (words[0] === 'init') return init(io, places, format, tokensFrom(read, 1), named);
-        const described = words[0] === 'describe' && words[1] === 'account' ? accountCommandOf(words.slice(2)) : null;
-        if (described !== null) {
-            printResult(io.streams, format, describeAccount(described));
-            return EXIT.ok;
-        }
         if (words[0] === 'describe' && words.length > 1) return await describe(null, io, words.slice(1), format, ownFlags, rest, read.at.words.slice(1));
         // `gb describe` alone reads the document the core serves and takes no flag of its own: one given is a line the CLI does not read.
         if (words[0] === 'describe' && rest.length > 0) usage('gb describe takes no flag of its own: a command\'s view is gb describe <command>');
@@ -462,10 +439,6 @@ export async function main(io: Io): Promise<number> {
             io, format, globals, places, manifest, profileName: name, profile, keychain: systemKeychain(io.platform, profile.keychain ?? null), admin: null, shell: false,
         };
         if (words[0] === 'describe') return await describe(ctx, io, [], format, ownFlags, [], []);
-        if (words[0] === 'export') {
-            if (globals.has('admin')) usage('gb --admin export: an export reads as the data plane does; run gb export outside gb --admin');
-            return await runExport(ctx, tokensFrom(read, 1), CLI_VERSION);
-        }
         if (words[0] === 'mcp' && words[1] === 'serve') {
             if (globals.has('admin')) usage('the local MCP server holds no administrator\'s session');
             // A client a tool call, its anchor, state, certificates and clock read afresh, each file once for the call (callStores); the clients of
@@ -490,7 +463,6 @@ export async function main(io: Io): Promise<number> {
             return await runShell(ctx);
         }
         if (globals.has('admin')) {
-            if (words[0] === 'account') usage('gb --admin account: the account service takes no session of the core\'s; run gb account outside gb --admin');
             // The command line read and prepared before the session opens: one it refuses asks nothing of the core, the session's opening among it.
             const line = words.length === 0 ? null : commandLineOf(ctx, read);
             // A command whose call takes no administrator's session -- an app's key alone, the data plane's -- opens none: it runs as without --admin.

@@ -31,7 +31,7 @@ const KINDS: ReadonlyMap<string, number> = new Map([
     ['search by key writer', 11], ['search by end user of writer', 1], ['search by owner, in clear', 11],
     ['search by key reader, in clear', 1], ['search by gb writer', 1], ['changes by gb writer', 1], ['toolRecords by owner', 3],
     ['toolUnitHistory by owner', 1], ['toolRecordSearch by owner', 1], ['toolEntity by owner', 4], ['toolPrivate by owner, in clear', 1],
-    ['listConversations by owner', 1], ['listConversations by end user of writer', 1], ['readMaskedHistory by owner', 2], ['readHistory by owner, in clear', 2], ['readMaskedHistory by end user of writer', 1],
+    ['readMaskedHistory by owner', 2], ['readHistory by owner, in clear', 2], ['readMaskedHistory by end user of writer', 1],
     ['readHistory by end user of writer, in clear', 1], ['listIdentities by owner', 1], ['listIdentities by owner, in clear', 1],
     ['proposeErasure by owner', 2], ['listPersonRequests by owner', 1], ['getPersonRequest by member', 2], ['getErasure by owner', 2],
     ['getErasureRecipients by owner', 2], ['audits by the operator', 1], ['genesysbrain_spaces by host', 1],

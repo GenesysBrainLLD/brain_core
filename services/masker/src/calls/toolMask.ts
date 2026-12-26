@@ -7,10 +7,10 @@
 // the call names the catalog is held to the catalog the core read: one it does not hold marks its member, and the call goes back as its type
 // alone, nothing masked. A plan's call goes back with its continuation, for its computation alone, which renders its handles where it
 // let a family out in clear; no other's does, nothing rehydrated. Every call goes back with the reply's presentation of its consent, each
-// family's exit by the call's policy (calls/exit.ts): a plan's and a rendered tool's in clear (toolRenders), another's masked all the same.
+// family's exit by the call's policy (calls/exit.ts): a plan's rendered in clear, another tool's masked all the same.
 
 import {
-    OPENED_TOOLS, SEALED_CLEAR, TOOL_MOST_TEXTS, toolComputes, toolNameMembers, toolReadsCatalog, toolRenders, type OpenedTool, type OpenedToolName,
+    OPENED_TOOLS, SEALED_CLEAR, TOOL_MOST_TEXTS, toolComputes, toolNameMembers, toolReadsCatalog, type OpenedTool, type OpenedToolName,
     type ToolMaskAnswer, type ToolMaskCounts, type ToolMember,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { thumbprint } from '../../../../packages/anchor/src/index.ts';
@@ -63,9 +63,8 @@ function planContinuation(call: ToolMaskCall, admitted: AdmittedTool, plan: unkn
 export async function toolMask(call: ToolMaskCall, deps: QuestionCallDeps, signal: AbortSignal): Promise<{ readonly answer: ToolMaskAnswer; readonly counts: ToolMaskCounts }> {
     const admitted = admitTool(call, { custody: deps.custody, clock: deps.clock }, call.context.operation);
     const entry = OPENED_TOOLS[admitted.tool].members as Readonly<Record<string, ToolMember>>;
-    // The request's exits decided once: a plan's computation renders in clear, which its continuation binds, and a tool whose entry says so
-    // under its envelope admitted again once it ran (calls/replyRender.ts); no other tool renders.
-    const exits = exitsOf(admitted.consent.mode, call.context.policy, SEALED_CLEAR, toolComputes(admitted.tool) || toolRenders(admitted.tool));
+    // The request's exits decided once: a plan's computation renders in clear, which its continuation binds; no other tool renders.
+    const exits = exitsOf(admitted.consent.mode, call.context.policy, SEALED_CLEAR, toolComputes(admitted.tool));
     // A tool whose call names the catalog is sent the catalog the core read: one that came with none is the core's defect.
     if (toolReadsCatalog(admitted.tool) && call.catalog === null) throw new Error('a tool\'s call names the catalog and its masking was handed none');
     const typed = call.catalog === null ? null : fieldsOf(admitted.payload.call, entry, call.catalog);

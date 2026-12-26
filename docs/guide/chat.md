@@ -70,13 +70,6 @@ A memory forgotten goes as a document's deletion takes it, and every answer that
 thread, the proposing answer among them; so a proposal that forgot a memory is confirmed once, and what it left is forgotten by asking
 again in a new turn. A confirmation that forgot nothing leaves the proposal to be confirmed again.
 
-## Finding a conversation again
-
-`listConversations` (`gb chat list`) lists the caller's own conversations in a project, a page by their ids: a person's by her session, an
-app's by a key with `history`, an end user's by a key naming her. Each has its Space, its two choices, when it was created and the place of
-its thread's last message; no text. A conversation of a Space its author reads no longer is left out, so a page can hold fewer than asked, or
-none, with another after it: only a null `nextCursor` ends the list.
-
 ## Reading a thread again
 
 The thread is read by its author alone -- a key only with its `history` operation --, a page at a time, 25 messages unless asked, 100 at

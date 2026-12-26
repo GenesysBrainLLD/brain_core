@@ -16,6 +16,7 @@ import {
     readDocumentPage, type EdgeAdmitAnswer, type EdgeAdmitRequest, type EdgeCaller, type EdgeCredentialAnswer, type EdgeJobAnswer,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { presentedDigest } from '../bearer/bearerSecret.ts';
+import type { IngestRejection } from '../ingest/contract.ts';
 import { EdgeCredentialReadFailure, readEdgeAdmission, readEdgeCredential, readEdgeJob } from '../repositories/edgeAdmission.ts';
 import { IngestJobReadFailure } from '../repositories/ingestJobs.ts';
 import { readEdgeSpaces, SpaceReadFactsFailure } from '../repositories/spaceReadFacts.ts';
@@ -121,7 +122,7 @@ export function createEdgeRoutes(options: EdgeRoutesOptions): {
             const { facts } = read;
             // No epoch to compare yet: the masking seals under the current one, which the answer carries, and the enqueue compares.
             const decision = decide(facts, { suppliedEpoch: facts.cluster?.currentEpoch ?? 0 });
-            if (!decision.allowed) return refusedWrite(decision);
+            if (!decision.allowed) return refusedWrite({ reason: decision.reason, ...(decision.currentEpoch === undefined ? {} : { currentEpoch: decision.currentEpoch }) } as IngestRejection);
             // An admitted write read a live project, and so its incarnation: none is a defect of the read.
             if (read.incarnationId === null || decision.currentEpoch === undefined) return internal({ failure: 'no_incarnation' });
             // And its row of the erasure mark: none is a broken database, and no ticket is minted.

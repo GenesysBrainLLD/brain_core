@@ -22,7 +22,7 @@ import {
     type ErasureKeepPartRequest, type ErasureOthersRequest, type RecordRefusal, type ErasurePartAnswer, type ErasureResealAnswer, type ErasureResealRequest, type ErasureRewriteAnswer, type ErasureRewriteRequest,
     type IngestFingerprintAnswer, type IngestFingerprintRequest, type IngestMaskAnswer, type IngestMaskRequest, type KeyMintAnswer,
     type KeyMintRequest, type MaskerRefusal, type PlanComputeAnswer, type PlanComputeRequest, type QuestionMaskAnswer, type QuestionMaskRequest, type ReplyRenderAnswer,
-    type HistoryRenderRequest, type ReplyRenderRequest, type ToolRenderRequest, type ToolMaskAnswer, type ToolMaskRequest, isIdentityArchivesAnswer, isIdentityClassesAnswer, isIdentityRuntimeAnswer, isIdentityStepAnswer,
+    type HistoryRenderRequest, type ReplyRenderRequest, type ToolMaskAnswer, type ToolMaskRequest, isIdentityArchivesAnswer, isIdentityClassesAnswer, isIdentityRuntimeAnswer, isIdentityStepAnswer,
     type IdentityArchivesAnswer, type IdentityArchivesRequest, type IdentityClassesAnswer, type IdentityClassesRequest, type IdentityRuntimeAnswer,
     type IdentityRuntimeRequest, type IdentityStageAnswer, type IdentityStageRequest, isIdentityStageAnswer, type IdentityStepAnswer, type IdentityStepRequest, isIdentityUnlinkedAnswer, type IdentityUnlinkedAnswer, type IdentityUnlinkedRequest,
     type IdentityListAnswer, type IdentityListRequest,
@@ -88,7 +88,7 @@ export type MaskerChannel = {
      * A reply asked in clear on the sealed path, or a history's page, rendered by the masker and sealed for its reader's reply key (gbreply/1):
      * what the core relays and cannot open.
      */
-    replyRender(request: ReplyRenderRequest | HistoryRenderRequest | ToolRenderRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<ReplyRenderAnswer>;
+    replyRender(request: ReplyRenderRequest | HistoryRenderRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<ReplyRenderAnswer>;
     /** The tags a search's marked names tie to in its last step's prompt, its one release held where any does: no model is called. */
     releaseAdmit(request: ReleaseAdmitRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<ReleaseAdmitAnswer>;
     /** The release: the prompt shown to the destination once and what came of it sealed for the reader, one length, which the core relays unread. */

@@ -48,11 +48,6 @@ export type IngestJobKind = typeof INGEST_JOB_KINDS[number];
  */
 export const INGEST_JOB_ACTOR_KINDS = ['subject', 'api_key'] as const satisfies readonly ActorKind[];
 
-/** What a job put back waits on at the model provider: its quota or budget, spent; or its taking the project's calls (packages/surface/src/schemas/jobs.ts, JOB_WAITS). */
-export const INGEST_JOB_WAITS = ['provider_quota', 'provider_admission'] as const;
-
-export type IngestJobWaitsOn = typeof INGEST_JOB_WAITS[number];
-
 /** A list of states, or of kinds, as a CHECK names it. */
 const states = (list: readonly string[]): string => `(${list.map((state) => `'${state}'`).join(',')})`;
 
@@ -86,7 +81,6 @@ export const ingestJobs = core.table("ingest_jobs", {
     busyDeferrals: integer("busy_deferrals").notNull().default(0), // Of those, the times a busy masker refused it: what a busy masker's pause doubles on, as a quota's or a budget's doubles on the rest, so that one service's deferrals never lengthen the other's wait (services/core/src/worker/ingestWorker.ts, pauseMs).
     availableAt: timestamp("available_at", { withTimezone: true, mode: 'date' }).notNull(), // When a worker may take it: its arrival, or its arrival again after a failure that may clear and the pause before the next attempt. On the writer's clock, which a test owns.
     waitingSince: timestamp("waiting_since", { withTimezone: true, mode: 'date' }), // When the job was first put back to wait, a retry or a deferral, on the server's clock: stamped by that statement, moved by none after it, null until then. The horizon of its waits counts from it, on the same clock, in the statement that puts the job back again (services/core/src/repositories/ingestJobs.ts, retryIngestJob and deferIngestJob).
-    waitingOn: holds('closed', text("waiting_on")), // What the job waits on at the model provider (INGEST_JOB_WAITS), written by the deferral that puts it back and cleared by the claim: what its state's read says of a job queued, and of a page held for the stage that waits. Null for any other wait.
     leaseId: uuid("lease_id"), // The lease the claim that holds the job minted, with the claim: what the worker's every later write of the job names, so that a worker whose lease was taken over writes nothing. Non-null iff running.
     leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true, mode: 'date' }), // When the lease ends: past it the job is taken back, its attempt counted. Non-null iff running.
     enqueuedAt: timestamp("enqueued_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // The job's arrival, on the server's clock at the start of the transaction that inserts it: the queue's order among the jobs available at one instant, whatever the clocks of the processes that enqueued them.
@@ -138,7 +132,6 @@ export const ingestJobs = core.table("ingest_jobs", {
     check("ingest_jobs_state_chk", sql.raw(`state IN ${states(INGEST_JOB_STATES)}`)), // INGEST_JOB_STATES, written from it.
     check("ingest_jobs_attempts_chk", sql.raw(`attempts BETWEEN 0 AND ${INGEST_JOB_ATTEMPTS} AND (state IN ('queued','held') OR attempts >= 1 OR (kind = 'page' AND document_id IS NOT NULL)) AND (state <> 'held' OR attempts = 0)`)), // INGEST_JOB_ATTEMPTS at most, written from it; a job that ran or finished was claimed once at least -- but a page of a document, held and never claimed, which its version's first stage ends --, and a held page never.
     check("ingest_jobs_deferrals_chk", sql`deferrals >= 0 AND busy_deferrals BETWEEN 0 AND deferrals`), // Counts, never negative, a busy masker's among all, and no bound: a job's waits are bounded by a time, its horizon, not by their number.
-    check("ingest_jobs_waiting_on_chk", sql.raw(`waiting_on IS NULL OR waiting_on IN ${states(INGEST_JOB_WAITS)}`)), // INGEST_JOB_WAITS, written from it.
     check("ingest_jobs_lease_chk", sql`(state = 'running') = (lease_id IS NOT NULL) AND (lease_id IS NULL) = (lease_expires_at IS NULL)`), // A lease while held, and only then.
     check("ingest_jobs_request_chk", sql.raw(`(kind <> 'page' OR (state IN ${states(INGEST_JOB_PENDING_STATES)}) = (request IS NOT NULL)) AND (request IS NULL OR pg_catalog.jsonb_typeof(request) = 'object')`)), // A page's content while the job waits or runs, and only then; a stage carries none (ingest_jobs_stage_chk).
     check("ingest_jobs_sealed_chk", sql.raw(`(kind <> 'page' OR (state IN ${states(INGEST_JOB_PENDING_STATES)}) = (type_map IS NOT NULL)) AND (type_map IS NULL) = (sealed IS NULL) AND (sealed IS NULL) = (tier3_ns IS NULL) AND (tier3_ns IS NULL OR tier3_ns ~ '^[0-9a-f]{16}$') AND (type_map IS NULL OR (pg_catalog.jsonb_typeof(type_map) = 'object' AND pg_catalog.jsonb_typeof(sealed) = 'object'))`)), // The registry's part of a page while it waits or runs, and only then: dropped with its content. A stage carries none (ingest_jobs_stage_chk), and its seal and namespace go with the map.

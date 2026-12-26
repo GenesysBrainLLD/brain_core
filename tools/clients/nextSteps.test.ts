@@ -16,7 +16,6 @@ import { basename, join } from 'node:path';
 import ts from 'typescript';
 import { SIGN_IN_ERRORS } from '../../apps/cli/src/auth/authClient.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
-import { EXPORT_FLAGS } from '../../apps/cli/src/commands/export.ts';
 import { documentPlanPath } from '../../apps/cli/src/commands/memories.ts';
 import { CredentialNotStored } from '../../apps/cli/src/context.ts';
 import { keysIssued, recordKeyIssued } from '../../apps/cli/src/keysHere.ts';
@@ -102,7 +101,7 @@ const declared = (operationId: string) => SURFACE.operations.find((o) => o.opera
 // @lesson -- red with an operation that declares no next step (packages/surface/src/operations/): it says nothing of what its caller
 // does where it gives no more, and gb describe prints nextStep null for its command.
 test('@lesson every operation declares its next step once, one sentence, door-neutral: its operations named by their operationId, no command of a door', () => {
-    assert.equal(SURFACE.operations.length, 94);
+    assert.equal(SURFACE.operations.length, 93);
     for (const operation of SURFACE.operations) {
         const step = operation['x-gb-next-step'];
         assert.ok(typeof step === 'string' && step.length > 0, `${operation.operationId}: a next step`);
@@ -123,7 +122,7 @@ test('@lesson each of the CLI\'s commands says its operation\'s next step in its
     const listed = await gb(at, ['--help']);
     const text = await gb(at, ['--format', 'text', '--help']);
     const linesOf = (said: string | undefined) => JSON.parse(said ?? '[]') as Array<{ command: string; nextStep: unknown }>;
-    assert.equal(CLI_COMMANDS.length, 74);
+    assert.equal(CLI_COMMANDS.length, 73);
     for (const view of CLI_COMMANDS) {
         const step = declared(view.operationId)['x-gb-next-step'];
         assert.equal(OPERATIONS[view.operationId as OperationId].nextStep, step, `${view.command}: the table's step, the declaration's`);
@@ -149,7 +148,7 @@ test('@lesson each of the CLI\'s own commands says the line it reads and its nex
     const at = await home(t, true);
     const listed = (await gb(at, ['--help'])).json?.localCommands as Array<Record<string, unknown>>;
     const text = lineOf((await gb(at, ['--format', 'text', '--help'])).out, 'localCommands');
-    assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), ['gb --admin', 'gb account', 'gb account status', 'gb account use', 'gb export', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']);
+    assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), ['gb --admin', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']);
     for (const local of LOCAL_COMMANDS) {
         const own = SURFACE.cli.localCommands.find((c) => c.command === local.command)!;
         assert.ok(own.usage.startsWith(local.command) && own.nextStep.length > 0 && !own.description.includes(own.nextStep), `${local.command}: its line and its step, once`);
@@ -164,7 +163,7 @@ test('@lesson each of the CLI\'s own commands says the line it reads and its nex
         }
     }
     const flagsIn = (line: string) => new Set([...line.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1]!));
-    for (const [command, flags] of [['gb export', EXPORT_FLAGS], ['gb init', INIT_FLAGS], ['gb profile add', PROFILE_FLAGS]] as const) {
+    for (const [command, flags] of [['gb init', INIT_FLAGS], ['gb profile add', PROFILE_FLAGS]] as const) {
         assert.deepEqual([...flagsIn(LOCAL_COMMANDS.find((c) => c.command === command)!.usage)].sort(), [...flags.keys()].sort(), `${command}: its line, its parser's flags`);
     }
     // gb init's usage error sends its user to its help, which says the line.
@@ -284,11 +283,8 @@ const READING_ISSUES = Object.entries(PROBLEMS).filter(([, entry]) => /\bissues?
  * Each refusal the TypeScript SDK makes of a code in `codes`, a code written as it is made or a name its function assigns it: whether its
  * call gives a step, CLIENT_STEPS' by its cause, or its problem carries the issues its code's step reads.
  */
-function sdkRefusals(codes: readonly string[]): Array<{ readonly file: string; readonly line: number; readonly cause: string | null; readonly issues: boolean }> {
-    return ['client.ts', 'wire.ts', 'account.ts'].flatMap((name) => refusalsIn(join(REPO, 'packages', 'sdk', 'src', name), codes).map((refusal) => ({ file: name, ...refusal })));
-}
-
-function refusalsIn(file: string, codes: readonly string[]): Array<{ readonly line: number; readonly cause: string | null; readonly issues: boolean }> {
+function sdkRefusals(codes: readonly string[]): Array<{ readonly line: number; readonly cause: string | null; readonly issues: boolean }> {
+    const file = join(REPO, 'packages', 'sdk', 'src', 'client.ts');
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     const textsOf = (node: ts.Node | undefined): string[] => (node === undefined ? [] : ts.isStringLiteralLike(node) ? [node.text]
         : ts.isConditionalExpression(node) ? [...textsOf(node.whenTrue), ...textsOf(node.whenFalse)]
@@ -336,7 +332,7 @@ test('@lesson every refusal an SDK makes with a code whose step reads an issue s
     const made = sdkRefusals(READING_ISSUES);
     assert.ok(made.length >= 20, `the census finds the TypeScript SDK's refusals: ${made.length}`);
     assert.deepEqual(made.filter((refusal) => refusal.cause === null && !refusal.issues), [], 'a refusal of the TypeScript SDK with no step of its cause and no issue');
-    const python = ['client.py', 'account.py'].map((name) => readFileSync(join(REPO, 'packages', 'anchor', 'python', 'genesysbrain', name), 'utf8')).join('\n');
+    const python = readFileSync(join(REPO, 'packages', 'anchor', 'python', 'genesysbrain', 'client.py'), 'utf8');
     const said = new Set([...made.flatMap((refusal) => (refusal.cause === null ? [] : [refusal.cause])), ...[...python.matchAll(/CLIENT_STEPS\["([a-z_]+)"\]/g)].map((m) => m[1]!)]);
     assert.deepEqual([...said].sort(), Object.keys(CLIENT_STEPS).sort(), 'each cause said by an SDK, and none it does not hold');
     assert.deepEqual(SDK_STEPS, CLIENT_STEPS, 'the table the SDKs read, the declaration\'s');
@@ -1141,17 +1137,6 @@ async function endingProvider(t: TestContext, ending: Ending, word: string): Pro
     return origin;
 }
 
-/** A core on 127.0.0.1 that answers its description alone, which a sign-in reads first: an installation of no account service. */
-async function describingCore(t: TestContext): Promise<string> {
-    const server = createServer((_request, response) => {
-        response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ openapi: '3.1.0' }));
-    });
-    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
-    t.after(() => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }));
-    return `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-}
-
 /** An origin on 127.0.0.1 where nothing listens: a port the system gave, closed again. */
 async function closedOrigin(): Promise<string> {
     const server = createServer();
@@ -1188,12 +1173,11 @@ test('@lesson a sign-in that does not finish is refused by its cause, restart_lo
             ['a person who interrupts it', { waiting: () => interrupt.abort() }, 'the sign-in was interrupted'],
         ];
         const step = CLIENT_PROBLEMS.restart_login!.nextStep;
-        const core = await describingCore(t);
         // The signal of the run a person interrupts: one a run, the runs one after the other.
         let interrupt = new AbortController();
         for (const [what, ending, detail] of cases) {
             const issuer = ending === null ? await closedOrigin() : await endingProvider(t, ending, name);
-            const profile = ['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--environment', 'dev', '--issuer', issuer, '--client-id', 'TEST', '--anchor', at.anchor, '--connect', core, '--force'];
+            const profile = ['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--environment', 'dev', '--issuer', issuer, '--client-id', 'TEST', '--anchor', at.anchor, '--force'];
             assert.equal((await gb(at, profile)).status, 0, `${name}: ${what}: the profile naming the provider`);
             // Each format's run with a destination of its own, reserved before the sign-in and released once it is refused.
             const runs: Run[] = [];

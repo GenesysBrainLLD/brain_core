@@ -6,9 +6,9 @@ import { MEMORY_ID } from '../../../packages/masker-wire/src/index.ts';
 import { oneLine } from '../checks.ts';
 import { listOf, type Json } from '../contracts.ts';
 import { ENGLISH, GERMAN, SPANISH, type RehearsalDocument } from '../material.ts';
-import { documentsRead, isHeld, presentedTo, replied, served, writingOf } from './clear.ts';
+import { documentsRead, replied, writingOf } from './clear.ts';
 import { Refused, paged, roleOf, texts, type Answers, type Asked } from './core.ts';
-import { masked, tagsOf, unmasked, valuesOf } from './masking.ts';
+import { masked, unmasked } from './masking.ts';
 import { at, minted, sixteen, type Document, type Project, type Row, type State, type Statement } from './state.ts';
 
 const field = (name: string, required = false): Row => ({ name, type: 'string', description: `The ${name}.`, required });
@@ -91,7 +91,7 @@ function unitRow({ project, caller }: Asked, type: Row | undefined, held: readon
     const said = (name: string) => [...new Set(front.map((s) => statedBy(s)[name]).filter((v) => v !== undefined))].map((value) => {
         const by = front.filter((s) => statedBy(s)[name] === value);
         const [first] = by as [Standing];
-        return { value, day: dayOf(first.document), day_is: dayIs(first.document), said_by: by.map((s) => ({ id: idOf(s), document: s.document.documentId, ...writingOf(project, caller, s.document) })) };
+        return { value, day: dayOf(first.document), day_is: dayIs(first.document), said_by: by.map((s) => ({ id: idOf(s), ...writingOf(project, caller, s.document) })) };
     });
     const values = Object.fromEntries(names.map((name) => [name, said(name)]));
     const undecided = names.filter((name) => (values[name]?.length ?? 0) > 1);
@@ -112,24 +112,6 @@ function historyRow({ project, caller }: Asked, s: Standing): Row {
         ...(s.by === null ? {} : { closed_by: { record: null, document: s.by.document.documentId, day: dayOf(s.by.document) } }),
         ...writingOf(project, caller, s.document),
     };
-}
-
-/** The standings a unit's row names by their ids: those in front, then the newest of its lists. */
-const namedBy = (held: readonly Standing[]): readonly Standing[] => ['front', 'earlier', 'corrected'].flatMap((standing) => {
-    const of = held.filter((s) => standingOf(s) === standing);
-    return standing === 'front' ? of : of.slice(0, 3);
-});
-
-/** A reply of `tool`'s as it is asked: in clear, each of its tags beside its value where a record its rows name, or that record's page, holds it and may be held in clear. */
-function shownOf(asked: Asked, tool: 'records' | 'unit_history', data: Json, named: readonly Standing[]): Json {
-    const { project, caller } = asked;
-    const { presentation, families } = presentedTo(asked);
-    const tags = tagsOf(JSON.stringify(data));
-    if (families === null || tags.length === 0) return { data, presentation };
-    const held = named.filter(({ document }) => isHeld(caller, document.writer, document.spaceId));
-    const written = held.map(({ document, record }) => [record.statement, ...document.passages.map((p) => p.text)].join('\n')).join('\n');
-    served(asked, 'tools', tool, named.length, held.length + new Set(held.map((s) => s.document.documentId)).size);
-    return { data: { ...data, values: tags.flatMap((tag) => valuesOf(project, families, written.includes(tag), tag)) }, presentation };
 }
 
 /** How many units a page gives; and the words of a text, by which a record or a passage is near a question. */
@@ -158,15 +140,14 @@ export const RECORDS: Answers = {
     toolRecords(asked) {
         const { project, input } = asked;
         const type = project.types.find((t) => t.name === input.type);
-        if (type === undefined) return replied(asked, { error: `"type" names no type of the catalog: its types are ${project.types.map((t) => `"${String(t.name)}"`).join(', ')}` }, true);
+        if (type === undefined) return replied(asked, { error: `"type" names no type of the catalog: its types are ${project.types.map((t) => `"${String(t.name)}"`).join(', ')}` });
         const where = (input.where ?? {}) as Row;
         const all = standings(asked, type);
         const units = [...new Set(all.map((s) => keyOf(type, s.record)))].map((key) => all.filter((s) => keyOf(type, s.record) === key)).filter((held) => where.doc === undefined || held.some((s) => s.document.documentId === where.doc));
         const shows = (row: Row, name: string): readonly unknown[] => [(row.unit as Row)[name], ...listOf((row.front as Row)[name]).map((v) => v.value)];
-        const rows = units.map((held) => ({ held, row: unitRow(asked, type, held) })).filter(({ row }) => Object.entries((where.field ?? {}) as Row).every(([name, value]) => shows(row, name).some((held) => String(held).toLowerCase() === String(value).toLowerCase())));
+        const rows = units.map((held) => unitRow(asked, type, held)).filter((row) => Object.entries((where.field ?? {}) as Row).every(([name, value]) => shows(row, name).some((held) => String(held).toLowerCase() === String(value).toLowerCase())));
         const shown = rows.slice(0, UNITS);
-        const data = { type: type.name, returned: shown.length, complete: true, day: at(asked.state).slice(0, 10), ...(shown.length === 0 ? { empty: 'no unit of this type matches' } : {}), rows: shown.map(({ row }) => row) };
-        return shownOf(asked, 'records', data, shown.flatMap(({ held }) => namedBy(held)));
+        return replied(asked, { type: type.name, returned: shown.length, complete: true, day: at(asked.state).slice(0, 10), ...(shown.length === 0 ? { empty: 'no unit of this type matches' } : {}), rows: shown });
     },
     toolUnitHistory(asked) {
         const { project, caller, input } = asked;
@@ -176,11 +157,10 @@ export const RECORDS: Answers = {
         if (!texts(input.spaces).includes(spaceId) || texts(input.record).length !== 2 || !MEMORY_ID.test(String(recordId))) throw new Refused('envelope_invalid');
         const document = documentsRead(project, caller, texts(input.spaces)).find((d) => d.spaceId === spaceId && d.records.some((r) => r.recordId === recordId));
         const record = document?.records.find((r) => r.recordId === recordId);
-        if (record === undefined) return replied(asked, { error: '"record" names no record of the Spaces read' }, true);
+        if (record === undefined) return replied(asked, { error: '"record" names no record of the Spaces read' });
         const type = project.types.find((t) => t.typeId === record.typeId);
         const held = standings(asked, type).filter((s) => keyOf(type, s.record) === keyOf(type, record)).reverse();
-        const unit = Object.fromEntries(texts(type?.unitKey).map((name) => [name, record.fields[name] ?? null]));
-        return shownOf(asked, 'unit_history', { unit, day: at(asked.state).slice(0, 10), total: held.length, returned: held.length, complete: true, rows: held.map((s) => historyRow(asked, s)) }, held);
+        return replied(asked, { unit: Object.fromEntries(texts(type?.unitKey).map((name) => [name, record.fields[name] ?? null])), day: at(asked.state).slice(0, 10), total: held.length, returned: held.length, complete: true, rows: held.map((s) => historyRow(asked, s)) });
     },
     /** The records nearest a question, by the words they share with it and with their document. */
     toolRecordSearch(asked) {

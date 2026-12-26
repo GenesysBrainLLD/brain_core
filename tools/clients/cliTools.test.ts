@@ -123,14 +123,6 @@ test('@lesson `gb tools entity` and `gb tools read` on the real core: the identi
     assert.deepEqual([lines.at(-1)?.document, lines.at(-1)?.presentation], [first!.document, MASKED], 'NDJSON: the rest on the last line');
     assert.ok(!run.stdout.includes('Orsolya') && !JSON.stringify(found).includes('Orsolya'), 'no clear name printed');
     assert.equal(world.calls.tool, 2, 'each call opened by the masker');
-    // The page asked in clear: its tag beside its value in JSON, the value in its place in text.
-    const stdin = JSON.stringify({ doc: first!.document, passage: first!.passage });
-    const clear = ok<Reply>(await world.gb(['tools', 'read', '--file', '-', '--consent', 'clear'], { ...agent, stdin }), 'gb tools read --consent clear');
-    assert.deepEqual([(clear.presentation as { effective: string }).effective, clear.data.values], ['app_encrypted.v1', [{ tag: found.data.tag, value: 'Orsolya Thrennick' }]]);
-    assert.equal((clear.data.passages as Array<{ text: string }>)[0]!.text, lines[0]!.text, 'the passage masked as before');
-    const shown = await world.gb(['--format', 'text', 'tools', 'read', '--file', '-', '--consent', 'clear'], { ...agent, stdin });
-    assert.equal(shown.status, 0, shown.stdout + shown.stderr);
-    assert.ok(shown.stdout.includes('Orsolya Thrennick signed the lease of the TEST depot.') && !shown.stdout.includes('[PERSON_'), `text: each value in its place: ${shown.stdout}`);
 });
 
 // @lesson -- red with the refusal naming the Space, or no position (services/core/src/http/readGate.ts): it holds that `gb tools` prints the

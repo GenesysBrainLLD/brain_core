@@ -17,7 +17,7 @@ import type { SpaceScope } from '../ingest/ports.ts';
 import { ingestJobs } from '../schema/index.ts';
 import { liveEdgeCredential, type EdgeAudience, type EdgeCredentialProof } from './edgeCredential.ts';
 import { clockValue, epochRowWritten, logoutOrder } from './logoutEpoch.ts';
-import { IngestJobReadFailure, jobSeenBy, jobWaitsOn, publicJobState, type IngestJobOutcome, type IngestJobView, type PublicJobState } from './ingestJobs.ts';
+import { IngestJobReadFailure, jobSeenBy, publicJobState, type IngestJobOutcome, type IngestJobView, type PublicJobState } from './ingestJobs.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { profileOfRow } from './maskingProfile.ts';
 import { failureCode } from './postgresError.ts';
@@ -265,10 +265,6 @@ export async function readEdgeJob(db: Executor, target: { readonly projectId: st
             enqueuedAt: ingestJobs.enqueuedAt,
             finishedAt: ingestJobs.finishedAt,
             outcome: jsonbAsStored(ingestJobs.outcome).as('outcome'),
-            waitingOn: jobWaitsOn({
-                state: ingestJobs.state, waitingOn: ingestJobs.waitingOn, projectId: ingestJobs.projectId,
-                documentId: ingestJobs.documentId, documentVersion: ingestJobs.documentVersion,
-            }).as('waits_on'),
             documentId: ingestJobs.documentId,
             documentVersion: ingestJobs.documentVersion,
         }).from(sql`(SELECT 1) AS presented`).leftJoin(credential, sql`true`).leftJoin(ingestJobs, and(
@@ -289,7 +285,7 @@ export async function readEdgeJob(db: Executor, target: { readonly projectId: st
         credential: held,
         job: Object.freeze({
             jobId: row.jobId, state: row.state as PublicJobState, attempts: row.attempts, enqueuedAt: row.enqueuedAt, finishedAt: row.finishedAt,
-            outcome: row.outcome as IngestJobOutcome | null, waitingOn: row.waitingOn, documentId: row.documentId, version: row.documentVersion,
+            outcome: row.outcome as IngestJobOutcome | null, documentId: row.documentId, version: row.documentVersion,
         }),
         hostApp: hostAppOf(host?.[1] ?? null),
     };

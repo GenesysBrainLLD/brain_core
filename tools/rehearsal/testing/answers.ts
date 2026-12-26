@@ -143,14 +143,9 @@ export const ANSWERED: Answers = {
     search: (asked) => found(asked, String(asked.input.question)),
     createConversation({ state, project, caller, input }) {
         const spaceId = String(input.spaceId);
-        const conversationId = minted(state, 'conv_', 24);
-        const made = { conversationId, spaceId, createdAt: writtenAt(state).slice(0, 23).concat('Z'), private: input.private === true, offRecord: input.offRecord === true };
-        project.conversations.push({ conversationId, spaceId, writer: caller.key?.lineageId ?? caller.subject, messages: [], made });
-        return made;
-    },
-    listConversations({ project, caller, input }) {
-        const own = project.conversations.filter((c) => c.writer === (caller.key?.lineageId ?? caller.subject));
-        return paged(own.map((c): Json => ({ ...c.made, lastPosition: c.messages.at(-1)?.position ?? 0 })).sort((a, b) => (String(a.conversationId) < String(b.conversationId) ? -1 : 1)), 'conversationId', input);
+        const conversation = { conversationId: minted(state, 'conv_', 24), spaceId, writer: caller.key?.lineageId ?? caller.subject, messages: [] };
+        project.conversations.push(conversation);
+        return { conversationId: conversation.conversationId, spaceId, createdAt: writtenAt(state).slice(0, 23).concat('Z'), private: input.private === true, offRecord: input.offRecord === true };
     },
     sendMessage(asked) {
         const { state, project, caller, input } = asked;

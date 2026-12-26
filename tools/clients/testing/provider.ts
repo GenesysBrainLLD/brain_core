@@ -20,9 +20,6 @@ export type AuthorizationSeen = {
     readonly redirectUri: string | null;
     readonly nonce: string | null;
     readonly codeChallengeMethod: string | null;
-    readonly scope: string | null;
-    /** Every `resource` the request names (RFC 8707), as many times as it does. */
-    readonly resources: readonly string[];
     /** Whether a login was asked of the person, or the provider's session answered. */
     readonly interactive: boolean;
 };
@@ -36,12 +33,6 @@ export type ProviderFront = {
     readonly discoveries: () => number;
     /** The logins the person posted: a person signs in once. */
     readonly logins: () => number;
-    /** Every request at the token endpoint, refused ones too: its grant and every `resource` it names. */
-    readonly tokenRequests: ReadonlyArray<{ readonly grant: string | null; readonly resources: readonly string[] }>;
-    /** The refresh tokens given back at the revocation endpoint. */
-    readonly revoked: readonly string[];
-    /** What a renewal's answer names: the person of the sign-in, another one, or no ID token at all. */
-    renewsAs: 'person' | 'another' | 'none';
     /** The codes the token endpoint exchanged. */
     readonly exchanges: () => number;
     /** The provider's sessions ended, as a logout everywhere at the provider ends them: the next flow asks for a login. */
@@ -51,7 +42,7 @@ export type ProviderFront = {
     close(): Promise<void>;
 };
 
-type Pending = { readonly subject: string; readonly clientId: string; readonly redirectUri: string; readonly challenge: string; readonly nonce: string; readonly token: string; readonly scope: string; readonly resource: string | null };
+type Pending = { readonly subject: string; readonly clientId: string; readonly redirectUri: string; readonly challenge: string; readonly nonce: string; readonly token: string };
 
 const readBody = (request: IncomingMessage): Promise<string> => new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -78,11 +69,6 @@ export async function providerFront(idp: IdentityProvider, person: { readonly su
     const passwords = new Map<string, string>([[person.subject, person.password]]);
     const authorizations: AuthorizationSeen[] = [];
     const codes = new Map<string, Pending>();
-    // Each refresh token taken once, as a public client's is (OAuth 2.1, 4.3.1).
-    const refreshes = new Map<string, Pending>();
-    const tokenRequests: Array<{ readonly grant: string | null; readonly resources: readonly string[] }> = [];
-    const revoked: string[] = [];
-    const renewal: { as: ProviderFront['renewsAs'] } = { as: 'person' };
     // The provider's sessions, by their cookie: the subject and the token of their last sign-in, which a silent flow renews.
     const sessions = new Map<string, { readonly subject: string; token: string | null }>();
     let discoveries = 0;
@@ -104,7 +90,7 @@ export async function providerFront(idp: IdentityProvider, person: { readonly su
         session.token = token;
         const code = randomBytes(24).toString('base64url');
         codes.set(code, {
-            subject, clientId: query.get('client_id') ?? '', redirectUri: query.get('redirect_uri') ?? '', challenge: query.get('code_challenge') ?? '', nonce, token, scope: query.get('scope') ?? '', resource: query.get('resource'),
+            subject, clientId: query.get('client_id') ?? '', redirectUri: query.get('redirect_uri') ?? '', challenge: query.get('code_challenge') ?? '', nonce, token,
         });
         const target = new URL(query.get('redirect_uri') ?? '');
         target.searchParams.set('code', code);
@@ -123,7 +109,7 @@ export async function providerFront(idp: IdentityProvider, person: { readonly su
             response.end(JSON.stringify({
                 issuer: origin, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`, jwks_uri: `${origin}/jwks`,
                 response_types_supported: ['code'], subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['ES256'],
-                code_challenge_methods_supported: ['S256'], grant_types_supported: ['authorization_code', 'refresh_token'], revocation_endpoint: `${origin}/revoke`, token_endpoint_auth_methods_supported: ['none'],
+                code_challenge_methods_supported: ['S256'], grant_types_supported: ['authorization_code'], token_endpoint_auth_methods_supported: ['none'],
             }));
             return;
         }
@@ -133,7 +119,6 @@ export async function providerFront(idp: IdentityProvider, person: { readonly su
             const session = sid === null ? undefined : sessions.get(sid);
             authorizations.push({
                 clientId: query.get('client_id'), redirectUri: query.get('redirect_uri'), nonce: query.get('nonce'), codeChallengeMethod: query.get('code_challenge_method'),
-                scope: query.get('scope'), resources: query.getAll('resource'),
                 interactive: session === undefined,
             });
             if (query.get('response_type') !== 'code' || query.get('code_challenge_method') !== 'S256' || ![CLI_CLIENT_ID, AUDIENCE].includes(query.get('client_id') ?? '')) {
@@ -169,16 +154,6 @@ export async function providerFront(idp: IdentityProvider, person: { readonly su
         }
         if (request.method === 'POST' && url.pathname === '/token') {
             const form = new URLSearchParams(await readBody(request));
-            tokenRequests.push({ grant: form.get('grant_type'), resources: form.getAll('resource') });
-            const answered = (grant: Pending, idToken: string | null) => {
-                const refresh = grant.scope.split(' ').includes('offline_access') ? `TEST-refresh-${randomBytes(12).toString('hex')}` : null;
-                if (refresh !== null) refreshes.set(refresh, grant);
-                response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-                response.end(JSON.stringify({
-                    access_token: `TEST-access-${randomBytes(12).toString('hex')}`, token_type: 'Bearer', expires_in: 300, scope: grant.scope,
-                    ...(idToken === null ? {} : { id_token: idToken }), ...(refresh === null ? {} : { refresh_token: refresh }),
-                }));
-            };
             const code = form.get('code') ?? '';
             const pending = codes.get(code);
             codes.delete(code);
@@ -186,25 +161,12 @@ export async function providerFront(idp: IdentityProvider, person: { readonly su
                 response.writeHead(400, { 'content-type': 'application/json' });
                 response.end(JSON.stringify({ error }));
             };
-            if (form.get('grant_type') === 'refresh_token') {
-                const presented = form.get('refresh_token') ?? '';
-                const grant = refreshes.get(presented);
-                refreshes.delete(presented);
-                if (grant === undefined || form.get('client_id') !== grant.clientId || (form.get('resource') ?? grant.resource) !== grant.resource) return fail('invalid_grant');
-                return answered(grant, renewal.as === 'none' ? null : renewal.as === 'person' ? grant.token : await idp.token(`${grant.subject}-another`, { claims: { nonce: grant.nonce } }));
-            }
             if (form.get('grant_type') !== 'authorization_code' || pending === undefined) return fail('invalid_grant');
             if (form.get('client_id') !== pending.clientId || form.get('redirect_uri') !== pending.redirectUri) return fail('invalid_grant');
             if (s256(form.get('code_verifier') ?? '') !== pending.challenge) return fail('invalid_grant');
             exchanges += 1;
-            return answered(pending, pending.token);
-        }
-        if (request.method === 'POST' && url.pathname === '/revoke') {
-            const form = new URLSearchParams(await readBody(request));
-            const given = form.get('token') ?? '';
-            if (refreshes.delete(given)) revoked.push(given);
-            response.writeHead(200);
-            response.end();
+            response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+            response.end(JSON.stringify({ access_token: `TEST-access-${randomBytes(12).toString('hex')}`, token_type: 'Bearer', expires_in: 300, id_token: pending.token, scope: 'openid' }));
             return;
         }
         response.writeHead(404, { 'content-type': 'text/plain' });
@@ -223,10 +185,7 @@ export async function providerFront(idp: IdentityProvider, person: { readonly su
     });
     origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
     return {
-        url: origin, authorizations, tokenRequests, revoked,
-        get renewsAs() { return renewal.as; },
-        set renewsAs(as) { renewal.as = as; },
-        discoveries: () => discoveries, logins: () => logins, exchanges: () => exchanges,
+        url: origin, authorizations, discoveries: () => discoveries, logins: () => logins, exchanges: () => exchanges,
         endSessions: () => { sessions.clear(); },
         person: (subject, password) => { passwords.set(subject, password); },
         close: () => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }),

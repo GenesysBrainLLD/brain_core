@@ -37,8 +37,7 @@ test('what a run reached is each operation by every door it came by', () => {
 test("a line of the CLI's is told by the command its table declares, its global flags aside, and none where the CLI answers it alone", () => {
     for (const [line, command] of [
         ['--admin keys revoke --held-by TEST --project prj_x', 'gb keys revoke --held-by <subject>'], ['keys revoke key_x', 'gb keys revoke'], ['chat delete conv_x --message m', 'gb chat delete --message <messageId>'],
-        ['chat history conv_x --clear', 'gb chat history --clear'], ['--format json chat history conv_x', 'gb chat history'], ['profile add p --endpoint x', 'gb profile add'],
-        ['account use acc_x', 'gb account use'], ['account status', 'gb account status'], ['account projects list', 'gb account'], ['--admin', 'gb --admin'],
+        ['chat history conv_x --clear', 'gb chat history --clear'], ['--format json chat history conv_x', 'gb chat history'], ['profile add p --endpoint x', 'gb profile add'], ['--admin', 'gb --admin'],
         ['--admin types state type_x --type-version 1 --state closed', 'gb types state'], ['--admin types state type_x --version 1 --state closed', null], ['--version', null], ['spaces list --help', null], ['no such', null], ['', null],
     ] as const) assert.equal(commandNamed(line === '' ? [] : line.split(' ')), command, line);
 });
@@ -75,9 +74,6 @@ test('a command counts as reached where it printed what it declares, or the inst
     const local = await ran(0, 'written', ['init']);
     assert.deepEqual([local.commands, local.operations], [['gb init'], []], 'a command of no operation, run whole');
     for (const [status, out] of [[2, ''], [4, refusal('unauthorized')]] as const) assert.deepEqual((await ran(status, out, ['init'])).commands, []);
-    const none = { code: 'account_service_none', status: null };
-    assert.deepEqual((await ran(1, none, ['account', 'accounts', 'list'])).commands, ['gb account'], 'an installation with no account service refuses the group: its whole run there');
-    for (const [out, argv] of [[none, ['account', 'use', 'TEST']], [none, ['init']], [{ ...none, code: 'transport_failed' }, ['account', 'accounts', 'list']]] as const) assert.deepEqual((await ran(1, out, [...argv])).commands, [], argv.join(' '));
     assert.deepEqual((await ran(0, SPACES, ['--version'])).commands, []);
 });
 

@@ -19,7 +19,6 @@ are in [request-path.md](request-path.md); the schema, its roles and the stores 
 | `index/` | The code index, generated from the syntax tree |
 | `docs/` | [The guide](../guide/start-here.md), for whoever uses the product; these pages, for whoever changes the code; the logos, in `docs/assets/` |
 | `.github/workflows/ci.yml` | The CI's jobs |
-| `.github/workflows/release.yml` | The jobs that make a release's packages and sign where they were made |
 | `.dependency-cruiser.cjs` | The import rules gate 2 runs |
 | `package.json`, `package-lock.json` | The one manifest, and its lock |
 | `tsconfig.json` | The compiler's options, which gate 12's type check reads |
@@ -166,7 +165,7 @@ package the core imports that reached the masker would turn `core-reaches-no-mas
 | `packages/line-writer` | The logger's writer, one JSON line an event, and what a process owns of its end, for both services; each brings its own table of events. It imports `node:crypto` and the contract alone |
 | `packages/masker-wire` | The internal channel as both services read it: each call's path, what it carries and answers, its refusals; and `src/settingFiles.ts`, the one check both starts make of the files their settings name |
 | `packages/model-client` | The client of a model provider's API, one copy for the core and the masker |
-| `packages/sdk` | The TypeScript SDK: the client of the core's operations, from the table `./tools/emit-clients` writes (`src/generated.ts`), sealing with `packages/client`; and of an installation's account service (`src/account.ts`), from that service's own document, pinned as `account-api.v1.json` (`src/accountGenerated.ts`). `src/package.ts` is the entry of its npm package; `src/index.ts`, a clone's, gives besides the tables of the CLI and of the local MCP server (`src/generatedCommands.ts`) |
+| `packages/sdk` | The TypeScript SDK: the client of the core's operations, from the table `./tools/emit-clients` writes (`src/generated.ts`), sealing with `packages/client`. `src/package.ts` is the entry of its npm package; `src/index.ts`, a clone's, gives besides the tables of the CLI and of the local MCP server (`src/generatedCommands.ts`) |
 | `packages/seal` | The sealed formats as a server reads them: the envelope without its key, the proofs of a client's key, the reply `gbcrep/1` and the masker's rendering `gbreply/1`. It holds no one's key, opens nothing and logs nothing |
 | `packages/surface` | The API's surface, declared once (`src/declaration.ts`), and what `./tools/emit-surface` writes of it (`emitted/`), which gate 16 holds |
 
@@ -182,22 +181,19 @@ reads TypeScript and JavaScript alone, so no rule of it reads the Python code's 
 ## The CLI: `apps/cli/`
 
 `apps/cli/bin/gb` is a shell script that runs `apps/cli/src/gb.ts`, the process, on the repository's Node (`tools/node`). Every command
-of `gb` but its own is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generatedCommands.ts`), run
+of `gb` but five is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generatedCommands.ts`), run
 through the TypeScript SDK (`apps/cli/src/main.ts`). A command that needs more than its inputs, such as the sign-in and the credential's
 store, a document's sealed ingest or a job's wait, has a handler in `apps/cli/src/commands/`. The local MCP server is
 `apps/cli/src/mcp/server.ts`; what it shares with the hosted one, how a message, its id and its revision are read, and the protocol's
 refusals, is in `packages/surface/src/mcp.ts` and `problems.ts`. What each command does for its user is [the guide's](../guide/cli.md).
 
-Eight commands are the CLI's own: `gb init`, `gb profile add`, `gb mcp serve`, `gb --admin`, `gb shell`, `gb account`, `gb account status`
-and `gb account use`. They are declared in
+Five commands are the CLI's own: `gb init`, `gb profile add`, `gb mcp serve`, `gb --admin` and `gb shell`. They are declared in
 `packages/surface/src/declaration.ts` (`cli.localCommands`), each with the line it reads (`usage`) and what its user does next
 (`nextStep`). Gate 16 (`checkCli`, `tools/surface/views.ts`) holds them to the closed set `LOCAL_COMMANDS` (`tools/surface/roles.ts`).
 It refuses a local command that is also an operation's command, and one with no `usage` or no `nextStep`. It refuses `calls`, `use` or
 `store` on any of them but `gb --admin`, which opens the administrator's session (`createSession`, use `admin`) and keeps it in memory
 alone (`ADMIN_LOCAL`). It refuses, too, a command of the CLI's view that maps to no declared operation. So a new command is a new
-operation of the surface, and another local command changes `LOCAL_COMMANDS` as well. `gb account <group> <name>` is one command there:
-the operations below it are the account service's, made from the SDK's `ACCOUNT_OPERATIONS` (`apps/cli/src/commands/account.ts`), which
-the surface does not declare.
+operation of the surface, and a sixth local command changes `LOCAL_COMMANDS` as well.
 
 The app has one door to the identity provider, `apps/cli/src/auth/authClient.ts`: the one module that imports `oidc-client-ts`, and it
 imports none of the server's identity libraries ([Identity and sessions](#identity-and-sessions)).
@@ -212,7 +208,7 @@ executable a command, each run from the repository's root:
 | Gates | the thirteen `check-*` commands; `codemap drift` and `codemap verify`, for the index |
 | Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate` |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
-| Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-packages`, the packages of the two SDKs and of the CLI; `release-bills`, the bills of materials |
+| Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-packages`, the two SDKs' packages; `release-bills`, the bills of materials |
 | Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `renew-certificates`, the certificates its folder holds made again; `sdk-pythons`, the Python SDK's environment on each Python its package runs on; `codemap`, the index |
 | The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation; `installation`, what an installation holds, written and read back across an upgrade |
 | The operator | `bar-subject`, which bars a subject with the operator's database credentials |
@@ -555,8 +551,6 @@ around a missing grant.
   the module is in a folder that [the licence](../../LICENSE.md) names as client software, and imports no package of npm's, or, in Python,
   none but `cryptography`. Another stops `./tools/release-packages`, and its lesson at every push (`tools/release/packages.test.ts`). A
   module loaded by a name made at run time is not in the package, and only a lesson that loads it says so: no SDK loads one so.
-- **A module that the CLI loads.** Its package holds it too, and the packages of npm's that it imports, inside the archive: each is one that
-  `package.json` depends on, and the module in a folder that the licence names as client software (`tools/release/packages.ts`).
 - **An app.** A folder of `apps/`, with its door, `src/auth/authClient.ts`, in the commit of its first module. Once the index is generated
   again, `client-oidc-barrier-is-exercised` refuses an app without one, and gate 5+6 is red until the door is there. The door may import
   `oidc-client-ts`, and none of the server's libraries.

@@ -555,11 +555,6 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   taking every key they hold in the project, or ends their administration, `gb --admin administrators remove <subject>`; and in every
   project, with their sessions, where the installation's operator bars them, `./tools/bar-subject <subject> --operator <name>`
   ([the installation's guide](../../deploy/README.md), section 7).
-- **An account service's word reaches the core late**, where the installation answers to one: the core asks it what changed every 30 seconds,
-  so that a project it suspends or closes, a person it bars, or one who left the account is served until the next reading; and while the service does not answer, every project
-  and every person stays as they stood, and no project is created. It is asked before a project's creation alone: the core tells it each hour
-  how many Spaces, documents and bytes a project holds, and refuses no write for them. The name of a project, which no masking reads, and
-  its creator's subject go to it ([the installation's guide](../../deploy/README.md), section 7).
 - **The CLI gives each run of the system's keychain tool 5 seconds**, at each write, read and removal of a credential, or two where the
   local MCP server's list of tools reads a key, a budget for a tool that answers by itself, so a locked keychain is unlocked before the
   command; and a recovery that signs in or mints again goes to a new file the CLI chooses in its state folder, held to `--out`'s rules, or,
@@ -624,9 +619,7 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A document sent whole fails where a week passes with no new page of its version still incomplete**: its pages then end failed.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
-  hour at a time. Its state's read says so, `waitingOn` `provider_quota`. Where the installation answers to an account service, a job whose
-  project the model's gateway has not learned of yet waits too, `provider_admission`: 10 seconds, then twice as long each time, to an hour.
-  A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
+  hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
   it would have waited until, where a date-time can write that date: past the year 9999, the job gives no `until`. A refusal that lasts --
   the provider refusing the text, its length, the model or the key -- fails the job at its first attempt, and the job is not tried again.
 - **A long document's brief and records come from its start**: its brief from the start of its masked passages, 24,000 characters at the
@@ -769,8 +762,3 @@ together, 6,000 with a burst of 600: behind the installation's front every clien
 - **An administrator's list of identities asked in clear carries its material within one call to the masker, 30 MiB.** Past it, an
   identity shows fewer of its forms. Asked with pairs, a side whose first writing does not fit is shown `not_held`, and a state too large
   gives no pairs: the page says 0, and no count of unsure pairs is given.
-- **An export is as wide as its caller's reach, and as fast as its reads.** `gb export` holds no conversation but the caller's own and no
-  document as first sent, and spends the caller's limit of searches ([Taking a project's data out](export.md)). In a project of more than
-  50 Spaces it reads the units fifty Spaces at a time: a unit whose records stand on both sides of such a group comes as two lines.
-- **Records and a unit's history asked in clear render a name by the writings of the records the reply names.** A name in the words
-  of a unit that only another record of it writes stays a tag, `not_held`: the history names that record.

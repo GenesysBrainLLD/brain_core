@@ -19,31 +19,28 @@ test('every writer of a delegation\'s death in the product is declared, and ever
     assert.deepEqual(faults(found, DECLARED, TREE), []);
     // The killers, as the census finds them: the bar's barrier, the common statement, the revocation of every key a subject holds, the closure of
     // every family of theirs, with the logout's epoch raised and its clock moved after its codes, the end of an erased account, its grants and
-    // its epoch deleted, a grant's end, and a project's other owner with the grant of one who left its account. Its records' switch, its status on the account service's word, its
-    // deletion's mark and its name a person's erasure writes again the writes of its row, and one deletion cascades into the keys and the
-    // grants: a project's row, once marked.
+    // its epoch deleted, and a grant's end. No project's owner is changed, its records' switch, its deletion's mark and its name a person's
+    // erasure writes again the writes of its row, and one deletion cascades into the keys and the grants: a project's row, once marked.
     assert.deepEqual(found.sites.filter((s) => DECLARED[s.site]?.killer === true).map((s) => `${s.function}: ${s.death}`).sort(), [
         'PostgresSubjectTransaction.bar: a barrier', 'PostgresSubjectTransaction.endAccount: an epoch raised', 'closeFamiliesOfSubject: a code ended', 'closeFamiliesOfSubject: a family closed',
         'closeFamiliesOfSubject: a flow ended', 'closeFamiliesOfSubject: an epoch raised', 'closeFamiliesOfSubject: the logout clock moved',
         'deleteGrantsOfSubject: a code ended', 'deleteGrantsOfSubject: a family closed', 'deleteGrantsOfSubject: a flow ended', 'endGrantStatement: a grant ended',
-        'followAccountStatement: a grant ended', 'followAccountStatement: a project changed', 'killStatement: a key ended', 'revokeHeldKeysStatement: a key ended',
+        'killStatement: a key ended', 'revokeHeldKeysStatement: a key ended',
     ]);
     assert.deepEqual(found.sites.filter((s) => s.death === 'an epoch raised' || s.death === 'the logout clock moved').map((s) => s.site),
         ['services/core/src/repositories/authenticationSessions.ts#PostgresSubjectTransaction.endAccount', 'services/core/src/repositories/authorizationServer.ts#closeFamiliesOfSubject',
             'services/core/src/repositories/authorizationServer.ts#closeFamiliesOfSubject'],
         'an account\'s erasure\'s end of the epoch it raised, the raise and the tick, the one writer of each');
     assert.deepEqual(found.sites.filter((s) => s.death === 'a grant ended' || s.death === 'a project changed').map((s) => `${s.site}: ${s.death}`),
-        ['services/core/src/repositories/accountPort.ts#writeStandings: a project changed', 'services/core/src/repositories/deletions.ts#<module>: a grant ended',
-            'services/core/src/repositories/deletions.ts#deleteProject: a project changed', 'services/core/src/repositories/deletions.ts#deleteProjectGone: a project changed',
+        ['services/core/src/repositories/deletions.ts#<module>: a grant ended', 'services/core/src/repositories/deletions.ts#deleteProject: a project changed',
             'services/core/src/repositories/deletions.ts#purgeProjectStep: a project changed', 'services/core/src/repositories/deletions.ts#purgeProjectStep: a grant ended',
             'services/core/src/repositories/deletions.ts#putOffPurge: a project changed',
             'services/core/src/repositories/people.ts#addAdministrator: a grant ended', 'services/core/src/repositories/people.ts#endGrantStatement: a grant ended',
-            'services/core/src/repositories/people.ts#followAccountStatement: a grant ended', 'services/core/src/repositories/people.ts#followAccountStatement: a project changed',
             'services/core/src/repositories/projects.ts#settingsWritten: a project changed', 'services/core/src/repositories/storeErasure.ts#administeredWritten: a project changed']);
     // The cascades the census reads off the DDL: an app's row into its keys, a project's into its apps and its grants.
     assert.deepEqual([cascadingInto(DDL, 'api_keys'), cascadingInto(DDL, 'project_admins')], [['apps', 'projects'], ['projects']]);
-    // The common statement's one caller, a grant's end's and the account's, each its guarded step.
-    for (const [killer, step] of [['killStatement', 'kill'], ['endGrantStatement', 'endGrant'], ['followAccountStatement', 'followAccount']] as const) {
+    // The common statement's one caller and a grant's end's, each its guarded step.
+    for (const [killer, step] of [['killStatement', 'kill'], ['endGrantStatement', 'endGrant']] as const) {
         assert.deepEqual(found.references.filter((r) => r.killer.endsWith(`#${killer}`)).map((r) => `${r.module}#${r.className}.${r.method} ${r.how} ${r.guarded}`),
             [`services/core/src/repositories/authenticationSessions.ts#PostgresSubjectTransaction.${step} called true`]);
     }

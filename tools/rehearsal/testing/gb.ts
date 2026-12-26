@@ -9,10 +9,8 @@ import {
     clearReadOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyHeld, noCommand, outputFor, personOf, reserveDestination, takesAdminSession,
     type CommandLine, type CommandRun, type Context, type Handler, type Io, type Pattern,
 } from '../../../apps/cli/src/context.ts';
-import { runAccount } from '../../../apps/cli/src/commands/account.ts';
 import { edgeToken, logout, rotateKey } from '../../../apps/cli/src/commands/auth.ts';
 import { history, remove, send } from '../../../apps/cli/src/commands/chat.ts';
-import { runExport, type ExportOver } from '../../../apps/cli/src/commands/export.ts';
 import { listIdentities } from '../../../apps/cli/src/commands/identities.ts';
 import { adoptKey, createKey } from '../../../apps/cli/src/commands/keys.ts';
 import { init, profileAdd } from '../../../apps/cli/src/commands/local.ts';
@@ -22,7 +20,7 @@ import { TOOL_HANDLERS } from '../../../apps/cli/src/commands/tools.ts';
 import { CLI_VERSION, ownFlags, shellIo } from '../../../apps/cli/src/main.ts';
 import { serveMcp } from '../../../apps/cli/src/mcp/server.ts';
 import { printProjection, printRefusal, printResult } from '../../../apps/cli/src/output.ts';
-import { placesOf, readAccountInUse, readManifest, selectProfile } from '../../../apps/cli/src/profile.ts';
+import { placesOf, readManifest, selectProfile } from '../../../apps/cli/src/profile.ts';
 import { sessionAccount, type Keychain } from '../../../apps/cli/src/store.ts';
 import { GenesysBrainError, exportClientKey, generateClientKey, newNonceSalt, nonceCommitment, refusedHere, type Credential, type GenesysBrain, type Secret } from '../../../packages/sdk/src/index.ts';
 import { PERSON_FILE } from '../browser.ts';
@@ -166,21 +164,6 @@ async function spoken(world: World, { streams }: Io, name: string, run: (held: I
     return 0;
 }
 
-/** `gb account …` on an installation with no account service: `use` the CLI's own, which asks nothing; `status` and the group as the CLI has them there. */
-async function accountOver(ctx: Context, { words, rest, at }: Line): Promise<number> {
-    if (words[1] === 'use') return runAccount(ctx, words.slice(1), rest, { words: at.words.slice(1), rest: at.rest });
-    if (words[1] !== 'status') throw refusedHere('account_service_none', 'none', 'The installation has no account service', 'the core\'s description names none');
-    const inUse = readAccountInUse(ctx.places, ctx.profileName);
-    printResult(ctx.io.streams, ctx.format, { service: null, signedIn: false, accounts: null, account: inUse?.account ?? null, project: inUse?.project ?? null });
-    return 0;
-}
-
-/** What `gb export` asks through: each call of it said by the world under its operation's name, so that a fault of one is in the folder it writes. */
-const exportOver = (world: World): ExportOver => (credential) => {
-    const client = world.over(credential);
-    return { client: { call: (operation, input) => world.told('export', operation, () => client.call(operation, asJson(input))) }, ...world.clock };
-};
-
 /** A command of the CLI's, or a shell of them, its line read as the CLI's entry reads one (apps/cli/src/main.ts, main): its exit status. */
 async function entered(world: World, io: Io): Promise<number> {
     const line = readArgv(io.argv);
@@ -206,8 +189,6 @@ async function entered(world: World, io: Io): Promise<number> {
         const said = world.says('cli', name, { answer: status });
         return 'problem' in said ? 1 : Number(said.answer);
     };
-    if (words[0] === 'account') return one(line, accountOver);
-    if (words[0] === 'export') return one(line, (held, of) => runExport(held, tokensFrom(of, 1), CLI_VERSION, exportOver(world)));
     if (words[0] === 'shell') return shell();
     if (!globals.has('admin')) return one(line, (held, of) => commands.command(held, of));
     return words.length === 0 ? commands.underSession(ctx, shell) : one(line, (held, of) => commands.administered(held, of));

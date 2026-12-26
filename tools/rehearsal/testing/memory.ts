@@ -4,11 +4,11 @@
 
 import { RETIRED_NOTES, type RetiredBecause } from '../../../services/core/src/repositories/derivedAnswers.ts';
 import { asJson, listOf, type Json } from '../contracts.ts';
-import { documentsRead, isHeld, isOwn, mayRead, presentedTo, replied, served, writingOf } from './clear.ts';
+import { documentsRead, isHeld, isOwn, mayRead, replied, writingOf } from './clear.ts';
 import { Refused, texts, type Answers, type Asked, type Caller } from './core.ts';
 import { registered, stepAsked } from './identities.ts';
 import { classOf } from './identities.ts';
-import { masked, tagsOf, unmasked, valuesOf } from './masking.ts';
+import { masked, tagsOf, unmasked } from './masking.ts';
 import { drawnFrom, statementOf, typeNamed } from './records.ts';
 import { minted, writtenAt, type Document, type Passage, type Project, type Row, type State, type Writer } from './state.ts';
 
@@ -171,24 +171,12 @@ export const MEMORY: Answers = {
             cursor, nextPollMs: PAUSE_MS, truncated, narrowed: false, reread: held !== null && !truncated && held.generation !== project.generation, fromStart: from === 0,
         };
     },
-    /** A page whole, by its number or by that of a passage it holds. */
     toolRead(asked) {
         const { project, caller, input } = asked;
         const document = documentsRead(project, caller, texts(input.spaces)).find((d) => d.documentId === input.doc);
-        if (document === undefined) return replied(asked, { error: '"doc" names no document this reader may read: give a document\'s id as a search\'s row or a tool\'s reply names it' }, true);
-        const page = input.passage === undefined ? input.page : document.passages.find((p) => p.ordinal === input.passage)?.page;
-        const passages = document.passages.filter((p) => p.page === page).map((p) => ({ passage: p.ordinal, text: p.text }));
-        const starts = passages[0]?.passage === 1;
-        const data = {
-            document: document.documentId, page, last_page: document.passages.at(-1)?.page, complete: true,
-            ...(starts ? { brief: document.brief === null ? null : { summary: document.brief }, period: null } : {}), passages, ...writingOf(project, caller, document), order: 1,
-        };
-        const { presentation, families } = presentedTo(asked);
-        const text = [...(starts ? [document.brief ?? ''] : []), ...passages.map((p) => p.text)].join('\n');
-        if (families === null || tagsOf(text).length === 0) return { data, presentation };
-        const held = isHeld(caller, document.writer, document.spaceId);
-        served(asked, 'tools', 'read', passages.length + (starts ? 1 : 0), held ? passages.length + (starts && document.brief !== null ? 1 : 0) : 0);
-        return { data: { ...data, values: valuesOf(project, families, held, text) }, presentation };
+        if (document === undefined) return replied(asked, { error: '"doc" names no document this reader may read: give a document\'s id as a search\'s row or a tool\'s reply names it' });
+        const passages = document.passages.filter((p) => (input.passage === undefined ? p.page === input.page : p.ordinal === input.passage)).map((p) => ({ passage: p.ordinal, text: p.text }));
+        return replied(asked, { document: document.documentId, page: document.passages.find((p) => p.ordinal === passages[0]?.passage)?.page, last_page: document.passages.at(-1)?.page, complete: true, passages, ...writingOf(project, caller, document), order: 1 });
     },
     /** A name's tag, however it is asked, and where the memory holds it or one of its class, by document, or nowhere; or the passages that hold one, ten a page. */
     toolEntity(asked) {

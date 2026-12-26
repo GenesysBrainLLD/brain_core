@@ -14,4 +14,4 @@ export const ACTIONS = [
  * a chat turn asked in clear, written before the masker renders its reply, which `masker_unavailable` may follow. Any other leaves a write
  * perhaps made: the core's deadline, what the core needs down, and a code this release does not know.
  */
-export const NOTHING_WRITTEN: ReadonlySet<string> = new Set(['accounts_unavailable', 'masker_unavailable', 'rate_limited', 'request_timeout', 'space_rekeying']);
+export const NOTHING_WRITTEN: ReadonlySet<string> = new Set(['masker_unavailable', 'rate_limited', 'request_timeout', 'space_rekeying']);

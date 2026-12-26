@@ -92,7 +92,6 @@ const REQUESTS: Readonly<Record<string, Driven>> = {
     } }),
     closeType: (bearer) => h.request('POST', `/v1/projects/${PRJ}/types/typ_${'a'.repeat(24)}/state`, { headers: auth(bearer), body: { version: 1, state: 'closed' } }),
     listTypes: (bearer) => h.request('GET', `/v1/projects/${PRJ}/types`, { headers: auth(bearer) }),
-    listConversations: (bearer) => h.request('GET', `/v1/projects/${PRJ}/conversations`, { headers: auth(bearer) }),
     getApp: (bearer) => h.request('GET', `/v1/projects/${PRJ}/apps/${app}`, { headers: auth(bearer) }),
     createKey: (bearer) => {
         const target = `/v1/projects/${PRJ}/keys`;
@@ -223,7 +222,7 @@ test('an administrator\'s session on the data plane: 403 data_session_required; 
     const data = await h.signIn(OWNER);
     const admin = await h.signIn(OWNER, { use: 'admin' });
     const dataOps = USES.filter((o) => o.use === 'data' && o.operationId in REQUESTS).map((o) => o.operationId);
-    assert.deepEqual(dataOps.sort(), ['createEdgeToken', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'getJob', 'listConversations', 'listSpaces', 'listTypes', 'readChanges'], 'the data plane driven here');
+    assert.deepEqual(dataOps.sort(), ['createEdgeToken', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'getJob', 'listSpaces', 'listTypes', 'readChanges'], 'the data plane driven here');
     for (const operationId of dataOps) {
         const drive = REQUESTS[operationId] as Driven;
         const refused = await drive(admin.bearer);

@@ -107,7 +107,7 @@ export const projects = core.table("projects", {
     incarnationId: uuid("incarnation_id").notNull().default(sql`gen_random_uuid()`), // A random UUID per creation attempt, IMMUTABLE. NOT NULL: every creation mints one, and every fence that names a project's incarnation compares against it.
     ownerId: holds('person', text("owner_id")).notNull(), // OIDC subject of the Owner role. Queried == -> btree.
     projectName: holds('written', text("project_name")).notNull(), // Display name, of 3 UTF-16 units at least (projects_project_name_min).
-    status: holds('closed', text("status")).notNull().default("active"), // 'active', 'inactive', 'suspended' or 'read_only' (projects_status_enum).
+    status: holds('closed', text("status")).notNull().default("active"), // 'active', 'inactive' or 'suspended' (projects_status_enum).
     state: holds('closed', text("state")).notNull().default("active"), // 'active'|'frozen'. Frozen: writes rejected 423, reads open. Nothing in the product sets it.
     recordExtraction: boolean("record_extraction").notNull().default(true), // Whether a document's third stage extracts its records (on by default, a switch of the project's). Off, the stage asks no model and writes no record, its tables' coverage written all the same with every line unrecorded: what is lost is read off each version. Its administrators set it (updateProjectSettings, services/core/src/repositories/projects.ts).
     maskingOff: holds('closed', text("masking_off").array()).notNull().default(sql`'{}'::text[]`), // The categories its masking profile switches off, in MASKING_SWITCHABLE's order, each once: none, every category masked. Its administrators set them (updateProjectSettings), and each masking request reads them in its first statement.
@@ -135,7 +135,7 @@ export const projects = core.table("projects", {
     check("projects_project_id_format", sql.raw(`project_id ~ '${PROJECT_ID_FORMAT}'`)), // PROJECT_ID_FORMAT, written from it: the grammar the core mints in.
     check("projects_creation_chk", sql`(created_by IS NULL) = (creation_key_digest IS NULL) AND (created_by IS NULL) = (creation_fingerprint IS NULL) AND (creation_key_digest IS NULL OR creation_key_digest ~ '^[a-f0-9]{64}$') AND (creation_fingerprint IS NULL OR creation_fingerprint ~ '^[a-f0-9]{64}$')`), // A creation's three together, its two digests SHA-256's in lowercase hex.
     check("projects_project_name_min", atLeastUnits('project_name', 3)), // At least 3, with no trim: every writer keeps the name as given. In UTF-16 units, as the surface counts.
-    check("projects_status_enum", sql`status IN ('active','inactive','suspended','read_only')`), // A project's four statuses (projects.status).
+    check("projects_status_enum", sql`status IN ('active','inactive','suspended')`), // A project's three statuses (projects.status).
     check("projects_state_enum", sql`state IN ('active','frozen')`), // A project's two states (projects.state).
     check("projects_masking_off_chk", sql.raw(`masking_off <@ ARRAY[${MASKING_SWITCHABLE.map((c) => `'${c}'`).join(',')}]::text[] AND core.all_distinct(masking_off)`)), // MASKING_SWITCHABLE, written from it: never a category of the floor.
     check("projects_masking_version_chk", sql`masking_version >= 0 AND (masking_version > 0 OR cardinality(masking_off) = 0)`), // A profile none set switches nothing off.
