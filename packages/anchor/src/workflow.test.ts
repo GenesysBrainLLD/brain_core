@@ -31,7 +31,7 @@ function anchorStepsFindings(text: string, command: string = COMMAND, ci: string
     const steps = stepsOf(text, 'gates-only');
     const at = (needle: string) => steps.findIndex((s) => s.includes(needle));
     const uv = at('name: uv ');
-    const python = at('uses: actions/setup-python@v6');
+    const python = at('uses: actions/setup-python@v');
     const sync = at('uv sync --frozen');
     const gates = at('run: ./tools/ci');
     const findings: string[] = [];

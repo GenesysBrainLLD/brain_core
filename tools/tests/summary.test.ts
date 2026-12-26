@@ -419,7 +419,7 @@ test('the workflow\'s summary needs every other job, runs whatever they did, eac
     assert.ok((jobs.get('real-model') ?? []).includes('          name: gold-account-attempt-${{ github.run_attempt }}'));
     assert.ok((jobs.get('idp-live') ?? []).includes('          name: idp-account-attempt-${{ github.run_attempt }}'));
     assert.ok((jobs.get('python-sdk') ?? []).includes('          name: python-sdk-account-attempt-${{ github.run_attempt }}'));
-    assert.ok(steps[0]!.startsWith('uses: actions/checkout@v5') && steps[0]!.includes('\n          fetch-depth: 0'), 'the summary reads the change from its commits');
+    assert.ok(steps[0]!.startsWith('uses: actions/checkout@v') && steps[0]!.includes('\n          fetch-depth: 0'), 'the summary reads the change from its commits');
     assert.ok(summary.includes('    timeout-minutes: 10'), 'ten minutes: the download of the accounts can hold its step minutes past its last line');
     // Each job the summary names beside the shards', for an attempt that did not run it again, uploads the account it names.
     for (const [job, file] of JOB_ACCOUNTS) assert.ok((jobs.get(job) ?? []).some((l) => l.endsWith(`\${{ runner.temp }}/${file}`)), `${job} uploads ${file}`);
@@ -448,8 +448,8 @@ test('the summary takes every account of its attempt in one download, and the up
     const text = WORKFLOWS.get('ci.yml')!;
     assert.deepEqual(accountDownloads(text), []);
     // The controls: a second download step, and an upload named by its attempt that is no account, each named.
-    const one = '      - uses: actions/download-artifact@v7\n        if: ${{ always() }}\n        with:\n          pattern: \'*-attempt-${{ github.run_attempt }}\'\n';
-    assert.ok(text.includes(one), 'the control: the one download, as the summary has it');
+    const [one = ''] = /^ {6}- uses: actions\/download-artifact@v\d+\n {8}if: \$\{\{ always\(\) \}\}\n {8}with:\n {10}pattern: '\*-attempt-\$\{\{ github\.run_attempt \}\}'\n/m.exec(text) ?? [];
+    assert.ok(one !== '', 'the control: the one download, as the summary has it');
     assert.deepEqual(accountDownloads(text.replace(one, `${one}${one}`)), ['the summary downloads its accounts in 2 steps']);
     assert.deepEqual(accountDownloads(text.replace('          name: idp-account-attempt-${{ github.run_attempt }}', '          name: heap-attempt-${{ github.run_attempt }}')),
         ['the uploads named by their attempt: gold-account, heap, python-sdk-account, tests-report-${{ matrix.shard }}']);
@@ -477,8 +477,8 @@ test('the real model\'s job decides first, skips what costs only on that decisio
 test('the real model\'s job tests the runtimes\' start and its own wait, a step each on its runtime\'s interpreter, after that runtime\'s lock and before the weights', () => {
     const job = workflowJobs(WORKFLOWS.get('ci.yml')!).get('real-model') ?? [];
     const steps = job.join('\n').split('\n      - ').slice(1);
-    const at = (needle: string) => {
-        const index = steps.findIndex((s) => s.includes(needle));
+    const at = (needle: string | RegExp) => {
+        const index = steps.findIndex((s) => (typeof needle === 'string' ? s.includes(needle) : needle.test(s)));
         assert.ok(index >= 0, `a step with ${needle}`);
         return index;
     };
@@ -497,7 +497,7 @@ test('the real model\'s job tests the runtimes\' start and its own wait, a step 
     }
     // One cache holds both runtimes' wheels, restored before either is installed and saved after both: its key moves with either lock.
     const key = 'key: runtimes-wheels-${{ runner.os }}-${{ hashFiles(\'services/masker/ner-runtime/uv.lock\', \'services/masker/judge-runtime/uv.lock\') }}';
-    const [restored, saved] = [at('uses: actions/cache/restore@v5\n        with:\n          path: /home/runner/.cache/genesysbrain/uv'), at('uses: actions/cache/save@v5\n        with:\n          path: /home/runner/.cache/genesysbrain/uv')];
+    const [restored, saved] = ['restore', 'save'].map((which) => at(new RegExp(`uses: actions/cache/${which}@v\\d+\\n {8}with:\\n {10}path: /home/runner/\\.cache/genesysbrain/uv$`, 'm'))) as [number, number];
     assert.ok(steps[restored]!.includes(key) && steps[saved]!.includes(key), 'the wheels\' cache, keyed by both locks');
     assert.ok(restored < at('working-directory: services/masker/ner-runtime\n') && at('working-directory: services/masker/judge-runtime\n') < saved, 'restored before both, saved after both');
 });
@@ -585,21 +585,23 @@ test('every action the workflows use is of a major written for Node 24, which th
     const counted = (text: string) => [[...text.matchAll(USES)].length, usesKeys(text).length];
     assert.deepEqual([...WORKFLOWS].map(([file, text]) => [file, counted(text), actionFindings(text)]), [['ci.yml', [17, 17], []], ['pins.yml', [2, 2], []]], 'and the control: every action a workflow names, read');
     const text = WORKFLOWS.get('ci.yml')!;
+    const [checkout, python] = ['actions/checkout', 'actions/setup-python'].map((action) => new RegExp(`uses: ${action}@v\\d+`).exec(text)![0]) as [string, string];
     // The negative controls, in the same run: a major of Node 20, an action this does not know, one named by a branch.
-    assert.deepEqual(actionFindings(text.replace('uses: actions/checkout@v5', 'uses: actions/checkout@v4')),
+    assert.deepEqual(actionFindings(text.replace(checkout, 'uses: actions/checkout@v4')),
         ['actions/checkout@v4 is written for a Node before 24, which the runner forces onto it']);
-    assert.deepEqual(actionFindings(text.replace('uses: actions/setup-python@v6', 'uses: actions/setup-go@v6')),
+    assert.deepEqual(actionFindings(text.replace(python, 'uses: actions/setup-go@v6')),
         ['actions/setup-go@v6: an action whose Node this does not know']);
-    assert.deepEqual(actionFindings(text.replace('uses: actions/setup-python@v6', 'uses: actions/setup-python@main')),
+    assert.deepEqual(actionFindings(text.replace(python, 'uses: actions/setup-python@main')),
         ["actions/setup-python@main is named by no major's tag"]);
     // And one written with a comment after it, as a pin by SHA writes its major, spaced twice or quoted, is read the same; a step written
     // as a map inline, or its key quoted, which this reads not, is named.
     for (const written of ['uses: actions/checkout@v4 # v4.2.2', 'uses:  actions/checkout@v4', 'uses: "actions/checkout@v4"']) {
-        assert.deepEqual(actionFindings(text.replace('uses: actions/checkout@v5', written)),
+        assert.deepEqual(actionFindings(text.replace(checkout, written)),
             ['actions/checkout@v4 is written for a Node before 24, which the runner forces onto it'], written);
     }
     assert.deepEqual(actionFindings(text.replace('    steps:\n', '    steps:\n      - {uses: actions/checkout@v4}\n')), ['a uses this does not read: - {uses: actions/checkout@v4}']);
-    assert.deepEqual(actionFindings(text.replace('- uses: actions/checkout@v5', '- "uses": actions/checkout@v5')), ['a uses this does not read: - "uses": actions/checkout@v5']);
+    const quoted = `- ${checkout.replace('uses', '"uses"')}`;
+    assert.deepEqual(actionFindings(text.replace(`- ${checkout}`, quoted)), [`a uses this does not read: ${quoted}`]);
     assert.deepEqual(actionFindings(text.replace('    steps:\n', '    steps:\n      - {name: a,uses: actions/checkout@v4}\n')), ['a uses this does not read: - {name: a,uses: actions/checkout@v4}']);
     assert.equal(usesKeys(text.replace('    steps:\n', '    steps:\n      # uses: an action named in a comment\n')).length, 17, 'a comment\'s words aside');
 });
@@ -880,7 +882,7 @@ test('the Python SDK\'s job makes the anchor\'s environment with the gates\' own
     assert.ok(job.includes('      postgres: *postgres'), 'the core\'s database, the shards\' service');
     const steps = job.join('\n').split('\n      - ').slice(1).map((step) => step.trimEnd());
     // The environment the gates' job makes, by its very steps: one copy, so the two cannot drift.
-    for (const [anchor, said] of [['uv-step', 'name: uv '], ['python-3-11', 'actions/setup-python@v6'], ['anchor-environment', 'uv sync --frozen']] as const) {
+    for (const [anchor, said] of [['uv-step', 'name: uv '], ['python-3-11', 'uses: actions/setup-python@v'], ['anchor-environment', 'uv sync --frozen']] as const) {
         assert.ok(steps.includes(`*${anchor}`), `the python job reuses the gates' ${anchor}`);
         const gates = (jobs.get('gates-only') ?? []).join('\n');
         assert.ok(gates.includes(`      - &${anchor}\n`) && gates.includes(said), `the gates' job defines ${anchor}`);
