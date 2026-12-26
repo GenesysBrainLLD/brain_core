@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { APART, exitOf, isBehind, later, NEXT, report, run, standings, type Standing } from './current.ts';
 import { findings } from './places.ts';
 import { asker, NotRead, type Release } from './sources.ts';
-import { ADDRESSES, DAY, EXCEPTED, page, PINNED, world, type Change } from './testing/projects.ts';
+import { ADDRESSES, DAY, EXCEPTED, page, PINNED, ranAlone, world, type Change } from './testing/projects.ts';
 import { THINGS } from './things.ts';
 
 type Row = Record<string, unknown>;
@@ -442,6 +442,18 @@ test('the exit: 0 with nothing behind, whatever the models\' runtimes are at; 1 
     }
     const typed = spawnSync(join(import.meta.dirname, '../current'), ['--raise'], { encoding: 'utf8' });
     assert.deepEqual([typed.status, typed.stdout, typed.stderr], [2, '', 'usage: tools/current\n']);
+});
+
+test('./tools/current itself, on this tree where no page is there to read: every thing that has a source is named as not read, with its address, and none is called current; the job\'s token is given to GitHub', async () => {
+    const [signed, bare] = await Promise.all([{ GITHUB_TOKEN: 'a-token-of-a-test' }, { GITHUB_TOKEN: undefined }].map((env) => ranAlone('tools/current', [], env))) as [Awaited<ReturnType<typeof ranAlone>>, Awaited<ReturnType<typeof ranAlone>>];
+    assert.deepEqual([signed.status, signed.stderr, bare.status], [3, '', 3]);
+    assert.match(signed.stdout, /^What the tree pins, asked of each thing's own project on \d{4}-\d{2}-\d{2}\.\n/);
+    const uv = (status: number) => new RegExp(`^  uv [\\d.]+: https://api\\.github\\.com/repos/astral-sh/uv/releases\\S+ answered ${status}$`, 'm');
+    assert.match(signed.stdout, uv(404));
+    assert.match(bare.stdout, uv(403));
+    const read = signed.stdout.slice(0, signed.stdout.indexOf('NOT READ'));
+    for (const thing of THINGS.filter(({ releases }) => releases !== undefined)) assert.ok(!read.includes(`  ${thing.name} `) && signed.stdout.includes(`\n  ${thing.name} `), thing.name);
+    assert.ok(signed.stdout.endsWith(`What to do next. ${NEXT}\n`));
 });
 
 /** What was asked, by which header, and how long was waited, of a network that answers `answers` in turn. */

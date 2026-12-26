@@ -2,8 +2,10 @@
 // served to ./tools/current with no network, and an invented tree that pins each thing as the repository did that day. A lesson changes what
 // the tree pins or what one address answers; the versions here are inputs, and no raise in the repository moves them.
 
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { standings, type Standing } from '../current.ts';
 import type { Tree } from '../places.ts';
 import { NotRead, type Answer, type Ask } from '../sources.ts';
@@ -109,3 +111,11 @@ export function world({ pinned = {}, pages = {}, images = {}, front }: Change = 
     };
     return { tree, ask, asked, standings: async (today = DAY) => new Map((await standings(tree, ask, today)).map((standing) => [standing.key, standing])) };
 }
+
+const REPO = join(import.meta.dirname, '../../..');
+
+/** A command of the repository's, run on this tree as a process of its own where no page is there to read (noPages.ts): its exit, and what it said. */
+export const ranAlone = (command: string, args: readonly string[], env: NodeJS.ProcessEnv): Promise<{ readonly status: unknown; readonly stdout: string; readonly stderr: string }> => new Promise((resolve) => {
+    const NODE_OPTIONS = `${process.env['NODE_OPTIONS'] ?? ''} --import=${pathToFileURL(join(import.meta.dirname, 'noPages.ts')).href}`;
+    execFile(join(REPO, command), args, { cwd: REPO, encoding: 'utf8', env: { ...process.env, GENESYSBRAIN_NODE_BIN: process.execPath, ...env, NODE_OPTIONS } }, (error, stdout, stderr) => resolve({ status: error === null ? 0 : error.code, stdout, stderr }));
+});

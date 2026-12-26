@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { workflowEvents, workflowJobs, WORKFLOWS } from '../tests/testing/workflow.ts';
 import { AUTHOR, issuesOf, TITLE, week } from './issue.ts';
-import { DAY, page, world, type Change } from './testing/projects.ts';
+import { DAY, page, ranAlone, world, type Change } from './testing/projects.ts';
 import { gitHub, REPOSITORY, TOKEN, type Held } from './testing/gitHub.ts';
 
 const GITHUB = await gitHub();
@@ -259,6 +259,15 @@ test('GitHub refusing, or away: said, with what was asked, and red; the next run
         assert.deepEqual([code, stderr.startsWith('The issue is not kept: '), stderr.includes(said)], [1, true, true], stderr);
     }
     await assert.rejects(week(tree, ask, { ...issues(), ours: async () => { throw new TypeError('a flaw of this program'); } }, DAY, []), TypeError);
+});
+
+test('the program as the workflow runs it, on this tree where no page is there to read: it keeps the issue of the repository it is told, by the token it is given, and is red', async () => {
+    GITHUB.put(AUTHOR, { title: TITLE, body: '<!-- pins-behind: {} -->' });
+    const { status, stdout, stderr } = await ranAlone('tools/node', ['tools/pins/issue.ts'], { GITHUB_API_URL: GITHUB.url, GITHUB_REPOSITORY: REPOSITORY, GITHUB_TOKEN: TOKEN });
+    assert.deepEqual([status, GITHUB.written(), stdout.slice(stdout.lastIndexOf('\n\n'))], [1, ['PATCH issues/1 body'], '\n\nissue #1 is written again\n'], stderr);
+    assert.match(stdout, /^What the tree pins, asked of each thing's own project on \d{4}-\d{2}-\d{2}\.\n/);
+    assert.match(stderr, /^Not read: Node\.js, .*\. Run this again once their pages answer; /);
+    assert.match(only().body, /\n\nNothing is behind among what could be read\.\n\n## Not read this week\n\n/);
 });
 
 test('where the tree\'s own places do not agree, nothing is asked and the issue is left as it is', async () => {
