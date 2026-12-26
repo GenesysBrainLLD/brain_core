@@ -29,9 +29,10 @@ const MARKED = Object.freeze({
     check: { what: `the namespace ${NAMESPACE}`, kind: 'namespace', name: NAMESPACE, namespace: undefined },
     dns: { what: `the ConfigMap ${DNS_CONFIG} of the cluster's DNS`, kind: 'configmap', name: DNS_CONFIG, namespace: 'kube-system' },
 });
-/** How a line of a check's in the host's file of names ends; and the check a line is of, null where it is somebody's. */
+/** The lines of the host's file of names, each with its own end; how one of a check's ends; and the check a line is of, null where it is somebody's. */
+const linesOf = (text: string): string[] => text.split(/(?<=\n)/);
 const mark = (id: string): string => `# server-check ${id}`;
-const checkOf = (line: string): string | null => / # server-check (\w+)$/.exec(line)?.[1] ?? null;
+const checkOf = (line: string): string | null => / # server-check (\w+)\n?$/.exec(line)?.[1] ?? null;
 const ofWhom = (check: string | null): string => (check === null ? 'somebody\'s' : `another check's, ${check}`);
 /** What whoever knows a check by its id alone does to end it. */
 const FOLDER_GONE = `where its folder is gone, see what stands, by kubectl get namespaces,configmaps --all-namespaces --selector ${LABEL} --label-columns ${LABEL}, and once you know that nobody needs it name its id, the last column, in the folder's place`;
@@ -39,16 +40,17 @@ const FOLDER_GONE = `where its folder is gone, see what stands, by kubectl get n
  * `away` looks for a volume that is going before it says that it is left. */
 const TRIES = 60;
 
-/** The host's file of names with the check's lines those of `addresses` and every other line as it was. */
+/** The host's file of names with the check's lines those of `addresses` and every other line as it was; one that has no end is given it where a line comes after. */
 export function named(text: string, id: string, addresses: Readonly<Record<string, string>>): string {
-    const others = text.split('\n').filter((line) => checkOf(line) !== id).join('\n');
-    return `${others}${others === '' || others.endsWith('\n') ? '' : '\n'}${Object.entries(addresses).map(([name, address]) => `${address} ${name} ${mark(id)}\n`).join('')}`;
+    const others = linesOf(text).filter((line) => checkOf(line) !== id).join('');
+    const own = Object.entries(addresses).map(([name, address]) => `${address} ${name} ${mark(id)}\n`).join('');
+    return `${others}${own === '' || others === '' || others.endsWith('\n') ? '' : '\n'}${own}`;
 }
 
 /** Which of the check's names lines give that are not its own, by the check each line is of. */
 function givenByOthers(text: string, id: string): Map<string | null, string[]> {
     const given = new Map<string | null, string[]>();
-    for (const line of text.split('\n')) {
+    for (const line of linesOf(text)) {
         const check = checkOf(line);
         const names = line.replace(/#.*/, '').toLowerCase().split(/\s+/).slice(1).filter((name) => (Object.values(NAMES) as string[]).includes(name));
         if (check !== id && names.length > 0) given.set(check, [...given.get(check) ?? [], ...names]);
@@ -56,13 +58,15 @@ function givenByOthers(text: string, id: string): Map<string | null, string[]> {
     return given;
 }
 
-/** The file of names written where that changes it: whether it did. */
+/** The host's file of names, a character for each byte, by which it is written too: what is somebody's in it need not be UTF-8. */
+const readNames = (file: string): string => readFileSync(file, 'latin1');
+/** That file written where that changes it: whether it did. */
 function writeNames(file: string, id: string, addresses: Readonly<Record<string, string>>): boolean {
-    const before = readFileSync(file, 'utf8');
+    const before = readNames(file);
     const after = named(before, id, addresses);
     if (after === before) return false;
     try {
-        writeFileSync(file, after);
+        writeFileSync(file, after, 'latin1');
         return true;
     } catch (error) {
         throw new Stopped(`${file} cannot be written: ${(error as Error).message}`, 'run this as root, on the host of the cluster');
@@ -107,7 +111,7 @@ export async function up(folder: string, host: Host, say: Say): Promise<void> {
         const held = heldBy(kind, name, namespace);
         if (held !== null && held.check !== id) throw new Stopped(`${what} stands on this cluster already, and is ${ofWhom(held.check)}`, held.check === null ? 'take a host that is the check\'s alone' : endThatOne);
     }
-    const [others] = givenByOthers(readFileSync(host.names, 'utf8'), id);
+    const [others] = givenByOthers(readNames(host.names), id);
     if (others !== undefined) {
         const [check, names] = others;
         throw new Stopped(`${host.names} gives ${names.join(', ')} already, in lines that are ${ofWhom(check)}`, check === null ? `take those names out of it, where nothing needs them; then ./tools/server-check up ${folder} again` : endThatOne);
@@ -169,7 +173,7 @@ export async function away(given: string, host: Host, say: Say): Promise<void> {
     }
     // The names go before what they lead to: the MCP host's address is somebody's as soon as the stand-in's pod is gone (cluster/provider.yaml).
     if (writeNames(host.names, id, {})) say(`taken away: the check's lines of ${host.names}`);
-    for (const [check, names] of givenByOthers(readFileSync(host.names, 'utf8'), id)) left.push(`${names.join(', ')} in ${host.names}, in lines that are ${ofWhom(check)}`);
+    for (const [check, names] of givenByOthers(readNames(host.names), id)) left.push(`${names.join(', ')} in ${host.names}, in lines that are ${ofWhom(check)}`);
     if (isIts(MARKED.dns)) {
         // Emptied, read so by the DNS, and only then deleted: while it is there, this typed again starts the DNS again.
         kubectl(['--namespace', 'kube-system', 'patch', 'configmap', DNS_CONFIG, '--type=merge', '--patch={"data":null}'], again);

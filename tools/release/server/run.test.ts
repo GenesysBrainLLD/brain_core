@@ -388,6 +388,26 @@ test('the host\'s file of names keeps every line that is not the check\'s, anoth
         assert.equal(named(written, own, { 'a.server-check.test': '10.0.0.2' }), written.replace('10.0.0.1', '10.0.0.2'));
         assert.equal(named(written, own, {}).trimEnd(), text.trimEnd());
     }
+        assert.equal(named(text, own, {}), text, 'one that holds none of the check\'s');
+        assert.equal(named(`${written}10.0.0.3 c.example`, own, {}), `${named(written, own, {})}10.0.0.3 c.example`, 'what comes after the check\'s lines');
+        assert.equal(named(written.slice(0, -1), own, {}), named(written, own, {}), 'the check\'s last line without its end');
+    }
+});
+
+// @lesson -- red with the file read as UTF-8: a byte that is none came back as three others, in a line of somebody's.
+test('up and away write back every byte of what is somebody\'s in the host\'s file of names, whatever it is written in, and away says that it took lines only where there were some', async (t) => {
+    const host = hostOf(t);
+    const theirs = Buffer.from(`${HOSTS}10.0.0.8 a.example # \xf6\xc3\xa9\r\n`, 'latin1');
+    writeFileSync(host.names, theirs);
+    clusterOf(t, { objects: [...HOST_OF_ITS_OWN], applied: applied() });
+    assert.equal((await ran(host, 'up', made)).status, 0);
+    const held = readFileSync(host.names);
+    assert.ok(held.subarray(0, theirs.length).equals(theirs) && held.length > theirs.length, held.toString('latin1'));
+    assert.ok((await ran(host, 'away', made)).said.includes(`taken away: the check's lines of ${host.names}`));
+    assert.ok(readFileSync(host.names).equals(theirs), readFileSync(host.names, 'latin1'));
+    for (const text of [theirs, theirs.subarray(0, -2)]) {
+        writeFileSync(host.names, text);
+        assert.deepEqual([(await ran(host, 'away', made)).said.length, readFileSync(host.names).equals(text)], [1, true]);
 });
 
 test('client: the rehearsal\'s client in the guide\'s realm, by the administrator and with the secret that `make` made; before the realm is there it stops, and says so', async (t) => {
