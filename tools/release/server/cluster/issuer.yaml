@@ -14,8 +14,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: { name: issuer, namespace: server-check }
 spec:
-  replicas: 1
-  strategy: { type: Recreate }
   selector:
     matchLabels: { app.kubernetes.io/name: issuer }
   template:
@@ -24,7 +22,6 @@ spec:
     spec:
       automountServiceAccountToken: false
       securityContext:
-        fsGroup: 1000
         sysctls: [{ name: net.ipv4.ip_unprivileged_port_start, value: "443" }]
       containers:
         - name: keycloak
@@ -43,13 +40,10 @@ spec:
             - --https-certificate-file=/run/issuer/tls.pem
             - --https-certificate-key-file=/run/issuer/tls.key
           env:
-            - { name: TZ, value: UTC }
             - { name: KC_DB_PASSWORD, valueFrom: { secretKeyRef: { name: issuer, key: database-password } } }
             - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
             - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, valueFrom: { secretKeyRef: { name: issuer, key: admin-password } } }
           ports: [{ name: https, containerPort: 443 }]
-          # Its first start builds it and makes its schema: five minutes at the most, then it is started again.
-          startupProbe: { tcpSocket: { port: https }, periodSeconds: 3, failureThreshold: 100 }
           readinessProbe: { tcpSocket: { port: https } }
           securityContext:
             runAsUser: 1000
@@ -60,10 +54,7 @@ spec:
             - { name: given, mountPath: /run/issuer, readOnly: true }
       volumes:
         - name: given
-          secret:
-            secretName: issuer
-            defaultMode: 0440
-            items: [{ key: tls.pem, path: tls.pem }, { key: tls.key, path: tls.key }]
+          secret: { secretName: issuer }
 ---
 apiVersion: v1
 kind: Service
@@ -77,7 +68,6 @@ kind: StatefulSet
 metadata: { name: issuer-database, namespace: server-check }
 spec:
   serviceName: issuer-database
-  replicas: 1
   selector:
     matchLabels: { app.kubernetes.io/name: issuer-database }
   template:
@@ -90,7 +80,6 @@ spec:
         - name: postgres
           image: docker.io/pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
           env:
-            - { name: TZ, value: UTC }
             - { name: POSTGRES_USER, value: keycloak }
             - { name: POSTGRES_DB, value: keycloak }
             - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: issuer, key: database-password } } }

@@ -24,8 +24,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: { name: provider, namespace: server-check }
 spec:
-  replicas: 1
-  strategy: { type: Recreate }
   selector:
     matchLabels: { app.kubernetes.io/name: provider }
   template:
@@ -34,13 +32,11 @@ spec:
     spec:
       automountServiceAccountToken: false
       securityContext:
-        fsGroup: 10001
         sysctls: [{ name: net.ipv4.ip_unprivileged_port_start, value: "443" }]
       containers:
         - name: provider
           image: docker.io/library/node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
           command: ["node", "/opt/genesysbrain/tools/release/server/testing/provider.ts", "/run/provider", "443"]
-          env: [{ name: TZ, value: UTC }]
           ports: [{ name: https, containerPort: 443 }]
           readinessProbe: { tcpSocket: { port: https } }
           securityContext:
@@ -71,6 +67,6 @@ spec:
               - { key: tools.release.server.testing.provider.ts, path: tools/release/server/testing/provider.ts }
               - { key: tools.script.ts, path: tools/script.ts }
         - name: given
-          secret: { secretName: provider, defaultMode: 0440 }
+          secret: { secretName: provider }
         - name: tmp
-          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+          emptyDir: {}

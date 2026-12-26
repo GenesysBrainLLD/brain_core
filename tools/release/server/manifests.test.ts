@@ -53,7 +53,7 @@ test('every file of the two folders is named by its kustomization, and each file
     for (const workload of WORKLOADS) {
         const reads = [
             ...(podOf(workload).volumes ?? []).flatMap((volume: Manifest) => (volume.configMap !== undefined ? [[`ConfigMap/${volume.configMap.name}`, volume.configMap.items] as const] : volume.secret !== undefined ? [[`Secret/${volume.secret.secretName}`, volume.secret.items] as const] : [])),
-            ...(containerOf(workload).env as Manifest[]).flatMap(({ valueFrom }) => (valueFrom === undefined ? [] : [[`Secret/${valueFrom.secretKeyRef.name}`, [valueFrom.secretKeyRef]] as const])),
+            ...(containerOf(workload).env as Manifest[] ?? []).flatMap(({ valueFrom }) => (valueFrom === undefined ? [] : [[`Secret/${valueFrom.secretKeyRef.name}`, [valueFrom.secretKeyRef]] as const])),
         ];
         for (const [id, items] of reads) {
             const made = MADE.find((object) => object.id === id);
@@ -97,9 +97,28 @@ test('each name, address, label and namespace is the one the commands and the pa
         const listens = (containerOf(one(workload)).ports as Manifest[]).find(({ name }) => name === port.targetPort);
         assert.deepEqual([selector, one(workload).spec.selector.matchLabels, listens?.containerPort, others], [labelsOf(one(workload)), labelsOf(one(workload)), port.port, []], service);
     }
-    assert.ok((containerOf(one('Deployment/issuer')).args as string[]).includes(`--db-url=jdbc:postgresql://${one('Service/issuer-database').metadata.name}:5432/keycloak`));
-    const environment = Object.fromEntries((containerOf(one('Deployment/issuer')).env as Manifest[]).map(({ name, value }) => [name, value]));
-    assert.equal(environment.KC_BOOTSTRAP_ADMIN_USERNAME, ADMINISTRATOR);
+});
+
+test('the issuer comes to its database by the name, the user and the password this one is made with, finds its certificate and its key where they are put, and has the administrator whose password `make` left; every workload says when it is ready, which `up` waits for', () => {
+    const [issuer, database] = ['Deployment/issuer', 'StatefulSet/issuer-database'].map((id) => containerOf(one(id))) as [Manifest, Manifest];
+    const [given, made] = [issuer, database].map(({ env }) => Object.fromEntries((env as Manifest[]).map(({ name, value, valueFrom }) => [name, value ?? valueFrom.secretKeyRef]))) as [Manifest, Manifest];
+    const { files } = MADE.find(({ id }) => id === 'Secret/issuer')!;
+    const [folderOfIts, args] = [issuer.volumeMounts[0].mountPath as string, issuer.args as string[]];
+    for (const word of [`--db-url=jdbc:postgresql://${one('Service/issuer-database').metadata.name}:5432/${made.POSTGRES_DB}`, `--db-username=${made.POSTGRES_USER}`, `--https-certificate-file=${folderOfIts}/tls.pem`, `--https-certificate-key-file=${folderOfIts}/tls.key`]) assert.ok(args.includes(word), word);
+    assert.deepEqual([given.KC_DB_PASSWORD, given.KC_BOOTSTRAP_ADMIN_USERNAME, given.KC_BOOTSTRAP_ADMIN_PASSWORD], [made.POSTGRES_PASSWORD, ADMINISTRATOR, { name: 'issuer', key: 'admin-password' }]);
+    assert.deepEqual([files['tls.pem'], files['tls.key'], join(partsOf(folder).cluster, files['admin-password']!)], ['secrets/issuer.pem', 'secrets/issuer.key', partsOf(folder).administrator]);
+    const { serviceName, volumeClaimTemplates: [claim] } = one('StatefulSet/issuer-database').spec;
+    assert.equal(dirname(made.PGDATA), database.volumeMounts[0].mountPath, 'a folder of the volume, which its user can make its own as it cannot the volume');
+    assert.deepEqual([claim.metadata.name, claim.spec.accessModes, serviceName], [database.volumeMounts[0].name, ['ReadWriteOnce'], one('Service/issuer-database').metadata.name]);
+    assert.match(claim.spec.resources.requests.storage, /^\d+Gi$/);
+    for (const workload of WORKLOADS) {
+        const { readinessProbe, ports: [port] } = containerOf(workload);
+        assert.ok(readinessProbe?.tcpSocket?.port === port.name || readinessProbe?.exec?.command[0] === 'pg_isready', idOf(workload));
+    }
+    const folders = ['deploy/kubernetes', 'deploy/watch'].map((path) => manifests(`${path}/kustomization.yaml`)[0]!);
+    assert.deepEqual([KUSTOMIZATION, COMPONENT].map(({ apiVersion, kind }) => [apiVersion, kind]), folders.map(({ apiVersion, kind }) => [apiVersion, kind]));
+    const written = new Map(BASE.map(({ kind, apiVersion }) => [kind, apiVersion as string]));
+    for (const object of [...BROUGHT, ...PATCHES]) assert.equal(object.apiVersion, written.get(object.kind) ?? 'v1', `${idOf(object)}, as the installation's manifests write its kind`);
 });
 
 test('each image is named by its digest; no pod holds a right it does not need: no account of the cluster\'s, no user of the machine\'s, no capability, nothing of the host\'s, a root it cannot write but where its program writes it', () => {
@@ -114,7 +133,8 @@ test('each image is named by its digest; no pod holds a right it does not need: 
         assert.ok((pod.volumes ?? []).every((volume: Manifest) => volume.hostPath === undefined) && (containerOf(workload).ports as Manifest[]).every((port) => port.hostPort === undefined), idOf(workload));
         const { runAsUser, runAsGroup, readOnlyRootFilesystem, ...rest } = securityContext;
         assert.deepEqual(rest, { runAsNonRoot: true, allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } }, idOf(workload));
-        assert.ok(runAsUser > 0 && (runAsGroup === undefined || runAsGroup === runAsUser), idOf(workload));
+        assert.ok(runAsUser > 0, idOf(workload));
+        assert.equal(runAsGroup, idOf(workload) === 'Deployment/issuer' ? undefined : runAsUser, `${idOf(workload)}: Keycloak's folders are its image's own group's`);
         assert.equal(readOnlyRootFilesystem, idOf(workload) === 'Deployment/provider' ? true : undefined, `${idOf(workload)}: Keycloak builds itself in its folders, and Postgres writes its socket's`);
         // The one thing asked of the kernel, by the two that listen on 443 as a user of their own: that such a port needs no capability.
         const listens = (containerOf(workload).ports as Manifest[])[0]!.containerPort;
@@ -186,7 +206,7 @@ test('the stand-in starts by its pod\'s own command on what its pod is given alo
     const pod = mkdtempSync(join(tmpdir(), 'server-check-pod-'));
     t.after(() => rmSync(pod, { recursive: true, force: true }));
     const [workload, made] = [one('Deployment/provider'), partsOf(folder).cluster];
-    const { command, env, volumeMounts } = containerOf(workload) as { command: string[]; env: Manifest[]; volumeMounts: Manifest[] };
+    const { command, volumeMounts } = containerOf(workload) as { command: string[]; volumeMounts: Manifest[] };
     for (const { name, mountPath } of volumeMounts) {
         const { configMap, secret, emptyDir } = (podOf(workload).volumes as Manifest[]).find((volume) => volume.name === name)!;
         if (emptyDir !== undefined) { mkdirSync(join(pod, mountPath), { recursive: true }); continue; }
@@ -196,7 +216,7 @@ test('the stand-in starts by its pod\'s own command on what its pod is given alo
     // Its port is a free one of this machine's: 443 may be another's here.
     const words = command.slice(1).map((word) => (word.startsWith('/') ? join(pod, word) : word)).with(-1, '0');
     assert.deepEqual([command[0], command.at(-1)], ['node', '443']);
-    const child = spawn(process.execPath, words, { env: { PATH: process.env['PATH'], TMPDIR: join(pod, 'tmp'), ...Object.fromEntries(env.map(({ name, value }) => [name, value])) }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, words, { env: { PATH: process.env['PATH'], TMPDIR: join(pod, 'tmp') }, stdio: ['ignore', 'pipe', 'pipe'] });
     t.after(() => { child.kill('SIGKILL'); });
     let failed = '';
     child.stderr.on('data', (chunk: Buffer) => { failed += chunk.toString('utf8'); });
