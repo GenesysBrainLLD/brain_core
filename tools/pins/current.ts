@@ -182,6 +182,7 @@ export function factsOf(of: Standing): [name: string, fact: Fact][] {
     return [
         ['what it is for', of.use],
         ...(flawed.length === 0 ? [] : [['security', securityOf(of, flawed)] as [string, Fact]]),
+        ...(newest?.when === undefined ? [] : [['when', newest.when] as [string, Fact]]),
         ...of.rebuilt.map((one): [string, Fact] => ['built again', `its image ${one.image} is sha256:${one.today} today, and ours is sha256:${one.ours}`]),
         ...(of.image === undefined ? [] : [['its image', of.image === null ? 'its registry holds none yet: it can be pinned once it does' : [of.image]] as [string, Fact]]),
         ...(of.end === null ? [] : [['its line', `${of.line}, corrected until ${of.end.said} (${of.end.page})`] as [string, Fact]]),

@@ -144,11 +144,11 @@ test('Debian\'s archive, which some package\'s correction moves nearly every wee
     const updates = 'https://www.debian.org/lts/security/';
     const more = (day: string) => ({ [updates]: page(updates).replace('<p>', `<p>\n<code>[${day}]</code> <strong><a href="https://security-tracker.debian.org/tracker/DLA-5020-1"> T</a> <a href="https://lists.debian.org/a">DLA-5020-1 openssl</a></strong> security update<br>`) });
     await run({ pinned: { ...RAISED, 'debian-archive': '20261221T000000Z' } });
-    const moved = await run({ pinned: { ...RAISED, 'debian-archive': '20261221T000000Z' }, pages: more('02 Jan 2027') }, '2027-01-03');
+    const moved = await run({ pinned: { ...RAISED, 'debian-archive': '20261221T000000Z' }, pages: more('02 Jan 2027') });
     assert.deepEqual([moved.written, only().comments], [['PATCH issues/1 body'], []]);
-    assert.match(only().body, /5 security updates since ours: openssl, c-ares, /);
+    assert.match(only().body, /5 security updates since ours: openssl, c-ares, .*\n- \*\*when\*\*: from 2027-01-03 on: /);
     // Raised past all that was said, and a package corrected after it: newly behind.
-    const again = await run({ pinned: { ...RAISED, 'debian-archive': '20270103T000000Z' }, pages: more('10 Jan 2027') }, '2027-01-11');
+    const again = await run({ pinned: { ...RAISED, 'debian-archive': '20270103T000000Z' }, pages: more('10 Jan 2027') });
     assert.deepEqual([again.written, only().comments], [['POST issues/1/comments', 'PATCH issues/1 body'], ['Newly behind:\n\n- Debian\'s archive 2027-01-03: 2027-01-10 is out. Security: 1 security update since ours: openssl\n\nThe text at the top says what each is for and what to change.']]);
 });
 

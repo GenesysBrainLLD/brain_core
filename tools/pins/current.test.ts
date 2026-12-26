@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { APART, exitOf, isBehind, later, nextOf, report, run, standings, type Standing } from './current.ts';
+import { APART, exitOf, factsOf, isBehind, later, nextOf, report, run, standings, type Standing } from './current.ts';
 import { findings } from './places.ts';
 import { asker, NotRead, type Release } from './sources.ts';
 import { ADDRESSES, DAY, EXCEPTED, page, PINNED, ranAlone, repositoryWith, world, type Change } from './testing/projects.ts';
@@ -411,18 +411,18 @@ test('what a project says of flaws: those its notes name, three of them and how 
     }
     // An update of Debian's whose package is not read asks for its day all the same, and takes no name from the next one.
     const updates = 'https://www.debian.org/lts/security/';
-    const unnamed = await world({ pages: { [updates]: page(updates).replaceAll('>DLA-5010-1 c-ares<', '>DLA-5010-1<').replaceAll('24 Dec 2026', '25 Dec 2026').replace('25 Dec 2026', '26 Dec 2026') } }).standings('2026-12-27');
+    const unnamed = await world({ pages: { [updates]: page(updates).replaceAll('>DLA-5010-1 c-ares<', '>DLA-5010-1<').replaceAll('24 Dec 2026', '25 Dec 2026').replace('25 Dec 2026', '26 Dec 2026') } }).standings();
     assert.deepEqual(told(unnamed.get('debian-archive')!.since), [['20261226T235959Z', '2026-12-26', '4 security updates since ours: a package whose name is not read, ruby-rack, sssd, bubblewrap']]);
     // An archive pinned at the end of a day holds what that day brought, and one pinned within it may not.
     const next = { [updates]: page(updates).replace('24 Dec 2026', '26 Dec 2026') };
     for (const [ours, said] of [['20261224T235959Z', '1 security update since ours: c-ares'], ['20261224T120000Z', '2 security updates since ours: c-ares, ruby-rack']] as const) {
-        const raised = await world({ pinned: { 'debian-archive': ours }, pages: next }).standings('2026-12-27');
+        const raised = await world({ pinned: { 'debian-archive': ours }, pages: next }).standings();
         assert.deepEqual(told(raised.get('debian-archive')!.since), [['20261226T235959Z', '2026-12-26', said]], ours);
     }
-    // No instant still to come is named: what Debian told of on a day is told from the next one on, and what it told of before is told all the same.
-    for (const [ours, since] of [['20261224T235959Z', []], ['20261224T120000Z', [['20261224T235959Z', '2026-12-24', '1 security update since ours: ruby-rack']]]] as const) {
-        const { since: told26, unread } = (await world({ pinned: { 'debian-archive': ours }, pages: next }).standings('2026-12-26')).get('debian-archive')!;
-        assert.deepEqual([told(told26), unread], [since, []], ours);
+    // Of the very day it is asked on, or of the next one where Debian's clock is ahead, its instant is still to come: it is told with the day from which it can be pinned.
+    for (const [today, when] of [['2026-12-25', 1], ['2026-12-26', 1], ['2026-12-27', 0]] as const) {
+        const of = (await world({ pinned: { 'debian-archive': '20261224T235959Z' }, pages: next }).standings(today)).get('debian-archive')!;
+        assert.deepEqual([isBehind(of), factsOf(of).filter(([name]) => name === 'when')], [true, Array.from({ length: when }, () => ['when', 'from 2026-12-27 on: its instant is the end of 2026-12-26, and until then each build finds another archive'])], today);
     }
     const cycle = 'https://peps.python.org/api/release-cycle.json';
     const python = await world({ pinned: { python: '3.11.17' }, pages: { [cycle]: page(cycle).replaceAll('"security"', '"bugfix"') } }).standings();
@@ -441,7 +441,7 @@ test('a month is read by its name, whichever it is', async () => {
         const number = String(month).padStart(2, '0');
         const of = await world({ pages: {
             [updates]: `<code>[05 ${name.slice(0, 3)} 2027]</code> <a href="#">DSA-1-1 thing</a>`, [cycle]: page(cycle).replace(/("3\.11":[\s\S]*?"end_of_life":\s*")[^"]+/, `$12028-${number}`),
-        } }).standings('2028-01-01');
+        } }).standings();
         assert.deepEqual(told(of.get('debian-archive')!.since), [[`2027${number}05T235959Z`, `2027-${number}-05`, '1 security update since ours: thing']]);
         assert.deepEqual([of.get('python')!.end!.day, of.get('python')!.end!.said], [`2028-${number}-01`, `${name} 2028`]);
     }

@@ -23,6 +23,8 @@ export interface Release {
     /** What its project says of the flaws it corrects, in few words; null where it says nothing of any. */
     readonly security: string | null;
     readonly notes: string;
+    /** From when it can be pinned, and why not before; not there where it can be on the day it is asked for. */
+    readonly when?: string;
 }
 
 /** A release that its project lists by a name of another form: which version it is, is not known. */
@@ -264,10 +266,8 @@ const monthOfDay = (day: string): string => `${MONTHS[Number(day.slice(5, 7)) - 
 const DEBIAN_UPDATES = 'https://www.debian.org/lts/security/';
 /** The archive's instant that a security update asks for: the end of the day Debian told of it on. */
 const instantOf = (day: string): string => `${day.replaceAll('-', '')}T235959Z`;
-/**
- * The newest instant that a security update asks for, where it is later than ours, with the updates that ours is before. One told today waits
- * for tomorrow: the archive at an instant still to come is another one at each build until then.
- */
+const dayAfter = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) + 24 * 3600 * 1000).toISOString().slice(0, 10);
+/** The newest instant that a security update asks for, where it is later than ours, with the updates that ours is before; and from when it is pinned, where it is still to come. */
 export const debianUpdates: Releases = async (ask, { ours, today }) => {
     const told = (await text(ask, DEBIAN_UPDATES)).split('<code>[').slice(1).map((update) => {
         const [, day, month, year] = /^(\d{2}) (\w{3}) (\d{4})\]/.exec(update) ?? [];
@@ -275,12 +275,13 @@ export const debianUpdates: Releases = async (ask, { ours, today }) => {
         return { day: dayIn(`${year}-${monthOf(month)}-${day}`, DEBIAN_UPDATES, 'no day of an update'), of };
     });
     if (told.length === 0) return unread(DEBIAN_UPDATES, 'no security update');
-    const since = told.filter((update) => instantOf(update.day) > ours && update.day < today);
+    const since = told.filter((update) => instantOf(update.day) > ours);
     if (since.length === 0) return [{ version: ours, day: null, security: null, notes: DEBIAN_UPDATES }];
     const newest = since.map((update) => update.day).sort().at(-1)!;
     return [{
         version: instantOf(newest), day: newest, notes: DEBIAN_UPDATES,
         security: `${since.length} security update${since.length === 1 ? '' : 's'} since ours: ${since.map((update) => update.of).join(', ')}`,
+        ...(newest < today ? {} : { when: `from ${dayAfter(newest)} on: its instant is the end of ${newest}, and until then each build finds another archive` }),
     }];
 };
 
