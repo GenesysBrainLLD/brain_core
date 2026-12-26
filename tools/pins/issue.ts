@@ -10,7 +10,7 @@
 
 import { join } from 'node:path';
 import { invokedAsScript } from '../script.ts';
-import { APART, endOf, factsOf, isBehind, later, NEXT, report, securityOf, standings, titleOf, type Fact, type Standing } from './current.ts';
+import { APART, endOf, factsOf, isBehind, later, nextOf, report, securityOf, standings, titleOf, toRaise, type Fact, type Standing } from './current.ts';
 import { at, findings, treeOf, type Tree } from './places.ts';
 import { asker, whyNot, type Ask } from './sources.ts';
 
@@ -86,8 +86,6 @@ function saidIn(body: string): Said {
 }
 
 const lineKey = (of: Standing): string => `the line of ${of.key}`;
-/** Whether a thing asks to be raised: behind, and one of those raised for being behind. */
-const toRaise = (of: Standing): boolean => isBehind(of) && !of.apart;
 /** What asks for a person: a thing to raise, and any line that ends soon. */
 const asks = (of: Standing): boolean => of.ending || toRaise(of);
 const DIGEST = /^[0-9a-f]{64}$/;
@@ -139,9 +137,9 @@ export function textOf(all: readonly Standing[], before: Said = {}): string {
         ...(behind.length > 0 ? [] : [unread.length > 0 ? 'Nothing is behind among what could be read.' : 'Nothing is behind.', '']),
         ...section('Behind', behind.flatMap((of, i) => [...(i === 0 ? [] : ['']), `### ${titleOf(of)}`, '', ...factsOf(of).map(([name, said]) => `- **${name}**: ${fact(said)}`)])),
         ...section('Lines that end within six months', all.filter((of) => of.ending).map((of) => `- ${endOf(of)}`)),
-        ...section('Not read this week', unread.length === 0 ? [] : ['Neither behind nor current by this issue: open the page, or run `./tools/current` again.', '', ...unread]),
+        ...section('Not read this week', unread.length === 0 ? [] : ['Neither behind nor current by this issue.', '', ...unread]),
         ...section('What the two masking models run on', apart.length === 0 ? [] : [APART, '', ...apart.map((of) => `- ${titleOf(of)}`)]),
-        ...section('What to do', [NEXT, '', '`./tools/current` asks the same again from a clone, at any time.']),
+        ...section('What to do', [...nextOf(all).flatMap((step) => [step, '']), '`./tools/current` asks the same again from a clone, at any time.']),
         mark(all, before),
     ].join('\n');
 }

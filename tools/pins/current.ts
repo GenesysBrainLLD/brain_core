@@ -144,6 +144,8 @@ async function standing(subject: Subject, ask: Ask, today: string): Promise<Stan
 export const standings = (tree: Tree, ask: Ask, today: string): Promise<Standing[]> => Promise.all(subjects(tree).map((subject) => standing(subject, ask, today)));
 
 export const isBehind = (of: Standing): boolean => of.since.length > 0 || of.rebuilt.length > 0;
+/** Whether a thing asks to be raised: behind, and one of those raised for being behind. */
+export const toRaise = (of: Standing): boolean => isBehind(of) && !of.apart;
 
 /** A version as it is read: an action's by its major's tag, a revision by its first characters, an instant by its day. */
 export const shown = (key: string, version: string): string => (REVISION.test(version) ? version.slice(0, 8) : /^\d{8}T/.test(version) ? `${version.slice(0, 4)}-${version.slice(4, 6)}-${version.slice(6, 8)}` : /^[\w-]+\/[\w-]+$/.test(key) ? `v${version}` : version);
@@ -185,8 +187,16 @@ export function factsOf(of: Standing): [name: string, fact: Fact][] {
 export const APART = 'What the masker\'s two models run on, and their weights, are not raised for being behind: another one changes what is masked, or has every '
     + 'project\'s identities judged again. They rise only when they have to, with the masking measured again.';
 
-export const NEXT = 'Raise each in a commit of its own, a security release before the rest, in every place named, its digests and its sha256 taken from its own project; '
-    + 'tools/pins/places.test.ts is red until the places agree, and ./tools/ci says whether anything moved. docs/architecture/building-and-checking.md says what else moves with each.';
+/** What a person does next, by what was found: a step for a thing to raise, one for a line that ends, one for a source not read, and one where there is none of them. */
+export function nextOf(all: readonly Standing[]): string[] {
+    const steps = [
+        ...(all.some(toRaise) ? ['Raise each in a commit of its own, a security release before the rest, in every place named, its digests and its sha256 taken from its own project; '
+            + 'tools/pins/places.test.ts is red until the places agree, and ./tools/ci says whether anything moved. docs/architecture/building-and-checking.md says what else moves with each.'] : []),
+        ...(all.some((of) => of.ending) ? ['Before a line ends, move to one that its project goes on correcting: write it in tools/pins/things.ts, and tools/pins/places.test.ts names every place that is still on the old one.'] : []),
+        ...(all.some((of) => of.unread.length > 0) ? ['Where a page was not read, run ./tools/current again once it answers; one of another form wants tools/pins/sources.ts changed.'] : []),
+    ];
+    return steps.length > 0 ? steps : ['Nothing: all that is raised for being behind is the newest of its line.'];
+}
 
 /** The whole answer, as the program prints it. */
 export function report(all: readonly Standing[], today: string): string {
@@ -197,17 +207,17 @@ export function report(all: readonly Standing[], today: string): string {
     const apart = all.filter((of) => of.apart);
     return [
         `What the tree pins, asked of each thing's own project on ${today}.`,
-        ...section('Behind:', looked.filter(isBehind).flatMap(told)),
+        ...section('Behind:', all.filter(toRaise).flatMap(told)),
         ...section('Its line ends within six months:', all.filter((of) => of.ending).map((of) => `  ${endOf(of)}`)),
         ...section('Not behind:', looked.filter((of) => !isBehind(of) && of.unread.length === 0).map(lined)),
         ...section(APART, apart.filter((of) => of.unread.length === 0).map(lined)),
         ...section('NOT READ, and so neither behind nor current by this answer:', all.flatMap((of) => of.unread.map((why) => `  ${of.name} ${shown(of.key, of.ours)}: ${why}`))),
-        '', `What to do next. ${NEXT}`,
+        '', `What to do next. ${nextOf(all).join('\n')}`,
     ].join('\n');
 }
 
 /** 0 where every source was read and nothing asks for a person; 1 where something does; 3 where a source was not read, whatever the rest say. */
-export const exitOf = (all: readonly Standing[]): number => (all.some((of) => of.unread.length > 0) ? 3 : all.some((of) => of.ending || (!of.apart && isBehind(of))) ? 1 : 0);
+export const exitOf = (all: readonly Standing[]): number => (all.some((of) => of.unread.length > 0) ? 3 : all.some((of) => of.ending || toRaise(of)) ? 1 : 0);
 
 export interface Told { readonly code: number; readonly stdout: string; readonly stderr: string }
 

@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { APART, exitOf, isBehind, later, NEXT, report, run, standings, type Standing } from './current.ts';
+import { APART, exitOf, isBehind, later, nextOf, report, run, standings, type Standing } from './current.ts';
 import { findings } from './places.ts';
 import { asker, NotRead, type Release } from './sources.ts';
 import { ADDRESSES, DAY, EXCEPTED, page, PINNED, ranAlone, world, type Change } from './testing/projects.ts';
@@ -429,8 +429,25 @@ test('the answer whole, on one thing of each sort', async () => {
         '', 'Not behind:', '  Python 3.11.18; its line, 3.11, is corrected until October 2027',
         '', APART, '  the judge\'s tokenizers 0.23.3: 1.0.1 is out, of 2026-12-24',
         '', 'NOT READ, and so neither behind nor current by this answer:', '  the judge\'s mlx 0.32.4: https://pypi.org/pypi/mlx/json answered 404', `  actions/checkout v5: ${github('actions/checkout')} answered 404`,
-        '', `What to do next. ${NEXT}`,
+        '', 'What to do next. Raise each in a commit of its own, a security release before the rest, in every place named, its digests and its sha256 taken from its own project; tools/pins/places.test.ts is red until the places agree, '
+            + 'and ./tools/ci says whether anything moved. docs/architecture/building-and-checking.md says what else moves with each.',
+        'Where a page was not read, run ./tools/current again once it answers; one of another form wants tools/pins/sources.ts changed.',
     ].join('\n'));
+});
+
+test('what to do next is of what was found, and of nothing else', async () => {
+    const all = await world().standings('2027-04-01');
+    const of = (key: string): Standing => all.get(key)!;
+    const current = { ...of('python'), ending: false };
+    const [raise, move, read, nothing] = [/^Raise each in a commit of its own, /, /^Before a line ends, move to one that its project goes on correcting: write it in tools\/pins\/things\.ts, /, /^Where a page was not read, run \.\/tools\/current again once it answers; /, /^Nothing: /];
+    for (const [found, steps] of [[[current], [nothing]], [[current, of('judge:mlx')], [nothing]], [[current, of('uv')], [raise]], [[of('python')], [move]], [[{ ...current, unread: ['away'] }], [read]],
+        [[of('uv'), of('python'), { ...current, unread: ['away'] }], [raise, move, read]]] as const) {
+        const said = nextOf(found);
+        assert.equal(said.length, steps.length, said.join('\n'));
+        for (const [i, step] of steps.entries()) assert.match(said[i]!, step);
+        assert.ok(report(found, DAY).endsWith(`\n\nWhat to do next. ${said.join('\n')}`));
+    }
+    assert.ok(isBehind(of('judge:mlx')) && of('python').ending, 'the control: behind and not raised for it; a line that ends');
 });
 
 test('the exit: 0 with nothing behind, whatever the models\' runtimes are at; 1 with something; 3 with a source not read; 2, and nothing asked, where the tree\'s own places do not agree', async () => {
@@ -467,7 +484,7 @@ test('./tools/current itself, on this tree where no page is there to read: every
     assert.match(bare.stdout, uv(403));
     const read = signed.stdout.slice(0, signed.stdout.indexOf('NOT READ'));
     for (const thing of THINGS.filter(({ releases }) => releases !== undefined)) assert.ok(!read.includes(`  ${thing.name} `) && signed.stdout.includes(`\n  ${thing.name} `), thing.name);
-    assert.ok(signed.stdout.endsWith(`What to do next. ${NEXT}\n`));
+    assert.ok(signed.stdout.endsWith('\n\nWhat to do next. Where a page was not read, run ./tools/current again once it answers; one of another form wants tools/pins/sources.ts changed.\n'));
 });
 
 /** What was asked, by which header, and how long was waited, of a network that answers `answers` in turn. */

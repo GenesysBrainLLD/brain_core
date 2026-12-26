@@ -155,7 +155,7 @@ test('nothing behind: closed, whatever the models\' runtimes are at; behind agai
     const models = { 'judge:mlx': '0.33.0', 'judge:tokenizers': '1.0.1', 'judge:transformers': '5.27.1', 'ner:gliner2': '2.2.2', 'ner:torch': '2.16.0', 'ner:transformers': '5.27.1', 'ner:weights': 'bb79244e189b0b5ae62b0abe00922b5931800864' };
     only().state = 'open';
     await run({ pinned: { ...RAISED, ...models } });
-    assert.match(only().body, /\n\nNothing is behind\.\n\n## What to do\n/);
+    assert.match(only().body, /\n\nNothing is behind\.\n\n## What to do\n\nNothing: all that is raised for being behind is the newest of its line\.\n\n`\.\/tools\/current` asks the same again from a clone, at any time\.\n\n<!-- /);
     await run({ pinned: RAISED });
     const again = await run({ pinned: RAISED, pages: uv('0.14.1') });
     assert.deepEqual([again.written, again.done], [['POST issues/1/comments', 'PATCH issues/1 body state state_reason'], 'issue #1: a comment says 1 newly behind\nissue #1 is open again']);
@@ -209,7 +209,7 @@ test('a source not read is said in the issue, which is not closed on it, and the
     await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     const away = await run({ pinned: { ...RAISED, uv: '0.13.5' }, pages: { [UV]: 'away' } });
     assert.deepEqual([away.code, away.written, away.stderr], [1, ['PATCH issues/1 body'], 'Not read: uv. Run this again once their pages answer; a page of another form wants tools/pins/sources.ts changed.\n']);
-    assert.match(only().body, /\n\nNothing is behind among what could be read\.\n\n## Not read this week\n\nNeither behind nor current by this issue: open the page, or run `\.\/tools\/current` again\.\n\n- uv: https:\/\/api\.github\.com\/repos\/astral-sh\/uv\/releases\?per_page=30&page=1 did not answer \(ECONNRESET\)\n/);
+    assert.match(only().body, /\n\nNothing is behind among what could be read\.\n\n## Not read this week\n\nNeither behind nor current by this issue\.\n\n- uv: https:\/\/api\.github\.com\/repos\/astral-sh\/uv\/releases\?per_page=30&page=1 did not answer \(ECONNRESET\)\n/);
     assert.equal(only().state, 'open');
     const back = await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     assert.deepEqual([back.code, back.written, only().comments], [0, ['PATCH issues/1 body'], []]);
@@ -250,7 +250,7 @@ test('a line that ends within six months is said in a comment, once, and holds t
     assert.match(only().body, /\n## Lines that end within six months\n\n- Python 3\.11, corrected until October 2027 /);
     assert.deepEqual((await run({ pinned: RAISED }, '2027-04-08')).written, []);
     // The end's page away for a week, and back: said once all the same.
-    assert.deepEqual((await run({ pinned: RAISED, pages: { 'https://peps.python.org/api/release-cycle.json': 'away' } }, '2027-04-15')).written, ['PATCH issues/1 body']);
+    assert.deepEqual((await run({ pinned: RAISED, pages: { [PYTHON_END]: 'away' } }, '2027-04-15')).written, ['PATCH issues/1 body']);
     assert.deepEqual([(await run({ pinned: RAISED }, '2027-04-22')).written, only().comments.length], [['PATCH issues/1 body'], 1]);
     const sooner = { pinned: RAISED, pages: { [PYTHON_END]: page(PYTHON_END).replace('"2027-10"', '"2027-08"') } };
     assert.deepEqual([(await run(sooner, '2027-04-29')).written, (await run(sooner, '2027-05-06')).written], [['POST issues/1/comments', 'PATCH issues/1 body'], []]);
