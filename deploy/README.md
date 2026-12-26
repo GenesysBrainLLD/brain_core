@@ -1429,16 +1429,15 @@ component.
 - **A folder**, where the place is one: made on the host -- each host the database's pod and the restore's Job may run on -- for the
   database's user alone, `install -d -o 999 -g 999 -m 0700 <the host's folder>`: the copies' containers run as 999, and a folder of the
   host's keeps in a pod the owner and the mode it has on the host. The ConfigMap `copies` names it, `GENESYSBRAIN_COPIES_HOST_FOLDER`,
-  beside the place, `GENESYSBRAIN_COPIES_PLACE`, the path the pods see it at: the host's own, most simply, so that a command on the
-  host names the place as the pods do (`example/copies.env`). Choose a path inside the containers whose parent directories user 999 can
-  traverse. If the host keeps the copies under `/root`, mount that folder at a different path in the containers, such as `/copies`, and set
-  `GENESYSBRAIN_COPIES_PLACE` to that path. Nothing makes the folder: the database's pod waits until it is there. On
-  a NAS, the host mounts the share at its start, a line of its `/etc/fstab` (over NFS `hard`, as by default: a write waits for a server
-  that stops rather than failing halfway), and the host's folder is one made inside the share, owned by 999 there -- by the NAS's own
-  tools where the share maps the host's root to another user --, never the mount point: where the share is not mounted the folder is
-  not there, and the database waits rather than writing its copies on the host's own disk. The folder is so part of the database's
-  start: a share away at a host's start, or at a pod's, holds the database -- and the product with it -- until it is back, where a
-  bucket that does not answer stops the copies alone.
+  beside the place, `GENESYSBRAIN_COPIES_PLACE`, the path the pods see it at: the host's own, most simply, so that a command on the host
+  names the place as the pods do (`example/copies.env`). It is a path whose parent folders let user 999 through in the containers, as their
+  image's `/root` does not: where the host keeps the copies under `/root`, the place is another path, such as `/copies`, and the host's
+  folder is mounted there. Nothing makes the folder: the database's pod waits until it is there. On a NAS, the host mounts the share at its
+  start, a line of its `/etc/fstab` (over NFS `hard`, as by default: a write waits for a server that stops rather than failing halfway), and
+  the host's folder is one made inside the share, owned by 999 there -- by the NAS's own tools where the share maps the host's root to
+  another user --, never the mount point: where the share is not mounted the folder is not there, and the database waits rather than writing
+  its copies on the host's own disk. The folder is so part of the database's start: a share away at a host's start, or at a pod's, holds the
+  database -- and the product with it -- until it is back, where a bucket that does not answer stops the copies alone.
 - **A key**, made on the machine in a folder of its own, `install -d -m 0700 <installation>/secrets/copies`: `openssl genpkey -algorithm
   X25519 -out <installation>/secrets/copies/copies-key` (OpenSSL 3), its recipient `openssl pkey -in
   <installation>/secrets/copies/copies-key -pubout -out <installation>/secrets/copies/recipient`. The pods hold the recipient alone: a copy
