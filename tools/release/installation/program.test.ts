@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OPERATIONS } from '../../../packages/sdk/src/index.ts';
+import { RECORD_SEARCH_K } from '../../../services/core/src/repositories/storeReads.ts';
 import { asJson } from '../../rehearsal/contracts.ts';
 import type { Called } from './clients.ts';
 import { VALUES_READ } from './material.ts';
@@ -114,6 +115,19 @@ test('an installation the program has written in', { timeout: 300_000 }, async (
             () => sql`UPDATE core.project_admins SET revoked_at = ${at}::timestamptz, revoked_by = ${w.state.made.people.owner!} WHERE project_id = ${project} AND subject = ${member}`,
             /^its keys, to one who administers no more \(listKeys\), the answer: was \{"refused":[\s\S]*^its administrators \(listAdministrators\), data\[\d\]: was nothing, is \{.*-member|^its administrators \(listAdministrators\), data\[\d\]: was nothing, is \{.*-member[\s\S]*^its keys, to one who administers no more \(listKeys\), the answer: was \{"refused":/m);
         assert.deepEqual(await w.readAgain(), [], 'each undone, nothing differs');
+    });
+
+    // @lesson -- red with the stand-in's records of one kind alike: a Space held more of them than the search for the nearest takes, which gives
+    // those its index meets first, and an installation on a copy restored answered the same question by others.
+    await t.test('@lesson the records\' vectors laid down again in another order, as a restore may lay them, nothing differs: a Space holds more than the nearest a search takes, and no two alike', async () => {
+        const { sql } = w.world.h.scratch;
+        const [{ most, alike }] = await sql<Array<{ most: number; alike: number }>>`SELECT max(n)::int AS most, max(n - own)::int AS alike
+            FROM (SELECT count(*) AS n, count(DISTINCT embedding::text) AS own FROM core.record_vectors WHERE embedding IS NOT NULL GROUP BY cluster_id) AS of_a_space`;
+        assert.deepEqual([most > RECORD_SEARCH_K, alike], [true, 0]);
+        // In a replica's session, which fires no trigger and checks no key: these rows alone go, and come back the last of them first.
+        await sql.begin((tx) => tx.unsafe(`SET LOCAL session_replication_role = replica; CREATE TABLE public.kept_rows AS SELECT * FROM core.record_vectors; DELETE FROM core.record_vectors;
+            INSERT INTO core.record_vectors SELECT * FROM public.kept_rows ORDER BY ctid DESC; DROP TABLE public.kept_rows`));
+        assert.deepEqual(await w.readAgain(), []);
     });
 
     /** The program's clients, `call` in the place of theirs, until `undone` puts theirs back. */

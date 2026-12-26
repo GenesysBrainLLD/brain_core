@@ -489,7 +489,8 @@ them away at the end. Alone, it lists its commands; each says as it ends what co
 - **The model provider's stand-in** (`tools/release/server/testing/provider.ts`) is an https server that answers in the forms the product
   asks for, as the lessons' doubles do (`tools/product/testing/modelAnswers.ts`): the check calls no real model. Texts that differ only in
   the digits of their tags have one vector: a question's masking draws the tag of an amount anew each time, and with a vector of its own for
-  each one search answers otherwise twice.
+  each one search answers otherwise twice. And no two sections' records are alike: of those with one vector the search for the nearest
+  takes the ones its index meets first, which are others on a copy restored.
 - **The MCP host** is its client document, which the stand-in serves too. The core refuses an address that is private or reserved
   (`cimd_address_refused`), as all of a cluster's are. So the host's name is given 192.0.1.1, which nobody uses and no rule reserves, and
   the cluster turns that address to the stand-in's pod, whichever it is (`externalIPs`, `tools/release/server/cluster/provider.yaml`).

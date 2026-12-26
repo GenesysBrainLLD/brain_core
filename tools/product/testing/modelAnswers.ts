@@ -63,7 +63,11 @@ function askedToKeep(prompt: string): { readonly remember: readonly WrittenFact[
     };
 }
 
-/** A section's records: the suites' event on its first passage, and, where the types offered hold it, one of the role of each person its passages name. */
+/**
+ * A section's records: the suites' event on its first passage, and, where the types offered hold it, one of the role of each person its
+ * passages name. Each says what its section says too, the tags left out, so that no two sections' are alike: of records with one vector the
+ * search for the nearest takes those its index meets first, others once the rows are laid down again.
+ */
 function recordsOf(prompt: string): readonly unknown[] {
     const passages = [...prompt.matchAll(/^<passage ordinal="(\d+)" page="\d+">\n([\s\S]*?)\n<\/passage>$/gm)].map(([, ordinal, text]) => ({ ordinal: Number(ordinal), text: text! }));
     const named = new Map<string, { readonly passage: number; readonly organization: string | null }>();
@@ -71,9 +75,10 @@ function recordsOf(prompt: string): readonly unknown[] {
         const tagged = (type: string) => parseTags(text).filter((tag) => tag.kind === 'tier12' && tag.type === type).map(({ start, end }) => text.slice(start, end));
         for (const person of tagged('PERSON')) if (!named.has(person)) named.set(person, { passage: ordinal, organization: tagged('ORGANIZATION')[0] ?? null });
     }
-    return [{ ...STAGE_RECORD, passage: passages[0]?.ordinal ?? 1 }, ...[...named].map(([person, { passage, organization }]) => ({
+    const said = retagged(passages.map(({ text }) => text).join(' '), () => '').replace(/\s+/g, ' ');
+    return [{ ...STAGE_RECORD, statement: `${STAGE_RECORD.statement} ${said}`, passage: passages[0]?.ordinal ?? 1 }, ...[...named].map(([person, { passage, organization }]) => ({
         type: 'person_role', fields: { holder: person, role: 'named in the text', organization, start_date: null, end_date: null }, participants: [{ tag: person, role: 'holder', from: null, to: null }],
-        statement: `${person} is named in the text${organization === null ? '' : ` with ${organization}`}.`, evidence: '', passage, event: STAGE_RECORD.event, mark: STAGE_RECORD.mark, attribution: [],
+        statement: `${person} is named in the text${organization === null ? '' : ` with ${organization}`}. ${said}`, evidence: '', passage, event: STAGE_RECORD.event, mark: STAGE_RECORD.mark, attribution: [],
     }))];
 }
 

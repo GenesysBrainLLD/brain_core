@@ -1,6 +1,6 @@
 // What the provider's double answers (modelAnswers.ts), held to the prompts and the forms the product itself writes: every form it asks an
 // answer in has one that form's schema takes, with rows to answer from and with none; the row is the one nearest the question; a fact is
-// kept and forgotten as its turn asks; and one text has one vector, whatever digits its masking drew.
+// kept and forgotten as its turn asks; no two sections' records are alike; and one text has one vector, whatever digits its masking drew.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ import { BASE_VOCABULARY } from '../../../services/core/src/catalog/typeContract
 import { BRIEF_SCHEMA, briefPrompt } from '../../../services/core/src/ingest/document/brief.ts';
 import { recordsAnswerSchema, recordsPrompt } from '../../../services/core/src/ingest/document/records.ts';
 import { schemaAnswerSchema, schemaPrompt } from '../../../services/core/src/ingest/document/schemaStep.ts';
-import { GUARANTOR, LANDLORD, LEASE, TENANT } from '../../../services/core/src/ingest/document/testing/fixtures.ts';
+import { GUARANTOR, LANDLORD, LEASE, TENANT, passage } from '../../../services/core/src/ingest/document/testing/fixtures.ts';
 import { DOES_NOT_KNOW, MODELS, RELEASE, answersOf, modelAnswer } from './modelAnswers.ts';
 
 const DAY = '2026-11-30';
@@ -88,6 +88,20 @@ test('a document\'s stages have their brief, its types and its section\'s record
     assert.deepEqual(roles.map(({ type, passage, fields }) => [type, fields.holder, passage, fields.organization]),
         [TENANT, GUARANTOR].map((tag) => ['person_role', tag, first(tag).ordinal, first(tag).text.includes(LANDLORD) ? LANDLORD : null]));
     assert.deepEqual(recordsOn(BASE_VOCABULARY.filter(({ typeName }) => typeName !== 'person_role')).map(({ type }) => type), ['event'], 'a type not offered');
+});
+
+// @lesson -- red with one event written of every section, and one role of a person wherever she is named: a Space then holds more records with
+// one vector than the search for the nearest takes, and which of them it gives changes once the rows are laid down again, as a restore does.
+test('@lesson no two sections\' records are alike, though both name the same person: each says its own section, on one line and without its tags, and says it again when asked again', () => {
+    const statements = (...texts: readonly string[]): readonly string[] => {
+        const section = texts.map((text, i) => passage(i + 1, 1, text));
+        const { records } = writtenIn<{ records: Array<{ statement: string }> }>(recordsAnswerSchema(BASE_VOCABULARY, section.map(({ ordinal }) => ordinal)), recordsPrompt(section, null, BASE_VOCABULARY));
+        return records.map(({ statement }) => statement);
+    };
+    const [kept, rang] = [['The register.', `${IDA} keeps it\nfor ${LANDLORD}.`], ['The register.', `${IDA} rang\nfor ${LANDLORD}.`]] as const;
+    assert.deepEqual(statements(...kept), ['A meeting took place. The register. keeps it for .', `${IDA} is named in the text with ${LANDLORD}. The register. keeps it for .`]);
+    assert.equal(new Set([...statements(...kept), ...statements(...rang)]).size, 4);
+    assert.deepEqual(statements(...kept), statements(...kept));
 });
 
 test('one text has one vector each time it is masked, though its amounts, its addresses and its dates of birth are then tagged anew; another text, or another person in it, has another', () => {
