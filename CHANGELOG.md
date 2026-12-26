@@ -8,6 +8,15 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
+- **Where people sign in at a Keycloak of 26.8.2 or later**, out since 5 November 2026, type the guide's command for the realm again, from
+  this release's source ([Keycloak, as code](deploy/README.md#1-what-the-installation-needs)). From that version on, Keycloak's admin
+  interface answers 401 to a client without the client scope `kc-admin-api`, and the realms made by 1.0.0 and 1.0.1 do not give it to the
+  core's. So no MCP host signs in to the hosted MCP or renews what it signed in with: it is answered 503, and the core's log says why,
+  `state_unavailable`. And `gb auth login --close-compromise` ends the product's sessions and leaves Keycloak's, `provider_not_ended`. `gb`
+  goes on signing people in, so nothing else shows it. The command gives the core's client that scope, and says `kept` of every other part.
+  Whoever raises an older Keycloak types it right after: only then has the realm that scope. To stay on 1.0.0 or 1.0.1, give it by hand, in
+  Keycloak's console: the installation's realm, **Clients**, `genesysbrain-core`, **Client scopes**, **Add client scope**; tick
+  `kc-admin-api`, then **Add**, **Default**.
 - **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
   Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
   conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of
@@ -114,14 +123,22 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   and `transport_failed`; `unavailable`, where a proxy's page came in the place of the core's answer; and the CLI's `output_too_deep` and
   `projection_invalid`. The codes and their actions are the same ([The two SDKs](docs/guide/sdks.md#what-a-call-does)).
 - The builds of the pooler's and the database's images, and of pg_textsearch on a Mac, try a download again for some two minutes after a
-  connection refused, cut or reset, where the first one ended them.
-- `./tools/up` with no model of yours answers a turn of the chat too, with the passage nearest to its question, as it does a search
-  ([the Mac's guide](docs/guide/install-mac.md#7-the-model-providers-key)). It refused one that asked for an answer, `answer_unavailable`.
+  connection refused, cut or reset, where the first one ended them, and after one on which the server says nothing for thirty seconds, where
+  they waited as long as it did. A line that is slow, and still brings something, is not cut.
+- `./tools/up` with no model of yours answers a turn of the chat too, as it does a search: with the passage nearest to the question, after
+  words that say that a double answers, not a model ([the Mac's guide](docs/guide/install-mac.md#7-the-model-providers-key)). A turn that
+  asked for an answer was refused, `answer_unavailable`, and a search's answer was the passage alone, with nothing to tell it from what a
+  model makes of one. And of a document sent there it writes a record for each person named, beside the invented event that was all it wrote.
 - The next step of `internal`, a failure of the core's own, says of a write what that of `unavailable` says: that under the same
   Idempotency-Key it is the same write.
 
 ### Fixed
 
+- With a Keycloak of 26.8.2 or later, MCP hosts sign in to the hosted MCP and renew what they signed in with, and `gb auth login
+  --close-compromise` ends the person's sessions at Keycloak too, once this release's `tools/idp/apply.ts` has been run on the realm (above,
+  first of the Upgrade notes): it gives the core's client the scope `kc-admin-api`, which Keycloak's admin interface asks of its callers from
+  that version on, and the rehearsal's client too. On an older Keycloak, which has no such scope, nothing changes, and the program says to
+  run it again once that is raised.
 - The model that writes an answer is told which values of what it reads no longer hold. Where a later statement moved one value of a fact
   and left another standing -- a loan returned, its borrower the same --, it read the older statement as one that held whole: a direct
   answer could count a returned book among those on loan, or give two prices for one article. Each row now tells it which of its values no
@@ -241,6 +258,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   before it touches anything in use. The packages follow only a server that has started, and going back or forward moves nothing unless
   `pg_ctl` says that no server runs on the data. Where a checkout leaves the clone with files of two releases, as after the power went or on
   a full disk, the upgrade, going back and going forward stop, and a block puts the clone right.
+- `sh tools/db/textsearch.sh prefix`, the line of [the Mac's guide](docs/guide/install-mac.md#4-postgres-17-with-pgvector-and-pg_textsearch)
+  that builds pg_textsearch, no longer says that it is installed where its compilation failed. It ended well, and the server then did not
+  start: `could not access file "pg_textsearch"`, in its log. It ends with status 1 now, after the compiler's last words; so does the build
+  of the database's image, which ended there with no word of why. If your server stops so, give that line again from this release's clone,
+  put right what it says, and start the server.
+
+### Security
+
+- On a server, the pooler's image takes Debian's correction of c-ares, by which PgBouncer looks the database's name up: a reply from another
+  server than the one it asked, or from another of its ports, could be taken for the answer, and other flaws end the process that uses it
+  ([DLA-5010-1](https://lists.debian.org/debian-lts-announce/2026/12/msg00053.html)). The upgrade brings it, since it builds the images anew,
+  from Debian's archive as it was at the end of 24 December 2026; of what they take from there, nothing else has changed.
 
 ## [1.0.1] - 2026-12-24
 
