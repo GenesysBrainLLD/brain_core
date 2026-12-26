@@ -119,6 +119,12 @@ test('a download cut once, reset once, refused at first or answered busy is made
     }
     // Refused at first: nothing listens there until half a second on.
     await new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); });
+    // Refused for good: said as such, and nothing built. One try more alone, where the script's own seven take two minutes.
+    const own = readFileSync(join(dir, 'textsearch.sh'), 'utf8');
+    writeFileSync(join(dir, 'textsearch.sh'), own.replace('--retry 7', '--retry 1'));
+    const never = await fetched('none', 'whole');
+    assert.deepEqual([never.code, never.made, never.stderr.trimEnd().split('\n').at(-1)], [1, false, `http://127.0.0.1:${port}/archive.tar.gz: not fetched, tried for two minutes`], never.stderr);
+    writeFileSync(join(dir, 'textsearch.sh'), own);
     const waiting = fetched('none', 'whole');
     await new Promise((resolve) => { setTimeout(resolve, 500); });
     await listen(port);

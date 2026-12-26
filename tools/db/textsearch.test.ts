@@ -42,8 +42,9 @@ esac
 exit 0
 `;
 
-/** The build, run on the stubs with apt's plan as `plan` says: its exit, its stderr, and the calls the stubs logged. */
-function build(plan: 'made' | 'fails' | 'fetches'): { status: number | null; stderr: string; calls: string[]; installed: boolean } {
+/** The build, run on the stubs with apt's plan as `plan` says, packed into `archive` where one is named: its exit, its stderr, and the calls
+ * the stubs logged. */
+function build(plan: 'made' | 'fails' | 'fetches', ...archive: string[]): { status: number | null; stderr: string; calls: string[]; installed: boolean } {
     const dir = mkdtempSync(join(tmpdir(), 'textsearch-'));
     try {
         const bin = join(dir, 'bin');
@@ -56,14 +57,14 @@ function build(plan: 'made' | 'fails' | 'fetches'): { status: number | null; std
         assert.ok(!/\/var\/(cache|lib)\/apt/.test(copy), 'the copy writes under the case alone');
         writeFileSync(join(dir, 'textsearch.sh'), copy);
         const pins = [...SCRIPT.matchAll(/\/([^/\s]+_amd64\.deb) ([0-9a-f]{64})$/gm)].map((m) => `${m[1]} ${m[2]}`);
-        const archive = /^SHA256=([0-9a-f]{64})$/m.exec(SCRIPT)?.[1];
+        const source = /^SHA256=([0-9a-f]{64})$/m.exec(SCRIPT)?.[1];
         assert.equal(pins.length, 2, 'two pinned .debs for amd64');
-        writeFileSync(join(dir, 'digests'), [...pins, `pg_textsearch.tar.gz ${archive}`].join('\n') + '\n');
-        const r = spawnSync('/bin/sh', [join(dir, 'textsearch.sh'), 'build'], {
+        writeFileSync(join(dir, 'digests'), [...pins, `pg_textsearch.tar.gz ${source}`].join('\n') + '\n');
+        const r = spawnSync('/bin/sh', [join(dir, 'textsearch.sh'), 'build', ...archive], {
             cwd: dir, encoding: 'utf8', timeout: 60_000,
             env: { PATH: `${bin}:/usr/bin:/bin`, CASE: dir, PLAN: plan, TMPDIR: dir },
         });
-        const calls = existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').trimEnd().split('\n') : [];
+        const calls = existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').replaceAll(dir, '').trimEnd().split('\n') : [];
         return { status: r.status, stderr: r.stderr, calls, installed: existsSync(join(dir, 'installed')) };
     } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -75,6 +76,11 @@ test('a plan apt makes, fetching neither pinned package: the build installs the 
     assert.equal(r.status, 0, r.stderr);
     assert.ok(r.installed);
     assert.ok(r.calls.some((c) => c.startsWith('make ')));
+    // Installed into the server's folders, and, where an archive is named, into one of its own too, which is what the archive holds.
+    const packed = build('made', '/an/archive.tar').calls;
+    const [installed, again, pack] = ['make -s -C /work/src install PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config', 'make -s -C /work/src install DESTDIR=/work/installed PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config', 'tar -cf /an/archive.tar -C /work/installed .'];
+    assert.deepEqual(packed.slice(packed.indexOf(installed!), packed.indexOf(installed!) + 3), [installed, again, pack]);
+    assert.deepEqual([r.calls.includes(installed!), r.calls.includes(again!), r.calls.some((c) => c.startsWith('tar -cf'))], [true, false, false], 'the control: none is named');
 });
 
 test('a plan apt cannot make stops the build with apt\'s message, before apt installs anything', () => {
@@ -93,7 +99,7 @@ test('a plan that fetches a pinned package stops the build before apt installs a
 });
 
 // One stand-in for docker: the container is a folder of the case, its image and architecture the case's; what it is asked is logged, but for
-// what every install ends with. Its build is \`BUILT\`, installed and, where an archive is named, packed; an archive unpacked is what it holds.
+// what every install ends with. Its build is `BUILT`, installed and, where an archive is named, packed; an archive unpacked is what it holds.
 const DOCKER = `#!/bin/sh
 in_container() { case $1 in the-server:*) echo "$CASE/container/\${1##*/}" ;; *) echo "$1" ;; esac; }
 case $* in *psql*|*pg_isready*) exit 0 ;; esac
@@ -111,8 +117,8 @@ case "$*" in
 esac
 `;
 
-/** The script as \`text\` has it, run beside a container of a server: \`run\` runs one of its commands and says how it ended, what docker was asked
- * and what the container then holds installed; \`folder\` is where a build is kept. */
+/** The script as `text` has it, run beside a container of a server: `run` runs one of its commands and says how it ended, what docker was asked
+ * and what the container then holds installed; `folder` is where a build is kept. */
 function beside(body: (run: (command: readonly string[], change?: { readonly text?: string; readonly image?: string; readonly architecture?: string; readonly built?: string })
 => { status: number | null; stdout: string; stderr: string; calls: string[]; installed: string }, folder: string) => void): void {
     const dir = mkdtempSync(join(tmpdir(), 'textsearch-kept-'));
@@ -139,9 +145,9 @@ const TAKES = ['cp /kept/pg_textsearch.tar the-server:/tmp/pg_textsearch.tar', '
 
 test('a build is kept with its sha256, and the next server is given it in place of a build of its own', () => beside((run, folder) => {
     const first = run(['container', 'the-server', folder], { built: 'the first build' });
-    assert.deepEqual([first.status, first.calls, first.installed], [0, BUILDS, 'the first build'], first.stderr);
+    assert.deepEqual([first.status, first.calls, first.installed, first.stderr], [0, BUILDS, 'the first build', '']);
     const next = run(['container', 'the-server', folder], { built: 'another build' });
-    assert.deepEqual([next.status, next.calls, next.installed], [0, TAKES, 'the first build'], next.stderr);
+    assert.deepEqual([next.status, next.calls, next.installed, next.stderr], [0, TAKES, 'the first build', '']);
     const sha256 = createHash('sha256').update('the first build\n').digest('hex');
     assert.equal(readFileSync(join(folder, 'pg_textsearch.tar.sha256'), 'utf8'), `${sha256}\n`);
     assert.match(next.stdout, new RegExp(`from the build kept in .*, whose sha256 is ${sha256}\n`));
@@ -185,7 +191,8 @@ test('the name a build is kept under changes with the script, the image and the 
 const stepsOf = (lines: readonly string[]): string[] => lines.slice(lines.indexOf('    steps:') + 1).filter((line) => !/^\s*#/.test(line)).join('\n').split(/^ {6}- /m).slice(1).map((step) => step.trimEnd());
 
 /** What is wrong with how the workflow keeps the build: nothing where every job with a server asks the cache under the script's own name for it,
- * and no other, then runs the script on that folder, and one job alone saves the folder, after its build and where the cache had none. */
+ * and no other, for a minute at the most, then runs the script on that folder; and one job alone saves the folder, after its build and where the
+ * cache had none. */
 function keptFindings(text: string): string[] {
     const jobs = [...workflowJobs(text)].filter(([, lines]) => lines.includes('    services:')).map(([name, lines]) => [name, stepsOf(lines)] as const);
     const anchors = new Map<string, string>(jobs.flatMap(([, steps]) => steps.flatMap((step) => { const m = /^&([\w-]+)\n/.exec(step); return m === null ? [] : [[`*${m[1]!}`, step] as const]; })));
@@ -195,9 +202,11 @@ function keptFindings(text: string): string[] {
         const [asked, kept, run, save] = ['key=$(sh tools/db/textsearch.sh key "${{ job.services.postgres.id }}")', 'uses: actions/cache/restore@', 'run: sh tools/db/textsearch.sh container ', 'uses: actions/cache/save@']
             .map((words) => steps.findIndex((step) => (anchors.get(step) ?? step).includes(words))) as [number, number, number, number];
         if (run < 0 || !(0 <= asked && asked < kept && kept < run)) { findings.push(`${name} builds without asking for the build kept`); continue; }
-        const [restore, container] = [kept, run].map((i) => anchors.get(steps[i]!) ?? steps[i]!) as [string, string];
+        const [key, restore, container] = [asked, kept, run].map((i) => anchors.get(steps[i]!) ?? steps[i]!) as [string, string, string];
         const folder = /container "\$\{\{ job\.services\.postgres\.id \}\}" (\S+)$/m.exec(container)?.[1];
         const held = `\n        with:\n          path: ${folder}\n          key: \${{ steps.textsearch.outputs.key }}`;
+        if (!key.includes('\n        id: textsearch\n') || !key.endsWith('\n          echo "key=$key" >> "$GITHUB_OUTPUT"')) findings.push(`${name} says the script's name for the build to no other step`);
+        if (!restore.includes('\n        id: textsearch-kept\n') || !restore.includes("\n          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'\n")) findings.push(`${name} asks the cache with no name for its answer, or waits for it past a minute`);
         if (!restore.endsWith(held)) findings.push(`${name} asks the cache for something else than the folder it builds in, under the script's name for it`);
         if (save < 0) continue;
         saves.push(name);
@@ -219,6 +228,10 @@ test('every job of the workflow with a server asks for the build kept and builds
         ['      - *textsearch-key\n      - *textsearch-kept\n', '      - *textsearch-kept\n      - *textsearch-key\n', ['tests builds without asking for the build kept']],
         ['          key: ${{ steps.textsearch.outputs.key }}\n', '          key: ${{ steps.textsearch.outputs.key }}\n          restore-keys: pg_textsearch-\n', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} ${other}`)],
         ['          path: /home/runner/.cache/genesysbrain/pg_textsearch\n', '          path: /home/runner/.cache/pg_textsearch\n', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} ${other}`)],
+        ['        id: textsearch\n', '', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} says the script's name for the build to no other step`)],
+        ['          echo "key=$key" >> "$GITHUB_OUTPUT"\n', '', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} says the script's name for the build to no other step`)],
+        ['        id: textsearch-kept\n', '', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} asks the cache with no name for its answer, or waits for it past a minute`)],
+        ["          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'\n", "          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '10'\n", ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} asks the cache with no name for its answer, or waits for it past a minute`)],
         [save, '', ['0 jobs save the build']],
         ['      - *textsearch\n', `      - *textsearch\n${save}`, ['2 jobs save the build']],
         ["        if: steps.textsearch-kept.outputs.cache-hit != 'true'\n", '', ['gates-only saves something else than what it built where the cache had none']],

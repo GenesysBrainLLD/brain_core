@@ -93,7 +93,7 @@ case "${1:-}" in
     id=${2:?the container}
     kept=${3:+$3/pg_textsearch.tar}
     archive=/tmp/pg_textsearch.tar
-    if [ -n "$kept" ] && [ -f "$kept" ] && [ "$(digest "$kept")" = "$(cat "$kept.sha256" 2>/dev/null)" ]; then
+    if [ -f "$kept" ] && [ "$(digest "$kept")" = "$(cat "$kept.sha256" 2>/dev/null)" ]; then
       echo "pg_textsearch $PG_TEXTSEARCH_VERSION from the build kept in $3, whose sha256 is $(cat "$kept.sha256")"
       docker cp "$kept" "$id:$archive"
       docker exec "$id" tar -xf "$archive" -C / --no-overwrite-dir
