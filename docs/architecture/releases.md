@@ -496,7 +496,7 @@ them away at the end. Alone, it lists its commands; each says as it ends what co
 
 **Made ready**, in this order, as root on the host and in one shell:
 
-1. The host is one that section 1 of the guide takes, nobody else's, with 100 GB free, and Node 24, uv, git and openssl on its `PATH`. Its
+1. The host is one that section 1 of the guide takes, nobody else's, with 100 GB free, and Node 24, uv, git and OpenSSL 3 on its `PATH`. Its
    port 443 need not be open to anyone: the clients run on the host itself.
 2. The check's folder, which holds nothing else, since the end of the check removes it whole; and in it a clone of each of the two releases
    with its packages, whose clients are called. Until the new release has its tag, its commit stands for it. Typed again after it stopped

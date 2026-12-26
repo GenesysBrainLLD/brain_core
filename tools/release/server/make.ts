@@ -26,7 +26,7 @@ const random = (): string => `${randomBytes(32).toString('base64url')}\n`;
 /** openssl run as the guide runs it, where the files are; what it cannot do said in its own last line. */
 function openssl(at: string, ...args: readonly string[]): void {
     const { status, stderr, error } = spawnSync('openssl', args, { cwd: at, encoding: 'utf8' });
-    if (status !== 0) throw new Stopped(`openssl ${args[0]}: ${error?.message ?? stderr.trim().split('\n').at(-1)}`, 'install openssl, 1.1.1 or later, and run this again: nothing was made');
+    if (status !== 0) throw new Stopped(`openssl ${args[0]}: ${error?.message ?? stderr.trim().split('\n').at(-1)}`, 'install OpenSSL 3, and run this again: nothing was made');
 }
 
 /** What the program and the rehearsal read of their environment (tools/rehearsal/environment.ts, tools/release/installation/settings.ts), for a check in `folder`. */
