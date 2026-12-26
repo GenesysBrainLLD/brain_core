@@ -19,7 +19,8 @@ export const AUTHOR = 'github-actions[bot]';
 export const TITLE = 'What this repository is pinned to that is behind';
 const MARK = /<!-- pins-behind: (\{[^\n]*\}) -->/;
 
-/** What the issue last said of each thing behind, its newest release or the digest its image was built again under; and of a line that ends, its day. */
+/** What the issue last said of each thing behind: its newest release, or, where all there was to say was an image built again, the digest that we
+ * pinned of each such image; and of a line that ends, its day. */
 type Said = Readonly<Record<string, string>>;
 
 export interface Issue { readonly number: number; readonly open: boolean; readonly body: string }
@@ -88,10 +89,12 @@ function saidIn(body: string): Said {
 const lineKey = (of: Standing): string => `the line of ${of.key}`;
 /** What asks for a person: a thing to raise, and any line that ends soon. */
 const asks = (of: Standing): boolean => of.ending || toRaise(of);
-const DIGEST = /^[0-9a-f]{64}$/;
-/** Whether what the issue said of a thing is still ahead of ours: what was said before a raise is no word on what came after it. */
+/** The digests in what was said of a thing, each of an image of ours that was built again; none where a release was said. */
+const imagesIn = (said = ''): string[] => said.split(' ').filter((one) => /^[0-9a-f]{64}$/.test(one));
+/** Whether what the issue said of a thing holds of the pin as it is: the release it said is still ahead of ours, or the images built again are
+ * those it said, pinned as they were. What was said before a raise is no word on what came after it. */
 const stands = (of: Standing, said: string | undefined): said is string => said !== undefined
-    && (DIGEST.test(said) ? of.since.length === 0 && of.rebuilt.every((one) => one.ours !== said) : later(said, of.ours) > 0);
+    && (imagesIn(said).length > 0 ? of.since.length === 0 && of.rebuilt.every((one) => imagesIn(said).includes(one.ours)) : later(said, of.ours) > 0);
 
 /** What is new since the issue last spoke, a line each. */
 function news(all: readonly Standing[], before: Said): string[] {
@@ -108,16 +111,17 @@ function news(all: readonly Standing[], before: Said): string[] {
 }
 
 /**
- * The mark: what the text says now, and, of a thing not read this week, what it said before. A release said before is still what was said
- * where its project's page was not read, though its image was built again since: under the image's digest, it would be new again next week.
+ * The mark: what the text says now, and, of a thing not read whole this week, what it said before too: a release, where the project's page was
+ * not read, though the image was built again since; an image, where its registry was not read, though that of another image of the thing was.
+ * Left out, it would be new again the week after.
  */
 function mark(all: readonly Standing[], before: Said): string {
     const said: Record<string, string | undefined> = {};
     for (const of of all) {
         const kept = of.unread.length > 0 ? before : {};
         const last = kept[of.key];
-        const release = of.since[0]?.version ?? (stands(of, last) && !DIGEST.test(last) ? last : undefined);
-        said[of.key] = toRaise(of) ? release ?? of.rebuilt[0]!.today : last;
+        const holds = !toRaise(of) || (of.since.length === 0 && stands(of, last));
+        said[of.key] = holds ? last : of.since[0]?.version ?? [...new Set([...imagesIn(last), ...of.rebuilt.map((one) => one.ours)])].join(' ');
         said[lineKey(of)] = of.ending ? of.end!.day : kept[lineKey(of)];
     }
     return `<!-- pins-behind: ${JSON.stringify(said)} -->`;

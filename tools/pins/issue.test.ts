@@ -83,33 +83,40 @@ test('several things newly behind at once are said in one comment, a line each',
     assert.match(only().comments[0]!, /^Newly behind:\n\n(?:- [^\n]+ is out[^\n]*\n){8}\nThe text at the top says what each is for and what to change\.$/);
 });
 
-test('an image built again under its tag: said once; another build, the text alone; raised to the one and built again since, said anew; and a release after it too', async () => {
+test('an image built again under its tag: said once; another build, the text alone; another one pinned, and built again since, said anew; and a release after it too', async () => {
     const node = 'node:24.24.0-bookworm-slim';
     const [first, second] = ['ab'.repeat(32), 'cd'.repeat(32)];
     const built = (digest: string): Change => ({ pinned: RAISED, images: { [node]: `sha256:${digest}` } });
+    const ours = /node:24\.24\.0-bookworm-slim@sha256:([0-9a-f]{64})/.exec([...world().tree.values()].join('\n'))![1]!;
     await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     assert.deepEqual([(await run(built(first))).written, only().comments], [['POST issues/1/comments', 'PATCH issues/1 body'], ['Newly behind:\n\n- Node.js 24.24.0: its image was built again\n\nThe text at the top says what each is for and what to change.']]);
-    assert.deepEqual([markOf(only().body), (await run(built(first))).written, (await run(built(second))).written], [{ node: first }, [], ['PATCH issues/1 body']]);
-    // The tree pins the second build now, and its registry holds a third.
-    const { tree, ask } = world(built('ef'.repeat(32)));
-    const raised = new Map([...tree].map(([path, text]) => [path, text.replace(/(node:24\.24\.0-bookworm-slim@sha256:)[0-9a-f]{64}/, `$1${second}`)]));
-    await week(raised, ask, issues(), DAY, []);
-    assert.deepEqual([GITHUB.written(), only().comments.length], [['POST issues/1/comments', 'PATCH issues/1 body'], 2]);
+    assert.deepEqual([markOf(only().body), (await run(built(first))).written, (await run(built(second))).written, markOf(only().body)], [{ node: ours }, [], ['PATCH issues/1 body'], { node: ours }]);
+    // The tree pins the second build now, and its registry holds a third; then one that came and went between two weeks, which the issue never said.
+    for (const [pinned, comments] of [[second, 2], ['56'.repeat(32), 3]] as const) {
+        const { tree, ask } = world(built('ef'.repeat(32)));
+        const raised = new Map([...tree].map(([path, text]) => [path, text.replace(/(node:24\.24\.0-bookworm-slim@sha256:)[0-9a-f]{64}/, `$1${pinned}`)]));
+        await week(raised, ask, issues(), DAY, []);
+        assert.deepEqual([GITHUB.written(), only().comments.length, markOf(only().body)], [['POST issues/1/comments', 'PATCH issues/1 body'], comments, { node: pinned }]);
+    }
     await run({ ...built('ef'.repeat(32)), pages: nodeWith('24.25.0', false) });
-    assert.match(only().comments[2]!, /^Newly behind:\n\n- Node\.js 24\.24\.0: 24\.25\.0 is out, of 2027-01-03\n\n/);
+    assert.match(only().comments[3]!, /^Newly behind:\n\n- Node\.js 24\.24\.0: 24\.25\.0 is out, of 2027-01-03\n\n/);
 });
 
-test('two images of one thing: the one said, raised and built again since, is said anew, though the other stands where it was', async () => {
+test('two images of one thing: each is said once, a week when the other alone is read among them; the one said, raised and built again since, is said anew, though the other stands where it was', async () => {
     const [slim, whole] = ['node:24.24.0-bookworm-slim', 'node:24.24.0-bookworm'];
-    const [first, second] = ['ab'.repeat(32), 'cd'.repeat(32)];
-    const weekOf = async (ours: string, today: string): Promise<string[]> => {
-        const { tree, ask } = world({ pinned: RAISED, images: { [slim]: `sha256:${today}`, [whole]: `sha256:${'12'.repeat(32)}` } });
-        const held = new Map([...tree].map(([path, text]) => [path, text.replace(/(node:24\.24\.0-bookworm-slim@sha256:)[0-9a-f]{64}/, `$1${ours}`)])).set('other/Dockerfile', `FROM ${whole}@sha256:${'34'.repeat(32)}\n`);
+    const [mine, other, first, second] = ['56', '34', 'ab', 'cd'].map((of) => of.repeat(32)) as [string, string, string, string];
+    /** A week with the slim one pinned at `ours`, and what the registry holds of each: a number where it refuses, null where the whole one is as it was pinned. */
+    const weekOf = async (ours: string, today: string | number, beside: string | null = '12'.repeat(32)): Promise<string[]> => {
+        const { tree, ask } = world({ pinned: RAISED, images: { [slim]: typeof today === 'number' ? today : `sha256:${today}`, [whole]: `sha256:${beside ?? other}` } });
+        const held = new Map([...tree].map(([path, text]) => [path, text.replace(/(node:24\.24\.0-bookworm-slim@sha256:)[0-9a-f]{64}/, `$1${ours}`)])).set('other/Dockerfile', `FROM ${whole}@sha256:${other}\n`);
         await week(held, ask, issues(), DAY, []);
         return GITHUB.written();
     };
-    assert.deepEqual([await weekOf('56'.repeat(32), first), await weekOf('56'.repeat(32), first)], [['POST issues'], []]);
-    assert.deepEqual([await weekOf(first, second), only().comments.length], [['POST issues/1/comments', 'PATCH issues/1 body'], 1]);
+    const [told, text] = [['POST issues/1/comments', 'PATCH issues/1 body'], ['PATCH issues/1 body']];
+    // The whole one is built again in a week when the slim one's registry refuses: news, and the slim one is none once it is read again.
+    assert.deepEqual([await weekOf(mine, first, null), await weekOf(mine, 403), markOf(only().body)], [['POST issues'], told, { node: `${mine} ${other}` }]);
+    assert.deepEqual([await weekOf(mine, first), await weekOf(mine, first), await weekOf(mine, 403), markOf(only().body), await weekOf(mine, first)], [text, [], text, { node: `${mine} ${other}` }, text]);
+    assert.deepEqual([await weekOf(first, second), markOf(only().body), only().comments.length], [told, { node: `${first} ${other}` }, 2]);
 });
 
 test('a mark that somebody wrote over, whole or in one of its members, is no word on what was said: it is said again; a text sent back in another system\'s lines is the same one', async () => {
@@ -213,6 +220,11 @@ test('a source not read is said in the issue, which is not closed on it, and the
     assert.equal(only().state, 'open');
     const back = await run({ pinned: { ...RAISED, uv: '0.13.5' } });
     assert.deepEqual([back.code, back.written, only().comments], [0, ['PATCH issues/1 body'], []]);
+    // A later release that corrects flaws, read in a week when its image's registry refuses: said then, and not again once the registry answers.
+    const flawed = { pinned: { ...RAISED, uv: '0.13.5' }, pages: uv('0.14.2', 'Corrects CVE-2027-10001.') };
+    const half = await run({ ...flawed, images: { 'ghcr.io/astral-sh/uv:0.13.5': 403 } });
+    assert.deepEqual([half.code, half.written, markOf(only().body)], [1, ['POST issues/1/comments', 'PATCH issues/1 body'], { uv: '0.14.2' }]);
+    assert.deepEqual([(await run(flawed)).written, only().comments.length], [['PATCH issues/1 body'], 1]);
     // With nothing behind and none of ours, a source not read makes no issue: the run is red.
     GITHUB.issues.length = 0;
     const none = await run({ pinned: RAISED, pages: { [UV]: 403, [NODE]: 403 } });
@@ -227,17 +239,21 @@ test('a release said before is what was said still, in a week when its page is n
     assert.deepEqual([(await run({ pages: away })).written, said()], [['PATCH issues/1 body'], '26.8.4']);
     assert.match(only().body, /^### Keycloak 26\.8\.1: its image was built again$/m, 'the control: that week its image is all there is to say');
     assert.deepEqual([(await run()).written, only().comments], [['PATCH issues/1 body'], []]);
-    // One whose release was never said: its image is said, another build of it is the one that stands, and its release is new once its page answers.
+    // One whose release was never said: its image is said, another build of it changes the text alone, and its release is new once its page answers.
     GITHUB.issues.length = 0;
-    const built = (digest: string): Change => ({ pages: away, images: { 'quay.io/keycloak/keycloak:26.8.1': `sha256:${digest}`, 'quay.io/keycloak/keycloak:26.8.4': `sha256:${digest}` } });
+    const built = (digest: string): Change => ({ pages: away, images: Object.fromEntries(['26.8.1', '26.8.3', '26.8.4'].map((version) => [`quay.io/keycloak/keycloak:${version}`, `sha256:${digest}`])) });
+    const ours = (version?: string): string => /keycloak:[\d.]+@sha256:([0-9a-f]{64})/.exec([...world(version === undefined ? {} : { pinned: { keycloak: version } }).tree.values()].join('\n'))![1]!;
     await run(built('ab'.repeat(32)));
-    assert.deepEqual([(await run(built('ab'.repeat(32)))).written, said()], [[], 'ab'.repeat(32)]);
-    assert.deepEqual([(await run(built('cd'.repeat(32)))).written, said()], [['PATCH issues/1 body'], 'cd'.repeat(32)]);
+    assert.deepEqual([(await run(built('ab'.repeat(32)))).written, said()], [[], ours()]);
+    assert.deepEqual([(await run(built('cd'.repeat(32)))).written, said()], [['PATCH issues/1 body'], ours()]);
+    // Raised to another release, whose own image was built again since: news, though an image is all that was said and all there is to say.
+    const between = { pinned: { keycloak: '26.8.3' }, ...built('ef'.repeat(32)) };
+    assert.deepEqual([(await run(between)).written, only().comments[0]!.split('\n')[2]], [['POST issues/1/comments', 'PATCH issues/1 body'], '- Keycloak 26.8.3: its image was built again']);
     await run();
-    assert.match(only().comments[0]!, /^Newly behind:\n\n- Keycloak 26\.8\.1: 26\.8\.4 is out, /);
+    assert.match(only().comments[1]!, /^Newly behind:\n\n- Keycloak 26\.8\.1: 26\.8\.4 is out, /);
     // Raised to what was said: an image built again since is news, once.
     const raised = { pinned: { keycloak: '26.8.4' }, ...built('ef'.repeat(32)) };
-    assert.deepEqual([(await run(raised)).written, only().comments[1]!.split('\n')[2], said()], [['POST issues/1/comments', 'PATCH issues/1 body'], '- Keycloak 26.8.4: its image was built again', 'ef'.repeat(32)]);
+    assert.deepEqual([(await run(raised)).written, only().comments[2]!.split('\n')[2], said()], [['POST issues/1/comments', 'PATCH issues/1 body'], '- Keycloak 26.8.4: its image was built again', ours('26.8.4')]);
     assert.deepEqual((await run(raised)).written, []);
 });
 
