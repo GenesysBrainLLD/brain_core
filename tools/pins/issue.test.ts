@@ -252,6 +252,9 @@ test('a line that ends within six months is said in a comment, once, and holds t
     // The end's page away for a week, and back: said once all the same.
     assert.deepEqual((await run({ pinned: RAISED, pages: { 'https://peps.python.org/api/release-cycle.json': 'away' } }, '2027-04-15')).written, ['PATCH issues/1 body']);
     assert.deepEqual([(await run({ pinned: RAISED }, '2027-04-22')).written, only().comments.length], [['PATCH issues/1 body'], 1]);
+    const sooner = { pinned: RAISED, pages: { [PYTHON_END]: page(PYTHON_END).replace('"2027-10"', '"2027-08"') } };
+    assert.deepEqual([(await run(sooner, '2027-04-29')).written, (await run(sooner, '2027-05-06')).written], [['POST issues/1/comments', 'PATCH issues/1 body'], []]);
+    assert.match(only().comments[1]!, /^Newly behind:\n\n- Python 3\.11, corrected until August 2027 /);
 });
 
 test('GitHub refusing, or away: said, with what was asked, and red; the next run goes on from what it holds', async () => {
