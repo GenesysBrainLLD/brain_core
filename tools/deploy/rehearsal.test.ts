@@ -138,6 +138,7 @@ test('policies are read as Kubernetes takes them: a side that no policy of a pod
     assert.deepEqual([asked([]), asked([out({ matchLabels: other })]), asked([out(among('In'), there)], 'ingress')], [open, open, open], 'none, another pod\'s, and one of the other side');
     assert.deepEqual([asked([out({})]), asked([out(among('In'), there)]), asked([out({}, { podSelector: { matchLabels: own } })])], [named, named, shut]);
     assert.deepEqual([asked([out({}, { namespaceSelector: {}, ...there })]), asked([{ kind: 'NetworkPolicy', spec: { podSelector: {}, policyTypes: ['Egress'] } }])], [shut, shut], 'a pod of another namespace, and no rule');
+    assert.deepEqual(['0.0.0.0/0', '198.51.100.0/24'].map((cidr) => asked([out({}, { ipBlock: { cidr } })])), [named, shut], 'every address, and a block of them');
     assert.throws(() => asked([out(among('NotIn'), there)]), /an operator the lessons do not read: NotIn/);
 });
 
