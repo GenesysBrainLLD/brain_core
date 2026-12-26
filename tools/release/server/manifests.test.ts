@@ -16,7 +16,7 @@ import { refusedAddress } from '../../../services/core/src/oauth/addresses.ts';
 import { documentsOf } from '../../copies/yaml.ts';
 import { REPO, letsThrough, manifests, merged, type Manifest } from '../../deploy/testing/manifests.ts';
 import { make } from './make.ts';
-import { ADMINISTRATOR, CLASSES, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, NO_ID_YET, partsOf } from './names.ts';
+import { ADMINISTRATOR, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, NO_ID_YET, PRIORITY, partsOf } from './names.ts';
 import { CLIENT_PATH } from './testing/provider.ts';
 
 const CLUSTER = 'tools/release/server/cluster';
@@ -179,8 +179,10 @@ test('Keycloak starts by the options the CI\'s live lesson starts it by, at the 
 
 test('the installation\'s folder gains the check\'s authority in the three processes that call a name of the check\'s, where each finds it, and the label its end looks for; nothing else of it changes', () => {
     assert.deepEqual([COMPONENT.kind, COMPONENT.configMapGenerator], ['Component', [{ name: 'server-check-authority', namespace: INSTALLATION, files: ['authority.pem'] }]]);
-    const [namespace, ...processes] = PATCHES as [Manifest, ...Manifest[]];
-    assert.deepEqual([idOf(namespace), namespace.metadata.labels], [`Namespace/${INSTALLATION}`, { [LABEL]: NO_ID_YET }]);
+    const [namespace, priority, ...processes] = PATCHES as [Manifest, Manifest, ...Manifest[]];
+    for (const [patch, id] of [[namespace, `Namespace/${INSTALLATION}`], [priority, `PriorityClass/${PRIORITY}`]] as const) {
+        assert.deepEqual([idOf(patch), patch.metadata.labels, Object.keys(patch).sort(), BASE.some((object) => idOf(object) === id)], [id, { [LABEL]: NO_ID_YET }, ['apiVersion', 'kind', 'metadata'], true]);
+    }
     assert.deepEqual(processes.map(idOf), ['Deployment/core-api', 'Deployment/core-worker', 'StatefulSet/masker']);
     // The rehearsal's overlay takes this setting's place in the same three containers, its own file holding both authorities.
     const rehearsal = manifests('deploy/rehearsal/addresses.yaml');
@@ -199,14 +201,14 @@ test('the installation\'s folder gains the check\'s authority in the three proce
     assert.deepEqual(BASE.flatMap((object) => (object.spec?.template === undefined ? [] : (podOf(object).containers as Manifest[]).flatMap(({ env = [] }) => (env as Manifest[]).filter(({ name }) => name === 'NODE_EXTRA_CA_CERTS')))), [], 'none of the base\'s has one');
 });
 
-// @lesson -- `away` takes an installation's namespace and the priority classes it knows by name: whatever else the guide's manifests put outside would stay.
-test('all that the guide\'s manifests make an installation of is in its namespace, but that namespace and the priority classes that `away` takes', () => {
+// @lesson -- `away` takes an installation's namespace and its priority class, which the component gives the check's id: whatever else the guide's manifests put outside would stay.
+test('all that the guide\'s manifests make an installation of is in its namespace, but that namespace and the priority class that `away` takes', () => {
     const { namespace: base } = manifests('deploy/kubernetes/kustomization.yaml')[0]!;
     // deploy/cluster is the cluster's own, which stays (the guide's section 2); a file with no kind is a program's settings.
     const files = readdirSync(join(REPO, 'deploy'), { recursive: true, encoding: 'utf8' }).filter((path) => path.endsWith('.yaml') && !path.startsWith('cluster/'));
     const objects = files.flatMap((path) => manifests(`deploy/${path}`).filter(({ kind }) => ![undefined, 'Kustomization', 'Component'].includes(kind)).map((object) => ({ id: idOf(object), kind: object.kind, namespace: object.metadata.namespace ?? (path.startsWith('kubernetes/') ? base : undefined) })));
     const outside = objects.filter(({ kind, namespace }) => !['Deployment', 'Job', 'NetworkPolicy', 'Service', 'StatefulSet'].includes(kind) || namespace !== INSTALLATION);
-    assert.deepEqual([objects.length > 40, outside.map(({ id }) => id).sort()], [true, [`Namespace/${INSTALLATION}`, ...CLASSES.map((name) => `PriorityClass/${name}`)]]);
+    assert.deepEqual([objects.length > 40, outside.map(({ id }) => id).sort()], [true, [`Namespace/${INSTALLATION}`, `PriorityClass/${PRIORITY}`]]);
 });
 
 test('what tells one check from another is its id, the value of the label on each object that has it, in the manifests that `make` leaves; as they stand in the tree a cluster refuses them, since no label may hold what is in its place', () => {
@@ -214,7 +216,7 @@ test('what tells one check from another is its id, the value of the label on eac
     const id = readFileSync(partsOf(folder).id, 'utf8').trim();
     const held = [...KUSTOMIZATION.resources.map((file: string) => `cluster/${file}`), ...COMPONENT.patches.map(({ path }: Manifest) => `trust/${path}`)]
         .flatMap((path: string) => documentsOf(readFileSync(join(server, path), 'utf8')) as Manifest[]).filter(({ metadata }) => metadata.labels !== undefined);
-    assert.deepEqual(held.map((object) => [idOf(object), object.metadata.labels]), [`Namespace/${NAMESPACE}`, `ConfigMap/${DNS_CONFIG}`, `Namespace/${INSTALLATION}`].map((object) => [object, { [LABEL]: id }]));
+    assert.deepEqual(held.map((object) => [idOf(object), object.metadata.labels]), [`Namespace/${NAMESPACE}`, `ConfigMap/${DNS_CONFIG}`, `Namespace/${INSTALLATION}`, `PriorityClass/${PRIORITY}`].map((object) => [object, { [LABEL]: id }]));
     // What Kubernetes takes as a label's value: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
     const VALUE = /^([A-Za-z0-9]([\w.-]{0,61}[A-Za-z0-9])?)?$/;
     assert.deepEqual([VALUE.test(id), VALUE.test(NO_ID_YET)], [true, false]);

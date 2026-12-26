@@ -6,6 +6,12 @@ metadata:
   name: genesysbrain
   labels: { genesysbrain/server-check: "<id>" }
 ---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: genesysbrain-data
+  labels: { genesysbrain/server-check: "<id>" }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: core-api, namespace: genesysbrain }

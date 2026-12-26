@@ -492,8 +492,9 @@ folder's check has an id of its own, by which its things are told from another c
 
 - **The names** are under `.test`, which nobody can own, their certificates of an authority made for this check alone, whose key is thrown
   away once it has signed them. The cluster's DNS reads them from `coredns-custom`, k3s's ConfigMap for names of one's own, and the host
-  from the lines of its `/etc/hosts` that end in `# server-check` and the check's id. The component `server/trust`, which the
-  installation's kustomization names, has the core's two processes and the masker trust that authority.
+  from the lines of its `/etc/hosts` that end in `# server-check` and the check's id. The component `server/trust`, which the installation's
+  kustomization names, has the core's two processes and the masker trust that authority, and gives the installation the check's id: one
+  without it is somebody's, to every command here.
 - **The people's issuer** is a Keycloak on a database of its own.
 - **The model provider's stand-in** (`tools/release/server/testing/provider.ts`) is an https server that answers in the forms the product
   asks for, as the lessons' doubles do (`tools/product/testing/modelAnswers.ts`): the check calls no real model, and an answer in words
@@ -511,9 +512,10 @@ folder's check has an id of its own, by which its things are told from another c
 1. The host is one that section 1 of the guide takes, nobody else's, with 100 GB free, and Node 24, uv, git and OpenSSL 3 on its `PATH`. Its
    port 443 need not be open to anyone: the clients run on the host itself. Where it has a cluster already, `kubectl get namespaces` lists
    there neither `genesysbrain`, an installation's, nor `server-check`, another check's. Such a check is ended first, as is said below, **At
-   the end**; for an installation of somebody's, take another host. `up`, below, looks too, and at the names that it would give the
-   cluster's DNS and `/etc/hosts`: where one of these is there and not its own check's, it stops before it applies anything, and says whose
-   it is and what to do.
+   the end**; for an installation of somebody's, take another host. `up`, below, looks too, and at what else a check has: the installation's
+   priority class, `genesysbrain-data`; the ConfigMap `coredns-custom` of the cluster's DNS, whatever names it gives; and the check's names
+   in `/etc/hosts`. Where one of these is there and not its own check's, it stops before it applies anything, and says whose it is and what
+   to do.
 2. The check's folder, which holds nothing else, since the end of the check removes it whole; and in it a clone of each of the two releases
    with its packages, whose clients are called. Its path is of letters, digits, `.`, `_`, `-` and `/` alone: `./tools/server-check` prints
    lines of a shell that hold it, and takes no other. Until the new release has its tag, its commit stands for it. Typed again after it
@@ -643,7 +645,7 @@ Where the folder of a check that still stands is gone, `away` takes the check's 
 and on the cluster it is the last column of what stands:
 
 ```sh
-kubectl get namespaces,configmaps --all-namespaces --selector genesysbrain/server-check --label-columns genesysbrain/server-check
+kubectl get namespaces,configmaps,priorityclasses --all-namespaces --selector genesysbrain/server-check --label-columns genesysbrain/server-check
 ```
 
 Look first at what stands, and that nobody needs it: an installation goes with its data. Then, as root on the host, in a clone of the

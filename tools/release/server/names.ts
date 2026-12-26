@@ -28,9 +28,9 @@ export const DNS_CONFIG = 'coredns-custom';
 export const ID = /^c[0-9a-f]{8}$/;
 export const NO_ID_YET = '<id>';
 
-/** The namespace of the installation, as its manifests name it (deploy/kubernetes); its priority classes, which with it are all that they make in no namespace; and the realm of its people, as the guide has it made. */
+/** The namespace of the installation, as its manifests name it (deploy/kubernetes); its priority class, which with that namespace is all that they make in none; and the realm of its people, as the guide has it made. */
 export const INSTALLATION = 'genesysbrain';
-export const CLASSES: readonly string[] = ['genesysbrain-data'];
+export const PRIORITY = 'genesysbrain-data';
 export const REALM = 'genesysbrain';
 
 /** Where the MCP host's client document is, and the document, as the guide has an operator serve one (deploy/README.md, section 8). */

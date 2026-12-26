@@ -6,7 +6,7 @@
 
 import { copyFileSync, existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { Stopped, heldBy, kubectl, objectOf } from './cluster.ts';
-import { CLASSES, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, ID, INSTALLATION, LABEL, NAMES, NAMESPACE, partsOf } from './names.ts';
+import { CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, ID, INSTALLATION, LABEL, NAMES, NAMESPACE, PRIORITY, partsOf } from './names.ts';
 import { whyNot } from './outside.ts';
 
 /**
@@ -22,9 +22,10 @@ export type Host = {
 };
 type Say = (line: string) => void;
 
-/** What of a check says on the cluster whose it is: the namespace of the installation it checks, its own, and its names in the cluster's DNS. */
+/** What of a check says on the cluster whose it is: the namespace of the installation it checks and its priority class, the check's own namespace, and its names in the cluster's DNS. */
 const MARKED = Object.freeze({
     installation: { what: `the namespace ${INSTALLATION}`, kind: 'namespace', name: INSTALLATION, namespace: undefined },
+    priority: { what: `the priority class ${PRIORITY}`, kind: 'priorityclass', name: PRIORITY, namespace: undefined },
     check: { what: `the namespace ${NAMESPACE}`, kind: 'namespace', name: NAMESPACE, namespace: undefined },
     dns: { what: `the ConfigMap ${DNS_CONFIG} of the cluster's DNS`, kind: 'configmap', name: DNS_CONFIG, namespace: 'kube-system' },
 });
@@ -34,7 +35,7 @@ const mark = (id: string): string => `# server-check ${id}`;
 const checkOf = (line: string): string | null => / # server-check (\w+)\n?$/.exec(line)?.[1] ?? null;
 const ofWhom = (check: string | null): string => (check === null ? 'somebody\'s' : `another check's, ${check}`);
 /** What whoever knows a check by its id alone does to end it. */
-const FOLDER_GONE = `where its folder is gone, see what stands, by kubectl get namespaces,configmaps --all-namespaces --selector ${LABEL} --label-columns ${LABEL}, and once you know that nobody needs it name its id, the last column, in the folder's place`;
+const FOLDER_GONE = `where its folder is gone, see what stands, by kubectl get namespaces,configmaps,priorityclasses --all-namespaces --selector ${LABEL} --label-columns ${LABEL}, and once you know that nobody needs it name its id, the last column, in the folder's place`;
 /** How many times, a second apart, `up` asks a name before it stops, since a DNS just started again answers at once or after some seconds, and
  * `away` looks for a volume that is going before it says that it is left. */
 const TRIES = 60;
@@ -159,7 +160,8 @@ export async function up(folder: string, host: Host, say: Say): Promise<void> {
 export async function away(given: string, host: Host, say: Say): Promise<void> {
     const folder = ID.test(given) ? null : given;
     const id = folder === null ? given : idOf(folder);
-    const again = `see what holds it: kubectl get all --all-namespaces; then ./tools/server-check away ${given} again`;
+    const thenAgain = `then ./tools/server-check away ${given} again`;
+    const refused = `read what it refuses; ${thenAgain}`;
     const [left, theirs]: [string[], string[]] = [[], []];
     /** Whether it is the check's, to be taken away; what is another's is left, and told. */
     const isIts = ({ what, kind, name, namespace }: (typeof MARKED)[keyof typeof MARKED]): boolean => {
@@ -170,31 +172,31 @@ export async function away(given: string, host: Host, say: Say): Promise<void> {
         return false;
     };
     const takeNamespace = (name: string): void => {
-        kubectl(['delete', 'namespace', name, '--ignore-not-found', '--timeout=600s'], again);
+        kubectl(['delete', 'namespace', name, '--ignore-not-found', '--timeout=600s'], `see what holds it: kubectl get all --all-namespaces; ${thenAgain}`);
         say(`taken away: the namespace ${name}, its volumes with it`);
     };
 
-    if (isIts(MARKED.installation)) {
-        // Its priority classes, which no namespace holds, go first: its namespace is what tells this, typed again, that something of it is left.
-        kubectl(['delete', 'priorityclass', ...CLASSES, '--ignore-not-found'], again);
-        takeNamespace(INSTALLATION);
+    if (isIts(MARKED.installation)) takeNamespace(INSTALLATION);
+    if (isIts(MARKED.priority)) {
+        kubectl(['delete', 'priorityclass', PRIORITY, '--ignore-not-found'], refused);
+        say(`taken away: the priority class ${PRIORITY}`);
     }
     // The names go before what they lead to: the MCP host's address is somebody's as soon as the stand-in's pod is gone (cluster/provider.yaml).
     if (writeNames(host.names, id, {})) say(`taken away: the check's lines of ${host.names}`);
     for (const [check, names] of givenByOthers(readNames(host.names), id)) left.push(`${names.join(', ')} in ${host.names}, in lines that are ${ofWhom(check)}`);
     if (isIts(MARKED.dns)) {
         // Emptied, read so by the DNS, and only then deleted: while it is there, this typed again starts the DNS again.
-        kubectl(['--namespace', 'kube-system', 'patch', 'configmap', DNS_CONFIG, '--type=merge', '--patch={"data":null}'], again);
+        kubectl(['--namespace', 'kube-system', 'patch', 'configmap', DNS_CONFIG, '--type=merge', '--patch={"data":null}'], refused);
         dnsAgain(readDns(`away ${given}`));
-        kubectl(['--namespace', 'kube-system', 'delete', 'configmap', DNS_CONFIG], again);
+        kubectl(['--namespace', 'kube-system', 'delete', 'configmap', DNS_CONFIG], refused);
         say('taken away: the check\'s names in the cluster\'s DNS');
     }
     if (isIts(MARKED.check)) takeNamespace(NAMESPACE);
 
-    /** What stands in no namespace and may be the check's: an installation's priority classes, by how they are called, and the volumes that a claim held. */
-    const beside = (): string[] => (JSON.parse(kubectl(['get', 'priorityclasses,persistentvolumes', '--output=json'], again)) as { items: Array<{ kind: string; metadata: { name: string }; spec?: { claimRef?: { namespace?: string } } }> }).items
+    /** What stands in no namespace, has no id and may be the check's: an installation's other priority classes, by how they are called, and the volumes that a claim held. */
+    const beside = (): string[] => (JSON.parse(kubectl(['get', 'priorityclasses,persistentvolumes', '--output=json'], refused)) as { items: Array<{ kind: string; metadata: { name: string }; spec?: { claimRef?: { namespace?: string } } }> }).items
         .filter(({ kind, metadata, spec }) => {
-            const of = kind === 'PriorityClass' ? (metadata.name.startsWith(`${INSTALLATION}-`) ? INSTALLATION : null) : [INSTALLATION, NAMESPACE].find((name) => name === spec?.claimRef?.namespace) ?? null;
+            const of = kind === 'PriorityClass' ? (metadata.name.startsWith(`${INSTALLATION}-`) && metadata.name !== PRIORITY ? INSTALLATION : null) : [INSTALLATION, NAMESPACE].find((name) => name === spec?.claimRef?.namespace) ?? null;
             return of !== null && !theirs.includes(of);
         })
         .map(({ kind, metadata }) => `${kind}/${metadata.name}`);
