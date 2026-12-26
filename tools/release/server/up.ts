@@ -142,6 +142,7 @@ export async function away(folder: string, host: Host, say: Say): Promise<void> 
         await host.pause(1000);
         held = beside();
     }
-    for (const what of [...left, ...held]) say(`left: ${what}`);
-    say(`next: ${left.length + held.length === 0 ? '' : 'look at what is left; '}keep elsewhere what you want of ${folder}, such as the rehearsal's report; then rm -rf ${folder}: the installation's secrets, the clones and all that the check kept go with it. The cluster, the image builder and the images' layers stay for another check`);
+    left.push(...held);
+    for (const what of left) say(`left: ${what}`);
+    say(`next: ${left.length === 0 ? '' : 'look at what is left; '}keep elsewhere what you want of ${folder}, such as the rehearsal's report; then rm -rf ${folder}: the installation's secrets, the clones and all that the check kept go with it. The cluster, the image builder and the images' layers stay for another check`);
 }
