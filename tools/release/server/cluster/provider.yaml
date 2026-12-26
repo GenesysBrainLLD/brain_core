@@ -55,17 +55,17 @@ spec:
           configMap:
             name: provider-code
             items:
-              - { key: packages.gbtag.src.grammar.ts, path: packages/gbtag/src/grammar.ts }
-              - { key: packages.masker-wire.src.testing.steps.ts, path: packages/masker-wire/src/testing/steps.ts }
-              - { key: packages.model-client.src.settings.ts, path: packages/model-client/src/settings.ts }
-              - { key: packages.model-client.src.testing.models.ts, path: packages/model-client/src/testing/models.ts }
-              - { key: packages.model-client.src.testing.openaiDouble.ts, path: packages/model-client/src/testing/openaiDouble.ts }
-              - { key: packages.model-client.src.testing.server.ts, path: packages/model-client/src/testing/server.ts }
-              - { key: services.core.src.embedding.testing.vector.ts, path: services/core/src/embedding/testing/vector.ts }
-              - { key: services.core.src.ingest.document.testing.stageRows.ts, path: services/core/src/ingest/document/testing/stageRows.ts }
-              - { key: tools.product.testing.modelAnswers.ts, path: tools/product/testing/modelAnswers.ts }
-              - { key: tools.release.server.testing.provider.ts, path: tools/release/server/testing/provider.ts }
-              - { key: tools.script.ts, path: tools/script.ts }
+              - { key: packages_gbtag_src_grammar.ts, path: packages/gbtag/src/grammar.ts }
+              - { key: packages_masker-wire_src_testing_steps.ts, path: packages/masker-wire/src/testing/steps.ts }
+              - { key: packages_model-client_src_settings.ts, path: packages/model-client/src/settings.ts }
+              - { key: packages_model-client_src_testing_models.ts, path: packages/model-client/src/testing/models.ts }
+              - { key: packages_model-client_src_testing_openaiDouble.ts, path: packages/model-client/src/testing/openaiDouble.ts }
+              - { key: packages_model-client_src_testing_server.ts, path: packages/model-client/src/testing/server.ts }
+              - { key: services_core_src_embedding_testing_vector.ts, path: services/core/src/embedding/testing/vector.ts }
+              - { key: services_core_src_ingest_document_testing_stageRows.ts, path: services/core/src/ingest/document/testing/stageRows.ts }
+              - { key: tools_product_testing_modelAnswers.ts, path: tools/product/testing/modelAnswers.ts }
+              - { key: tools_release_server_testing_provider.ts, path: tools/release/server/testing/provider.ts }
+              - { key: tools_script.ts, path: tools/script.ts }
         - name: given
           secret: { secretName: provider }
         - name: tmp

@@ -14,17 +14,17 @@ configMapGenerator:
     namespace: server-check
     # A key holds no `/`: provider.yaml puts each file back at its path.
     files:
-      - packages.gbtag.src.grammar.ts=code/packages/gbtag/src/grammar.ts
-      - packages.masker-wire.src.testing.steps.ts=code/packages/masker-wire/src/testing/steps.ts
-      - packages.model-client.src.settings.ts=code/packages/model-client/src/settings.ts
-      - packages.model-client.src.testing.models.ts=code/packages/model-client/src/testing/models.ts
-      - packages.model-client.src.testing.openaiDouble.ts=code/packages/model-client/src/testing/openaiDouble.ts
-      - packages.model-client.src.testing.server.ts=code/packages/model-client/src/testing/server.ts
-      - services.core.src.embedding.testing.vector.ts=code/services/core/src/embedding/testing/vector.ts
-      - services.core.src.ingest.document.testing.stageRows.ts=code/services/core/src/ingest/document/testing/stageRows.ts
-      - tools.product.testing.modelAnswers.ts=code/tools/product/testing/modelAnswers.ts
-      - tools.release.server.testing.provider.ts=code/tools/release/server/testing/provider.ts
-      - tools.script.ts=code/tools/script.ts
+      - packages_gbtag_src_grammar.ts=code/packages/gbtag/src/grammar.ts
+      - packages_masker-wire_src_testing_steps.ts=code/packages/masker-wire/src/testing/steps.ts
+      - packages_model-client_src_settings.ts=code/packages/model-client/src/settings.ts
+      - packages_model-client_src_testing_models.ts=code/packages/model-client/src/testing/models.ts
+      - packages_model-client_src_testing_openaiDouble.ts=code/packages/model-client/src/testing/openaiDouble.ts
+      - packages_model-client_src_testing_server.ts=code/packages/model-client/src/testing/server.ts
+      - services_core_src_embedding_testing_vector.ts=code/services/core/src/embedding/testing/vector.ts
+      - services_core_src_ingest_document_testing_stageRows.ts=code/services/core/src/ingest/document/testing/stageRows.ts
+      - tools_product_testing_modelAnswers.ts=code/tools/product/testing/modelAnswers.ts
+      - tools_release_server_testing_provider.ts=code/tools/release/server/testing/provider.ts
+      - tools_script.ts=code/tools/script.ts
 secretGenerator:
   - name: provider
     namespace: server-check
