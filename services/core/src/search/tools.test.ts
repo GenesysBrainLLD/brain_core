@@ -2131,6 +2131,11 @@ test('@lesson each tool tells the writer of every fragment its reply shows -- a 
     const cutLines = await told<TableLinesReply>((options) => records(s.db, AS_QUILL, { type: 'table_line', where: { doc: wideTable } }, options));
     assert.ok(!cutLines.reply.complete && cutLines.reply.rows.length < 50, 'the control: a page of lines cut by its characters');
     assert.equal(cutLines.many, 2 * cutLines.reply.rows.length, 'table lines: those shown alone');
+    const longPage = documentId(63);
+    await writeDocument({ id: longPage, owner: WREN, published: true, records: [], passages: Array.from({ length: 9 }, (_, k) => ({ page: 1, text: `${'a told page, '.repeat(200)}${k}` })) });
+    const cutPage = await told<PageReply>((options) => readPage(s.db, AS_QUILL, { doc: longPage, page: 1 }, options));
+    assert.ok(!cutPage.reply.complete && cutPage.reply.passages.length > 0 && cutPage.reply.passages.length < 9, 'the control: a page cut by its characters');
+    assert.equal(cutPage.many, cutPage.reply.passages.length, 'a page: its passages shown alone');
     const roles = await told<RecordsReply>((options) => records(s.db, AS_QUILL, { type: 'agreement', where: { participant: supplier(3), role: 'suppliers' } }, options));
     assert.deepEqual([roles.reply.rows.length, roles.reply.roles_written?.map((r) => r.role), roles.writers], [0, ['supplier'], [WREN_HERSELF]], 'roles: their records\' writers');
     const refusedType = await told((options) => records(s.db, AS_QUILL, { type: 'mirela_vostok' }, options));
