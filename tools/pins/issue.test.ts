@@ -31,7 +31,9 @@ const UV = 'https://api.github.com/repos/astral-sh/uv/releases?per_page=30&page=
 const NODE = 'https://nodejs.org/dist/index.json';
 /** uv's page with a release more. */
 const uv = (version: string, body = '') => ({ [UV]: JSON.stringify([{ tag_name: version, draft: false, prerelease: false, published_at: '2027-01-02T01:00:00Z', html_url: `https://github.com/astral-sh/uv/releases/tag/${version}`, body }, ...JSON.parse(page(UV)) as object[]]) });
-const node = (version: string, security: boolean) => ({ [NODE]: JSON.stringify([{ version: `v${version}`, date: '2027-01-03', lts: 'Krypton', security }, ...JSON.parse(page(NODE)) as object[]]) });
+const nodeWith = (version: string, security: boolean) => ({ [NODE]: JSON.stringify([{ version: `v${version}`, date: '2027-01-03', lts: 'Krypton', security }, ...JSON.parse(page(NODE)) as object[]]) });
+/** What the mark at the end of the text says was said of each thing. */
+const markOf = (body: string): unknown => JSON.parse(/<!-- pins-behind: (.*) -->$/.exec(body)![1]!);
 const only = (): Held => { assert.equal(GITHUB.issues.length, 1, 'one issue, and never a second'); return GITHUB.issues[0]!; };
 
 test('none yet: the issue is made, in words for whoever has never seen the repository; the same week again writes nothing', async () => {
@@ -42,7 +44,12 @@ test('none yet: the issue is made, in words for whoever has never seen the repos
     assert.match(body, /^This repository pins what its product runs on, .* It raises nothing: a person does\. .*\n\n## Behind\n\n### pgvector 0\.8\.7: 1\.0\.0 is out, of 2026-12-08\n\n- \*\*what it is for\*\*: the database's vectors; /);
     assert.match(body, /^### uv 0\.13\.5: 0\.14\.0 is out, of 2026-12-17\n\n- \*\*what it is for\*\*: installs the Python environments, each from its lock\n- \*\*security\*\*: 0\.13\.10, its notes name GHSA-vjvj-3m3f-fgmm\n- \*\*its image\*\*: `ghcr\.io\/astral-sh\/uv:0\.14\.0@sha256:[0-9a-f]{64}`\n- \*\*notes\*\*: https:\/\/github\.com\/astral-sh\/uv\/releases\/tag\/0\.14\.0\n- \*\*to change\*\*: `images\/Dockerfile:3`$/m);
     assert.match(body, /\n## What the two masking models run on\n\nWhat the masker's two models run on, .*\n\n- the judge's mlx 0\.32\.4: 0\.33\.0 is out, of 2026-12-18\n/);
-    assert.match(body, /\n## What to do\n\nRaise each in a commit of its own, .*\n\n`\.\/tools\/current` asks the same again from a clone, at any time\.\n\n<!-- pins-behind: \{"pgvector":"1\.0\.0",.*"uv":"0\.14\.0",.*\} -->$/);
+    assert.match(body, /\n## What to do\n\nRaise each in a commit of its own, .*\n\n`\.\/tools\/current` asks the same again from a clone, at any time\.\n\n<!-- pins-behind: .* -->$/);
+    assert.deepEqual(markOf(body), { pgvector: '1.0.0', pg_textsearch: '1.7.0', haproxy: '3.4.11', 'debian-archive': '20261224T235959Z', uv: '0.14.0', k3s: '1.37.4+k3s1', keycloak: '26.8.4', 'actions/checkout': '7', 'actions/upload-artifact': '7' });
+    assert.match(body, /\n- \*\*to change\*\*: `images\/Dockerfile:3`\n\n### k3s 1\.37\.3\+k3s1: .*\n\n(?:- .*\n)*- \*\*to change\*\*: `guide\.md:1`, `cluster\/README\.md:1,3`\n\n### Keycloak /);
+    assert.deepEqual([...body.slice(body.indexOf('## What the two masking models'), body.indexOf('## What to do')).matchAll(/^- (.+?) [^ ]+: /gm)].map((m) => m[1]),
+        ['the judge\'s mlx', 'the judge\'s tokenizers', 'the judge\'s transformers', 'the NER\'s gliner2', 'the NER\'s torch', 'the NER\'s transformers', 'the NER\'s weights']);
+    assert.doesNotMatch(body, /\n\n\n|[^\n]\n#/, 'a blank line, and one alone, before each heading');
     assert.doesNotMatch(body, new RegExp(`Not read|Nothing is behind|${DAY}`), 'nor the day it was asked, which would write it again every week');
     assert.doesNotMatch(body.split('<!--')[0]!, /(?<![\w`:.-])@\w/, 'nobody is named by an @');
     for (const today of [DAY, '2027-01-02', '2027-01-09']) {
@@ -53,17 +60,60 @@ test('none yet: the issue is made, in words for whoever has never seen the repos
 
 test('a thing newly behind: its comment, then the text; a newer release of one already behind, the text alone, but a comment where it corrects flaws', async () => {
     await run();
-    const newly = await run({ pages: node('24.25.0', true) });
+    const newly = await run({ pages: nodeWith('24.25.0', true) });
     assert.deepEqual([newly.code, newly.written, newly.done], [0, ['POST issues/1/comments', 'PATCH issues/1 body'], 'issue #1: a comment says 1 newly behind\nissue #1 is written again']);
     assert.deepEqual(only().comments, ['Newly behind:\n\n- Node.js 24.24.0: 24.25.0 is out, of 2027-01-03. Security: Node.js calls it a security release\n\nThe text at the top says what each is for and what to change.']);
     assert.match(only().body, /^### Node\.js 24\.24\.0: 24\.25\.0 is out, of 2027-01-03$/m);
     // The week after, with Node as it was said and uv one release on: nothing for anybody's mail.
-    const plain = await run({ pages: { ...node('24.25.0', true), ...uv('0.14.1') } });
+    const plain = await run({ pages: { ...nodeWith('24.25.0', true), ...uv('0.14.1') } });
     assert.deepEqual([plain.written, only().comments.length], [['PATCH issues/1 body'], 1]);
-    const flawed = await run({ pages: { ...node('24.25.0', true), ...uv('0.14.2', 'Corrects CVE-2027-10001.') } });
+    const flawed = await run({ pages: { ...nodeWith('24.25.0', true), ...uv('0.14.2', 'Corrects CVE-2027-10001.') } });
     assert.deepEqual([flawed.written, only().comments.length], [['POST issues/1/comments', 'PATCH issues/1 body'], 2]);
     assert.match(only().comments[1]!, /^Newly behind:\n\n- uv 0\.13\.5: 0\.14\.2 is out, of 2027-01-02\. Security: its notes name CVE-2027-10001\n\n/, 'the new one alone, and not what was said before');
-    assert.deepEqual((await run({ pages: { ...node('24.25.0', true), ...uv('0.14.2', 'Corrects CVE-2027-10001.') } })).written, []);
+    assert.deepEqual((await run({ pages: { ...nodeWith('24.25.0', true), ...uv('0.14.2', 'Corrects CVE-2027-10001.') } })).written, []);
+});
+
+test('several things newly behind at once are said in one comment, a line each', async () => {
+    await run({ pinned: { ...RAISED, uv: '0.13.5' } });
+    const many = await run();
+    assert.equal(many.done, 'issue #1: a comment says 8 newly behind\nissue #1 is written again');
+    assert.match(only().comments[0]!, /^Newly behind:\n\n(?:- [^\n]+ is out[^\n]*\n){8}\nThe text at the top says what each is for and what to change\.$/);
+});
+
+test('an image built again under its tag: said once; another build, the text alone; raised to the one and built again since, said anew; and a release after it too', async () => {
+    const node = 'node:24.24.0-bookworm-slim';
+    const [first, second] = ['ab'.repeat(32), 'cd'.repeat(32)];
+    const built = (digest: string): Change => ({ pinned: RAISED, images: { [node]: `sha256:${digest}` } });
+    await run({ pinned: { ...RAISED, uv: '0.13.5' } });
+    assert.deepEqual([(await run(built(first))).written, only().comments], [['POST issues/1/comments', 'PATCH issues/1 body'], ['Newly behind:\n\n- Node.js 24.24.0: its image was built again\n\nThe text at the top says what each is for and what to change.']]);
+    assert.deepEqual([markOf(only().body), (await run(built(first))).written, (await run(built(second))).written], [{ node: first }, [], ['PATCH issues/1 body']]);
+    // The tree pins the second build now, and its registry holds a third.
+    const { tree, ask } = world(built('ef'.repeat(32)));
+    const raised = new Map([...tree].map(([path, text]) => [path, text.replace(/(node:24\.24\.0-bookworm-slim@sha256:)[0-9a-f]{64}/, `$1${second}`)]));
+    await week(raised, ask, issues(), DAY, []);
+    assert.deepEqual([GITHUB.written(), only().comments.length], [['POST issues/1/comments', 'PATCH issues/1 body'], 2]);
+    await run({ ...built('ef'.repeat(32)), pages: nodeWith('24.25.0', false) });
+    assert.match(only().comments[2]!, /^Newly behind:\n\n- Node\.js 24\.24\.0: 24\.25\.0 is out, of 2027-01-03\n\n/);
+});
+
+test('a mark that somebody wrote over, whole or in one of its members, is no word on what was said: it is said again; a text sent back in another system\'s lines is the same one', async () => {
+    await run({ pinned: { ...RAISED, uv: '0.13.5' } });
+    const { body } = only();
+    for (const over of ['{"uv":3}', '{uv}', '{}']) {
+        only().body = body.replace(/pins-behind: .* -->/, `pins-behind: ${over} -->`);
+        only().comments.length = 0;
+        assert.deepEqual([(await run({ pinned: { ...RAISED, uv: '0.13.5' } })).written, only().comments.length, only().body === body], [['POST issues/1/comments', 'PATCH issues/1 body'], 1, true], over);
+    }
+    only().body = body.replaceAll('\n', '\r\n');
+    assert.deepEqual((await run({ pinned: { ...RAISED, uv: '0.13.5' } })).written, []);
+});
+
+test('a release that was withdrawn is said no more, and the one after it is new', async () => {
+    const before = { ...RAISED, uv: '0.13.17' };
+    const without = { [UV]: JSON.stringify((JSON.parse(page(UV)) as { tag_name: string }[]).filter((row) => row.tag_name !== '0.14.0')) };
+    await run({ pinned: before });
+    assert.deepEqual([(await run({ pinned: before, pages: without })).done, markOf(only().body)], ['issue #1 is closed: nothing is behind', {}]);
+    assert.deepEqual((await run({ pinned: before, pages: uv('0.14.1') })).written, ['POST issues/1/comments', 'PATCH issues/1 body state state_reason']);
 });
 
 test('Debian\'s archive, which some package\'s correction moves nearly every week: said when it is newly behind, the text alone after', async () => {
@@ -85,6 +135,12 @@ test('nothing behind: closed, whatever the models\' runtimes are at; behind agai
     assert.deepEqual([only().state, only().state_reason, only().comments], ['closed', 'completed', []]);
     assert.match(only().body, /\n\nNothing is behind\.\n\n## What the two masking models run on\n/);
     assert.deepEqual((await run({ pinned: RAISED })).written, []);
+    // Raised too, what the models run on is said no more.
+    const models = { 'judge:mlx': '0.33.0', 'judge:tokenizers': '1.0.1', 'judge:transformers': '5.27.1', 'ner:gliner2': '2.2.2', 'ner:torch': '2.16.0', 'ner:transformers': '5.27.1', 'ner:weights': 'bb79244e189b0b5ae62b0abe00922b5931800864' };
+    only().state = 'open';
+    await run({ pinned: { ...RAISED, ...models } });
+    assert.match(only().body, /\n\nNothing is behind\.\n\n## What to do\n/);
+    await run({ pinned: RAISED });
     const again = await run({ pinned: RAISED, pages: uv('0.14.1') });
     assert.deepEqual([again.written, again.done], [['POST issues/1/comments', 'PATCH issues/1 body state state_reason'], 'issue #1: a comment says 1 newly behind\nissue #1 is open again']);
     assert.deepEqual([only().state, only().state_reason], ['open', 'reopened']);
@@ -128,6 +184,9 @@ test('two of ours: the oldest is kept, the other closed, once', async () => {
     assert.deepEqual([two.code, two.written, two.done], [0, ['PATCH issues/2 state state_reason'], 'issue #2 is a second one of ours, and closed: #1 is the one\nissue #1 says it already: nothing is written']);
     assert.deepEqual(GITHUB.issues.map((issue) => [issue.state, issue.state_reason]), [['open', null], ['closed', 'not_planned']]);
     assert.deepEqual((await run()).written, []);
+    // The one closed by hand, and a second one open.
+    [GITHUB.issues[0]!.state, GITHUB.issues[1]!.state] = ['closed', 'open'];
+    assert.equal((await run()).done, 'issue #2 is a second one of ours, and closed: #1 is the one\nissue #1 is closed, and nothing is newly behind');
 });
 
 test('a source not read is said in the issue, which is not closed on it, and the run is red; read again, what was said is not said twice', async () => {
@@ -140,8 +199,9 @@ test('a source not read is said in the issue, which is not closed on it, and the
     assert.deepEqual([back.code, back.written, only().comments], [0, ['PATCH issues/1 body'], []]);
     // With nothing behind and none of ours, a source not read makes no issue: the run is red.
     GITHUB.issues.length = 0;
-    const none = await run({ pinned: RAISED, pages: { [UV]: 403 } });
+    const none = await run({ pinned: RAISED, pages: { [UV]: 403, [NODE]: 403 } });
     assert.deepEqual([none.code, none.written, none.done], [1, [], 'nothing is behind among what could be read: no issue is made']);
+    assert.match(none.stderr, /^Not read: Node\.js, uv\. /);
 });
 
 test('a line that ends within six months is said in a comment, once, and holds the issue open', async () => {
@@ -152,6 +212,9 @@ test('a line that ends within six months is said in a comment, once, and holds t
     assert.match(only().comments[0]!, /^Newly behind:\n\n- Python 3\.11, corrected until October 2027 \(https:\/\/devguide\.python\.org\/versions\/\): its line ends within six months\n\n/);
     assert.match(only().body, /\n## Lines that end within six months\n\n- Python 3\.11, corrected until October 2027 /);
     assert.deepEqual((await run({ pinned: RAISED }, '2027-04-08')).written, []);
+    // The end's page away for a week, and back: said once all the same.
+    assert.deepEqual((await run({ pinned: RAISED, pages: { 'https://peps.python.org/api/release-cycle.json': 'away' } }, '2027-04-15')).written, ['PATCH issues/1 body']);
+    assert.deepEqual([(await run({ pinned: RAISED }, '2027-04-22')).written, only().comments.length], [['PATCH issues/1 body'], 1]);
 });
 
 test('GitHub refusing, or away: said, with what was asked, and red; the next run goes on from what it holds', async () => {
@@ -167,25 +230,36 @@ test('GitHub refusing, or away: said, with what was asked, and red; the next run
     await run();
     // The comment refused: no text either, so that the news is not taken for said.
     GITHUB.refuse(/comments$/, 403);
-    const silent = await run({ pages: node('24.25.0', true) });
+    const silent = await run({ pages: nodeWith('24.25.0', true) });
     assert.deepEqual([silent.code, silent.written], [1, []]);
     GITHUB.refuse(null);
-    assert.deepEqual((await run({ pages: node('24.25.0', true) })).written, ['POST issues/1/comments', 'PATCH issues/1 body']);
+    assert.deepEqual((await run({ pages: nodeWith('24.25.0', true) })).written, ['POST issues/1/comments', 'PATCH issues/1 body']);
     // A token that is no longer good.
     const { tree, ask } = world();
     const stale = await week(tree, ask, issuesOf({ api: GITHUB.url, repository: REPOSITORY, token: 'another' }), DAY, []);
     assert.deepEqual([stale.code, /answered 401\. Run this again/.test(stale.stderr)], [1, true]);
+    // An answer that is none, of another form, or that never ends; and a flaw of the program's own, which is no refusal.
+    const answering = (answer: () => Response) => issuesOf({ api: GITHUB.url, repository: REPOSITORY, token: TOKEN, fetching: (async (_: string, init: RequestInit) => { assert.ok(init.signal instanceof AbortSignal); return answer(); }) as typeof fetch });
+    for (const [answer, said] of [[() => new Response('<html>'), ' answered 200 and no JSON.'], [() => new Response('{}'), 'the issues of an-owner/a-repository came in a form this does not read.'], [() => new Response('[]', { status: 302 }), ' answered 302.'],
+        [() => { throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); }, ' had no answer (The operation was aborted due to timeout).']] as const) {
+        const { code, stderr } = await week(tree, ask, answering(answer), DAY, []);
+        assert.deepEqual([code, stderr.startsWith('The issue is not kept: '), stderr.includes(said)], [1, true, true], stderr);
+    }
+    await assert.rejects(week(tree, ask, { ...issues(), ours: async () => { throw new TypeError('a flaw of this program'); } }, DAY, []), TypeError);
 });
 
 test('where the tree\'s own places do not agree, nothing is asked and the issue is left as it is', async () => {
     const { tree, ask, asked } = world();
-    const split = await week(tree, ask, issues(), DAY, [{ path: 'a.md', line: 3, what: 'Node.js 24.1.0, where …' }]);
+    const split = await week(tree, ask, issues(), DAY, [{ path: 'a.md', line: 3, what: 'Node.js 24.1.0, where …' }, { path: 'b.md', line: 1, what: 'Node.js 24.2.0, where …' }]);
     assert.deepEqual([split.code, split.stdout, asked, GITHUB.written()], [1, '', [], []]);
-    assert.match(split.stderr, /^The tree's own places do not agree, .*\n {2}a\.md:3: Node\.js 24\.1\.0, where …\n$/);
-    const { GITHUB_REPOSITORY: _, GITHUB_TOKEN: __, GITHUB_API_URL: ___, ...env } = process.env;
-    const typed = spawnSync(process.execPath, [join(import.meta.dirname, 'issue.ts')], { encoding: 'utf8', env });
-    assert.deepEqual([typed.status, typed.stdout], [2, '']);
-    assert.match(typed.stderr, /to ask what is behind, run \.\/tools\/current\n$/);
+    assert.match(split.stderr, /^The tree's own places do not agree, .*\n {2}a\.md:3: Node\.js 24\.1\.0, where …\n {2}b\.md:1: Node\.js 24\.2\.0, where …\n$/);
+    // By hand, with one of its three settings missing.
+    const set = { GITHUB_API_URL: GITHUB.url, GITHUB_REPOSITORY: REPOSITORY, GITHUB_TOKEN: TOKEN };
+    for (const missing of Object.keys(set)) {
+        const typed = spawnSync(process.execPath, [join(import.meta.dirname, 'issue.ts')], { encoding: 'utf8', env: { ...process.env, ...set, [missing]: undefined } });
+        assert.deepEqual([typed.status, typed.stdout], [2, ''], missing);
+        assert.match(typed.stderr, /to ask what is behind, run \.\/tools\/current\n$/);
+    }
 });
 
 /** What is wrong with the weekly workflow: nothing where it starts once a week and by hand, on this repository's `main` alone, one run at a

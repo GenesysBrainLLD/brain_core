@@ -57,6 +57,7 @@ export async function gitHub(): Promise<GitHub> {
         }
         if (repository !== REPOSITORY) return answer(404, { message: 'Not Found' });
         if (request.headers.authorization !== `Bearer ${TOKEN}`) return answer(401, { message: 'Bad credentials' });
+        if (request.headers['user-agent'] !== 'version-check') return answer(403, { message: 'Request forbidden by administrative rules: a name of who asks is wanted, and one that says nothing of them' });
         if (request.method === 'GET' && number === undefined) {
             const [size, page] = [Number(searchParams.get('per_page') ?? 30), Number(searchParams.get('page') ?? 1)];
             const sorted = [...issues].sort((a, b) => (searchParams.get('direction') === 'asc' ? a.number - b.number : b.number - a.number));

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { invokedAsScript } from '../script.ts';
 import { APART, endOf, factsOf, isBehind, later, NEXT, report, securityOf, standings, titleOf, type Fact, type Standing } from './current.ts';
 import { at, findings, treeOf, type Tree } from './places.ts';
-import { asker, type Ask } from './sources.ts';
+import { asker, whyNot, type Ask } from './sources.ts';
 
 /** The account that the workflow's own token writes as. */
 export const AUTHOR = 'github-actions[bot]';
@@ -40,23 +40,21 @@ export class NotDone extends Error {}
 export function issuesOf({ api, repository, token, fetching = fetch }: { readonly api: string; readonly repository: string; readonly token: string; readonly fetching?: typeof fetch }): Issues {
     const call = async (method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<unknown> => {
         const what = `${method} ${api}/repos/${repository}/issues${path}`;
-        let status: number;
+        let answered: Response;
         let text: string;
         try {
-            const response = await fetching(`${api}/repos/${repository}/issues${path}`, {
-                method, headers: { 'User-Agent': 'version-check', Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
-                ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(30_000),
+            answered = await fetching(`${api}/repos/${repository}/issues${path}`, {
+                method, headers: { 'User-Agent': 'version-check', Authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000),
             });
-            [status, text] = [response.status, await response.text()];
+            text = await answered.text();
         } catch (error) {
-            const cause = error instanceof Error ? (error.cause ?? error) : error;
-            throw new NotDone(`${what} had no answer (${cause instanceof Error ? ((cause as NodeJS.ErrnoException).code ?? cause.message) : String(cause)})`);
+            throw new NotDone(`${what} had no answer (${whyNot(error)})`);
         }
-        if (status < 200 || status > 299) throw new NotDone(`${what} answered ${status}`);
+        if (!answered.ok) throw new NotDone(`${what} answered ${answered.status}`);
         try {
             return JSON.parse(text) as unknown;
         } catch {
-            throw new NotDone(`${what} answered ${status} and no JSON`);
+            throw new NotDone(`${what} answered ${answered.status} and no JSON`);
         }
     };
     return {
@@ -69,7 +67,7 @@ export function issuesOf({ api, repository, token, fetching = fetch }: { readonl
                 for (const row of listed as { number: number; state: string; body: string | null; user: { login: string } | null; pull_request?: unknown }[]) {
                     if (row.pull_request === undefined && row.user?.login === AUTHOR && MARK.test(row.body ?? '')) found.push({ number: row.number, open: row.state === 'open', body: row.body! });
                 }
-                if (listed.length < 100) return found.sort((a, b) => a.number - b.number);
+                if (listed.length < 100) return found;
             }
         },
         make: async (title, body) => ((await call('POST', '', { title, body })) as { number: number }).number,
@@ -88,8 +86,10 @@ function saidIn(body: string): Said {
 }
 
 const lineKey = (of: Standing): string => `the line of ${of.key}`;
-/** What asks for a person: a thing behind that is raised for being behind, and any line that ends soon. */
-const asks = (of: Standing): boolean => of.ending || (isBehind(of) && !of.apart);
+/** Whether a thing asks to be raised: behind, and one of those raised for being behind. */
+const toRaise = (of: Standing): boolean => isBehind(of) && !of.apart;
+/** What asks for a person: a thing to raise, and any line that ends soon. */
+const asks = (of: Standing): boolean => of.ending || toRaise(of);
 /** What the issue says of a thing behind, as its mark holds it. */
 const saying = (of: Standing): string => of.since[0]?.version ?? of.rebuilt[0]!.today;
 /** Whether what the issue said of a thing is still ahead of ours: what was said before a raise is no word on what came after it. */
@@ -98,12 +98,12 @@ const stands = (of: Standing, said: string | undefined): said is string => said 
 
 /** What is new since the issue last spoke, a line each. */
 function news(all: readonly Standing[], before: Said): string[] {
-    return all.filter(asks).flatMap((of) => {
+    return all.flatMap((of) => {
         const lines: string[] = [];
         const said = before[of.key];
         const flawed = of.since.filter((release) => release.security !== null);
-        if (isBehind(of) && !of.apart && !stands(of, said)) lines.push(`${titleOf(of)}${flawed.length === 0 ? '' : `. Security: ${securityOf(of, flawed)}`}`);
-        else if (isBehind(of) && !of.apart && !of.rolling) {
+        if (toRaise(of) && !stands(of, said)) lines.push(`${titleOf(of)}${flawed.length === 0 ? '' : `. Security: ${securityOf(of, flawed)}`}`);
+        else if (toRaise(of) && !of.rolling) {
             const since = flawed.filter((release) => later(release.version, said!) > 0);
             if (since.length > 0) lines.push(`${titleOf(of)}. Security: ${securityOf(of, since)}`);
         }
@@ -114,12 +114,11 @@ function news(all: readonly Standing[], before: Said): string[] {
 
 /** The mark: what the text says now, and, of a thing not read this week, what it said before. */
 function mark(all: readonly Standing[], before: Said): string {
-    const said: Record<string, string> = {};
+    const said: Record<string, string | undefined> = {};
     for (const of of all) {
-        if (isBehind(of) && !of.apart) said[of.key] = saying(of);
-        else if (of.unread.length > 0 && before[of.key] !== undefined) said[of.key] = before[of.key]!;
-        if (of.ending) said[lineKey(of)] = of.end!.day;
-        else if (of.unread.length > 0 && before[lineKey(of)] !== undefined) said[lineKey(of)] = before[lineKey(of)]!;
+        const kept = of.unread.length > 0 ? before : {};
+        said[of.key] = toRaise(of) ? saying(of) : kept[of.key];
+        said[lineKey(of)] = of.ending ? of.end!.day : kept[lineKey(of)];
     }
     return `<!-- pins-behind: ${JSON.stringify(said)} -->`;
 }
@@ -128,7 +127,8 @@ function mark(all: readonly Standing[], before: Said): string {
 export function textOf(all: readonly Standing[], before: Said = {}): string {
     const fact = (of: Fact): string => (typeof of === 'string' ? of : of.map((name) => `\`${name}\``).join(', '));
     const section = (title: string, lines: readonly string[]) => (lines.length === 0 ? [] : [`## ${title}`, '', ...lines, '']);
-    const behind = all.filter((of) => isBehind(of) && !of.apart);
+    const behind = all.filter(toRaise);
+    const apart = all.filter((of) => of.apart && isBehind(of));
     const unread = all.flatMap((of) => of.unread.map((why) => `- ${of.name}: ${why}`));
     return [
         'This repository pins what its product runs on, what its CI uses and what its guides install, each to one version. Every week a workflow asks each project\'s own page for the newest one of the line we follow, '
@@ -138,7 +138,7 @@ export function textOf(all: readonly Standing[], before: Said = {}): string {
         ...section('Behind', behind.flatMap((of, i) => [...(i === 0 ? [] : ['']), `### ${titleOf(of)}`, '', ...factsOf(of).map(([name, said]) => `- **${name}**: ${fact(said)}`)])),
         ...section('Lines that end within six months', all.filter((of) => of.ending).map((of) => `- ${endOf(of)}`)),
         ...section('Not read this week', unread.length === 0 ? [] : ['Neither behind nor current by this issue: open the page, or run `./tools/current` again.', '', ...unread]),
-        ...section('What the two masking models run on', all.some((of) => of.apart && isBehind(of)) ? [APART, '', ...all.filter((of) => of.apart && isBehind(of)).map((of) => `- ${titleOf(of)}`)] : []),
+        ...section('What the two masking models run on', apart.length === 0 ? [] : [APART, '', ...apart.map((of) => `- ${titleOf(of)}`)]),
         ...section('What to do', [NEXT, '', '`./tools/current` asks the same again from a clone, at any time.']),
         mark(all, before),
     ].join('\n');
@@ -157,8 +157,8 @@ export async function keep(issues: Issues, all: readonly Standing[]): Promise<st
     }
     const unread = all.some((of) => of.unread.length > 0);
     if (issue === undefined) {
-        if (!all.some(asks)) return [...done, unread ? 'nothing is behind among what could be read: no issue is made' : 'nothing is behind, and there is no issue'];
-        return [...done, `issue #${await issues.make(TITLE, textOf(all))} is made`];
+        if (!all.some(asks)) return [unread ? 'nothing is behind among what could be read: no issue is made' : 'nothing is behind, and there is no issue'];
+        return [`issue #${await issues.make(TITLE, textOf(all))} is made`];
     }
     const before = saidIn(issue.body);
     const fresh = news(all, before);

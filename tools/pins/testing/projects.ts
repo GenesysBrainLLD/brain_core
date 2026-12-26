@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { standings, type Standing } from '../current.ts';
 import type { Tree } from '../places.ts';
 import { NotRead, type Answer, type Ask } from '../sources.ts';
+import { EXCEPTIONS } from '../things.ts';
 
 interface Page { readonly json?: unknown; readonly lines?: readonly string[] }
 const RECORDED = JSON.parse(readFileSync(join(import.meta.dirname, 'pages.json'), 'utf8')) as {
@@ -42,12 +43,20 @@ export interface Change {
     readonly pages?: Readonly<Record<string, string | number | 'away'>>;
     /** Another digest under an image's tag, or none; a status for a registry that refuses. */
     readonly images?: Readonly<Record<string, string | null | number>>;
+    /** Another manifest of the front's image, which the tree pins by its digest alone; or none. */
+    readonly front?: string | null;
 }
+
+/** What the invented tree writes that is no pin. */
+export const EXCEPTED = EXCEPTIONS.filter((exception) => exception.path === 'package.json');
 
 /** The invented tree with its projects, one day. */
 export interface World { readonly tree: Tree; readonly ask: Ask; readonly asked: readonly string[]; readonly standings: (today?: string) => Promise<Map<string, Standing>> }
 
-export function world({ pinned = {}, pages = {}, images = {} }: Change = {}): World {
+/** The forms in which a registry holds what a tag names: one it is not asked for is as if it were not there. */
+const FORMS = ['application/vnd.oci.image.index.v1+json', 'application/vnd.docker.distribution.manifest.list.v2+json', 'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'];
+
+export function world({ pinned = {}, pages = {}, images = {}, front }: Change = {}): World {
     const of = { ...PINNED, ...pinned };
     const tags = { node: `node:${of.node}-bookworm-slim`, python: `python:${of.python}-slim-bookworm`, debian: 'debian:bookworm-slim', pgvector: `pgvector/pgvector:${of.pgvector}-pg17`,
         uv: `ghcr.io/astral-sh/uv:${of.uv}`, 'device-plugin': `nvcr.io/nvidia/k8s-device-plugin:v${of['device-plugin']}`, keycloak: `quay.io/keycloak/keycloak:${of.keycloak}` };
@@ -61,6 +70,8 @@ export function world({ pinned = {}, pages = {}, images = {} }: Change = {}): Wo
         ['database/compose.yml', `image: ${image('pgvector')}\n# PostgreSQL ${of.postgres}, with pg_textsearch ${of.pg_textsearch}.\n`],
         ['front/kustomization.yaml', `images:\n  - name: haproxy\n    digest: sha256:${HAPROXY}\n`],
         ['guide.md', `Ubuntu 24.04, with k3s ${of.k3s} and\nnvidia-container-toolkit=${of['container-toolkit']}-1\n`],
+        ['cluster/README.md', `k3s ${of.k3s} is the cluster,\non a host with Node 24;\nand k3s ${of.k3s} is what removes it.\n`],
+        ['package.json', '{ "devDependencies": { "@types/node": "24.1.0" } }\n'],
         ['cluster/gpu.yaml', `image: ${image('device-plugin')}\n`],
         ['.github/workflows/ci.yml', `- uses: actions/checkout@v${of['actions/checkout']}\n- uses: actions/upload-artifact@v${of['actions/upload-artifact']}\n- run: docker pull ${image('keycloak')}\n`],
         ...(['ner', 'judge'] as const).flatMap((which): [string, string][] => [
@@ -70,8 +81,10 @@ export function world({ pinned = {}, pages = {}, images = {} }: Change = {}): Wo
     ]);
     const asked: string[] = [];
     const answer = (status: number, text = '', headers: Readonly<Record<string, string>> = {}): Answer => ({ status, text, header: (name) => headers[name] ?? null });
-    const ask: Ask = async (address, { headers = {} } = {}) => {
+    const ask: Ask = async (address, { method = 'GET', headers = {} } = {}) => {
         asked.push(address);
+        const isTag = /\/manifests\/(?!sha256:)/.test(address);
+        if (method !== (isTag ? 'HEAD' : 'GET')) throw new Error(`${address} asked by ${method}`);
         const put = pages[address];
         if (put === 'away') throw new NotRead(`${address} did not answer (ECONNRESET)`);
         if (typeof put === 'number') return answer(put);
@@ -81,14 +94,17 @@ export function world({ pinned = {}, pages = {}, images = {} }: Change = {}): Wo
         const [, realm, scope] = /^https:\/\/([\w.]+)\/token\?.*scope=repository%3A(.+)%3Apull$/.exec(address) ?? [];
         if (realm !== undefined) return answer(200, JSON.stringify({ token: `for anybody: ${scope}` }));
         const [, host = '', name = '', reference = ''] = /^https:\/\/([^/]+)\/v2\/(.+)\/manifests\/(.+)$/.exec(address) ?? [];
-        if (host === '') throw new Error(`an address no lesson serves: ${address}`);
+        const hub = host === 'registry-1.docker.io';
+        // On Docker Hub an image of its own is under `library/`, and anybody's under their name.
+        if (host === '' || (hub && !/^(?:library\/[^/]+|(?!library\/)[^/]+\/[^/]+)$/.test(name))) throw new Error(`an address no lesson serves: ${address}`);
+        if ((headers.Accept ?? '').split(', ').sort().join() !== [...FORMS].sort().join()) return answer(404);
         // Docker Hub, GitHub's and NVIDIA's registries want a token that they give to anybody; Red Hat's wants none.
         if (host !== 'quay.io' && headers.Authorization !== `Bearer for anybody: ${encodeURIComponent(name)}`) {
-            const realmOf = host === 'registry-1.docker.io' ? 'auth.docker.io' : host;
+            const realmOf = hub ? 'auth.docker.io' : host;
             return answer(401, '', { 'www-authenticate': `Bearer realm="https://${realmOf}/token",service="${host}",scope="repository:${name}:pull"` });
         }
-        if (reference === `sha256:${HAPROXY}`) return answer(200, JSON.stringify(RECORDED.front).replace(PINNED.haproxy!, of.haproxy));
-        const now = held[`${host === 'registry-1.docker.io' ? name.replace(/^library\//, '') : `${host}/${name}`}:${reference}`] ?? null;
+        if (reference === `sha256:${HAPROXY}`) return front === null ? answer(404) : answer(200, front ?? JSON.stringify(RECORDED.front).replace(PINNED.haproxy!, of.haproxy));
+        const now = held[`${hub ? name.replace(/^library\//, '') : `${host}/${name}`}:${reference}`] ?? null;
         return now === null ? answer(404) : typeof now === 'number' ? answer(now) : answer(200, '', now === '' ? {} : { 'docker-content-digest': now });
     };
     return { tree, ask, asked, standings: async (today = DAY) => new Map((await standings(tree, ask, today)).map((standing) => [standing.key, standing])) };

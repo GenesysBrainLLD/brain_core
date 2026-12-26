@@ -8,10 +8,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { exitOf, isBehind, later, report, run, type Standing } from './current.ts';
+import { APART, exitOf, isBehind, later, NEXT, report, run, standings, type Standing } from './current.ts';
 import { findings } from './places.ts';
 import { asker, NotRead, type Release } from './sources.ts';
-import { ADDRESSES, DAY, page, PINNED, world, type Change } from './testing/projects.ts';
+import { ADDRESSES, DAY, EXCEPTED, page, PINNED, world, type Change } from './testing/projects.ts';
 import { THINGS } from './things.ts';
 
 type Row = Record<string, unknown>;
@@ -23,6 +23,8 @@ interface Source {
     readonly earlier: string;
     /** After the earlier one: version, day and what is said of its flaws, the newest first. */
     readonly after: readonly (readonly [version: string, day: string | null, security: string | null])[];
+    /** Where its project writes what the newest changed. */
+    readonly notes: string;
     /** The page with another release beside, one of all the lines' newest; a trial of it where `trial`. Absent where a project has none. */
     readonly with?: (text: string, version: string, trial: boolean) => string;
     readonly without?: (text: string, version: string) => string;
@@ -34,7 +36,7 @@ const inJson = (change: (value: Row[]) => unknown) => (text: string): string => 
 const github = (repository: string) => `https://api.github.com/repos/${repository}/releases?per_page=30&page=1`;
 /** A source on GitHub: `tag` writes a version's tag. A trial is marked as one, a draft, or a tag that says so with no mark. */
 const onGitHub = (repository: string, tag: (version: string) => string): Pick<Source, 'address' | 'with' | 'without'> => {
-    const row = (of: string, marks: Row = {}): Row => ({ tag_name: of, draft: false, prerelease: false, published_at: '2026-12-25T01:00:00Z', html_url: `https://github.com/${repository}/releases/tag/${of}`, body: '', ...marks });
+    const row = (of: string, marks: Row = {}): Row => ({ tag_name: of, draft: false, prerelease: false, published_at: '2026-12-25T01:00:00Z', html_url: `https://github.com/${repository}/releases/tag/${of}`, body: null, ...marks });
     return {
         address: github(repository),
         with: (text, version, trial) => inJson((rows) => [...(trial ? [row(tag(version), { prerelease: true }), row(tag(version), { draft: true }), row(`${tag(version)}-rc.1`)] : [row(tag(version))]), ...rows])(text),
@@ -52,52 +54,52 @@ const onPyPI = (name: string): Pick<Source, 'address' | 'with' | 'without'> => (
 const POSTGRES = 'https://www.postgresql.org/versions.json';
 const SOURCES: readonly Source[] = [
     {
-        key: 'node', address: 'https://nodejs.org/dist/index.json', earlier: '24.22.0', after: [['24.24.0', '2026-12-07', 'Node.js calls it a security release'], ['24.23.0', '2026-11-30', null]], major: '28.0.0',
+        key: 'node', notes: 'https://nodejs.org/en/blog/release/v24.24.0', address: 'https://nodejs.org/dist/index.json', earlier: '24.22.0', after: [['24.24.0', '2026-12-07', 'Node.js calls it a security release'], ['24.23.0', '2026-11-30', null]], major: '28.24.1',
         with: (text, version, trial) => inJson((rows) => [{ version: v(trial ? `${version}-rc.1` : version), date: '2026-12-25', lts: false, security: false }, ...rows])(text),
         without: (text, version) => inJson((rows) => rows.filter((row) => row.version !== v(version)))(text),
     },
     {
-        key: 'postgres', address: POSTGRES, earlier: '17.10', major: '20.1',
+        key: 'postgres', notes: 'https://www.postgresql.org/docs/release/17.12/', address: POSTGRES, earlier: '17.10', major: '20.1',
         after: [['17.12', '2026-11-12', 'PostgreSQL says it corrects CVE-2026-120154, CVE-2026-120153'], ['17.11', null, 'PostgreSQL says it corrects CVE-2026-19385']],
         with: (text, version, trial) => inJson((rows) => [...rows, { major: '20', latestMinor: trial ? 'beta1' : version.split('.')[1], relDate: '2026-12-25', eolDate: '2031-11-01', supported: !trial }])(text),
         without: (text) => inJson((rows) => rows.map((row) => (row.major === '17' ? { ...row, latestMinor: '11' } : row)))(text),
     },
     {
-        key: 'pgvector', address: 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', earlier: '0.8.6', after: [['1.0.0', '2026-12-08', null], ['0.8.7', '2026-10-01', null]], major: '2.0.0',
+        key: 'pgvector', notes: 'https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md', address: 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', earlier: '0.8.6', after: [['1.0.0', '2026-12-08', null], ['0.8.7', '2026-10-01', null]], major: '2.0.0',
         with: (text, version, trial) => `## ${version} (${trial ? 'unreleased' : '2026-12-25'})\n\n- A change\n\n${text}`,
         without: (text, version) => text.replace(new RegExp(String.raw`^## ${version} [\s\S]*?(?=^## )`, 'm'), ''),
     },
-    { key: 'pg_textsearch', ...onGitHub('timescale/pg_textsearch', v), earlier: '1.6.0', after: [['1.7.0', '2026-12-24', null], ['1.6.1', '2026-12-05', null]], major: '2.0.0' },
-    { key: 'pgbouncer', ...onGitHub('pgbouncer/pgbouncer', (version) => `pgbouncer_${version.replaceAll('.', '_')}`), earlier: '1.26.1', after: [['1.26.2', '2026-12-15', 'its notes name CVE-2026-145678, CVE-2025-2291, CVE-2026-145679 and 2 more']], major: '2.0.0' },
+    { key: 'pg_textsearch', notes: 'https://github.com/timescale/pg_textsearch/releases/tag/v1.7.0', ...onGitHub('timescale/pg_textsearch', v), earlier: '1.6.0', after: [['1.7.0', '2026-12-24', null], ['1.6.1', '2026-12-05', null]], major: '2.0.0' },
+    { key: 'pgbouncer', notes: 'https://github.com/pgbouncer/pgbouncer/releases/tag/pgbouncer_1_26_2', ...onGitHub('pgbouncer/pgbouncer', (version) => `pgbouncer_${version.replaceAll('.', '_')}`), earlier: '1.26.1', after: [['1.26.2', '2026-12-15', 'its notes name CVE-2026-145678, CVE-2025-2291, CVE-2026-145679 and 2 more']], major: '2.0.0' },
     {
-        key: 'haproxy', address: 'https://www.haproxy.org/', earlier: '3.4.10', after: [['3.4.11', '2026-12-23', null]], major: '4.0.1',
+        key: 'haproxy', notes: 'https://www.haproxy.org/download/3.4/src/CHANGELOG', address: 'https://www.haproxy.org/', earlier: '3.4.10', after: [['3.4.11', '2026-12-23', null]], major: '4.0.1',
         with: (text, version, trial) => text.replace('<table>', `<table>\n<tr align=center>\n<td>${version.slice(0, 3)}${trial ? '-dev' : ''}</td><td>2026-12-25</td><td>2032-Q2 (LTS)</td><td>${trial ? `${version.slice(0, 3)}-dev1` : version}</td><td>2026-12-25</td>\n</tr>`),
         without: (text, version) => text.replaceAll(version, '3.4.10'),
     },
     {
-        key: 'debian-archive', address: 'https://www.debian.org/lts/security/', earlier: '20261220T000000Z',
+        key: 'debian-archive', notes: 'https://www.debian.org/lts/security/', address: 'https://www.debian.org/lts/security/', earlier: '20261220T000000Z',
         after: [['20261224T235959Z', '2026-12-24', '5 security updates since ours: c-ares, ruby-rack, sssd, bubblewrap, davical']],
     },
     {
-        key: 'python', address: 'https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false', earlier: '3.11.17', major: '4.0.0',
+        key: 'python', notes: 'https://www.python.org/downloads/release/python-31118/', address: 'https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false', earlier: '3.11.17', major: '4.0.0',
         after: [['3.11.18', '2026-10-25', 'Python 3.11 takes security corrections alone']],
         with: (text, version, trial) => inJson((rows) => [...(trial ? [{ name: `Python ${version}rc1`, pre_release: true }, { name: `Python ${version}rc1`, pre_release: false }, { name: `Python ${version}`, pre_release: true }] : [{ name: `Python ${version}`, pre_release: false }]).map((row) => ({ ...row, release_date: '2026-12-25T01:00:00Z' })), ...rows])(text),
         without: (text, version) => inJson((rows) => rows.filter((row) => row.name !== `Python ${version}`))(text),
     },
-    { key: 'uv', ...onGitHub('astral-sh/uv', (version) => version), earlier: '0.13.5', after: [['0.14.0', '2026-12-17', null], ['0.13.17', '2026-12-16', null], ['0.13.10', '2026-11-24', 'its notes name GHSA-vjvj-3m3f-fgmm']], major: '1.0.0' },
-    { key: 'k3s', ...onGitHub('k3s-io/k3s', v), earlier: '1.37.3+k3s1', after: [['1.37.4+k3s1', '2026-12-16', null]], major: '1.38.1+k3s1' },
-    { key: 'container-toolkit', ...onGitHub('NVIDIA/nvidia-container-toolkit', v), earlier: '1.20.2', after: [['1.20.3', '2026-12-14', null]], major: '2.0.0' },
-    { key: 'device-plugin', ...onGitHub('NVIDIA/k8s-device-plugin', v), earlier: '0.20.1', after: [['0.20.2', '2026-11-17', null]], major: '1.0.0' },
+    { key: 'uv', notes: 'https://github.com/astral-sh/uv/releases/tag/0.14.0', ...onGitHub('astral-sh/uv', (version) => version), earlier: '0.13.5', after: [['0.14.0', '2026-12-17', null], ['0.13.17', '2026-12-16', null], ['0.13.10', '2026-11-24', 'its notes name GHSA-vjvj-3m3f-fgmm']], major: '1.0.0' },
+    { key: 'k3s', notes: 'https://github.com/k3s-io/k3s/releases/tag/v1.37.4%2Bk3s1', ...onGitHub('k3s-io/k3s', v), earlier: '1.37.3+k3s1', after: [['1.37.4+k3s1', '2026-12-16', null]], major: '1.38.1+k3s1' },
+    { key: 'container-toolkit', notes: 'https://github.com/NVIDIA/nvidia-container-toolkit/releases/tag/v1.20.3', ...onGitHub('NVIDIA/nvidia-container-toolkit', v), earlier: '1.20.2', after: [['1.20.3', '2026-12-14', null]], major: '2.0.0' },
+    { key: 'device-plugin', notes: 'https://github.com/NVIDIA/k8s-device-plugin/releases/tag/v0.20.2', ...onGitHub('NVIDIA/k8s-device-plugin', v), earlier: '0.20.1', after: [['0.20.2', '2026-11-17', null]], major: '1.0.0' },
     {
-        key: 'keycloak', ...onGitHub('keycloak/keycloak', (version) => version), earlier: '26.8.2', major: '27.0.0',
+        key: 'keycloak', notes: 'https://github.com/keycloak/keycloak/releases/tag/26.8.4', ...onGitHub('keycloak/keycloak', (version) => version), earlier: '26.8.2', major: '27.0.0',
         after: [['26.8.4', '2026-12-21', 'its notes name CVE-2026-118425, CVE-2026-28367, CVE-2026-28368 and 2 more'], ['26.8.3', '2026-12-15', 'its notes name CVE-2026-18967, CVE-2026-97176, CVE-2026-105302 and 2 more']],
     },
     {
-        key: 'actions/checkout', ...onGitHub('actions/checkout', (version) => `v${version}.0.1`), earlier: '5', after: [['7', '2026-07-20', null], ['6', '2026-07-20', null]], major: '8',
+        key: 'actions/checkout', notes: 'https://github.com/actions/checkout/releases/tag/v7.0.1', ...onGitHub('actions/checkout', (version) => `v${version}.0.1`), earlier: '5', after: [['7', '2026-07-20', null], ['6', '2026-07-20', null]], major: '8',
         without: (text, version) => inJson((rows) => rows.filter((row) => !String(row.tag_name).startsWith(`v${version}.`)))(text),
     },
-    { key: 'judge:tokenizers', ...onPyPI('tokenizers'), earlier: '0.23.3', after: [['1.0.1', '2026-12-24', null]], major: '2.0.0' },
-    { key: 'ner:weights', address: 'https://huggingface.co/api/models/fastino/gliner2-privacy-filter-PII-multi', earlier: PINNED['ner:weights']!, after: [['bb79244e189b0b5ae62b0abe00922b5931800864', '2026-12-08', null]] },
+    { key: 'judge:tokenizers', notes: 'https://pypi.org/project/tokenizers/1.0.1/', ...onPyPI('tokenizers'), earlier: '0.23.3', after: [['1.0.1', '2026-12-24', null]], major: '2.0.0' },
+    { key: 'ner:weights', notes: 'https://huggingface.co/fastino/gliner2-privacy-filter-PII-multi/commits/main', address: 'https://huggingface.co/api/models/fastino/gliner2-privacy-filter-PII-multi', earlier: PINNED['ner:weights']!, after: [['bb79244e189b0b5ae62b0abe00922b5931800864', '2026-12-08', null]] },
 ];
 const lineOf = (key: string): string | null => THINGS.find((thing) => thing.key === key)?.line ?? null;
 const told = (releases: readonly Release[]) => releases.map((release) => [release.version, release.day, release.security]);
@@ -118,11 +120,21 @@ test('what is behind on the day the pages were read, each thing asked of its own
         'ner:torch 2.14.1 -> 2.16.0', 'ner:transformers 5.16.1 -> 5.27.1', `ner:weights ${PINNED['ner:weights']} -> bb79244e189b0b5ae62b0abe00922b5931800864`,
     ]);
     assert.deepEqual([...all.values()].flatMap((of) => of.unread), []);
-    assert.deepEqual([...all.values()].filter((of) => of.end !== null).map((of) => `${of.key} ${of.line}: ${of.end!.said}`), [
-        'node 24: 2028-04-30', 'postgres 17: 2029-11-08', 'haproxy 3.4: 2031-Q2 (LTS)', 'debian 12: 2028-06-30, by its long-term support', 'python 3.11: October 2027', 'k3s 1.37: 2027-10-28, Kubernetes 1.37\'s own', 'ubuntu 24.04: May 2029',
-    ]);
+    assert.deepEqual([...all.values()].flatMap((of) => (of.end === null ? [] : [[of.key, of.line, of.end.day, of.end.said, of.end.page]])), [
+        ['node', '24', '2028-04-30', '2028-04-30', 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json'],
+        ['postgres', '17', '2029-11-08', '2029-11-08', 'https://www.postgresql.org/support/versioning/'],
+        ['haproxy', '3.4', '2031-04-01', '2031-Q2 (LTS)', 'https://www.haproxy.org/'],
+        ['debian', '12', '2028-06-30', '2028-06-30, by its long-term support', 'https://www.debian.org/releases/'],
+        ['python', '3.11', '2027-10-01', 'October 2027', 'https://devguide.python.org/versions/'],
+        ['k3s', '1.37', '2027-10-28', '2027-10-28, Kubernetes 1.37\'s own', 'https://kubernetes.io/releases/'],
+        ['ubuntu', '24.04', '2029-05-01', 'May 2029', 'https://ubuntu.com/about/release-cycle'],
+    ], 'an end told by its month or its quarter alone is taken for its first day');
     assert.deepEqual([...all.values()].filter((of) => of.apart).map((of) => of.key), ['judge:mlx', 'judge:mlx-lm', 'judge:tokenizers', 'judge:transformers', 'judge:weights', 'ner:gliner2', 'ner:torch', 'ner:transformers', 'ner:weights']);
+    assert.deepEqual(['actions/checkout', 'ner:torch', 'ner:weights', 'judge:mlx', 'judge:weights'].map((key) => all.get(key)!.use), ['a step of the CI, pinned by its major', 'what the masker\'s first model, which finds names, runs on',
+        'what the masker\'s first model, which finds names, is', 'what the masker\'s second model, which judges them, runs on', 'what the masker\'s second model, which judges them, is']);
     const keycloak = all.get('keycloak')!;
+    assert.deepEqual(['node', 'k3s'].map((key) => all.get(key)!.places.map((place) => `${place.path}:${place.line}`)), [['images/Dockerfile:1', 'images/Dockerfile:1'], ['guide.md:1', 'cluster/README.md:1', 'cluster/README.md:3']],
+        'neither the line alone, which a raise leaves, nor what EXCEPTIONS names');
     assert.deepEqual(keycloak.places.map((place) => `${place.path}:${place.line}`), ['.github/workflows/ci.yml:3', '.github/workflows/ci.yml:3'], 'the places a raise changes: its version, its digest');
     assert.deepEqual([keycloak.image, all.get('haproxy')!.image, all.get('k3s')!.image], ['quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165', null, undefined], 'the newest\'s image: by its digest, not there yet, none');
     assert.equal(all.get('pgvector')!.image, 'pgvector/pgvector:1.0.0-pg17-bookworm@sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba', 'on Debian 12, which its tag names');
@@ -135,6 +147,7 @@ test('what is behind on the day the pages were read, each thing asked of its own
         'ubuntu.com', 'www.debian.org', 'www.haproxy.org', 'www.postgresql.org', 'www.python.org',
     ]);
     assert.ok(asked.every((address) => address.startsWith('https://')));
+    assert.deepEqual(asked.filter((address) => /&page=(?!1$)/.test(address)), [], 'a list that ends on its first page is asked no second one');
 });
 
 test('every thing that has releases has its source here', () => {
@@ -149,8 +162,10 @@ test('ours the newest of its line is not behind; a newer major is behind only wh
         assert.deepEqual(told((await answerOf(source, { pinned })).since), [], source.key);
         if (source.with === undefined || source.major === undefined) continue;
         const text = page(source.address);
-        const trial = await answerOf(source, { pinned, pages: { [source.address]: source.with(text, source.major, true) } });
-        assert.deepEqual([told(trial.since), trial.unread], [[], []], `${source.key}: a trial of ${source.major}`);
+        for (const version of [newest.replace(/\d+$/, (last) => String(Number(last) + 1)), source.major]) {
+            const trial = await answerOf(source, { pinned, pages: { [source.address]: source.with(text, version, true) } });
+            assert.deepEqual([told(trial.since), trial.unread], [[], []], `${source.key}: a trial of ${version}`);
+        }
         const major = await answerOf(source, { pinned, pages: { [source.address]: source.with(text, source.major, false) } });
         assert.deepEqual([major.since.map((release) => release.version), major.unread], [lineOf(source.key) === null ? [source.major] : [], []], `${source.key}: ${source.major}`);
     }
@@ -160,7 +175,7 @@ test('a newer patch is behind, with each release since ours, its day and what it
     for (const source of SOURCES) {
         const of = await answerOf(source, { pinned: { [source.key]: source.earlier } });
         assert.deepEqual([told(of.since), of.unread], [source.after, []], source.key);
-        for (const release of of.since) assert.match(release.notes, /^https:\/\/[^ ]+$/, source.key);
+        assert.equal(of.since[0]!.notes, source.notes, source.key);
     }
 });
 
@@ -174,19 +189,111 @@ test('a release withdrawn is not the newest; and where it is ours, the source is
         else assert.ok(!(await answerOf(source, { pinned: { [source.key]: source.earlier }, pages })).since.some((release) => release.version === newest), source.key);
         const ours = await answerOf(source, { pinned: { [source.key]: newest }, pages });
         assert.deepEqual(ours.since, [], source.key);
-        assert.match(ours.unread.join('\n'), /^the newest its project lists, [^ ]+, is older than ours, [^ ]+: ours was withdrawn, or the list is not whole$/, source.key);
+        assert.deepEqual(ours.unread, [`the newest its project lists, ${rest[0]?.[0] ?? source.earlier}, is older than ours, ${newest}: ours was withdrawn, or the list is not whole`], source.key);
     }
+    const none = (await world({ pages: { 'https://pypi.org/pypi/tokenizers/json': '{"releases":{}}' } }).standings()).get('judge:tokenizers')!;
+    assert.deepEqual(none.unread, ['its project lists no release of the line it follows']);
+});
+
+test('releases are told the newest first in whatever order their project lists them; and what no source is known to do is no source not read', async () => {
+    const keycloak = SOURCES.find((source) => source.key === 'keycloak')!;
+    const of = await answerOf(keycloak, { pinned: { keycloak: keycloak.earlier }, pages: { [keycloak.address]: inJson((rows) => rows.reverse())(page(keycloak.address)) } });
+    assert.deepEqual(told(of.since), keycloak.after);
+    await assert.rejects(standings(world().tree, async () => { throw new TypeError('a flaw of this program'); }, DAY), TypeError);
 });
 
 test('a page of another form, a refusal and no answer are each not read, by their address; every other thing is told as before', async () => {
     const moved = '<!doctype html><title>This page has moved</title><table><tr><td>24</td></tr></table>';
     for (const source of SOURCES) {
-        for (const [put, said] of [[moved, 'answered in a form this does not read: '], ['{"moved":true}', 'answered in a form this does not read: '], ['[]', 'answered in a form this does not read: '],
-            ['[{"moved":true}]', 'answered in a form this does not read: '], [403, 'answered 403'], [404, 'answered 404'], [500, 'answered 500'], ['away', 'did not answer (ECONNRESET)']] as const) {
+        const form = 'answered in a form this does not read: ';
+        for (const [put, said] of [[moved, form], ['{"moved":true}', form], ['[]', form], ['[{"moved":true}]', form], ['[null]', form], ['null', form],
+            [403, 'answered 403'], [404, 'answered 404'], [500, 'answered 500'], ['away', 'did not answer (ECONNRESET)']] as const) {
             const of = await answerOf(source, { pages: { [source.address]: put } });
             assert.deepEqual([of.since, of.unread.filter((why) => why.startsWith(`${source.address} ${said}`)).length], [[], 1], `${source.key}, ${put}: ${JSON.stringify(of.unread)}`);
         }
     }
+});
+
+test('one member of a page that is not as its project writes it is not read either, and says which', async () => {
+    const [node, uv] = ['https://nodejs.org/dist/index.json', github('astral-sh/uv')];
+    const first = (change: Row, n = 0) => inJson((rows) => rows.map((row, i) => (i === n ? { ...row, ...change } : row)));
+    const ofLine = (change: Row) => inJson((rows) => rows.map((row) => (row.major === '17' ? { ...row, ...change } : row)));
+    const model = SOURCES.find((source) => source.key === 'ner:weights')!.address;
+    const python = SOURCES.find((source) => source.key === 'python')!.address;
+    const cases: readonly (readonly [key: string, address: string, change: (text: string) => string, said: string])[] = [
+        // Node's first row is a trial of its next major, which is passed over.
+        ['node', node, first({ security: undefined }, 1), 'no security'], ['node', node, first({ date: 'soon' }, 1), 'no date'], ['node', node, first({ version: 25 }), 'no version'], ['node', node, inJson((rows) => [...rows, null]), 'no list of releases'],
+        ['uv', uv, first({ draft: undefined }), 'no word of what is a trial'], ['uv', uv, first({ prerelease: undefined }), 'no word of what is a trial'], ['uv', uv, first({ published_at: 'on 2026-12-17' }), 'no published_at'],
+        ['uv', uv, first({ html_url: 'https://github.com/astral-sh/uv/releases) and [more](https://thing.example' }), 'no html_url'], ['uv', uv, first({ html_url: 'http://thing.example/?https://github.com/astral-sh/uv' }), 'no html_url'],
+        ['postgres', POSTGRES, ofLine({ latestMinor: '13rc1' }), 'no latestMinor'], ['postgres', POSTGRES, ofLine({ latestMinor: 'rc1' }), 'no latestMinor'], ['postgres', POSTGRES, ofLine({ relDate: null }), 'no relDate'],
+        ['postgres', 'https://www.postgresql.org/support/security/17/', () => '<table><tr><td>17.12</td></tr></table>', 'no flaw and what corrects it'],
+        ['haproxy', 'https://www.haproxy.org/', (text) => text.replace('>3.4.11<', '>3.4-dev3<'), 'no release of the line 3.4'], ['haproxy', 'https://www.haproxy.org/', (text) => text.replaceAll('2026-12-23', 'soon'), 'no release of the line 3.4'],
+        ['pgvector', 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', (text) => text.replace(/\d{4}-\d{2}-\d{2}/g, 'soon'), 'no release with its day'],
+        ['debian-archive', 'https://www.debian.org/lts/security/', (text) => text.replaceAll('<code>', ''), 'no security update'],
+        ['python', python, first({ release_date: 20261225 }), 'no release_date'], ['python', 'https://peps.python.org/api/release-cycle.json', (text) => text.replaceAll('"status"', '"state"'), 'no status'],
+        ['judge:tokenizers', 'https://pypi.org/pypi/tokenizers/json', () => '{"releases":null}', 'no releases'], ['judge:tokenizers', 'https://pypi.org/pypi/tokenizers/json', (text) => text.replaceAll('upload_time_iso_8601', 'uploaded'), 'no upload_time_iso_8601'],
+        ['ner:weights', model, () => JSON.stringify({ sha: `a${'a'.repeat(40)}`, lastModified: '2026-12-25' }), 'no sha'], ['ner:weights', model, () => JSON.stringify({ sha: 'a'.repeat(40), lastModified: 'today' }), 'no lastModified'],
+    ];
+    for (const [key, address, change, said] of cases) {
+        const text = change(page(address));
+        assert.notEqual(text, page(address), `the control: ${key}, ${said}`);
+        const of = (await world({ pages: { [address]: text } }).standings()).get(key)!;
+        assert.deepEqual([of.since, of.unread], [[], [`${address} answered in a form this does not read: ${said}`]], key);
+    }
+});
+
+test('a project\'s releases are read page after page until ours, ten pages at the most', async () => {
+    const at = (n: number) => `${github('k3s-io/k3s').slice(0, -1)}${n}`;
+    const row = (version: string): Row => ({ tag_name: v(version), draft: false, prerelease: false, published_at: '2026-12-25T01:00:00Z', html_url: 'https://github.com/k3s-io/k3s/releases', body: '' });
+    const full = (from: number): string => JSON.stringify(Array.from({ length: 30 }, (_, i) => row(`1.38.${from + i}+k3s1`)));
+    const read = async (pages: Readonly<Record<string, string>>) => {
+        const { standings: ask, asked } = world({ pages });
+        const { since, unread } = (await ask()).get('k3s')!;
+        return [since.map((release) => release.version), unread, asked.filter((address) => address.includes('/k3s/releases')).length];
+    };
+    // Ours is 1.37.3: the line that came after it fills the first page, and ours with the one that follows it stands on the second.
+    const second = JSON.stringify([row('1.37.4+k3s1'), row('1.37.3+k3s1')]);
+    assert.deepEqual(await read({ [at(1)]: full(100), [at(2)]: second }), [['1.37.4+k3s1'], [], 2]);
+    const filled = JSON.stringify([row('1.37.4+k3s1'), row('1.37.3+k3s1'), ...Array.from({ length: 28 }, (_, i) => row(`1.36.${100 - i}+k3s1`))]);
+    assert.deepEqual(await read({ [at(1)]: full(100), [at(2)]: filled, [at(3)]: 'never asked' }), [['1.37.4+k3s1'], [], 2], 'the page that has ours is the last');
+    assert.deepEqual(await read({ [at(1)]: filled.replace('1.37.3', '1.37.2'), [at(2)]: '[]' }), [['1.37.4+k3s1'], [], 2], 'a list whose last page is full ends with an empty one');
+    assert.deepEqual(await read({ [at(1)]: JSON.stringify([row('1.37.4+k3s1')]) }), [['1.37.4+k3s1'], [], 1], 'and one whose page is not full ends there, though ours is not on it');
+    assert.deepEqual(await read({ [at(1)]: full(100), [at(2)]: 'null' }), [[], [`${at(2)} answered in a form this does not read: no list of releases`], 2]);
+    assert.deepEqual(await read(Object.fromEntries(Array.from({ length: 11 }, (_, i) => [at(i + 1), full(100 + 30 * i)]))), [[], ['its project lists no release of the line 1.37'], 10]);
+});
+
+test('what a project says of flaws: those its notes name, three of them and how many more; that a line takes such corrections alone; and nothing, where it says nothing', async () => {
+    const uv = github('astral-sh/uv');
+    for (const [names, said] of [[3, 'its notes name CVE-2026-10001, CVE-2026-10002, CVE-2026-10003'], [4, 'its notes name CVE-2026-10001, CVE-2026-10002, CVE-2026-10003 and 1 more']] as const) {
+        const body = Array.from({ length: names }, (_, i) => `CVE-2026-1000${i + 1}, that is CVE-2026-1000${i + 1}`).join('\n');
+        const of = (await world({ pages: { [uv]: inJson((rows) => rows.map((row, i) => (i === 0 ? { ...row, body } : row)))(page(uv)) } }).standings()).get('uv')!;
+        assert.equal(of.since[0]!.security, said);
+    }
+    const plain = inJson((rows) => rows.map((row) => (row.major === '17' ? { ...row, latestMinor: '13', relDate: '2027-02-11' } : row)))(page(POSTGRES));
+    assert.deepEqual(told((await world({ pages: { [POSTGRES]: plain } }).standings()).get('postgres')!.since), [['17.13', '2027-02-11', null]]);
+    const cycle = 'https://peps.python.org/api/release-cycle.json';
+    const python = await world({ pinned: { python: '3.11.17' }, pages: { [cycle]: page(cycle).replaceAll('"security"', '"bugfix"') } }).standings();
+    assert.deepEqual(told(python.get('python')!.since), [['3.11.18', '2026-10-25', null]]);
+    const tokenizers = 'https://pypi.org/pypi/tokenizers/json';
+    for (const files of ['null', '[null]', '[]']) {
+        const of = (await world({ pages: { [tokenizers]: `{"releases":{"1.0.2":${files},"1.0.1":[{"upload_time_iso_8601":"2026-12-24","yanked":false}]}}` } }).standings()).get('judge:tokenizers')!;
+        assert.deepEqual([told(of.since), of.unread], [[['1.0.1', '2026-12-24', null]], []], `a release with no file to install is none: ${files}`);
+    }
+});
+
+test('a month is read by its name, whichever it is', async () => {
+    const [updates, cycle] = ['https://www.debian.org/lts/security/', 'https://peps.python.org/api/release-cycle.json'];
+    for (let month = 1; month <= 12; month += 1) {
+        const name = new Date(Date.UTC(2027, month - 1, 5)).toLocaleString('en', { month: 'long', timeZone: 'UTC' });
+        const number = String(month).padStart(2, '0');
+        const of = await world({ pages: {
+            [updates]: `<code>[05 ${name.slice(0, 3)} 2027]</code> <a href="#">DSA-1-1 thing</a>`, [cycle]: page(cycle).replace(/("3\.11":[\s\S]*?"end_of_life":\s*")[^"]+/, `$12028-${number}`),
+        } }).standings();
+        assert.deepEqual(told(of.get('debian-archive')!.since), [[`2027${number}05T235959Z`, `2027-${number}-05`, '1 security update since ours: thing']]);
+        assert.deepEqual([of.get('python')!.end!.day, of.get('python')!.end!.said], [`2028-${number}-01`, `${name} 2028`]);
+    }
+    const day = (await world({ pages: { [cycle]: page(cycle).replace(/("3\.11":[\s\S]*?"end_of_life":\s*")[^"]+/, '$12027-10-24') } }).standings()).get('python')!.end!;
+    assert.deepEqual([day.day, day.said], ['2027-10-24', '2027-10-24'], 'an end told by its day');
 });
 
 test('the end of a line that is not read is said, and its releases are told all the same', async () => {
@@ -197,9 +304,10 @@ test('the end of a line that is not read is said, and its releases are told all 
         ['debian', 'https://debian.pages.debian.net/distro-info-data/debian.csv', (text) => text.replace('eol-lts', 'lts')],
         ['python', 'https://peps.python.org/api/release-cycle.json', (text) => text.replaceAll('end_of_life', 'ends')],
         ['k3s', 'https://raw.githubusercontent.com/kubernetes/website/main/data/releases/schedule.yaml', (text) => text.replaceAll('endOfLifeDate', 'eol')],
-        ['ubuntu', 'https://ubuntu.com/about/release-cycle', (text) => text.replaceAll('May 2029', 'in 2029')],
+        ['ubuntu', 'https://ubuntu.com/about/release-cycle', (text) => text.replaceAll('May 2029', 'until May 2029')],
+        ['ubuntu', 'https://ubuntu.com/about/release-cycle', (text) => text.replaceAll('May 2029', 'May 2029 at the least')],
     ];
-    assert.deepEqual(ends.map(([key]) => key).sort(), THINGS.filter((thing) => thing.end !== undefined).map((thing) => thing.key).sort(), 'the control: every thing whose line ends');
+    assert.deepEqual([...new Set(ends.map(([key]) => key))].sort(), THINGS.filter((thing) => thing.end !== undefined).map((thing) => thing.key).sort(), 'the control: every thing whose line ends');
     for (const [key, address, write] of ends) {
         const text = write(page(address));
         assert.notEqual(text, page(address), `the control: ${key}`);
@@ -207,6 +315,15 @@ test('the end of a line that is not read is said, and its releases are told all 
         const of = (await world({ pages: { [address]: text } }).standings()).get(key)!;
         assert.deepEqual([of.end, of.since, of.unread.length], [null, before.since, 1], `${key}: ${JSON.stringify(of.unread)}`);
         assert.ok(of.unread[0]!.startsWith(`${address} answered in a form this does not read: `), of.unread[0]);
+        for (const put of ['null', '{}', 'moved']) {
+            const other = (await world({ pages: { [address]: put } }).standings()).get(key)!;
+            assert.deepEqual([other.end, other.unread.every((why) => why.startsWith(`${address} answered in a form this does not read: `)), other.unread.length > 0], [null, true, true], `${key}, ${put}`);
+        }
+    }
+    // An end told in other blanks, or without its remark, is the same one.
+    for (const [written, said] of [['2031-Q2\n   (LTS)', '2031-Q2 (LTS)'], ['2031-Q2', '2031-Q2']] as const) {
+        const haproxy = 'https://www.haproxy.org/';
+        assert.equal((await world({ pages: { [haproxy]: page(haproxy).replace('2031-Q2 (LTS)', written) } }).standings()).get('haproxy')!.end?.said, said);
     }
 });
 
@@ -221,10 +338,23 @@ test('an image built again under its tag is behind, told as that; a tag gone, a 
         const of = await node(now);
         assert.deepEqual([of.rebuilt, isBehind(of), of.unread], [[], false, [why]]);
     }
+    // The newest one's image, where its registry has it; and the image of one pinned by its digest alone, by the version written on it.
+    const next = (await world({ images: { 'haproxy:3.4.11': `sha256:${'cd'.repeat(32)}`, 'haproxy:3.4.10': `sha256:${'ef'.repeat(32)}` } }).standings()).get('haproxy')!;
+    assert.deepEqual([next.image, next.rebuilt.map((one) => [one.image, one.today])], [`haproxy:3.4.11@sha256:${'cd'.repeat(32)}`, [['haproxy:3.4.10', 'ef'.repeat(32)]]]);
+    const index = SOURCES.find((source) => source.key === 'node')!;
+    const newer = (await world({ pages: { [index.address]: index.with!(page(index.address), '24.25.0', false) }, images: { 'node:24.25.0-bookworm-slim': `sha256:${'cd'.repeat(32)}` } }).standings()).get('node')!;
+    assert.equal(newer.image, `node:24.25.0-bookworm-slim@sha256:${'cd'.repeat(32)}`, 'the tag pinned, with the newer version in it');
+    const refused = (await world({ images: { 'quay.io/keycloak/keycloak:26.8.1': 401 } }).standings()).get('keycloak')!;
+    assert.deepEqual(refused.unread, ['https://quay.io/v2/keycloak/keycloak/manifests/26.8.1 answered in a form this does not read: a refusal with no realm'], 'one that wants a token and does not say where it is had');
     // The front is pinned by its digest alone, and its version is what whoever built the image wrote on it.
     const token = 'https://auth.docker.io/token?service=registry-1.docker.io&scope=repository%3Alibrary%2Fhaproxy%3Apull';
-    const front = (await world({ pages: { [token]: '{}' } }).standings()).get('haproxy')!;
-    assert.deepEqual([front.ours, front.since, front.unread], ['3.4', [], [`${token} answered in a form this does not read: no token`]], 'a registry that gives nobody a token: ours is not known, and nothing is said of it');
+    for (const [change, why] of [[{ pages: { [token]: '{}' } }, `${token} answered in a form this does not read: no token`], [{ pages: { [token]: 'null' } }, `${token} answered in a form this does not read: no token`],
+        [{ front: null }, /^the registry of haproxy holds sha256:[0-9a-f]{64} no more$/], [{ front: '{"annotations":{}}' }, 'the registry of haproxy answered in a form this does not read: no version on the image']] as const) {
+        const front = (await world(change).standings()).get('haproxy')!;
+        assert.deepEqual([front.ours, front.since, front.unread.length], ['3.4', [], 1], 'ours is not known, and nothing is said of it');
+        if (typeof why === 'string') assert.equal(front.unread[0], why);
+        else assert.match(front.unread[0]!, why);
+    }
 });
 
 test('a line is told from six months before its end, not a day sooner', async () => {
@@ -236,13 +366,13 @@ test('a line is told from six months before its end, not a day sooner', async ()
 });
 
 test('versions by their numbers, a revision by whether it is another', () => {
-    assert.ok(later('1.10.0', '1.9.9') > 0 && later('1.9.9', '1.10.0') < 0 && later('1.37.4+k3s2', '1.37.4+k3s1') > 0 && later('17.2', '17.12') < 0);
+    assert.ok(later('1.10.0', '1.9.9') > 0 && later('1.9.9', '1.10.0') < 0 && later('1.37.4+k3s2', '1.37.4+k3s1') > 0 && later('17.2', '17.12') < 0 && later('1.0.1', '1.0') > 0 && later('1.0', '1.0.1') < 0);
     assert.deepEqual([later('7', '7'), later('1.0', '1.0.0'), later('a'.repeat(40), 'a'.repeat(40)), later('a'.repeat(40), 'b'.repeat(40))], [0, 0, 0, 1]);
 });
 
 test('the answer: what is behind with what a person needs, the rest with its line, what the models run on apart, what was not read, and what to do next', async () => {
     const { tree, ask } = world();
-    const { code, stdout, stderr } = await run(tree, ask, DAY, findings(tree, []));
+    const { code, stdout, stderr } = await run(tree, ask, DAY, findings(tree, EXCEPTED));
     assert.deepEqual([code, stderr], [1, '']);
     const uv = stdout.slice(stdout.indexOf('  uv 0.13.5'), stdout.indexOf('  k3s '));
     assert.deepEqual(uv.trimEnd().split('\n'), [
@@ -253,6 +383,15 @@ test('the answer: what is behind with what a person needs, the rest with its lin
         '      notes: https://github.com/astral-sh/uv/releases/tag/0.14.0',
         '      to change: images/Dockerfile:3',
     ]);
+    assert.deepEqual(stdout.slice(stdout.indexOf('  k3s 1.37.3'), stdout.indexOf('  Keycloak ')).trimEnd().split('\n'), [
+        '  k3s 1.37.3+k3s1: 1.37.4+k3s1 is out, of 2026-12-16',
+        '      what it is for: the Kubernetes of an installation on a single host',
+        '      its line: 1.37, corrected until 2027-10-28, Kubernetes 1.37\'s own (https://kubernetes.io/releases/)',
+        '      notes: https://github.com/k3s-io/k3s/releases/tag/v1.37.4%2Bk3s1',
+        '      to change: guide.md:1  cluster/README.md:1,3',
+    ]);
+    assert.match(stdout, /^ {6}security: 26\.8\.4, its notes name CVE-2026-118425, .* more; 26\.8\.3, its notes name CVE-2026-18967, .* more; 26\.8\.2, its notes name /m);
+    assert.match(stdout, /^ {2}the NER's weights e40819b1: bb79244e is out, of 2026-12-08$/m);
     assert.match(stdout, /^ {2}HAProxy 3\.4\.10: 3\.4\.11 is out, of 2026-12-23\n.*\n {6}its image: its registry holds none yet: it can be pinned once it does\n {6}its line: 3\.4, corrected until 2031-Q2 \(LTS\) \(https:\/\/www\.haproxy\.org\/\)$/m);
     assert.match(stdout, /^ {2}Debian's archive 2026-12-21: 2026-12-24 is out$/m);
     assert.match(stdout, /^ {2}actions\/checkout v5: v7 is out, of 2026-07-20$/m);
@@ -264,6 +403,22 @@ test('the answer: what is behind with what a person needs, the rest with its lin
     assert.match(stdout, /\nWhat to do next\. Raise each in a commit of its own, a security release before the rest, .*\n$/);
 });
 
+test('the answer whole, on one thing of each sort', async () => {
+    const all = await world({ pages: { 'https://pypi.org/pypi/mlx/json': 404, [github('actions/checkout')]: 404 } }).standings();
+    assert.equal(report(['python', 'uv', 'debian-archive', 'judge:mlx', 'judge:tokenizers', 'actions/checkout'].map((key) => all.get(key)!), DAY), [
+        `What the tree pins, asked of each thing's own project on ${DAY}.`,
+        '', 'Behind:',
+        '  uv 0.13.5: 0.14.0 is out, of 2026-12-17', '      what it is for: installs the Python environments, each from its lock', '      security: 0.13.10, its notes name GHSA-vjvj-3m3f-fgmm',
+        '      its image: ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f', '      notes: https://github.com/astral-sh/uv/releases/tag/0.14.0', '      to change: images/Dockerfile:3',
+        '  Debian\'s archive 2026-12-21: 2026-12-24 is out', '      what it is for: the packages the images install, as Debian held them at one instant',
+        '      security: 4 security updates since ours: c-ares, ruby-rack, sssd, bubblewrap', '      notes: https://www.debian.org/lts/security/', '      to change: images/debian.sources:1',
+        '', 'Not behind:', '  Python 3.11.18; its line, 3.11, is corrected until October 2027',
+        '', APART, '  the judge\'s tokenizers 0.23.3: 1.0.1 is out, of 2026-12-24',
+        '', 'NOT READ, and so neither behind nor current by this answer:', '  the judge\'s mlx 0.32.4: https://pypi.org/pypi/mlx/json answered 404', `  actions/checkout v5: ${github('actions/checkout')} answered 404`,
+        '', `What to do next. ${NEXT}`,
+    ].join('\n'));
+});
+
 test('the exit: 0 with nothing behind, whatever the models\' runtimes are at; 1 with something; 3 with a source not read; 2, and nothing asked, where the tree\'s own places do not agree', async () => {
     const of = [...(await world().standings()).values()];
     const current = of.filter((standing) => !isBehind(standing));
@@ -271,30 +426,36 @@ test('the exit: 0 with nothing behind, whatever the models\' runtimes are at; 1 
     const apart = of.filter((standing) => isBehind(standing) && standing.apart);
     assert.deepEqual([exitOf(current), exitOf([...current, ...apart]), exitOf([...current, behind!]), exitOf([...current, { ...current[0]!, ending: true }]), exitOf([behind!, { ...current[0]!, unread: ['away'] }])], [0, 0, 1, 1, 3]);
     const away = world({ pages: { 'https://nodejs.org/dist/index.json': 'away' } });
-    const unread = await run(away.tree, away.ask, DAY, findings(away.tree, []));
+    const unread = await run(away.tree, away.ask, DAY, findings(away.tree, EXCEPTED));
     assert.equal(unread.code, 3);
     assert.match(unread.stdout, /^NOT READ, and so neither behind nor current by this answer:\n {2}Node\.js 24\.24\.0: https:\/\/nodejs\.org\/dist\/index\.json did not answer \(ECONNRESET\)$/m);
     assert.doesNotMatch(unread.stdout.slice(unread.stdout.indexOf('Not behind:'), unread.stdout.indexOf('NOT READ')), /Node\.js/, 'what was not read is not called current');
     assert.match(unread.stdout, /^ {2}uv 0\.13\.5: 0\.14\.0 is out/m, 'the others all the same');
     const { ask, asked, tree } = world();
     const two = new Map(tree).set('another.md', 'Node.js 24.1.0\n');
-    const split = await run(two, ask, DAY, findings(two, []));
-    assert.deepEqual([split.code, split.stdout, asked], [2, '', []]);
-    assert.match(split.stderr, /^The tree's own places do not agree, so nothing was asked: .*\n {2}(?:another\.md:1|images\/Dockerfile:1): Node\.js 24\./);
+    const wrong = findings(two, EXCEPTED);
+    assert.equal(wrong.length, 2, 'the control: each place told what the other says');
+    for (const some of [wrong, wrong.slice(1)]) {
+        const split = await run(two, ask, DAY, some);
+        assert.deepEqual([split.code, split.stdout, asked], [2, '', []]);
+        assert.equal(split.stderr, `The tree's own places do not agree, so nothing was asked: put these right first (tools/pins/places.test.ts).\n${some.map(({ path, line, what }) => `  ${path}:${line}: ${what}\n`).join('')}`);
+    }
     const typed = spawnSync(join(import.meta.dirname, '../current'), ['--raise'], { encoding: 'utf8' });
     assert.deepEqual([typed.status, typed.stdout, typed.stderr], [2, '', 'usage: tools/current\n']);
 });
 
 /** What was asked, by which header, and how long was waited, of a network that answers `answers` in turn. */
 function network(answers: readonly (number | string)[]) {
-    const asked: { url: string; agent: string | null; authorization: string | null; names: string[] }[] = [];
+    const asked: { url: string; method: string | undefined; agent: string | null; authorization: string | null; names: string[] }[] = [];
     const waited: number[] = [];
     const fetching = (async (url: string, init: RequestInit) => {
         const headers = new Headers(init.headers);
-        asked.push({ url, agent: headers.get('user-agent'), authorization: headers.get('authorization'), names: [...headers.keys()] });
+        asked.push({ url, method: init.method, agent: headers.get('user-agent'), authorization: headers.get('authorization'), names: [...headers.keys()] });
+        assert.ok(init.signal instanceof AbortSignal && !init.signal.aborted, 'an asking that ends');
         const next = answers[Math.min(asked.length, answers.length) - 1]!;
-        if (typeof next === 'string') throw new TypeError('fetch failed', { cause: Object.assign(new Error(next), { code: next }) });
-        return new Response(`answer ${asked.length}`, { status: next });
+        if (next === 'late') throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+        if (typeof next === 'string') throw new TypeError('fetch failed', { cause: Object.assign(new Error('a socket'), { code: next }) });
+        return new Response(`answer ${asked.length}`, { status: next, headers: { 'x-of-a-test': 'said' } });
     }) as typeof fetch;
     return { asked, waited, fetching, pause: async (ms: number) => { waited.push(ms); } };
 }
@@ -305,9 +466,15 @@ test('an address that does not answer, or whose server fails, is asked three tim
         const answer = await asker(net)('https://nodejs.org/dist/index.json');
         assert.deepEqual([answer.status, answer.text, net.asked.length, net.waited], [status, `answer ${times}`, times, waited], JSON.stringify(answers));
     }
-    const gone = network(['ENOTFOUND']);
-    await assert.rejects(asker(gone)('https://nodejs.org/dist/index.json'), (error) => error instanceof NotRead && error.message === 'https://nodejs.org/dist/index.json did not answer (ENOTFOUND)');
-    assert.equal(gone.asked.length, 3);
+    for (const [never, why] of [['ENOTFOUND', 'ENOTFOUND'], ['late', 'The operation was aborted due to timeout']] as const) {
+        const gone = network([never]);
+        await assert.rejects(asker(gone)('https://nodejs.org/dist/index.json'), (error) => error instanceof NotRead && error.message === `https://nodejs.org/dist/index.json did not answer (${why})`);
+        assert.equal(gone.asked.length, 3);
+    }
+    const net = network([200]);
+    const { header } = await asker(net)('https://nodejs.org/dist/index.json', { method: 'HEAD', headers: { Accept: 'application/json' } });
+    await asker(net)('https://nodejs.org/dist/index.json');
+    assert.deepEqual([header('X-Of-A-Test'), header('x-none'), net.asked.map(({ method, names }) => [method, names])], ['said', null, [['HEAD', ['accept', 'user-agent']], ['GET', ['user-agent']]]]);
 });
 
 test('an address is asked under a name that says nothing of who asks; the job\'s token goes to GitHub\'s addresses alone, and only once their limit refuses', async () => {
@@ -318,9 +485,13 @@ test('an address is asked under a name that says nothing of who asks; the job\'s
     assert.deepEqual([(await ask(node)).status, (await ask(git)).status, (await ask(git)).status, (await ask(git)).status, (await ask(node)).status], [200, 200, 200, 200, 200]);
     assert.deepEqual(net.asked.map(({ url, authorization }) => [url, authorization]), [[node, null], [git, null], [git, null], [git, `Bearer ${token}`], [git, `Bearer ${token}`], [node, null]], 'the third is refused and asked again, signed; those after it signed from the first');
     assert.deepEqual([net.waited, [...new Set(net.asked.map(({ agent }) => agent))], [...new Set(net.asked.flatMap(({ names }) => names))].sort()], [[], ['version-check'], ['authorization', 'user-agent']]);
-    const elsewhere = network([403]);
-    assert.equal((await asker({ ...elsewhere, token })(node)).status, 403);
-    assert.deepEqual(elsewhere.asked.map(({ authorization }) => authorization), [null], 'another host\'s refusal brings no token');
+    for (const other of [node, 'https://thing.example/https://api.github.com/', 'https://api.github.com.thing.example/']) {
+        const elsewhere = network([403]);
+        assert.equal((await asker({ ...elsewhere, token })(other)).status, 403);
+        assert.deepEqual(elsewhere.asked.map(({ authorization }) => authorization), [null], `another host's refusal brings no token: ${other}`);
+    }
+    const slow = network([429, 503, 503, 200]);
+    assert.deepEqual([(await asker({ ...slow, token })(git)).status, slow.asked.map(({ authorization }) => authorization !== null)], [200, [false, true, true, true]], 'the asking that the limit refused is none of the three');
     const refused = network([403]);
     assert.equal((await asker({ ...refused, token })(git)).status, 403);
     assert.deepEqual(refused.asked.map(({ authorization }) => authorization), [null, `Bearer ${token}`], 'refused with it too: asked no more');

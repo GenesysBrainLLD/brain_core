@@ -24,7 +24,7 @@ export interface Standing {
     /** The releases of its line that came after ours, the newest first. */
     readonly since: readonly Release[];
     /** The newest one's image, by its digest; null where its registry holds none yet, undefined where the thing has none. */
-    readonly image?: string | null;
+    readonly image: string | null | undefined;
     /** The images pinned whose tag holds another digest today. */
     readonly rebuilt: readonly { readonly image: string; readonly ours: string; readonly today: string }[];
     readonly end: End | null;
@@ -80,7 +80,10 @@ const REVISION = /^[0-9a-f]{40}$/;
 export function later(a: string, b: string): number {
     if (REVISION.test(a)) return a === b ? 0 : 1;
     const [x, y] = [a, b].map((version) => version.match(/\d+/g)!.map(Number)) as [number[], number[]];
-    for (let i = 0; i < Math.max(x.length, y.length); i += 1) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
+    for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
+        const by = (x[i] ?? 0) - (y[i] ?? 0);
+        if (by !== 0) return by;
+    }
     return 0;
 }
 
@@ -123,16 +126,16 @@ async function standing(subject: Subject, ask: Ask, today: string): Promise<Stan
         if (now !== null && now !== digest) rebuilt.push({ image: `${image!.name}:${tag}`, ours: digest, today: now });
     }
     let newestImage: string | null | undefined;
-    if (image !== undefined && ours !== null && since.length > 0) {
+    if (image !== undefined && since.length > 0) {
         const { version } = since[0]!;
-        const tag = subject.tag?.(version) ?? image.tag?.replace(ours, version) ?? version;
+        const tag = subject.tag?.(version) ?? image.tag?.replace(ours!, version) ?? version;
         const digest = await read(() => digestOf(ask, image.name, tag));
         newestImage = digest === null ? null : `${image.name}:${tag}@sha256:${digest}`;
     }
-    const ends = end === undefined || line === null ? null : await read(() => end(ask, line));
+    const ends = end === undefined ? null : await read(() => end(ask, line!));
     return {
         key: subject.key, name: subject.name, use: subject.use, line, ours: ours ?? line ?? '?', places: subject.places, since,
-        ...(newestImage === undefined ? {} : { image: newestImage }), rebuilt, end: ends, ending: ends !== null && sixMonthsBefore(ends.day) <= today, apart: subject.apart, rolling: subject.rolling ?? false, unread: [...new Set(unread)],
+        image: newestImage, rebuilt, end: ends, ending: ends !== null && sixMonthsBefore(ends.day) <= today, apart: subject.apart, rolling: subject.rolling ?? false, unread: [...new Set(unread)],
     };
 }
 
@@ -148,7 +151,7 @@ export const shown = (key: string, version: string): string => (REVISION.test(ve
 export function titleOf(of: Standing): string {
     const [newest] = of.since;
     const ours = `${of.name} ${shown(of.key, of.ours)}`;
-    if (newest !== undefined) return `${ours}: ${shown(of.key, newest.version)} is out${newest.day === null || shown(of.key, newest.version) === newest.day ? '' : `, of ${newest.day}`}`;
+    if (newest !== undefined) return `${ours}: ${shown(of.key, newest.version)} is out${shown(of.key, newest.version) === newest.day ? '' : `, of ${newest.day}`}`;
     return of.rebuilt.length > 0 ? `${ours}: its image was built again` : ours;
 }
 
