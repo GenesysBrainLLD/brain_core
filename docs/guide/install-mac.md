@@ -230,11 +230,10 @@ without replacing a variable the terminal already holds (`services/core/src/proc
 provider's setting exported in that terminal is the one it runs on. Start it from a terminal that has read `env.sh` alone, where `env |
 grep -E '^(GENESYSBRAIN_|OPENAI_)'` prints nothing. Where neither the file nor the environment gives any of the models' settings a value,
 the key's file and `OPENAI_BASE_URL` among them, the start runs a double of the models instead, whose answers are canned and which reaches
-no provider: it shows the steps of a write and a search, not a memory of your documents, and a turn of the chat that asks for an answer is
-refused there, `answer_unavailable`, its double holding no answer of the chat's form (`tools/product/testing/modelAnswers.ts`). Where some
-have a value and the others not, the API refuses to start, naming the setting it lacks -- or the masker, once the runtimes have loaded,
-for the answer's and the reasoning's models. A folder whose documents a double embedded is not
-one to name your models in: start your models in a folder of their own.
+no provider: it shows the steps of a write, a search and a turn of the chat, not a memory of your documents, its answer being the passage
+nearest to the question in words (`tools/product/testing/modelAnswers.ts`). Where some have a value and the others not, the API refuses to
+start, naming the setting it lacks -- or the masker, once the runtimes have loaded, for the answer's and the reasoning's models. A folder
+whose documents a double embedded is not one to name your models in: start your models in a folder of their own.
 
 Each attempt of a model call has its own budget where the call gives none: `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60,000 unless set, and
 `GENESYSBRAIN_EMBEDDING_TIMEOUT_MS`, 30,000 unless set, each a whole number of milliseconds from 1,000 to 2,147,483,647; an ingest stage's

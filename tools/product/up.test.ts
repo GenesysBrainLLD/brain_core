@@ -1,12 +1,12 @@
 // The product as processes: turned on by the command a person types, ./tools/up, in an empty folder on an empty database, and driven from
 // outside alone -- `gb` signs in, makes a project, a Space and a key, ingests a document and waits for its stages, searches with an answer,
-// a name marked for the release's destination too, and calls a tool; the edge and the hosted MCP answer a search, the MCP's host authorized
-// through the authorization server --; what comes back masked, the document's names nowhere in the database or in a line, no secret in what
-// the command wrote. Told to stop, or killed, it answers what is in flight and leaves the folder and its database; turned on again, it finds
-// them. And whose database a folder takes, on what the walk wrote, and what the command gives each process. What it refuses is another suite's
-// (up.refused.test.ts), and how it ends what it started another's (up.ends.test.ts). The NER and the judge are each its double on a socket
-// (testing/upWorld.ts), the rest of what is not ours the command's own doubles, and the web the MCP's host is on the preload's
-// (testing/publicWeb.ts). Needs a server: DATABASE_URL, or the pinned one (tools/db-up). TEST MATERIAL ONLY.
+// a name marked for the release's destination too, calls a tool and asks the chat; the edge and the hosted MCP answer a search, the MCP's
+// host authorized through the authorization server --; what comes back masked, the document's names nowhere in the database or in a line, no
+// secret in what the command wrote. Told to stop, or killed, it answers what is in flight and leaves the folder and its database; turned on
+// again, it finds them. And whose database a folder takes, on what the walk wrote, and what the command gives each process. What it refuses
+// is another suite's (up.refused.test.ts), and how it ends what it started another's (up.ends.test.ts). The NER and the judge are each its
+// double on a socket (testing/upWorld.ts), the rest of what is not ours the command's own doubles, and the web the MCP's host is on the
+// preload's (testing/publicWeb.ts). Needs a server: DATABASE_URL, or the pinned one (tools/db-up). TEST MATERIAL ONLY.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -132,7 +132,7 @@ after(async () => {
     await world?.close();
 });
 
-test('the product, turned on by ./tools/up in an empty folder on an empty database and driven from outside: gb signs in, makes a project, a Space and a key, ingests a document, searches with an answer, a name marked shown to the release\'s destination, calls a tool; the edge and the hosted MCP answer a search; what comes back is masked, the names nowhere in the database or a line; told to stop, what is in flight answered and nothing left but the folder and its database; its certificates renewed and turned on again, both found, its file database lost, the models the settings\' file\'s; one of its processes gone, the others ended; killed, a search in flight, its keeper ending what it started in their order, the search answered, nothing left', WAITS, async (t) => {
+test('the product, turned on by ./tools/up in an empty folder on an empty database and driven from outside: gb signs in, makes a project, a Space and a key, ingests a document, searches with an answer, a name marked shown to the release\'s destination, calls a tool, asks the chat; the edge and the hosted MCP answer a search; what comes back is masked, the names nowhere in the database or a line; told to stop, what is in flight answered and nothing left but the folder and its database; its certificates renewed and turned on again, both found, its file database lost, the models the settings\' file\'s; one of its processes gone, the others ended; killed, a search in flight, its keeper ending what it started in their order, the search answered, nothing left', WAITS, async (t) => {
     const { root, folder, settings, scratch, turnedOn, ownRuntimes, sessionsGone, listening, kept } = world;
     // A name with nothing after it names nothing: the doubles stand for both.
     const up = turnedOn(t, { ...environment, [CORE_SETTINGS.modelKeyFile]: '', [IDENTITY_SETTINGS.issuer]: '' });
@@ -153,7 +153,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     const cli = cliHome(t, { person: person.subject, password: person.password });
     t.after(cli.close);
     const profileArgs = () => [...words, ...(cli.keychain === null ? [] : ['--keychain', cli.keychain])];
-    const { projectId, spaceId, agent } = await personMakesAgent({ ...cli, profileArgs }, { operations: ['ingest', 'search'] });
+    const { projectId, spaceId, agent } = await personMakesAgent({ ...cli, profileArgs }, { operations: ['ingest', 'search', 'chat'] });
     const printed: string[] = [];
     const gb = async <T>(args: readonly string[], stdin?: string, env: { readonly env?: Record<string, string> } = agent): Promise<T> => {
         const run = await cli.gb(args, { ...env, ...(stdin === undefined ? {} : { stdin }) });
@@ -176,6 +176,10 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     const entity = await gb<{ readonly data: { readonly tag: string; readonly passages: ReadonlyArray<{ readonly text: string }> } }>(['tools', 'entity', '--file', '-'], JSON.stringify({ tag: NAMES[0], list: 'passages' }));
     assert.ok(found.data[0]!.text.startsWith(entity.data.tag), 'the name asked, by its tag');
     assert.deepEqual(entity.data.passages.map(({ text }) => text), [found.data[0]!.text], JSON.stringify(entity));
+    // And a turn of the chat, answered from the same row.
+    const { conversationId } = await gb<{ readonly conversationId: string }>(['chat', 'new']);
+    const turn = await gb<Found>(['chat', 'send', conversationId, '--file', '-', '--want', 'answer'], QUESTION);
+    assert.deepEqual([turn.data.map(({ text }) => text), turn.answer?.text], [[found.data[0]!.text], found.data[0]!.text], JSON.stringify(turn));
 
     // The edge, on a token of the person's session, as a curl sends it.
     const header = join(cli.home, 'edge.header');
