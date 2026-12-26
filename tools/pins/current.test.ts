@@ -171,7 +171,7 @@ test('every thing that has releases has its source here', () => {
 
 test('ours the newest of its line is not behind; a newer major is behind only where a thing follows no line, and a trial never', async () => {
     for (const source of SOURCES) {
-        const newest = source.key === 'debian-archive' ? '20261225T000000Z' : source.after[0]![0];
+        const newest = source.after[0]![0];
         const pinned = { [source.key]: newest };
         assert.deepEqual(told((await answerOf(source, { pinned })).since), [], source.key);
         if (source.with === undefined || source.major === undefined) continue;
@@ -413,6 +413,12 @@ test('what a project says of flaws: those its notes name, three of them and how 
     const updates = 'https://www.debian.org/lts/security/';
     const unnamed = await world({ pages: { [updates]: page(updates).replaceAll('>DLA-5010-1 c-ares<', '>DLA-5010-1<').replaceAll('24 Dec 2026', '25 Dec 2026').replace('25 Dec 2026', '26 Dec 2026') } }).standings();
     assert.deepEqual(told(unnamed.get('debian-archive')!.since), [['20261226T235959Z', '2026-12-26', '4 security updates since ours: a package whose name is not read, ruby-rack, sssd, bubblewrap']]);
+    // An archive pinned at the end of a day holds what that day brought, and one pinned within it may not.
+    const next = { [updates]: page(updates).replace('24 Dec 2026', '26 Dec 2026') };
+    for (const [ours, said] of [['20261224T235959Z', '1 security update since ours: c-ares'], ['20261224T120000Z', '2 security updates since ours: c-ares, ruby-rack']] as const) {
+        const raised = await world({ pinned: { 'debian-archive': ours }, pages: next }).standings();
+        assert.deepEqual(told(raised.get('debian-archive')!.since), [['20261226T235959Z', '2026-12-26', said]], ours);
+    }
     const cycle = 'https://peps.python.org/api/release-cycle.json';
     const python = await world({ pinned: { python: '3.11.17' }, pages: { [cycle]: page(cycle).replaceAll('"security"', '"bugfix"') } }).standings();
     assert.deepEqual(told(python.get('python')!.since), [['3.11.18', '2026-10-25', null]]);

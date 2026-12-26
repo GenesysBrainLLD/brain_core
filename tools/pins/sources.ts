@@ -261,7 +261,9 @@ const monthOf = (short = ''): string => String(MONTHS.findIndex((name) => name.s
 const monthOfDay = (day: string): string => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 
 const DEBIAN_UPDATES = 'https://www.debian.org/lts/security/';
-/** The archive's instants that a security update asks for: the end of the day of each one Debian told of on our instant's day or after it. */
+/** The archive's instant that a security update asks for: the end of the day Debian told of it on. */
+const instantOf = (day: string): string => `${day.replaceAll('-', '')}T235959Z`;
+/** The newest instant that a security update asks for, where it is later than ours, with the updates that ours is before. */
 export const debianUpdates: Releases = async (ask, { ours }) => {
     const told = (await text(ask, DEBIAN_UPDATES)).split('<code>[').slice(1).map((update) => {
         const [, day, month, year] = /^(\d{2}) (\w{3}) (\d{4})\]/.exec(update) ?? [];
@@ -269,12 +271,11 @@ export const debianUpdates: Releases = async (ask, { ours }) => {
         return { day: dayIn(`${year}-${monthOf(month)}-${day}`, DEBIAN_UPDATES, 'no day of an update'), of };
     });
     if (told.length === 0) return unread(DEBIAN_UPDATES, 'no security update');
-    const [day] = /^\d{8}/.exec(ours)!;
-    const since = told.filter((update) => update.day.replaceAll('-', '') >= day);
+    const since = told.filter((update) => instantOf(update.day) > ours);
     if (since.length === 0) return [{ version: ours, day: null, security: null, notes: DEBIAN_UPDATES }];
     const newest = since.map((update) => update.day).sort().at(-1)!;
     return [{
-        version: `${newest.replaceAll('-', '')}T235959Z`, day: newest, notes: DEBIAN_UPDATES,
+        version: instantOf(newest), day: newest, notes: DEBIAN_UPDATES,
         security: `${since.length} security update${since.length === 1 ? '' : 's'} since ours: ${since.map((update) => update.of).join(', ')}`,
     }];
 };
