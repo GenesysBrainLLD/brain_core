@@ -219,7 +219,7 @@ test('make is not made over what is there, nor in a folder that is not, nor besi
         process.env['PATH'] = path;
     }
     // The page's end removes the folder whole: what somebody has in it, a `server` of theirs among it, stops the command.
-    for (const theirs of ['letter.txt', 'server']) {
+    for (const theirs of ['letter.txt', 'server', '.server-theirs-own', 'my.server-theirs']) {
         mkdirSync(join(folder, theirs));
         assert.deepEqual(await ran(undefined, 'make', folder), { status: 1, said: [
             `stopped: ${folder} holds ${theirs} beside the releases' clones, and the end of the check removes the folder whole`, 'what to do: name a folder that is the check\'s alone, or take that out of this one; then run this again',
@@ -230,7 +230,8 @@ test('make is not made over what is there, nor in a folder that is not, nor besi
     const page = readFileSync(join(REPO, 'docs/architecture/releases.md'), 'utf8');
     const before = page.slice(page.indexOf('**Made ready**'), page.indexOf('./tools/server-check make "$CHECK"'));
     assert.deepEqual([...new Set([...before.matchAll(/\$CHECK\/([\w-]+)|git clone \S+ ([\w-]+)|cp -R [\w-]+ ([\w-]+)/g)].map(([, ...names]) => names.find((name) => name !== undefined)))].sort(), [...CLONES].sort(), 'what the page has there before it');
-    for (const clone of CLONES) mkdirSync(join(folder, clone));
+    // Beside them, what a `make` cut short had left: it stops nothing, and goes.
+    for (const inIt of [...CLONES, '.server-a1B2c3/signing']) mkdirSync(join(folder, inIt), { recursive: true });
     assert.equal((await ran(undefined, 'make', folder)).status, 0);
     const settings = readFileSync(partsOf(folder).settings, 'utf8');
     const again = await ran(undefined, 'make', folder);
