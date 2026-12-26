@@ -69,7 +69,7 @@ test('an installation the program has written in', { timeout: 300_000 }, async (
         assert.deepEqual(IN_CLEAR.filter((value) => !clear.some(({ text }) => text.includes(`"value":"${value}"`))), []);
         assert.equal(w.state.readings.some(({ answer }) => JSON.stringify(answer).includes(FORBIDDEN)), false);
         // An answer of the chat stands, resting on what is left, and the one a name was shown for among them.
-        assert.equal((JSON.stringify(w.state.readings.find(({ name }) => name === 'the conversation kept private, in clear')?.answer).match(/"role":"answer"[^{}]*"text":"From the memory: /g) ?? []).length > 1, true);
+        assert.equal((JSON.stringify(w.state.readings.find(({ name }) => name === 'the conversation kept private, in clear')?.answer).match(/"from":"memory"/g) ?? []).length > 1, true);
     });
 
     await t.test('what is kept is in files of its user alone, and no state holds a secret', async () => {
