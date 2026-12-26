@@ -5,8 +5,9 @@
 // behind is said in a comment, and so is a release that corrects flaws of a thing already behind; and a week with nothing new writes nothing.
 // The issue is known by a mark in its text and by its author, the workflow's own account, never by its title. The mark holds what the issue
 // last said of each thing, which is how the next week knows what is new. Somebody who closes the issue by hand has read it: it stays closed
-// until something new is behind. An issue is asked nothing twice: a writing that fails is said, the run is red, and the next one goes on from
-// what GitHub holds.
+// until something new is behind. A source that was not read makes no issue, and opens none again: it is said in the issue where one is open,
+// and otherwise in the run's log alone, and the run is red both times. An issue is asked nothing twice: a writing that fails is said, the run
+// is red, and the next one goes on from what GitHub holds.
 
 import { join } from 'node:path';
 import { invokedAsScript } from '../script.ts';

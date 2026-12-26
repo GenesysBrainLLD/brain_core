@@ -1,6 +1,7 @@
 // The issue the weekly workflow keeps, on a double of GitHub's API: made when something is behind, left as it is when nothing changes, written
 // again with a comment for what is newly behind, closed when nothing is, open again after; somebody else's never touched, never two of ours;
-// a source not read said in it and red; GitHub refusing or away said and red, and the next run going on from there.
+// a source not read said in it, or in the run's log alone where none is open, and red; GitHub refusing or away said and red, and the next run
+// going on from there.
 //
 // @lesson -- GitHub tells nobody of a text written again: an issue whose text alone changed would say a new flaw to nobody.
 
@@ -230,11 +231,17 @@ test('a source not read is said in the issue, which is not closed on it, and the
     assert.deepEqual([named.code, named.written, markOf(only().body)], [1, ['PATCH issues/1 body'], { uv: '0.14.0' }]);
     assert.match(only().body, /\n### uv 0\.13\.5: 0\.14\.0 is out, of 2026-12-17\n[\s\S]*\n## Not read this week\n\nWhat each would have said is not known\.\n\n- uv: https:\/\/api\.github\.com\/\S+ answered in a form this does not read: a release called `0\.15`, of 2027-01-02\n/);
     assert.deepEqual([(await run({ ...flawed, pages: uv('0.15.0', 'Corrects CVE-2027-10002.') })).written, only().comments.length], [['POST issues/1/comments', 'PATCH issues/1 body'], 2]);
-    // With nothing behind and none of ours, a source not read makes no issue: the run is red.
+    // Where none is open, a source not read opens none again and makes none: the run's log alone says it, and the run is red.
+    only().state = 'closed';
+    const closed = await run({ pinned: RAISED, pages: { [UV]: 403, [NODE]: 403 } });
     GITHUB.issues.length = 0;
     const none = await run({ pinned: RAISED, pages: { [UV]: 403, [NODE]: 403 } });
-    assert.deepEqual([none.code, none.written, none.done], [1, [], 'nothing is behind among what could be read: no issue is made']);
-    assert.match(none.stderr, /^Not read: Node\.js, uv\. /);
+    assert.deepEqual([closed.done, none.done], ['issue #1 is closed, and nothing is newly behind', 'nothing is behind among what could be read: no issue is made']);
+    for (const { code, written, stdout, stderr } of [closed, none]) {
+        assert.deepEqual([code, written], [1, []]);
+        assert.match(stderr, /^Not read: Node\.js, uv\. /);
+        assert.match(stdout, /^ {2}uv 0\.14\.0: https:\/\/api\.github\.com\/\S+ answered 403/m, 'with what it did');
+    }
 });
 
 test('a release said before is what was said still, in a week when its page is not read and its image was built again: it is not said twice', async () => {

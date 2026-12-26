@@ -138,7 +138,8 @@ at 05:23 UTC, on `main` of this repository alone, with the job's own token, whic
 when something is behind, written again when that changes, and closed when nothing is. GitHub tells nobody of a text written again, so a
 comment says what is new: a thing that was not behind, a later release that corrects flaws of one that was, a line that ends. A week with
 nothing new writes nothing. The issue is known by its mark and its author, never by its title, and somebody's own is never touched. Closed
-by hand, it stays closed until something new is behind. A source that was not read is said in it, and the run is red.
+by hand, it stays closed until something new is behind. A source that was not read makes no issue, and opens none again: it is said in the
+issue where one is open, and otherwise in the run's log alone, and the run is red both times.
 
 - GitHub starts the schedule from `main` alone, so a change of the workflow is first run once it is merged. By hand: Actions, `pins`, "Run
   workflow", or `gh workflow run pins.yml`, on `main`: after a raise, and after a red run.
