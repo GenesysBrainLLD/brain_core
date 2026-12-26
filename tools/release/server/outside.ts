@@ -1,6 +1,6 @@
 // What the check of a release on a server times of an installation while it is upgraded, taken back or started again: for how long it does
 // not answer, seen from outside its cluster (`outage`), and when each container of a pod ends once the pod is asked to (`ends`). Both only
-// ask, each in a shell of its own, from before the upgrade to its end.
+// ask, each in a shell of its own, from before the upgrade to its end, and say at their own what their times are held to.
 
 import { spawn } from 'node:child_process';
 import { request, type RequestOptions } from 'node:https';
@@ -9,6 +9,8 @@ import { Stopped } from './cluster.ts';
 import { INSTALLATION, NAMES } from './names.ts';
 
 type Say = (line: string) => void;
+/** What follows from a time that is not the guide's. */
+const ELSE = 'where they say otherwise, the guide is corrected';
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
 /**
@@ -73,6 +75,7 @@ export async function outage({ asked, ask, now, pause, over }: Watching, say: Sa
         return `${name}: ${silences.length === 0 ? 'answered every time' : `${silences.length} time${silences.length === 1 ? '' : 's'} without an answer, ${seconds(silences.reduce((sum, ms) => sum + ms, 0))} in all, the longest ${seconds(Math.max(...silences))}`}${silentSince === null ? '' : ', and does not answer now'}`;
     }));
     for (const line of totals) say(line);
+    say(`next: hold these to what the guide says of how long an upgrade takes (deploy/README.md, section 6); ${ELSE}`);
 }
 
 /**
@@ -108,6 +111,7 @@ export async function ends(pod: string, say: Say): Promise<void> {
             if (type !== 'DELETED') continue;
             const untold = [...running].filter((name) => !ended.has(name));
             say(`${pod} is gone${untold.length === 0 ? ', every container of it that ran ended' : `; no end was told of ${untold.join(', ')}: see the kubelet's log, journalctl -u k3s`}`);
+            say(`next: hold these to what the guide says of how a pod ends (deploy/README.md, section 7); ${ELSE}`);
             return;
         }
         throw new Stopped(`the pod ${pod}: ${await over}`, `see its name and its state: kubectl -n ${INSTALLATION} get pods; then run this again`);

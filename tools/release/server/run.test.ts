@@ -59,8 +59,8 @@ const [verb, kind, name] = args;
 const is = (object) => object.kind.toLowerCase() === kind && object.metadata.name === name && object.metadata.namespace === namespace;
 const within = (object, space) => object.metadata.namespace === space || (object.kind === 'Namespace' && object.metadata.name === space);
 if (verb === 'get' && args.includes('--watch')) {
-    // Who reads its last line may end it at once: it can say so before it says a line.
-    if (cluster.watchEnds === null) process.once('SIGTERM', () => { appendFileSync(file + '.calls', 'the watch is ended\\n'); process.exit(0); }), setInterval(() => {}, 1000);
+    // Who reads its last line may end it at once: it can say so before it says a line. One that nobody ends is over by itself after a while.
+    if (cluster.watchEnds === null) process.once('SIGTERM', () => { appendFileSync(file + '.calls', 'the watch is ended\\n'); process.exit(0); }), setTimeout(() => {}, 20_000);
     for (const line of cluster.watch ?? []) process.stdout.write(line + '\\n');
     if (cluster.watchEnds) end(cluster.watchEnds);
 }
@@ -357,7 +357,7 @@ test('client: the rehearsal\'s client in the guide\'s realm, by the administrato
 
 test('outage is asked of the core and of the hosted MCP until the first signal, which ends its wait at once and has it say its sums; without the check\'s authority it does not start', async (t) => {
     const folder = temporary(t, 'server-check-outage-');
-    assert.deepEqual(await ran(HOST, 'outage', folder), { status: 1, said: [`stopped: ${partsOf(folder).authority} is not there, and no name of the check is trusted without it`, 'what to do: name the folder that `make` was given'] });
+    assert.deepEqual(await ran({ ...HOST, ask: () => assert.fail('nothing is asked without it') }, 'outage', folder), { status: 1, said: [`stopped: ${partsOf(folder).authority} is not there, and no name of the check is trusted without it`, 'what to do: name the folder that `make` was given'] });
     const [asked, from] = [new Set<string>(), performance.now()];
     let watching!: ReturnType<typeof ran>;
     await new Promise<void>((resolve) => {
@@ -365,7 +365,8 @@ test('outage is asked of the core and of the hosted MCP until the first signal, 
     });
     process.emit('SIGINT');
     const { status, said } = await watching;
-    assert.deepEqual([status, said.slice(-2), [...asked]], [0, ['the core: answered every time', 'the hosted MCP: answered every time'], ASKED.map(({ url }) => url)]);
+    assert.deepEqual([status, said.slice(-3, -1), [...asked]], [0, ['the core: answered every time', 'the hosted MCP: answered every time'], ASKED.map(({ url }) => url)]);
+    assert.match(said.at(-1)!, /^next: hold these to what the guide says of how long an upgrade takes \(deploy\/README\.md, section 6\); /);
     assert.ok(performance.now() - from < 1900, 'the hosted MCP\'s two seconds are not waited out');
 });
 
@@ -377,7 +378,7 @@ test('outage: a line when an address stops answering and when it answers again, 
             asked: [{ name: 'the core', url: 'https://a', every: 250 }], now: () => clock, pause: async (ms) => { clock += ms; }, over: { get aborted() { return clock >= until; } },
             ask: async () => { const answer = silent.some(([from, to]) => clock >= from && clock < to) ? 'refused' : null; clock += 50; return answer; },
         }, (line) => said.push(line));
-        return said.slice(1);
+        return said.slice(1, -1);
     };
     assert.deepEqual(await watched([], 900), ['00:00:00.000 the core answers', 'the core: answered every time']);
     assert.deepEqual(await watched([[500, 1400], [2900, 3200]], 6000), [
@@ -408,7 +409,8 @@ test('an address is asked on a connection of its own each time: an answer of 200
     assert.deepEqual([await ask('/well'), await ask('/well'), await ask('/busy'), await ask('/cut'), connections], [null, null, 'it answers 503', 'aborted', 4]);
     const from = performance.now();
     assert.equal(await ask('/silent'), 'no answer in 2 s');
-    assert.ok(performance.now() - from >= 1900);
+    const silent = performance.now() - from;
+    assert.ok(silent >= 1900 && silent < 10_000, `${silent} ms`);
     assert.match(String(await askedOnce(`https://localhost:${port}/well`)), /unable to verify the first certificate/, 'by an authority the process does not trust');
     server.closeAllConnections();
     await new Promise<void>((resolve) => { server.close(() => resolve()); });
@@ -434,10 +436,11 @@ test('ends: each container of a pod, those that start before the others among th
     ];
     const last = { ...start, masker: ended(13, 0, 'Completed'), ner: ended(15, 143, 'Error'), judge: ended(130, 137) };
     const cluster = clusterOf(t, { objects: [], watch: [...watch, event('DELETED', asked, last)], watchEnds: null });
+    const NEXT = 'next: hold these to what the guide says of how a pod ends (deploy/README.md, section 7); where they say otherwise, the guide is corrected';
     assert.deepEqual(await ran(undefined, 'ends', 'masker-0'), {
         status: 0, said: [
             `masker-0 is watched, asked nothing yet: end it in another shell, by the upgrade or by kubectl -n ${INSTALLATION} delete pod masker-0`, '10:00:10 masker-0 asked to end, with 120 s of grace',
-            'masker ended 3 s after, exit code 0, Completed', 'ner ended 5 s after, exit code 143, Error', 'judge ended 120 s after, exit code 137', 'masker-0 is gone, every container of it that ran ended',
+            'masker ended 3 s after, exit code 0, Completed', 'ner ended 5 s after, exit code 143, Error', 'judge ended 120 s after, exit code 137', 'masker-0 is gone, every container of it that ran ended', NEXT,
         ],
     });
     const calls = cluster.calls();
@@ -446,13 +449,13 @@ test('ends: each container of a pod, those that start before the others among th
     cluster.set({ watch: [event('ADDED', asked, start), event('DELETED', asked, { ...last, masker: ended(10, 1), judge: RUNNING })], watchEnds: undefined });
     assert.deepEqual((await ran(undefined, 'ends', 'masker-0')).said, [
         '10:00:10 masker-0 asked to end, with 120 s of grace', 'ner ended 5 s after, exit code 143, Error', 'masker ended 0 s after, exit code 1',
-        'masker-0 is gone; no end was told of judge: see the kubelet\'s log, journalctl -u k3s',
+        'masker-0 is gone; no end was told of judge: see the kubelet\'s log, journalctl -u k3s', NEXT,
     ]);
     // One that no node took has no container's state, and one whose image is not there has a state that is no run.
     const waiting = { waiting: { reason: 'ImagePullBackOff' } };
     const untaken = JSON.stringify({ type: 'ADDED', object: { kind: 'Pod', metadata: { name: 'masker-0', ...asked }, status: {} } });
     cluster.set({ watch: [untaken, event('DELETED', asked, { own: waiting, ner: waiting, judge: waiting, masker: waiting })] });
-    assert.deepEqual((await ran(undefined, 'ends', 'masker-0')).said, ['10:00:10 masker-0 asked to end, with 120 s of grace', 'masker-0 is gone, every container of it that ran ended']);
+    assert.deepEqual((await ran(undefined, 'ends', 'masker-0')).said, ['10:00:10 masker-0 asked to end, with 120 s of grace', 'masker-0 is gone, every container of it that ran ended', NEXT]);
     cluster.set({ watch: [], watchEnds: 'Error from server (NotFound): pods "masker-0" not found' });
     const none = await ran(undefined, 'ends', 'masker-0');
     assert.deepEqual([none.status, none.said[0]], [1, 'stopped: the pod masker-0: Error from server (NotFound): pods "masker-0" not found']);
