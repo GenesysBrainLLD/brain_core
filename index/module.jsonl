@@ -766,7 +766,7 @@
 {"path":"services/core/src/search/readerView.test.ts","service":"core","layer":"service","owner":"core/service","loc":186,"is_test":true}
 {"path":"services/core/src/search/readerView.ts","service":"core","layer":"service","owner":"core/service","loc":163,"is_test":false}
 {"path":"services/core/src/search/rows.ts","service":"core","layer":"service","owner":"core/service","loc":188,"is_test":false}
-{"path":"services/core/src/search/tools.test.ts","service":"core","layer":"service","owner":"core/service","loc":2326,"is_test":true}
+{"path":"services/core/src/search/tools.test.ts","service":"core","layer":"service","owner":"core/service","loc":2331,"is_test":true}
 {"path":"services/core/src/search/tools.ts","service":"core","layer":"service","owner":"core/service","loc":1335,"is_test":false}
 {"path":"services/core/src/search/toolsBounds.test.ts","service":"core","layer":"service","owner":"core/service","loc":265,"is_test":true}
 {"path":"services/core/src/search/written.test.ts","service":"core","layer":"service","owner":"core/service","loc":176,"is_test":true}
