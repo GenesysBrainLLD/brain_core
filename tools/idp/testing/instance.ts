@@ -34,8 +34,7 @@ export type TestInstance = {
 
 const named = (...names: string[]): Role[] => names.map((name) => ({ id: randomUUID(), name }));
 
-export function testInstance(): TestInstance {
-    const at = { url: 'https://provider.example.test', realm: 'TEST', adminUsername: 'TEST-admin', adminPassword: 'TEST-password' };
+export function testInstance(at: Instance = { url: 'https://provider.example.test', realm: 'TEST', adminUsername: 'TEST-admin', adminPassword: 'TEST-password' }): TestInstance {
     const scopes = named('offline_access', 'web-origins', 'roles', 'email', 'phone');
     const scopesOf = (...names: string[]): string[] => names.map((name) => scopes.find((scope) => scope.name === name)?.id as string);
     const defaultRole = { id: randomUUID(), name: 'default-roles-test' };
@@ -140,7 +139,10 @@ export function testInstance(): TestInstance {
                 const { origin, pathname, searchParams } = new URL(String(input));
                 const method = init?.method ?? 'GET';
                 if (origin !== at.url) throw new Error(`asked of ${origin}`);
-                if (pathname === '/realms/master/protocol/openid-connect/token') return Response.json({ access_token: 'TEST-administrator' });
+                if (pathname === '/realms/master/protocol/openid-connect/token') {
+                    const form = new URLSearchParams(String(init?.body));
+                    return form.get('username') === at.adminUsername && form.get('password') === at.adminPassword ? Response.json({ access_token: 'TEST-administrator' }) : new Response(null, { status: 401 });
+                }
                 if (new Headers(init?.headers).get('authorization') !== 'Bearer TEST-administrator') return new Response(null, { status: 401 });
                 if (method !== 'GET') writes.push(`${method} ${pathname}`);
                 const sent = typeof init?.body === 'string' ? JSON.parse(init.body) as unknown : undefined;

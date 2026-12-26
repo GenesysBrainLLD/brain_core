@@ -6,7 +6,8 @@
 // its introspection's (RFC 7662), its own sign-in's, sent back to the core's callback alone, and a service account of one role;
 // `genesysbrain-app`, the public client a user signs in at with PKCE, its ID tokens naming the core in their audience; in a TEST realm, the
 // oracle's clients (tools/idp/oracle.ts), and beside it a time realm of seconds (timeRealmOf). Applying it again changes nothing: every
-// part is read first and created or updated to the description, so a second run is the proof the description is the realm.
+// part is read first and created or updated to the description, so a second run is the proof the description is the realm. And a client
+// that makes the realm's people and removes them, for whoever asks for one (applyPeopleClient).
 
 import { createHash, randomBytes } from 'node:crypto';
 import { REALM_LIFETIMES, type ProviderLifetimes } from './lifetimes.ts';
@@ -123,17 +124,19 @@ export type RealmOptions = {
     readonly coreSecret: string; readonly coreOrigin: string; readonly testSecret: string | null; readonly lifetimes?: ProviderLifetimes;
 };
 
+/** A client that keeps a secret and signs no one in: its service account is its one way to a token. */
+const confidentialClient = (clientId: string, name: string, secret: string) => ({
+    clientId, name, enabled: true, publicClient: false, protocol: 'openid-connect',
+    clientAuthenticatorType: 'client-secret', secret, serviceAccountsEnabled: true,
+    standardFlowEnabled: false, directAccessGrantsEnabled: false, implicitFlowEnabled: false,
+});
+
 function clients({ coreSecret, coreOrigin, testSecret }: RealmOptions): ClientDescription[] {
     const publicClient = (clientId: string, name: string, directGrants: boolean) => ({
         clientId, name, enabled: true, publicClient: true, protocol: 'openid-connect',
         standardFlowEnabled: !directGrants, directAccessGrantsEnabled: directGrants, implicitFlowEnabled: false,
         serviceAccountsEnabled: false, redirectUris: directGrants ? [] : [APP_REDIRECT_URI],
         attributes: { 'pkce.code.challenge.method': 'S256' },
-    });
-    const confidentialClient = (clientId: string, name: string, secret: string) => ({
-        clientId, name, enabled: true, publicClient: false, protocol: 'openid-connect',
-        clientAuthenticatorType: 'client-secret', secret, serviceAccountsEnabled: true,
-        standardFlowEnabled: false, directAccessGrantsEnabled: false, implicitFlowEnabled: false,
     });
     // The core signs a person in with the code and PKCE. Every other grant this version of the provider has a switch for is said off, since
     // it keeps an attribute it is not told of and one turned on by hand would stay. So is a web origin, which it makes of the callback where
@@ -217,6 +220,60 @@ async function applyCoreRole(admin: Admin): Promise<Applied[]> {
     return [...said('role', account.missing, [...account.taken, ...groups.map(({ name }) => `the group ${name}`)]), ...said('role in scope', scope.missing, scope.taken)];
 }
 
+/** A client and its mappers held to their description, each made where it is not there: the client's id, and a line for each part. */
+async function applyClient(admin: Admin, client: ClientDescription): Promise<{ readonly id: string; readonly applied: readonly Applied[] }> {
+    const applied: Applied[] = [];
+    const found = expect(await admin.request('GET', `/clients?clientId=${encodeURIComponent(client.clientId)}`), [200], `reading ${client.clientId}`);
+    const current = (found.body as Record<string, unknown>[])[0];
+    let id: string;
+    if (current === undefined) {
+        const created = expect(await admin.request('POST', '/clients', client.representation), [201], `creating ${client.clientId}`);
+        id = String(created.location).split('/').pop() as string;
+        applied.push({ part: `client ${client.clientId}`, action: 'created' });
+    } else {
+        id = String(current.id);
+        const secret = client.representation.secret === undefined ? null
+            : (expect(await admin.request('GET', `/clients/${id}/client-secret`), [200], `reading ${client.clientId}'s secret`).body as { value?: unknown }).value;
+        const secretKept = client.representation.secret === undefined || secret === client.representation.secret;
+        if (differs(current, client.representation) || !secretKept) {
+            expect(await admin.request('PUT', `/clients/${id}`, { ...current, ...client.representation }), [204], `updating ${client.clientId}`);
+            applied.push({ part: `client ${client.clientId}`, action: 'updated' });
+        } else {
+            applied.push({ part: `client ${client.clientId}`, action: 'kept' });
+        }
+    }
+    const mappers = expect(await admin.request('GET', `/clients/${id}/protocol-mappers/models`), [200], `reading ${client.clientId}'s mappers`).body as Record<string, unknown>[];
+    for (const mapper of client.mappers) {
+        const there = mappers.find((m) => m.name === mapper.name);
+        if (there === undefined) {
+            expect(await admin.request('POST', `/clients/${id}/protocol-mappers/models`, mapper), [201], `adding ${mapper.name}`);
+            applied.push({ part: `mapper ${client.clientId}/${mapper.name}`, action: 'created' });
+        } else if (differs(there, mapper)) {
+            expect(await admin.request('PUT', `/clients/${id}/protocol-mappers/models/${String(there.id)}`, { ...there, ...mapper }), [204], `updating ${mapper.name}`);
+            applied.push({ part: `mapper ${client.clientId}/${mapper.name}`, action: 'updated' });
+        } else {
+            applied.push({ part: `mapper ${client.clientId}/${mapper.name}`, action: 'kept' });
+        }
+    }
+    return { id, applied };
+}
+
+/**
+ * A client that makes the realm's people and removes them, and signs no one in, as the rehearsal asks for one (deploy/README.md, section 8):
+ * it keeps a secret, and its service account holds `manage-users` of realm-management and no other role. The realm is there already.
+ */
+export async function applyPeopleClient(instance: Instance, clientId: string, name: string, secret: string): Promise<Applied[]> {
+    const admin = await signInAsAdministrator(instance);
+    expect(await admin.request('GET', ''), [200], `reading the realm ${instance.realm}`);
+    const { id, applied } = await applyClient(admin, { clientId, representation: confidentialClient(clientId, name, secret), mappers: [] });
+    const account = expect(await admin.request('GET', `/clients/${id}/service-account-user`), [200], `reading ${clientId}'s service account`).body as { id?: unknown };
+    const { missing, taken } = await holdToManageUsers(admin, `/users/${String(account.id)}/role-mappings`);
+    return [
+        ...applied, { part: `role ${clientId}/manage-users`, action: missing ? 'created' : 'kept' },
+        { part: `no other role: ${clientId}${taken.length === 0 ? '' : ` (taken away: ${taken.join(', ')})`}`, action: taken.length === 0 ? 'kept' : 'updated' },
+    ];
+}
+
 /**
  * Applies the description to `instance`: the realm, its lifetimes -- the realm's unless given, a time realm's --, its
  * clients and their mappers, the core's one role.
@@ -242,41 +299,7 @@ export async function applyRealm(instance: Instance, options: RealmOptions): Pro
         }
     }
 
-    for (const client of clients(options)) {
-        const found = expect(await admin.request('GET', `/clients?clientId=${encodeURIComponent(client.clientId)}`), [200], `reading ${client.clientId}`);
-        const current = (found.body as Record<string, unknown>[])[0];
-        let id: string;
-        if (current === undefined) {
-            const created = expect(await admin.request('POST', '/clients', client.representation), [201], `creating ${client.clientId}`);
-            id = String(created.location).split('/').pop() as string;
-            applied.push({ part: `client ${client.clientId}`, action: 'created' });
-        } else {
-            id = String(current.id);
-            const secret = client.representation.secret === undefined ? null
-                : (expect(await admin.request('GET', `/clients/${id}/client-secret`), [200], `reading ${client.clientId}'s secret`).body as { value?: unknown }).value;
-            const secretKept = client.representation.secret === undefined || secret === client.representation.secret;
-            if (differs(current, client.representation) || !secretKept) {
-                expect(await admin.request('PUT', `/clients/${id}`, { ...current, ...client.representation }), [204], `updating ${client.clientId}`);
-                applied.push({ part: `client ${client.clientId}`, action: 'updated' });
-            } else {
-                applied.push({ part: `client ${client.clientId}`, action: 'kept' });
-            }
-        }
-        const mappers = expect(await admin.request('GET', `/clients/${id}/protocol-mappers/models`), [200], `reading ${client.clientId}'s mappers`).body as Record<string, unknown>[];
-        for (const mapper of client.mappers) {
-            const there = mappers.find((m) => m.name === mapper.name);
-            if (there === undefined) {
-                expect(await admin.request('POST', `/clients/${id}/protocol-mappers/models`, mapper), [201], `adding ${mapper.name}`);
-                applied.push({ part: `mapper ${client.clientId}/${mapper.name}`, action: 'created' });
-            } else if (differs(there, mapper)) {
-                expect(await admin.request('PUT', `/clients/${id}/protocol-mappers/models/${String(there.id)}`, { ...there, ...mapper }), [204], `updating ${mapper.name}`);
-                applied.push({ part: `mapper ${client.clientId}/${mapper.name}`, action: 'updated' });
-            } else {
-                applied.push({ part: `mapper ${client.clientId}/${mapper.name}`, action: 'kept' });
-            }
-        }
-    }
-
+    for (const client of clients(options)) applied.push(...(await applyClient(admin, client)).applied);
     applied.push(...await applyCoreRole(admin));
     // No offline access, anywhere a sign-in could be given it: the realm's default roles, its default scopes, each client's.
     const realmNow = expect(await admin.request('GET', ''), [200], 'reading the realm').body as { defaultRole?: { id?: string } };

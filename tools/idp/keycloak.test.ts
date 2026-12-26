@@ -1,8 +1,9 @@
 // The realm as code, held where no instance is needed, on an instance in memory that answers as the live one was measured to
 // (testing/instance.ts): the core's client as it is made, kept by a second application, put back where a hand changed it, no other
-// client touched. What the code tells the core of its provider, read by the core's own reader: every setting it asks for, its callback the
-// one the realm sends a code to, each template's subject a whole segment of its path (the ones the port refuses:
-// packages/auth-server/src/configuration.test.ts). And a person's sign-in as a browser makes it, on a page and answers written here.
+// client touched; and the same of a client that makes the realm's people. What the code tells the core of its provider, read by the core's
+// own reader: every setting it asks for, its callback the one the realm sends a code to, each template's subject a whole segment of its
+// path (the ones the port refuses: packages/auth-server/src/configuration.test.ts). And a person's sign-in as a browser makes it, on a page
+// and answers written here.
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { createSessionTerminator, createUserStateReader } from '../../packages/a
 import { readApiSettings, type ApiSettings } from '../../services/core/src/process/settings.ts';
 import { testEnvironment } from '../../services/core/src/process/testing/environment.ts';
 import {
-    APP_CLIENT, APP_REDIRECT_URI, CORE_CLIENT, TEST_CLIENT_ANOTHER_SERVICE, TEST_CLIENT_THIS_SERVICE, TEST_CLIENT_WITHOUT_PERMISSION, applyRealm, authenticateInBrowser,
+    APP_CLIENT, APP_REDIRECT_URI, CORE_CLIENT, TEST_CLIENT_ANOTHER_SERVICE, TEST_CLIENT_THIS_SERVICE, TEST_CLIENT_WITHOUT_PERMISSION, applyPeopleClient, applyRealm, authenticateInBrowser,
     cookieHeader, cookiesAfter, coreCallbackOf, deploymentEnvironment, loginFormOf, type Applied,
 } from './keycloak.ts';
 import { testInstance, type TestClient, type TestInstance } from './testing/instance.ts';
@@ -148,6 +149,40 @@ test('what a hand changed on the core\'s client is put back, whatever it was, by
         assert.deepEqual((await provider.asked(() => applyRealm(provider.at, OPTIONS))).writes, [], `${what}: the next one`);
         assert.deepEqual(othersThan(provider, CORE_CLIENT), others, `${what}: another client`);
     }
+});
+
+test('a client that makes the realm\'s people: a secret, no way to sign anyone in, one role for its service account; kept by a second application, put back where a hand changed it; no other client touched; and no realm, no client', async () => {
+    const provider = testInstance();
+    const apply = () => provider.asked(() => applyPeopleClient(provider.at, 'of-a-rehearsal', 'Of a rehearsal', 'TEST-people'));
+    await assert.rejects(apply(), /reading the realm TEST/);
+    assert.equal(provider.clients.size, 0, 'nothing is made in a realm that is not there');
+
+    await provider.asked(() => applyRealm(provider.at, OPTIONS));
+    const others = othersThan(provider, 'of-a-rehearsal');
+    assert.deepEqual(changed((await apply()).gave), ['created client of-a-rehearsal', 'created role of-a-rehearsal/manage-users', 'updated no other role: of-a-rehearsal (taken away: the realm\'s default-roles-test)']);
+    const { fields, secret } = clientOf(provider, 'of-a-rehearsal');
+    assert.deepEqual([fields.enabled, fields.publicClient, secret, fields.serviceAccountsEnabled], [true, false, 'TEST-people', true]);
+    assert.deepEqual([fields.standardFlowEnabled, fields.directAccessGrantsEnabled, fields.implicitFlowEnabled, fields.redirectUris], [false, false, false, []]);
+    assert.deepEqual(accountOf(provider, 'of-a-rehearsal'), ['realm-management/manage-users']);
+    const again = await apply();
+    assert.deepEqual([changed(again.gave), again.writes, again.gave.length], [[], [], 3]);
+
+    const made = structuredClone(clientOf(provider, 'of-a-rehearsal'));
+    const management = clientOf(provider, 'realm-management');
+    const byHand: ReadonlyArray<readonly [what: string, hand: (client: TestClient) => void, says: readonly string[]]> = [
+        ['another secret', (client) => { client.secret = 'TEST-by-hand'; }, ['updated client of-a-rehearsal']],
+        ['a way to sign a person in', (client) => { client.fields.standardFlowEnabled = true; }, ['updated client of-a-rehearsal']],
+        ['its role taken', (client) => { client.account?.roles.clear(); }, ['created role of-a-rehearsal/manage-users']],
+        ['a role more', (client) => { client.account?.roles.set(management.id, [...management.roles.filter(({ name }) => name !== 'view-users')]); },
+            ['updated no other role: of-a-rehearsal (taken away: realm-management/realm-admin)']],
+    ];
+    for (const [what, hand, says] of byHand) {
+        hand(clientOf(provider, 'of-a-rehearsal'));
+        const { gave } = await apply();
+        assert.deepEqual([changed(gave), clientOf(provider, 'of-a-rehearsal').secret, clientOf(provider, 'of-a-rehearsal').fields, accountOf(provider, 'of-a-rehearsal')],
+            [says, 'TEST-people', made.fields, ['realm-management/manage-users']], what);
+    }
+    assert.deepEqual(othersThan(provider, 'of-a-rehearsal'), others);
 });
 
 /** The core's settings on `environment` beside what a deployment sets of its own, its public origin `origin`: read by the core's own reader. */
