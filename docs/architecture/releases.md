@@ -233,6 +233,7 @@ On that commit, those of every push and those that a release alone is worth:
 | Check | What it catches that the others do not | When it is due | What it takes |
 | --- | --- | --- | --- |
 | The pull request's run: `./tools/ci`, and two jobs besides, `real-model` and `idp-live` | A rule of the code, a lesson, and by [the gate](#the-gate) whatever a document says | At every push | 11 minutes on GitHub |
+| `docker compose -f tools/db/compose.yml build --no-cache`: the database's image, with nothing kept of an earlier build | That what pg_textsearch is made of is still at its addresses, and compiles today: the runs on GitHub take the build that their cache keeps ([what a run fetches](building-and-checking.md#what-a-run-fetches)), so the first to learn otherwise would be whoever builds that image or installs on a Mac | At each release | A minute |
 | `./tools/release-clients` | What no document says: a client in use that stops at the new server, a new client that stops at the last one, in the calls that the older release's lessons make | At each release | 5 minutes on a Mac of twelve cores, and as many again where 1.0.0 is not the last release |
 | `./tools/release-packages <a new folder>`, once more on each other Node that [the guide](../guide/sdks.md#installing-them) names | The TypeScript SDK's package on that Node, since the CI has one Node alone. It makes the packages that the release goes out with, which `./tools/ci` makes, installs and tries at every push, the Python SDK's on each Python that the guide names | At each release | 10 seconds a Node |
 | `./tools/release-bills <a new folder>` | Nothing: it makes files that the release goes out with, and `./tools/ci` holds them to the locks at every push | At each release | A second |
@@ -245,6 +246,12 @@ git diff --name-only v1.0.1 -- docs/guide/install-mac.md tools/up tools/renew-ce
 
 **`./tools/ci`** names in its red the gate or the lesson that failed: [Building and checking](building-and-checking.md) says what each gate
 holds, and [above](#the-gate) is what the one that reads the last release asks. The commit is put right on its branch, before the merge.
+
+**pg_textsearch, built with nothing kept**, stops at the address that no longer answers or gives another file, or with the compiler's last
+words. What it names is put right on `main` before the release: GitHub's runs stay green without it, for as long as their cache keeps the
+build. The image's compiler is Debian's at one instant. A Mac's is Apple's of the day, which the line of the Mac's guide tries, on a Mac and
+with no Docker: `sh tools/db/textsearch.sh prefix <a Postgres 17's pg_config>`; it fetches the archive, and none of the packages that the
+image takes.
 
 **The clients** (`tools/release/clients/`): the last release is taken out of git, and those of its suites that put a client before a server
 they start, the core's or the masker's, run twice, on its own clients with this tree's server, and on this tree's clients with its server;

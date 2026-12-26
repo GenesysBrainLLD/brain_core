@@ -642,7 +642,8 @@ on the day it was built, and a newer one is no reason to build again. A job that
 to the sha256 written when it was built; one that is not that file is said, and built again. Where the cache holds none, every job builds
 its own, waiting for no other, and `gates-only` alone keeps what it built: so a change of the script or of the image costs a run that
 builds, and nothing else is to be done. A branch finds `main`'s build and its own, not another branch's, and GitHub lets one go that no run
-has read for a week. The shards' plan counts a job that builds.
+has read for a week. The shards' plan counts a job that builds. No run that finds it shows that what it is made of is still at its address,
+nor that it compiles today: so [before a release](releases.md#the-checks) it is built once with nothing kept.
 
 ### The summary
 
