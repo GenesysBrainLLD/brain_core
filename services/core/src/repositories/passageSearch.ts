@@ -184,7 +184,7 @@ const fusedColumns = () => ({
 export type AlsoSaid = {
     readonly projectId: string; readonly clusterId: string; readonly documentId: string; readonly ownerKind: string; readonly ownerId: string;
     readonly spacePublication: unknown; readonly ordinal: number; readonly version: number; readonly day: string | null; readonly dayStated: boolean | null;
-    readonly sourceDoc: string;
+    readonly sourceDoc: string; readonly write?: string | null;
 };
 
 /** The places' columns: a row's address and score, what its fold kept beside it, and what its displacement reads of its document. */
@@ -228,6 +228,7 @@ function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: 
         ownerId: sql<string>`${documents.ownerId}`.as('candidate_owner_id'),
         clusterId: sql<string>`${documents.clusterId}`.as('candidate_cluster_id'),
         writerKey: sql<string | null>`${documents.writerKey}`.as('candidate_writer_key'),
+        speaker: sql<string | null>`${documents.speaker}`.as('candidate_speaker'),
         best: sql<number>`pg_catalog.max(${fused.score}) OVER (PARTITION BY ${sameWords(documents.ownerKind, documents.ownerId, documents.speaker, documents.host, passages.text)})`
             .as('candidate_best'),
         fold: sql<number>`pg_catalog.dense_rank() OVER (ORDER BY ${sameWords(documents.ownerKind, documents.ownerId, documents.speaker, documents.host, passages.text)})`
@@ -237,7 +238,7 @@ function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: 
             .as('candidate_copy'),
         also: sql<AlsoSaid>`pg_catalog.jsonb_build_object('projectId', ${documents.projectId}, 'clusterId', ${documents.clusterId}, 'documentId', ${documents.documentId},
             'ownerKind', ${documents.ownerKind}, 'ownerId', ${documents.ownerId}, 'spacePublication', ${documents.spacePublication}, 'ordinal', ${passages.ordinal},
-            'version', ${passages.version}, 'day', ${documents.statedDay}, 'dayStated', ${documents.dayStated}, 'sourceDoc', ${documents.sourceDoc})`.as('candidate_also'),
+            'version', ${passages.version}, 'day', ${documents.statedDay}, 'dayStated', ${documents.dayStated}, 'sourceDoc', ${documents.sourceDoc}, 'write', ${passages.tier3Ns})`.as('candidate_also'),
     }).from(fused)
         .innerJoin(passages, and(eq(passages.projectId, projectId), eq(passages.documentId, fused.documentId), eq(passages.ordinal, fused.ordinal)))
         .innerJoin(documents, ofTheDocument)
@@ -246,12 +247,12 @@ function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: 
             COALESCE((SELECT pg_catalog.jsonb_agg(o.candidate_also ORDER BY o.candidate_copy) FROM ${candidates} AS o
                 WHERE o.candidate_fold = c.candidate_fold AND o.candidate_copy > 1), '[]'::pg_catalog.jsonb) AS also_said,
             c.candidate_version AS kept_version, c.candidate_owner_kind AS kept_owner_kind, c.candidate_owner_id AS kept_owner_id,
-            c.candidate_cluster_id AS kept_cluster_id, c.candidate_writer_key AS kept_writer_key
+            c.candidate_cluster_id AS kept_cluster_id, c.candidate_writer_key AS kept_writer_key, c.candidate_speaker AS kept_speaker
         FROM ${candidates} AS c WHERE c.candidate_copy = 1
         ORDER BY c.candidate_best DESC, c.candidate_document_id, c.candidate_ordinal LIMIT ${constant(ANSWER_K)}`);
     const passageOf = and(eq(passages.projectId, projectId), eq(passages.documentId, kept.documentId), eq(passages.ordinal, kept.ordinal));
     const rows = sql`(SELECT k.kept_document_id AS document_id, k.kept_ordinal AS ordinal, k.kept_version AS version, k.kept_owner_kind AS owner_kind,
-        k.kept_owner_id AS owner_id, k.kept_cluster_id AS cluster_id, k.kept_writer_key AS writer_key FROM ${kept} AS k)`;
+        k.kept_owner_id AS owner_id, k.kept_cluster_id AS cluster_id, k.kept_writer_key AS writer_key, k.kept_speaker AS speaker FROM ${kept} AS k)`;
     // A read that reads nothing finds no row to displace: none read, no class formed (readRule.ts, readsNothing).
     const besides = readsNothing(search.reader, search.scope) ? sql<Held | null>`NULL::pg_catalog.jsonb`
         : sql<Held | null>`((${displacementsOf(db, search, rows, asked)}) -> (${kept.documentId} || ' ' || ${kept.ordinal}))`;
@@ -367,18 +368,20 @@ function placeOf<E extends Record<string, SQL.Aliased | AnyPgColumn>>(db: Execut
         versionTicket: documents.versionTicket,
         day: documents.statedDay,
         dayStated: documents.dayStated,
+        textNs: passages.tier3Ns,
+        briefNs: documents.briefNs,
         ...extra,
     }).from(passages).innerJoin(documents, ofTheDocument).where(passageOf).limit(1).as('place');
 }
 
-/** A row's columns, of its place and of what the statement read beside it: its score, its day's place, the fold's and the displacement's. */
+/** A row's columns, of its place and of what the statement read beside it: its score, its day's place, its text's write and its brief's, the fold's and the displacement's. */
 function rowColumns(place: ReturnType<typeof placeOf<Record<never, never>>>, { kept, besides }: Pick<RowsSource, 'kept' | 'besides'>) {
     return {
         projectId: place.projectId, clusterId: place.clusterId, documentId: place.documentId, ownerKind: place.ownerKind, ownerId: place.ownerId,
         spacePublication: place.spacePublication, version: place.version, ordinal: place.ordinal, page: place.page, text: place.text, isTable: place.isTable,
         score: kept.score, brief: place.brief, documentPeriod: place.documentPeriod, documentPeriodLabel: place.documentPeriodLabel, versionAt: place.versionAt,
         speaker: place.speaker, source: place.source, host: place.host, dayOrder: dayOrderOver(place.receivedAt, place.versionTicket), day: place.day,
-        dayStated: place.dayStated, alsoSaid: kept.alsoSaid, besides,
+        dayStated: place.dayStated, textNs: place.textNs, briefNs: place.briefNs, alsoSaid: kept.alsoSaid, besides,
     };
 }
 
@@ -442,9 +445,7 @@ export async function searchPassages(db: Executor, search: PassageSearch) {
 export function searchAnsweringStatement(db: Executor, search: PassageSearch) {
     const source = fusedOf(db, search, { moved: true, sourced: true });
     const place = placeOf(db, source.passageOf, source.ofTheDocument, {
-        textNs: passages.tier3Ns,
         entries: sql<string[] | null>`(${pageUnitEntries(db)})`.as('entries'),
-        briefNs: documents.briefNs,
         briefEntries: sql<string[] | null>`(${briefUnitEntries(db)})`.as('brief_entries'),
         briefSources: sql<string[] | null>`(${briefSourcesOf(db)})`.as('brief_sources'),
         sourceDoc: documents.sourceDoc,
@@ -518,7 +519,7 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
             });
         }
     }
-    const rows = readable.map(({ textNs: _t, entries: _e, briefNs: _b, briefEntries: _be, briefSources: _bs, writes: _w, sourceDoc: _d, ...row }) => row);
+    const rows = readable.map(({ entries: _e, briefEntries: _be, briefSources: _bs, writes: _w, sourceDoc: _d, ...row }) => row);
     // The rows' passages, then each displacing passage the model is shown beside its row, then each that states what holds now, each once.
     const passagesOf = new Map<string, FoundSource['passages'][number]>();
     for (const row of readable) {
@@ -576,7 +577,7 @@ function inClearStatement(db: Executor, source: RowsSource, search: StoreRead, c
     const projectId = search.scope.projectId;
     const levels = db.$with('levels', { switches: sql<unknown>`switches`.as('switches') }).as(sql`${levelsRead(db, projectId, clear, search.scope.clusterIds)}`);
     const place = placeOf(db, source.passageOf, source.ofTheDocument, {
-        textNs: passages.tier3Ns, briefNs: documents.briefNs, clear: clearColumn(DOCUMENT_READ_COLUMNS, search.reader, search.scope.clusterIds).as('clear'),
+        clear: clearColumn(DOCUMENT_READ_COLUMNS, search.reader, search.scope.clusterIds).as('clear'),
     });
     const found = db.$with('found').as(db.select({
         ...rowColumns(place, source),

@@ -115,9 +115,9 @@ Each masking reads the profile at its request and stamps the profile's version o
 A change of the profile that masks again a category a version left in clear withholds that version, whether a reader of the masker reads
 that category or not: no reader reads it and no model is sent it, until a version masked under the new profile replaces it. The change
 answers how many versions it withheld, not which. A page masked under the weaker profile that the first stage has not built yet ends
-refused, `masked_under_a_weaker_profile`, to be sent again. Every answer that rested on a version it withholds is retired, with the later
-answers of its thread, a note in the place of each saying that a source it rested on is withheld by the project's masking profile, while
-the turns of a conversation stay as they were masked.
+refused, `masked_under_a_weaker_profile`, to be sent again. Every answer that rested on a version it withholds, or on an earlier one of the
+same document, is retired, with the later answers of its thread, a note in the place of each saying that a source it rested on is withheld
+by the project's masking profile, while the turns of a conversation stay as they were masked.
 Each change of the profile writes its audit line, kept as long as the project.
 
 ## Who may see what in clear

@@ -6,8 +6,8 @@
 import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { SEARCH_BESIDE } from '../../../../packages/masker-wire/src/index.ts';
 import type { searchPassages } from '../repositories/passageSearch.ts';
-import type { DecidedMoved } from '../repositories/storeReads.ts';
-import { creatorClassOf, dayBefore, dayForModel, dayOf, writerForModel, writtenForModel, writtenOf } from './written.ts';
+import type { DecidedMoved, SaidIn } from '../repositories/storeReads.ts';
+import { creatorClassOf, dayBefore, dayForModel, dayOf, saidInOf, writerForModel, writtenForModel, writtenOf, type Fragment, type Writer } from './written.ts';
 
 /** A passage the search found, as its statement returns it, with the kernel's mark. */
 export type FoundPassage = Awaited<ReturnType<typeof searchPassages>>[number];
@@ -20,12 +20,22 @@ export type FoundMoved = DecidedMoved;
 export type FoundNow = FoundMoved['now'][number];
 /** Every statement that what of a row or a record no longer holds rests on: those of what holds now, and the others that say so (storeReads.ts, Moved). */
 export const movedFrom = (row: { readonly moved: readonly FoundMoved[] }) => row.moved.flatMap((m) => [...m.now, ...m.rests]);
-/** The versions of those statements' documents, a line of whose words a reply shows: what an answer that gives it falls with. */
+/** Each of those statements as a reply that shows a line of them tells it, and the record whose value a line of a search's row gives. */
+export const movedFragments = (row: { readonly moved: readonly FoundMoved[] }): Fragment[] => [...movedFrom(row).map((from) => from.saidIn ?? from), ...row.moved.flatMap((m) => (m.saidIn == null ? [] : [m.saidIn]))];
+/** The versions of those statements' documents, a line of whose words a reply shows. */
 export const movedVersions = (rows: ReadonlyArray<{ readonly moved: readonly FoundMoved[] }>): Array<readonly [documentId: string, version: number]> =>
     rows.flatMap(movedFrom).flatMap((from) => (from.version === null ? [] : [[from.by, from.version] as const]));
 /** The versions a list of records tells of its marks: those, and those of the documents of what closed a record and of what stands beside it (`named`). */
 export const markedVersions = (rows: ReadonlyArray<{ readonly moved: readonly FoundMoved[]; readonly named: ReadonlyArray<readonly [documentId: string, version: number]> }>):
     Array<readonly [documentId: string, version: number]> => [...rows.flatMap((row) => row.named), ...movedVersions(rows)];
+
+/**
+ * A record of a list as a reply that shows it tells it: its own words, in its document at the version it was read off and in its write; what its mark
+ * names, the statement that closed it and those beside it; and each statement that says what of it no longer holds.
+ */
+export const recordFragments = (row: { readonly documentId: string | null; readonly recordVersion: number | null; readonly write: string; readonly moved: readonly FoundMoved[]; readonly saidIn: readonly SaidIn[] },
+    writer: Writer): Fragment[] => [row.documentId === null || row.recordVersion === null ? writer : saidInOf({ ...writer, documentId: row.documentId, version: row.recordVersion }, row.write),
+    ...row.saidIn, ...movedFragments(row)];
 
 /** The name a reply gives the state itself, of a type whose records state no value beside their key: no field of a catalog's form. */
 export const STATE_ITSELF = '_state';

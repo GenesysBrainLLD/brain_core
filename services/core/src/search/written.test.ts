@@ -87,7 +87,7 @@ test('@lesson a row carries its day, what displaces it and the other days its wr
         speaker: 'agent', host: null, now: 'TEST The office is room 9.', nowOrdinal: 1, nowNs: null, nowEntries: null, nowClear: false, mine: false };
     const found: FoundPassage = {
         ...facts({}), ...page, version: 3, dayOrder: 2, ordinal: 2, page: 1, text: 'TEST The office is room 4.', isTable: false, score: 0.5, brief: null, documentPeriod: null,
-        documentPeriodLabel: null, day: '2026-11-30', dayStated: false,
+        documentPeriodLabel: null, day: '2026-11-30', dayStated: false, textNs: null, briefNs: null,
         alsoSaid: [{ ...page, documentId: `doc_${'2'.repeat(32)}`, sourceDoc: `mem_${'2'.repeat(32)}`, ordinal: 1, version: 1, day: '2026-10-02', dayStated: true, mine: false }],
         displaced: { ...moved, links: [moved] },
         beside: [], moved: [],
@@ -111,10 +111,10 @@ test('@lesson a row carries its day, what displaces it and the other days its wr
 test('@lesson a row carries what stands beside its statement in its unit, each by why -- another value in front, a challenge, what it challenges --: the client\'s members with the writer\'s class, the model\'s with a row writer\'s words; none where nothing stands beside it', () => {
     const page = { projectId: 'prj', clusterId: 'space', documentId: `doc_${'1'.repeat(32)}`, ownerKind: 'subject', ownerId: 'subject-wren', spacePublication: null };
     const beside = (why: 'undecided' | 'challenged' | 'challenges', by: string, value: string | null, field: string) => ({ ...page, why, field, value, by, sourceDoc: null, record: 'rec-9',
-        day: '2026-11-21', version: 1, ownerKind: 'app', ownerId: APP, speaker: 'agent', host: null, writing: null, pageWriting: null, clear: false, mine: false });
+        day: '2026-11-21', version: 1, ownerKind: 'app', ownerId: APP, speaker: 'agent', host: null, writing: null, pageWriting: null, clear: false, saidIn: null, mine: false });
     const found: FoundPassage = {
         ...facts({}), ...page, version: 3, dayOrder: 2, ordinal: 2, page: 1, text: 'TEST The office is room 4.', isTable: false, score: 0.5, brief: null, documentPeriod: null,
-        documentPeriodLabel: null, day: '2026-11-30', dayStated: true, alsoSaid: [], displaced: null,
+        documentPeriodLabel: null, day: '2026-11-30', dayStated: true, textNs: null, briefNs: null, alsoSaid: [], displaced: null,
         beside: [beside('undecided', `doc_${'4'.repeat(32)}`, 'room 9', 'value'), beside('challenged', `doc_${'5'.repeat(32)}`, null, ''),
             beside('challenges', `doc_${'6'.repeat(32)}`, 'open', 'status')], moved: [],
     };
@@ -138,13 +138,13 @@ test('@lesson a row carries what stands beside its statement in its unit, each b
 test('@lesson the model\'s row says what of it no longer holds -- the fact, the field, the value given, what holds now with its document, record, day and writer and since when, or the day it ended and its last, or that it never held --, a client\'s none of it', () => {
     const page = { projectId: 'prj', clusterId: 'space', documentId: `doc_${'1'.repeat(32)}`, ownerKind: 'subject', ownerId: 'subject-wren', spacePublication: null };
     const now = (by: string, value: string, more: Partial<FoundPassage['moved'][number]['now'][number]> = {}) => ({ ...page, value, by, sourceDoc: null, version: 1, record: 'rec-9', ordinal: 1, day: '2026-11-21', bound: false,
-        ownerKind: 'app', ownerId: APP, speaker: 'agent', host: null, mine: false, ...more });
+        ownerKind: 'app', ownerId: APP, speaker: 'agent', host: null, saidIn: null, mine: false, ...more });
     const [second, third] = [`doc_${'2'.repeat(32)}`, `doc_${'3'.repeat(32)}`];
     const own = { displacing: false, fact: null, since: null, notCompared: false, never: false, ended: null, rests: [] };
     const [old, fresh] = ['[AMOUNT_0a1b2c3d4e5f6a7b_1]', '[AMOUNT_7c6b5a4d3e2f1a0b_1]'];
     const found: FoundPassage = {
         ...facts({}), ...page, version: 3, dayOrder: 2, ordinal: 2, page: 1, text: 'TEST The office is room 4.', isTable: false, score: 0.5, brief: null, documentPeriod: null,
-        documentPeriodLabel: null, day: '2026-11-30', dayStated: true, alsoSaid: [], displaced: null, beside: [],
+        documentPeriodLabel: null, day: '2026-11-30', dayStated: true, textNs: null, briefNs: null, alsoSaid: [], displaced: null, beside: [],
         moved: [{ ...own, field: 'room', value: 'room 4', now: [now(second, 'room 9', { ownerKind: 'subject', ownerId: 'subject-wren', speaker: 'person', mine: true })], since: '2026-11-02' },
             { ...own, field: 'floor', value: '1', now: [now(second, '2'), now(third, '3')] }, { ...own, field: 'fee', value: 'a', now: [now(second, 'b'), now(third, 'c')], notCompared: true },
             { ...own, field: 'rent', value: old, now: [now(second, fresh, { bound: true })], since: '2026-11-21' }, { ...own, field: 'crew', value: 'two', now: [], never: true },

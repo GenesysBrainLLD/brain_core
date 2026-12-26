@@ -40,7 +40,7 @@ test('@lesson the type check\'s programs: their roots partition tsconfig.json\'s
 
 // @lesson -- red with the gate checking fewer programs than this directory holds, or at another heap (tools/check-types): a program's
 // files would go unchecked, or the level would move.
-test('@lesson the gate checks each program of this directory, one after the other, at 3 GB', () => {
+test('@lesson the gate checks each program of this directory, one after the other, at 4 GB', () => {
     const gate = readFileSync(join(REPO, 'tools', 'check-types'), 'utf8');
-    assert.match(gate, /^for config in "\$DIR"\/tools\/types\/tsconfig\.\*\.json; do\n {2}"\$DIR\/tools\/node" --max-old-space-size=3072 "\$DIR\/node_modules\/typescript\/lib\/tsc\.js" --noEmit -p "\$config"\ndone$/m);
+    assert.match(gate, /^for config in "\$DIR"\/tools\/types\/tsconfig\.\*\.json; do\n {2}"\$DIR\/tools\/node" --max-old-space-size=4096 "\$DIR\/node_modules\/typescript\/lib\/tsc\.js" --noEmit -p "\$config"\ndone$/m);
 });

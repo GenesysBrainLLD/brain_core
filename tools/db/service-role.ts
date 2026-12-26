@@ -632,12 +632,12 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         // a place a cursor of another generation names, which the statement keeps where the project does.
         const history = { ...read, day: '2026-06-30', generation: 0, record: [SPACE, MEMORY_ID] as const, rows: 25 };
         const histories = [await readUnitHistory(db, history), await readUnitHistory(db, { ...history, after: ['2026-06-30', MEMORY_ID], cursorAt: 0 }),
-            await readUnitHistory(db, { ...history, at: ['2026-06-30', MEMORY_ID], cursorAt: 7 })];
-        const countedLines = await readCountedTableLines(db, { ...read, ...lines, take: { after: [DOCUMENT_ID, 1, 1], rows: 60 } });
+            await readUnitHistory(db, { ...history, at: ['2026-06-30', MEMORY_ID], cursorAt: 7 }), await readUnitHistory(db, { ...history, saidIn: true })];
+        const countedLines = await readCountedTableLines(db, { ...read, ...lines, saidIn: true, take: { after: [DOCUMENT_ID, 1, 1], rows: 60 } });
         const countedPassages = await readCountedPassages(db, { ...read, documentIds, pages: [1], take: { at: [DOCUMENT_ID, 1], rows: 1 } });
         // The page and the traversal as a model reads them, with what of each record no longer holds.
         const told = await readCountedRecords(db, { ...read, ...filter, standingsAt: '2026-06-30', moved: true, take: { rows: 25 } });
-        const traversedForModel = await readTraversal(db, { ...traversal, moved: true });
+        const traversedForModel = await readTraversal(db, { ...traversal, moved: true, saidIn: true });
         const traversed = await readTraversal(db, traversal);
         const unfiltered = await readTraversal(db, { ...read, start: PARTICIPANT, depth: 1, cap: 60, participants: 12 });
         // Its counts as a list, whatever the order of the keys of the JSON they cross the wire in: each step's frontier and its cuts, then the rest.
@@ -657,7 +657,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             countedPassages.rows.length === 1 && countedPassages.counts.matching === 1 ? undefined : 'the document\'s one passage is not read with its count',
             none(traversed.rows),
             countsOf(traversed.counts) === nothingFrom([1, 0, 0, 0]) ? undefined : `a traversal read with its counts counted a record: ${countsOf(traversed.counts)}`,
-            (await readRoles(db, { ...read, typeName: 'person', participant: PARTICIPANT })).total === 0 && (await readRoles(db, read)).total === 0
+            (await readRoles(db, { ...read, typeName: 'person', participant: PARTICIPANT })).total === 0 && (await readRoles(db, { ...read, saidIn: true })).total === 0
                 ? undefined : 'a role of a record of the catalog read, where no step wrote one',
             none((await readPassagePlaces(db, { ...read, tags: [LONG_FORM] })).rows),
             none((await readRecordPlaces(db, { ...read, tags: [PARTICIPANT] })).rows),
@@ -669,13 +669,14 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0 })),
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0, moved: true })),
         );
-        // The records tool's pages of units: a type read whole from its first unit, and as an answer reads it, with the documents that say an end; bounded by every filter, a value's tested on each front
+        // The records tool's pages of units: a type read whole from its first unit, and as an answer reads it, with where what its rows say is written, a period asked or none; bounded by every filter, a value's tested on each front
         // with the period it holds in, after a unit, which counts none; bounded by a key's field alone, at a unit; by a key's field with the
         // period it holds in, of a word, its fronts read by their addresses, and of a name, whose walk weighs what its fronts read through their
         // tags; the type's units of the reader's own writes held in a period, no value asked. No record is of the type: no unit, none counted.
         const units = { ...read, generation: 0, day: '2026-06-30', typeId: `typ_${'0a'.repeat(12)}`, keyFields: ['role'], rows: 25, walkMost: WALK_US_MOST };
         const whole = await readUnitPage(db, units);
-        const followed = await readUnitPage(db, { ...units, ending: true });
+        const followed = await readUnitPage(db, { ...units, saidIn: true });
+        const followedIn = await readUnitPage(db, { ...units, saidIn: true, heldIn: period });
         const held = await readUnitPage(db, { ...units, ...filter, keyFields: ['name'], heldIn: period, after: '0'.repeat(32) });
         const keyed = await readUnitPage(db, { ...units, ...filter, fieldHolds: [], at: '0'.repeat(32) });
         const keyHeld = await readUnitPage(db, { ...units, ...filter, heldIn: period });
@@ -684,6 +685,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         wrong.push(
             none(whole.units), whole.counts.total === null && !whole.counts.anyOfType ? undefined : 'a type read whole counted a unit, or no total',
             none(followed.units), followed.counts.total === null && !followed.counts.anyOfType ? undefined : 'a type read whole with its ends counted a unit, or no total',
+            none(followedIn.units), followedIn.counts.total === null ? undefined : `a type's units held in a period, with where each value is written, counted ${String(followedIn.counts.total)}`,
             none(held.units), held.counts.total === null ? undefined : `a bounded page of what holds counted ${String(held.counts.total)}`,
             none(keyHeld.units), keyHeld.counts.total === null ? undefined : `a key's field's page of what holds counted ${String(keyHeld.counts.total)}`,
             none(nameHeld.units), nameHeld.counts.total === null ? undefined : `a name's key field's page of what holds counted ${String(nameHeld.counts.total)}`,
@@ -780,18 +782,18 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                                         (${PROJECT}, ${COMPUTE_DOCUMENT}, 1, 2, 1, 1, ${sql.param(['Lot 1', COMPUTE_AMOUNT])}::pg_catalog.text[])`);
         });
         try {
-            const line = (value: string | null, unit: string | null, labels: readonly string[]) => ({
+            const line = (value: string | null, unit: string | null, labels: readonly string[], write: string | null) => ({
                 projectId: PROJECT, clusterId: SPACE, documentId: COMPUTE_DOCUMENT, ownerKind: 'subject', ownerId: SUBJECT, spacePublication: null, speaker: 'person', version: 1,
-                tableNo: 1, lineNo: 2, page: 1, ordinal: 1, value, unit, labels, mine: true,
+                tableNo: 1, lineNo: 2, page: 1, ordinal: 1, value, unit, labels, write, mine: true,
             });
             const counts = (taken: number, tablesWithout: number, headsWithout: unknown) => ({
                 taken, repeated: 0, later: 0, tablesWithout, otherShape: 0, headsWithout, statedTwice: null, unitsStatedTwice: 0, labelledTwice: null, unitsLabelledTwice: 0,
-                matched: taken === 0 ? null : [[COMPUTE_DOCUMENT, 1]],
+                matched: taken === 0 ? null : [[COMPUTE_DOCUMENT, 1]], beside: null,
             });
             const every = await readLinesAsRows(db, {
                 ...read, day: '2026-11-19', documentIds: [COMPUTE_DOCUMENT], pages: [1], tables: [1], containsAll: ['lot'], containsAny: ['LOT', 'nobody'],
                 cells: [{ column: 'Lot', texts: ['lot 1'] }], value: { names: ['value'] }, labels: [{ names: ['lot'] }, { position: -1 }], unit: { position: 1 },
-                lines: [2], from: 1, to: 2, skip: [3],
+                lines: [2], from: 1, to: 2, skip: [3], saidIn: true,
             });
             const bare = await readLinesAsRows(db, { ...read, day: '2026-11-19' });
             const nameless = await readLinesAsRows(db, { ...read, day: '2026-11-19', value: { names: ['gate_no_column'] } });
@@ -811,11 +813,11 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 JSON.stringify(released.writes) === JSON.stringify(named.writes) && typeof released.release?.released === 'string'
                     ? undefined : `the writes a plan in clear reads, and its release ${JSON.stringify(released)}`,
                 planLines[0]?.n === 1 ? undefined : `${String(planLines[0]?.n)} audit line(s) of the plan in clear, where its statement wrote one`,
-                JSON.stringify(every) === JSON.stringify({ rows: [line(COMPUTE_AMOUNT, COMPUTE_AMOUNT, ['Lot 1', COMPUTE_AMOUNT])], counts: counts(1, 0, null) })
+                JSON.stringify(every) === JSON.stringify({ rows: [line(COMPUTE_AMOUNT, COMPUTE_AMOUNT, ['Lot 1', COMPUTE_AMOUNT], COMPUTE_NS)], counts: counts(1, 0, null) })
                     ? undefined : `the line taken with every key read ${JSON.stringify(every)}`,
-                JSON.stringify(bare) === JSON.stringify({ rows: [line(null, null, ['Lot 1'])], counts: counts(1, 0, null) })
+                JSON.stringify(bare) === JSON.stringify({ rows: [line(null, null, ['Lot 1'], null)], counts: counts(1, 0, null) })
                     ? undefined : `the lines taken with no key read ${JSON.stringify(bare)}`,
-                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'], ownerId: SUBJECT, speaker: 'person', ownerKind: 'subject' }]) })
+                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'] }]) })
                     ? undefined : `a column no table names read ${JSON.stringify(nameless)}`,
                 JSON.stringify(named) === JSON.stringify({
                     writes: [{ memoryId: MEMORY_ID, namespace: COMPUTE_NS, space: SPACE, dictionary: [COMPUTE_PIECE.toString('base64url')] }],
@@ -2791,7 +2793,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             await readCountedPassages(db, { ...read, tag: asked, take: { rows: 10 } }),
             await readRoles(db, { ...read, participant: asked }),
             await readNamePairs(db, { ...read, tag: asked }),
-            await readWrittenAsOne(db, { ...read, forms: [asked], classOf: asked }),
+            await readWrittenAsOne(db, { ...read, forms: [asked], classOf: asked, saidIn: true }),
             await readPassagePlaces(db, { ...read, tags: [asked], classOf: asked }),
             await readRecordPlaces(db, { ...read, tags: [asked], classOf: asked }),
             await readTraversal(db, { ...read, start: asked, depth: 2, forms: [asked], cap: 60, participants: 12 }),

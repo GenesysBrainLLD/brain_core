@@ -45,9 +45,10 @@ nothing of it runs as it is installed. A program in TypeScript wants TypeScript 
 pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
 ```
 
-In a project of uv's it is `uv add` before the same address. A program imports `genesysbrain` and `genesysbrain_client`; the package depends
-on `cryptography` alone, from 45.0.1 on: pip keeps the one of those versions that is there, and uv may take a later one, unless the project
-or its lock holds it to one. From Python 3.13 on, Python refuses a private authority whose certificate says no key usage, and a server's
+In a project of uv's it is `uv add` before the same address. In a new folder inside another project uv too writes in the project outside: a
+new one begins with `uv init --no-workspace`. A program imports `genesysbrain` and `genesysbrain_client`; the package depends on
+`cryptography` alone, from 45.0.1 on: pip keeps the one of those versions that is there, and uv may take a later one, unless the project or
+its lock holds it to one. From Python 3.13 on, Python refuses a private authority whose certificate says no key usage, and a server's
 certificate that does not name its authority's key.
 
 Where the environment has a `genesysbrain` from elsewhere, `pip uninstall genesysbrain` goes first: pip keeps the one that is there where

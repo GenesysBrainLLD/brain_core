@@ -287,8 +287,8 @@ test('@lesson an answer that gave the day a value ended, off a line under a row 
 const BESIDE = (later: string) => new RegExp(`"challenged":\\[[^]*?\\{"field":"opens","value":"(430)","document":"${later}"`, 'u');
 const UNIT_ENDED = /"ended":\[\{"fields":\["opens"\],"day":"([0-9-]+)"/u;
 
-// @lesson -- red with the documents a list's marks name, or those that say an end a unit's row tells, told to no answer (search/tools.ts, markedVersions; storeReads.ts,
-// frontOfUnit's `ending`): the turn asked again, and its history, give another member's minute, or the day it ended, once that word is deleted or
+// @lesson -- red with the documents a list's marks name, or those that say an end a unit's row tells, told to no answer (search/rows.ts, recordFragments; storeReads.ts,
+// frontOfUnit's `endedBy`): the turn asked again, and its history, give another member's minute, or the day it ended, once that word is deleted or
 // its writer erased.
 for (const [what, tools, gone] of [['what stands beside a record, off each of its three lists', ['entity', 'graph', 'record_search'], 'deleted'], ['what stands beside a record, off each of its three lists', ['entity', 'graph', 'record_search'], 'erased'],
     ['the day a value ended, off a row of the records tool that names no statement of it', ['records'], 'deleted'], ['the day a value ended, off a row of the records tool that names no statement of it', ['records'], 'erased']] as const) {

@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { documentsAgain, namesUnused, readAgain, recordsAgain, withFacts } from './serve.ts';
+import { documentsAgain, linesAgain, namesUnused, readAgain, recordsAgain, withFacts } from './serve.ts';
 import { ShownRows, restedOnOf, stillReads } from './reads.ts';
 import { showFound } from './tools.ts';
 import { stillRead } from '../http/clearRendering.ts';
@@ -171,4 +171,20 @@ test('@lesson an answer\'s rows keep beside them only the values whose record th
     const row = { documentId: ROW, ordinal: 1, alsoSaid: [], displaced: null, beside: [beside('r1'), beside('r2')], moved: [] } as unknown as Parameters<typeof stillRead>[0][number];
     const kept = stillRead([row], { passages: new Map([[`${ROW} 1`, {}]]), documents: new Map([[RIVAL, 2]]), supports: new Set(['space r1']) } as never);
     assert.deepEqual(kept.map((r) => r.beside.map((b) => b.record)), [['r1']]);
+});
+
+// @lesson -- red with every document of the lines a computation counted read again whatever the answer says of them (serve.ts, linesAgain): an answer in clear that counts the lines of hundreds of
+// thousands of documents past its statement's time; or with none read again where units or values are counted past those shown: a count of what its reader reads no more.
+test('@lesson of the documents a computation read lines of, the second read reads again none for a number of lines; those of a unit\'s values shown and those a partial read names; and every one where more units or values are counted than shown', () => {
+    const id = (n: number) => `doc_${String(n).padStart(32, '0')}`;
+    const lines = new Map([1, 2, 3, 4].map((n) => [id(n), n]));
+    const unit = (...documents: readonly number[]) => ({ unit: 'Lot 7', values: documents.map((n) => ({ documentId: id(n), table: 1, line: 2, value: String(n) })) });
+    type Of = Parameters<typeof linesAgain>[0];
+    const again = (of: Omit<Of, 'partialReads'> & Partial<Pick<Of, 'partialReads'>>) => linesAgain({ partialReads: [], ...of } as Of, lines).map(([documentId, version]) => [Number(documentId.slice(4)), version]);
+    assert.deepEqual(again({}), [], 'a number of lines');
+    assert.deepEqual(again({ unitsStatedTwice: [unit(1, 3)] as unknown as Of['unitsStatedTwice'] }), [[1, 1], [3, 3]], 'a unit\'s values');
+    assert.deepEqual(again({ partialReads: [{ step: 1, tool: 'records', why: 'cut', call: { type: 'table_line', where: { doc: id(2) } } }, { step: 2, tool: 'read', why: 'cut', call: { doc: id(9) } }] as unknown as Of['partialReads'] }),
+        [[2, 2], [9, null]], 'the documents partial reads name, one of no computation at the version found');
+    assert.deepEqual(again({ unitsStatedTwice: [unit(1, 3)] as unknown as Of['unitsStatedTwice'], unitsStatedTwiceTotal: 7 }).sort(), [[1, 1], [2, 2], [3, 3], [4, 4]], 'units counted past those shown');
+    assert.deepEqual(again({ unitsStatedTwice: [{ ...unit(1, 3), valuesTotal: 6 }] as unknown as Of['unitsStatedTwice'] }).sort(), [[1, 1], [2, 2], [3, 3], [4, 4]], 'a unit\'s values counted past those shown');
 });

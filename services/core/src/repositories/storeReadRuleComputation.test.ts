@@ -40,7 +40,8 @@ test('the computation\'s reads hold to decideMemoryRead, row by row, for every r
             const lines = await answered(`lines as rows: ${at}`, () => readLinesAsRows(s.db, { day: '2026-11-19', ...read, documentIds: DOCUMENT_IDS, value: { names: [' WREN '] } }));
             agree(`lines as rows: ${at}`, lines.rows.map(lineKey), eligible, documentsAllowed, FACTS.documents);
             assert.ok(lines.rows.every((row) => row.value === 'Wren' && row.unit === null && JSON.stringify(row.labels) === '["Quill"]'), `lines' cells: ${at}`);
-            const { matched, ...counted } = lines.counts;
+            const { matched, beside, ...counted } = lines.counts;
+            assert.equal(beside, null, 'none beside them: a read that is told of nothing asks none');
             assert.deepEqual({ ...counted }, { taken: documentsAllowed.size, repeated: 0, later: 0, tablesWithout: 0, otherShape: 0, headsWithout: null, statedTwice: null, unitsStatedTwice: 0,
                 labelledTwice: null, unitsLabelledTwice: 0 },
                 `lines' counts: ${at}`);
@@ -55,13 +56,13 @@ test('the computation\'s reads hold to decideMemoryRead, row by row, for every r
             const last = (ofADay.length > 0 ? ofADay : keys).at(-1);
             assert.deepEqual(unit.rows.map(lineKey), last === undefined ? [] : [last], `the lines of a unit: ${at}`);
             assert.deepEqual([unit.counts.taken, unit.counts.repeated], [Math.min(1, documentsAllowed.size), Math.max(0, documentsAllowed.size - 1)], `a unit's counts: ${at}`);
-            const none = await readLinesAsRows(s.db, { day: '2026-11-19', ...read, documentIds: DOCUMENT_IDS, value: { names: ['nobody'] } });
+            const none = await readLinesAsRows(s.db, { day: '2026-11-19', ...read, documentIds: DOCUMENT_IDS, value: { names: ['nobody'] }, saidIn: true });
             assert.deepEqual([none.rows.length, none.counts.tablesWithout, none.counts.headsWithout?.map((h) => h.head) ?? null],
                 [0, documentsAllowed.size, documentsAllowed.size === 0 ? null : Array.from({ length: Math.min(4, documentsAllowed.size) }, () => ['Quill', 'Wren'])],
                 `a column no table names: ${at}`);
             // Each first line's writer, a document's the kernel allows.
             const writers = new Set([...documentsAllowed].map((key) => FACTS.documents.get(key)!).map((f) => `${f.ownerKind} ${f.ownerId}`));
-            assert.ok((none.counts.headsWithout ?? []).every((h) => writers.has(`${h.ownerKind} ${h.ownerId}`)), `the first lines' writers: ${at}`);
+            assert.ok((none.counts.headsWithout ?? []).every((h) => writers.has(`${h.saidIn![3]} ${h.saidIn![4]}`)), `the first lines' writers: ${at}`);
             // The writes: of each namespace a row the kernel allows names, its dictionary and the wraps of its Space's epoch.
             const named = await answered(`the writes rows name: ${at}`, () => readNamedWrites(s.db, { ...read, namespaces: [...NAMESPACES, nsOf(1, 99_999)] }));
             const expected = new Set([...[...documentsAllowed].flatMap((key) => NS_OF_DOCUMENT.get(key)!), ...[...recordsAllowed].map((key) => NS_OF_RECORD.get(key)!)]);

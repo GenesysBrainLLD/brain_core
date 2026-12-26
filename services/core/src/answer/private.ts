@@ -22,8 +22,8 @@ import {
 import {
     LINE_KEYS, REPLY_CHARACTERS, answer, headThatFits, isObject, lineFilterOf, numbersOf, quoted, refuse, textOf, textsOf, todayOf, weigh, type ReadSet, type ToolError,
 } from '../search/tools.ts';
-import type { Writer } from '../search/written.ts';
-import type { PlanDeps, PrivateDeps, ResultLedger } from './contract.ts';
+import { saidInOf, type Fragment, type Writer } from '../search/written.ts';
+import type { MadeOf, PlanDeps, PrivateDeps, ResultLedger } from './contract.ts';
 
 /** The rows or operands a computation reads at most, and the most a top or a bottom keeps: the masker's bound on a plan. */
 export const COMPUTE_MOST = COMPUTE_MOST_VALUES;
@@ -71,8 +71,8 @@ type Operand =
     | { readonly form: 'plain'; readonly text: string; readonly number: number }
     | { readonly form: 'tag'; readonly text: string; readonly tag: string; readonly namespace: string; readonly at: string }
     | { readonly form: 'result'; readonly text: string; readonly result: SealedResult };
-/** A row a computation reads: its id, its label and its value; a line of a table's, its document's writer beside it, which no reply shows. */
-type Listed = { readonly id: string; readonly label: string; readonly value: Operand; readonly writer?: Writer };
+/** A row a computation reads: its id, its label and its value; a line of a table's, where it is written beside it, which no reply shows. */
+type Listed = { readonly id: string; readonly label: string; readonly value: Operand; readonly saidIn?: Fragment };
 /** Table lines taken as rows, as the call writes them: the census's filters, read with the reader's documents, and the read's own keys. */
 type LinesAsked = { readonly where: Record<string, unknown>; readonly own: Omit<LinesAsRows, keyof LineFilter> };
 type RowsAsked =
@@ -314,10 +314,13 @@ function bounded(label: string): string {
     return label.slice(0, end);
 }
 
+/** Where each of some lines or first lines is written, as the reply that shows them tells it: those of a row the call lists, none. */
+const saidOf = (lines: ReadonlyArray<{ readonly saidIn?: Fragment }>): Fragment[] => lines.flatMap((line) => (line.saidIn === undefined ? [] : [line.saidIn]));
+
 type ReadRows = {
     readonly rows: readonly Listed[]; readonly said?: LinesSaid; readonly count?: number;
-    /** The writers of the lines `said` shows: of its first cells, its tables' first lines and its units stated twice. */
-    readonly writers?: readonly Writer[];
+    /** What `said` shows of the lines, as the reply tells it: its first cells', its units' stated or labelled twice and its tables' first lines; and what its result is made of. */
+    readonly shown?: readonly Fragment[]; readonly madeOf?: MadeOf;
     /** The documents of the lines taken, and of every line read, by the version read. */
     readonly documents?: ReadonlyArray<readonly [string, number]>; readonly matched?: ReadonlyArray<readonly [string, number]>;
 };
@@ -330,7 +333,7 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
     const filter = await lineFilterOf(deps.db, deps.read, asked.where);
     onLines?.(place, { read: 'lines', conditions: { ...filter, ...asked.own } });
     const day = deps.day;
-    const { rows, counts } = await readLinesAsRows(deps.db, { ...deps.read, ...filter, ...asked.own, day });
+    const { rows, counts } = await readLinesAsRows(deps.db, { ...deps.read, ...filter, ...asked.own, day, ...(deps.onShown === undefined ? {} : { saidIn: true as const }) });
     const valued = asked.own.value !== undefined;
     if (valued && rows.length > LINES_AS_ROWS_MOST) {
         refuse(`the lines of "${place}" are ${counts.taken.toLocaleString('en-US')}, past the ${COMPUTE_MOST.toLocaleString('en-US')} a computation reads: `
@@ -338,16 +341,18 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
     }
     const listed: Listed[] = [];
     const cells: string[] = [];
-    const writers: Writer[] = [];
+    // Where a line shown is written; and the writes of those whose value the result is made of: none of a count's, which holds that they are there and no more.
+    const writtenIn = (line: Writer & { readonly documentId: string; readonly version?: number; readonly write?: string | null }): Fragment =>
+        (line.version === undefined ? line : saidInOf({ ...line, version: line.version }, line.write ?? null));
+    const writes = new Set<string>();
     // Where each cell stands, which a refusal of its tag names: one text for every line of the read.
     const at = `a cell of the lines of "${place}"`;
     for (const line of valued ? rows : []) {
         const value = cellOperand(line.value, at);
         if (value === null) continue;
-        listed.push({ id: `${line.documentId}/${line.tableNo}/${line.lineNo}`, label: bounded(line.labels.join(' | ')), value, writer: line });
-        if (cells.length >= FIRST_CELLS) continue;
-        cells.push(line.value!);
-        writers.push(line);
+        listed.push({ id: `${line.documentId}/${line.tableNo}/${line.lineNo}`, label: bounded(line.labels.join(' | ')), value, saidIn: writtenIn(line) });
+        if (!counted && line.write !== null) writes.add(line.write);
+        if (cells.length < FIRST_CELLS) cells.push(line.value!);
     }
     const without = valued ? rows.length - listed.length : 0;
     const twice = (counts.statedTwice ?? []).map((unit): UnitStatedTwice => ({
@@ -374,8 +379,11 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
     };
     const taken = new Map<string, number>();
     for (const line of rows) taken.set(line.documentId, line.version);
-    const shown = [...writers, ...counts.headsWithout ?? [], ...(counts.statedTwice ?? []).flatMap((unit) => unit.values), ...(counts.labelledTwice ?? []).flatMap((unit) => unit.lines)];
-    return { rows: listed, said, ...(counted && !valued ? { count: counts.taken } : {}), documents: [...taken], matched: counts.matched ?? [], writers: shown };
+    const matched = counts.matched ?? [];
+    const shown = [...saidOf(listed.slice(0, cells.length)), ...(counts.statedTwice ?? []).flatMap((unit) => unit.values.map(writtenIn)),
+        ...(counts.labelledTwice ?? []).flatMap((unit) => unit.lines.map(writtenIn)), ...saidOf(counts.headsWithout ?? [])];
+    return { rows: listed, said, ...(counted && !valued ? { count: counts.taken } : {}), documents: [...taken], matched, shown,
+        madeOf: { versions: counts.beside === null ? matched : [...matched, ...counts.beside], writes: [...writes] } };
 }
 
 // ------------------------------------------------------------------------------------------------------------- public stays public
@@ -421,8 +429,8 @@ function selected(asked: Extract<Asked, { op: 'filter' | 'top' | 'bottom' | 'arg
     }
 }
 
-/** A public result's rows, as many as a reply holds, their number said where some are left out; `onWriters` told the writers of the rows shown. */
-function publicRows(rows: readonly Listed[], lines: Partial<Record<Place, LinesSaid>> | undefined, onWriters: PrivateDeps['onWriters']): PublicReply {
+/** A public result's rows, as many as a reply holds, their number said where some are left out; `onShown` told of the rows shown. */
+function publicRows(rows: readonly Listed[], lines: Partial<Record<Place, LinesSaid>> | undefined, onShown: PrivateDeps['onShown']): PublicReply {
     const all = rows.map((row): ListedRow => ({ id: row.id, label: row.label, value: row.value.text }));
     const reply = (shown: ListedRow[]): PublicReply => ({
         rows: shown, public: true,
@@ -430,7 +438,7 @@ function publicRows(rows: readonly Listed[], lines: Partial<Record<Place, LinesS
         ...(lines === undefined ? {} : { lines }),
     });
     const shown = headThatFits(all, (head) => weigh(reply([...head])) <= REPLY_CHARACTERS);
-    onWriters?.(rows.slice(0, shown.length).flatMap((row) => row.writer ?? []));
+    onShown?.(saidOf(rows.slice(0, shown.length)));
     return reply(shown);
 }
 
@@ -505,8 +513,8 @@ function resultsIn(asked: Asked, operands: readonly Operand[]): SealedResult[] {
     return [...new Map(named.map((result) => [result.handle, result])).values()];
 }
 
-/** A public result: the operation on plain numbers alone, or a count no value decides, computed here. */
-function publicResult(asked: Asked, read: Partial<Record<Place, ReadRows>>, lines: Partial<Record<Place, LinesSaid>> | undefined, onWriters: PrivateDeps['onWriters']): PublicReply {
+/** A public result: the operation on plain numbers alone, or a count no value decides, computed here; `onShown` told of the rows it shows, or whose value it is. */
+function publicResult(asked: Asked, read: Partial<Record<Place, ReadRows>>, lines: Partial<Record<Place, LinesSaid>> | undefined, onShown: PrivateDeps['onShown']): PublicReply {
     const withLines = <R extends PublicReply>(reply: R): R => (lines === undefined ? reply : { ...reply, lines });
     if (asked.op === 'aggregate' && asked.fn === 'count') {
         const rows = asked.rows;
@@ -516,12 +524,14 @@ function publicResult(asked: Asked, read: Partial<Record<Place, ReadRows>>, line
     if (asked.op === 'aggregate' || (ARITHMETIC_OPS as readonly string[]).includes(asked.op)) {
         const xs = operandsIn(asked, read).map(plainOf);
         const { value, why } = arithmetic(asked.op === 'aggregate' ? asked.fn : asked.op, xs);
+        // The greatest or the least of some lines' values is a cell of theirs: told as one shown, by each line that holds it.
+        if (asked.op === 'aggregate' && (asked.fn === 'max' || asked.fn === 'min')) onShown?.(saidOf((read.rows?.rows ?? []).filter((row) => plainOf(row.value) === value)));
         return withLines({ value, public: true, ...(why === undefined ? {} : { undefined_because: why }) });
     }
     const of = (input: RowsAsked, place: Place) => (input.form === 'listed' ? input.rows : read[place]!.rows);
     const selection = asked as Extract<Asked, { op: 'filter' | 'top' | 'bottom' | 'argmax' | 'argmin' | 'sort' | 'match' }>;
     return publicRows(selected(selection, of(selection.op === 'match' ? selection.left : selection.rows, selection.op === 'match' ? 'left' : 'rows'),
-        selection.op === 'match' ? of(selection.right, 'right') : []), lines, onWriters);
+        selection.op === 'match' ? of(selection.right, 'right') : []), lines, onShown);
 }
 
 /**
@@ -604,11 +614,12 @@ export function privateTool(deps: PrivateDeps, ledger: ResultLedger, call: unkno
             : undefined;
         // Every document whose lines the computation read, public or not, by the version read: an answer's counts are held to them.
         for (const rows of Object.values(read)) for (const [documentId, version] of rows?.matched ?? []) if (!ledger.lines.has(documentId)) ledger.lines.set(documentId, version);
-        // What the reply says of its lines shows what their writers wrote, told once the reply is written.
-        const linesShown = () => deps.onWriters?.(Object.values(read).flatMap((rows) => rows?.writers ?? []));
+        // What the reply shows of its lines and what its result is made of, told once it is written; those of an earlier result it computes on were told with
+        // that one's reply.
+        const linesShown = () => { for (const rows of Object.values(read)) { deps.onShown?.(rows?.shown ?? []); if (rows?.madeOf !== undefined) deps.onMadeOf?.(rows.madeOf); } };
         const operands = operandsIn(asked, read);
         if (isPublic(asked, operands, read)) {
-            const reply = publicResult(asked, read, lines, deps.onWriters);
+            const reply = publicResult(asked, read, lines, deps.onShown);
             linesShown();
             return reply;
         }

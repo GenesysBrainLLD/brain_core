@@ -706,7 +706,8 @@ unit (`standingsOf`, `displacementsOf` in `storeReads.ts`), as the records tool 
 call says which of their values no longer hold (`toldIn`). Of a unit of which someone said an end, a day to come or a mistake, one call more,
 of the fields, by name, from the first those words speak of to the last, all of them where one speaks of the whole, says where each statement
 stands in each field and what closed it there. A second round of the same reading forms the units of the facts that the words displacing a
-row state and none of the rows' records is of.
+row state and none of the rows' records is of. What a model's page of units says beside the records its rows name may ask the kernel again
+([What an answer goes with](request-path.md#what-an-answer-goes-with)).
 
 ## Locks and their order
 
