@@ -211,7 +211,7 @@ test('make: an authority whose key is kept nowhere, and a certificate of its own
         assert.notEqual(server(path), server(path, made), path);
         assert.ok(!said.join('\n').includes(server(path).trim().split('\n').at(1) ?? server(path).trim()), `${path}: not said`);
     }
-    assert.equal(new Set(['database-password', 'admin-password'].map((name) => server(`cluster/secrets/${name}`)).concat(server('rehearsal-client-secret'))).size, 3);
+    assert.equal(new Set([...['database-password', 'admin-password'].map((name) => server(`cluster/secrets/${name}`)), server('rehearsal-client-secret').trim()]).size, 3);
 });
 
 test('make is not made over what is there, nor in a folder that is not, nor beside anything but the clones that the page has there; where openssl fails nothing is left', async (t) => {
@@ -386,7 +386,11 @@ test('client: the rehearsal\'s client in the guide\'s realm, by the administrato
     const early = await ran(undefined, 'client', folder);
     assert.deepEqual([early.status, early.said.length], [1, 2]);
     cpSync(made, folder, { recursive: true });
-    const adminPassword = readFileSync(partsOf(folder).administrator, 'utf8').trim();
+    // The administrator's password is every byte of the file, as the pod is given it: what the guide's command sends, and what `client` does, is that.
+    const adminPassword = readFileSync(partsOf(folder).administrator, 'utf8');
+    assert.match(readFileSync(join(REPO, 'deploy/README.md'), 'utf8'), /GENESYSBRAIN_IDP_ADMIN_PASSWORD="\$\(cat <its password's file>\)"/);
+    const typed = spawnSync('sh', ['-c', 'printf %s "$(cat "$0")"', partsOf(folder).administrator], { encoding: 'utf8' }).stdout;
+    assert.ok(typed === adminPassword && /^[\w-]{43}$/.test(adminPassword), 'the guide\'s command sends other bytes than the pod is given');
     const provider = testInstance({ url: `https://${NAMES.issuer}`, realm: REALM, adminUsername: ADMINISTRATOR, adminPassword });
     const { gave: none } = await provider.asked(() => ran(undefined, 'client', folder));
     assert.equal(none.status, 1);

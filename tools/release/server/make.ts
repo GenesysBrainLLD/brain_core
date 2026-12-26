@@ -20,8 +20,8 @@ const REPO = join(import.meta.dirname, '..', '..', '..');
 /** The days a certificate of the check lasts, and its authority with them: a check takes a day. */
 const DAYS = 90;
 
-/** A secret of 32 random bytes, a file of one line. */
-const random = (): string => `${randomBytes(32).toString('base64url')}\n`;
+/** A secret of 32 random bytes, in letters that a command's line and a form take as they are. */
+const random = (): string => randomBytes(32).toString('base64url');
 
 /** openssl run as the guide runs it, where the files are; what it cannot do said in its own last line. */
 function openssl(at: string, ...args: readonly string[]): void {
@@ -93,6 +93,7 @@ export function make(folder: string, say: (line: string) => void): void {
         for (const path of modulesOf(read('cluster/kustomization.yaml'))) write(`cluster/code/${path}`, readFileSync(join(REPO, path), 'utf8'));
         write('cluster/client.json', clientDocument(CLIENT_ADDRESS));
         for (const [name, { key, certificate }] of Object.entries({ provider, issuer })) { write(`cluster/secrets/${name}.pem`, certificate); write(`cluster/secrets/${name}.key`, key); }
+        // With no newline after them: a pod is given every byte of the two files, and who signs in sends what `$(cat ...)` gives, which ends before one.
         for (const name of ['database-password', 'admin-password']) write(`cluster/secrets/${name}`, random());
         write('trust/authority.pem', authority);
 
@@ -102,7 +103,7 @@ export function make(folder: string, say: (line: string) => void): void {
         write('given/secrets/edge/edge.pem', mcp.certificate);
         write('given/secrets/edge/edge.key', mcp.key);
 
-        write('rehearsal-client-secret', random());
+        write('rehearsal-client-secret', `${random()}\n`);
         write('program.env', `# What ./tools/installation and ./tools/rehearse are told of the installation under check (deploy/README.md, section 8), and the trust of its\n# names for every program of Node's: read into a shell by \`. ${partsOf(folder).settings}\`.\n${
             Object.entries(programSettings(folder)).map(([name, value]) => `export ${name}=${value}\n`).join('')}`);
         renameSync(made, server);
