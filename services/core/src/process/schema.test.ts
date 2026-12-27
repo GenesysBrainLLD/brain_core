@@ -10,18 +10,23 @@ import { after, before, test, type TestContext } from 'node:test';
 import { heldWaits } from '../repositories/testing/waits.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startupParameters } from '../../../../packages/db/src/index.ts';
 import { connectInstaller, scramVerifier } from '../../../../packages/db/src/installer.ts';
+import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
+import { runStageOne } from '../ingest/document/stageOne.ts';
 import { createCoreLogger } from '../log/coreLogger.ts';
 import { DELIVERED_ROLES, clusterLock, createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { SCHEMA_SETTINGS } from './names.ts';
 import { AnotherSchema, deliveredSchema, ensureSchema, markOf, runSchema, settingOf, stepsFrom, type ServicePassword } from './schema.ts';
 import { SCHEMA_STEPS } from './schemaSteps.ts';
 import { NOTHING_TAKEN, RETIRED_NOTES, retireDerived } from '../repositories/derivedAnswers.ts';
-import { stageWorld, threadOf } from '../repositories/testing/stageWorld.ts';
+import { searchPassages } from '../repositories/passageSearch.ts';
+import { WAITS, claimed, embedder, firstPorts, receive, stageJob, stageWorld, threadOf, vectorOf, type StageWorld } from '../repositories/testing/stageWorld.ts';
+import { lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
 import { historyLeftOut } from '../../../../tools/privateDatasets.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..');
@@ -128,7 +133,10 @@ async function catalogOf(database: ScratchDatabase): Promise<string[]> {
     return rows.map((row) => row.line).sort();
 }
 
-/** A database given the schema `commit` delivers, as a first start at that commit gave it, the roles already the server's. */
+/**
+ * A database given the schema `commit` delivers, as a first start at that commit gave it, the roles already the server's. A DDL that puts
+ * pg_textsearch in pg_catalog makes there the release this server runs, where Postgres makes its composite type for no session but this one.
+ */
 async function at(t: TestContext, commit: string): Promise<ScratchDatabase> {
     const database = await empty();
     const ddl = atCommit(commit, DDL);
@@ -136,6 +144,7 @@ async function at(t: TestContext, commit: string): Promise<ScratchDatabase> {
     const roles = new Set((await installer.rows<{ rolname: string }>('SELECT rolname FROM pg_catalog.pg_roles')).map((row) => row.rolname));
     const grants = atCommit(commit, GRANTS).split('\n').filter((line) => !roles.has(/^CREATE ROLE "([^"]+)"/.exec(line)?.[1] ?? '')).join('\n');
     await installer.run('SET standard_conforming_strings = on');
+    await installer.run('SET allow_system_table_mods = on');
     await installer.run(`${ddl}\n${grants}\nDO $m$ BEGIN EXECUTE format('COMMENT ON DATABASE %I IS %L', current_database(), '${markOf(ddl, atCommit(commit, GRANTS))}'); END $m$;`);
     return database;
 }
@@ -325,6 +334,74 @@ test('a database at the schema the last step starts from is brought to the tree\
     const fresh = await empty();
     await ensureSchema(installerOf(t, fresh.name), null);
     assert.deepEqual(await catalogOf(old), await catalogOf(fresh));
+});
+
+/** A document of one page by `w`'s writer, its first stage committed, its passage and its words written, and its brief's job claimed and left. */
+async function paged(old: ScratchDatabase, w: StageWorld, content: string): Promise<string> {
+    const one = await receive(old, w, { content, page: { sourceDoc: `pdf_${randomBytes(8).toString('hex')}`, number: 1 }, publish: true });
+    const [job] = await claimed(old, [stageJob(one, 1)]);
+    assert.equal((await runStageOne(firstPorts(w, old.db, embedder()), job!)).kind, 'committed');
+    await claimed(old, [stageJob(one, 2)]);
+    return one.documentId;
+}
+
+/** How many rows each table of core holds, the empty ones left out. */
+async function rowsOf(database: ScratchDatabase): Promise<Record<string, number>> {
+    const tables = await database.sql<Array<{ name: string }>>`SELECT c.relname AS name FROM pg_catalog.pg_class c WHERE c.relnamespace = 'core'::regnamespace AND c.relkind = 'r' ORDER BY 1`;
+    const counted = await Promise.all(tables.map(async ({ name }) => [name, Number((await database.sql.unsafe(`SELECT count(*) AS n FROM core."${name}"`))[0]!['n'])] as const));
+    return Object.fromEntries(counted.filter(([, n]) => n > 0));
+}
+
+/** The words' indexes of the Spaces, each as the catalog writes it, and the schema pg_textsearch lives in. */
+const lexicons = async (database: ScratchDatabase) => ({
+    indexes: (await database.sql<Array<{ line: string }>>`SELECT pg_catalog.pg_get_indexdef(i.indexrelid) AS line FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+        JOIN pg_catalog.pg_am a ON a.oid = c.relam WHERE a.amname = 'bm25' ORDER BY 1`).map((row) => row.line),
+    schema: (await database.sql<Array<{ at: string }>>`SELECT extnamespace::regnamespace::text AS at FROM pg_catalog.pg_extension WHERE extname = 'pg_textsearch'`)[0]?.at,
+});
+
+// @lesson -- red with the words' indexes not made again by the last step (schemaSteps.ts), a rebuild's leftover not dropped before the extension,
+// or the extension left in pg_catalog: the core's search names it beside pgvector, and pg_restore cannot make it anywhere else.
+test('@lesson the last step moves pg_textsearch beside pgvector and makes each Space\'s words\' index anew, what a rebuild cut short left gone: every row kept, a Space made after it indexed the same, and the search finds the passages written before it', WAITS, async (t) => {
+    const last = SCHEMA_STEPS.at(-1)!;
+    if (historyLeftOut(t, [last.at])) return;
+    const old = await at(t, last.at);
+    const w = await stageWorld(old);
+    const [survey, seen] = [await paged(old, w, 'TEST The heron survey of the marsh.'), await paged(old, w, 'TEST A heron, seen once.')];
+    const { partition, index } = lexiconOfSpace(spaceKeyOf(w.projectId, w.clusterId));
+    await old.sql.unsafe(`CREATE INDEX ${index}_ccnew ON core.${partition} USING bm25 (lexicon) WITH (text_config = 'english')`);
+    const before = await rowsOf(old);
+    assert.deepEqual([(await lexicons(old)).schema, (await lexicons(old)).indexes.length, before['documents'], before[partition]], ['pg_catalog', 2, 2, 2], 'the control: the schema before the step, its leftover');
+    assert.deepEqual(await ensureSchema(installerOf(t, old.name), null), { how: 'evolved', steps: 1, roleMade: false });
+    assert.deepEqual(await rowsOf(old), before, 'every row kept');
+    const after = await lexicons(old);
+    assert.deepEqual([after.schema, after.indexes.length], ['extensions', 1]);
+    const later = await stageWorld(old);
+    const made = lexiconOfSpace(spaceKeyOf(later.projectId, later.clusterId));
+    const named = (line: string) => line.replaceAll(made.partition, partition);
+    assert.deepEqual((await lexicons(old)).indexes.map(named), [after.indexes[0], after.indexes[0]], 'as the commit that makes a Space makes it');
+    const found = await searchPassages(old.db, { reader: { kind: 'subject', subject: w.member }, scope: { projectId: w.projectId, clusterIds: [w.clusterId] }, question: 'heron survey',
+        vector: vectorOf('TEST The heron survey of the marsh.'), embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: '2026-12-01' });
+    assert.deepEqual([found[0]?.documentId, found.map((row) => row.documentId).sort()], [survey, [survey, seen].sort()]);
+});
+
+// @lesson -- red with the server's release not asked before anything is dropped (schemaSteps.ts): on one whose library is older the extension would be
+// made again as that one makes it, whose planner looks for its names on the session's path, and every search would fail. The setting's name is the
+// lesson's here, since the library alone sets its own.
+test('@lesson the last step refuses a server whose pg_textsearch is older than 1.7, by its number and with what to do, nothing changed; a later one is taken, whatever its minor\'s digits', async (t) => {
+    const last = SCHEMA_STEPS.at(-1)!;
+    if (historyLeftOut(t, [last.at])) return;
+    const old = await at(t, last.at);
+    const catalog = await catalogOf(old);
+    const asked = last.sql.replaceAll("'pg_textsearch.library_version'", "'lesson.library_version'");
+    assert.notEqual(asked, last.sql, 'the step reads the library\'s release');
+    for (const release of ['1.6.1', '1.5.1', '0.9.0']) {
+        const installer = installerOf(t, old.name);
+        await assert.rejects(installer.run(`SET LOCAL lesson.library_version = '${release}';\n${asked}`), (error: Error) => error.message === `the server runs pg_textsearch ${release}, where `
+            + 'this schema needs 1.7.0 or later: install the version tools/db/textsearch.sh pins, restart the server, then start again; nothing is changed', release);
+    }
+    assert.deepEqual([await catalogOf(old), await markIn(old), (await lexicons(old)).schema], [catalog, last.from, 'pg_catalog']);
+    await installerOf(t, old.name).run(`SET LOCAL lesson.library_version = '1.10.0-dev';\n${asked}`);
+    assert.equal((await lexicons(old)).schema, 'extensions');
 });
 
 // @lesson -- red with each step looked for from the chain's first mark (schema.ts, stepsFrom): a chain of two steps leads nowhere.

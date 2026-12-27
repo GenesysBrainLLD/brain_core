@@ -55,8 +55,8 @@ table (`masker-owns-no-table`). A suite or a tool that needs tables of its own b
 `emitDdl` writes `ddl.sql` in this order:
 1. `SET standard_conforming_strings = on`, and the DDL's own path, `pg_catalog, pg_temp` (`OWN_PATH`);
 2. a refusal of a database that is not UTF8;
-3. pgvector in the schema `extensions` and pg_textsearch in `pg_catalog`, each made where it is absent; where either is in another schema,
-   the DDL stops with a hint and moves nothing. pg_textsearch needs `shared_preload_libraries`;
+3. pgvector and pg_textsearch in the schema `extensions`, each made where it is absent; where either is in another schema, the DDL stops
+   with a hint and moves nothing. pg_textsearch needs `shared_preload_libraries`;
 4. the schema `core`;
 5. three settings on the database, for every session that sets none: `hnsw.iterative_scan = relaxed_order`,
    `search_path = pg_catalog, extensions, pg_temp` (`SEARCH_PATH`) and `jit = off`, by a DO block over `format()` and `current_database()`,
@@ -79,11 +79,15 @@ the schema's step (`ensureSchema`) and the suites' scratch database (`services/c
 The DDL makes its objects under `pg_catalog, pg_temp`, so a declaration names pgvector's types and operator classes with their schema,
 `${PGVECTOR_SCHEMA}.halfvec(1536)` (`PGVECTOR_SCHEMA` in `services/core/src/schema/columns.ts`). The services' sessions resolve names under
 `pg_catalog, pg_temp` alone too (`SERVICE_SEARCH_PATH` in `packages/db/src/index.ts`): a startup parameter, which outranks the database's
-and the role's paths and which `RESET` and `DISCARD ALL` return to. So a repository writes every pgvector name with its schema, the cast
-and `OPERATOR(extensions.<=>)` (`services/core/src/repositories/passageSearch.ts`). `extensions` stays off those paths because a function
-or an operator of exact types made there would stand for the catalogue's polymorphic or coerced one in every statement, whatever the
-path's order: an `&&` of two `text[]`, a `>` of a double and an integer. The database's own path, `pg_catalog, extensions, pg_temp`,
-serves a session that sets none, `psql` by hand among them.
+and the role's paths and which `RESET` and `DISCARD ALL` return to. So a repository writes every name of the two extensions with its
+schema: pgvector's cast and `OPERATOR(extensions.<=>)`, pg_textsearch's `extensions.to_bm25query` and `OPERATOR(extensions.<@>)`
+(`services/core/src/repositories/passageSearch.ts`). `extensions` stays off those paths because a function or an operator of exact types
+made there would stand for the catalogue's polymorphic or coerced one in every statement, whatever the path's order: an `&&` of two
+`text[]`, a `>` of a double and an integer. The database's own path, `pg_catalog, extensions, pg_temp`, serves a session that sets none,
+`psql` by hand among them.
+
+pg_textsearch cannot live in `pg_catalog`: Postgres makes no composite type there, for a superuser either, and the extension has one. Its
+planner hooks look its types and operators up in the extension's own schema, so no path has to name it.
 
 ## What the emitter renders and refuses
 
@@ -247,7 +251,7 @@ An entry's `purpose` is read by no check.
   create, alter or truncate a table.
 
 `svc_core` holds USAGE on `core`; SELECT, INSERT, UPDATE, DELETE and MAINTAIN on every table; USAGE on the sequences `receipt_tickets` and
-`vocabulary_generations`; and USAGE on `extensions`, to name pgvector's types. The tables, their indexes and the functions belong to the
+`vocabulary_generations`; and USAGE on `extensions`, to name what the two extensions hold. The tables, their indexes and the functions belong to the
 role that installs, which every schema step runs as. Default privileges, the installing role's and `svc_core_owner`'s, give `svc_core` the
 same on a table either makes later. Postgres applies default privileges for the role that creates an object, never for a member that
 inherits it, so a table is made by the installing role, or after `SET ROLE svc_core_owner`. `PUBLIC` holds nothing on `public`.
@@ -301,7 +305,9 @@ A change of the schema is a change of its Drizzle modules and of what they bring
    - `to`, the mark of the emitted files (`deliveredSchema().mark` in `services/core/src/process/schema.ts`);
    - `at`, a commit whose `ddl.sql` and `grants.sql` give `from`: `schema.test.ts` reads both at it with `git show`, so it is a commit the
      history keeps;
-   - `sql`, the statements that turn the one schema into the other, empty where only a comment moved. A step runs in the installer's
+   - `sql`, the statements that turn the one schema into the other, empty where only a comment moved; a function's, by `functionOf` and
+     the name of its file, which `services/core/db` holds once: a step that changes it again names it too, and each leaves the function
+     as the tree has it. A step runs in the installer's
      session, under the database's path, `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its object in
      `pg_catalog`: a role that is no superuser is refused, and so is a superuser's table, but a superuser's function, operator, enum or
      domain is made there without a word, and `pg_dump` does not write it. So each statement names the schema of what it makes, and calls
@@ -324,7 +330,9 @@ A change of the schema is a change of its Drizzle modules and of what they bring
 | the index's invariants | a table declared twice, or outside the core |
 
 `schema.test.ts` needs a server and the repository's history; it brings a database at the first step's commit, and one at the last
-step's, to the tree's schema with their rows kept. On the public snapshot, which holds none of the history, those lessons are skipped.
+step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last one's, whose
+lessons run on it, and skips those of the steps before. A DDL of those commits puts pg_textsearch in `pg_catalog`, where a server of this
+tree makes it under `allow_system_table_mods` alone, which the lessons set for the session that installs it.
 
 ## What gate 13 compares
 
