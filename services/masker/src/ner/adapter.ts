@@ -8,7 +8,7 @@
 
 import http from 'node:http';
 import { isReading, TAG_TYPE, type Reading } from '../categories.ts';
-import { NER_CONFIGURATION, NER_MODEL, READING_THRESHOLD } from './model.ts';
+import { NER_CONFIGURATION, NER_MODEL, READING_THRESHOLD, saysItsLabel } from './model.ts';
 import { NerRefused, NerTimedOut, NerUnavailable, type NerIdentity, type NerPort, type NerSpan } from './port.ts';
 
 /** Where the runtime listens: its Unix socket, or a port of the loopback interface. */
@@ -109,7 +109,7 @@ function isAskedReading(value: unknown): value is Reading {
     return typeof value === 'string' && READING_THRESHOLD.has(value) && isReading(value);
 }
 
-/** One text's spans as the runtime gave them, mapped to UTF-16 and checked whole, or null if any of it is wrong. */
+/** One text's spans as the runtime gave them, mapped to UTF-16 and checked whole, but those that say their own label (model.ts); null if any is wrong. */
 function readSpans(text: string, raw: unknown): NerSpan[] | null {
     if (!Array.isArray(raw)) return null;
     const offsets = codePointOffsets(text);
@@ -126,6 +126,7 @@ function readSpans(text: string, raw: unknown): NerSpan[] | null {
         const u16Start = offsets[s];
         const u16End = offsets[e];
         if (text.slice(u16Start, u16End) !== surface) return null;
+        if (saysItsLabel(reading, surface)) continue;
         spans.push({ start: u16Start, end: u16End, type: TAG_TYPE[reading], category: reading, score });
     }
     return spans;

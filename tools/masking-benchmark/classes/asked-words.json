@@ -172,7 +172,7 @@
     {
      "c": "merchant"
     },
-    " at the end of the month."
+    " on the first working day."
    ],
    "note": "A contract's parties named by their kind."
   },
@@ -205,6 +205,222 @@
     " does the gateway use?"
    ],
    "note": "A machine's address named."
+  },
+  {
+   "id": "asked-words-plural",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Export the ",
+    {
+     "c": "usernames"
+    },
+    ", the ",
+    {
+     "c": "IBANs"
+    },
+    " and the ",
+    {
+     "c": "account numbers"
+    },
+    " as one file."
+   ],
+   "note": "The kinds named in the plural."
+  },
+  {
+   "id": "asked-words-plural-papers",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IP addresses"
+    },
+    " and ",
+    {
+     "c": "passport numbers"
+    },
+    " do we keep, and for how long?"
+   ],
+   "note": "The same, of a machine and of a State."
+  },
+  {
+   "id": "asked-words-plural-places",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "The form lists the ",
+    {
+     "c": "cities"
+    },
+    ", the ",
+    {
+     "c": "countries"
+    },
+    " and the ",
+    {
+     "c": "regions"
+    },
+    " we ship to."
+   ],
+   "note": "The same, of places."
+  },
+  {
+   "id": "asked-words-plural-parties",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    {
+     "c": "Merchants"
+    },
+    " and ",
+    {
+     "c": "companies"
+    },
+    " pay on the first; ",
+    {
+     "c": "buildings"
+    },
+    " and ",
+    {
+     "c": "venues"
+    },
+    " are booked at the desk."
+   ],
+   "note": "The same, of the parties and of the sites, one with a capital."
+  },
+  {
+   "id": "asked-words-noun",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Write the ",
+    {
+     "c": "company name"
+    },
+    ", the ",
+    {
+     "c": "merchant name"
+    },
+    " and the ",
+    {
+     "c": "organization name"
+    },
+    " on the envelope."
+   ],
+   "note": "Each thing a label lists, with the noun the label writes once."
+  },
+  {
+   "id": "asked-words-licence",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Ask for the ",
+    {
+     "c": "driver's license number"
+    },
+    " and the ",
+    {
+     "c": "national ID number"
+    },
+    " at the desk."
+   ],
+   "note": "A State's numbers named, one with an apostrophe."
+  },
+  {
+   "id": "asked-words-payment",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Pay with a ",
+    {
+     "c": "payment card"
+    },
+    " or from a ",
+    {
+     "c": "bank account"
+    },
+    "."
+   ],
+   "note": "Two ways to pay."
+  },
+  {
+   "id": "asked-words-form-fr",
+   "layout": "plain",
+   "form": "the kinds named in another language",
+   "parts": [
+    "Indiquez le ",
+    {
+     "c": "nom d'utilisateur"
+    },
+    ", la ",
+    {
+     "c": "ville"
+    },
+    ", le ",
+    {
+     "c": "pays"
+    },
+    " et le ",
+    {
+     "c": "num\u00e9ro de compte"
+    },
+    " dans le formulaire."
+   ],
+   "note": "The same words in French, which no label writes.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-form-de",
+   "layout": "plain",
+   "form": "the kinds named in another language",
+   "parts": [
+    "Tragen Sie den ",
+    {
+     "c": "Benutzernamen"
+    },
+    ", die ",
+    {
+     "c": "Stadt"
+    },
+    ", das ",
+    {
+     "c": "Land"
+    },
+    " und die ",
+    {
+     "c": "Kontonummer"
+    },
+    " in das Formular ein."
+   ],
+   "note": "The same in German.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-form-es",
+   "layout": "plain",
+   "form": "the kinds named in another language",
+   "parts": [
+    "Escriba el ",
+    {
+     "c": "nombre de usuario"
+    },
+    ", la ",
+    {
+     "c": "ciudad"
+    },
+    ", el ",
+    {
+     "c": "pa\u00eds"
+    },
+    " y el ",
+    {
+     "c": "n\u00famero de cuenta"
+    },
+    " en el formulario."
+   ],
+   "note": "The same in Spanish.",
+   "role": "comparison"
   },
   {
    "id": "asked-words-email",
@@ -467,6 +683,28 @@
     "."
    ],
    "note": "A place whose name holds the word.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-person",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "Mr ",
+    {
+     "e": "PERSON",
+     "t": "Person",
+     "same": "p"
+    },
+    " signed the lease on Monday, and ",
+    {
+     "e": "PERSON",
+     "t": "Person",
+     "same": "p"
+    },
+    " called back on Friday."
+   ],
+   "note": "A surname that is one word of a label of two.",
    "role": "control"
   },
   {

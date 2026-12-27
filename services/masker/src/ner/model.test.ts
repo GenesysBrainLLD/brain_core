@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CATEGORIES, isReading, TAG_TYPE } from '../categories.ts';
-import { configurationOf, NER_CONFIGURATION, NER_MODEL, spanConfiguration, WINDOW_PLAN, type NerDescription } from './model.ts';
+import { configurationOf, NER_CONFIGURATION, NER_MODEL, saysItsLabel, spanConfiguration, WINDOW_PLAN, type NerDescription } from './model.ts';
 
 /** The longest PERSON, ORGANIZATION or LOCATION of the English corpus v1, in UTF-16 units. */
 const LONGEST_NAME_MEASURED = 39;
@@ -73,4 +73,33 @@ test('the runtime\'s manifest has the pinned configuration, and every number of 
         assert.ok(Number.isSafeInteger(value) ? /^-?\d+$/.test(source) : /^-?\d+\.\d+$/.test(source) && value >= 1e-4 && value < 1e16, source);
         assert.equal(String(value), source, `${source} is written as JavaScript writes it`);
     }
+});
+
+test('@lesson a surface says its label where it is the words the label asks by, one or many, whatever their case and their separators; never where it is one word of them, another label\'s, or a name that holds them', () => {
+    // Every label whole, as the manifest writes it, with spaces, and with a capital: a label added is read by the same rule.
+    for (const [label, reading] of NER_MODEL.labels) {
+        for (const written of [label, label.replaceAll('_', ' '), label.toUpperCase()]) assert.ok(saysItsLabel(reading, written), written);
+    }
+    const asked: ReadonlyArray<readonly [string, readonly string[]]> = [
+        // What a label lists, with the noun it writes once and without it, and in the plural.
+        ['organization', ['company', 'Company Name', 'merchants', 'organization', 'organization names', 'companies']],
+        ['site', ['venue', 'Buildings', 'park', 'landmark', 'landmark name']],
+        ['region', ['State', 'regions']], ['country', ['countries']], ['city', ['cities']],
+        ['amount', ['money', 'Amount', 'amounts']], ['age', ['age']],
+        // However it is written: a separator of any kind or none, full width, an apostrophe.
+        ['iban', ['IBANs', 'I.B.A.N.', String.fromCodePoint(0xff29, 0xff22, 0xff21, 0xff2e), `IBAN${String.fromCodePoint(0x200b)}`]],
+        ['email', ['E-mail', 'emails']], ['username', ['user name', 'Usernames']], ['ip_address', ['IP-addresses']],
+        ['passport', [`passport${String.fromCodePoint(0xa0)}number`, 'PassportNumber']], ['driving_licence', ['Driver\'s license number']],
+        // Two labels of one reading.
+        ['bank_account', ['account number', 'bank accounts']],
+    ];
+    for (const [reading, surfaces] of asked) for (const surface of surfaces) assert.ok(saysItsLabel(reading, surface), `${reading}: ${surface}`);
+    const none: ReadonlyArray<readonly [string, readonly string[]]> = [
+        // One word of a label of two is a name of its own ("Mr Person"); the "or" of a list is Oregon's code.
+        ['person', ['Person', 'Name']], ['region', ['OR', 'or', 'Alder State']], ['street', ['Street']],
+        ['city', ['Alder City', 'state', '']], ['organization', ['The Merchant Company', 'city']], ['iban', ['IBAN GB82', 'account number']],
+        // The label's words in another language are no words of the label.
+        ['username', ['Benutzername']], ['a reading of no label', ['city']],
+    ];
+    for (const [reading, surfaces] of none) for (const surface of surfaces) assert.ok(!saysItsLabel(reading, surface), `${reading}: ${surface}`);
 });
