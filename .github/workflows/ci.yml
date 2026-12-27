@@ -220,7 +220,7 @@ jobs:
           GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/tests-report-${{ matrix.shard }}.json
       - name: the shard's account
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           # Named by its attempt too, so that an attempt's summary reads its own attempt's accounts, and an attempt's
           # upload never meets a name an earlier one left. Kept a month, so that the run can be added later to the runs
@@ -352,7 +352,7 @@ jobs:
           if [ -n "${{ steps.gold.outputs.code }}" ]; then
             ./tools/node tools/gold/account.ts ran "$RUNNER_TEMP/gold-account.json" "$RUNNER_TEMP/gold-report.json" "${{ steps.gold.outputs.code }}"
           fi
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: gold-account-attempt-${{ github.run_attempt }}
@@ -461,7 +461,7 @@ jobs:
           docker rm -f idp idp-store > /dev/null 2>&1 || true
           docker network rm idp > /dev/null 2>&1 || true
           rm -rf "$RUNNER_TEMP/idp-tls"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: idp-account-attempt-${{ github.run_attempt }}
@@ -504,7 +504,7 @@ jobs:
           GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/python-sdk-report.json
       - name: the job's account
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: python-sdk-account-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/python-sdk-report.json
