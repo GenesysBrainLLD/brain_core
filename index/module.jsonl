@@ -1329,7 +1329,7 @@
 {"path":"tools/deploy/nodePorts.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":95,"is_test":true}
 {"path":"tools/deploy/rehearsal.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":326,"is_test":true}
 {"path":"tools/deploy/restore.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":86,"is_test":true}
-{"path":"tools/deploy/sharedMemory.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":79,"is_test":true}
+{"path":"tools/deploy/sharedMemory.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":93,"is_test":true}
 {"path":"tools/deploy/testing/guide.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":14,"is_test":false}
 {"path":"tools/deploy/testing/manifests.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":162,"is_test":false}
 {"path":"tools/deploy/watch.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":204,"is_test":true}
