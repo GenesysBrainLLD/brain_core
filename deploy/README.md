@@ -876,8 +876,10 @@ EOF
 
 It closes the IPv4 addresses of this host, and no other way in: an IPv6 address that the cluster serves, or another host that leads to it, is
 closed where it is. So is a load balancer or a proxy that puts its own address in the place of whoever asks: the host sees that one address
-alone, and would let everyone in, or no one. Try it before the core is applied. From a machine on another network, `curl -m 5 https://<core
-host>/` must end as `timed out`; from your own address the front answers it, 503 while the core is stopped.
+alone, and would let everyone in, or no one. Try it before the core is applied, and a quarter of a minute after its stop at the soonest:
+until the front has seen the core's pods go, it leaves everyone without an answer, and an open port looks closed. From a machine on another
+network, `curl -m 5 https://<core host>/` must end as `timed out`; from your own address the front answers it, 503 while the core is
+stopped.
 
 This opens the port again, later. It takes away what the block above put, whole or in part, and nothing else, whatever has become of the
 host's interfaces and routes meanwhile:
