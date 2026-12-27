@@ -120,6 +120,7 @@ export const EXCEPTIONS: readonly Exception[] = [
     { path: 'deploy/README.md', words: 'where Keycloak is 26.8.2 or later', why: 'since when it asks for that step' },
     { path: 'docs/guide/install-mac.md', words: 'Where the Postgres before was older than 17.12', why: 'a step for whoever comes from an older one' },
     { path: 'docs/guide/install-mac.md', words: 'or pgvector 0.8.0 or later in', why: 'the oldest one the schema takes' },
+    { path: 'docs/guide/install-mac.md', words: 'and pg_textsearch 1.7.0 or later', why: 'the oldest one the schema takes' },
     { path: 'docs/guide/install-mac.md', words: 'Postgres 0.15 to 0.27 GiB', why: 'the memory it held' },
     { path: 'docs/architecture/building-and-checking.md', words: 'Postgres since 17.12', why: 'since when it writes that entry' },
     { path: 'package.json', words: '"@types/node": "', why: 'the npm package of Node\'s types' },

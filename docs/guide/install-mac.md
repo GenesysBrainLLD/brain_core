@@ -115,7 +115,7 @@ npm ci --no-audit --no-fund
 
 ## 4. Postgres 17, with pgvector and pg_textsearch
 
-The schema asks for Postgres 17 with pgvector, 0.8.0 or later, and pg_textsearch, 1.7.0 or later, whose library the server preloads
+The schema asks for Postgres 17 with pgvector, 0.8.0 or later, and pg_textsearch 1.7.0 or later, whose library the server preloads
 (`services/core/db/ddl.sql`). This page builds all three from their sources, each held to its SHA-256: Postgres from postgresql.org,
 pgvector from its release's archive, and pg_textsearch by the repository's own script, which pins its archive (`tools/db/textsearch.sh`).
 
