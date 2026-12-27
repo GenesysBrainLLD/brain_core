@@ -65,9 +65,12 @@ test('the copies\' pods hold the recipient, the place\'s credentials and a store
     for (const text of [words(copiesPatch), words(manifests('deploy/copies/network.yaml'))]) assert.doesNotMatch(text, /KEY_FILE|"key"|copies-restore/);
 });
 
-test('@lesson the database\'s image says its own version, the tag its build gives, empty where it gives none: declared last, after every layer a tag must not change', () => {
+// @lesson -- red with nothing run between the tag's declaration and the version it gives: buildah takes a layer it has by an `ENV`'s words as the
+// recipe writes them, and by a `RUN`'s with the arguments' values, so that an image of the same files under another tag would say the first one's.
+test('@lesson the database\'s image says its own version, the tag its build gives, empty where it gives none: declared after every layer a tag must not change, and before a step that is run, by which each tag has a layer of its own', () => {
     const instructions = readFileSync(join(REPO, 'tools/db/postgres.Dockerfile'), 'utf8').split('\n').filter((line) => /^[A-Z]+ /.test(line));
-    assert.deepEqual(instructions.slice(-2), ['ARG GENESYSBRAIN_VERSION=', 'ENV GENESYSBRAIN_VERSION=${GENESYSBRAIN_VERSION}']);
+    const [declared, run, given] = instructions.slice(-3) as [string, string, string];
+    assert.deepEqual([declared, run.split(' ')[0], given], ['ARG GENESYSBRAIN_VERSION=', 'RUN', 'ENV GENESYSBRAIN_VERSION=${GENESYSBRAIN_VERSION}']);
     assert.equal(instructions.filter((line) => line.includes('GENESYSBRAIN_VERSION')).length, 2);
 });
 

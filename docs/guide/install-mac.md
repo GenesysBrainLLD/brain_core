@@ -325,13 +325,13 @@ After a renewal, by who reads the anchor:
 
 - **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at
   each call of a tool.
-- **A program of yours on one of the SDKs** that was running: start it again, so that it reads the file and makes its client anew. Until
-  then, a client that has not read the masker's certificates yet is refused at its first call that needs them: a sealed one,
+- **A copy of the anchor**, on this Mac or elsewhere: replace it first, with the file as it is now. A program that starts on the old one is
+  refused, by the codes below: at once, or, where it keeps the certificates in a store, as the TypeScript client may, once those have ended.
+- **A program of yours on one of the SDKs** that was running: then start it again, so that it reads the file and makes its client anew.
+  Until then, a client that has not read the masker's certificates yet is refused at its first call that needs them: a sealed one,
   `anchor_root_unknown`, before it is sent; `listIdentities` in clear, which seals nothing, `reply_signing_key_unknown`. One that has read
-  them goes on until they end; its replies in clear are then refused, `reply_signing_key_unknown`. A program that starts after the renewal
-  goes on by itself, with the stores it keeps.
-- **A copy of the anchor**, on this Mac or elsewhere: replace it with the file as it is now. A program that reads the old one is refused, by
-  the same codes: at once, or, where it keeps the certificates in a store, as the TypeScript client may, once those have ended.
+  them goes on until they end; its replies in clear are then refused, `reply_signing_key_unknown`. A program that starts on the anchor as it
+  is now goes on by itself, with the stores it keeps.
 
 **Where a reply was refused, `reply_signing_key_unknown`, the core has done what the call asked**: a `sendMessage` so refused may have
 written its turn, and asked anew would write it a second time. So read the anchor's file again, make the client anew, and look at what is
@@ -520,7 +520,7 @@ Going back puts the copy in the place of what the newer release left, and the cl
 - **What was written after the copy**: the older release starts without it. What was deleted, erased or revoked after the copy is back: ask
   each again, from your own record of them. Whoever signed in after the copy signs in again.
 - **A renewal made after the copy, or in the copy itself**: the masker's certificates, and their anchor, are those of the copy, for as long
-  as they hold. Each program on an SDK that was running is started again, and each copy of the anchor replaced, as after [a
+  as they hold. Each copy of the anchor is replaced, then each program on an SDK that was running is started again, as after [a
   renewal](#renewing-its-certificates).
 - **One refusal to whoever follows the feed**, `400 invalid_request`, its issue `invalid_cursor`: they read its changes again from the
   start, since the core's ticket key is made anew. Under the old key, a follower that had read past the copy would miss, in silence, what is
@@ -700,8 +700,8 @@ EOF
 ```
 
 Then the server and the packages, by the upgrade's block for them, section 5's block as the clone now holds it, and the start. The ticket
-key came back with `up`, and is not made anew; so did the newer release's certificates and their anchor, for which each program on an SDK
-that was running is started again, and each copy of the anchor replaced. Where the upgrade had stopped before its own Node or Postgres was
+key came back with `up`, and is not made anew; so did the newer release's certificates and their anchor, for which each copy of the anchor
+is replaced, then each program on an SDK that was running started again. Where the upgrade had stopped before its own Node or Postgres was
 in place, the older release's is in use still: move that folder into the `since-` one, and go on with the upgrade from the block that puts
 it in place.
 

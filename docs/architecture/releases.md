@@ -365,7 +365,10 @@ release, so that whoever reads several finds the same thing in the same place:
 - what it is for, in the words by which [the licence](../../LICENSE.md) knows a new version: it fixes a vulnerability or a defect, keeps the
   product working with what it runs on, or adds or changes a function;
 - the releases it is installed over;
-- `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
+- `Way back:`, always: the oldest release that [the check on a server](#the-check-of-an-upgrade-on-a-server) saw start again on the data as
+  this one leaves it, or `a copy alone`; of a release that owes no such check, which changes nothing that a server runs, what the last one's
+  notes say, or the last one itself where they say `a copy alone`. Beside it, what that release reads otherwise there, where something is
+  known;
 - what holds for the texts already stored, and the settings that are new, where there are any.
 
 They end as every release's do, the packages by their addresses and the bills by their names:
@@ -566,6 +569,7 @@ folder's check has an id of its own, by which its things are told from another c
 | The model key, the certificates of the two names, `authorities.pem` | `cp -R "$CHECK/server/given/." "$INSTALLATION/"`, once the example is copied there. `authorities.pem` is what [section 11](../../deploy/README.md#11-the-watch-and-its-alerts) gives the watch, and at the rehearsal what goes after the counter's certificate |
 | `components:` in the installation's kustomization | `../server/trust`, beside those that sections 9 and 11 add |
 | The masker's keys | TEST material, its environment `dev`, its recovery key in `$CHECK/recovery` |
+| `curl`, on the host, of the closed port 443 (section 6) | With `--cacert "$CHECK/server/authority/ca.pem"`: `program.env` gives the trust of the names to Node alone |
 | Keycloak's administrator | `admin`, its password's file `$CHECK/server/cluster/secrets/admin-password` |
 | The folder of the copies, on the host and as the pods see it (section 9) | `$CHECK/copies`, both |
 | The watch (section 11) | Its installation's name `server-check`, and the line `GENESYSBRAIN_WATCH_COPIES`, which the example leaves out by a `#`; no alerts, since they want a mail server |
@@ -594,7 +598,7 @@ first turn, `$CHECK/last/deploy/README.md`, and the new one's, `$CHECK/next/depl
 | 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
 | 4. Read | `read` and `add` by both releases' clients; the query; the folder copied (section 9), then `main.ts once`; `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
 | 5. The rehearsal | Section 8, on the stand-in, `./tools/rehearse` itself typed in `$CHECK/next`, whose packages are those of the clients it runs; a new folder in `GENESYSBRAIN_REHEARSAL_OUT` at each run. The audits' role is there, and its command, which refuses to make it twice, is left out; what takes the counter off takes the role too, and it is made once more for the turns after | Every step passed, and nothing left |
-| 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; the upgrade again | No difference, what was written after the upgrade read too: only then may `Way back:` name this release |
+| 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; then one release further back, as is said below; then the upgrade again, from there | No difference, what was written after the upgrade read too: `Way back:` names the oldest release seen so, and no other |
 | 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy -- where nothing was put back, what the first `take` took away is a difference --, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
 
 **Told to wait**, the stand-in takes 20 s before each answer about a document, so that one is still under way when the core is stopped; the
@@ -605,6 +609,18 @@ kubectl -n server-check exec deployment/provider -- sh -c 'echo 20 > /tmp/wait'
 kubectl -n server-check exec deployment/provider -- rm -f /tmp/wait
 ```
 
+**One release further back**, in the sixth turn: where the last release's own notes name an older one in `Way back:`, the data goes on back
+to that one, by the same commands of "Going back", with that release's tag and its images' in the place of the last one's, and is read by
+its clients and by this tree's. Its clients are those of one clone more, made now, and named to the program as the last release's are,
+`$CHECK/older`. Its images are on the cluster since an earlier check, by the tag that its guide gave them, or are built in that clone, by
+section 3 of its own guide: so the clone is made under `umask 022`, since section 4 leaves the check's shell under `077`, and 1.0.0's
+images, built of files so written, hold some that their processes cannot read:
+
+```sh
+OLDER=<the tag of the release that `Way back:` names in the last one's notes>
+cd "$CHECK" && rm -rf older && (umask 022 && cp -R last older && git -C older checkout "$OLDER" && cd older && npm ci)
+```
+
 **Timed**, beside the third turn and the sixth, each of these in a shell of its own in `$CHECK/next`, from before the core's stop until it
 is back. Where they say otherwise than the guide does of an upgrade's time (section 6) and of a pod's end (section 7), the guide is
 corrected:
@@ -612,6 +628,7 @@ corrected:
 ```sh
 ./tools/server-check outage "$CHECK"   # how long the core and the hosted MCP do not answer, at the least and at the most; Ctrl-C ends it, and it says the sums
 ./tools/server-check ends masker-0     # when each container of the masker's pod ends: the last release's in the third turn, the new one's in the sixth
+./tools/server-check ends database-0   # the same of the database's, whose copies' sidecar and the watch's end with it
 ```
 
 A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
@@ -627,14 +644,16 @@ to be answered, or refused, as they must be. And the program writes the forms th
 is: `tools/release/installation/write.ts` says which.
 
 **How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states
-are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one afterwards, and
-seven to load them; the first start two; `write` twelve, seven of them the wait of an account's erasure; each upgrade or way back four to
-six; the rehearsal thirteen, and four each to put its counter on and to take it off.
+are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one or two
+afterwards, and eight to load them; the first start two; `write` nine to twelve, seven of them the wait of an account's erasure; each
+upgrade or way back that leaves 1.0.0 or 1.0.1 four to six, and two to three that leaves a later release; the rehearsal twelve to thirteen,
+and two each to put its counter on and to take it off.
 
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
 something else writes. A command of the guide that fails is a fault of the page or of what it starts: it is corrected in the tree, and the
-turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying `Way back: a copy alone`.
+turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying in `Way back:` the last release,
+where the red is of the older one alone, else `a copy alone`.
 
 **At the end**, `./tools/server-check away "$CHECK"` takes off the cluster the installation and all that `up` brought, known by the check's
 id, and off the host the check's lines of `/etc/hosts`; what is another check's or somebody's it leaves, and names. Its last line is the

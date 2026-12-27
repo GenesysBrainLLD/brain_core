@@ -27,12 +27,16 @@ output it reads to no secret's form.
 - `gb describe <command>` prints the command as the CLI was built with it, with no request: its operation, its next step, its arguments
   as JSON Schema with the flag of each, the outputs it declares, and every error code it may answer with that code's action and next step.
   `gb describe` with no command prints the document the core serves. A command's next step (`nextStep`) is its operation's.
-- A refusal says the next step of its cause, in JSON and in text: a core's code, the step the CLI's table holds for it; no profile, the
-  `gb profile add` line that adds one; a line it does not read or an argument off its form, the command's `--help`. A file a command names
-  that does not open or read is `file_unreadable`, exit 2, named by its flag and the system's code, never by its path. A file of the CLI's
-  own it cannot write -- its configuration, the working folder's manifest, a state file -- is `file_unwritable`, exit 1, named by its place
-  and the system's code, its step to make its folder writable. A sign-in that does not finish is `restart_login`, exit 3, by its cause,
-  never the provider's words. The local MCP's tool says the same, its arguments given again by its input schema.
+- A refusal says the next step of its cause, in JSON and in text: a core's code, the step the CLI's table holds for it, and of a write that
+  one of its tries may have made, after that step or in its place, that it may have been made and how it is sent again ([The two
+  SDKs](sdks.md#what-a-call-does)), but not of a chat's turn asked in clear and refused `masker_unavailable` ([A 503 to be sent
+  again](promises.md#a-503-to-be-sent-again)); no profile, the `gb profile add` line that adds one; a line it does not read or an argument
+  off its form, the command's `--help`. A file a command names that does not open or read is `file_unreadable`, exit 2, named by its flag
+  and the system's code, never by its path. A file of the CLI's own it cannot write -- its configuration, the working folder's manifest, a
+  state file -- is `file_unwritable`, exit 1, named by its place and the system's code, its step to make its folder writable. A sign-in that
+  does not finish is `restart_login`, exit 3, by its cause, never the provider's words. The local MCP's tool says the step of the same
+  cause, its arguments given again by its input schema, and a call that may be made again in the server's own words ([The local
+  server](mcp.md#the-local-server)).
 - A flag gives the argument the help names it for: a text or a number as written; a boolean, `--common-order` or `--no-common-order`; a
   list of single values, the flag repeated or the values parted by commas, `--unit-key berth,pilot`, an empty one `--unit-key=`; an object,
   one JSON value; a list of objects or of lists, one JSON value too, the whole list: `--subject '[["berth"],["pilot"]]'`, an empty one
@@ -146,8 +150,9 @@ output it reads to no secret's form.
   `presentation` on NDJSON's last line. `gb chat history <conversationId>` prints a page of `--limit` messages (25 unless given) from
   `--cursor`, `--all` every page; in NDJSON a message a line, then `nextCursor`, and `presentation` where it was asked in clear, on a last
   line. A turn that asks something forgotten deletes nothing: its reply's `memory.forget` proposes what its model names, at most 6,090
-  (`FORGET_MOST`), and `memory.forgetLeftOut` says how many documents beside its rows it left out and the next step, which `--format text`
-  prints on lines of their own (`forget left out:` and `next step:`). [The chat](chat.md) says what `gb chat forget` then confirms.
+  (`FORGET_MOST`), and `memory.forgetLeftOut` says how many it left out of the documents beside its rows, or that say what holds now in
+  their place, and the next step, which `--format text` prints on lines of their own (`forget left out:` and `next step:`). [The
+  chat](chat.md) says what `gb chat forget` then confirms.
 - `gb changes` reads the feed of changes since `--cursor`, the cursor the last call printed, none from the start; `--type-ids`, `--writers`
   and `--source` narrow it. `nextPollMs` says when to call again, 0 while more is past the cursor. `truncated` says the cursor could not be
   read on, and the page is read from the start; `narrowed`, fewer Spaces followed; `reread`, the project's identities moved.

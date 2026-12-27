@@ -811,27 +811,42 @@ stopped from the first line of the block that scales it to zero until its pods a
 and its reading are within that time, and so is the rebuild, where it is due: each lasts as long as the database is large. Each `rollout
 status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks (section
 7), and, where that pod is of 1.0.0 or 1.0.1, as long as its runtimes take, which may be the whole of it. On one host tried, of one NVIDIA
-L4, its database of some megabytes, the core was away for up to five minutes and twenty seconds, the whole of that grace among them, and
-nearly two minutes of the models' load. The front finds the core's new pods some seconds after the last command ends, and answers 503 until
-then: `front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their models again, the
-judge's kernels kept on its volume; where the GPU's driver changed, the judge's start compiles mlx's kernels before it says it is ready,
-which its startup probe allows 300 s (`kubernetes/masker.yaml`), and the masker's pod waits for it.
+L4, its database of some megabytes, the core was away between four minutes and five minutes and twenty seconds where the pod that ended was
+of 1.0.0 or 1.0.1, the whole of that grace among them, and two minutes and ten seconds where it was of a later release, whose pod ended in a
+second; nearly two minutes of either were the models' load. The front finds the core's new pods some seconds after the last command ends,
+and answers 503 until then: `front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their
+models again, the judge's kernels kept on its volume; where the GPU's driver changed, the judge's start compiles mlx's kernels before it
+says it is ready, which its startup probe allows 300 s (`kubernetes/masker.yaml`), and the masker's pod waits for it.
 
 **Going back.** The notes of a release say how far back its data goes: `Way back:` names the oldest release that starts again on the
 database as the new one leaves it, or says `a copy alone`. Read this section as the new release holds it, since an older one may not say how
-to go back: `git show <its tag>:deploy/README.md`. Either way the source goes back to the older release's tag (`git checkout`), and the
-images' tags in the kustomization, and any setting the upgrade changed, to what the folder's copy holds; the images that the cluster no
-longer holds are loaded as section 3 loads them, with `TAG=<the tag the folder's copy names>`, since git may give that release another name;
-and this section's commands are run again from the core's stop. The database's copy from before the upgrade is kept, as it may be needed:
-where the data stays as it is, another is made in its turn, in a file of another name, since the first lacks what was written after it. An
-apply takes nothing away: an object that only the newer release has stays in the cluster until you delete it by its name.
+to go back: `git show <its tag>:deploy/README.md`.
 
-- **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost. To go forward again is an upgrade, from
-  this section's start.
-- **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or read stored rows
-  otherwise than they were written. So, once the rest is applied and before the core is, the database is put back from its copy, and the
-  core's ticket key is made anew, with no predecessor: where the folder sets one (`GENESYSBRAIN_CORE_TICKET_KEY_PREVIOUS_FILE`), that
-  setting, its file and its entry in the core's Secret are taken away first.
+**Where the data stays as it is, each person's erasure ends first.** The release that runs ends an erasure by its own rules, and none runs
+it again: an older one may leave what the newer takes away. So the core is stopped only once the watch's `deletions.erasures` says
+`none unfinished` (section 11) or, without the watch, `gb erasures get <erasureId>` says `erased`, to an administrator of its project, of
+every one confirmed. The same command tells the one that is not waited for, though the watch goes on counting it: its `lastFailure` is
+`handles_missing`, it has taken nothing, and it may never end ([Deletion](../docs/guide/deletion.md#a-persons-erasure)). Where the newer
+release cannot end one, as while its masker does not start, go back all the same: the older one ends it, and the notes say what that may
+leave.
+
+Either way the source goes back to the older release's tag (`git checkout`), and the images' tags in the kustomization, and any setting that
+an upgrade has changed since, to what the folder's copy holds that was made as that release was left, `<installation>-<that release>`: after
+two upgrades, the last copy made is of the release between. The images that the cluster no longer holds are loaded as section 3 loads them,
+with `TAG=<the tag the folder's copy names>`, since git may give that release another name. Where there is no such copy, that release's six
+images are built or loaded as section 3 of its own guide says, and all six `newTag` take the tag it gives them. 1.0.0's is the commit's
+first twelve digits; and its images, which keep the modes of the files they are built of, are built in a new clone, made under `umask 022`:
+of files made under a stricter one, their processes could not read some. Then this section's commands are run again from the core's stop.
+The database's copy from before the upgrade is kept, as it may be needed: where the data stays as it is, another is made in its turn, in a
+file of another name, since the first lacks what was written after it. An apply takes nothing away: an object that only the newer release
+has stays in the cluster until you delete it by its name.
+
+- **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost. What is read otherwise there, where
+  something is, the notes say beside `Way back:`. To go forward again is an upgrade, from this section's start.
+- **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or nobody has seen it
+  start again on this data. So, once the rest is applied and before the core is, the database is put back from its copy, and the core's
+  ticket key is made anew, with no predecessor: where the folder sets one (`GENESYSBRAIN_CORE_TICKET_KEY_PREVIOUS_FILE`), that setting, its
+  file and its entry in the core's Secret are taken away first.
 
 **Back from the copy**, in this order: the number of this way back; port 443, closed; the database, put back; the core, applied; what is back
 and should not be, asked again; the port, opened; and what was set aside, dropped. No command of this page drops `genesysbrain`: the
@@ -875,8 +890,12 @@ EOF
 
 It closes the IPv4 addresses of this host, and no other way in: an IPv6 address that the cluster serves, or another host that leads to it, is
 closed where it is. So is a load balancer or a proxy that puts its own address in the place of whoever asks: the host sees that one address
-alone, and would let everyone in, or no one. Try it before the core is applied. From a machine on another network, `curl -m 5 https://<core
-host>/` must end as `timed out`; from your own address the front answers it, 503 while the core is stopped.
+alone, and would let everyone in, or no one. Try it before the core is applied, first from your own address,
+`curl -m 5 https://<core host>/`, again until the front answers it, 503 while the core is stopped. Until the front has seen the core's pods
+go, some twelve seconds after the stop on the host tried, it leaves everyone without an answer, and an open port looks closed. Where it
+never answers you, look at the address you gave the block, which must be the one the host sees you ask from; to give another, open the port
+by the block below, and close it again. Only once it has answered, from a machine on another network: there the same line must end as
+`timed out`.
 
 This opens the port again, later. It takes away what the block above put, whole or in part, and nothing else, whatever has become of the
 host's interfaces and routes meanwhile:
@@ -1841,8 +1860,9 @@ watch alone, each change is a line of its pod's (`watch_alert`, `watch_reminder`
   that runtime there -- a cluster whose runtime gives a GPU only to the pods that ask a share of it, or one that keeps the watch off that
   node --, so that it reads no GPU rather than calling the driver's check red each round. Its pod is of the database's
   image, its user's; adding it starts the masker's pod and the database's again once, for the sidecars that read the runtimes' sockets
-  and the database's volume's fill, and so does each new image of the database: the masker away while its runtimes load, some four
-  minutes on a host of one GPU, which the watch tells as any part that stops, its alert and, thirty rounds on, its return.
+  and the database's volume's fill, and so does each new image of the database: the masker away while its runtimes load, some two
+  minutes on a host of one GPU, or four where the pod that ends is of 1.0.0 or 1.0.1 (section 6), which the watch tells as any part that
+  stops, its alert and, thirty rounds on, its return.
 - **The alerts**: then `../<source>/deploy/alerts`, a ConfigMap `alerts` (`example/alerts.env`: the mail server, its port, the sender
   and the recipients, one or several, comma separated, ten at most, an address named twice one recipient) and a Secret `alerts` of
   `credentials` -- a line `username=` and a line `password=` -- and, where the server's certificate is of the installation's own

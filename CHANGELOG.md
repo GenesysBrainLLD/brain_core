@@ -27,20 +27,31 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   each Space. Where the manifest names one Space, nothing changes.
 - **A line that gives `--space` one Space and `--space-id` another** is refused now, `usage`; the last of the two was taken. So is one that
   names a project, an app, a key or a job by its two flags, with two values.
+- **On a Mac, stop the product in every terminal before you upgrade it.** Where its last run was killed, a start of 1.0.0 or 1.0.1 may take
+  the folder at the same moment as one of this release.
+- **Where a local MCP server reads its key in the keychain** -- its folder's manifest names an app, and neither a variable nor a file gives
+  the key --, unlock that keychain before the MCP host starts: the server now reads the key when the host asks for its tools too
+  ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
 - **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
   renewed: one made on the day 1.0.0 came out stops on 22 March 2027. Before that day or after it, [upgrade
   it](docs/guide/install-mac.md#11-upgrading), then [renew them](docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
   holds is lost, and the upgrade alone does not renew them. [The Mac's guide](docs/guide/install-mac.md#its-certificates-last-90-days) has
   the line that prints the day; from this release on, each start says it.
-- **After a renewal**, start again each program of yours on the SDKs that was running, and replace each copy you made of the anchor,
-  `masker/test-anchor.json`. `gb` and its local MCP server need nothing done. Where such a program was refused a reply,
-  `reply_signing_key_unknown`, the core has done what the call asked: [look at what is
-  there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
-- **Going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have ended, or
-  soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how to renew
-  them once it has.
+- **After a renewal**, first replace each copy you made of the anchor, `masker/test-anchor.json`, then start again each program of yours on
+  the SDKs that was running: started before its copy is replaced, a program goes on with the old anchor. `gb` and its local MCP server need
+  nothing done. Where such a program was refused a reply, `reply_signing_key_unknown`, the core has done what the call asked: [look at what
+  is there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
 - **On a server** there is no certificate to renew so: its keys and certificates come from its owner's ceremony. A trial on TEST material
   still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
+- **On a Mac, going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have
+  ended, or soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how
+  to renew them once it has.
+- **On a server, 1.0.1 and 1.0.0 start again on the data as this release leaves it**, and nothing is lost. An answer of the chat that this
+  release wrote may there give in clear a name of which this release says `not_held`, always of a document its reader may read, or not give
+  a name or a row that this release gives; masked it reads the same, and on this release again each reads as it did. And a person's erasure
+  that 1.0.1 or 1.0.0 ends may leave in the chat an answer drawn from an earlier version of a document that names the person, which this
+  release retires: let this one end each erasure before you go back, as [the server's
+  guide](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) says under "Going back".
 - **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
   `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
 - **An answer of the chat kept by 1.0.0 or 1.0.1 goes with the sources it was kept with** (below, under Fixed): its agent may have been
@@ -83,7 +94,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   delete --project <project_id> --space <space_id> --conversation-id <conversation_id> --message <message_id>`. The later answers of the
   conversation are retired with it. An answer that gives what it does not rest on, as a role read off an identity's summary, is not listed:
   what it kept does not say where that came from.
-- Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
+- The schema does not move, and no setting is new, required or renamed.
 
 ### Added
 
@@ -148,8 +159,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   longer hold and what holds now in their place, or the day they ended, by the rule that already decides it for the records tool; and so do
   the agent's own searches and lists of records. What changes is what the model is told: what it writes of it is still its own. If you
   asked for a reasoned answer, or read the rows yourself, only to avoid this, try an answer again; a program that must have a field's
-  current value takes it from the records tool, as before. What a client reads is as it was, the rows and the tools' replies alike ([What
-  holds now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
+  current value takes it from the records tool, as before. The rows and the tools' replies that a client reads are as they were ([What holds
+  now](docs/guide/what-holds-now.md#what-a-reader-is-shown)); a turn of the chat that is asked to forget something may now propose the memory
+  that says what holds now too.
 - An answer goes with what its agent read beside a record. Where it gave another writer's value, a challenge or what closed the record, off
   a list of records, or the day a value ended or is to end, off the records tool, it stayed in its turn and in its conversation's history
   once the statement that said so was deleted, or its writer erased. It is retired with that statement now.
@@ -161,8 +173,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   was shown. So is an answer read off a version of a document that was sent again since, once a person the document names is erased, or the
   masking profile withholds it. A count of tables' lines goes with the documents of the lines it counted, masked or in clear, and not with a
   person named on a line it only counted, whose words it does not hold. How many records a list holds still ties an answer to none of them.
-  What a client reads and what a turn may forget are as they were; and so is which document a fact that the model remembers may replace,
-  except one whose rows were all cut from the replies, which it may replace no longer.
+  None of this changes what a client reads or what a turn may forget, nor which document a fact that the model remembers may replace, except
+  one whose rows were all cut from the replies, which it may replace no longer.
 - An answer no longer goes with what its model was not shown: a table's line, a passage or a page that a tool read and cut from its reply for
   want of room, and a tool's reply that no step of the agent followed, its time run out. The deletion of their documents took the answer, with
   the later ones of its conversation.
@@ -205,7 +217,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   the write was made, and the tries after it were refused, they gave the last refusal's next step alone, which may say that nothing was
   written, or to ask again: whoever did so, in a call of its own, wrote twice. That step says now too that the write may have been made, and
   how it is sent again. The code, its action and its status are the last refusal's, as before ([The two
-  SDKs](docs/guide/sdks.md#what-a-call-does)).
+  SDKs](docs/guide/sdks.md#what-a-call-does)). Not so for a chat's turn asked in clear and refused `masker_unavailable`: it may be written,
+  and the step still says that nothing was ([A 503 to be sent again](docs/guide/promises.md#a-503-to-be-sent-again)).
 - The hosted MCP says what is known of a write it cannot confirm. Its refusals sent a host to ask again under the same Idempotency-Key,
   which no host of its holds: the call made again was another write. Where the write may have been made, its answer lost or its deadline
   passed, the next step now is to wait a minute and look for it with `genesysbrain_search`: found, it need not be written again; not found,
@@ -237,35 +250,41 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   whose disk does not answer still up to that grace; a bucket that refuses to give the upload up keeps its parts until its own rule takes
   them ([What it leaves](deploy/README.md#7-what-the-processes-ask-of-the-deployment)). The upgrade that leaves 1.0.0 or 1.0.1 may still
   wait up to that grace, as up to the masker's.
+- On a server, the database's image says the version given to its build, `--build-arg GENESYSBRAIN_VERSION`, as [section
+  3](deploy/README.md#3-the-images) gives it, and none where none is given, whatever image was built before it. Where `buildah` or Podman
+  had built the same files with another version, the new image said that one: the watch's `copies.<name>.folder` then stayed red though the
+  folder had been copied ([The watch](deploy/README.md#11-the-watch-and-its-alerts)). No release so far leaves that image's files as the one
+  before had them, so an upgrade from one to the next has not met it.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
   may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
   host of `2026-07-28` may keep the list five minutes, for that credential alone, where it was told an hour, for anyone. The list reads the
-  key where a tool's call does: in the keychain, for a folder whose manifest names an app, unless a variable or a file gives the key. Unlock
-  that keychain before the host starts ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
+  key where a tool's call does, in the keychain too: the Upgrade notes, above, say what that asks
+  ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
 - `gb` ends as soon as its command does, and `gb mcp serve` once its input closes. A connection to the core still being made, for a request
   interrupted or given up, held the process up to ten seconds.
 - `./tools/up` makes no new keys beside a database its folder already has. Where the folder's `material` was gone it made some, which opened
   nothing of what the database held wrapped, and wrote on under them. It refuses now, and says to put `material` back from the latest copy
   of the folder; so it does where `material` lacks one of the files a start cannot do without, naming it.
 - A folder that has never opened a database, given by `GENESYSBRAIN_UP_DATABASE` the name of one that another folder's keys have wrapped
-  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and changes nothing
-  of either.
+  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and the database is
+  as it was; a new folder keeps the TEST material made in it before the check.
 - A folder that had lost its file `database` alone came up on a new and empty database, and wrote over the address of the one it had. It
   finds that one by its address now, and writes its name again.
 - Two starts of this release, or a start and a renewal, asked at once on a folder whose last run was killed no longer both take it. A start
-  of 1.0.0 or 1.0.1 at the same moment still may: stop the product, in every terminal, before you upgrade it.
+  of 1.0.0 or 1.0.1 at the same moment still may (the Upgrade notes, above).
 - [The Mac's guide](docs/guide/install-mac.md#11-upgrading): where the folder's file `database` could not be read, the block that upgrades
   on a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
   copy already made so says which database it is of, on the line `dbname:` of `pg_restore -l "$B/database"`, and going back stops at it
   before it touches anything in use. The packages follow only a server that has started, and going back or forward moves nothing unless
   `pg_ctl` says that no server runs on the data. Where a checkout leaves the clone with files of two releases, as after the power went or on
   a full disk, the upgrade, going back and going forward stop, and a block puts the clone right.
-- `sh tools/db/textsearch.sh prefix`, the line of [the Mac's guide](docs/guide/install-mac.md#4-postgres-17-with-pgvector-and-pg_textsearch)
-  that builds pg_textsearch, no longer says that it is installed where its compilation failed. It ended well, and the server then did not
-  start: `could not access file "pg_textsearch"`, in its log. It ends with status 1 now, after the compiler's last words; so does the build
-  of the database's image, which ended there with no word of why. If your server stops so, give that line again from this release's clone,
-  put right what it says, and start the server.
+- The line of [the Mac's guide](docs/guide/install-mac.md#4-postgres-17-with-pgvector-and-pg_textsearch) that builds pg_textsearch,
+  `cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_config"`, no longer says that it is installed where its
+  compilation failed. It ended well, and the server then did not start: `could not access file "pg_textsearch"`, in its log. It ends with
+  status 1 now, after the compiler's last words; so does the build of the database's image, which ended there with no word of why. If your
+  server stops so, give that line again, `$GB` set as the guide sets it and the clone at this release, put right what it says, and start the
+  server.
 
 ### Security
 

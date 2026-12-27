@@ -13,8 +13,11 @@ of every choice this text makes.
 - **The recovery root, Rr**: an ECDSA P-256 key in a separate custody. It signs **one thing only: the revocation of a
   main root**. Never a certificate, before or after that revocation: whoever holds Rr alone can stop the clients, not
   replace a key.
-- A client's release pins both, each by its **kid**, the RFC 7638 thumbprint of its public key (below). A new main root
-  comes only with a release, which pins it and compiles the old one's revocation in.
+- The two are each installation's own, and a client is given the anchor that pins them, each by its **kid**, the RFC 7638
+  thumbprint of its public key (below): no release brings a root. A new main root comes, on a server, from the ceremony of
+  the installation's owner or, on TEST material, from the tool that makes it ([the server's
+  guide](../../../deploy/README.md#4-the-installations-own-folder)); on a Mac, whose material is TEST, from each renewal of
+  its certificates ([The validities](#the-validities)).
 
 ## The two keys
 
