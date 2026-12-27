@@ -5,9 +5,8 @@
 // date or store number is read as money: before a rate ("a year", "per month", "p.a."), at 100 or more or written with a separator,
 // decimals or a scale, never a year from 1900 to 2099 written without separators; right after a money word ("salary of", "balance:",
 // "Paid out"), written as money is, with a thousands separator or two decimals; and as a sheet's cell, written in full as money
-// (sumsAsCells). A number written with a percentage's sign or word is a rate, no sum, whoever reads it (isARate). Declared limits: "50 an
-// hour" and "fee of 250" are not taken, and "5 pounds of flour" or a quantity written in full as money in a sheet's cell are masked as
-// amounts, in the safe direction.
+// (sumsAsCells). A percentage is no sum, whoever reads it (isARate). Declared limits: "50 an hour" and "fee of 250" are not taken, and "5
+// pounds of flour" or a quantity written in full as money in a sheet's cell are masked as amounts, in the safe direction.
 
 import { COMPACT_SCALES, PERCENT_WORDS } from './cldrTables.ts';
 import { SpansInOrder } from './inOrder.ts';
@@ -684,7 +683,7 @@ type Rated = { readonly end: number; readonly share: boolean };
 function ratedAt({ view, numbers }: Around, at: number): Rated | undefined {
     RATED.lastIndex = at;
     const m = RATED.exec(view);
-    if (m === null || isDigit(view, at - 1)) return undefined;
+    if (m === null) return undefined;
     const [, part, whole, low, high, number] = m;
     const end = RATED.lastIndex;
     const isOne = (written: string, to: number) => numbers.get(to - written.length) === to;
@@ -742,7 +741,7 @@ function beforeItsPercentage(read: Around, percent: RegExp): boolean {
 export function isARate(text: string, start: number, end: number): boolean {
     const read = around(text, start, end);
     const { view, first, last } = read;
-    for (let at = first, next = rateAt(read, at); next > 0 && next <= last; next = rateAt(read, at)) {
+    for (let at = first, next = rateAt(read, at); next > 0; next = rateAt(read, at)) {
         at = next;
         while (at < last && aSpaceInASum(view, at)) at++;
         if (at === last) return true;

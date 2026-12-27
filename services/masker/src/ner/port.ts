@@ -78,9 +78,9 @@ export interface NerPort {
     readonly maxChars: number;
     /**
      * The spans of each text, in the order given, as the model gives them: every reading past its label's threshold, two readings of one
-     * stretch both ("Jordan", a person and a city), but one of the very words its label asks by (model.ts, saysItsLabel). An occurrence the
-     * model does not mark is simply absent, and the pipeline propagates a name to its other occurrences. Rejects with NerUnavailable,
-     * NerTimedOut or NerRefused; never resolves in place of a failure.
+     * stretch both ("Jordan", a person and a city), but a value's that is the very words its label asks by (model.ts, saysItsLabel). An
+     * occurrence the model does not mark is simply absent, and the pipeline propagates a name to its other occurrences. Rejects with
+     * NerUnavailable, NerTimedOut or NerRefused; never resolves in place of a failure.
      */
     detect(texts: readonly string[], signal: AbortSignal): Promise<readonly (readonly NerSpan[])[]>;
 }

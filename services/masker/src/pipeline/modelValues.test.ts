@@ -613,7 +613,7 @@ test('@lesson a rate is no value, whatever the model reads it as, its sign insid
 
 test('@lesson a number read out is known by two of its words in a row, digits, teens and tens; one such word is a name\'s', () => {
     for (const spoken of ['DE eighty nine thirty seven zero four', 'four zero seven', 'Twenty-one', 'double four', 'one hundred', 'seven, seven', 'Oh nine']) assert.ok(holdsSpokenNumber(spoken), spoken);
-    for (const name of ['HARWELL SAVINGS BANK', 'Five Rivers Bank', 'Bank One', 'One Harwell Seven', 'First Harwell', '', '40 71 88']) assert.ok(!holdsSpokenNumber(name), name);
+    for (const name of ['HARWELL SAVINGS BANK', 'Five Rivers Bank', 'Bank One', 'One Harwell Seven', 'Five & Nine', 'Two (Three)', 'First Harwell', '', '40 71 88']) assert.ok(!holdsSpokenNumber(name), name);
 });
 
 test('@lesson a value is read as its canonical reads it, after NFKC: a handle in circled letters holds its kind, a phone or a card in superscript, circled or mathematical digits its digits, a phone spoken in circled letters its words -- each kept and keyed as its NFKC spelling; a sign alone is no value', async () => {

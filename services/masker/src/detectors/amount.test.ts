@@ -633,17 +633,19 @@ test('@lesson a sum before a sign that is another\'s stays a sum: the next colum
     // A space apart, over a hundred, or with a mark that parts thousands: a share of a whole is a hundred at most.
     for (const sum of ['864', '101', '100.5', '86,400', '12.500']) assert.ok(!rate(`Fuel ${sum} % of costs 3`, sum) && !rate(`${sum} %`) && !rate(`${sum} percent`) && rate(`${sum}%`), sum);
     // A sum and its rate, each a number a fraction would be written with, or longer.
-    for (const both of ['38000/5%', '3000/20%', '200/50%', '9/5%', '5/5%', '45.000/5%']) assert.ok(!rate(both) && !rate(`Loan ${both} a year`, both.slice(0, both.indexOf('/'))), both);
+    for (const both of ['38000/5%', '3000/20%', '200/50%', '40/100%', '9/5%', '5/5%', '45.000/5%']) assert.ok(!rate(both) && !rate(`Loan ${both} a year`, both.slice(0, both.indexOf('/'))), both);
     // The sign after the number before it, in a row whose cells have nothing between, inside the reading or outside.
     for (const [text, surface] of [['Planks 20%1,440.00', '1,440.00'], ['Nails 20%360.00', '360.00'], ['Nails 20 %360', '360'], ['Nails 20% 36', '% 36'], ['Share%360', '360'], ['Share%36', '%36'],
-        ['5 percent 36', 'percent 36']] as const) assert.ok(!rate(text, surface), text);
-    assert.ok(rate('Planks 20%1,440.00', '20%') && rate('Planks 20%1,440.00', '20'));
+        ['5 percent 36', 'percent 36'], ['Discount % 360', '% 360'], ['Discount % 36.000', '% 36.000']] as const) assert.ok(!rate(text, surface), text);
+    assert.ok(rate('Planks 20%1,440.00', '20%') && rate('Planks 20%1,440.00', '20') && rate('Discount % 36', '% 36') && rate('20\t%36', '%36'));
     // An address writes a character that is no letter and no digit by the sign and two digits of sixteen; a word glued to the sign is none.
     for (const [text, surface] of [['pay?sum=950%20EUR', '950'], ['sum=95%20EUR', '95'], ['sum=95%2C50', '95'], ['sum=95%C2%A0EUR', '95'], ['sum=95%7C3', '95'], ['sum=95%40', '95'],
         ['sum=95%CE%B1', '95'], ['sum=95%a3', '95']] as const) assert.ok(!rate(text, surface), text);
     assert.ok(rate('A 35%DEPOSIT', '35%') && rate('un 10%de descuento', '10%') && rate('a 5%add-on', '5') && rate('20%EUR', '20%'));
-    // A number cut out of a longer one: its last digits, its decimals, its last group.
-    for (const [text, surface] of [['1200%', '200%'], ['1,200.50%', '50%'], ['86 400 %', '400 %'], ['45 000%', '000%'], ['1.2.3%', '3%']] as const) assert.ok(!isARate(text, text.length - surface.length, text.length), text);
+    // A number cut out of a longer one: its last digits, its decimals, its last group; a fraction's, a range's; its first digits, after the sign.
+    for (const [text, surface] of [['1200%', '200%'], ['1,200.50%', '50%'], ['86 400 %', '400 %'], ['45 000%', '000%'], ['1.2.3%', '3%'], ['1,200.10/50%', '10/50%'], ['1,200.10-50%', '10-50%']] as const)
+        assert.ok(!isARate(text, text.length - surface.length, text.length), text);
+    assert.ok(!rate('%1/25,000', '%1/25') && rate('%1/25', '%1/25'));
     // The cells of a row a comma parts are numbers of their own, the rate one of them.
     for (const row of ['Travel,15,8%,Rome', 'Travel,15,8%', '15,8%,Rome']) assert.ok(!rate(row, '15,8%') && !rate(row, '15'), row);
     assert.ok(rate('Travel,15,8%,Rome', '8%') && rate('Travel,15000,20%', '20%') && rate('Travel;15,8%;Rome', '15,8%') && rate('It rose by 15,8%, they say', '15,8%'));

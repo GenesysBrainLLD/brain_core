@@ -320,9 +320,9 @@ export function holdsSpokenNumber(surface: string): boolean {
     const text = digitsView(surface).toLowerCase();
     let end = -1;
     for (const { 0: word, index } of text.matchAll(/\p{L}+/gu)) {
-        const ofANumber = isNumberToken(word) || TEENS_AND_TENS[word] !== undefined;
-        if (ofANumber && end >= 0 && JOIN.test(text.slice(end, index))) return true;
-        end = ofANumber ? index + word.length : -1;
+        if (!isNumberToken(word) && TEENS_AND_TENS[word] === undefined) continue;
+        if (end >= 0 && JOIN.test(text.slice(end, index))) return true;
+        end = index + word.length;
     }
     return false;
 }

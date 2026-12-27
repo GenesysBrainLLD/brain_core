@@ -30,7 +30,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   In those texts a percentage may stand as an amount's tag. A question's percentage is sent as written now, and is compared with no tag: ask
   for such a figure in other words, or send its document again.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
-  one person's or one body's. It does so by itself, and costs nothing at a model provider. JUDGE_TIME
+  one person's or one body's. It does so by itself, and costs nothing at a model provider. How long it takes goes by how many of a project's
+  names are alike, each pair a question of about a third of a second on a Mac mini with an M6: two minutes for a project of a hundred names,
+  ten for one of four hundred, near an hour for one of fourteen hundred. Until its own are done, a project keeps the identities it had.
 - The schema does not move, and no setting is new, required or renamed.
 
 ### Changed

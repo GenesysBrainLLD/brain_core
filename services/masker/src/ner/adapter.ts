@@ -109,7 +109,7 @@ function isAskedReading(value: unknown): value is Reading {
     return typeof value === 'string' && READING_THRESHOLD.has(value) && isReading(value);
 }
 
-/** One text's spans as the runtime gave them, mapped to UTF-16 and checked whole, but those that say their own label (model.ts); null if any is wrong. */
+/** One text's spans as the runtime gave them, mapped to UTF-16 and checked whole, but the values that say their own label (model.ts); null if any is wrong. */
 function readSpans(text: string, raw: unknown): NerSpan[] | null {
     if (!Array.isArray(raw)) return null;
     const offsets = codePointOffsets(text);
