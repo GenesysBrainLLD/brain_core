@@ -8994,7 +8994,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "integer"
       },
       "values": {
-       "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
+       "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else the question's, else as a page or a record the reader reads wrote it; a Tier 3 value by the writing a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
        "items": {
         "$ref": "#/$defs/TagValue"
        },
