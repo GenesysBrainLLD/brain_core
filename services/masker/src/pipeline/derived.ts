@@ -1809,8 +1809,8 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
     // shows, whose identity a source's dictionary holds or the registry knows, is kept -- the same canonical, "Varrow, Elspeth" among them --;
     // and a value holding a form of two words or more of the sources' -- joined by anything, or by nothing in a value of one token, never a
     // longer word's start -- holds the user's data, as does a Tier 3 value holding a name the NER read whole that is a form of the sources',
-    // whole. One word two names share is no other evidence. A card is masked whatever the evidence, but one an id the prompt shows holds
-    // (inAnId): an id is drawn at random, and its digits make a card's form by chance.
+    // whole. One word two names share is no other evidence. A card is masked whatever the evidence, but one that an id the prompt shows holds
+    // by chance (inAnId).
     let held: HeldNames | undefined;
     const namesHeld = (): HeldNames => (held ??= heldNames(src, work, guard));
     const holdsUsers = (written: string): boolean => {

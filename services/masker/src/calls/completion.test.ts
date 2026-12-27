@@ -321,6 +321,9 @@ test('@lesson an id the request\'s prompt shows holds no card, however its digit
     assert.equal(await run(`It stands in ${doc}, record ${record}.`, `Documents: ${doc}0, 0${record}`), 'It stands in doc_ab0c[CARD_*1111]d2e4f6a8b0c2, record [CARD_*1111]a1b2c3d4e5f6a7b8.');
     assert.equal(await run(`It stands in ${doc.slice(0, -1)} and ${doc}0.`), 'It stands in doc_ab0c[CARD_*1111]d2e4f6a8b0c and doc_ab0c[CARD_*1111]d2e4f6a8b0c20.');
     assert.equal(await run(`${doc}: ${card}, ${doc}-${card}, 4111 1111 1111 1111.`), `${doc}: [CARD_*1111], ${doc}-[CARD_*1111], [CARD_*1111].`);
+    // A digit more before an id that the card's digits end is another id, as one after it is.
+    const ended = `a1b2c3d4e5f6a7bc${card}`;
+    assert.equal(await run(`Record ${ended}, not 0${ended}.`, `Records: ${ended}`), `Record ${ended}, not 0a1b2c3d4e5f6a7bc[CARD_*1111].`);
 });
 
 // @lesson -- red with a computation's handle read as an invented tag (pipeline/derived.ts, segmentOf): an answer that cites the request's
