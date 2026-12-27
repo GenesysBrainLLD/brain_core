@@ -4,7 +4,7 @@
 // with no schema and at a schema with no mark, nothing changed; two steps at once, one after the other, and two whole processes at once, the
 // password written under the lock with the role's settings; the chain of steps leading from its first mark to the tree's, each from the
 // schema its commit delivers; and the step's process, its one line. The delivered roles held alone while it runs, and taken away after.
-// Needs a server and the repository's history: on the public snapshot, which holds none of it, a lesson that reads a commit is skipped.
+// Needs a server and the repository's history: a lesson whose commit it does not hold, as the public one holds none of those before 1.0.0, is skipped.
 
 import { after, before, test, type TestContext } from 'node:test';
 import { heldWaits } from '../repositories/testing/waits.ts';
@@ -411,7 +411,7 @@ test('the steps lead from the first one\'s mark to the tree\'s, each from the sc
     assert.deepEqual(stepsFrom('a', 'c', two)?.map((step) => `${step.from}>${step.to}`), ['a>b', 'b>c']);
     const turning = [{ from: 'a', to: 'b', at: '', sql: '' }, { from: 'b', to: 'a', at: '', sql: '' }];
     assert.deepEqual([stepsFrom('a', 'c', turning), stepsFrom('a', 'a', turning), stepsFrom('a', 'b', turning)?.length], [null, [], 1]);
-    // Each step's commit, read last: on the public snapshot, which holds none of them, this lesson is skipped here.
+    // Each step's commit, read last: where the history lacks one, as the public one the first steps', this lesson is skipped here.
     if (historyLeftOut(t, SCHEMA_STEPS.map((step) => step.at))) return;
     for (const step of SCHEMA_STEPS) assert.equal(markOf(atCommit(step.at, DDL), atCommit(step.at, GRANTS)), step.from, `the step at ${step.at}`);
 });

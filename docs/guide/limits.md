@@ -460,6 +460,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **Inside one Space, the passages a reader may not read still count in its keyword statistics**: how often a word stands and how long
   passages run are counted over the whole Space. So the rank of a passage the reader reads moves with passages they cannot see. This never
   crosses Spaces: each Space has an index of its own.
+- **What was sent again goes on counting in its Space's keyword statistics**: the words of a version that a newer one replaced are taken out
+  of them when a deletion or an erasure in that Space has its index rebuilt, not before. Where documents are sent again many times, a worse
+  passage can take the place of a better one among the forty that the search by words gives: in a Space of 3,000 passages, each sent again
+  some three times, one or two of the forty for one question in eight.
 - **An agent's first context lists the reader's first 40 documents**, the first in their ids' order: where the reader may read more, an
   answer resting on that list is partial, the documents past it named unread, and one resting on two of its entries or more is first sent
   back once to read past the list.

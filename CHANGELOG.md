@@ -13,8 +13,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#going-back). What is written after
   it is not in it, and what is deleted, erased or revoked after it is there again.
 - **The first start takes longer, once**: it rebuilds the index of every Space's words, by itself, some five seconds for every 100,000
-  passages (56 s for 1,122,000 on a Mac of fifteen cores), and nothing answers meanwhile. Cut short, it leaves the data as it was, and the
-  next start begins it again.
+  passages (56 s for 1,122,000 on a Mac of fifteen cores), and nothing answers meanwhile. Cut short, it is undone whole or done whole: start
+  again either way.
 - **On a Postgres of your own**, bring pg_textsearch from 1.5.1 to 1.7.0, by `tools/db/textsearch.sh` of this release or by that server's
   own means, and start the server again, before the product starts: on an older one the start stops, says so, and changes nothing. To go
   back, bring 1.5.1 back first, then the copy.
@@ -28,10 +28,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   turn of the chat that found one of its statements. None of such statements proves another wrong, so each value stands beside the others,
   undecided, as those of two sources that disagree do, and what any other statement proves wrong or closes no longer holds ([What holds
   now](docs/guide/what-holds-now.md#the-rule)). Every other fact is read as it was.
-- The search by words gives the passages in their right order, with pg_textsearch 1.7.0 in the place of 1.5.1. Of passages written a short
-  while before, and in a Space whose passages had been deleted, erased or sent again, one could stand before another that holds the
-  question's words better, and the last of the forty that each Space's search by words gives could be left out for a worse one. The upgrade
-  rebuilds the indexes that are there.
+- The search by words gives in their right order the passages written a short while before, and those of a Space whose index was rebuilt
+  after a deletion or an erasure and written in since, with pg_textsearch 1.7.0 in the place of 1.5.1. One could stand before another that
+  holds the question's words better, and the last of the forty that each Space's search by words gives could be left out for a worse one.
+  The upgrade rebuilds the indexes that are there.
 - A search among the words just written in many Spaces no longer stops the database of a server. Where they filled the 64 MB of shared
   memory that a pod has, Postgres ended every connection and started again; the search alone is refused now, `503`, and [the server's
   guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give it room.

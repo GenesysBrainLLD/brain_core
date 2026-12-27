@@ -511,7 +511,7 @@ tree leads from: give another folder`, and you go back, as below. Do not follow 
 documents stay in the old one's database.
 
 From 1.0.2 or older, this first start also rebuilds every Space's index of words, by itself: it takes some five seconds longer for every
-100,000 passages, and nothing answers meanwhile. Cut short, it leaves the database as it was, and the next start begins it again.
+100,000 passages, and nothing answers meanwhile. Cut short, it is undone whole or done whole: start again either way.
 
 An upgrade leaves the masker's certificates as they are. Where they have ended, the start says so and nothing comes up: [renew
 them](#renewing-its-certificates), and the same block starts the product. A renewal is no part of an upgrade otherwise: make it once this
@@ -583,9 +583,10 @@ It copies `$B`, which you keep for as long as `$AFTER` is there, before it touch
   exchange "$AFTER/copy" "$AFTER" && clone_at "$TAG" && rm -rf "$AFTER/copy"
 ```
 
-On a server of yours, back to 1.0.2 or older, first bring its pg_textsearch to 1.5.1, the version those releases name, and start it again:
-on the newer one `pg_restore` stops, `permission denied to create "pg_catalog.bm25field"`. While the older one runs, nothing can write or
-search in the newer release's database, set aside: it opens again under the newer one, which you put back before you go forward again.
+On a server of yours, back to 1.0.2 or older, first bring its pg_textsearch to 1.5.1, the version those releases name, by its own means or by
+the script of theirs, which `git -C "$GB/genesysbrain" show v1.0.2:tools/db/textsearch.sh` prints, and start it again: on the newer one
+`pg_restore` stops, `permission denied to create "pg_catalog.bm25field"`. While the older one runs, nothing can write or search in the newer
+release's database, set aside: it opens again under the newer one, which you put back before you go forward again.
 
 Then run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in use another
 name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back `$DB-part-` and

@@ -772,9 +772,10 @@ pods` shows the pod that is not ready, and its state:
 - **`Init:Error`, `Init:CrashLoopBackOff` or `CrashLoopBackOff`**: a container of its starts and ends, and says why on its last line alone,
   such as `schema_refused`: `kubectl -n genesysbrain logs <the pod> -c <the container>`, which is `schema`, `api` or `worker` in the core's
   pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's, `own` in any of them. Where that line is `schema`'s
-  `core_failed`, a statement of the schema's step failed: the whole step is undone, the pod tries it again, and the database's own log says
-  why, `kubectl -n genesysbrain logs database-0 -c postgres --tail=40`. `the server runs pg_textsearch <a version>` means that the database's
-  image is still the older release's: put its tag right, and run the block above again.
+  `core_failed`, its `codeClass` says what failed: `connection`, the way to the database; any other, a statement of the schema's step, which is
+  undone whole, and which the pod tries again. The database's own log says why: `kubectl -n genesysbrain logs database-0 -c postgres | grep
+  -E ' (ERROR|DETAIL|HINT): ' | tail -n 5`. `the server runs pg_textsearch <a version>` there means that the database's image is still the
+  older release's: put its tag right, and run the block above again.
 - **Any other state**, or a container you cannot name: `kubectl -n genesysbrain describe pod <the pod>`, whose events, at its end, say what it
   waits for.
 
@@ -811,7 +812,7 @@ another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 **The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
 words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some five seconds for every 100,000 passages on
-a Mac of fifteen cores, 56 s for 1,122,000. Cut short, it leaves nothing of it done, and the pod begins it again. Past some ten million
+a Mac of fifteen cores, 56 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. Past some ten million
 passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says `schema_ready`, type the two `rollout
 status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first ([section
 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume, the older
@@ -1136,8 +1137,13 @@ nothing of them changed (`schema_refused`).
   the words written since they last went into its index. Where many Spaces are written and searched at once it fills -- at the eighteenth
   Space, of forty tried with some 330 passages each just written --, and a search of one more is refused, `503 unavailable`, until some of
   those words go into their index, as more are written, or the database starts again; the database's log says `could not resize shared memory
-  segment`. An installation that meets it gives the database's container one argument more in its kustomization, `-c
-  pg_textsearch.memory_limit=32MB`: past half of it the extension reads those words from the disk, and none of the forty was refused.
+  segment`. An installation that meets it gives the database's container two arguments more, by a patch of its kustomization on the
+  StatefulSet `database`, with which none of the forty was refused: past half of that limit the extension reads those words from the disk.
+
+  ```yaml
+  - { op: add, path: /spec/template/spec/containers/0/args/-, value: -c }
+  - { op: add, path: /spec/template/spec/containers/0/args/-, value: pg_textsearch.memory_limit=32MB }
+  ```
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so
   that an app's rate holds across the processes however a client spells them (`front.cfg`). A process knows nothing of what an app's

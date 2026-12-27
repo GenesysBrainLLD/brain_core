@@ -55,8 +55,8 @@ table (`masker-owns-no-table`). A suite or a tool that needs tables of its own b
 `emitDdl` writes `ddl.sql` in this order:
 1. `SET standard_conforming_strings = on`, and the DDL's own path, `pg_catalog, pg_temp` (`OWN_PATH`);
 2. a refusal of a database that is not UTF8;
-3. pgvector and pg_textsearch in the schema `extensions`, each made where it is absent; where either is in another schema, the DDL stops
-   with a hint and moves nothing. pg_textsearch needs `shared_preload_libraries`;
+3. pgvector and pg_textsearch in the schema `extensions`, each made where it is absent; where either is in another schema, or the server
+   runs a pg_textsearch older than 1.7, the DDL stops, says what to do and moves nothing. pg_textsearch needs `shared_preload_libraries`;
 4. the schema `core`;
 5. three settings on the database, for every session that sets none: `hnsw.iterative_scan = relaxed_order`,
    `search_path = pg_catalog, extensions, pg_temp` (`SEARCH_PATH`) and `jit = off`, by a DO block over `format()` and `current_database()`,
