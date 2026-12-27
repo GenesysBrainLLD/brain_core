@@ -16,6 +16,7 @@ import {
     type MaskingProfile, type RecordBinding, type Replaces, type Vetoes, type WrittenRow,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { parseTags, type Tier3Type } from '../../../../packages/gbtag/src/index.ts';
+import { MINTED_SPACE_ID } from '../../../../packages/seal/src/index.ts';
 import { openFamilyDictionary } from '../codec/gbc1.ts';
 import { UNREAD, readAmount, sameAmount, type AmountReading } from '../compute/amounts.ts';
 import { ANSWERING, openContinuation, questionDigest, type ContinuationBody } from '../custody/gbcap.ts';
@@ -419,6 +420,12 @@ export function amountsFound(question: readonly HeldTier3[], source: HeldSource,
     ].join('');
 }
 
+/** An id as a prompt shows one, of any kind the core draws: a document's, a type's, a Space's, a record's. */
+const SHOWN_IN_A_PROMPT = new RegExp(`(?<![0-9a-f])(?:${[DOCUMENT_ID, TYPE_ID, MINTED_SPACE_ID, MEMORY_ID].map(({ source }) => source.slice(1, -1)).join('|')})(?![0-9a-f])`, 'gu');
+
+/** The digits of each id a prompt shows, without its kind's word, which a model may write otherwise: "doc\\_" in Markdown. */
+export const idsShown = (prompt: string): ReadonlySet<string> => new Set((prompt.match(SHOWN_IN_A_PROMPT) ?? []).map((id) => id.slice(id.lastIndexOf('_') + 1)));
+
 /**
  * The texts masked as the request's source was, in the turn the caller holds, the root opened under the workspace and forgotten after; a
  * search's with its names' keys, and the question's of the names it copies by their tags. The source's dictionaries opened here, or once
@@ -436,7 +443,7 @@ async function masked(call: CompletionCall, request: ReturnType<typeof requested
         const knownTypes = new Map<string, NameType>(call.knownIdentities.map((k) => [k.id, k.type]));
         const result = await maskDerived({ texts: [...call.source.texts, ...joined.texts], forms }, shape.texts.map((text) => ({ text })),
             productMaskDeps({ keys, ner: deps.ner, random: deps.random, rootGeneration: generation, knownTypes, vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile }),
-            signal, { results, held }).catch((error: unknown) => maskRefusal(error, signal));
+            signal, { results, held, ids: idsShown(call.model.prompt) }).catch((error: unknown) => maskRefusal(error, signal));
         return {
             result, nameKeys: shape.keyed === true ? oneEach([...searchAsked(result), ...copiedAsked(shape.texts, joined.texts[0]!, joined.forms, keys)], keys,
                 call.registryGeneration) : [],
