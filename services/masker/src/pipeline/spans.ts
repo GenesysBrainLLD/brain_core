@@ -11,6 +11,7 @@
 import { ESCAPE, escapeAt, pinned, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { type Category, DEFAULT_PROFILE, type DecidingContainer, isCategory, masks, NESTED_BY_NATURE, type Profile, type Reading, TAG_TYPE } from '../categories.ts';
 import { numbersWhole } from '../detectors/amount.ts';
+import { writtenAsABic } from '../detectors/identifiers.ts';
 import { isMark } from '../detectors/separators.ts';
 import { DETECTOR_CATEGORY, type DetectorSpan } from '../detectors/types.ts';
 import { type EntityType, NAME_TYPES, type NameType, TIER3_TYPES } from '../entities.ts';
@@ -719,14 +720,24 @@ const SORTED = new WeakMap<object, { readonly sorted: ReadonlyArray<{ start: num
 export const NUMBERS: SealedSet<Reading> = new SealedSet<Reading>(['amount', 'age', 'dob', 'card', 'bank_account', 'iban', 'bank_code', 'national_id', 'tax_id',
     'ip_address', 'postcode']);
 
+/**
+ * The numbers of a bank, a State or a machine, which no text writes in words: a reading of one that holds no digit is of a name's words
+ * ("Harwell Savings Bank" read as an IBAN), and goes after a name's reading of the same words (readings.ts). A sum, an age or a date is
+ * written in words too, and a bank's code in letters alone (ISO 9362; detectors/identifiers.ts, writtenAsABic): those stay as they are read.
+ */
+const IN_DIGITS: ReadonlySet<Reading> = new Set<Reading>(['bank_account', 'iban', 'bank_code', 'national_id', 'tax_id', 'passport', 'driving_licence', 'ip_address']);
+
 const isPartCategory = (category: Reading): boolean => category === 'street' || category === 'postcode' || category === 'city' || category === 'region' || category === 'country';
 
 /** A read of a candidate: its place at the precedence and the voter it belongs to. */
 function readOf(text: string, c: Candidate, voter: number, extra: Partial<Read> = {}): Read {
+    const category = categoryOf(c);
+    const surface = text.slice(c.start, c.end);
     return {
-        start: c.start, end: c.end, candidate: c, category: categoryOf(c), voter, source: c.source, rank: c.source === 'detector' ? 0 : 2,
-        name: isModelName(c), digit: holdsAsFolded(text.slice(c.start, c.end), DIGIT),
-        ...(c.source !== 'detector' && categoryOf(c) === 'username' && HANDLE_AS_NAME.test(text.slice(c.start, c.end)) ? { handleAsName: true } : {}),
+        start: c.start, end: c.end, candidate: c, category, voter, source: c.source, rank: c.source === 'detector' ? 0 : 2,
+        name: isModelName(c), digit: holdsAsFolded(surface, DIGIT),
+        ...(c.source !== 'detector' && category === 'username' && HANDLE_AS_NAME.test(surface) ? { handleAsName: true } : {}),
+        ...(IN_DIGITS.has(category) && !writtenAsABic(surface) ? { inDigits: true } : {}),
         ...(c.source === 'detector' ? { detector: c.detector } : { score: c.score }), ...extra,
     } as Read;
 }
@@ -740,7 +751,9 @@ function attempt(text: string, ctx: ResolveContext, readings: readonly Candidate
     const { profile } = ctx;
     const voters = [...base, ...extras.map((e) => e.voter)];
     const decision = decide(voters, profile, ctx.knownName);
-    const reads: Read[] = [...readings.map((c, i) => readOf(text, c, i)), ...extras.map((e, k) => ({ ...e.read, voter: base.length + k }))];
+    // A name of a category left in clear, masked for a value its words are elsewhere, writes no name's tag over that value's reading.
+    const leftClear = (c: Candidate) => { const category = categoryOf(c); return isModelName(c) && isCategory(category) && !masks(profile, category); };
+    const reads: Read[] = [...readings.map((c, i) => readOf(text, c, i, leftClear(c) ? { released: true } : {})), ...extras.map((e, k) => ({ ...e.read, voter: base.length + k }))];
     const onOf = (i: number) => reads[i]!.masked === true || decision.on[i]!;
 
     // The identities the decision leaves in clear, by key: a key no voter holds is of an identity new to the write.

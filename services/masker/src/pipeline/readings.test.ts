@@ -65,6 +65,20 @@ test('@lesson else the reading the model is surer of writes the stretch, and the
     assert.deepEqual(shown(account, both.spans), [['Lovelace', 'organization'], ['12345678', 'bank_account']]);
 });
 
+test('@lesson a number that holds no digit goes after a name\'s reading of the same words, however sure, where the profile masks such a name; one that holds a digit, or is written in letters, by its score', () => {
+    const text = 'HARWELL SAVINGS BANK statement';
+    const number = (inDigits: boolean, digit = false): R => ({ ...value(0, 20, 'iban', 0.95, digit), ...(inDigits ? { inDigits } : {}) });
+    const bank = name(0, 20, 0.4, 'organization');
+    assert.deepEqual(shown(text, run(text, [number(true), bank]).spans), [['HARWELL SAVINGS BANK', 'organization']]);
+    // A surface carried there from another place writes it too; the reading alone stays, and beside a name of a part of its words.
+    assert.deepEqual(shown(text, run(text, [number(true), name(0, 20, 0.4, 'organization', 'propagated')]).spans), [['HARWELL SAVINGS BANK', 'organization']]);
+    assert.deepEqual(shown(text, run(text, [number(true)]).spans), [['HARWELL SAVINGS BANK', 'iban']]);
+    assert.deepEqual(shown(text, run(text, [number(true), name(0, 7, 0.4, 'city')]).spans), [['HARWELL SAVINGS BANK', 'iban']]);
+    for (const stays of [number(false), number(true, true)]) assert.deepEqual(shown(text, run(text, [stays, bank]).spans), [['HARWELL SAVINGS BANK', 'iban']]);
+    // A name the profile leaves in clear, masked for the number's sake alone, writes no tag over it.
+    assert.deepEqual(shown(text, run(text, [number(true), { ...bank, released: true }]).spans), [['HARWELL SAVINGS BANK', 'iban']]);
+});
+
 test('the model\'s own reading of a stretch goes before another occurrence of a surface it read elsewhere', () => {
     // A propagated occurrence carries its source's score; the model read this occurrence, and its reading writes it (K03, a username read at
     // 0.06 where a person's surface was carried: the username stands).
@@ -152,7 +166,8 @@ function firstForm(text: string, readings: readonly R[]) {
         if (decided.has(r)) return;
         decided.add(r);
         if (r.name === true || r.digit !== true) {
-            const holders = rest.filter((h) => h !== r && h.name === true && h.start <= r.start && h.end >= r.end && h.end - h.start > r.end - r.start);
+            const holders = rest.filter((h) => h !== r && h.name === true && h.start <= r.start && h.end >= r.end
+                && ((r.inDigits === true && h.released !== true) || h.end - h.start > r.end - r.start));
             for (const h of holders) consider(h);
         }
         if (!winners.some((w) => overlap(w, r))) winners.push(r);
@@ -206,7 +221,7 @@ test('@lesson the precedence is its first form\'s, reading for reading, on rando
     const pick = <T>(list: readonly T[]) => list[prng.next() % list.length]!;
     const units = ['a', 'B', 'c', '7', ' ', ' ', '.', '-', '\n', String.fromCodePoint(0x1d41b), String.fromCodePoint(0x1d7d9), 'and', 'the', 'Ltd'];
     const detectors: readonly DetectorName[] = ['routing', 'email', 'amount', 'iban', 'card', 'domain'];
-    const categories = ['person', 'organization', 'city', 'amount', 'username', 'phone'];
+    const categories = ['person', 'organization', 'city', 'amount', 'username', 'phone', 'iban'];
     let spans = 0;
     let losers = 0;
     let pieces = 0;
@@ -220,9 +235,15 @@ test('@lesson the precedence is its first form\'s, reading for reading, on rando
             if (kind === 1 && prng.next() % 3 === 0) return { start, end, rank: 1 as const, source: 'ner' as const, score: 1, category: 'address', name: false };
             const category = pick(categories);
             const isName = category === 'person' || category === 'organization' || category === 'city';
+            const digit = /\p{Nd}/u.test(text.slice(start, end));
             return { start, end, rank: 2 as const, source: prng.next() % 4 === 0 ? 'propagated' as const : 'ner' as const, score: (prng.next() % 5) / 4, category,
-                name: isName, digit: /\p{Nd}/u.test(text.slice(start, end)) };
+                name: isName, digit, ...(category === 'iban' ? { inDigits: true } : {}) };
         });
+        // Half the time a name's reading of a number's own words.
+        for (const r of readings.filter((x) => x.inDigits === true && prng.next() % 2 === 0)) {
+            readings.push({ start: r.start, end: r.end, rank: 2, source: 'ner', score: (prng.next() % 5) / 4, category: 'organization', name: true, digit: false,
+                ...(prng.next() % 3 === 0 ? { released: true } : {}) });
+        }
         const got = run(text, readings);
         const first = firstForm(text, readings);
         assert.deepEqual(got, first, JSON.stringify({ text, readings }));

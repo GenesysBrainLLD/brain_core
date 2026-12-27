@@ -137,6 +137,43 @@ test('@lesson a handle is one identity with the person whatever writes its "@" o
     assert.deepEqual(shown(other, released.spans), [['Quillon R', 'PERSON']]);
 });
 
+test('@lesson a bank\'s name read as an IBAN too, and more surely, is the bank\'s name: no digit, no number; a bank\'s code written in letters alone, and a sum, an age or a date in words, stay what they are read', () => {
+    // On the real runtime a letterhead's "HSB HARWELL / SAVINGS BANK" read an IBAN at 0.84 and an organization at 0.76.
+    const letterhead = 'HSB HARWELL\nSAVINGS BANK\nStatement of account';
+    const bank = 'HSB HARWELL\nSAVINGS BANK';
+    for (const category of ['iban', 'bank_account', 'bank_code', 'national_id', 'tax_id', 'passport', 'driving_licence', 'ip_address'] as const) {
+        const result = resolveSpans(letterhead, [], [scored(ner(letterhead, bank, category), 0.84), scored(ner(letterhead, bank, 'organization'), 0.76)]);
+        assert.deepEqual(shown(letterhead, result.spans), [[bank, 'ORGANIZATION']], category);
+    }
+    const stays: ReadonlyArray<readonly [string, string, Reading, Reading, string]> = [
+        // A digit of any script is a digit: the number is the surer's.
+        ['Paid to GB33 HARWELL today', 'GB33 HARWELL', 'iban', 'organization', 'IDENTIFIER'],
+        [`Paid to ${superscript('33')} HARWELL today`, `${superscript('33')} HARWELL`, 'iban', 'organization', 'IDENTIFIER'],
+        // ISO 9362: eight or eleven letters, the fifth and the sixth a country's.
+        ['The transfer goes to HARWGBLL today', 'HARWGBLL', 'bank_code', 'organization', 'IDENTIFIER'],
+        ['The transfer goes to HARWGBLL today', 'HARWGBLL', 'bank_account', 'organization', 'IDENTIFIER'],
+        ['It cost five hundred pounds', 'five hundred pounds', 'amount', 'organization', 'AMOUNT'],
+        ['She turned forty-two today', 'forty-two', 'age', 'organization', 'AMOUNT'],
+        ['Born on the first of March', 'first of March', 'dob', 'person', 'DOB'],
+        // Bermuda's boxes have a postcode of letters alone.
+        ['Write to box 300, HM DX', 'HM DX', 'postcode', 'organization', 'ADDRESS'],
+        // A handle is no number: it goes by its own rule.
+        ['Ask harwell_bank about it', 'harwell_bank', 'username', 'organization', 'IDENTIFIER'],
+    ];
+    for (const [text, surface, number, named, type] of stays) {
+        const result = resolveSpans(text, [], [scored(ner(text, surface, number), 0.84), scored(ner(text, surface, named), 0.76)]);
+        assert.deepEqual(shown(text, result.spans), [[surface, type]], `${surface} as ${number}`);
+    }
+    // No bank's code: no country's letters, a word a form writes in its place, one with another word beside it.
+    for (const surface of ['HARWXXLL', 'BENEFICIARY', 'HARWGBLL Bank']) {
+        const text = `The transfer goes to ${surface} today`;
+        assert.deepEqual(shown(text, resolveSpans(text, [], [scored(ner(text, surface, 'bank_code'), 0.84), scored(ner(text, surface, 'organization'), 0.76)]).spans), [[surface, 'ORGANIZATION']]);
+    }
+    // A profile that leaves the companies in clear leaves this one masked, for what else its words are read, under that reading's tag.
+    const inClear = resolveSpans(letterhead, [], [scored(ner(letterhead, bank, 'iban'), 0.84), scored(ner(letterhead, bank, 'organization'), 0.76)], { profile: profileOf(['organization']), knownName: () => undefined });
+    assert.deepEqual(shown(letterhead, inClear.spans), [[bank, 'IDENTIFIER']]);
+});
+
 test('@lesson a piece of a reading of the URLs\' own text is trimmed as the fold reads each unit: the rest of a name in circled letters it read, beside a span, is masked as its NFKC spelling', () => {
     // Trimmed as written, the circled letters of the piece go as punctuation and stand in clear beside the name the registry knows.
     const persons = { profile: profileOf(['person']), knownName: (canonical: string) => (canonical === 'quist' ? 'PERSON' as const : undefined) };

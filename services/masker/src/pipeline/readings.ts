@@ -1,12 +1,13 @@
 // The precedence over the masked readings: which of two that overlap writes the tag over a stretch. It decides only the tag, never what is
 // masked: every reading the profile's decision masks (pipeline/decision.ts) is masked, and one that loses keeps what no winner covers of
 // it. THE ORDER: a rule's value first, the longest of two rules, then the more specific (DETECTOR_PRIORITY); an address masked whole; then
-// the readings by what they say -- a name reading that holds another whole, a name or a value written with no digit, before it; a handle a
-// name is written as, after any other; else the model's own reading of a stretch before a surface carried there, the surer, the earlier --,
-// greedy over the whole set. WHAT A READING THAT LOSES KEEPS: each piece no winner covers, trimmed to a letter or digit at both edges, a
-// value's opening where its caller's reader says (pipeline/modelValues.ts, openingAt), kept where it still is what its reading is, chosen
-// among the other pieces by the same order, round after round. THE COST: each reading asked of an Occupancy, a loser reads the winners over
-// it by halves, the residue in one sweep: linear in a text's readings but for a logarithm.
+// the readings by what they say -- a name reading that holds another whole, a name or a value written with no digit, before it, and one of
+// the same words before a bank's or a State's number read there with no digit; a handle a name is written as, after any other; else the
+// model's own reading of a stretch before a surface carried there, the surer, the earlier --, greedy over the whole set. WHAT A READING
+// THAT LOSES KEEPS: each piece no winner covers, trimmed to a letter or digit at both edges, a value's opening where its caller's reader
+// says (pipeline/modelValues.ts, openingAt), kept where it still is what its reading is, chosen among the other pieces by the same order,
+// round after round. THE COST: each reading asked of an Occupancy, a loser reads the winners over it by halves, the residue in one sweep:
+// linear in a text's readings but for a logarithm.
 
 import type { DetectorName } from '../detectors/types.ts';
 import { codePointAt, codePointBefore } from './candidate.ts';
@@ -35,6 +36,10 @@ export type Contender = {
     readonly digit?: boolean;
     /** A username's reading of words a name writes -- letters alone, its words one space apart --: no handle, it goes after any other reading. */
     readonly handleAsName?: boolean;
+    /** A reading of a bank's, a State's or a machine's number (spans.ts, IN_DIGITS): where it holds no digit, a name's reading of the same words goes before it. */
+    readonly inDigits?: boolean;
+    /** A name's reading of a category the profile leaves in clear, masked for what another reading makes of its words: it goes before none of the same words. */
+    readonly released?: boolean;
 };
 
 const length = (c: { readonly start: number; readonly end: number }) => c.end - c.start;
@@ -62,9 +67,10 @@ const surer = (a: Contender, b: Contender): number => Number(a.handleAsName === 
     || a.start - b.start || a.end - b.end || byName(a, b);
 
 /**
- * The holders of a reading among the name readings: those that start at it or before, end at its end or after, and are longer. The names by
- * start, and a tree over them holding the latest end of each run, so that a reading's holders are found by descending only where an end
- * reaches its own: some log n steps a holder, never a scan of every earlier name.
+ * The holders of a reading among the name readings: those that start at it or before, end at its end or after, and are longer, or as long
+ * as a number's (inDigits) where the profile masks such a name; a reading with a digit is asked for none (choose). The names by start, and a
+ * tree over them holding the latest end of each run, so that a reading's holders are found by descending only where an end reaches its own:
+ * some log n steps a holder, never a scan of every earlier name.
  */
 function holdersOf<T extends Contender>(names: readonly T[]): (span: T) => T[] {
     const sorted = [...names].sort((a, b) => a.start - b.start || b.end - a.end);
@@ -85,7 +91,7 @@ function holdersOf<T extends Contender>(names: readonly T[]): (span: T) => T[] {
             if (from >= lo || latest[node]! < span.end) return;
             if (node >= leaves) {
                 const n = sorted[node - leaves]!;
-                if (n !== span && length(n) > length(span)) out.push(n);
+                if (n !== span && (length(n) > length(span) || (span.inDigits === true && n.released !== true && length(n) === length(span)))) out.push(n);
                 return;
             }
             const middle = (from + to) >> 1;

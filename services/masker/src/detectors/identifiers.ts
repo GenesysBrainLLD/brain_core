@@ -245,6 +245,11 @@ const NOT_A_BIC: SealedSet<string> = new SealedSet(['REQUIRED', 'VERIFIED', 'PRO
     'UNSPECIFIED', 'UNDISCLOSED', 'UNCONFIRMED', 'SUPPLIED', 'ASSIGNED', 'RESOLVED', 'MISMATCH', 'TRANSACTION', 'MESSAGES', 'CUSTOMER', 'BENEFICIARY',
     'OVERSEAS', 'PLATFORM', 'REVERSAL', 'CREDITED', 'DELIVERY', 'HOLDINGS', 'PARTNERS', 'PROPERTY', 'INDUSTRY', 'INSTRUCTION', 'CONNECTIONS']);
 
+/** Whether a stretch is written as a BIC and nothing else: its shape, its country, no word a form writes in its place. */
+export function writtenAsABic(surface: string): boolean {
+    return surface.replace(BIC, '') === '' && surface !== '' && BIC_COUNTRIES.has(surface.slice(4, 6)) && !NOT_A_BIC.has(surface);
+}
+
 /** Whether a bank detail stands near a code: a bank's word on its line or the lines around it, or an IBAN the rule read. */
 function bankNear(text: string, start: number, end: number, ibans: readonly DetectorSpan[], iban: number): boolean {
     if (BANK_WORD.test(text.slice(Math.max(0, start - NEAR_BEFORE), start)) || BANK_WORD.test(text.slice(end, end + NEAR_AFTER))) return true;
