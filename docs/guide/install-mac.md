@@ -102,8 +102,8 @@ that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node
 
 ## 3. The repository
 
-A clone of the repository, from the address it is published at, checked out at the release to install, by its tag -- `v1.0.1` is release
-1.0.1 --, and its packages from its lock:
+A clone of the repository, from the address it is published at, checked out at the release to install, by its tag -- `v1.0.2` is release
+1.0.2 --, and its packages from its lock:
 
 ```sh
 cd "$GB"

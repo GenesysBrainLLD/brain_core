@@ -84,7 +84,7 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
   ```sh
   gh release verify-asset "v$RELEASE" "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
   ```
-- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.1` is release 1.0.1 --, each is used too, to the end of
+- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.2` is release 1.0.2 --, each is used too, to the end of
   1.x. A TypeScript program imports `packages/sdk/src/index.ts` of the clone, whose packages are installed (`npm ci`), on
   Node 24, which runs it as it is. A Python one puts the clone's `packages/anchor/python` on its path (`sys.path`), in an environment made
   from that folder's lock:
@@ -350,8 +350,8 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   waits to be indexed, so one that is not found may be there all the same: look again later. Look first too where the write takes no key, as
   a deletion.
 
-- **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.1` or
-  `genesysbrain-python/1.0.1`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
+- **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.2` or
+  `genesysbrain-python/1.0.2`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
   on it, and the core keeps it on the request's own line, for whoever runs the installation; under a person's session, never beside an id
   that leads to that person ([the installation's guide](../../deploy/README.md), section 7). A transport of the program's own is handed it
   among the request's headers.
