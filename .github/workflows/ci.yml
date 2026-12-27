@@ -82,7 +82,7 @@ jobs:
       # and the local runs take the same Node through GENESYSBRAIN_NODE_BIN. tools/tests/summary.test.ts refuses a
       # setup-node whose version is not x.y.z, and tools/pins/places.test.ts one that is not the images' and the guides'.
       - &setup-node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: '24.24.0'
 
@@ -529,7 +529,7 @@ jobs:
         with:
           # The change the real model's job decided on, read again here: its commits, not the last one alone.
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         if: ${{ always() }}
         with:
           node-version: '24.24.0'

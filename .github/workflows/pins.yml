@@ -33,7 +33,7 @@ jobs:
         with:
           # The token stays out of the clone: the one step that needs it is given it.
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.24.0'
       # Red where a source was not read, or GitHub refused: what is behind stands in its log all the same.
