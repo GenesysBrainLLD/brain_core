@@ -423,10 +423,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   row and no computation, as one that an empty set holds nothing, is never said complete.
 - **What displaces a search's row is read from every statement its reader may read**, whatever writers or source the search names; and a
   row whose passage states two units shows the chain of the unit closed last.
-- **Corrections alone can leave a field with no value**: where two of them find each other's value wrong, one on behalf of a correction that
-  its memory replaced as wrong, and no other statement of the field leads to either, neither value stands in front: the unit's row shows none
-  for that field, and lists both statements among the corrected ones. A later statement of the field gives it a value again. Where another
-  statement leads to one of them, both stand beside each other ([What holds now](what-holds-now.md#the-rule)).
+- **A correction can leave a field with no value**, with nothing on the unit's row that says it ended, in two ways. A memory that replaces
+  another as wrong is dated before a statement which that other had closed: this one stays closed, and closes in its turn what the replacing
+  memory says. So it is where one memory says on 3 March that a gate is open, a second on 4 March that it is shut, and a third, dated 2
+  March, that the second was wrong and the gate is sold. Or two corrections find each other's value wrong, one on behalf of a correction
+  that its memory replaced as wrong, and no other statement of the field leads to either; where one does, both stand beside each other
+  ([What holds now](what-holds-now.md#the-rule)). A later statement of the field gives it a value again.
 - **What holds of a unit is worked out at each read, from every statement of it that its reader may read**: where a unit has many
   thousands, a read that shows one of them takes seconds, and past 20 seconds it is refused, `503`. To tell a model which values no longer
   hold, the rule is asked again of the fields of which somebody said an end, a correction, a replacement or a day to come, and of those
