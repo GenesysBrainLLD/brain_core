@@ -495,12 +495,13 @@ export const ChatPayload = component('ChatPayload', annotate(z.strictObject({
 
 /**
  * The most a turn's answer proposes forgotten, and so a confirmation takes: the fusion's passages, its rows and their copies, each channel's K
- * (2 * CHANNEL_K); what displaces each row (ANSWER_K); one fact a character of its thread's window (THREAD_CHARACTERS); the documents beside
- * its rows its model names within what is left. services/core/src/http/turnThread.test.ts holds it to them.
+ * (2 * CHANNEL_K); what displaces each row (ANSWER_K); one fact a character of its thread's window (THREAD_CHARACTERS); and, within what is
+ * left, each document its model names beside a row, or that states what holds now in the place of a row's value.
+ * services/core/src/http/turnThread.test.ts holds it to them.
  */
 export const FORGET_MOST = 2 * 40 + 10 + 6_000;
 
-/** What its asker does about the documents beside its rows a turn's answer left out past FORGET_MOST: one sentence, every reply's. */
+/** What its asker does about the documents a turn's answer left out past FORGET_MOST: one sentence, every reply's. */
 export const FORGET_LEFT_OUT_STEP = 'Confirm in one call those it proposes that you mean to forget (forgetFacts), then ask in a new turn (sendMessage) to forget '
     + 'those it left out, which its answer proposes anew.';
 
@@ -557,11 +558,13 @@ export const TurnMemory = component('TurnMemory', annotate(z.strictObject({
     forget: annotate(z.array(z.strictObject({
         id: annotate(z.string(), {
             description: "A memory its model proposes forgotten, by the id the turn showed it by: a fact's id as its thread lists it kept, or a document's "
-                + "-- a row's, a copy of a row's words, what displaces a row, one beside a row --, a fact's id where its thread lists that document.",
+                + "-- a row's, a copy of a row's words, what displaces a row, one beside a row, one that states what holds now in the place of a row's "
+                + "value --, a fact's id where its thread lists that document.",
         }),
         text: annotate(z.string(), {
             description: "What it says, as the turn showed it, masked as the reply is: a fact's text, a row's -- each copy's its row's --, the words of what "
-                + 'displaces a row; of a document beside a row, the value it stands with, or where it states none its field and why as the row lists it.',
+                + 'displaces a row; of a document beside a row, the value it stands with, or where it states none its field and why as the row lists it; '
+                + "of one that states what holds now in the place of a row's value, the value that holds now.",
         }),
         forgetBy: annotate(z.enum(['you', 'its_author_or_an_administrator']), {
             description: "Who may forget it: you, where it is yours or you own or administer the project; else its author, the project's owner or an "
@@ -570,15 +573,15 @@ export const TurnMemory = component('TurnMemory', annotate(z.strictObject({
     })), {
         description: `The memories its model proposes forgotten, of those its thread or its rows showed it, as its asker asked, ${FORGET_MOST} at the most: `
             + 'the facts its thread lists it names; each row it names with every copy its writer wrote of the row\'s words, which its model is never shown; '
-            + 'what displaces a row it names; then each document beside a row it names, in its order, those past the bound left out (forgetLeftOut). '
-            + 'The turn deletes none; its asker\'s client deletes those she confirms, forgetFacts, every one in one call, a row\'s copies with it: the '
+            + 'what displaces a row it names; then each document it names beside a row, or that states what holds now in the place of a row\'s value, '
+            + 'in its order, those past the bound left out (forgetLeftOut). The turn deletes none; its asker\'s client deletes those she confirms, forgetFacts, every one in one call, a row\'s copies with it: the '
             + 'confirmation that forgets one retires this answer, which rested on them, and a later confirmation of it answers answer_retired. A '
             + 'document only an agent\'s tool showed is not proposed.',
     }).optional(),
     forgetLeftOut: annotate(z.strictObject({
-        count: annotate(z.number().int().min(1), { description: `How many documents beside its rows its model named past the ${FORGET_MOST} the answer proposes.` }),
+        count: annotate(z.number().int().min(1), { description: `How many documents its model named past the ${FORGET_MOST} memories the answer proposes.` }),
         nextStep: annotate(z.literal(FORGET_LEFT_OUT_STEP), { description: 'What to do about them.' }),
-    }), { description: 'Where its model named more than the answer proposes: how many documents beside its rows it left out, and the next step.' }).optional(),
+    }), { description: 'Where its model named more than the answer proposes: how many documents it left out, and the next step.' }).optional(),
 }), {
     description: "What the turn remembered: our model's answers never are; each fact is its speaker's, a turn its release answered as any "
         + "other: kept by its masked completions, before the release and, where the release says the turn asks what none kept, after.",
