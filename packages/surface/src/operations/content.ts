@@ -511,8 +511,8 @@ export const deleteConversation: Operation = {
     description: "Its author deletes it, or the project's owner or an administrator under a member's session: another reader finds none, 404 "
         + "conversation_not_found. One transaction: the Space's deletion counter moved first, so that a turn of the Space in flight writes nothing "
         + "and answers 503; the conversation and its facts' documents locked; its thread deleted with its turns' writes, its facts' documents "
-        + 'with every row of theirs; every answer, in any thread and any Space, whose completions were shown one of those writes or whose reads '
-        + "saw one of those documents' versions retired, with every later answer of its thread, a note saying that a source it rested on was "
+        + 'with every row of theirs; every answer, in any thread and any Space, whose completions were shown one of those writes or one of those '
+        + "documents' versions retired, with every later answer of its thread, a note saying that a source it rested on was "
         + "deleted in its place; its facts' ids' rows taken with it, their ids of the core's form, which no client's write names; the upkeep of "
         + "what it touched asked. An administrator's deletion of another's conversation writes its audit line. Once it committed, the masker's "
         + 'sessions of the workspace end.',
