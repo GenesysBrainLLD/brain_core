@@ -1,0 +1,535 @@
+{
+ "class": "percentages",
+ "row": "What the masker hides",
+ "notApplicable": {
+  "window-edge": "a percentage is no entity, and the layout is held by one a cut crosses"
+ },
+ "cases": [
+  {
+   "id": "percentages-en",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Our supplier's prices went up by ",
+    {
+     "c": "18%"
+    },
+    " over the summer, and by ",
+    {
+     "c": "6.5%"
+    },
+    " in the two years before."
+   ],
+   "note": "English, the sign glued to the number."
+  },
+  {
+   "id": "percentages-es",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Los alquileres han subido un ",
+    {
+     "c": "18 %"
+    },
+    " este verano y un ",
+    {
+     "c": "6,5 %"
+    },
+    " en los dos a\u00f1os anteriores."
+   ],
+   "note": "Spanish, a space before the sign."
+  },
+  {
+   "id": "percentages-fr",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Les loyers ont grimp\u00e9 de ",
+    {
+     "c": "18 %"
+    },
+    " cet \u00e9t\u00e9 et de ",
+    {
+     "c": "6,5 %"
+    },
+    " les deux ann\u00e9es pr\u00e9c\u00e9dentes."
+   ],
+   "note": "French."
+  },
+  {
+   "id": "percentages-de",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Die Mieten sind im Sommer um ",
+    {
+     "c": "18 %"
+    },
+    " gestiegen, in den zwei Jahren davor um ",
+    {
+     "c": "6,5 %"
+    },
+    "."
+   ],
+   "note": "German."
+  },
+  {
+   "id": "percentages-it",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "La quota della societ\u00e0 \u00e8 del ",
+    {
+     "c": "39,412%"
+    },
+    ", quella del socio del ",
+    {
+     "c": "12,5%"
+    },
+    "."
+   ],
+   "note": "Italian, a number of three decimals."
+  },
+  {
+   "id": "percentages-tr",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Kira bu y\u0131l ",
+    {
+     "c": "%25"
+    },
+    " artt\u0131, elektrik ",
+    {
+     "c": "%40"
+    },
+    "."
+   ],
+   "note": "Turkish, the sign before the number.",
+   "role": "comparison"
+  },
+  {
+   "id": "percentages-ar",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "\u0627\u0631\u062a\u0641\u0639\u062a \u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0628\u0646\u0633\u0628\u0629 ",
+    {
+     "c": "\u0661\u0668\u066a"
+    },
+    " \u0647\u0630\u0627 \u0627\u0644\u0635\u064a\u0641"
+   ],
+   "note": "Arabic, its own digits and its own sign.",
+   "role": "comparison"
+  },
+  {
+   "id": "percentages-word-en",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "The board keeps its target at ",
+    {
+     "c": "2 percent"
+    },
+    ", and expects the rate to stay near ",
+    {
+     "c": "1.75 percent"
+    },
+    " until spring."
+   ],
+   "note": "The sign's word. English."
+  },
+  {
+   "id": "percentages-word-es",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "El inter\u00e9s ser\u00e1 del ",
+    {
+     "c": "3,75 por ciento"
+    },
+    " anual y la comisi\u00f3n del ",
+    {
+     "c": "0,5 por ciento"
+    },
+    "."
+   ],
+   "note": "The same in Spanish."
+  },
+  {
+   "id": "percentages-word-fr",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Le taux est de ",
+    {
+     "c": "3,75 pour cent"
+    },
+    " par an, les frais de ",
+    {
+     "c": "0,5 pour cent"
+    },
+    "."
+   ],
+   "note": "The same in French."
+  },
+  {
+   "id": "percentages-word-de",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Der Zinssatz betr\u00e4gt ",
+    {
+     "c": "3,75 Prozent"
+    },
+    " im Jahr, die Geb\u00fchr ",
+    {
+     "c": "0,5 Prozent"
+    },
+    "."
+   ],
+   "note": "The same in German."
+  },
+  {
+   "id": "percentages-word-it",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Il tasso \u00e8 del ",
+    {
+     "c": "3,75 per cento"
+    },
+    " all'anno, la commissione dello ",
+    {
+     "c": "0,5 per cento"
+    },
+    "."
+   ],
+   "note": "The same in Italian."
+  },
+  {
+   "id": "percentages-labels",
+   "layout": "crlf",
+   "form": "a percentage",
+   "parts": [
+    "Pay rise: ",
+    {
+     "c": "4%"
+    },
+    "\r\nBonus paid: ",
+    {
+     "c": "7.5%"
+    },
+    "\r\nFee: ",
+    {
+     "c": "3%"
+    },
+    "\r\nDeposit: ",
+    {
+     "c": "10%"
+    },
+    "\r\n"
+   ],
+   "note": "After a word of money, each on its line."
+  },
+  {
+   "id": "percentages-earned",
+   "layout": "plain",
+   "form": "a percentage",
+   "parts": [
+    "Rebate earned ",
+    {
+     "c": "0.35%"
+    },
+    "\nDividend earned ",
+    {
+     "c": "0.40%"
+    },
+    "\nToll paid ",
+    {
+     "e": "AMOUNT",
+     "t": "12.18"
+    },
+    "\n"
+   ],
+   "note": "After a word of money, which a sum of two decimals is read after."
+  },
+  {
+   "id": "percentages-earned-tab",
+   "layout": "tab",
+   "form": "a percentage",
+   "parts": [
+    "Dividend earned\t",
+    {
+     "c": "0.35%"
+    },
+    "\tToll paid\t",
+    {
+     "e": "AMOUNT",
+     "t": "12.18"
+    },
+    "\n"
+   ],
+   "note": "The same in cells."
+  },
+  {
+   "id": "percentages-nbsp",
+   "layout": "nbsp",
+   "form": "a percentage",
+   "parts": [
+    "Le taux passe \u00e0 ",
+    {
+     "c": "4,25\u202f%"
+    },
+    " et la prime \u00e0 ",
+    {
+     "c": "7,5\u00a0%"
+    },
+    " en mars."
+   ],
+   "note": "A narrow and a plain no-break space before the sign."
+  },
+  {
+   "id": "percentages-zero-width",
+   "layout": "zero-width",
+   "form": "a percentage",
+   "parts": [
+    "The rate rose to ",
+    {
+     "c": "4.25\u200b%"
+    },
+    " and the levy to ",
+    {
+     "c": "7.5%"
+    },
+    "."
+   ],
+   "note": "A zero-width space before the sign."
+  },
+  {
+   "id": "percentages-direction-mark",
+   "layout": "direction-mark",
+   "form": "a percentage",
+   "parts": [
+    "The rate rose to ",
+    {
+     "c": "4.25\u200e%"
+    },
+    " and the levy to ",
+    {
+     "c": "7.5%\u200f"
+    },
+    "."
+   ],
+   "note": "A direction mark before the sign, and one after it."
+  },
+  {
+   "id": "percentages-fullwidth",
+   "layout": "fullwidth-digits",
+   "form": "a percentage",
+   "parts": [
+    "The rate rose to ",
+    {
+     "c": "\uff11\uff18\uff05"
+    },
+    " and the levy to ",
+    {
+     "c": "\uff16.\uff15\uff05"
+    },
+    "."
+   ],
+   "note": "Full-width digits and signs."
+  },
+  {
+   "id": "percentages-start",
+   "layout": "start",
+   "form": "a sum beside a percentage",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3248.00"
+    },
+    " is the VAT, at ",
+    {
+     "c": "20%"
+    },
+    "."
+   ],
+   "note": "The sum starts the page.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-end",
+   "layout": "end",
+   "form": "a sum beside a percentage",
+   "parts": [
+    "The VAT, at ",
+    {
+     "c": "20%"
+    },
+    ", comes to ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3248.00"
+    }
+   ],
+   "note": "The sum ends the page.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-page-edge",
+   "layout": "page-edge",
+   "form": "a sum beside a percentage",
+   "parts": [
+    "The levy, at ",
+    {
+     "c": "7.5%"
+    },
+    ", comes to ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a393.00"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "AMOUNT",
+     "t": "\u00a393.00"
+    },
+    " is ",
+    {
+     "c": "7.5%"
+    },
+    " of it."
+   ],
+   "note": "The sum ends a page and starts the next.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-invoice",
+   "layout": "plain",
+   "form": "a sum beside a percentage",
+   "parts": [
+    "Subtotal: ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a31,240.00"
+    },
+    "\nVAT at ",
+    {
+     "c": "20%"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3248.00"
+    },
+    "\nTotal: ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a31,488.00"
+    },
+    "\n"
+   ],
+   "note": "An invoice's rate among its sums.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-invoice-de",
+   "layout": "plain",
+   "form": "a sum beside a percentage",
+   "parts": [
+    "Netto: ",
+    {
+     "e": "AMOUNT",
+     "t": "1.240,00 \u20ac"
+    },
+    "\nMwSt. ",
+    {
+     "c": "19 %"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "235,60 \u20ac"
+    },
+    "\nBrutto: ",
+    {
+     "e": "AMOUNT",
+     "t": "1.475,60 \u20ac"
+    },
+    "\n"
+   ],
+   "note": "The same in German.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-loan",
+   "layout": "plain",
+   "form": "a sum beside a percentage",
+   "parts": [
+    "The loan of ",
+    {
+     "e": "AMOUNT",
+     "t": "12,000"
+    },
+    " at ",
+    {
+     "c": "4.5%"
+    },
+    " runs for five years, with a fee of ",
+    {
+     "e": "AMOUNT",
+     "t": "$15.00"
+    },
+    " a month."
+   ],
+   "note": "A sum with no currency before a rate.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-deposit",
+   "layout": "plain",
+   "form": "a sum beside a percentage",
+   "parts": [
+    "A deposit of ",
+    {
+     "c": "10%"
+    },
+    " is due on signing; the rest, ",
+    {
+     "e": "AMOUNT",
+     "t": "4,500.00"
+    },
+    ", on delivery."
+   ],
+   "note": "A rate, then a sum with no currency.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-rate-of",
+   "layout": "plain",
+   "form": "a sum beside a percentage",
+   "parts": [
+    "La comisi\u00f3n es del ",
+    {
+     "c": "3 %"
+    },
+    " de ",
+    {
+     "e": "AMOUNT",
+     "t": "1.200,00 \u20ac"
+    },
+    ", es decir ",
+    {
+     "e": "AMOUNT",
+     "t": "36,00 \u20ac"
+    },
+    "."
+   ],
+   "note": "A rate of a sum. Spanish.",
+   "role": "control"
+  }
+ ]
+}

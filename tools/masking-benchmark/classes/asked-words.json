@@ -1,0 +1,494 @@
+{
+ "class": "asked-words",
+ "row": "What the masker hides",
+ "notApplicable": {
+  "fullwidth-digits": "a kind's name holds no digit",
+  "window-edge": "the class is of single words, which no cut of the windows parts"
+ },
+ "cases": [
+  {
+   "id": "asked-words-iban-en",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IBAN"
+    },
+    " should we use for the next transfer?"
+   ],
+   "note": "A question that names the kind. English."
+  },
+  {
+   "id": "asked-words-iban-es",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "\u00bfQu\u00e9 ",
+    {
+     "c": "IBAN"
+    },
+    " tenemos que usar para la pr\u00f3xima transferencia?"
+   ],
+   "note": "The same in Spanish."
+  },
+  {
+   "id": "asked-words-iban-fr",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Quel ",
+    {
+     "c": "IBAN"
+    },
+    " faut-il utiliser pour le prochain virement ?"
+   ],
+   "note": "The same in French."
+  },
+  {
+   "id": "asked-words-iban-de",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Welche ",
+    {
+     "c": "IBAN"
+    },
+    " sollen wir f\u00fcr die n\u00e4chste \u00dcberweisung nehmen?"
+   ],
+   "note": "The same in German."
+  },
+  {
+   "id": "asked-words-iban-it",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Quale ",
+    {
+     "c": "IBAN"
+    },
+    " dobbiamo usare per il prossimo bonifico?"
+   ],
+   "note": "The same in Italian."
+  },
+  {
+   "id": "asked-words-form",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Fields to fill in: ",
+    {
+     "c": "address"
+    },
+    ", ",
+    {
+     "c": "city"
+    },
+    ", ",
+    {
+     "c": "country"
+    },
+    ", ",
+    {
+     "c": "postal code"
+    },
+    ", ",
+    {
+     "c": "phone number"
+    },
+    ", ",
+    {
+     "c": "username"
+    },
+    "."
+   ],
+   "note": "A form's fields named in a sentence."
+  },
+  {
+   "id": "asked-words-bank-details",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "To change your bank details you need the ",
+    {
+     "c": "account number"
+    },
+    " and the ",
+    {
+     "c": "routing number"
+    },
+    "."
+   ],
+   "note": "A bank's numbers named."
+  },
+  {
+   "id": "asked-words-papers",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "We still need his ",
+    {
+     "c": "tax ID"
+    },
+    " and his ",
+    {
+     "c": "passport number"
+    },
+    "."
+   ],
+   "note": "A State's numbers named."
+  },
+  {
+   "id": "asked-words-places",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "The ",
+    {
+     "c": "venue"
+    },
+    " is closed; the ",
+    {
+     "c": "building"
+    },
+    " opens at nine and the ",
+    {
+     "c": "park"
+    },
+    " at ten."
+   ],
+   "note": "Places named by their kind alone."
+  },
+  {
+   "id": "asked-words-parties",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "The ",
+    {
+     "c": "company"
+    },
+    " pays the ",
+    {
+     "c": "merchant"
+    },
+    " at the end of the month."
+   ],
+   "note": "A contract's parties named by their kind."
+  },
+  {
+   "id": "asked-words-region",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "region"
+    },
+    " and which ",
+    {
+     "c": "state"
+    },
+    " are you in?"
+   ],
+   "note": "A region and a state named by their kind."
+  },
+  {
+   "id": "asked-words-ip",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IP address"
+    },
+    " does the gateway use?"
+   ],
+   "note": "A machine's address named."
+  },
+  {
+   "id": "asked-words-email",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Send the ",
+    {
+     "c": "email"
+    },
+    " to the one on file."
+   ],
+   "note": "A message, by a word the model is asked for."
+  },
+  {
+   "id": "asked-words-money",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "How much ",
+    {
+     "c": "money"
+    },
+    " is left, and at what ",
+    {
+     "c": "age"
+    },
+    " does it end?"
+   ],
+   "note": "The parts of what a label asks for, \"amount of money\" and \"age of a person\"."
+  },
+  {
+   "id": "asked-words-crlf",
+   "layout": "crlf",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    {
+     "c": "IBAN"
+    },
+    ":\r\n",
+    {
+     "c": "Account number"
+    },
+    ":\r\n",
+    {
+     "c": "Country"
+    },
+    ":\r\n"
+   ],
+   "note": "An empty form's labels, each on its line."
+  },
+  {
+   "id": "asked-words-tab",
+   "layout": "tab",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    {
+     "c": "City"
+    },
+    "\t",
+    {
+     "c": "State"
+    },
+    "\t",
+    {
+     "c": "Country"
+    },
+    "\n",
+    {
+     "e": "LOCATION",
+     "t": "Stroud"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Westmark"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Norvane"
+    },
+    "\n"
+   ],
+   "note": "A sheet's titles over its values."
+  },
+  {
+   "id": "asked-words-nbsp",
+   "layout": "nbsp",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "We ask for the ",
+    {
+     "c": "passport\u00a0number"
+    },
+    " only."
+   ],
+   "note": "A no-break space between the two words."
+  },
+  {
+   "id": "asked-words-zero-width",
+   "layout": "zero-width",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IBAN"
+    },
+    "\u200b?"
+   ],
+   "note": "A zero-width space after the word."
+  },
+  {
+   "id": "asked-words-direction-mark",
+   "layout": "direction-mark",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IBAN"
+    },
+    "\u200e?"
+   ],
+   "note": "A direction mark after the word."
+  },
+  {
+   "id": "asked-words-start",
+   "layout": "start",
+   "form": "the kind and its value",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "Stroud"
+    },
+    " is the ",
+    {
+     "c": "city"
+    },
+    " on the form."
+   ],
+   "note": "The value starts the page.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-end",
+   "layout": "end",
+   "form": "the kind and its value",
+   "parts": [
+    "The ",
+    {
+     "c": "city"
+    },
+    " on the form is ",
+    {
+     "e": "LOCATION",
+     "t": "Stroud"
+    }
+   ],
+   "note": "The value ends the page.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-page-edge",
+   "layout": "page-edge",
+   "form": "the kind and its value",
+   "parts": [
+    "The ",
+    {
+     "c": "country"
+    },
+    " on the form is ",
+    {
+     "e": "LOCATION",
+     "t": "Norvane"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "LOCATION",
+     "t": "Norvane"
+    },
+    " is the ",
+    {
+     "c": "country"
+    },
+    " on the form."
+   ],
+   "note": "The value ends a page and starts the next.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-value-en",
+   "layout": "plain",
+   "form": "the kind and its value",
+   "parts": [
+    "IBAN: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32"
+    },
+    " (this ",
+    {
+     "c": "IBAN"
+    },
+    " is new)"
+   ],
+   "note": "The value stays read, the word beside it is none.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-value-de",
+   "layout": "plain",
+   "form": "the kind and its value",
+   "parts": [
+    "IBAN: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "DE89 3704 0044 0532 0130 00"
+    },
+    ". Bitte best\u00e4tigen Sie die ",
+    {
+     "c": "IBAN"
+    },
+    "."
+   ],
+   "note": "The same in German.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-oregon",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "Ship it to ",
+    {
+     "e": "ADDRESS",
+     "t": "41 Alder Street, Portland, OR 97204"
+    },
+    " by Friday."
+   ],
+   "note": "A state's two letters, which a label writes as its \"or\".",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-city",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "He moved from ",
+    {
+     "e": "LOCATION",
+     "t": "Harwell City"
+    },
+    " to ",
+    {
+     "e": "LOCATION",
+     "t": "Stroud"
+    },
+    "."
+   ],
+   "note": "A place whose name holds the word.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-merchant",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Miriam Merchant",
+     "same": "m"
+    },
+    " signed the lease on Monday. ",
+    {
+     "e": "PERSON",
+     "t": "Merchant",
+     "same": "m"
+    },
+    " will call back."
+   ],
+   "note": "A surname that is a word of a label: the person's, wherever it stands.",
+   "role": "control"
+  }
+ ]
+}

@@ -102,8 +102,8 @@ test('a class file is refused for a part that is not one, an entity of no type, 
 
 test('@lesson the floor\'s values of the classes are read by the rules alone: each account, sort code, routing, social security, VAT number and card of their pages', () => {
     // With the tables' reader and the account and sort-code rules deleted, the real model would leave 15 of these values in clear -- sort
-    // codes and accounts under their columns' headers --, which the rules read: the reader and the two rules stay for the floor. Of the 329,
-    // the rules read 327 whole (195 without them); the other two stand on a page whose sheet's header is on the page before
+    // codes and accounts under their columns' headers --, which the rules read: the reader and the two rules stay for the floor. Of the 340,
+    // the rules read 338 whole (202 without them); the other two stand on a page whose sheet's header is on the page before
     // (csv-sheet-header-page-edge).
     let floor = 0;
     let read = 0;
@@ -122,5 +122,5 @@ test('@lesson the floor\'s values of the classes are read by the rules alone: ea
             }
         }
     }
-    assert.deepEqual([floor, read], [329, 327]);
+    assert.deepEqual([floor, read], [340, 338]);
 });
