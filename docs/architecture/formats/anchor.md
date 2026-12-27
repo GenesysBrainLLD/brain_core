@@ -14,7 +14,8 @@ of every choice this text makes.
   main root**. Never a certificate, before or after that revocation: whoever holds Rr alone can stop the clients, not
   replace a key.
 - A client's release pins both, each by its **kid**, the RFC 7638 thumbprint of its public key (below). A new main root
-  comes only with a release, which pins it and compiles the old one's revocation in.
+  comes only with a release, which pins it and compiles the old one's revocation in; but on TEST material each renewal of
+  a Mac's installation makes one, with no release ([The validities](#the-validities)).
 
 ## The two keys
 
