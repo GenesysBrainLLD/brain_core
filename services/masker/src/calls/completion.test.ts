@@ -363,8 +363,8 @@ test('@lesson a value the model writes that no source shows and the user\'s data
         assert.equal(textOf((await completion(r.call(), pesos.deps, signal(), 20_000)).answer.step), `The fee is ${coded}.`, coded);
     }
     // The page's amount in another currency, or with no currency written, is no data of the user's: as written, its digits as the page's.
-    // A percentage of the same digits is no amount at all: as written, and none counted.
-    for (const [fee, counted] of [['EUR 48,250', 1], ['€48,250.00', 1], ['48,250.00', 1], ['48,250.00%', 0]] as const) {
+    // A percentage is no amount at all: as written, and none counted.
+    for (const [fee, counted] of [['EUR 48,250', 1], ['€48,250.00', 1], ['48,250.00', 1], ['48,250.00%', 1], ['48.25%', 0]] as const) {
         const other = depsOf(r.world, answerWritten(`The fee is ${fee}.`, []), names);
         const { answer: told, counts: tally } = await completion(r.call(), other.deps, signal(), 20_000);
         assert.deepEqual([textOf(told.step), tally.asWritten], [`The fee is ${fee}.`, counted], fee);

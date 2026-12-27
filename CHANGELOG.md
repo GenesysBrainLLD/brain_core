@@ -38,7 +38,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 ### Changed
 
 - The engines of the masker's two models are newer: `transformers` 5.27.1 for both, `torch` 2.15.0 and `gliner2` 2.2.0 for the one that reads
-  names, `mlx` 0.32.5 for the judge. The models are the same, and so is what they read: on SAMETEXTS no tag moves. On a server the upgrade
+  names, `mlx` 0.32.5 for the judge. The models are the same, and so is what they read: on 2,590 texts no tag moves. On a server the upgrade
   builds the two images anew; the driver asked of the GPU is as before, 580 or later.
 
 ### Fixed
