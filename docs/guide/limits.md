@@ -101,14 +101,15 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 
 - **The masking also masks some words that name nobody**: the model reads each word in its context, with a threshold for each category and
   no list of words to stop it, so it can read a common word as a name -- a role written in small letters as a person, say. Among what may
-  be masked are a product's, a program's or a trade's word, a role or a job's title, a number of no person -- a percentage, a count, hours,
-  a grade --, a financial or administrative term, a program's, an act's or a form's name, and a word of a URL's path or a file's name. Such
-  a word stands as a tag in the stores and in what a model reads.
+  be masked are a product's, a program's or a trade's word, a role or a job's title, a number of no person -- a count, hours, a grade --, a
+  financial or administrative term, a program's, an act's or a form's name, the word another language has for a kind of value
+  ("Benutzernamen"), a word of a URL's path, and, as a domain, a file's or a column's name written with a dot ("notes.org", "cost.center").
+  Such a word stands as a tag in the stores and in what a model reads.
 - **A first name that is also an everyday word is masked wherever a text that names the person writes it with a capital**: "May" of "May
-  Chen" masks "in May" in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person. In a question, a word of a person's
-  name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048 newest names -- is masked as a person
-  even where the model does not read it as a name, unless the project's stores show that word in clear; and a first name the model reads as
-  an organization's is masked as an organization.
+  Chen" masks "in May", and the month of "11 May 2025", in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person.
+  In a question, a word of a person's name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048
+  newest names -- is masked as a person even where the model does not read it as a name, unless the project's stores show that word in
+  clear; and a first name the model reads as an organization's is masked as an organization.
 - **A handle or a role is masked as the model reads it**: a handle beside a name, as a board's minutes write one in brackets, may be masked
   as a person, an organization or a city, or stay in clear; and a role, an office's title or a job's title may be masked as an identifier.
 - **A name can be tagged as another kind than it is** (`tools/masking-benchmark/classes/type-without-context.json`): a company named by one
@@ -125,8 +126,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **In Chinese and Japanese the model can read a whole clause as one name** (`tools/masking-benchmark/classes/cjk-coarse.json`): its names,
   a date and a city under one tag. Nothing of it is left in clear, but a reader of the masked text loses the clause, and two persons' names
   may share one identity.
-- **A name and the line under it may be read as one name**: the model can read a person's name and the place on the next line, as in an
-  address block, as one person, one tag, and nothing splits a name the model reads at a line break.
+- **A name and the line under it may be read as one name** (`tools/masking-benchmark/classes/sheet-rows.json`): the model can read a
+  person's name and the place on the next line, as in an address block, as one person, one tag. A name read over a line's end is parted
+  there only between two rows of a sheet the masker takes for one: its cells parted by tabs or a Markdown table's bars, or, by commas,
+  semicolons or bars, under a header the masker reads or with a column that holds a number on every row. A row whose first cell is empty
+  is read as the row above it going on, and columns set by spaces alone part no name. Each part is masked where it stands, the one that
+  names no one too.
 
 ### Identities: one for two, and two for one
 
@@ -237,6 +242,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   joiner as a space, but not the Arabic letter mark, a soft hyphen or another format character, so a card or an account number with one of
   those between its groups stays in clear. A zero-width mark beside a space counts as a second space, which keeps the groups apart the same
   way.
+- **An id of the product's can hold a card's digits**: ids are drawn at random, and the digits of about one document's id in 3,700 pass a
+  card's check. An answer gives whole an id that its sources show; in a question, a page or a memory, such an id is written with a card's
+  tag inside it, and names nothing.
+- **A percentage may be masked as an amount where more is written with it**: a number with `%`, or with the word the runtime's number
+  formats write a percentage with in any of their languages ("5 per cent", "12,5 Prozent"), is no amount; but one the model reads together
+  with other words or numbers ("0 to 3/8 percent", "7 4%"), one written in words ("five percent"), and one under another name ("5 pct",
+  "250 basis points") may be.
 - **A count after a money word is masked as an amount**: a number with a thousands separator or two decimals after a word such as "Total",
   "Balance" or "Price", and any one number under a column or after a key such a word names -- "Total items", `"total": 3` --, is read as a
   sum, in the safe direction.
@@ -340,11 +352,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   characters, the record is kept with no citation.
 - **A value an answer's model writes that is not the user's data stays as the model wrote it**: the masker masks what it can tell is the
   user's -- a tag a source shows, a name it is handed, a value a source holds -- and what it cannot tell passes to the core as
-  written. A card number is the exception: the masker masks it to its last four digits, whoever wrote it. It tells the user's data by the
-  request's own sources, and names also by the 2,048 persons, organizations and places the reader's Spaces name most: an e-mail address, a
-  phone, an identifier, an amount, an address or a date of birth is the user's only where a source of the request holds it, and a value of
-  the user's passes as written where neither holds it, or where it is written otherwise -- an amount its reader does not read, a date or an
-  address in another writing, a nickname, their initials.
+  written. A card number is the exception: the masker masks it to its last four digits, whoever wrote it, but where it is digits of an id
+  that the request's sources show. It tells the user's data by those sources, and names also by the 2,048 persons, organizations and places
+  the reader's Spaces name most: an e-mail address, a phone, an identifier, an amount, an address or a date of birth is the user's only
+  where a source of the request holds it, and a value of the user's passes as written where neither holds it, or where it is written
+  otherwise -- an amount its reader does not read, a date or an address in another writing, a nickname, their initials.
 - **A value an answer names that only another of the reader's Spaces holds** is shown as not available in this search: a search renders
   what its own Spaces hold.
 - **A tag a model writes that no source shows, and of no name the masker is handed, is written `[REDACTED]`**, as an erasure's rewritten

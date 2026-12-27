@@ -6,6 +6,64 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before stays
+  as it was masked, and stays a source: nothing reads it again by itself. To have a document read again, send it again, or write the memory
+  again under its id; a turn of the chat, and a fact the chat remembered, can only be deleted. This query lists the documents and the turns
+  masked by an earlier release. It only reads, and cannot say what was hidden or left wrongly in them. Give it to the product's database with
+  the `psql` line by which the guide rebuilds the indexes, [on a server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a
+  Mac](docs/guide/install-mac.md#11-upgrading):
+
+  ```sql
+  SELECT DISTINCT t.kind, w.project_id, w.cluster_id, t.id, d.source_doc
+  FROM core.tier3_namespaces w JOIN (
+      SELECT 'document' AS kind, project_id, document_id AS id, tier3_ns AS ns FROM core.passages
+      UNION ALL SELECT 'document', project_id, document_id, brief_ns FROM core.documents
+      UNION ALL SELECT 'document', project_id, document_id, tier3_ns FROM core.memories
+      UNION ALL SELECT 'turn', project_id, conversation_id || ' ' || position, tier3_ns FROM core.conversation_messages
+  ) t ON t.project_id = w.project_id AND t.ns = w.ns
+  LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
+  WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/10' ORDER BY 1, 2, 3, 4;
+  ```
+
+  In those texts a percentage may stand as an amount's tag. A question's percentage is sent as written now, and is compared with no tag: ask
+  for such a figure in other words, or send its document again.
+- **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
+  one person's or one body's. It does so by itself, and costs nothing at a model provider. JUDGE_TIME
+- The schema does not move, and no setting is new, required or renamed.
+
+### Changed
+
+- The engines of the masker's two models are newer: `transformers` 5.27.1 for both, `torch` 2.15.0 and `gliner2` 2.2.0 for the one that reads
+  names, `mlx` 0.32.5 for the judge. The models are the same, and so is what they read: on SAMETEXTS no tag moves. On a server the upgrade
+  builds the two images anew; the driver asked of the GPU is as before, 580 or later.
+
+### Fixed
+
+- A percentage is not hidden as an amount. Of one page's percentages some were and some were not. A number with `%`, or with the word for it
+  in any language the runtime writes numbers in ("12,5 Prozent"), is left as written, in a page, in a question and in what a model answers. A
+  sum beside it is hidden as before.
+- A bank's or a company's name at the head of a statement or a letter, which could be read as an IBAN or an account number, takes an
+  organization's tag, the one it has in the rest of the text. It had two.
+- The English word that names a kind of value -- IBAN, account number, username --, in a question or in an empty form, is not hidden as if it
+  were a value.
+- A type an administrator declared takes its records whatever its name and its fields' names are. Where one of them read as a person, a place
+  or a sum -- a type `cad`, a field `skipper` --, the write could be refused, `400 records_invalid`, with nothing said of which value or why.
+  Those words are nobody's data, and stay as they are.
+- An answer that names a document, a type, a Space or a record by its id gives the id whole. In about one document in 3,700 the digits of the
+  id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
+- In a sheet, a name does not run over the end of its row. The last cell of a row and the first of the next could be read as one name: the
+  masked text lost the break between the two rows, a surname came under a wrong identity, and a word such as a vote was hidden all down the
+  sheet.
+- The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
+  first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
+
+### Security
+
+- `transformers` 5.27.1 corrects its `serve` command
+  ([CVE-2026-145808](https://github.com/advisories/GHSA-p9cj-vqc4-6qf6)), which nothing of this product runs.
+
 ## [1.0.2] - 2026-12-27
 
 ### Upgrade notes
