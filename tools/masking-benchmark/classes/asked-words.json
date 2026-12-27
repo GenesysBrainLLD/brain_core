@@ -141,7 +141,7 @@
   {
    "id": "asked-words-places",
    "layout": "plain",
-   "form": "the kind's name where no value stands",
+   "form": "the words that ask for a name, which names are written with too",
    "parts": [
     "The ",
     {
@@ -157,12 +157,13 @@
     },
     " at ten."
    ],
-   "note": "Places named by their kind alone."
+   "note": "Places named by their kind alone.",
+   "role": "comparison"
   },
   {
    "id": "asked-words-parties",
    "layout": "plain",
-   "form": "the kind's name where no value stands",
+   "form": "the words that ask for a name, which names are written with too",
    "parts": [
     "The ",
     {
@@ -174,12 +175,13 @@
     },
     " on the first working day."
    ],
-   "note": "A contract's parties named by their kind."
+   "note": "A contract's parties named by their kind.",
+   "role": "comparison"
   },
   {
    "id": "asked-words-region",
    "layout": "plain",
-   "form": "the kind's name where no value stands",
+   "form": "the words that ask for a name, which names are written with too",
    "parts": [
     "Which ",
     {
@@ -191,7 +193,8 @@
     },
     " are you in?"
    ],
-   "note": "A region and a state named by their kind."
+   "note": "A region and a state named by their kind.",
+   "role": "comparison"
   },
   {
    "id": "asked-words-ip",
@@ -247,7 +250,7 @@
   {
    "id": "asked-words-plural-places",
    "layout": "plain",
-   "form": "the kind's name where no value stands",
+   "form": "the words that ask for a name, which names are written with too",
    "parts": [
     "The form lists the ",
     {
@@ -263,12 +266,13 @@
     },
     " we ship to."
    ],
-   "note": "The same, of places."
+   "note": "The same, of places.",
+   "role": "comparison"
   },
   {
    "id": "asked-words-plural-parties",
    "layout": "plain",
-   "form": "the kind's name where no value stands",
+   "form": "the words that ask for a name, which names are written with too",
    "parts": [
     {
      "c": "Merchants"
@@ -287,12 +291,13 @@
     },
     " are booked at the desk."
    ],
-   "note": "The same, of the parties and of the sites, one with a capital."
+   "note": "The same, of the parties and of the sites, one with a capital.",
+   "role": "comparison"
   },
   {
    "id": "asked-words-noun",
    "layout": "plain",
-   "form": "the kind's name where no value stands",
+   "form": "the words that ask for a name, which names are written with too",
    "parts": [
     "Write the ",
     {
@@ -308,7 +313,8 @@
     },
     " on the envelope."
    ],
-   "note": "Each thing a label lists, with the noun the label writes once."
+   "note": "Each thing a label lists, with the noun the label writes once.",
+   "role": "comparison"
   },
   {
    "id": "asked-words-licence",
@@ -726,6 +732,57 @@
     " will call back."
    ],
    "note": "A surname that is a word of a label: the person's, wherever it stands.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-park",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Park",
+     "same": "p"
+    },
+    " asked for leave on Monday, and ",
+    {
+     "e": "PERSON",
+     "t": "Park",
+     "same": "p"
+    },
+    " is back on Friday."
+   ],
+   "note": "A surname that is one thing of a label that lists.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-merchants",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "Invoice from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Merchants"
+    },
+    ", due on Friday."
+   ],
+   "note": "A company written so.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-landmark",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "We stayed at ",
+    {
+     "e": "LOCATION",
+     "t": "Landmark"
+    },
+    " for a week."
+   ],
+   "note": "A hotel written so.",
    "role": "control"
   }
  ]

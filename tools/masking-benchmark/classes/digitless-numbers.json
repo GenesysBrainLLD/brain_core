@@ -370,6 +370,40 @@
    ],
    "note": "The same in a sentence.",
    "role": "control"
+  },
+  {
+   "id": "digitless-numbers-read-out",
+   "layout": "plain",
+   "form": "a bank's number read out",
+   "parts": [
+    "My IBAN is ",
+    {
+     "e": "IDENTIFIER",
+     "t": "DE eighty nine thirty seven zero four"
+    },
+    ", then I lost the paper."
+   ],
+   "note": "A number written in words, as a call's transcript writes it.",
+   "role": "control"
+  },
+  {
+   "id": "digitless-numbers-read-out-name",
+   "layout": "plain",
+   "form": "a bank's number read out",
+   "parts": [
+    "the iban is ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB eighty two west twelve thirty four"
+    },
+    " ",
+    {
+     "e": "PERSON",
+     "t": "Bellandi"
+    }
+   ],
+   "note": "The same before its holder.",
+   "role": "control"
   }
  ]
 }

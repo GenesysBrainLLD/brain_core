@@ -530,6 +530,467 @@
    ],
    "note": "A rate of a sum. Spanish.",
    "role": "control"
+  },
+  {
+   "id": "percentages-tax-en",
+   "layout": "plain",
+   "form": "a percentage read as another number",
+   "parts": [
+    "The tax is ",
+    {
+     "c": "6.25%"
+    },
+    " on boats and ",
+    {
+     "c": "8.5%"
+    },
+    " on berths."
+   ],
+   "note": "A tax's rate, read as a tax number."
+  },
+  {
+   "id": "percentages-tax-question",
+   "layout": "plain",
+   "form": "a percentage read as another number",
+   "parts": [
+    "Was the tax ",
+    {
+     "c": "20%"
+    },
+    " or ",
+    {
+     "c": "5%"
+    },
+    " that year?"
+   ],
+   "note": "The same in a question."
+  },
+  {
+   "id": "percentages-tax-word",
+   "layout": "plain",
+   "form": "a percentage read as another number",
+   "parts": [
+    "The tax is ",
+    {
+     "c": "6 percent"
+    },
+    " on boats and ",
+    {
+     "c": "8 percent"
+    },
+    " on berths."
+   ],
+   "note": "The same with the word."
+  },
+  {
+   "id": "percentages-tax-de",
+   "layout": "plain",
+   "form": "a percentage read as another number",
+   "parts": [
+    "Die Steuer betr\u00e4gt ",
+    {
+     "c": "19 %"
+    },
+    " und f\u00fcr B\u00fccher ",
+    {
+     "c": "7 %"
+    },
+    "."
+   ],
+   "note": "German, a space before the sign."
+  },
+  {
+   "id": "percentages-tax-fr",
+   "layout": "plain",
+   "form": "a percentage read as another number",
+   "parts": [
+    "La taxe est-elle de ",
+    {
+     "c": "20 %"
+    },
+    " ou de ",
+    {
+     "c": "5,5 %"
+    },
+    " ?"
+   ],
+   "note": "French, in a question."
+  },
+  {
+   "id": "percentages-tax-es",
+   "layout": "plain",
+   "form": "a percentage read as another number",
+   "parts": [
+    "El impuesto fue del ",
+    {
+     "c": "21 %"
+    },
+    " y ahora es del ",
+    {
+     "c": "10 %"
+    },
+    "."
+   ],
+   "note": "Spanish."
+  },
+  {
+   "id": "percentages-tax-tab",
+   "layout": "tab",
+   "form": "a percentage read as another number",
+   "parts": [
+    "Tax\t",
+    {
+     "c": "19%"
+    },
+    "\nTax\t",
+    {
+     "c": "7%"
+    },
+    "\n"
+   ],
+   "note": "A form's cells."
+  },
+  {
+   "id": "percentages-age-fr",
+   "layout": "plain",
+   "form": "a percentage read as another number",
+   "parts": [
+    "\u00c2ge : ",
+    {
+     "c": "38 %"
+    },
+    "\n"
+   ],
+   "note": "A share under an age's label, read as an age. French."
+  },
+  {
+   "id": "percentages-age-es",
+   "layout": "plain",
+   "form": "a percentage read as another number",
+   "parts": [
+    "Edad: ",
+    {
+     "c": "38 %"
+    },
+    "\n"
+   ],
+   "note": "The same in Spanish."
+  },
+  {
+   "id": "percentages-tax-number",
+   "layout": "plain",
+   "form": "a number beside a percentage",
+   "parts": [
+    "Tax ID ",
+    {
+     "e": "IDENTIFIER",
+     "t": "47-1182093"
+    },
+    ", tax ",
+    {
+     "c": "6.25%"
+    },
+    "."
+   ],
+   "note": "A tax number before a rate.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-tax-number-de",
+   "layout": "plain",
+   "form": "a number beside a percentage",
+   "parts": [
+    "Steuernummer ",
+    {
+     "e": "IDENTIFIER",
+     "t": "21/815/08150"
+    },
+    ", Steuer ",
+    {
+     "c": "19 %"
+    },
+    "."
+   ],
+   "note": "The same in German.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-number-before-sign",
+   "layout": "plain",
+   "form": "a number beside a percentage",
+   "parts": [
+    "NIF ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40918273"
+    },
+    " % retenido 15"
+   ],
+   "note": "A State's number before the next column's title, which begins with the sign. Spanish.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-age-years",
+   "layout": "plain",
+   "form": "a number beside a percentage",
+   "parts": [
+    "Joined at ",
+    {
+     "e": "AMOUNT",
+     "t": "45 years"
+    },
+    ", pay up ",
+    {
+     "c": "12%"
+    },
+    "."
+   ],
+   "note": "An age before a rate.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-next-column",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Payroll ",
+    {
+     "e": "AMOUNT",
+     "t": "2,310,000"
+    },
+    " % of costs 41\nFuel ",
+    {
+     "e": "AMOUNT",
+     "t": "86,400"
+    },
+    " % of costs 3\n"
+   ],
+   "note": "The next column's title begins with the sign.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-next-column-de",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "L\u00f6hne ",
+    {
+     "e": "AMOUNT",
+     "t": "120000"
+    },
+    " % vom Umsatz 18\n"
+   ],
+   "note": "The same in German, the sum with no mark.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-next-column-es",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "N\u00f3minas ",
+    {
+     "e": "AMOUNT",
+     "t": "1.250.000"
+    },
+    " % del gasto 23\n"
+   ],
+   "note": "The same in Spanish.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-next-column-fr",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Salaires ",
+    {
+     "e": "AMOUNT",
+     "t": "86 400"
+    },
+    " % du total 31\n"
+   ],
+   "note": "The same in French.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-pay-table",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Name Pay % rise\n",
+    {
+     "e": "PERSON",
+     "t": "Idris Colborne"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "45000"
+    },
+    " % 3.5\n"
+   ],
+   "note": "A sheet's text with its columns gone.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-glued-cells",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Planks ",
+    {
+     "e": "AMOUNT",
+     "t": "1,200.00"
+    },
+    " ",
+    {
+     "c": "20%"
+    },
+    {
+     "e": "AMOUNT",
+     "t": "1,440.00"
+    },
+    "\nNails ",
+    {
+     "e": "AMOUNT",
+     "t": "300.00"
+    },
+    " ",
+    {
+     "c": "20%"
+    },
+    {
+     "e": "AMOUNT",
+     "t": "360.00"
+    },
+    "\n"
+   ],
+   "note": "A rate and the sum after it with nothing between.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-slash",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Loan: ",
+    {
+     "e": "AMOUNT",
+     "t": "38000"
+    },
+    "/",
+    {
+     "c": "5%"
+    },
+    "\n"
+   ],
+   "note": "A sum and its rate with a slash between.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-slash-chat",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "I gave you ",
+    {
+     "e": "AMOUNT",
+     "t": "3000"
+    },
+    "/",
+    {
+     "c": "20%"
+    },
+    " of the price."
+   ],
+   "note": "The same in a message.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-escape-url",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Pay here: https://",
+    {
+     "e": "DOMAIN",
+     "t": "pay.example.com"
+    },
+    "/send?amount=",
+    {
+     "e": "AMOUNT",
+     "t": "45,000.00"
+    },
+    "%20EUR"
+   ],
+   "note": "An address writes a space as %20: the sign is the escape's.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-escape-query",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "amount=",
+    {
+     "e": "AMOUNT",
+     "t": "1250.00"
+    },
+    "%20EUR&ref=12"
+   ],
+   "note": "The same in what follows an address.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-escape-label",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Salary=",
+    {
+     "e": "AMOUNT",
+     "t": "38,400.00"
+    },
+    "%20a%20year"
+   ],
+   "note": "The same after a money word.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-next-column-hundreds",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Fuel ",
+    {
+     "e": "AMOUNT",
+     "t": "864"
+    },
+    " % of costs 3\nRent ",
+    {
+     "e": "AMOUNT",
+     "t": "950"
+    },
+    " % of costs 5\n"
+   ],
+   "note": "Sums under a thousand and over a hundred: a share is a hundred at most.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-bare-long",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "VAT ",
+    {
+     "e": "AMOUNT",
+     "t": "45000"
+    },
+    "% share 3\n"
+   ],
+   "note": "The next column's title glued to a sum with no mark.",
+   "role": "control"
   }
  ]
 }
