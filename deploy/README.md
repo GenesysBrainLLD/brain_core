@@ -824,9 +824,11 @@ to go back: `git show <its tag>:deploy/README.md`.
 
 **Where the data stays as it is, each person's erasure ends first.** The release that runs ends an erasure by its own rules, and none runs
 it again: an older one may leave what the newer takes away. So the core is stopped only once the watch's `deletions.erasures` says
-`none unfinished` (section 11) or, without the watch, `gb erasures get <erasureId>` says `erased` of every one confirmed. One whose
-`lastFailure` is `handles_missing` has taken nothing, and may never end: it is not waited for
-([Deletion](../docs/guide/deletion.md#a-persons-erasure)).
+`none unfinished` (section 11) or, without the watch, `gb erasures get <erasureId>` says `erased`, to an administrator of its project, of
+every one confirmed. The same command tells the one that is not waited for, though the watch goes on counting it: its `lastFailure` is
+`handles_missing`, it has taken nothing, and it may never end ([Deletion](../docs/guide/deletion.md#a-persons-erasure)). Where the newer
+release can end none, as while its masker does not start, go back all the same: the older one ends them, and the notes say what that may
+leave.
 
 Either way the source goes back to the older release's tag (`git checkout`), and the images' tags in the kustomization, and any setting
 changed since, to what the folder's copy holds that was made as that release was left, `<installation>-<that release>`: after two upgrades,
