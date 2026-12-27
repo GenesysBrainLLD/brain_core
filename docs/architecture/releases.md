@@ -261,7 +261,7 @@ suites that reach a client and are not seen to start a server, by number those t
 many lessons ran, passed on its servers, passed without them, which say nothing of the two, and did not pass. It wants the empty cluster of
 a whole `./tools/ci`, started with `-c allow_system_table_mods=on`: the schema of a release up to 1.0.2 makes pg_textsearch in `pg_catalog`,
 where Postgres makes the one this tree pins under that setting alone. And, where that release's lock names other packages than this tree's,
-it wants npm's registry, to install them.
+it wants npm's registry, to install them. Node, Python and uv are the ones this tree pins, for the older release's lessons too.
 
 It takes away what its run made, stopped half way too, and nothing else: its files, the processes it started, and the databases and the
 roles of its suites. What it finds on the cluster besides, it says by its name after `left behind`, and leaves to you. Where both its own

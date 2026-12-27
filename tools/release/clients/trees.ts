@@ -1,7 +1,8 @@
 // The trees the lessons run in: each the older of two releases whole, its suites among it, but for the folders of one side alone, which are
 // the newer's. Node keeps a module where its links end: what a linked folder loads is its own release's, the packages both sides load among
 // it, so that each side has them at its own, and the lessons at theirs. The packages npm installs go the same way: this tree's, where the
-// older release's lock names the same ones; else that lock's own (way.ts).
+// older release's lock names the same ones; else that lock's own (way.ts). The programs the lessons run are this machine's, as this tree pins
+// them, and so is the workflow that says uv's version, which a suite that makes a package holds the uv it finds to.
 //
 // NOTHING IS TAKEN AWAY THROUGH A LINK, which would take it from the newer tree, whoever's it is: one that holds a folder of another side's is
 // no link itself, but a folder of links. And one below another of any side's, or above one, is made of folders, each file alone a link: a suite
@@ -10,6 +11,7 @@
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { takenOutInto, type Release } from '../../compare/release.ts';
+import { WORKFLOW } from '../made.ts';
 import { NotRunnable, sidesOf, suitesOf, type Sides, type Suites } from './sides.ts';
 
 /** A release taken out of git: whose each of its folders is, and which of its suites put a client before the server. */
@@ -41,6 +43,7 @@ export function takenOlder(folder: string, repo: string, release: Release): Olde
 export function mixed(folder: string, { folder: older, sides, samePackages }: Older, side: 'clients' | 'server', newer: string): void {
     cpSync(older, folder, { recursive: true, verbatimSymlinks: true });
     if (samePackages) symlinkSync(join(newer, 'node_modules'), join(folder, 'node_modules'));
+    if (existsSync(join(newer, WORKFLOW))) cpSync(join(newer, WORKFLOW), join(folder, WORKFLOW));
     const all = [...sides.clients, ...sides.server, ...sides.shared];
     /** The nearest folder of a side's above this one: whose this one is, but where it is of a side itself. */
     const above = (path: string): string | undefined => all.filter((one) => path.startsWith(`${one}/`)).sort((one, other) => other.length - one.length)[0];

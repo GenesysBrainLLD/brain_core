@@ -1,6 +1,6 @@
 // The tree made of two releases, in each layout a side's folder may have below another side's or below one of its own: whose each file of it
-// is, by the nearest folder that is a side's; that a suite may copy its folders, each by its name, whatever their order; and that the newer
-// release's tree, which the made one's folders lead into, stays as it was.
+// is, by the nearest folder that is a side's; that a suite may copy its folders, each by its name, whatever their order; that it finds the
+// uv that this machine has pinned; and that the newer release's tree, which the made one's folders lead into, stays as it was.
 
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { test } from 'node:test';
 import type { Release } from '../../compare/release.ts';
+import { WORKFLOW } from '../made.ts';
 import type { Sides } from './sides.ts';
 import { mixed } from './trees.ts';
 
@@ -28,7 +29,7 @@ const LAYOUTS: Readonly<Record<string, Sides>> = {
 
 // @lesson -- red with a folder below another a link to the newer release's (trees.ts, mixed): a suite that copies the two, as the one that runs the
 // client software alone does with the folders the licence names, stopped at Node's refusal, and the check said that whoever has the two
-// releases meets it.
+// releases meets it. And red with the workflow the older release's: once uv was raised, its suite that makes a package refused the uv it found.
 for (const [layout, sides] of Object.entries(LAYOUTS)) test(`@lesson each file is of the release its side is at, in the tree and in a copy of its folders, one after the other: ${layout}`, () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'trees-')));
     try {
@@ -36,7 +37,7 @@ for (const [layout, sides] of Object.entries(LAYOUTS)) test(`@lesson each file i
         // In each folder and at the top, a file of both releases, one of a folder of theirs, and one that each has alone, in a folder of its own too.
         const files = (release: string): readonly string[] => ['', ...folders].flatMap((folder) => ['both.txt', 'src/both.txt', `${release}.txt`, `${release}/only.txt`].map((file) => (folder === '' ? file : `${folder}/${file}`)));
         for (const release of ['older', 'newer']) {
-            for (const file of files(release)) {
+            for (const file of [...files(release), WORKFLOW]) {
                 mkdirSync(join(root, release, dirname(file)), { recursive: true });
                 writeFileSync(join(root, release, file), release);
             }
@@ -57,6 +58,7 @@ for (const [layout, sides] of Object.entries(LAYOUTS)) test(`@lesson each file i
                     assert.equal(existsSync(join(tree, file)) ? readFileSync(join(tree, file), 'utf8') : 'none', files(release).includes(file) ? release : 'none', `${relative(root, tree)}: ${file}, the ${side} the newer's`);
                 }
             }
+            assert.equal(readFileSync(join(made, WORKFLOW), 'utf8'), 'newer', 'the programs are those this tree pins, whichever side is the older\'s');
             // What the newer has no more is not named either: a suite that lists a folder and reads what it lists meets no link that leads nowhere.
             assert.deepEqual(readdirSync(made, { recursive: true, encoding: 'utf8' }).filter((path) => !existsSync(join(made, path))), []);
         }

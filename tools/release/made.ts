@@ -23,7 +23,7 @@ export function output(folder: string, program: string, args: readonly string[],
 }
 
 /** The place of the version of uv the CI runs, the one a release's files are made with. */
-const WORKFLOW = '.github/workflows/ci.yml';
+export const WORKFLOW = '.github/workflows/ci.yml';
 
 /** uv's version, the one the CI pins: another is refused, which may write `what` otherwise. */
 export function pinnedUv(repo: string, what: string): string {
