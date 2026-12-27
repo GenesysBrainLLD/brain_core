@@ -366,7 +366,8 @@ release, so that whoever reads several finds the same thing in the same place:
   product working with what it runs on, or adds or changes a function;
 - the releases it is installed over;
 - `Way back:`, always: the oldest release that [the check on a server](#the-check-of-an-upgrade-on-a-server) saw start again on the data as
-  this one leaves it, or `a copy alone`; of a release that owes no such check, what the last one's notes say;
+  this one leaves it, or `a copy alone`; of a release that owes no such check, which changes nothing that a server runs, what the last one's
+  notes say, or the last one itself where they say `a copy alone`;
 - what holds for the texts already stored, and the settings that are new, where there are any.
 
 They end as every release's do, the packages by their addresses and the bills by their names:
@@ -647,8 +648,8 @@ counter on and to take it off.
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
 something else writes. A command of the guide that fails is a fault of the page or of what it starts: it is corrected in the tree, and the
-turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying in `Way back:` the last release, where
-that one started and an older one did not, else `a copy alone`.
+turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying in `Way back:` the last release,
+where the red is of the older one alone, else `a copy alone`.
 
 **At the end**, `./tools/server-check away "$CHECK"` takes off the cluster the installation and all that `up` brought, known by the check's
 id, and off the host the check's lines of `/etc/hosts`; what is another check's or somebody's it leaves, and names. Its last line is the
