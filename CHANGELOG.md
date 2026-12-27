@@ -237,6 +237,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   whose disk does not answer still up to that grace; a bucket that refuses to give the upload up keeps its parts until its own rule takes
   them ([What it leaves](deploy/README.md#7-what-the-processes-ask-of-the-deployment)). The upgrade that leaves 1.0.0 or 1.0.1 may still
   wait up to that grace, as up to the masker's.
+- On a server, the database's image says the tag it was built under, whatever image was built before it. Where `buildah` or Podman had built
+  the same files under another tag, the new image said that one: the watch's `copies.<name>.folder` then stayed red though the folder had
+  been copied ([The watch](deploy/README.md#11-the-watch-and-its-alerts)). No release so far leaves that image's files as the one before had
+  them, so an upgrade from one to the next has not met it.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
   may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
