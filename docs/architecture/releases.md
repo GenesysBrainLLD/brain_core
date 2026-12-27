@@ -607,14 +607,16 @@ kubectl -n server-check exec deployment/provider -- sh -c 'echo 20 > /tmp/wait'
 kubectl -n server-check exec deployment/provider -- rm -f /tmp/wait
 ```
 
-**One release further back**, in the sixth turn: where the last release's own notes name an older one in `Way back:`, the data goes on back to
-that one, by the same commands of "Going back", with that release's tag and its images' in the place of the last one's, and is read by its
-clients and by this tree's. Its images are on the cluster since an earlier check, by the tag that release's guide gave them, or are built from
-its tag by section 3. Its clients are those of one clone more, made now, and named to the program as the last release's are, `$CHECK/older`:
+**One release further back**, in the sixth turn: where the last release's own notes name an older one in `Way back:`, the data goes on back
+to that one, by the same commands of "Going back", with that release's tag and its images' in the place of the last one's, and is read by
+its clients and by this tree's. Its clients are those of one clone more, made now, and named to the program as the last release's are,
+`$CHECK/older`. Its images are on the cluster since an earlier check, by the tag that its guide gave them, or are built in that clone, by
+section 3 of its own guide: so the clone is made under `umask 022`, since section 4 leaves the check's shell under `077`, and 1.0.0's
+images, built of files so written, hold some that their processes cannot read:
 
 ```sh
-OLDER=<the release that `Way back:` names in the last one's notes>
-cd "$CHECK" && cp -R last older && git -C older checkout "$OLDER" && (cd older && npm ci)
+OLDER=<the tag of the release that `Way back:` names in the last one's notes>
+cd "$CHECK" && (umask 022 && cp -R last older && git -C older checkout "$OLDER" && cd older && npm ci)
 ```
 
 **Timed**, beside the third turn and the sixth, each of these in a shell of its own in `$CHECK/next`, from before the core's stop until it
