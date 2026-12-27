@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import postgres from 'postgres';
 import { startupParameters } from '../../../../packages/db/src/index.ts';
 import { connectInstaller, scramVerifier } from '../../../../packages/db/src/installer.ts';
 import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
@@ -182,13 +183,13 @@ test('a step asked the password where it makes the role leaves one it finds as i
 test('the service\'s role holds the client\'s session settings in its database, its path among them: a session that names none, reset, reads them, never the database\'s path', async (t) => {
     const database = await empty();
     await ensureSchema(installerOf(t, database.name), null);
-    const service = connectInstaller(urlOf(database.name, 'svc_core', 'TEST-the-service'));
-    t.after(() => service.close());
-    await service.run('DISCARD ALL');
+    const service = postgres(urlOf(database.name, 'svc_core', 'TEST-the-service'), { max: 1, onnotice: () => {} });
+    t.after(() => service.end({ timeout: 5 }));
+    await service.unsafe('DISCARD ALL');
     const policy = Object.entries(startupParameters());
-    const read = await service.rows<{ name: string; setting: string }>(`SELECT name, setting FROM pg_catalog.pg_settings WHERE name IN (${policy.map(([name]) => `'${name}'`).join(', ')})`);
+    const read = await service.unsafe<Array<{ name: string; setting: string }>>(`SELECT name, setting FROM pg_catalog.pg_settings WHERE name IN (${policy.map(([name]) => `'${name}'`).join(', ')})`);
     assert.deepEqual(Object.fromEntries(read.map((row) => [row.name, row.setting])), Object.fromEntries(policy));
-    assert.deepEqual(await service.rows('SHOW search_path'), [{ search_path: 'pg_catalog, pg_temp' }], 'the client\'s path, pgvector\'s schema off it');
+    assert.deepEqual([...await service.unsafe('SHOW search_path')], [{ search_path: 'pg_catalog, pg_temp' }], 'the client\'s path, pgvector\'s schema off it');
     const other = connectInstaller(urlOf(database.name));
     t.after(() => other.close());
     assert.deepEqual(await other.rows('SHOW search_path'), [{ search_path: 'pg_catalog, extensions, pg_temp' }], 'the control: another role\'s session, the database\'s path');
@@ -369,6 +370,7 @@ test('@lesson the last step moves pg_textsearch beside pgvector and makes each S
     const [survey, seen] = [await paged(old, w, 'TEST The heron survey of the marsh.'), await paged(old, w, 'TEST A heron, seen once.')];
     const { partition, index } = lexiconOfSpace(spaceKeyOf(w.projectId, w.clusterId));
     await old.sql.unsafe(`CREATE INDEX ${index}_ccnew ON core.${partition} USING bm25 (lexicon) WITH (text_config = 'english')`);
+    await old.sql.unsafe(`UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'core.${index}_ccnew'::regclass`);
     const before = await rowsOf(old);
     assert.deepEqual([(await lexicons(old)).schema, (await lexicons(old)).indexes.length, before['documents'], before[partition]], ['pg_catalog', 2, 2, 2], 'the control: the schema before the step, its leftover');
     assert.deepEqual(await ensureSchema(installerOf(t, old.name), null), { how: 'evolved', steps: 1, roleMade: false });
@@ -382,6 +384,41 @@ test('@lesson the last step moves pg_textsearch beside pgvector and makes each S
     const found = await searchPassages(old.db, { reader: { kind: 'subject', subject: w.member }, scope: { projectId: w.projectId, clusterIds: [w.clusterId] }, question: 'heron survey',
         vector: vectorOf('TEST The heron survey of the marsh.'), embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: '2026-12-01' });
     assert.deepEqual([found[0]?.documentId, found.map((row) => row.documentId).sort()], [survey, [survey, seen].sort()]);
+});
+
+// @lesson -- red with every index of the extension's dropped by the last step (schemaSteps.ts), somebody's own among them, and not a word of it; red
+// with a partition looked for by its index, or with an extension wanted there: whoever follows Postgres's hint, and drops the extension with all
+// that depends on it, is left with no start that goes on, or with Spaces that no search by words reads.
+test('@lesson an index of somebody\'s own on a Space\'s partition refuses the last step, nothing changed; the extension dropped by hand with all that depends on it, the next start makes each Space\'s index', WAITS, async (t) => {
+    const last = SCHEMA_STEPS.at(-1)!;
+    if (historyLeftOut(t, [last.at])) return;
+    const old = await at(t, last.at);
+    const w = await stageWorld(old);
+    const heron = await paged(old, w, 'TEST A heron, seen once.');
+    const { partition } = lexiconOfSpace(spaceKeyOf(w.projectId, w.clusterId));
+    await old.sql.unsafe(`CREATE INDEX somebodys_own ON core.${partition} USING bm25 (lexicon) WITH (text_config = 'simple')`);
+    const [catalog, rows] = [await catalogOf(old), await rowsOf(old)];
+    await assert.rejects(ensureSchema(installerOf(t, old.name), null), /cannot drop extension pg_textsearch because other objects depend on it/);
+    assert.deepEqual([await catalogOf(old), await rowsOf(old), await markIn(old)], [catalog, rows, last.from]);
+    await old.sql.unsafe('DROP EXTENSION pg_textsearch CASCADE');
+    assert.deepEqual(await ensureSchema(installerOf(t, old.name), null), { how: 'evolved', steps: 1, roleMade: false });
+    assert.deepEqual([(await lexicons(old)).indexes.length, (await lexicons(old)).schema], [1, 'extensions']);
+    const found = await searchPassages(old.db, { reader: { kind: 'subject', subject: w.member }, scope: { projectId: w.projectId, clusterIds: [w.clusterId] }, question: 'heron',
+        vector: vectorOf('heron'), embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: '2026-12-01' });
+    assert.deepEqual(found.map((row) => row.documentId), [heron]);
+});
+
+// @lesson -- red with the installer's session under the server's own time limits (packages/db/src/installer.ts, UNBOUNDED): a step that outlasts one is
+// cut at every start, and the core never comes back.
+test('@lesson the step runs under no time limit of the server\'s or of its database\'s own', async (t) => {
+    const last = SCHEMA_STEPS.at(-1)!;
+    if (historyLeftOut(t, [last.at])) return;
+    const old = await at(t, last.at);
+    const limits = ['statement_timeout', 'transaction_timeout', 'lock_timeout'];
+    for (const limit of limits) await old.sql.unsafe(`ALTER DATABASE "${old.name}" SET ${limit} = '2ms'`);
+    const installer = installerOf(t, old.name);
+    assert.deepEqual(await ensureSchema(installer, null), { how: 'evolved', steps: 1, roleMade: false });
+    assert.deepEqual((await installer.rows<{ setting: string }>(`SELECT setting FROM pg_catalog.pg_settings WHERE name IN ('${limits.join("', '")}')`)).map((row) => row.setting), ['0', '0', '0']);
 });
 
 // @lesson -- red with the server's release not asked before anything is dropped (schemaSteps.ts): on one whose library is older the extension would be

@@ -66,14 +66,16 @@ BEGIN
     IF (pg_catalog.regexp_match(library, '^([0-9]+)[.]([0-9]+)'))::integer[] < ARRAY[1, 7] THEN
         RAISE EXCEPTION 'the server runs pg_textsearch %, where this schema needs 1.7.0 or later: install the version tools/db/textsearch.sh pins, restart the server, then start again; nothing is changed', library;
     END IF;
-    -- The Spaces' partitions, by the extension's indexes on them, a rebuild's leftovers among these.
-    SELECT pg_catalog.array_agg(DISTINCT t.relname::pg_catalog.text ORDER BY t.relname::pg_catalog.text) INTO leaves FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
-        JOIN pg_catalog.pg_am a ON a.oid = c.relam JOIN pg_catalog.pg_class t ON t.oid = i.indrelid WHERE a.amname = 'bm25' AND t.relnamespace = 'core'::pg_catalog.regnamespace;
-    FOR held IN SELECT c.relname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_am a ON a.oid = c.relam
-        WHERE a.amname = 'bm25' AND c.relnamespace = 'core'::pg_catalog.regnamespace ORDER BY c.relname LOOP
+    -- Each Space's partition, by its name, whether its index is there or not. Dropped are the index of that name and what a rebuild cut short
+    -- left, which is invalid: anything else that depends on the extension is somebody's own, and refuses the drop below.
+    SELECT pg_catalog.array_agg(c.relname::pg_catalog.text ORDER BY c.relname) INTO leaves FROM pg_catalog.pg_class c
+        WHERE c.relnamespace = 'core'::pg_catalog.regnamespace AND c.relkind = 'r' AND c.relname ~ '^passage_lexicon_[0-9a-f]{32}$';
+    FOR held IN SELECT c.relname FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid JOIN pg_catalog.pg_class t ON t.oid = i.indrelid
+            JOIN pg_catalog.pg_am a ON a.oid = c.relam
+        WHERE a.amname = 'bm25' AND t.relnamespace = 'core'::pg_catalog.regnamespace AND t.relname = ANY (leaves) AND (c.relname = t.relname || '_bm25' OR NOT i.indisvalid) ORDER BY c.relname LOOP
         EXECUTE pg_catalog.format('DROP INDEX core.%I', held.relname);
     END LOOP;
-    DROP EXTENSION pg_textsearch;
+    DROP EXTENSION IF EXISTS pg_textsearch;
     CREATE EXTENSION pg_textsearch SCHEMA extensions;
     FOREACH leaf IN ARRAY coalesce(leaves, '{}') LOOP
         EXECUTE pg_catalog.format('CREATE INDEX %I ON core.%I USING bm25 (lexicon) WITH (text_config = %L)', leaf || '_bm25', leaf, 'english');

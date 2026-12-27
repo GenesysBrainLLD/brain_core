@@ -812,9 +812,11 @@ another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 **The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
 words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some five seconds for every 100,000 passages on
-a Mac of fifteen cores, 56 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. Past some ten million
-passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says `schema_ready`, type the two `rollout
-status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first ([section
+a Mac of fifteen cores, 56 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. It waits
+for whoever holds a transaction open on the database, as a `psql` of yours; and an index or a view of your own that uses pg_textsearch stops
+it, `cannot drop extension pg_textsearch because other objects depend on it`: drop yours, and make it again once the core is back. Past some
+ten million passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says `schema_ready`, type the two
+`rollout status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first ([section
 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume, the older
 one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
 
