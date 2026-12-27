@@ -60,7 +60,7 @@ type World = {
     projects: Array<{
         projectId: string; owner: string; status: 'active' | 'inactive' | 'suspended'; tombstoned: boolean; incarnationId: string;
         grants: Array<{ subject: string; revoked: boolean }>;
-        spaces: Array<{ spaceId: string; state: 'active' | 'rekeying'; accessRekey: boolean; epoch: number; tombstoned: boolean }>;
+        spaces: Array<{ spaceId: string; state: 'active' | 'rekeying'; epoch: number; tombstoned: boolean }>;
         memberships: Array<{ spaceId: string; subject: string; tombstoned: boolean }>;
     }>;
 };
@@ -78,8 +78,8 @@ async function write(tx: Executor, world: World, subjects: readonly string[] = S
                 VALUES (${p.projectId}, ${g.subject}, ${p.owner}, now() - interval '1 day', ${g.revoked ? sql`now()` : null}, ${g.revoked ? p.owner : null})`);
         }
         for (const sp of p.spaces) {
-            await tx.execute(sql`INSERT INTO core.clusters (project_id, cluster_id, cluster_name, state, access_rekey, current_epoch, deleted_at)
-                VALUES (${p.projectId}, ${sp.spaceId}, 'A Space', ${sp.state}, ${sp.accessRekey}, ${sp.epoch}, ${sp.tombstoned ? sql`now()` : null})`);
+            await tx.execute(sql`INSERT INTO core.clusters (project_id, cluster_id, cluster_name, state, current_epoch, deleted_at)
+                VALUES (${p.projectId}, ${sp.spaceId}, 'A Space', ${sp.state}, ${sp.epoch}, ${sp.tombstoned ? sql`now()` : null})`);
         }
         for (const m of p.memberships) {
             await tx.execute(sql`INSERT INTO core.cluster_members (project_id, cluster_id, subject, added_by, deleted_at, deleted_by)
@@ -162,10 +162,10 @@ const CROSSED: World = {
             incarnationId: '00000000-0000-4000-8000-00000000000a',
             grants: [{ subject: 'admin', revoked: false }, { subject: 'outsider', revoked: true }],
             spaces: [
-                { spaceId: 'settled', state: 'active', accessRekey: false, epoch: 7, tombstoned: false },
-                { spaceId: 'rekeying', state: 'rekeying', accessRekey: false, epoch: 1, tombstoned: false },
-                { spaceId: 'rotating', state: 'rekeying', accessRekey: true, epoch: 2, tombstoned: false },
-                { spaceId: 'buried', state: 'active', accessRekey: false, epoch: 0, tombstoned: true },
+                { spaceId: 'settled', state: 'active', epoch: 7, tombstoned: false },
+                { spaceId: 'rekeying', state: 'rekeying', epoch: 1, tombstoned: false },
+                { spaceId: 'rotating', state: 'rekeying', epoch: 2, tombstoned: false },
+                { spaceId: 'buried', state: 'active', epoch: 0, tombstoned: true },
             ],
             memberships: [
                 { spaceId: 'settled', subject: 'member', tombstoned: false },
@@ -185,8 +185,8 @@ const CROSSED: World = {
             incarnationId: '00000000-0000-4000-8000-00000000000b',
             grants: [{ subject: 'outsider', revoked: false }],
             spaces: [
-                { spaceId: 'settled', state: 'active', accessRekey: true, epoch: 0, tombstoned: false },
-                { spaceId: 'ghost', state: 'active', accessRekey: false, epoch: 0, tombstoned: false },
+                { spaceId: 'settled', state: 'active', epoch: 0, tombstoned: false },
+                { spaceId: 'ghost', state: 'active', epoch: 0, tombstoned: false },
             ],
             memberships: [{ spaceId: 'ghost', subject: 'outsider', tombstoned: false }, { spaceId: 'settled', subject: 'outsider', tombstoned: false }],
         },
@@ -194,7 +194,7 @@ const CROSSED: World = {
             projectId: 'prj-gone', owner: 'owner-2', status: 'active', tombstoned: true,
             incarnationId: '00000000-0000-4000-8000-00000000000c',
             grants: [{ subject: 'admin', revoked: false }],
-            spaces: [{ spaceId: 'settled', state: 'active', accessRekey: false, epoch: 0, tombstoned: false }],
+            spaces: [{ spaceId: 'settled', state: 'active', epoch: 0, tombstoned: false }],
             memberships: [{ spaceId: 'settled', subject: 'member', tombstoned: false }],
         },
     ],
@@ -255,8 +255,8 @@ test('@lesson the request\'s gate admits its reader in a Space mid-rekey and one
     const world: World = { projects: [{
         projectId: 'prj-standing', owner: 'TEST-owner', status: 'active', tombstoned: false, incarnationId: '00000000-0000-4000-8000-000000000030', grants: [], memberships: [],
         spaces: [
-            { spaceId: 'rekeying', state: 'rekeying', accessRekey: false, epoch: 1, tombstoned: false }, { spaceId: 'rotating', state: 'rekeying', accessRekey: true, epoch: 2, tombstoned: false },
-            { spaceId: 'settled', state: 'active', accessRekey: false, epoch: 0, tombstoned: false },
+            { spaceId: 'rekeying', state: 'rekeying', epoch: 1, tombstoned: false }, { spaceId: 'rotating', state: 'rekeying', epoch: 2, tombstoned: false },
+            { spaceId: 'settled', state: 'active', epoch: 0, tombstoned: false },
         ],
     }] };
     try {
@@ -315,8 +315,8 @@ test('under a key: its own Spaces in their order, one gone and one absent read a
         projects: ['prj-key', 'prj-key-other', 'prj-key-gone'].map((projectId, n) => ({
             projectId, owner: 'TEST-owner', status: 'active' as const, tombstoned: n === 2, incarnationId: `00000000-0000-4000-8000-00000000001${n}`, grants: [],
             spaces: [
-                { spaceId: 'a', state: 'rekeying' as const, accessRekey: true, epoch: 3 + n, tombstoned: false }, { spaceId: 'b', state: 'active' as const, accessRekey: false, epoch: 0, tombstoned: n === 0 },
-                { spaceId: 'unheld', state: 'active' as const, accessRekey: false, epoch: 1, tombstoned: false },
+                { spaceId: 'a', state: 'rekeying' as const, epoch: 3 + n, tombstoned: false }, { spaceId: 'b', state: 'active' as const, epoch: 0, tombstoned: n === 0 },
+                { spaceId: 'unheld', state: 'active' as const, epoch: 1, tombstoned: false },
             ],
             memberships: [],
         })),
@@ -347,8 +347,8 @@ test('@lesson under a key of two cones: its write cone\'s Spaces, then its read 
         projects: [{
             projectId: 'prj-cones', owner: 'TEST-owner', status: 'active' as const, tombstoned: false, incarnationId: '00000000-0000-4000-8000-000000000020', grants: [],
             spaces: [
-                { spaceId: 'a', state: 'active' as const, accessRekey: false, epoch: 1, tombstoned: false }, { spaceId: 'b', state: 'active' as const, accessRekey: false, epoch: 0, tombstoned: true },
-                { spaceId: 'c', state: 'rekeying' as const, accessRekey: false, epoch: 2, tombstoned: false },
+                { spaceId: 'a', state: 'active' as const, epoch: 1, tombstoned: false }, { spaceId: 'b', state: 'active' as const, epoch: 0, tombstoned: true },
+                { spaceId: 'c', state: 'rekeying' as const, epoch: 2, tombstoned: false },
             ],
             memberships: [],
         }],
@@ -376,7 +376,7 @@ test('@lesson a write that names a memory it replaces reads its writer\'s candid
     const DOC = `doc_${'1'.repeat(32)}`;
     const world: World = { projects: [{
         projectId: 'p-rep', owner: 'owner-1', status: 'active', tombstoned: false, incarnationId: '00000000-0000-4000-8000-00000000c0de', grants: [],
-        spaces: ['s1', 's2', 's3'].map((spaceId) => ({ spaceId, state: 'active' as const, accessRekey: false, epoch: 0, tombstoned: false })),
+        spaces: ['s1', 's2', 's3'].map((spaceId) => ({ spaceId, state: 'active' as const, epoch: 0, tombstoned: false })),
         memberships: ['s1', 's2', 's3'].map((spaceId) => ({ spaceId, subject: 'member', tombstoned: false })),
     }] };
     const read = await inRolledBack(async (tx) => {
@@ -406,7 +406,7 @@ test('@lesson a write that names a memory it replaces reads its writer\'s candid
     const DOC = `doc_${'3'.repeat(32)}`;
     const world: World = { projects: [{
         projectId: PRJ, owner: 'TEST-owner', status: 'active', tombstoned: false, incarnationId: '00000000-0000-4000-8000-00000000c0df', grants: [],
-        spaces: ['s1', 's2'].map((spaceId) => ({ spaceId, state: 'active' as const, accessRekey: false, epoch: 0, tombstoned: false })),
+        spaces: ['s1', 's2'].map((spaceId) => ({ spaceId, state: 'active' as const, epoch: 0, tombstoned: false })),
         memberships: ['s1', 's2'].map((spaceId) => ({ spaceId, subject: 'TEST-member', tombstoned: false })),
     }] };
     const { sent, client, db } = recording();
@@ -566,7 +566,7 @@ function world(seed: number): World {
         projects: projectIds.map((projectId, n) => {
             const spaces = SPACE_IDS.filter(() => g.coin(0.7)).map((spaceId) => {
                 const state = g.pick(['active', 'rekeying'] as const);
-                return { spaceId, state, accessRekey: g.coin(0.3), epoch: g.int(5), tombstoned: g.coin(0.15) };
+                return { spaceId, state, epoch: g.int(5), tombstoned: g.coin(0.15) };
             });
             const memberships = [];
             for (const subject of SUBJECTS) {
