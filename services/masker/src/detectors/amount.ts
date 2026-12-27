@@ -204,7 +204,10 @@ export function detectAmounts(text: string, reached: (start: number, end: number
         if (isYear(m[0]) || !isRateSum(m[1]!, m[2]!)) continue;
         add(m.index, m.index + m[0].length);
     }
-    for (const m of text.matchAll(AFTER_A_MONEY_WORD)) if (!percentAfter(text, m.index, m.index + m[0].length, PERCENT_NEXT)) add(m.index, m.index + m[0].length);
+    for (const m of text.matchAll(AFTER_A_MONEY_WORD)) {
+        const end = m.index + m[0].length;
+        if (!beforeItsPercentage(around(text, m.index, end), PERCENT_AFTER_A_RATE)) add(m.index, end);
+    }
     for (const sum of sumsAsCells(text, reached)) add(sum.start, sum.end);
     return spans.inOrder();
 }
@@ -637,55 +640,117 @@ export function anAmount(view: string, start: number, end: number): boolean {
 
 /** The signs of a hundredth, a thousandth and a ten-thousandth, in every writing Unicode gives them. */
 const PERCENT_SIGN = String.raw`[%\u2030\u2031\u066a\u0609\u060a\ufe6a\uff05]`;
-/** A percentage's sign, or its word in any language of the runtime's (cldrTables.ts). */
-const PERCENT = String.raw`(?:${PERCENT_SIGN}|(?:${alternation(PERCENT_WORDS)})(?![\p{L}\p{M}]))`;
-/** A number of a range of rates, three digits and two decimals at most: a longer one before a dash is a price, less a rate ("1,200-5%"). */
-const RANGED = String.raw`[0-9]{1,3}(?:[.,\u066b][0-9]{1,2})?`;
-/** What a rate is written of: a fraction, a whole number before it or not ("2-5/8"); a range ("3-4"); a number, its decimals after a point or a comma. */
-const RATED = String.raw`(?:(?:${MINUS}|\p{Sm})+${IN_A_SUM}*)?(?:(?:[0-9]{1,2}(?:${MINUS}|${IN_A_SUM}))?[0-9]+[/\u2044][0-9]+|${RANGED}${MINUS}${RANGED}|${NUMBER}|[0-9]+[,\u066b][0-9]+)(?![0-9]|[.,\u066b/\u2044][0-9])`;
-/** A rate, its percentage after it or before it, and the spaces that close it: read one after another over a reading. */
-const RATE_HERE = new RegExp(`(?:${RATED}${IN_A_SUM}*${PERCENT}|${PERCENT}${IN_A_SUM}*${RATED})${IN_A_SUM}*`, 'iuy');
-const RATED_ALONE = new RegExp(`^${RATED}$`, 'u');
-const PERCENT_BEFORE = new RegExp(`^${PERCENT_SIGN}`, 'u');
-/** What follows a number that is a rate's: the sign, or, where the text's words are English, the word too. */
-const PERCENT_SIGN_NEXT = new RegExp(`(${IN_A_SUM}*)${PERCENT_SIGN}`, 'uy');
-const PERCENT_NEXT = new RegExp(`(${IN_A_SUM}*)${PERCENT}`, 'iuy');
-const RANGES = new RegExp(`(?<![0-9])(${RANGED})${MINUS}(${RANGED})(?![0-9/\u2044])`, 'gu');
-const valueOf = (ranged: string): number => Number(ranged.replace(/[^0-9]/u, '.'));
+/** A percentage's word in any language of the runtime's (cldrTables.ts). */
+const PERCENT_WORD = String.raw`(?:${alternation(PERCENT_WORDS)})(?![\p{L}\p{M}])`;
+/**
+ * The sign after a number, but where an address escapes by it a character that is no letter and no digit, "amount=950%20EUR": two digits of
+ * sixteen, a decimal one among them, or the first byte of a character of several ("%CE%B1"); never a word's letters ("35%DEPOSIT").
+ */
+const SIGN_OF_A_NUMBER = String.raw`${PERCENT_SIGN}(?![0289][0-9A-Fa-f]|[A-Fa-f][0-9]|[357][A-Fa-f]|[46]0|[C-Fc-f][A-Fa-f]%)`;
+const SIGN_AFTER_A_RATE = new RegExp(`(${IN_A_SUM}*)${SIGN_OF_A_NUMBER}`, 'uy');
+const PERCENT_AFTER_A_RATE = new RegExp(`(${IN_A_SUM}*)(?:${SIGN_OF_A_NUMBER}|${PERCENT_WORD})`, 'iuy');
+const PERCENT_BEFORE_A_RATE = new RegExp(`(?:${PERCENT_SIGN}|${PERCENT_WORD})(${IN_A_SUM}*)`, 'iuy');
+/**
+ * What a rate is written of: a fraction, a whole number before it or not ("2-5/8"); a range ("3-4"); a number, its decimals after a point or a
+ * comma. Three digits at most stand before the decimals: a longer number, one of two marks or one in groups a space parts is a sum or a code,
+ * whatever sign stands beside it ("5,400,000 % of sales").
+ */
+const RANGED = String.raw`[0-9]{1,3}(?:[.,${RAISED_POINT}][0-9]{1,2})?`;
+const RATED = new RegExp(String.raw`(?:(?:${MINUS}|\p{Sm})+${IN_A_SUM}*)?(?:(?:[0-9]{1,2}(?:${MINUS}|${IN_A_SUM}))?([0-9]{1,2})[/\u2044]([0-9]{1,2})`
+    + String.raw`|(${RANGED})${MINUS}(${RANGED})|([0-9]{1,3}(?:[.,${RAISED_POINT}][0-9]+)?))`, 'uy');
+const valueOf = (written: string): number => Number(written.replace(/[^0-9]/u, '.'));
+/** A number whose mark may part a sum's thousands: "86,400", never "0.350". */
+const IN_THOUSANDS = /^[1-9][0-9]*[^0-9][0-9]{3}$/u;
+/** What follows a number in a row of cells a comma parts: its sign, and the comma glued to the next cell. */
+const CELL_AFTER = new RegExp(String.raw`^${PERCENT_SIGN},\S`, 'u');
+
+/** A reading in the digits' view of what stands around it, [first, last), and the numbers there, each one's end by its start (numbersOf). */
+type Around = { readonly view: string; readonly first: number; readonly last: number; readonly numbers: ReadonlyMap<number, number> };
+function around(text: string, start: number, end: number): Around {
+    const from = Math.max(0, start - CURRENCY_REACH);
+    const view = readDigits(text.slice(from, end + CURRENCY_REACH));
+    const numbers: Stretch[] = [];
+    for (const run of view.matchAll(DIGIT_RUN)) numbersOf(view, run.index, run.index + run[0].length, numbers);
+    return { view, first: start - from, last: end - from, numbers: new Map(numbers.map((n) => [n.start, n.end])) };
+}
+
+/** A rate's number: where it ends, and whether it is a share, a hundred at most, that no sum's thousands are written as. */
+type Rated = { readonly end: number; readonly share: boolean };
 
 /**
- * Whether a percentage follows a number: glued to it, or a space apart from one not written in full as money, which another column's title may
- * follow ("1,204.55 % paid").
+ * The number a rate is written of that opens at `at`; undefined where none does. Each of its numbers is one the text writes whole, never a
+ * piece of a longer one ("50" of "1,200.50", "400" of "86 400") nor two cells of a row a comma parts ("Travel,15,8%", "15,8%,Rome").
  */
-function percentAfter(view: string, start: number, end: number, next: RegExp): boolean {
-    next.lastIndex = end;
-    const after = next.exec(view);
-    return after !== null && (after[1] === '' || !inFull(view, { start, end }));
+function ratedAt({ view, numbers }: Around, at: number): Rated | undefined {
+    RATED.lastIndex = at;
+    const m = RATED.exec(view);
+    if (m === null || isDigit(view, at - 1)) return undefined;
+    const [, part, whole, low, high, number] = m;
+    const end = RATED.lastIndex;
+    const isOne = (written: string, to: number) => numbers.get(to - written.length) === to;
+    if (part !== undefined) return isOne(whole!, end) && isOne(part, end - whole!.length - 1) && Number(part) < Number(whole) ? { end, share: true } : undefined;
+    const most = high ?? number!;
+    if (!isOne(most, end) || (most.includes(',') && CELL_AFTER.test(view.slice(end, end + 3)))) return undefined;
+    if (low !== undefined && (!isOne(low, end - most.length - 1) || valueOf(low) > valueOf(most))) return undefined;
+    return { end, share: valueOf(most) <= 100 && !IN_THOUSANDS.test(most) };
 }
 
 /**
- * Whether a stretch read as an amount is a rate and no sum: numbers each written with a percentage's sign or word and nothing else -- no
+ * Where the percentage that follows a rate's number ends, -1 where none does: glued to it, or a space apart from a share alone, since a sum's
+ * next column may open with the sign ("Payroll 86,400 % of costs 3").
+ */
+function afterARate(view: string, number: Rated, percent: RegExp): number {
+    percent.lastIndex = number.end;
+    const after = percent.exec(view);
+    return after !== null && (after[1] === '' || number.share) ? percent.lastIndex : -1;
+}
+
+/** Whether a space a sum's writing holds stands at `at`: any but a tab, which parts cells. */
+const aSpaceInASum = (view: string, at: number): boolean => at >= 0 && at < view.length && view[at] !== '\t' && isSpace(view[at]!);
+
+/** Whether a percentage at `at` is of what stands before it: a number, spaces apart at most ("20%1,440.00"), or a word it is glued to. */
+function ofWhatIsBefore(view: string, at: number): boolean {
+    let p = at - 1;
+    if (/[\p{L}\p{M}]/u.test(view[p] ?? '')) return true;
+    while (aSpaceInASum(view, p)) p--;
+    return isDigit(view, p);
+}
+
+/** Where a rate that opens at `at` ends, its percentage after its number or before it, as Turkish writes one; -1 where none does. */
+function rateAt(read: Around, at: number): number {
+    const number = ratedAt(read, at);
+    if (number !== undefined) return afterARate(read.view, number, PERCENT_AFTER_A_RATE);
+    PERCENT_BEFORE_A_RATE.lastIndex = at;
+    const before = PERCENT_BEFORE_A_RATE.exec(read.view);
+    if (before === null || ofWhatIsBefore(read.view, at)) return -1;
+    const rated = ratedAt(read, PERCENT_BEFORE_A_RATE.lastIndex);
+    return rated !== undefined && (before[1] === '' || rated.share) ? rated.end : -1;
+}
+
+/** Whether a stretch is a rate's number alone, its percentage after it, outside it. */
+function beforeItsPercentage(read: Around, percent: RegExp): boolean {
+    const number = ratedAt(read, read.first);
+    return number?.end === read.last && afterARate(read.view, number, percent) > 0;
+}
+
+/**
+ * Whether a stretch read as a value is a rate and no value: numbers each written with a percentage's sign or word and nothing else -- no
  * currency, no other word --, or one beside the sign the reading left out. A word is taken inside the reading alone: beside it, it may be
- * another language's for something else ("1500 faiz", an interest in Turkish), which the model reads apart. Two numbers with one sign ("500
- * 3%", a sum and a rate) and a range that falls ("9-5%") stay an amount's.
+ * another language's for something else ("15 faiz", an interest in Turkish), which the model reads apart. Two numbers with one sign ("500
+ * 3%", a sum and a rate) and a range that falls ("9-5%") stay the value's.
  */
 export function isARate(text: string, start: number, end: number): boolean {
-    const from = Math.max(0, start - 1);
-    const view = readDigits(text.slice(from, end + CURRENCY_REACH));
-    const first = start - from;
-    const last = end - from;
-    const surface = view.slice(first, last);
-    let at = 0;
-    while (at < surface.length) {
-        RATE_HERE.lastIndex = at;
-        if (!RATE_HERE.test(surface)) break;
-        at = RATE_HERE.lastIndex;
+    const read = around(text, start, end);
+    const { view, first, last } = read;
+    for (let at = first, next = rateAt(read, at); next > 0 && next <= last; next = rateAt(read, at)) {
+        at = next;
+        while (at < last && aSpaceInASum(view, at)) at++;
+        if (at === last) return true;
     }
-    const whole = at > 0 && at === surface.length;
-    if (!whole && !(RATED_ALONE.test(surface) && ((first === 1 && PERCENT_BEFORE.test(view)) || percentAfter(view, first, last, PERCENT_SIGN_NEXT)))) return false;
-    for (const [, low, high] of surface.matchAll(RANGES)) if (valueOf(low!) > valueOf(high!)) return false;
-    return true;
+    if (beforeItsPercentage(read, SIGN_AFTER_A_RATE)) return true;
+    return A_PERCENT_SIGN.test(view[first - 1] ?? '') && !ofWhatIsBefore(view, first - 1) && ratedAt(read, first)?.end === last;
 }
+const A_PERCENT_SIGN = new RegExp(PERCENT_SIGN, 'u');
 
 /**
  * Whether a cell's value is a number written bare: digits, in groups a space may part, and nothing else -- no mark between them, no sign,

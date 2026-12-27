@@ -608,31 +608,61 @@ const rate = (text: string, surface = text): boolean => {
 
 test('@lesson a number written with a percentage\'s sign or its word is a rate and no sum: the sign of any script, before or after, glued or spaced; the word of every language the runtime writes; a fraction, a sign, a range', () => {
     // On the real runtime, of two percentages of one page the first was read an amount at 0.03 and the second not: which one a tag, by chance.
-    for (const written of ['18%', '18 %', '6,5\u202f%', '39,412%', '1,204.5%', '1.204,5 %', '0.350000%', '%25', '%6,5', '\uff11\uff18\uff05', '\u0661\u0668\u066a', '\u0663\u066b\u0667\u0665\u066a',
+    for (const written of ['18%', '18 %', '100 %', '6,5\u202f%', '0,350 %', '39,412%', '250%', '0.350000%', '%25', '%6,5', '\uff11\uff18\uff05', '\u0661\u0668\u066a', '\u0663\u066b\u0667\u0665\u066a',
         '3.5\u2030', '4.25\u200b%', '7.5%\u200f', '-4.2%', '\u22121,5 %', '~18%', '<5%', '2 percent', '2 Percent', '1.75 per cent', '3,75 por ciento', '3,75 pour cent',
         '3,75 Prozent', '3,75 per cento', '3/8 percent', '2-5/8 percent', '12 3/8 percent', '3-4%', '0.5\u20131.25%', '5% - 7%', '5-5%']) assert.ok(rate(written), written);
     // Each of the words the runtime writes, after its number and before it, in capitals too.
     for (const word of PERCENT_WORDS) for (const written of [`2 ${word}`, `${word} 2`, `2,5 ${word.toUpperCase()}`]) assert.ok(rate(written), written);
-    // The reading that left the sign out, a letter's room from it at most.
-    assert.ok(rate('Gained 0.35% in all', '0.35') && rate('up 25 % on last year', '25') && rate('oran %25 oldu', '25') && rate('up 25\u200b% on', '25'));
+    // The reading that left the sign out.
+    assert.ok(rate('Gained 0.35% in all', '0.35') && rate('up 25 % on last year', '25') && rate('oran %25 oldu', '25') && rate('up 25\u200b% on', '25') && rate('up 250% on', '250'));
 });
 
 test('@lesson a sum beside a percentage stays a sum: with its currency, with another number, before a range that falls, in another cell, before a word the reading left out', () => {
     for (const written of ['500', '1.204,55', '$5%', 'USD 5%', '5 EUR %', '500 3%', '2024 18%', '7 4%', '18% 25', '1,200-5%', '500-3%', '9-5%', '5% of 500', '0 to 3/8 percent', '50 cent',
         '5 per centum', '%', 'percent']) assert.ok(!rate(written), written);
-    // "1500 faiz" is 1,500 of interest in Turkish and 1,500 percent in Azerbaijani, "40 posto auto" forty of a car's place in Italian and "40
-    // posto" forty percent in Croatian: the model reads the number with the word where it is a percentage's, and alone where it is not.
-    assert.ok(!rate('bankaya 1500 faiz', '1500') && rate('1500 faiz') && !rate('ho pagato 40 posto auto', '40'));
-    // A column's title after a sum in full, a cell apart, a line apart.
-    assert.ok(!rate('Total 1,204.55 % paid 3', '1,204.55') && rate('Total 1,204.55% paid', '1,204.55'));
-    for (const apart of ['\t', '\n']) assert.ok(!rate(`Rent 500${apart}% of all`, '500'), JSON.stringify(apart));
+    // "15 faiz" is 15 of interest in Turkish and 15 percent in Azerbaijani, "40 posto auto" forty of a car's place in Italian and "40 posto"
+    // forty percent in Croatian: the model reads the number with the word where it is a percentage's, and alone where it is not.
+    assert.ok(!rate('bankaya 15 faiz', '15') && rate('15 faiz') && !rate('ho pagato 40 posto auto', '40'));
+    for (const apart of ['\t', '\n']) assert.ok(!rate(`Rent 50${apart}% of all`, '50'), JSON.stringify(apart));
+});
+
+test('@lesson a sum before a sign that is another\'s stays a sum: the next column\'s title, which opens with it; the rate\'s of a sum written before it, a slash between; an escape\'s, in an address; the number\'s before it', () => {
+    // More than three digits before the decimals, two marks, or groups a space parts, whatever stands between it and the sign.
+    for (const sum of ['5,400,000', '1.250.000', '120000', '45000', '1500', '1,204.55', '1.204,55', '86 400', '86\u202f400', '1 200,50']) for (const apart of ['', ' ', '\u00a0'])
+        for (const [text, surface] of [[`${sum}${apart}%`, undefined], [`Payroll ${sum}${apart}% of sales 41`, sum], [`Payroll ${sum}${apart}percent of sales 41`, `${sum}${apart}percent`]] as const) assert.ok(!rate(text, surface), text);
+    // A space apart, over a hundred, or with a mark that parts thousands: a share of a whole is a hundred at most.
+    for (const sum of ['864', '101', '100.5', '86,400', '12.500']) assert.ok(!rate(`Fuel ${sum} % of costs 3`, sum) && !rate(`${sum} %`) && !rate(`${sum} percent`) && rate(`${sum}%`), sum);
+    // A sum and its rate, each a number a fraction would be written with, or longer.
+    for (const both of ['38000/5%', '3000/20%', '200/50%', '9/5%', '5/5%', '45.000/5%']) assert.ok(!rate(both) && !rate(`Loan ${both} a year`, both.slice(0, both.indexOf('/'))), both);
+    // The sign after the number before it, in a row whose cells have nothing between, inside the reading or outside.
+    for (const [text, surface] of [['Planks 20%1,440.00', '1,440.00'], ['Nails 20%360.00', '360.00'], ['Nails 20 %360', '360'], ['Nails 20% 36', '% 36'], ['Share%360', '360'], ['Share%36', '%36'],
+        ['5 percent 36', 'percent 36']] as const) assert.ok(!rate(text, surface), text);
+    assert.ok(rate('Planks 20%1,440.00', '20%') && rate('Planks 20%1,440.00', '20'));
+    // An address writes a character that is no letter and no digit by the sign and two digits of sixteen; a word glued to the sign is none.
+    for (const [text, surface] of [['pay?sum=950%20EUR', '950'], ['sum=95%20EUR', '95'], ['sum=95%2C50', '95'], ['sum=95%C2%A0EUR', '95'], ['sum=95%7C3', '95'], ['sum=95%40', '95'],
+        ['sum=95%CE%B1', '95'], ['sum=95%a3', '95']] as const) assert.ok(!rate(text, surface), text);
+    assert.ok(rate('A 35%DEPOSIT', '35%') && rate('un 10%de descuento', '10%') && rate('a 5%add-on', '5') && rate('20%EUR', '20%'));
+    // A number cut out of a longer one: its last digits, its decimals, its last group.
+    for (const [text, surface] of [['1200%', '200%'], ['1,200.50%', '50%'], ['86 400 %', '400 %'], ['45 000%', '000%'], ['1.2.3%', '3%']] as const) assert.ok(!isARate(text, text.length - surface.length, text.length), text);
+    // The cells of a row a comma parts are numbers of their own, the rate one of them.
+    for (const row of ['Travel,15,8%,Rome', 'Travel,15,8%', '15,8%,Rome']) assert.ok(!rate(row, '15,8%') && !rate(row, '15'), row);
+    assert.ok(rate('Travel,15,8%,Rome', '8%') && rate('Travel,15000,20%', '20%') && rate('Travel;15,8%;Rome', '15,8%') && rate('It rose by 15,8%, they say', '15,8%'));
+});
+
+test('@lesson a code is no rate, whatever reads it: a tax\'s or an account\'s number before a sign; a rate is one whatever it is read as', () => {
+    for (const [text, surface] of [['Account 12345678 % share', '12345678'], ['Account 12345678% share', '12345678'], ['NIF 40918273 % retenido', '40918273'], ['Tax ID 47-1182093 %', '47-1182093'],
+        ['Steuernummer 21/815/08150 %', '21/815/08150']] as const) assert.ok(!rate(text, surface), text);
+    assert.ok(rate('The tax is 6.25% on boats', '6.25%') && rate('Steuer 19 %', '19'));
 });
 
 test('@lesson the rule that reads a sum after a money word reads none before a percentage\'s sign or word', () => {
     assert.deepEqual(found('Dividend earned 0.35% this year, a fee of 2.50 % and 1.75 percent paid 4.25 per cent'), []);
-    // The controls: the sums beside them, a percentage of a sum, a sum in full before a column's title.
+    // The controls: the sums beside them, a percentage of a sum, a sum before a column's title, whatever parts them, or an address's escape.
     assert.deepEqual(found('Dividend earned 0.80 and 3%'), ['0.80']);
-    assert.deepEqual(found('Paid 1,204.55 % paid'), ['1,204.55']);
+    for (const apart of ['', ' ']) assert.deepEqual(found(`Paid 1,204.55${apart}% paid`), ['1,204.55']);
+    assert.deepEqual(found('Salary 6,000 % share 30, revenue 5,400,000 % of sales'), ['6,000', '5,400,000']);
+    assert.deepEqual(found('Salary 45,000 percent of plan'), ['45,000']);
+    assert.deepEqual(found('Salary=38,400.00%20a%20year'), ['38,400.00']);
     assert.deepEqual(found('Balance 500.00\t% 3'), ['500.00']);
     assert.deepEqual(found('Fee 1,250.00 per centum'), ['1,250.00']);
 });

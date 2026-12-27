@@ -601,12 +601,14 @@ test('@lesson an address the model reads is keyed as its rule keys it, whatever 
     assert.equal(key('email', 'look at this'), 'look at this', 'no host, no address: as written');
 });
 
-test('@lesson an amount the model reads over a rate is no amount, its sign inside the reading or beside it; a sum beside a rate is one', () => {
-    for (const [text, surface] of [['The rate rose by 18% over the year.', '18%'], ['The rate rose by 18% over the year.', '18'], ['Un aumento del 6,5 % anual.', '6,5 %'],
-        ['A discount of 4 percent.', '4 percent']] as const) assert.ok(!holds('amount', text, surface), `${surface} in ${text}`);
+test('@lesson a rate is no value, whatever the model reads it as, its sign inside the reading or beside it; a sum or a code beside a rate is one', () => {
+    // On the real runtime, "The tax is 6.25% on boats" reads the rate as an amount and, at 0.6, as a tax's number: dropped as the first alone,
+    // it is masked as an identifier.
+    for (const reading of ['amount', 'tax_id', 'age', 'bank_account', 'national_id', 'phone', 'street'] as const)
+        for (const [text, surface] of [['The rate rose by 18% over the year.', '18%'], ['The rate rose by 18% over the year.', '18'], ['Un aumento del 6,5 % anual.', '6,5 %'],
+            ['A discount of 4 percent.', '4 percent']] as const) assert.ok(!holds(reading, text, surface), `${reading}: ${surface} in ${text}`);
     assert.ok(holds('amount', 'He paid 1,200 at 4.5% of it.', '1,200') && holds('amount', 'He paid $500 at 3%.', '$500') && holds('amount', 'five hundred pounds'));
-    // A rate read as any other value is judged as that value: an account's number is its digits.
-    assert.ok(holds('bank_account', 'up 18%', '18%'));
+    assert.ok(holds('tax_id', 'NIF 40918273 % retenido', '40918273') && holds('bank_account', 'Account 12345678% share', '12345678') && holds('phone', '020 7946 0958 % off', '020 7946 0958'));
 });
 
 test('@lesson a value is read as its canonical reads it, after NFKC: a handle in circled letters holds its kind, a phone or a card in superscript, circled or mathematical digits its digits, a phone spoken in circled letters its words -- each kept and keyed as its NFKC spelling; a sign alone is no value', async () => {

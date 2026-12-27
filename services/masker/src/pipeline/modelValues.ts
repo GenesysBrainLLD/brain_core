@@ -342,23 +342,21 @@ function spokenRun(text: string, start: number, end: number): string {
 }
 
 /**
- * Whether a span the model read as a value holds what its reading must: a letter or a digit; a phone, a digit or a spoken number as long as
- * the shortest phone; a card, the four digits its tag keeps; an amount, more than a rate (detectors/amount.ts, isARate). One that does not,
- * "Tel." as a phone, "Visa" as a card, "18%" as an amount, is no value: dropped, it never evicts a span that is one (ner/windows.ts,
- * readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts).
+ * Whether a span the model read as a value holds what its reading must: a letter or a digit, and more than a rate, which is nobody's value
+ * whatever it is read as (detectors/amount.ts, isARate); a phone, a digit or a spoken number as long as the shortest phone; a card, the four
+ * digits its tag keeps. One that does not, "Tel." as a phone, "Visa" as a card, "18%" as an amount or a tax number, is no value: dropped, it
+ * never evicts a span that is one (ner/windows.ts, readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts).
  */
 export function holdsItsKind(reading: Reading, text: string, span: { readonly start: number; readonly end: number }): boolean {
     const surface = text.slice(span.start, span.end);
     // Its letters and digits as the fold reads its code points (pipeline/fold.ts), its digits as its canonical reads them (digitsOf): a handle
     // in circled letters, a phone or a card in superscript or circled digits hold their kind, as their NFKC spellings do.
-    if (!holdsAsFolded(surface, LETTER_OR_DIGIT)) return false;
+    if (!holdsAsFolded(surface, LETTER_OR_DIGIT) || isARate(text, span.start, span.end)) return false;
     if (reading === 'phone') {
         if (digitsOf(surface).length > 0) return true;
         return spokenDigits(surface) !== undefined && (spokenDigits(spokenRun(text, span.start, span.end))?.length ?? 0) >= SHORTEST_PHONE;
     }
-    if (reading === 'card') return digitsOf(surface).length >= 4;
-    if (reading === 'amount') return !isARate(text, span.start, span.end);
-    return true;
+    return reading !== 'card' || digitsOf(surface).length >= 4;
 }
 
 /** A card's last four digits, as its tag keeps them, read as the detectors read digits. */
