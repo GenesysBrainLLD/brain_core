@@ -321,8 +321,8 @@ export const failureSaid = (error: unknown): string => (error instanceof Genesys
 const OF_WHAT_WAS_GIVEN: ReadonlySet<string> = new Set(['usage', 'invalid_request', 'malformed_idempotency_key']);
 
 /**
- * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, its code's,
- * the core's refusals' among them (GenesysBrainError, nextStep). Never the operation's, which its help and gb describe say.
+ * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, the one
+ * the SDK gives it, the core's refusals' among them (GenesysBrainError, nextStep). Never the operation's, which its help and gb describe say.
  */
 export function stepOf(error: GenesysBrainError, given: string): string | null {
     return error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : error.nextStep;

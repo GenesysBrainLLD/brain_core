@@ -1,6 +1,7 @@
 // A refusal as the SDK hands it to its caller: one class, its problem's code, status, action and whether a retry may answer, read off the
 // answer (application/problem+json); or a refusal of the client's own, made before any request or after the answer, with an action from the
-// same table. Its next step is its code's, by the clients' tables (generated.ts), never its operation's. A document stopped partway carries
+// same table. Its next step is its code's, as the core said it or by the clients' tables (generated.ts), or the client's own where it knows
+// more, never its operation's. A document stopped partway carries
 // where it stopped (`document`), what its resumption gives back, so that no page the core admitted is sent again. A REFUSAL HOLDS NO SECRET
 // THE PROCESS KNOWS: every text it is made with -- its code, title, detail, the core's request id, every string of its problem and of its
 // document's stop, a member's name among them -- is redacted of each value a Secret wrapped (secret.ts) before the Error is made, so that its
@@ -87,7 +88,7 @@ export class GenesysBrainError extends Error {
     readonly problem: Readonly<Record<string, unknown>> | null;
     readonly exhausted: boolean;
     readonly document: DocumentStop | null;
-    /** What its caller does next: its code's step, or the client's own where it knows more; null for a code no table holds. */
+    /** What its caller does next: its code's step, or the client's own where it knows more; null where neither the core nor a table says one. */
     readonly nextStep: string | null;
 
     constructor(init: GenesysBrainErrorInit) {
