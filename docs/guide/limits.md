@@ -424,6 +424,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   statement said through those is dated in the machine's zone; the hosted MCP sends the zone its host gives, and none otherwise
   ([The two SDKs](sdks.md)).
 - **Spaces searched together share each channel's 40 places**: one Space's passages may take the places of another's.
+- **On a server, a search over many Spaces just written in takes longer**: the database keeps in memory the words just written in some of
+  them at a time, and reads the others' from the disk. In 50 Spaces that each keep as many as one can, a search took 0.26 s on a Mac, and
+  0.04 without that bound ([the installation's guide](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment), "The database's
+  shared memory").
 - **A search by meaning reads a text's first 8,192 bytes alone**: a text's vector is made from its first 8,192 bytes of UTF-8, for a
   passage, a record and a question alike, and the cut never splits a character or a masked tag. Past it, a passage's words reach the
   search by words (BM25) alone, and a record's words reach no search by meaning. A table's passage, a single long line, a long record or a
@@ -437,6 +441,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   row and no computation, as one that an empty set holds nothing, is never said complete.
 - **What displaces a search's row is read from every statement its reader may read**, whatever writers or source the search names; and a
   row whose passage states two units shows the chain of the unit closed last.
+- **A correction can leave a field with no value**, with nothing on the unit's row that says it ended. What a change had closed stays closed
+  when that change is found wrong and another value takes its place: so it is where a gate opens on 3 March and shuts on 4 March, and a
+  memory dated 2 March says that the second was wrong and the gate is sold. The change of 4 March had closed "open", and "open", of 3 March,
+  closes "sold", of 2 March. And of two corrections that find each other's value wrong, neither may stand ([What holds
+  now](what-holds-now.md#the-rule)). A later statement or change of the field gives it a value again.
 - **What holds of a unit is worked out at each read, from every statement of it that its reader may read**: where a unit has many
   thousands, a read that shows one of them takes seconds, and past 20 seconds it is refused, `503`. To tell a model which values no longer
   hold, the rule is asked again of the fields of which somebody said an end, a correction, a replacement or a day to come, and of those
@@ -470,6 +479,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **Inside one Space, the passages a reader may not read still count in its keyword statistics**: how often a word stands and how long
   passages run are counted over the whole Space. So the rank of a passage the reader reads moves with passages they cannot see. This never
   crosses Spaces: each Space has an index of its own.
+- **What was sent again goes on counting in its Space's keyword statistics**: the words of a version that a newer one replaced are all taken
+  out of them only when a deletion or an erasure in that Space has its index rebuilt. Where documents are sent again many times, a worse
+  passage can take the place of a better one among the forty that the search by words gives: in a Space of 3,000 passages, each sent again
+  some three times, one or two of the forty for one question in eight.
 - **An agent's first context lists the reader's first 40 documents**, the first in their ids' order: where the reader may read more, an
   answer resting on that list is partial, the documents past it named unread, and one resting on two of its entries or more is first sent
   back once to read past the list.

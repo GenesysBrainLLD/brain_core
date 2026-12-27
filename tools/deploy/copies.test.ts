@@ -25,7 +25,8 @@ const container = (spec: Manifest, name: string): Manifest => containers(spec).f
 const words = (value: unknown): string => JSON.stringify(value);
 
 test('the base and the example make no copy: the database archives nothing, has no sidecar, and no way out', () => {
-    assert.deepEqual(container(base, 'postgres')['args'], ['-c', 'shared_preload_libraries=pg_textsearch', '-c', 'max_connections=200', '-c', 'max_locks_per_transaction=256']);
+    assert.deepEqual(container(base, 'postgres')['args'], ['-c', 'shared_preload_libraries=pg_textsearch', '-c', 'max_connections=200', '-c', 'max_locks_per_transaction=256',
+        '-c', 'pg_textsearch.memory_limit=32MB']);
     assert.deepEqual(containers(base).map((c) => c['name']), ['postgres']);
     const example = manifests('deploy/example/kustomization.yaml')[0] as Manifest;
     assert.equal(example['components'], undefined, 'the example names no component');
@@ -40,8 +41,9 @@ test('the copies\' component: the archive after the base\'s own settings, every 
     assert.deepEqual([component['apiVersion'], component['kind']], ['kustomize.config.k8s.io/v1alpha1', 'Component']);
     assert.deepEqual(component['patches'], [{ path: 'database.yaml', target: { group: 'apps', version: 'v1', kind: 'StatefulSet', name: 'database' } }]);
     const args = container(withCopies, 'postgres')['args'] as string[];
-    assert.deepEqual(args.slice(0, 6), container(base, 'postgres')['args'], 'the base\'s settings kept, first');
-    assert.deepEqual(args.slice(6), ['-c', 'archive_mode=on', '-c', 'archive_command=node /opt/genesysbrain/tools/copies/main.ts archive %p %f', '-c', 'archive_timeout=240']);
+    const own = container(base, 'postgres')['args'] as string[];
+    assert.deepEqual(args.slice(0, own.length), own, 'the base\'s settings kept, first');
+    assert.deepEqual(args.slice(own.length), ['-c', 'archive_mode=on', '-c', 'archive_command=node /opt/genesysbrain/tools/copies/main.ts archive %p %f', '-c', 'archive_timeout=240']);
     assert.deepEqual(container(withCopies, 'postgres')['envFrom'], [{ configMapRef: { name: 'copies' } }]);
 });
 

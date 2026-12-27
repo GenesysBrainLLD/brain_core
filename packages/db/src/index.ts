@@ -25,7 +25,7 @@ export type Executor = Database | Transaction;
  * type and never for a function or an operator. With extensions on the path, an operator or a function of exact types made there stands for
  * the catalog's polymorphic or coerced one in the repositories' statements whatever the path's order: an && on text[] answering false
  * empties the entity-anchor lookup, a > of a double and an integer every nearest search, a -> of two jsonb fails every statement holding
- * a -> of a literal. So a repository writes pgvector's names with their schema. Not behind the switch: the other value is that defect. */
+ * a -> of a literal. So a repository writes the extensions' names with their schema. Not behind the switch: the other value is that defect. */
 export const SERVICE_SEARCH_PATH = 'pg_catalog, pg_temp';
 
 /**

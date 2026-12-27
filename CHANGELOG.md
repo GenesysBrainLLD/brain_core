@@ -8,6 +8,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
+- **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.2 and older no longer start on the
+  data once this release has. The guides make that copy at every upgrade, and put it back: [on a
+  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written
+  after it is not in it, and what is deleted, erased or revoked after it is there again.
+- **The first start takes longer, once**: it rebuilds the index of every Space's words, by itself, some six seconds for every 100,000
+  passages (65 s for 1,122,000 on a Mac of fifteen cores), and nothing answers meanwhile. Cut short, it is undone whole or done whole: start
+  again either way.
+- **On a Postgres of your own**, bring pg_textsearch from 1.5.1 to 1.7.0, by `tools/db/textsearch.sh` of this release or by that server's
+  own means, and start the server again, before the product starts: on an older one the start stops, says so, and changes nothing. To go
+  back, bring 1.5.1 back first, then the copy.
+- For that rebuild no document has to be sent again, and no model is called: it reads the words that the database holds of each passage,
+  and nothing is masked or embedded again. No setting is new, required or renamed.
 - **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before
   stays as it was masked, and stays a source: nothing reads it again by itself. To have one read again, its writer sends it again, as a
   new version of the same document and with an Idempotency-Key of its own, which the CLI and the SDKs make by themselves; under the first
@@ -39,7 +51,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
   tenth on an NVIDIA L4, and projects of some 450 names took from 20 seconds to 11 minutes on the Mac. Until its own are done, a project
   keeps the identities it had.
-- The schema does not move, and no setting is new, required or renamed.
 
 ### Changed
 
@@ -66,6 +77,21 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
 - The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
   first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
+- A fact whose statements correct and replace one another in a ring is read. Three ordinary writes could make one: a document that sets a
+  value right, a later memory that sets it right again, calling the first value wrong, and one dated before both that replaces that memory
+  as wrong. Every read of the fact was then refused, `503`, after 20 seconds: a list of its type's records, its history, and any search or
+  turn of the chat that found one of its statements. None of such statements proves another wrong, so each value stands beside the others,
+  undecided, as those of two sources that disagree do, and what any other statement proves wrong or closes no longer holds ([What holds
+  now](docs/guide/what-holds-now.md#the-rule)). Every other fact is read as it was.
+- The search by words gives in their right order the passages written a short while before, and those of a Space whose index was rebuilt
+  after a deletion or an erasure and written in since, with pg_textsearch 1.7.0 in the place of 1.5.1. One could stand before another that
+  holds the question's words better, and the last of the forty that each Space's search by words gives could be left out for a worse one.
+  The upgrade rebuilds the indexes that are there.
+- A search among the words just written in many Spaces no longer stops the database of a server. Where they filled the 64 MB of shared
+  memory that a container has, Postgres ended every connection and started again. The database's pod now has 512 MiB of it, and
+  pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 80 connections at once, and no search was refused for
+  want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
+  guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
 
 ### Security
 

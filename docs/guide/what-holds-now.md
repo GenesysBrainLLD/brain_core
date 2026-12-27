@@ -44,6 +44,9 @@ A statement stays in front until a source proves it no longer holds: a later dat
 source's later word, a correction, or a replacement that names it.
 So two sources that disagree, neither proving the other wrong, both stand in front, and the reader is shown both values, latest
 stated first.
+Statements can contradict each other in a circle, each finding wrong, by a correction, the value that another gives. Such a circle proves
+nothing: its values stand in front together, as those of sources that disagree do, until a statement outside it closes them. Where each of
+them is itself a correction, the field may be left with no value instead ([Limits](limits.md#search-answers-and-days)).
 An end stated for a day still to come closes nothing before that day.
 An occurrence's end is undone only by a statement attested after the end's day that says it takes place, standing at the day read: a
 statement of the end's own day undoes nothing, so a memory that cancels an occurrence and states it again leaves it ended.

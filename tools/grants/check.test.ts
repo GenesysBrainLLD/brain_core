@@ -51,7 +51,7 @@ test('this repository passes its own grant check', () => {
     assert.deepEqual(check(REPO), []);
 });
 
-// ------------------------------------------------- pgvector's schema, and the forms the gate reads
+// ------------------------------------------------- the extensions' schema, and the forms the gate reads
 
 /** The grants of a service that owns `core`, as the emitter writes them, with `extra` after them. */
 const CORE = [
@@ -84,16 +84,16 @@ function checked(grants: string[]): string[] {
     }
 }
 
-test("USAGE on the schema pgvector lives in is the one grant outside the service's own schema, and the service's role must hold it", () => {
+test("USAGE on the schema the extensions live in is the one grant outside the service's own schema, and the service's role must hold it", () => {
     assert.deepEqual(checked([...CORE, USAGE_ON_EXTENSIONS]), [], 'the grants the emitter writes are clean');
     assert.deepEqual(checked(CORE), [
-        'services/core/db/grants.sql: does not GRANT USAGE ON SCHEMA "extensions" TO "svc_core", so the service cannot name pgvector\'s types, functions or operators',
+        'services/core/db/grants.sql: does not GRANT USAGE ON SCHEMA "extensions" TO "svc_core", so the service cannot name pgvector\'s or pg_textsearch\'s types, functions or operators',
     ]);
 });
 
-test("anything else on the schema pgvector lives in is refused, each form by what it grants", () => {
+test("anything else on the schema the extensions live in is refused, each form by what it grants", () => {
     const refused = (statement: string, what: string) => assert.deepEqual(checked([...CORE, USAGE_ON_EXTENSIONS, statement]), [
-        `services/core/db/grants.sql: schema "extensions" ${what}, where the one grant there is USAGE: it holds pgvector's types, functions and operators, on every session's search path`,
+        `services/core/db/grants.sql: schema "extensions" ${what}, where the one grant there is USAGE: it holds pgvector's and pg_textsearch's types, functions and operators, which a service's queries name`,
     ], statement);
     refused('GRANT CREATE ON SCHEMA "extensions" TO "svc_core";', 'grants CREATE to "svc_core"');
     refused('GRANT USAGE, CREATE ON SCHEMA "extensions" TO "svc_core";', 'grants USAGE, CREATE to "svc_core"');
@@ -102,7 +102,7 @@ test("anything else on the schema pgvector lives in is refused, each form by wha
     refused('ALTER DEFAULT PRIVILEGES IN SCHEMA "extensions" GRANT SELECT ON TABLES TO "svc_core";', 'grants SELECT on its tables, by default, to "svc_core"');
     assert.deepEqual(checked([...CORE, USAGE_ON_EXTENSIONS, 'ALTER SCHEMA "extensions" OWNER TO "svc_core";']), [
         'services/core/db/grants.sql: makes "svc_core", the role the service runs as, the owner of schema "extensions": the owner of a schema may drop or create anything in it',
-        'services/core/db/grants.sql: schema "extensions" is given to "svc_core" to own, where the one grant there is USAGE: it holds pgvector\'s types, functions and operators, on every session\'s search path',
+        'services/core/db/grants.sql: schema "extensions" is given to "svc_core" to own, where the one grant there is USAGE: it holds pgvector\'s and pg_textsearch\'s types, functions and operators, which a service\'s queries name',
     ]);
 });
 

@@ -34,7 +34,7 @@ BEGIN
     IF string_to_array(split_part(txt, '-', 1), '.')::int[] < ARRAY[0, 8, 0] THEN
         RAISE EXCEPTION 'pgvector % is older than 0.8.0, which is where iterative index scans start', txt;
     END IF;
-    -- In a schema of its own, which a service's role is given USAGE on: in public, closed to
+    -- In a schema the extensions have to themselves, which a service's role is given USAGE on: in public, closed to
     -- PUBLIC, no service's role could name its types.
     IF nsp <> 'extensions' THEN
         RAISE EXCEPTION 'pgvector is installed in schema %, not in extensions', nsp;
@@ -130,12 +130,12 @@ BEGIN
         -- returns about four of them. Not an error: a short answer. This schema filters heavily.
         ('hnsw.iterative_scan=relaxed_order',
          'without it a filtered HNSW scan stops at ef_search elements and returns a short answer'),
-        -- The queries name pgvector's types, functions and operators and find them through it,
-        -- when a session connects (ddl.sql says why on the database and not on a role, and why
-        -- this path): pg_temp last, since a path that leaves it out has it searched first for
-        -- types, and a type any session may make there then stands for pgvector's.
+        -- A session that sets no path of its own, psql by hand among them, finds the extensions' types, functions and
+        -- operators through it, when it connects (ddl.sql says why on the database and not on a role, and why this path):
+        -- pg_temp last, since a path that leaves it out has it searched first for types, and a type any session may make
+        -- there then stands for one of theirs. The services' sessions set their own, and write such a name with its schema.
         ('search_path=pg_catalog, extensions, pg_temp',
-         'every session resolves pgvector''s names through it, and none searches pg_temp before them'),
+         'a session that sets no path resolves the extensions'' names through it, and searches pg_temp after them'),
         -- The client turns the JIT off on its connections; a pooler in front may not carry a client's setting.
         ('jit=off',
          'a statement past jit_above_cost compiles at every execution where the server has LLVM, and is slow there alone')

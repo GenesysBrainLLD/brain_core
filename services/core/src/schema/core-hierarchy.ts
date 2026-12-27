@@ -154,7 +154,6 @@ export const clusters = core.table("clusters", {
     description: holds('written', text("description")), // Optional human description.
     state: holds('closed', text("state")).notNull().default("active"), // 'active'|'rekeying'; rekeying rejects memory + registry-blob writes with 409 and leaves reads open.
     currentEpoch: integer("current_epoch").notNull().default(0), // Key epoch for new blobs; bumped on BOTH complete-rekey and abort-rekey so a burned epoch is skipped.
-    accessRekey: boolean("access_rekey").notNull().default(false), // An access rotation is pending, which refuses none of a request's reads: the request's gate reads none (packages/kernel-authorization/src/spaceRead.ts).
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the Space was created.
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'date' }), // The tombstone: the read and write facts, and a copied tag's holders, read a Space that carries it as no Space (spaceReadFacts.ts, spaceWriteFacts.ts, copiedMaterial.ts). A Space's deletion writes it, final at once, no restore clearing it, and the worker deletes the row DELETION_KEPT_MS after (deletions.ts, deleteSpace, purgeDeletedSpace); a project's deletion does not stamp it, the worker deleting its Spaces with it.
     createdBy: holds('person', text("created_by")), // The subject whose creation wrote the row (POST /v1/projects/{projectId}/spaces), the actor of its operation. No FK, as granted_by has none. NULL for a row no creation wrote.

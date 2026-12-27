@@ -3,6 +3,16 @@
 // `from`. Every change of services/core/db/ddl.sql or grants.sql writes its step here, after the last, its SQL naming the schema of all it
 // makes, so that the chain leads from the first mark to the tree's (schema.test.ts holds it, and each step to the schema it ends at).
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * A function's statement as services/core/db holds it, for the step that changes it: its text once, as the DDL copies it, for as long as
+ * the function stays so. Once a release holds a step, its SQL stays as it was: before the function is changed again, the step is given the
+ * text it had, in the place of this call (docs/architecture/data.md, "A change of the schema").
+ */
+const functionOf = (file: string): string => readFileSync(join(import.meta.dirname, '..', '..', 'db', file), 'utf8');
+
 /** One step of the schema's: from one mark to the next, the SQL that makes the difference. */
 export type SchemaStep = { readonly from: string; readonly to: string; readonly at: string; readonly sql: string };
 
@@ -35,5 +45,46 @@ ALTER TABLE "core"."conversations" ADD COLUMN "generation" bigint NOT NULL DEFAU
         to: 'genesysbrain schema d24c5b7a9e1ef6bc7b82a3d65a62d251d2c981e29daeebdd70f3f506410404f2',
         at: '09e15d59cfd91a3d8cc6a8da5289541a77c224d3',
         sql: '',
+    },
+    {
+        // What holds of a unit whose statements take each other's place in a ring; a Space's column that nothing read; and pg_textsearch beside
+        // pgvector: its release that corrects the words' search has a composite type, which Postgres makes in pg_catalog under
+        // allow_system_table_mods alone, and the extension does not move. So it is made anew there, and with it every Space's index of words,
+        // whose scores the release before may have left wrong: after a merge that followed a rebuild, or after a VACUUM of a large one that a
+        // crash cut short. A rebuild's leftovers go. The indexes are built in the step's transaction, some six seconds every 100,000 passages,
+        // and it holds four locks a Space. One process builds them: past some 100,000 passages of a Space the extension would ask the server for
+        // others, and fail, at every start, where it has none to give.
+        from: 'genesysbrain schema d24c5b7a9e1ef6bc7b82a3d65a62d251d2c981e29daeebdd70f3f506410404f2',
+        to: 'genesysbrain schema 11a655cf234ed0b288c40e4dab45fad99f1677bba6a3b376eb587ba105096ed4',
+        at: 'e9eaf2365363ef25b2e84d63629222bbb29be53c',
+        sql: `${functionOf('unit_front.sql')}
+ALTER TABLE "core"."clusters" DROP COLUMN "access_rekey";
+SET LOCAL max_parallel_maintenance_workers = 0;
+DO $step$
+DECLARE
+    library constant text := pg_catalog.current_setting('pg_textsearch.library_version', true);
+    leaves text[];
+    held record;
+    leaf text;
+BEGIN
+    IF (pg_catalog.regexp_match(library, '^([0-9]+)[.]([0-9]+)'))::integer[] < ARRAY[1, 7] THEN
+        RAISE EXCEPTION 'the server runs pg_textsearch %, where this schema needs 1.7.0 or later: install the version tools/db/textsearch.sh pins, restart the server, then start again; nothing is changed', library;
+    END IF;
+    -- Each Space's partition, by its name, whether its index is there or not. Dropped are the index of that name and what a rebuild cut short
+    -- left, which is invalid: anything else that depends on the extension is somebody's own, and refuses the drop below.
+    SELECT pg_catalog.array_agg(c.relname::pg_catalog.text ORDER BY c.relname) INTO leaves FROM pg_catalog.pg_class c
+        WHERE c.relnamespace = 'core'::pg_catalog.regnamespace AND c.relkind = 'r' AND c.relname ~ '^passage_lexicon_[0-9a-f]{32}$';
+    FOR held IN SELECT c.relname FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid JOIN pg_catalog.pg_class t ON t.oid = i.indrelid
+            JOIN pg_catalog.pg_am a ON a.oid = c.relam
+        WHERE a.amname = 'bm25' AND t.relnamespace = 'core'::pg_catalog.regnamespace AND t.relname = ANY (leaves) AND (c.relname = t.relname || '_bm25' OR NOT i.indisvalid) ORDER BY c.relname LOOP
+        EXECUTE pg_catalog.format('DROP INDEX core.%I', held.relname);
+    END LOOP;
+    DROP EXTENSION IF EXISTS pg_textsearch;
+    CREATE EXTENSION pg_textsearch SCHEMA extensions;
+    FOREACH leaf IN ARRAY coalesce(leaves, '{}') LOOP
+        EXECUTE pg_catalog.format('CREATE INDEX %I ON core.%I USING bm25 (lexicon) WITH (text_config = %L)', leaf || '_bm25', leaf, 'english');
+    END LOOP;
+END
+$step$;`,
     },
 ]);

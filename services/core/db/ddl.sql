@@ -14,10 +14,10 @@
 SET standard_conforming_strings = on;
 
 -- And the catalog's path, until the file sets its own below. The checks that come first, the operators they compare
--- with and the format() that writes the database's settings run before this file has made pgvector's schema; under
--- the path the session or the database gives them, one naming first a schema that holds an exact overload of one of
--- them, an <> on text or a format(text, name, text), would run that instead, as the role that installs. pg_temp is
--- never searched for a function or an operator, and listed, it is searched last for a type.
+-- with and the format() that writes the database's settings would run under the path the session or the database gives
+-- them: one naming first a schema that holds an exact overload of one of them, an <> on text or a format(text, name,
+-- text), would run that instead, as the role that installs. pg_temp is never searched for a function or an operator,
+-- and listed, it is searched last for a type.
 SET search_path TO pg_catalog, pg_temp;
 
 -- The CHECKs read characters, and count them: the class trim() removes names them by their code point,
@@ -31,11 +31,11 @@ DO $do$ BEGIN
     END IF;
 END $do$;
 
--- pgvector lives in a schema of its own, which grants.sql gives every service's role USAGE on:
+-- pgvector lives in a schema the extensions have to themselves, which grants.sql gives every service's role USAGE on:
 -- not public, which grants.sql closes to PUBLIC and a USAGE would reopen, nor a service's, which a second service with
 -- vectors would have to read through a grant across schemas, which gate 7 refuses. Where pgvector is held already, CREATE EXTENSION IF NOT
--- EXISTS does nothing: held elsewhere, every table would be made and no service's role could name its types. So this file
--- stops first and says where pgvector is and where it belongs. It moves nothing it did not make: the database's owner decides.
+-- EXISTS does nothing: held elsewhere, the first table with a vector would fail on a type that is not there, and say no more. So this
+-- file stops first and says where pgvector is and where it belongs. It moves nothing it did not make: the database's owner decides.
 DO $do$
 DECLARE
     held_in text;
@@ -49,11 +49,12 @@ BEGIN
     END IF;
 END $do$;
 CREATE SCHEMA IF NOT EXISTS "extensions";
-CREATE EXTENSION IF NOT EXISTS vector SCHEMA "extensions";   -- pgvector >= 0.8.0, for the iterative scans set below; tools/db/compose.yml pins it
+CREATE EXTENSION IF NOT EXISTS vector SCHEMA "extensions";   -- pgvector >= 0.8.0, for the iterative scans set below; tools/db/postgres.Dockerfile pins it
 
--- pg_textsearch, BM25 in the database, lives in pg_catalog: the services' sessions run on the catalog's path alone
--- (packages/db, SERVICE_SEARCH_PATH), and its planner hooks find its types and operators by the session's path. Its
--- library is preloaded by the server (shared_preload_libraries), without which CREATE EXTENSION refuses.
+-- pg_textsearch, BM25 in the database, lives beside it: the extension has a composite type, and Postgres makes none in
+-- pg_catalog but under allow_system_table_mods, which no installation is asked to set. Its planner hooks find its types and
+-- operators by the extension's own schema, whatever the session's path. Its library is preloaded by the server
+-- (shared_preload_libraries), without which CREATE EXTENSION refuses.
 DO $do$
 DECLARE
     held_in text;
@@ -61,19 +62,23 @@ BEGIN
     SELECT n.nspname INTO held_in
       FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
      WHERE e.extname = 'pg_textsearch';
-    IF held_in <> 'pg_catalog' THEN
-        RAISE EXCEPTION 'pg_textsearch is installed in schema % of this database, where ddl.sql needs it in schema pg_catalog', held_in
+    IF held_in <> 'extensions' THEN
+        RAISE EXCEPTION 'pg_textsearch is installed in schema % of this database, where ddl.sql needs it in schema extensions', held_in
             USING HINT = 'ddl.sql moves nothing it did not make, and the extension is not relocatable: install into a database that does not hold it.';
     END IF;
+    IF (regexp_match(current_setting('pg_textsearch.library_version', true), '^([0-9]+)[.]([0-9]+)'))::integer[] < ARRAY[1, 7] THEN
+        RAISE EXCEPTION 'the server runs pg_textsearch %, where ddl.sql needs 1.7.0 or later: install the version tools/db/textsearch.sh pins, restart the server, then start again', current_setting('pg_textsearch.library_version');
+    END IF;
 END $do$;
-CREATE EXTENSION IF NOT EXISTS pg_textsearch SCHEMA pg_catalog;   -- 1.5.1, built from its pinned archive (tools/db/textsearch.sh)
+CREATE EXTENSION IF NOT EXISTS pg_textsearch SCHEMA "extensions";   -- 1.7.0, built from its pinned archive (tools/db/textsearch.sh)
 
 CREATE SCHEMA IF NOT EXISTS "core";
 
 -- Set on the database, for every session whatever role it runs as, SET ROLE and the oracle of gate 13 included, which
 -- sets nothing: pgvector 0.8.0's iterative index scans, since with HNSW and the default ef_search
--- of 40 a filter selecting 10% of rows returns about 4 results, and this schema filters heavily; and the search path the
--- queries find pgvector's types, functions and operators by, where a SET would be one more round trip on every search.
+-- of 40 a filter selecting 10% of rows returns about 4 results, and this schema filters heavily; and the search path by
+-- which a session that sets none, psql by hand among them, finds both extensions' types, functions and operators. The
+-- services' sessions set their own, the catalog's alone, and their statements write such a name with its schema.
 -- ALTER DATABASE needs a name, and takes no CURRENT_DATABASE: format() with current_database() names this one in plain SQL.
 DO $do$ BEGIN
     EXECUTE format('ALTER DATABASE %I SET hnsw.iterative_scan = %L', current_database(), 'relaxed_order');
@@ -146,8 +151,9 @@ $distinct_within$;
 -- core.raise_gb(code, hint): the refusals the core's statements raise from inside themselves, since a statement is atomic: a refusal
 -- raised in a CTE leaves nothing of it written and costs no statement of its own. The codes, those the list below names, are SQLSTATEs
 -- of a class no Postgres error is in, closed here so that no caller's text becomes one; each is answered where it is read (maskedIngest.ts,
--- registryWrite.ts, the stages, passageSearch.ts, identityGenerations.ts) and pinned by their lessons. The hint is never a parameter,
--- which a driver's error carries already. VOLATILE; not STRICT, for a NULL hint; EXECUTE PUBLIC's. A boolean, for a CASE: it never returns.
+-- registryWrite.ts, the stages, identityGenerations.ts; statementFailures.ts for GB013, which any read at a generation may meet) and pinned
+-- by its lessons. The hint is never a parameter, which a driver's error carries already. VOLATILE; not STRICT, for a NULL hint; EXECUTE
+-- PUBLIC's. A boolean, for a CASE: it never returns.
 CREATE OR REPLACE FUNCTION "core"."raise_gb"("code" text, "hint" text)
 RETURNS boolean
 LANGUAGE plpgsql
@@ -1126,6 +1132,12 @@ DECLARE
     nxt integer;
     rounds integer;
     turned boolean;
+    -- The rings: whether a statement was found wrong by one itself found wrong, without which there is none; whether the round found one; the
+    -- statement whose walk stepped on each; the ring each stands on, named by one of its statements.
+    came boolean;
+    ringed boolean;
+    sn integer[] := '{}';
+    rg integer[] := '{}';
     pns text;
     pcmp text;
     p2c date[] := '{}';
@@ -1453,27 +1465,63 @@ BEGIN
             -- nothing. What a corrected statement closes stays closed but where the right value is the value it closed, so that the second
             -- round turns nothing as a rule; where a correction naming only a wrong value opens what another then finds, or two turn each
             -- other's finds, the rounds go on, as many as the field's statements at most.
-            rounds := 0; nwk := 0; nwi := 0;
+            rounds := 0; nwk := 0; nwi := 0; rg := '{}'; came := false;
             LOOP
-                turned := false;
-                FOR i IN a .. b LOOP
-                    -- What takes a gone statement's place, followed past each correction of the place-taker in turn to the one that holds, none
-                    -- where that one states no value or attests its own start, which proves its value from there alone. A correction finds wrong
-                    -- only what one before it in the round made a value, so the walk ends; a place-taker is never itself replaced as wrong, as
-                    -- that replacement, with the mandate the read decides once, undoes the one it holds the place by.
-                    nxt := CASE WHEN kind[i] = 'corrects' THEN NULL WHEN wr[i] THEN tk[i] WHEN cby[i] IS NOT NULL THEN cby[i] WHEN kind[i] = 'ends' OR isv[i] THEN i END;
-                    WHILE cby[nxt] IS NOT NULL LOOP
-                        nxt := cby[nxt];
+                -- What takes a gone statement's place can lead back to it: a correction replaced as wrong finds wrong for its place-taker, whatever
+                -- was found of that one before. Such a ring proves nothing: its statements find each other wrong no more, in this round read again or
+                -- in one after it, and what the ring alone closed stands beside the rest, as statements that contradict each other do. Each ring
+                -- joins two statements at least that none had joined, so the rounds read again are fewer than the field's statements. It is looked
+                -- for from each statement that proves a value and, once the field holds one, from the corrections too: so a ring that corrections
+                -- alone make, which the place of no other statement leads into, is left closed only where the field holds no other.
+                ringed := false;
+                IF came THEN
+                    sn := '{}';
+                    FOR i IN a .. b LOOP
+                        nxt := CASE WHEN kind[i] = 'corrects' AND rg = '{}' THEN NULL WHEN wr[i] THEN tk[i] ELSE i END;
+                        WHILE nxt IS NOT NULL AND sn[nxt] IS NULL LOOP
+                            sn[nxt] := i;
+                            nxt := cby[nxt];
+                        END LOOP;
+                        IF sn[nxt] = i THEN
+                            ringed := true;
+                            j := nxt;
+                            LOOP
+                                k := rg[j];
+                                IF k IS NULL THEN
+                                    rg[j] := nxt;
+                                ELSIF k <> nxt THEN
+                                    FOR c IN a .. b LOOP
+                                        IF rg[c] = k THEN rg[c] := nxt; END IF;
+                                    END LOOP;
+                                END IF;
+                                j := cby[j];
+                                EXIT WHEN j = nxt;
+                            END LOOP;
+                        END IF;
                     END LOOP;
-                    IF nxt <> i AND (value[nxt] IS NULL OR cls[nxt] = 'att') THEN
-                        nxt := NULL;
-                    END IF;
-                    IF nxt IS DISTINCT FROM pv[i] OR cq[i] IS DISTINCT FROM cp[i] THEN
-                        pv[i] := nxt; cp[i] := cq[i]; turned := true;
-                    END IF;
-                END LOOP;
-                EXIT WHEN rounds > 0 AND (NOT turned OR rounds >= b - a + 1);
-                rounds := rounds + 1;
+                END IF;
+                IF NOT ringed THEN
+                    turned := false;
+                    FOR i IN a .. b LOOP
+                        -- What takes a gone statement's place, followed past each correction of the place-taker in turn to the one that holds, none
+                        -- where that one states no value or attests its own start, which proves its value from there alone. The walk ends, since a
+                        -- ring it could enter was found above; a place-taker is never itself replaced as wrong, as that replacement, with the
+                        -- mandate the read decides once, undoes the one it holds the place by.
+                        nxt := CASE WHEN kind[i] = 'corrects' THEN NULL WHEN wr[i] THEN tk[i] WHEN cby[i] IS NOT NULL THEN cby[i] WHEN kind[i] = 'ends' OR isv[i] THEN i END;
+                        WHILE cby[nxt] IS NOT NULL LOOP
+                            nxt := cby[nxt];
+                        END LOOP;
+                        IF nxt <> i AND (value[nxt] IS NULL OR cls[nxt] = 'att') THEN
+                            nxt := NULL;
+                        END IF;
+                        IF nxt IS DISTINCT FROM pv[i] OR cq[i] IS DISTINCT FROM cp[i] THEN
+                            pv[i] := nxt; cp[i] := cq[i]; turned := true;
+                        END IF;
+                    END LOOP;
+                    EXIT WHEN rounds > 0 AND (NOT turned OR rounds >= b - a + 1);
+                    rounds := rounds + 1;
+                END IF;
+                came := false;
                 FOR i IN a .. b LOOP
                     h0[i] := hs[i]; h1[i] := 'infinity'; gone[i] := false; cause[i] := NULL; chal[i] := NULL; p2c[i] := NULL; p2w[i] := NULL; cby[i] := NULL; cq[i] := NULL; tkn[i] := false;
                     rp[i] := false; chb[i] := NULL;
@@ -1752,8 +1800,11 @@ BEGIN
                         ELSIF c_value IS NULL OR NOT (ns[j] = ns[ci] AND ns[ci] <> '*' AND value[j] <> value[ci] AND (flow OR (h0[j] <= ct AND ct < h1[j]))) THEN
                             CONTINUE;
                         END IF;
-                        IF writer[j] = c_writer OR c_admin OR common_order OR coalesce(c_named && string_to_array(covered[j], ' '), false) THEN
+                        IF rg[j] = rg[ci] THEN
+                            CONTINUE;
+                        ELSIF writer[j] = c_writer OR c_admin OR common_order OR coalesce(c_named && string_to_array(covered[j], ' '), false) THEN
                             gone[j] := true; placed := true; lo := least(lo, CASE WHEN tkn[j] THEN hs[j] ELSE h0[j] END); cby[j] := ci;
+                            came := came OR cby[ci] IS NOT NULL;
                             by_doc[j] := document[ci]; by_rec[j] := record[ci]; by_day[j] := day[ci]; by_writer[j] := c_writer;
                         ELSIF chal[j] IS NULL THEN
                             chal[j] := day[ci]; chb[j] := ci;
@@ -2245,7 +2296,6 @@ CREATE TABLE "core"."clusters" (
     "description" text,
     "state" text NOT NULL DEFAULT 'active',
     "current_epoch" integer NOT NULL DEFAULT 0,
-    "access_rekey" boolean NOT NULL DEFAULT false,
     "created_at" timestamp with time zone NOT NULL DEFAULT (pg_catalog.now()),
     "deleted_at" timestamp with time zone,
     "created_by" text,
@@ -3989,11 +4039,11 @@ ALTER TABLE "core"."written_as_one" ADD CONSTRAINT "written_as_one_version_fk"
 CREATE CONSTRAINT TRIGGER "clusters_deletion_counter_born" AFTER INSERT ON "core"."clusters"
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true)
     EXECUTE FUNCTION "core"."deletion_counter_born"();
--- DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space deleted, its partitions of core.passage_lexicon and core.record_vectors are dropped at the commit (core.space_lexicon_gone), by the schema's owner, once the cascade has taken their rows.
+-- DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space deleted, its partitions of core.passage_lexicon and core.record_vectors are dropped at the commit (core.space_lexicon_gone), by the schema's installer, once the cascade has taken their rows.
 CREATE CONSTRAINT TRIGGER "clusters_lexicon_gone" AFTER DELETE ON "core"."clusters"
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true)
     EXECUTE FUNCTION "core"."space_lexicon_gone"();
--- DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space made, its partitions of core.passage_lexicon and core.record_vectors and their indexes are made at the commit (core.space_lexicon_made), by the schema's owner, so that the Space's passages and records are ranked by its own statistics and found in its own graphs alone.
+-- DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space made, its partitions of core.passage_lexicon and core.record_vectors and their indexes are made at the commit (core.space_lexicon_made), by the schema's installer, so that the Space's passages and records are ranked by its own statistics and found in its own graphs alone.
 CREATE CONSTRAINT TRIGGER "clusters_lexicon_made" AFTER INSERT ON "core"."clusters"
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true)
     EXECUTE FUNCTION "core"."space_lexicon_made"();
@@ -4059,6 +4109,6 @@ CREATE CONSTRAINT TRIGGER "written_as_one_in_a_transition" AFTER INSERT ON "core
     EXECUTE FUNCTION "core"."written_in_a_transition"();
 
 -- Everything is made: the session is left on the path every session of the database gets, for a
--- client that goes on in it after this file and names pgvector's types and functions.
+-- client that goes on in it after this file and names the extensions' types and functions.
 SET search_path TO pg_catalog, extensions, pg_temp;
 

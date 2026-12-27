@@ -25,7 +25,7 @@ outside the tree ([Before a release](releases.md#the-checks)).
 | The same lock's environment on each Python that the Python SDK's package runs on | `./tools/sdk-pythons <a folder outside the repository>`, for which uv downloads its own Pythons, which its version pins; the folder in `GENESYSBRAIN_PYTHONS` | the lesson that runs the SDK's suites on its package on each (`tools/release/packagesPython.test.ts`), skipped without it, saying so |
 | uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | `./tools/release-bills`, and its suite among `tools/python-suites`; `./tools/release-packages`, and the `python` part, which makes the Python SDK's package and installs it |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
-| The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
+| The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, a lesson skipped where the history does not hold its commit, as the public one, which opens at 1.0.0, does not hold those before |
 | Memory | 4 GB of heap for each test file's process, and two of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
 
 No lesson reaches the network or a model provider, and none needs a key. The anchor's environment goes outside the repository because
@@ -89,14 +89,15 @@ What the database is pinned to, and where:
 | What | Version | Written in |
 | --- | --- | --- |
 | Postgres and pgvector | Postgres 17.12 and pgvector 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
-| pg_textsearch | 1.5.1, its archive held to its sha256 | `tools/db/textsearch.sh` |
+| pg_textsearch | 1.7.0, its archive held to its sha256 | `tools/db/textsearch.sh` |
 | Debian's packages in the database's image | Debian 12's archive at one instant, on snapshot.debian.org: those the base holds older are raised to it, and the build's tools come from it | `tools/db/debian.sources` |
 | The server's headers and `libpq-dev` the build takes | the image's versions, each `.deb` from PostgreSQL's historical archive, held to its sha256 before apt reads it | `tools/db/textsearch.sh` (`PINNED`) |
 
 The tag is for a reader; the digest is what holds, as a tag can move. Moving the image moves the `.deb` pins with it, and no PostgreSQL
 release moves the server or breaks the build. `tools/db/verify.sql` refuses a pgvector older than 0.8.0, where iterative index scans
-start. `tools/db/compose.yml` also states pgvector's four `hnsw.*` settings and `maintenance_work_mem`; the CI's service keeps the
-image's defaults, and `ddl.sql` sets `hnsw.iterative_scan` on its own database.
+start. `tools/db/compose.yml` also states pgvector's four `hnsw.*` settings and `maintenance_work_mem`, and the shared memory that the
+deploy gives its database, with pg_textsearch's limit there (`tools/deploy/sharedMemory.test.ts` holds the two alike); the CI's service
+keeps the image's defaults, and `ddl.sql` sets `hnsw.iterative_scan` on its own database.
 
 Gate 13's oracle ([what it compares](data.md#what-gate-13-compares)) holds a column's row of `pg_attribute` in the installed schema to
 its temporary replica's. Beside the options a statement sets, Postgres since 17.12 keeps an entry of its own in `attoptions`: the
@@ -155,7 +156,7 @@ commit it by itself, a `fix` where the product runs on it ([the types](../../CON
 | --- | --- |
 | Node | [What follows the runtime](#node): the Unicode that `gbtag/1` reads, the masker's CLDR tables, the count of the NER model's tokens |
 | Postgres and pgvector | One image brings both. The `.deb`s of `tools/db/textsearch.sh` (`PINNED`) are of the versions it carries, and gate 13 and `tools/ddl/oracleParity.test.ts` are run on its server first ([Postgres](#postgres)). The tag is one that names its Debian, `-pg17-bookworm`: without it a new release may come on another Debian than the packages' archive is of |
-| pg_textsearch | Its version and its sha256 stand in `tools/db/textsearch.sh`, and the build that the CI keeps is made again ([below](#what-a-run-fetches)). The comment of `services/core/db/ddl.sql` that names it stays as it is: a comment alone changes [the schema's mark](data.md#how-the-schema-is-installed), which asks for a step |
+| pg_textsearch | Its version and its sha256 stand in `tools/db/textsearch.sh`, and the build that the CI keeps is made again ([below](#what-a-run-fetches)). A database made before keeps the extension's SQL of the release that made it until a step says `ALTER EXTENSION pg_textsearch UPDATE` ([a change of the schema](data.md#a-change-of-the-schema)): with that step move the comment of `services/core/db/ddl.sql` that names the release, and the oldest library that the DDL and the step take. Its notes are read for the format of its indexes, which an older library no longer opens once the new one has written in it, and for what it corrects: an index that an old fault may have left wrong is built again, by the step |
 | Debian's archive | Its instant stands twice in `tools/db/debian.sources`. It comes after the build of every base that takes its packages, and is never one still to come, by which a build of tomorrow would find another archive: of what Debian corrected today, `./tools/current` says from when it can be taken. An update may reach the archive after the end of the day that Debian told of it on: the version that its notice names is looked for in the archive's own index at that instant (`dists/bookworm-security/main/binary-amd64/Packages.xz`), and where it is not there yet the instant is the end of a later day |
 | Python | The Unicode under which the NER model's tokens are counted ([Node](#node)). The CI's own is the runner's, by its line alone |
 | uv | The workflow's step and the Mac's guide hold a sha256 each, and the two runtimes' images its image's digest; `./tools/release-bills` refuses another version than the workflow's |
@@ -757,10 +758,11 @@ run on a corpus reads one that is never in the repository nor on a runner.
 
 ### Before a release: `./tools/release-clients`, `./tools/release-packages` and `./tools/release-bills`
 
-`./tools/release-clients` runs the last release's lessons with its clients on this tree's server and with this tree's clients on its
-server, and 1.0.0's too where that is another; `./tools/release-packages <a new folder>` makes the two SDKs' packages, installs each and
-tries it; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red
-asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci` does, its cluster empty, and npm's
+`./tools/release-clients` runs the last release's lessons with its clients on this tree's server and with this tree's clients on its server,
+and 1.0.0's too where that is another; `./tools/release-packages <a new folder>` makes the two SDKs' packages, installs each and tries it;
+`./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red asks is in
+[Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci` does, its cluster empty and started with `-c
+allow_system_table_mods=on`, or given it by `ALTER SYSTEM SET allow_system_table_mods = on` and `SELECT pg_reload_conf()`, and npm's
 registry where the older release's lock names other packages; it takes some five minutes for each of the two releases: that is why no push
 runs it. At every push the CI runs the lessons of what the three decide (`tools/release/clients/`, `tools/release/packages.test.ts` and
 `tools/release/bills.test.ts`), on small repositories made there; it runs `./tools/release-packages` on the tree, whole
