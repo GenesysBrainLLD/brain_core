@@ -251,10 +251,10 @@ An entry's `purpose` is read by no check.
   create, alter or truncate a table.
 
 `svc_core` holds USAGE on `core`; SELECT, INSERT, UPDATE, DELETE and MAINTAIN on every table; USAGE on the sequences `receipt_tickets` and
-`vocabulary_generations`; and USAGE on `extensions`, to name what the two extensions hold. The tables, their indexes and the functions belong to the
-role that installs, which every schema step runs as. Default privileges, the installing role's and `svc_core_owner`'s, give `svc_core` the
-same on a table either makes later. Postgres applies default privileges for the role that creates an object, never for a member that
-inherits it, so a table is made by the installing role, or after `SET ROLE svc_core_owner`. `PUBLIC` holds nothing on `public`.
+`vocabulary_generations`; and USAGE on `extensions`, to name what the two extensions hold. The tables, their indexes and the functions
+belong to the role that installs, which every schema step runs as. Default privileges, the installing role's and `svc_core_owner`'s, give
+`svc_core` the same on a table either makes later. Postgres applies default privileges for the role that creates an object, never for a
+member that inherits it, so a table is made by the installing role, or after `SET ROLE svc_core_owner`. `PUBLIC` holds nothing on `public`.
 
 No grant crosses a schema but USAGE on `extensions`, and the masker has no role and no table: gate 7 (`./tools/check-grants`,
 `tools/grants/check.ts`) checks `grants.sql` against the index. Gate 13 holds the installed database to `POLICY` (`tools/db/oracle.ts`),

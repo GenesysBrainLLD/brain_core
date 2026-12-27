@@ -588,11 +588,11 @@ On a server of yours, back to 1.0.2 or older, first bring its pg_textsearch to 1
 on the newer one `pg_restore` stops, `permission denied to create "pg_catalog.bm25field"`. While the older one runs, nothing can write or
 search in the newer release's database, set aside: it opens again under the newer one, which you put back before you go forward again.
 
-Then run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in
-use another name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back
-`$DB-part-` and the moment, and puts the copy back anew. It drops none. The last line prints the name of the database, `$DB`. Where it
-prints none, nothing has changed, and `$B/up/database` cannot be read or is empty: put the name back by the upgrade's line for it, `$B/up`
-in the place of `$GB/up`, and run this again before you go on:
+Then run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in use another
+name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back `$DB-part-` and
+the moment, and puts the copy back anew. It drops none. The last line prints the name of the database, `$DB`. Where it prints none, nothing
+has changed, and `$B/up/database` cannot be read or is empty: put the name back by the upgrade's line for it, `$B/up` in the place of
+`$GB/up`, and run this again before you go on:
 
 ```sh
 restore() {
