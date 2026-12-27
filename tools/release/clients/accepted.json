@@ -577,5 +577,20 @@
             "[3]: description: '...: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them...' -> '..., in its process alone: the same call asked again within them of a server that goes on running, its answer lost, is the same operation; other arguments, past them, or once the server is started again...'"
         ],
         "changelog": "the same call within five minutes of the first, with the same arguments and while the server goes on running, is the same write"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "…: description: \"...among the project's newest masked names a write is handed stays masked where its category is now left in clear...\" -> \"...that a call is handed stays masked where its category is now left in clear: a page is handed the names its document's pages proposed first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads...\""
+        ],
+        "changelog": "The masking profile's description says which names a call is handed"
+    },
+    {
+        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "gb describe prints the served document",
+            "…: description: \"...among the project's newest masked names a write is handed stays masked where its category is now left in clear...\" -> \"...that a call is handed stays masked where its category is now left in clear: a page is handed the names its document's pages proposed first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads...\""
+        ],
+        "changelog": "The masking profile's description says which names a call is handed"
     }
 ]
