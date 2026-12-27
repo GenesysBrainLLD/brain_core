@@ -1532,7 +1532,7 @@
 {"path":"tools/pins/testing/gitHub.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":82,"is_test":false}
 {"path":"tools/pins/testing/noPages.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":15,"is_test":false}
 {"path":"tools/pins/testing/projects.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":145,"is_test":false}
-{"path":"tools/pins/things.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":131,"is_test":false}
+{"path":"tools/pins/things.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":132,"is_test":false}
 {"path":"tools/pointers/check.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":100,"is_test":true}
 {"path":"tools/pointers/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":195,"is_test":false}
 {"path":"tools/privateDatasets.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":81,"is_test":true}
@@ -1671,8 +1671,8 @@
 {"path":"tools/release/clients/reporter.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":130,"is_test":false}
 {"path":"tools/release/clients/sides.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":152,"is_test":true}
 {"path":"tools/release/clients/sides.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":223,"is_test":false}
-{"path":"tools/release/clients/testing/cluster.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":57,"is_test":true}
-{"path":"tools/release/clients/testing/cluster.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":54,"is_test":false}
+{"path":"tools/release/clients/testing/cluster.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":73,"is_test":true}
+{"path":"tools/release/clients/testing/cluster.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":58,"is_test":false}
 {"path":"tools/release/clients/trees.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":54,"is_test":true}
 {"path":"tools/release/clients/trees.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":58,"is_test":false}
 {"path":"tools/release/clients/verdict.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":301,"is_test":true}
