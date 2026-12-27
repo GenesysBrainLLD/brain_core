@@ -367,7 +367,8 @@ release, so that whoever reads several finds the same thing in the same place:
 - the releases it is installed over;
 - `Way back:`, always: the oldest release that [the check on a server](#the-check-of-an-upgrade-on-a-server) saw start again on the data as
   this one leaves it, or `a copy alone`; of a release that owes no such check, which changes nothing that a server runs, what the last one's
-  notes say, or the last one itself where they say `a copy alone`;
+  notes say, or the last one itself where they say `a copy alone`. Beside it, what that release reads otherwise there, where something is
+  known;
 - what holds for the texts already stored, and the settings that are new, where there are any.
 
 They end as every release's do, the packages by their addresses and the bills by their names:

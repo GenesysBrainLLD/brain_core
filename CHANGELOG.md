@@ -36,11 +36,17 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   `masker/test-anchor.json`. `gb` and its local MCP server need nothing done. Where such a program was refused a reply,
   `reply_signing_key_unknown`, the core has done what the call asked: [look at what is
   there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
-- **Going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have ended, or
-  soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how to renew
-  them once it has.
 - **On a server** there is no certificate to renew so: its keys and certificates come from its owner's ceremony. A trial on TEST material
   still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
+- **On a Mac, going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have
+  ended, or soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how
+  to renew them once it has.
+- **On a server, 1.0.1 and 1.0.0 start again on the data as this release leaves it**, and nothing is lost. What is otherwise there: an
+  answer of the chat that this release wrote may give in clear a name of which this release says `not_held`, always of a document its reader
+  may read, or not give a name or a row that this release gives; masked it reads the same, and on this release again each reads as it did.
+  And a person's erasure that the older release ends may leave in the chat an answer drawn from an earlier version of a document that names
+  the person, which this release retires: let this one end each erasure before you go back, as [the server's
+  guide](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) says under "Going back".
 - **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
   `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
 - **An answer of the chat kept by 1.0.0 or 1.0.1 goes with the sources it was kept with** (below, under Fixed): its agent may have been

@@ -837,12 +837,12 @@ twelve digits. Then this section's commands are run again from the core's stop. 
 may be needed: where the data stays as it is, another is made in its turn, in a file of another name, since the first lacks what was written
 after it. An apply takes nothing away: an object that only the newer release has stays in the cluster until you delete it by its name.
 
-- **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost. To go forward again is an upgrade, from
-  this section's start.
-- **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or read stored rows
-  otherwise than they were written. So, once the rest is applied and before the core is, the database is put back from its copy, and the
-  core's ticket key is made anew, with no predecessor: where the folder sets one (`GENESYSBRAIN_CORE_TICKET_KEY_PREVIOUS_FILE`), that
-  setting, its file and its entry in the core's Secret are taken away first.
+- **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost. What is read otherwise there, where
+  something is, the notes say beside `Way back:`. To go forward again is an upgrade, from this section's start.
+- **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or nobody has seen it
+  start again on this data. So, once the rest is applied and before the core is, the database is put back from its copy, and the core's
+  ticket key is made anew, with no predecessor: where the folder sets one (`GENESYSBRAIN_CORE_TICKET_KEY_PREVIOUS_FILE`), that setting, its
+  file and its entry in the core's Secret are taken away first.
 
 **Back from the copy**, in this order: the number of this way back; port 443, closed; the database, put back; the core, applied; what is back
 and should not be, asked again; the port, opened; and what was set aside, dropped. No command of this page drops `genesysbrain`: the
