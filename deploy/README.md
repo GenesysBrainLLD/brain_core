@@ -834,11 +834,11 @@ Either way the source goes back to the older release's tag (`git checkout`), and
 an upgrade has changed since, to what the folder's copy holds that was made as that release was left, `<installation>-<that release>`: after
 two upgrades, the last copy made is of the release between. The images that the cluster no longer holds are loaded as section 3 loads them,
 with `TAG=<the tag the folder's copy names>`, since git may give that release another name. Where there is no such copy, that release's six
-images are built or loaded as section 3 of its own guide says, and all six `newTag` take the tag it gives them: for 1.0.0, the commit's
-first twelve digits, its images built of files checked out under `umask 022`. Then this section's commands are run again from the core's
-stop. The database's copy from before the upgrade is kept, as it may be needed: where the data stays as it is, another is made in its turn,
-in a file of another name, since the first lacks what was written after it. An apply takes nothing away: an object that only the newer
-release has stays in the cluster until you delete it by its name.
+images are built or loaded as section 3 of its own guide says, and all six `newTag` take the tag it gives them. 1.0.0's is the commit's
+first twelve digits; and its images keep the modes of the files they are built of, which are checked out under `umask 022`. Then this
+section's commands are run again from the core's stop. The database's copy from before the upgrade is kept, as it may be needed: where the
+data stays as it is, another is made in its turn, in a file of another name, since the first lacks what was written after it. An apply takes
+nothing away: an object that only the newer release has stays in the cluster until you delete it by its name.
 
 - **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost. What is read otherwise there, where
   something is, the notes say beside `Way back:`. To go forward again is an upgrade, from this section's start.
