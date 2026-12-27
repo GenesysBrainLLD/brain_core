@@ -6466,6 +6466,7 @@
 {"from_module":"services/masker/src/ner/model.test.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/ner/model.test.ts","to_module":"services/masker/src/ner/model.ts","kind":"import"}
 {"from_module":"services/masker/src/ner/model.ts","to_module":"services/masker/src/canonicalJson.ts","kind":"import"}
+{"from_module":"services/masker/src/ner/model.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/ner/model.ts","to_module":"services/masker/src/sealed.ts","kind":"import"}
 {"from_module":"services/masker/src/ner/port.ts","to_module":"services/masker/src/categories.ts","kind":"import-type"}
 {"from_module":"services/masker/src/ner/port.ts","to_module":"services/masker/src/entities.ts","kind":"import-type"}
@@ -6968,7 +6969,6 @@
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/amount.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/identifiers.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/separators.ts","kind":"import"}
-{"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/table.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/types.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/entities.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/ner/port.ts","kind":"import-type"}
