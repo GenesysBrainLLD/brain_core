@@ -11,8 +11,8 @@
 #                                            compiler and the other tools, which Debian's mirrors give as they are that day, are not in it
 #   textsearch.sh prefix <pg_config>         into a Postgres built from source on this machine; preloading is the cluster's
 set -eu
-PG_TEXTSEARCH_VERSION=1.5.1
-SHA256=2e7fb76ed96176afc6d16cc5d095ced2cb233ff27fbeaa8c7bfffc82e02f7498
+PG_TEXTSEARCH_VERSION=1.7.0
+SHA256=bf29d2ae14c0ae44f06ecac0bec03c707fda4e601cde2e295d3426d0ceee7afb
 URL="https://github.com/timescale/pg_textsearch/archive/refs/tags/v$PG_TEXTSEARCH_VERSION.tar.gz"
 
 # The server's headers and libpq-dev at the versions the image carries, from PostgreSQL's historical archive, which keeps every

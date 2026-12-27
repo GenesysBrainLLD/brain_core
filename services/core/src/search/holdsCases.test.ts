@@ -1167,6 +1167,88 @@ function lessonCases(): HoldsCase[] {
                 beside: { m1: [['undecided', 'm-notice', null], ['undecided', 'm2', 'room 9']], m2: [['undecided', 'm1', 'room 4']],
                     m3: [['undecided', 'm-notice', null]], 'm-notice': [] } } },
         ...movedCases(),
+        ...ringCases(),
+    ];
+}
+
+/**
+ * Statements each of which takes the place of the next, round to the first: a correction whose memory another replaces as wrong finds wrong for
+ * the one that takes its place, whatever was found of that one before. A ring proves nothing, so that its statements stand beside the rest; what
+ * any other statement proves holds, of the ring's as of any.
+ */
+function ringCases(): HoldsCase[] {
+    const said = (id: string, stated: string, ticket: number, more: Partial<Memory> = {}): Memory =>
+        ({ id, writer: 'ns-harbour/person', said: true, stated, statedAttested: true, ticket, ...more });
+    const wrong = (memory: string): Partial<Memory> => ({ replaces: { memory, because: 'wrong' } });
+    const berth = (id: string, memory: string, status: string, more: Partial<Rec> = {}): Rec =>
+        ({ id, memory, type: 'organization_fact', key: { organization: 'Saltmarsh', attribute: 'berth' }, values: { value: status }, ...more });
+    const corrects = (value: string | null = null): Partial<Rec> => ({ kind: 'corrects', wrong: { value } });
+    const only = (expected: UnitExpect): HoldsCase['expect'] => ({ units: { 'organization_fact:Saltmarsh/berth': expected } });
+    const base = { reader: 'r', day: '2040-06-01' };
+    return [
+        // @lesson -- red with the walk of what takes a gone statement's place that follows a ring round (db/unit_front.sql): the read never ends, and its
+        // unit is refused, a search's rows with it. A document that states a period sets a berth right as open; a later memory sets it right as shut, open
+        // being wrong; one dated before both replaces that memory as wrong, and says sold.
+        { name: 'ring: two statements that take each other\'s place prove nothing of each other: both stand, undecided, and what a replacement proves wrong stays so', ...base,
+            memories: [{ ...said('m0', '2040-02-28', 1), said: false, covers: ['2040-02-22', '2040-08-21'], text: 'The Saltmarsh berth is open until August.' },
+                said('m1', '2040-03-26', 2, { text: 'The Saltmarsh berth is shut, not open.' }), said('m2', '2040-01-08', 3, { ...wrong('m1'), text: 'The Saltmarsh berth is sold.' })],
+            records: [berth('open', 'm0', 'open', corrects()), berth('shut', 'm1', 'shut', corrects('open')), berth('sold', 'm2', 'sold')],
+            expect: { ...only({ front: { value: ['open', 'sold'] }, corrected: ['shut'] }),
+                search: { m0: { displacedBy: null, now: null }, m1: { displacedBy: 'm2', now: 'The Saltmarsh berth is sold.' }, m2: { displacedBy: null, now: null } },
+                beside: { m0: [['undecided', 'm2', 'sold']], m1: [['undecided', 'm0', 'open']], m2: [['undecided', 'm0', 'open']] } } },
+        // @lesson -- red with a ring's statement that no other may find wrong: a correction said after the ring's leaves the value it finds wrong in front.
+        { name: 'ring: a correction from outside a ring finds its statement wrong, as any', ...base,
+            memories: [said('m0', '2040-01-19', 1), said('m1', '2040-01-05', 2), said('m2', '2040-01-20', 3), said('m3', '2040-01-01', 4, wrong('m0'))],
+            records: [berth('open', 'm0', 'open', corrects('mended')), berth('mended', 'm1', 'mended', corrects()), berth('shut', 'm2', 'shut', corrects()), berth('first', 'm3', 'shut')],
+            expect: only({ front: { value: ['shut'] }, corrected: ['open', 'mended'] }) },
+        // @lesson -- red with a ring's statement that finds nothing wrong any more: the value its correction names stands beside it.
+        { name: 'ring: a ring\'s correction finds wrong what stands outside it, as any', ...base,
+            memories: [said('m0', '2040-01-01', 1), said('m1', '2040-01-13', 2), said('m2', '2040-02-06', 3), said('m3', '2040-01-11', 4, wrong('m2'))],
+            records: [berth('open', 'm0', 'open'), berth('shut', 'm1', 'shut', corrects()), berth('again', 'm2', 'sold', corrects('shut')), berth('sold', 'm3', 'sold', corrects())],
+            expect: only({ front: { value: ['shut', 'sold'] }, corrected: ['open', 'again'] }) },
+        // @lesson -- red with a ring's statements that find each other wrong again in the round after: each round opens what the last closed, to the last.
+        { name: 'ring: once a ring is found its statements find each other wrong no more, in the rounds after too', ...base,
+            memories: [said('m2', '2040-01-18', 3), said('m3', '2040-01-14', 4), said('m4', '2040-01-19', 5), said('m5', '2040-01-01', 6, wrong('m4'))],
+            records: [berth('moved', 'm2', 'open', { kind: 'changes' }), berth('open', 'm3', 'open', corrects()), berth('was', 'm4', 'sold', corrects('open')), berth('sold', 'm5', 'sold', corrects())],
+            expect: only({ front: { value: ['sold'] }, corrected: ['moved', 'was'] }) },
+        // @lesson -- red with a ring looked for from a replaced statement itself, never from what took its place: one that corrections alone make, which
+        // the replaced one's place leads into, is walked round for ever.
+        { name: 'ring: a ring of corrections that a replaced statement\'s place leads into is one', ...base,
+            memories: [said('m0', '2040-01-28', 1), said('m1', '2040-01-11', 2, wrong('m0')), said('m2', '2040-01-24', 3), said('m5', '2040-01-12', 6, wrong('m2')), said('m7', '2040-01-14', 8)],
+            records: [berth('sold', 'm0', 'sold'), berth('open', 'm1', 'open', corrects()), berth('was', 'm2', 'sold', corrects('mended')), berth('shut', 'm5', 'shut', corrects()),
+                berth('mended', 'm7', 'mended', corrects())],
+            expect: only({ front: { value: ['shut'] }, corrected: ['open', 'sold', 'was'], earlier: ['mended'] }) },
+        // @lesson -- red with two rings that share a statement held apart: what the one leaves alone the other closes, and the walk goes round them both.
+        { name: 'ring: two rings that share a statement are one', ...base,
+            memories: [said('m0', '2040-01-02', 1), said('m2', '2040-01-30', 3), said('m3', '2040-01-02', 4, wrong('m2')), said('m4', '2040-01-14', 5), said('m5', '2040-01-11', 6)],
+            records: [berth('first', 'm0', 'open'), berth('was', 'm2', 'open', corrects('shut')), berth('open', 'm3', 'open', corrects()), berth('later', 'm4', 'shut', corrects()),
+                berth('shut', 'm5', 'shut', corrects())],
+            expect: only({ front: { value: ['shut', 'open'] }, corrected: ['first', 'was'] }) },
+        // @lesson -- red with a statement of a ring that meets another joined to it alone, the rest of its own ring left apart: a figure of a year.
+        { name: 'ring: two rings that share a statement are one, each of their statements in it', ...base,
+            memories: [said('m0', '2040-01-23', 1), said('m1', '2040-01-30', 2), said('m3', '2040-01-04', 4), said('m4', '2040-01-28', 5), said('m5', '2040-01-13', 6, wrong('m1'))],
+            records: [['set', 'm0', '120', corrects()], ['none', 'm1', null, corrects('120')], ['first', 'm3', '100', { kind: 'changes' }], ['again', 'm4', '120', corrects()], ['moved', 'm5', '130', { kind: 'changes' }]]
+                .map(([id, memory, value, more]) => ({ id: id as string, memory: memory as string, type: 'measurement', key: { subject: 'Mill', metric: 'employees', unit: 'people' },
+                    period: ['2040-01-01', '2041-01-01'] as const, values: value === null ? {} : { value: value as string }, ...more as Partial<Rec> })),
+            expect: { units: { 'measurement:Mill/employees/people/2040-01-01..2041-01-01': { front: { value: ['120', '130'] }, corrected: ['first'] } } } },
+        // @lesson -- red with the corrections never looked at once a field holds a ring: two of them that close each other are both lost.
+        { name: 'ring: in a field that holds a ring, one that corrections alone make is one too', ...base,
+            memories: [said('m2', '2040-01-22', 3), said('m4', '2040-01-29', 5), said('m5', '2040-01-07', 6, wrong('m4')), said('m6', '2040-01-30', 7), said('m7', '2040-01-19', 8, wrong('m6'))],
+            records: [berth('mended', 'm2', 'mended', corrects()), { ...berth('none', 'm4', ''), values: {}, ...corrects('mended') }, berth('sold', 'm5', 'sold', corrects()), berth('last', 'm6', 'sold'),
+                berth('again', 'm7', 'mended', corrects())],
+            expect: only({ front: { value: ['mended'] }, corrected: ['last'], earlier: ['sold'] }) },
+        // @lesson -- red with such a ring opened in a field that holds no other: declared, two corrections that close each other leave no value.
+        { name: 'ring: declared: corrections that close each other, where no other statement\'s place leads into them, leave the field no value', ...base,
+            memories: [said('m0', '2040-01-20', 1), said('m1', '2040-01-06', 2, wrong('m0')), said('m2', '2040-01-16', 3)],
+            records: [{ ...berth('none', 'm0', ''), values: {}, ...corrects('sold') }, berth('mended', 'm1', 'mended', corrects()), berth('sold', 'm2', 'sold', corrects())],
+            expect: only({ front: {}, corrected: ['mended', 'sold'] }) },
+        // @lesson -- red with a field's rings kept for the next: the corrections of the status, which close each other, opened by the ring of what was found.
+        { name: 'ring: each field\'s rings are its own', ...base,
+            memories: [said('m0', '2040-02-28', 1), said('m1', '2040-03-26', 2), said('m2', '2040-01-08', 3, wrong('m1'))],
+            records: [['set', 'm0', { finding: 'a crack', status: 'sold' }, corrects()], ['was', 'm1', { finding: 'a leak' }, { kind: 'corrects', wrong: { finding: 'a crack', status: 'sold' } }],
+                ['found', 'm2', { finding: 'no fault' }, {}], ['mended', 'm2', { status: 'mended' }, corrects()]].map(([id, memory, values, more]) =>
+                ({ id: id as string, memory: memory as string, type: 'survey_item', key: { berth: 'quay one' }, values: values as Readonly<Record<string, string>>, ...more as Partial<Rec> })),
+            expect: { units: { 'survey_item:quay one': { front: { finding: ['a crack', 'no fault'] }, corrected: ['mended', 'was'] } } } },
     ];
 }
 

@@ -771,7 +771,11 @@ pods` shows the pod that is not ready, and its state:
   another shell, `kubectl -n genesysbrain delete pod masker-0`, or `database-0`.
 - **`Init:Error`, `Init:CrashLoopBackOff` or `CrashLoopBackOff`**: a container of its starts and ends, and says why on its last line alone,
   such as `schema_refused`: `kubectl -n genesysbrain logs <the pod> -c <the container>`, which is `schema`, `api` or `worker` in the core's
-  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's, `own` in any of them.
+  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's, `own` in any of them. Where that line is `schema`'s
+  `core_failed`, its `codeClass` says what failed: `connection`, the way to the database; any other, what the database refused, the sign-in or
+  a statement of the schema's step, which is then undone whole; and the pod tries again. The database's own log says why: `kubectl -n
+  genesysbrain logs database-0 -c postgres | grep -E ' (FATAL|ERROR|DETAIL|HINT): ' | tail -n 5`. `the server runs pg_textsearch <a
+  version>` there means that the database's image is still the older release's: put its tag right, and run the block above again.
 - **Any other state**, or a container you cannot name: `kubectl -n genesysbrain describe pod <the pod>`, whose events, at its end, say what it
   waits for.
 
@@ -803,12 +807,23 @@ each waited for until its pods are the new revision's and ready -- the masker's 
 compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two Deployments back, at the new
 release, their pods' schema's step bringing the schema to that release's with no process of the one before on it, its rows kept. Then the
 folder, which names the new tags, is copied at once where the installation makes copies (section 9): the watch's `copies.<name>.folder`
-stays red until the folder's newest whole copy names the version the database runs. The database keeps its volume: a Postgres 17 opens what
-another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
+stays red until the folder's newest whole copy names the version the database runs. A restore to a moment between the second apply and that
+copy finds the older release's folder with the newer's data, and asks for one thing more ([section 10](#10-the-restore), step 1). The
+database keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
+
+**The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
+words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some six seconds for every 100,000 passages on
+a Mac of fifteen cores, 65 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. It waits
+for a transaction open elsewhere that has read the core's tables, as in a `psql` of yours; and an index or a view of your own that uses
+pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`: drop yours, and make it again once the
+core is back. Past some ten million passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says
+`schema_ready`, type the two `rollout status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first
+([section 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume,
+the older one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
 
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
-and its reading are within that time, and so is the rebuild, where it is due: each lasts as long as the database is large. Each `rollout
+and its reading are within that time, and so are the rebuilds, where they are due: each lasts as long as the database is large. Each `rollout
 status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks (section
 7), and, where that pod is of 1.0.0 or 1.0.1, as long as its runtimes take, which may be the whole of it. On one host tried, of one NVIDIA
 L4, its database of some megabytes, the core was away between four minutes and five minutes and twenty seconds where the pod that ended was
@@ -947,6 +962,9 @@ after all, run the block that follows. Either stops again at the same place unti
 - **`role "<a role>" does not exist`**, said by `pg_restore`: the copy gives rights to a role dropped since, as `rehearsal_audits` is once a
   rehearsal is over (section 8). Make it, `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'CREATE ROLE <a
   role>'`, and drop it as it was dropped then, once what was set aside is dropped too.
+- **`permission denied to create "pg_catalog.bm25field"`**, said by `pg_restore`: the database's image is still the newer release's, whose
+  pg_textsearch does not take a copy of 1.0.2 or older. Put the older release's tag in the kustomization, apply all but the core as above,
+  and run this block again.
 - **`No space left on device`**: the copy is put back in part, and each run would leave one part more. Run the block that gives up, which
   sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run on, which holds nothing that
   the copy does not; make room for one more, and run this block again. Where the database itself no longer answers, make room first.
@@ -1115,7 +1133,31 @@ nothing of them changed (`schema_refused`).
 - **The database's lock table.** The database runs with `max_connections` 200 and `max_locks_per_transaction` 256
   (`kubernetes/database.yaml`), eight times Postgres's default lock table, which every transaction shares: a transaction that makes or
   deletes a Space holds a lock on each of the Space's partitions until it ends, as it makes or drops them. An installation that changes
-  the database's settings keeps these values or larger.
+  the database's settings keeps these values or larger. The schema's step to 1.0.3 holds four a Space until its end, every Space's at
+  once: past some 12,000 Spaces, raise `max_locks_per_transaction` before that upgrade, to four times the Spaces over `max_connections`
+  at the least. A step that finds no room fails, `out of shared memory` in the database's log, and leaves everything as it was.
+- **The database's shared memory.** pg_textsearch keeps there, for each Space searched, the words written since they last went into its
+  index: they go in once some 550 passages of them have gathered, or when Postgres vacuums or analyzes the Space's table, as its own upkeep
+  does. The base gives the database's container 512 MiB of it, where Kubernetes gives 64 MB: a volume in memory at `/dev/shm`, which takes
+  of the node's memory what is used and no more. An installation that sets a memory limit on that container counts it in. And the base gives
+  the extension a limit, `pg_textsearch.memory_limit=32MB` (`kubernetes/database.yaml`): past half of it, the extension lets go of one
+  Space's words to keep another's, and reads them again from the disk. It counts less than it takes: where 300 Spaces, each keeping as many
+  words as one can, were asked by 80 connections at once, the pools of the eight processes of the API that the pooler is sized for, it took
+  some 380 MiB, and no search was refused for want of room. A search in 50 such Spaces, asked alone, took 0.26 s on a Mac, where with no
+  limit it took 0.04.
+
+  An installation that finds `could not resize shared memory segment` in the database's log has used it all: a search was refused, `503
+  unavailable`, or the database ended every connection and started again. This patch in its kustomization gives more, by the volume's size
+  alone, since a larger limit would fill it sooner; then `kubectl apply -k <installation>`, which starts the database's pod anew:
+
+  ```yaml
+  patches:
+    - target: { group: apps, version: v1, kind: StatefulSet, name: database }
+      patch: |-
+        kind: StatefulSet
+        metadata: { name: database }
+        spec: { template: { spec: { volumes: [{ name: shm, emptyDir: { sizeLimit: 1Gi } }] } } }
+  ```
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so
   that an app's rate holds across the processes however a client spells them (`front.cfg`). A process knows nothing of what an app's
@@ -1417,7 +1459,7 @@ key asked again is answered 422 and makes nothing again (`core.creation_receipts
 | The installation's folder: its kustomization, settings and secrets -- the database's and the pooler's passwords, the core's addresses and keys, the channel's and the edge's identities, the masker's anchor, certificates and custody's backup | the operator's folder (section 4) | its tar, copied by the operator after each change of it and after each upgrade, under the version the database runs; never in it: the model provider's key and the release's, the masker's secrets document, the copies' key, any private key in JWK, and the files the settings' list names (below) |
 | The masker's custody | its secrets document, in the folder | its backup (`gbbackup/1`) alone, in the folder's copy, opened by the recovery key, which stays with the root's owner, off the installation; a recovery key lost while the masker lives, the same ring sealed again to a new one (section 10) |
 | An issuer in the cluster: its database, and its folder -- its manifests and secrets | its own volume; a folder of the operator's | its database as the product's, archived and copied whole, restored whole; its folder's tar as the installation's, to its own place (section 10) |
-| The images and the models' weights within them | the host's store or a registry | none: built again from the source at the version the folder's copy names (sections 3 and 10) |
+| The images and the models' weights within them | the host's store or a registry | none: built again from the source at the version the restore's plan names (section 3, and section 10, step 1) |
 | The judge's cache, the masker's books | the masker's volume, its memory | none: made again at its start |
 | The model provider's key, the recovery key, the copies' key, the place's settings and its reading credentials | with their holders, off the machine | none: each holder places it again (section 10) |
 
@@ -1670,7 +1712,7 @@ It needs, besides the copies, what the operator keeps off the machine, and reads
   no pod but the restore's own;
 - **the masker's recovery key**, from the root's owner, which opens the custody's backup on the machine where that key is (step 4).
 
-The version to start, and with it the source and the images, come from the copies themselves (step 1).
+The version to start, and with it the source and the images, come from the copies themselves, but for one moment, which step 1 names.
 
 **What a restore gives back, and what it loses.** The data as it stood at the point. The commits after the last file of the log the place
 holds are lost: while the place answered, the five minutes at most the watch holds it to (section 9); where it did not, each one since the
@@ -1703,6 +1745,13 @@ The steps, in turn:
    each file and line of the folder that still sets a predecessor of the ticket key, as step 3 reads them (`copies_plan_folder_read`); the
    series and the whole copy the data comes from, and when that copy finished (`copies_plan_whole`). The source is then taken at that
    version, `git checkout <version>`, and every step below runs from it.
+
+   A moment between an upgrade's second apply and the folder's next copy (section 6) asks for another version than the plan's: the newest
+   folder is still the older release's, and the data is the newer's already. Where that upgrade moved the schema, as 1.0.3's does, the older
+   images refuse the data at step 5, `the copy's schema is another commit's`, and load nothing. So take the newer version's source and
+   images, in the place of the plan's in every step, with that same folder: once step 3 has brought it back, put the newer tag where its
+   kustomization names the older one, and make again what the newer release's notes had you change in it. Whoever finds out at step 5
+   deletes the Job, `kubectl -n genesysbrain delete job/restore-data`, does the same, and runs step 5 again.
 2. **A host**: sections 1 to 3 -- the system, NVIDIA's driver and container runtime, the cluster, and the six images built at the
    version and under its name, `TAG=<version>` in place of section 3's `TAG=$(...)`: the folder names its images by it, and a release's tag
    set since, on that commit or before it, has git give the commit another name. On an empty host each of these is a step of its own (below);

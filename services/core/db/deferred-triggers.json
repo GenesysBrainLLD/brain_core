@@ -109,7 +109,7 @@
   "event": "insert",
   "when": "true",
   "function": "space_lexicon_made",
-  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space made, its partitions of core.passage_lexicon and core.record_vectors and their indexes are made at the commit (core.space_lexicon_made), by the schema's owner, so that the Space's passages and records are ranked by its own statistics and found in its own graphs alone."
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space made, its partitions of core.passage_lexicon and core.record_vectors and their indexes are made at the commit (core.space_lexicon_made), by the schema's installer, so that the Space's passages and records are ranked by its own statistics and found in its own graphs alone."
  },
  {
   "table": "clusters",
@@ -117,7 +117,7 @@
   "event": "delete",
   "when": "true",
   "function": "space_lexicon_gone",
-  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space deleted, its partitions of core.passage_lexicon and core.record_vectors are dropped at the commit (core.space_lexicon_gone), by the schema's owner, once the cascade has taken their rows."
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space deleted, its partitions of core.passage_lexicon and core.record_vectors are dropped at the commit (core.space_lexicon_gone), by the schema's installer, once the cascade has taken their rows."
  },
  {
   "table": "vocabulary_units",

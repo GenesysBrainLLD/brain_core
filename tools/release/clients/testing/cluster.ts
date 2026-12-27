@@ -1,9 +1,11 @@
 // The cluster the lessons run on, before them and after (check.ts), a process of its own: what a suite calls the databases it makes, and
 // what it takes for somebody else's, is the suites' to say (scratchDatabase.ts), and no other module imports theirs. `cluster.ts free`
-// refuses a cluster that is not empty, as each suite would after it, once for all of them. `cluster.ts left <file>…` takes off it what the
-// processes those files tell of (witness.ts), ended by then, made there and, cut short, did not take away: each database under the number of
-// one of them, and then, of the roles nothing depends on any more, those the suites make, by their names, but for one of a suite that runs
-// beside them. What is there still, somebody else's or one of a process whose line was cut short, is refused by its name.
+// refuses a cluster that is not empty, as each suite would after it, once for all of them, and one on which an older release's schema does
+// not install: up to 1.0.2 it makes pg_textsearch in pg_catalog, where Postgres makes the composite type of the release that this tree pins
+// under allow_system_table_mods alone. `cluster.ts left <file>…` takes off it what the processes those files tell of (witness.ts), ended by
+// then, made there and, cut short, did not take away: each database under the number of one of them, and then, of the roles nothing depends
+// on any more, those the suites make, by their names, but for one of a suite that runs beside them. What is there still, somebody else's or
+// one of a process whose line was cut short, is refused by its name.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,9 +38,11 @@ async function left(admin: postgres.Sql | postgres.TransactionSql, files: readon
 export async function asked(admin: postgres.Sql | postgres.TransactionSql, step: string | undefined, files: readonly string[]): Promise<string | null> {
     if (step === 'left') await left(admin, files);
     const foreign = await foreignIn(() => catalogObjects(admin), processIsLive);
-    if (foreign.length === 0) return null;
-    return step === 'left' ? `the cluster still holds ${foreign.join(', ')}`
-        : `the cluster DATABASE_URL names is not empty: it holds ${foreign.join(', ')}. The lessons make databases and drop them, and want one that initdb has just made (${GUIDE})`;
+    if (step === 'left') return foreign.length === 0 ? null : `the cluster still holds ${foreign.join(', ')}`;
+    if (foreign.length > 0) return `the cluster DATABASE_URL names is not empty: it holds ${foreign.join(', ')}. The lessons make databases and drop them, and want one that initdb has just made (${GUIDE})`;
+    const [mods] = await admin<Array<{ on: string }>>`SELECT pg_catalog.current_setting('allow_system_table_mods') AS "on"`;
+    return mods?.on === 'on' ? null
+        : `the cluster DATABASE_URL names has allow_system_table_mods off, under which the schema of a release up to 1.0.2 does not install: start it with -c allow_system_table_mods=on (${GUIDE})`;
 }
 
 if (invokedAsScript(import.meta.filename)) {

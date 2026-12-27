@@ -4,10 +4,10 @@
 // two halves of the boundary cannot disagree in silence. The index says which service declares tables; grants.sql says
 // which service has a role. A service with tables and no role cannot deploy; a service with a role and no tables has a
 // credential it does not need, which is the shape a privilege escalation starts from. One schema besides a service's own
-// is granted on: the one pgvector lives in, whose types, functions and operators a service's queries name. USAGE there,
-// and nothing else, for every service's role: it holds no service's data, so it is no grant across the services' schemas,
-// and it is on every session's search path, so creating there would answer a name meant for pgvector
-// (services/core/db/ddl.sql says why pgvector has a schema of its own).
+// is granted on: the one pgvector and pg_textsearch live in, whose types, functions and operators a service's queries name.
+// USAGE there, and nothing else, for every service's role: it holds no service's data, so it is no grant across the services'
+// schemas, and what a role made there would answer a name meant for one of the two
+// (services/core/db/ddl.sql says why they have a schema of their own).
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,7 +34,7 @@ export type Grants = {
     statements: Statement[];
 };
 
-/** The schema pgvector lives in, which a service's role is granted USAGE on and nothing else. */
+/** The schema pgvector and pg_textsearch live in, which a service's role is granted USAGE on and nothing else. */
 export const EXTENSIONS = 'extensions';
 
 const privilegesOf = (list: string) => list.split(',').map((p) => p.trim().toUpperCase().replace(/\s+/g, ' '));
@@ -138,9 +138,9 @@ export function check(repo: string): string[] {
             if (s.kind === 'unread') failures.push(`services/${svc}/db/grants.sql: a statement this gate does not read, and so cannot judge: ${s.text}`);
         }
 
-        // pgvector's schema: USAGE for the service's role, and nothing else there. It holds pgvector's
-        // types, functions and operators and no service's data, so USAGE on it is no grant across the
-        // services' schemas; without it the role cannot name a vector type in a query.
+        // The extensions' schema: USAGE for the service's role, and nothing else there. It holds the types,
+        // functions and operators of pgvector and pg_textsearch and no service's data, so USAGE on it is no
+        // grant across the services' schemas; without it the role cannot name one of them in a query.
         const onExtensions = statements.filter((s): s is Exclude<Statement, { kind: 'role' | 'public-closed' | 'unread' | 'sequence-owner' | 'sequence' }> => 'schema' in s
             && s.schema === EXTENSIONS && s.kind !== 'sequence-owner' && s.kind !== 'sequence');
         for (const s of onExtensions) {
@@ -149,10 +149,10 @@ export function check(repo: string): string[] {
                 : s.kind === 'schema' ? `grants ${s.privileges.join(', ')} to "${s.role}"`
                     : `grants ${s.privileges.join(', ')} on its tables${s.kind === 'defaults' ? ', by default,' : ''} to "${s.role}"`;
             failures.push(`services/${svc}/db/grants.sql: schema "${EXTENSIONS}" ${what}, where the one grant there is USAGE: `
-                + 'it holds pgvector\'s types, functions and operators, on every session\'s search path');
+                + 'it holds pgvector\'s and pg_textsearch\'s types, functions and operators, which a service\'s queries name');
         }
         if (!onExtensions.some((s) => s.kind === 'schema' && s.role === expected && s.privileges.join(', ') === 'USAGE')) {
-            failures.push(`services/${svc}/db/grants.sql: does not GRANT USAGE ON SCHEMA "${EXTENSIONS}" TO "${expected}", so the service cannot name pgvector's types, functions or operators`);
+            failures.push(`services/${svc}/db/grants.sql: does not GRANT USAGE ON SCHEMA "${EXTENSIONS}" TO "${expected}", so the service cannot name pgvector's or pg_textsearch's types, functions or operators`);
         }
 
         // Two roles: the schema's owner, which nothing logs in as, and the role the service runs as,

@@ -331,7 +331,7 @@ test("the DDL's first statement sets standard_conforming_strings on, and its ses
     const firstTable = ddl.findIndex((l) => l.startsWith('CREATE TABLE '));
     const database = ddl.indexOf(`    EXECUTE format('ALTER DATABASE %I SET search_path = pg_catalog, extensions, pg_temp', current_database());`);
     const path = ddl.lastIndexOf('SET search_path TO pg_catalog, pg_temp;', firstTable);
-    const extension = ddl.indexOf('CREATE EXTENSION IF NOT EXISTS vector SCHEMA "extensions";   -- pgvector >= 0.8.0, for the iterative scans set below; tools/db/compose.yml pins it');
+    const extension = ddl.indexOf('CREATE EXTENSION IF NOT EXISTS vector SCHEMA "extensions";   -- pgvector >= 0.8.0, for the iterative scans set below; tools/db/postgres.Dockerfile pins it');
     assert.ok(extension > 0 && extension < database && database < path && path < firstTable,
         `pgvector made in its schema (${extension}), the database's path (${database}), then the session's own again (${path}), before the first table (${firstTable})`);
     const restored = ddl.indexOf('SET search_path TO pg_catalog, extensions, pg_temp;');
@@ -362,8 +362,8 @@ test('the search path the DDL gives every session is the catalog, pgvector\'s sc
 });
 
 // @lesson -- in a database that holds pgvector in public, as many managed servers do, CREATE EXTENSION IF NOT
-// EXISTS does nothing, and the DDL and the grants would run to their end, exit 0, every table made, while the
-// service's role cannot name halfvec. The DDL reads where pgvector is before it makes anything;
+// EXISTS does nothing, and the DDL would stop at the first table with a vector, on a type that is not there,
+// with no word of where pgvector is. The DDL reads where it is before it makes anything;
 // tools/ddl/preamble.test.ts runs it on such databases and on their neighbours.
 test("the DDL reads where pgvector is after the encoding's check, and refuses another schema before it makes anything", () => {
     const ddl = emitted().get(DDL)!.split('\n');

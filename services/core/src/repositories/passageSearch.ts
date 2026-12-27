@@ -111,8 +111,9 @@ function branchOf(search: PassageSearch, clusterId: string) {
  */
 function lexicalBranch(search: PassageSearch, clusterId: string, words: SQL, computed: Subquery | null): SQL {
     const { table, index, rule } = branchOf(search, clusterId);
-    const query = (of: SQL) => sql`pg_catalog.to_bm25query(${of}, ${`core.${index}`}::pg_catalog.text)`;
-    const score = sql`l.lexicon OPERATOR(pg_catalog.<@>) ${computed === null ? query(words) : sql`(SELECT ${query(sql`w.words`)} FROM ${computed} AS w)`}`;
+    const extensions = sql.raw(PGVECTOR_SCHEMA); // pg_textsearch lives beside pgvector (schema/emit.ts).
+    const query = (of: SQL) => sql`${extensions}.to_bm25query(${of}, ${`core.${index}`}::pg_catalog.text)`;
+    const score = sql`l.lexicon OPERATOR(${extensions}.<@>) ${computed === null ? query(words) : sql`(SELECT ${query(sql`w.words`)} FROM ${computed} AS w)`}`;
     return sql`(SELECT l.document_id, l.ordinal, ${score} AS s FROM ${table} AS l
         WHERE ${and(...rule, sql`${score} < 0`)}
         ORDER BY ${score} LIMIT ${constant(CHANNEL_K)})`;
