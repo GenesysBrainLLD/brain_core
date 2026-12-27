@@ -1135,19 +1135,27 @@ nothing of them changed (`schema_refused`).
   the database's settings keeps these values or larger. The schema's step to 1.0.3 holds four a Space until its end, every Space's at
   once: past some 12,000 Spaces, raise `max_locks_per_transaction` before that upgrade, to four times the Spaces over `max_connections`
   at the least. A step that finds no room fails, `out of shared memory` in the database's log, and leaves everything as it was.
-- **The database's shared memory.** A pod has 64 MB of it unless it is given more, and pg_textsearch keeps there, for each Space searched,
-  the words written since they last went into its index. Where many Spaces are written and searched at once it fills -- at the eighteenth
-  Space, of forty tried with some 330 passages each just written --, and a search of one more is refused, `503 unavailable`, until some of
-  those words go into their index, as more are written, or the database starts again; the database's log says `could not resize shared memory
-  segment`. An installation that meets it gives the database two arguments more, by a patch in its kustomization, with which none of the
-  forty was refused: past half of that limit the extension reads those words from the disk.
+- **The database's shared memory.** pg_textsearch keeps there, for each Space searched, the words written since they last went into its
+  index: they go in once some 550 passages of them have gathered, or when Postgres vacuums or analyzes the Space's table, as its own upkeep
+  does. The base gives the database's container 256 MiB of it, where Kubernetes gives 64 MB: a volume in memory at `/dev/shm`, which takes
+  of the node's memory what is used and no more. An installation that sets a memory limit on that container counts it in. And the base gives
+  the extension a limit, `pg_textsearch.memory_limit=32MB` (`kubernetes/database.yaml`): past half of it, the extension lets go of one
+  Space's words to keep another's, and reads them again from the disk. It counts less than it takes, so the limit is an eighth of the
+  volume. With the two, 300 Spaces, each keeping as many words as one can, were asked by 40 connections at once, and no search was refused;
+  a search in 50 such Spaces took 0.26 s on a Mac, where with no limit it took 0.04.
+
+  An installation that finds `could not resize shared memory segment` in the database's log has used it all: a search was refused, `503
+  unavailable`, or the database ended every connection and started again. It gives more by this patch in its kustomization, both numbers
+  together and the limit still an eighth of the volume, since a larger limit alone fills the volume sooner:
 
   ```yaml
   patches:
     - target: { group: apps, version: v1, kind: StatefulSet, name: database }
       patch: |-
+        - { op: test, path: /spec/template/spec/volumes/2/name, value: shm }
+        - { op: replace, path: /spec/template/spec/volumes/2/emptyDir/sizeLimit, value: 512Mi }
         - { op: add, path: /spec/template/spec/containers/0/args/-, value: -c }
-        - { op: add, path: /spec/template/spec/containers/0/args/-, value: pg_textsearch.memory_limit=32MB }
+        - { op: add, path: /spec/template/spec/containers/0/args/-, value: pg_textsearch.memory_limit=64MB }
   ```
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so

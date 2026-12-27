@@ -146,8 +146,8 @@ cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_c
 ```
 
 Then the server's data, its superuser `postgres` signing in with a password of its own, the settings the product's database is run with
-(`deploy/kubernetes/database.yaml`) and the library preloaded, listening on this Mac's loopback alone, on a port of its own -- 55432 here,
-any free one works the same:
+(`deploy/kubernetes/database.yaml`), but for the one that a container's shared memory asks, and the library preloaded, listening on this
+Mac's loopback alone, on a port of its own -- 55432 here, any free one works the same:
 
 ```sh
 (umask 077 && head -c 24 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > "$GB/postgres-password")

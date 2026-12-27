@@ -95,8 +95,9 @@ What the database is pinned to, and where:
 
 The tag is for a reader; the digest is what holds, as a tag can move. Moving the image moves the `.deb` pins with it, and no PostgreSQL
 release moves the server or breaks the build. `tools/db/verify.sql` refuses a pgvector older than 0.8.0, where iterative index scans
-start. `tools/db/compose.yml` also states pgvector's four `hnsw.*` settings and `maintenance_work_mem`; the CI's service keeps the
-image's defaults, and `ddl.sql` sets `hnsw.iterative_scan` on its own database.
+start. `tools/db/compose.yml` also states pgvector's four `hnsw.*` settings and `maintenance_work_mem`, and the shared memory that the
+deploy gives its database, with pg_textsearch's limit there (`tools/deploy/sharedMemory.test.ts` holds the two alike); the CI's service
+keeps the image's defaults, and `ddl.sql` sets `hnsw.iterative_scan` on its own database.
 
 Gate 13's oracle ([what it compares](data.md#what-gate-13-compares)) holds a column's row of `pg_attribute` in the installed schema to
 its temporary replica's. Beside the options a statement sets, Postgres since 17.12 keeps an entry of its own in `attoptions`: the
