@@ -477,10 +477,10 @@
 {"path":"services/core/src/process/ends.test.ts","service":"core","layer":"service","owner":"core/service","loc":768,"is_test":true}
 {"path":"services/core/src/process/names.ts","service":"core","layer":"service","owner":"core/service","loc":110,"is_test":false}
 {"path":"services/core/src/process/own.ts","service":"core","layer":"service","owner":"core/service","loc":92,"is_test":false}
-{"path":"services/core/src/process/schema.test.ts","service":"core","layer":"service","owner":"core/service","loc":449,"is_test":true}
+{"path":"services/core/src/process/schema.test.ts","service":"core","layer":"service","owner":"core/service","loc":526,"is_test":true}
 {"path":"services/core/src/process/schema.ts","service":"core","layer":"service","owner":"core/service","loc":150,"is_test":false}
 {"path":"services/core/src/process/schemaMain.ts","service":"core","layer":"service","owner":"core/service","loc":7,"is_test":false}
-{"path":"services/core/src/process/schemaSteps.ts","service":"core","layer":"service","owner":"core/service","loc":39,"is_test":false}
+{"path":"services/core/src/process/schemaSteps.ts","service":"core","layer":"service","owner":"core/service","loc":81,"is_test":false}
 {"path":"services/core/src/process/settings.test.ts","service":"core","layer":"service","owner":"core/service","loc":440,"is_test":true}
 {"path":"services/core/src/process/settings.ts","service":"core","layer":"service","owner":"core/service","loc":275,"is_test":false}
 {"path":"services/core/src/process/testing/environment.ts","service":"core","layer":"service","owner":"core/service","loc":74,"is_test":false}
@@ -605,8 +605,8 @@
 {"path":"services/core/src/repositories/orderOfAdmission.test.ts","service":"core","layer":"data","owner":"core/data","loc":248,"is_test":true}
 {"path":"services/core/src/repositories/pageRelations.test.ts","service":"core","layer":"data","owner":"core/data","loc":119,"is_test":true}
 {"path":"services/core/src/repositories/partsOnlyIdentities.test.ts","service":"core","layer":"data","owner":"core/data","loc":234,"is_test":true}
-{"path":"services/core/src/repositories/passageSearch.test.ts","service":"core","layer":"data","owner":"core/data","loc":675,"is_test":true}
-{"path":"services/core/src/repositories/passageSearch.ts","service":"core","layer":"data","owner":"core/data","loc":653,"is_test":false}
+{"path":"services/core/src/repositories/passageSearch.test.ts","service":"core","layer":"data","owner":"core/data","loc":717,"is_test":true}
+{"path":"services/core/src/repositories/passageSearch.ts","service":"core","layer":"data","owner":"core/data","loc":654,"is_test":false}
 {"path":"services/core/src/repositories/people.test.ts","service":"core","layer":"data","owner":"core/data","loc":539,"is_test":true}
 {"path":"services/core/src/repositories/people.ts","service":"core","layer":"data","owner":"core/data","loc":273,"is_test":false}
 {"path":"services/core/src/repositories/personErasureRecord.ts","service":"core","layer":"data","owner":"core/data","loc":203,"is_test":false}
@@ -716,9 +716,9 @@
 {"path":"services/core/src/schema/columns.ts","service":"core","layer":"schema","owner":"core/schema","loc":333,"is_test":false}
 {"path":"services/core/src/schema/conversationColumns.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":17,"is_test":true}
 {"path":"services/core/src/schema/conversations.ts","service":"core","layer":"schema","owner":"core/schema","loc":160,"is_test":false}
-{"path":"services/core/src/schema/core-hierarchy.ts","service":"core","layer":"schema","owner":"core/schema","loc":995,"is_test":false}
+{"path":"services/core/src/schema/core-hierarchy.ts","service":"core","layer":"schema","owner":"core/schema","loc":994,"is_test":false}
 {"path":"services/core/src/schema/deletion-audits.ts","service":"core","layer":"schema","owner":"core/schema","loc":33,"is_test":false}
-{"path":"services/core/src/schema/emit.ts","service":"core","layer":"schema","owner":"core/schema","loc":1286,"is_test":false}
+{"path":"services/core/src/schema/emit.ts","service":"core","layer":"schema","owner":"core/schema","loc":1290,"is_test":false}
 {"path":"services/core/src/schema/end-users.ts","service":"core","layer":"schema","owner":"core/schema","loc":39,"is_test":false}
 {"path":"services/core/src/schema/endUserColumns.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":17,"is_test":true}
 {"path":"services/core/src/schema/exitSwitchColumns.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":27,"is_test":true}
@@ -745,7 +745,7 @@
 {"path":"services/core/src/schema/unusedStorage.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":95,"is_test":true}
 {"path":"services/core/src/schema/upkeep.ts","service":"core","layer":"schema","owner":"core/schema","loc":49,"is_test":false}
 {"path":"services/core/src/search/history.test.ts","service":"core","layer":"service","owner":"core/service","loc":516,"is_test":true}
-{"path":"services/core/src/search/holdsCases.test.ts","service":"core","layer":"service","owner":"core/service","loc":3651,"is_test":true}
+{"path":"services/core/src/search/holdsCases.test.ts","service":"core","layer":"service","owner":"core/service","loc":3733,"is_test":true}
 {"path":"services/core/src/search/lexical.test.ts","service":"core","layer":"service","owner":"core/service","loc":73,"is_test":true}
 {"path":"services/core/src/search/lexical.ts","service":"core","layer":"service","owner":"core/service","loc":50,"is_test":false}
 {"path":"services/core/src/search/readerView.test.ts","service":"core","layer":"service","owner":"core/service","loc":184,"is_test":true}
@@ -1317,7 +1317,7 @@
 {"path":"tools/ddl/homonyms.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":356,"is_test":true}
 {"path":"tools/ddl/installed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":177,"is_test":true}
 {"path":"tools/ddl/oracleParity.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":71,"is_test":true}
-{"path":"tools/ddl/preamble.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":163,"is_test":true}
+{"path":"tools/ddl/preamble.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":213,"is_test":true}
 {"path":"tools/ddl/render.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":589,"is_test":true}
 {"path":"tools/deploy/alerts.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":71,"is_test":true}
 {"path":"tools/deploy/audits.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":151,"is_test":true}
@@ -1764,6 +1764,7 @@
 {"path":"tools/sealed/questionMask.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":92,"is_test":true}
 {"path":"tools/sealed/questionNames.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":37,"is_test":true}
 {"path":"tools/sealed/readerView.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":307,"is_test":true}
+{"path":"tools/sealed/rings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":106,"is_test":true}
 {"path":"tools/sealed/rowFilters.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":150,"is_test":true}
 {"path":"tools/sealed/rowWriters.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":329,"is_test":true}
 {"path":"tools/sealed/rowWriting.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":261,"is_test":true}
