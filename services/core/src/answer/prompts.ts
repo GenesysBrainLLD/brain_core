@@ -6,7 +6,7 @@
 
 import { createHash } from 'node:crypto';
 import { BRACKET_ESCAPE_PAIRS, TIER12_TYPES, TIER3_TYPES, parseTags, tagAt, tagFormEnd } from '../../../../packages/gbtag/src/index.ts';
-import { QUESTION_AMOUNTS_HEAD, RESULT_TAG, handlesIn } from '../../../../packages/masker-wire/src/index.ts';
+import { QUESTION_AMOUNTS_HEAD, RESULT_TAG, clearPercentages, handlesIn } from '../../../../packages/masker-wire/src/index.ts';
 import { MASKED_TEXT_RULES } from '../ingest/document/derived.ts';
 import type { ReadSet } from '../search/tools.ts';
 import { dayForModel } from '../search/written.ts';
@@ -286,8 +286,8 @@ export function numberedRows(rows: readonly PromptRow[]): string {
     return lines.length === 0 ? '(no row)' : lines.join('\n');
 }
 
-/** Whether a masked question writes an amount: then each prompt of its answer leaves the place the masker writes the amounts equal to it at. */
-export const writesAmount = (question: string): boolean => parseTags(question).some((tag) => tag.kind === 'tier3' && tag.type === 'AMOUNT');
+/** Whether a masked question writes an amount, or a percentage in clear: then each prompt of its answer leaves the place the masker writes the amounts equal to it at. */
+export const writesAmount = (question: string): boolean => parseTags(question).some((tag) => tag.kind === 'tier3' && tag.type === 'AMOUNT') || clearPercentages(question).length > 0;
 
 /**
  * A prompt as the masker reads it (packages/masker-wire, CompletionModelCall): its text, and where its question writes an amount, the place

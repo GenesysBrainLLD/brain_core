@@ -171,8 +171,8 @@ export type CompletionModelCall = {
     /** Whether it offers a chat's turn's model the remember tool: its schema the chat's, and its request's facts' sealing (CompletionRequest, facts). */
     readonly remember?: true;
     /**
-     * Where the masked question writes an amount: the place of the prompt, past every step's, where the masker writes before the model
-     * reads it, of each amount the question writes, the tags of the amounts of the source's texts equal to it (QUESTION_AMOUNTS_HEAD).
+     * Where the masked question writes an amount, or a percentage in clear: the place of the prompt, past every step's, where the masker
+     * writes before the model reads it, of each one, the tags of the amounts of the source's texts equal to it (QUESTION_AMOUNTS_HEAD).
      */
     readonly amountsAt?: number;
     /**
@@ -189,6 +189,15 @@ export type CompletionModelCall = {
  * the line of the tags whose values hold a number not read as an amount; the rows writing numbers outside their tags.
  */
 export const AMOUNTS_WORDS = Object.freeze({ none: 'none', partly: 'not among those read', unread: 'unread', inClear: 'numbers in clear' } as const);
+
+/** A number and its percent sign, a space between them or none, with a minus of its own before it. */
+const CLEAR_PERCENTAGE = /(?<![\p{N}.,])(?:(?<![^\s(])[-\u2212])?\p{N}[\p{N}.,]*[ \u00a0\u202f]?%/gu;
+
+/**
+ * The percentages a masked question writes in clear, each once, as written: "4.5%". A text masked by a version that read a percentage as an
+ * amount holds one under an amount's tag, so the masker compares each with the rows' amounts as it does an amount the question's tag hides.
+ */
+export const clearPercentages = (question: string): readonly string[] => [...new Set(question.match(CLEAR_PERCENTAGE))];
 
 /**
  * What a prompt says before the place where the masker writes the amounts equal to the question's: the core writes it, and the masker

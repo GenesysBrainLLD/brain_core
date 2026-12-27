@@ -13,7 +13,7 @@ import { REDACTED, parseTags, type Tier3Type } from '../../../../packages/gbtag/
 import {
     AGENT_STEP_SCHEMA, AGENT_STEP_VALUES_SCHEMA, ANSWER_FROM, ANSWER_REQUEST_MS, CHAT_AGENT_STEP_SCHEMA, CHAT_AGENT_STEP_VALUES_SCHEMA, CHAT_DIRECT_ANSWER_SCHEMA,
     CHAT_RELEASE_ANSWER_SCHEMA, DIRECT_ANSWER_SCHEMA, RELEASE_ANSWER_SCHEMA,
-    CATALOG_SET, LISTED_SET, MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, NAME_KEYS_MOST, QUESTION_AMOUNTS_HEAD, RELEASED_TEXT_BYTES, RELEASE_FAMILIES, REPLACES_BECAUSE, WRITTEN_STEP_BYTES, candidatesOf, shownKey,
+    CATALOG_SET, LISTED_SET, MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, NAME_KEYS_MOST, QUESTION_AMOUNTS_HEAD, RELEASED_TEXT_BYTES, RELEASE_FAMILIES, REPLACES_BECAUSE, WRITTEN_STEP_BYTES, candidatesOf, clearPercentages, shownKey,
     slotTagsIn, type AnswerSchemaWire, type CompletionAnswer, type CompletionModelCall, type KnownIdentity, type LedgerSummary, type MaskerRefusal, type ReleaseAnswer, UNSET_PROFILE,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { spaceIdOf } from '../../../../packages/seal/src/testing/ids.ts';
@@ -1056,13 +1056,13 @@ const releaseOf = (call: CompletionCall, tags: readonly string[]): ReleaseCall =
  * skew before: its call by the model's call, the deps with a release double answering as `answered` says and a chat double that answers
  * `chatWritten`; what a release sealed for the masker's own edge came to, opened as the edge opens it; and a marked question, sealed now.
  */
-async function markedWorld(names: readonly string[], answered: Parameters<typeof releaseDouble>[0], chatWritten: unknown = directWritten('TEST chat', [1])) {
+async function markedWorld(names: readonly string[], answered: Parameters<typeof releaseDouble>[0], chatWritten: unknown = directWritten('TEST chat', [1]), question = ASKED) {
     const r = await completionWorld();
     const releases = new ReleaseLedger(r.world.clock());
     r.world.clock.advance(ENVELOPE_SKEW_SECONDS * 1000);
     const ask = { custody: r.world.custody, clock: r.world.clock, ner: nerDouble({ names: READS }), random, turns: createTurns(1, 8), releasing: true };
     const marked = () => r.world.questionCall({}, { header: { consent: { mode: 'clear' }, rpk: r.world.reply.jwk },
-        payload: { question: ASKED, spaces: [SPACE, SPACE_TWO], want: 'answer', ...markOf(names) } });
+        payload: { question, spaces: [SPACE, SPACE_TWO], want: 'answer', ...markOf(names) } });
     const first = marked();
     const asked = (await questionMask(first, ask, signal())).answer;
     const request = { continuation: asked.continuation, question: asked.masked };
@@ -1619,7 +1619,7 @@ test('@lesson the tags the comparison could not read are written once, whatever 
 // amount of no currency misses a row's of one, or meets a row's percentage; red with two numbers set apart by a double's last digit, or two
 // amounts no reader reads taken for one; red with a question's date of birth or its percentage read as an amount, or a row's tag of another
 // family that writes an amount left out.
-test('@lesson each amount the question writes, a line of its own: one of no currency meets a row\'s of any, never a percentage; a scale\'s letter the same number its digits write; a row\'s tag of another family that writes an amount read as one; one the question writes that no reader reads said unread, the rows unread named once; the question\'s date of birth no amount, nor its percentage, which stays in clear', async () => {
+test('@lesson each amount the question writes, a line of its own: one of no currency meets a row\'s of any, never a percentage; a percentage, in clear, a percentage alone; a scale\'s letter the same number its digits write; a row\'s tag of another family that writes an amount read as one; one the question writes that no reader reads said unread, the rows unread named once; the question\'s date of birth no amount, nor its percentage, which stays in clear', async () => {
     const amounts = ['750', '4.5%', '£8,200,000', 'two thousand pounds'];
     const r = await completionWorld(`Did Elspeth Varrow, born 4 May 1980, pay ${amounts.join(' or ')}?`, random,
         [...READS, ...amounts.map((surface) => ({ surface, category: 'amount' as const })), { surface: '4 May 1980', category: 'dob' as const }]);
@@ -1629,9 +1629,29 @@ test('@lesson each amount the question writes, a line of its own: one of no curr
     const rows = amountsWrite(r, 'a'.repeat(32), 'a'.repeat(16), ['€750', '750 GBP', '750', ['ADDRESS', '750'], '750%', '£4.5', '4.5%', '4.5', '£8.2m',
         '8,200,000.00 EUR', '2,000 tonnes', 'TEST']);
     const [seven, millions, unread] = asked as [string, string, string];
-    const [eur, gbp, bare, address, hundredths, , , , scaled, , tonnes] = rows.tags;
+    const [eur, gbp, bare, address, hundredths, pounds, percent, plain, scaled, , tonnes] = rows.tags;
     assert.equal(await toldOf(r, [rows]), `\n${seven}: ${[eur, gbp, bare, address].join(', ')}\n${millions}: ${scaled}\n${unread}: unread`
-        + `\nunread: ${tonnes}`, `not ${hundredths}, a percentage; no line of the date of birth, nor of the question's own percentage`);
+        + `\n4.5%: ${percent}\nunread: ${tonnes}`, `not ${hundredths}, a percentage, nor ${pounds} or ${plain} beside one; no line of the date of birth`);
+});
+
+// @lesson -- red with a percentage the question writes in clear compared with nothing (calls/completion.ts, comparedOf; packages/masker-wire,
+// clearPercentages): a page masked while a percentage was an amount holds it under a tag, and "Which invoice was 4.5%?" finds no row; red with
+// one compared by its number alone, twice, or cut from a longer number, and with a number of no percent sign taken for one.
+test('@lesson a percentage the question writes in clear is compared with the rows\' amounts as one under a tag is, once each, as written: a text masked by an earlier version holds it under an amount\'s tag; a number of no percent sign, and a sign after a tag, are none', async () => {
+    const amounts = ['4.5%', '8,5%', '-3 %', '4.5', '14.5%', '12%', 'TEST'];
+    const [invoice, other, below, , fourteen, twelve] = amounts.map((_, i) => `[AMOUNT_${'a'.repeat(16)}_${i + 1}]`);
+    const told = async (question: string) => {
+        const r = await completionWorld(question);
+        assert.equal(r.asked.masked, question, 'the control: nothing of the question masked');
+        return toldOf(r, [amountsWrite(r, 'a'.repeat(32), 'a'.repeat(16), amounts)]);
+    };
+    for (const [question, lines] of [
+        ['Which invoice was 4.5%?', `\n4.5%: ${invoice}`], ['Quale fattura era al 8,5 %, e quale al 4,5%?', `\n8,5 %: ${other}\n4,5%: ${invoice}`],
+        ['Was it 12% or (14.5%), or 12%?', `\n12%: ${twelve}\n14.5%: ${fourteen}`], ['Did it change by -3%, or by 3%?', `\n-3%: ${below}\n3%: none`],
+        ['Was it 4.5, or 12 of a hundred?', ''],
+    ] as const) assert.equal(await told(question), lines, question);
+    const tagged = `Was it [AMOUNT_${'b'.repeat(16)}_1]%, or [CARD_*1111] %?`;
+    assert.deepEqual(clearPercentages(tagged), [], tagged);
 });
 
 // @lesson -- red with the source opened again for the masking where its amounts were compared (calls/completion.ts, completion): a check made
@@ -1664,16 +1684,16 @@ test('@lesson the amounts\' place, past every step\'s, filled from the source\'s
 
 // @lesson -- red with the release's prompt holding the amounts' place empty (calls/releaseCall.ts, release): the last answer, its names
 // shown, reads no row's amount the question's equals.
-test('@lesson a release\'s prompt shows the destination the rows\' amounts equal to the question\'s at the place the core left, as a completion\'s does', async () => {
-    const m = await markedWorld(['Glenmarrow Freight Ltd'], () => ({ answer: directWritten('Glenmarrow Freight Ltd paid it.', [1]), json: true }));
+test('@lesson a release\'s prompt shows the destination the rows\' amounts equal to the question\'s, a percentage it writes in clear among them, at the place the core left, as a completion\'s does', async () => {
+    const m = await markedWorld(['Glenmarrow Freight Ltd'], () => ({ answer: directWritten('Glenmarrow Freight Ltd paid it.', [1]), json: true }), undefined, `${ASKED} Was the tide 4.5%?`);
     const asked = tagsOf(m.asked.masked).find((t) => t.startsWith('[AMOUNT_'))!;
-    const rows = amountsWrite(m, 'a'.repeat(32), 'a'.repeat(16), ['USD 9,100', '9,100.00', '$91,000', 'TEST']);
+    const rows = amountsWrite(m, 'a'.repeat(32), 'a'.repeat(16), ['USD 9,100', '9,100.00', '$91,000', '4.5%', 'TEST']);
     const head = `The question: ${m.asked.masked}\n[1] ${m.page.masked}\n[2] ${rows.text}\n\n${QUESTION_AMOUNTS_HEAD}`;
     const model: Omit<CompletionModelCall, 'project'> = { purpose: 'answer', prompt: `${head}\n\nTEST closing words.`, cacheBreaks: [], amountsAt: head.length };
     const source = { texts: [m.page.masked, rows.text], writes: [m.write, rows.write] };
     const admitted = releaseAdmit(m.call(model, { source }), m.deps).answer.tags;
     await release(releaseOf(m.call(model, { source }), admitted), m.deps, signal(), 20_000, () => {});
-    assert.equal(amountsRead(m.release.calls[0]!.prompt), `\n${asked}: ${rows.tags.slice(0, 2).join(', ')}\nnumbers in clear`, 'the page\'s date in clear');
+    assert.equal(amountsRead(m.release.calls[0]!.prompt), `\n${asked}: ${rows.tags.slice(0, 2).join(', ')}\n4.5%: ${rows.tags[3]}\nnumbers in clear`, 'the page\'s date in clear');
 });
 
 // @lesson -- red with the tags the masking writes for the model's words in clear left unnamed, or a tag of the model's own named among them

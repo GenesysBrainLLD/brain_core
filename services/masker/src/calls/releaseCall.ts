@@ -20,7 +20,7 @@ import {
 import { sealReleasedAnswer } from '../codec/gbc1.ts';
 import type { ContinuationBody } from '../custody/gbcap.ts';
 import { sealReleased } from '../custody/requestSealed.ts';
-import { amountsFound, placed, requested, sourceHeld, tiedOf, writtenRow, type CompletionCall, type CompletionDeps } from './completion.ts';
+import { amountsFound, comparedOf, placed, requested, sourceHeld, tiedOf, writtenRow, type CompletionCall, type CompletionDeps } from './completion.ts';
 import { refused } from './refusal.ts';
 import { shownPrompt, type Shown } from './release.ts';
 import { openEpochKeyToSeal, openRootHeld } from './wraps.ts';
@@ -210,7 +210,7 @@ export async function release(call: ReleaseCall, deps: CompletionDeps, signal: A
     lastWord({ answer: UNANSWERED, counts: sent });
     let answered: Awaited<ReturnType<NonNullable<CompletionDeps['release']>['complete']>>;
     try {
-        const amounts = call.model.amountsAt === undefined ? '' : amountsFound(request.values, sourceHeld(call, deps), call.source.texts);
+        const amounts = call.model.amountsAt === undefined ? '' : amountsFound(comparedOf(request), sourceHeld(call, deps), call.source.texts);
         const prompt = placed(call.model, request.mid, deps, amounts);
         answered = await port!.complete({
             prompt: shownPrompt(prompt.prompt, shown, prompt.kept), schema: schemaOf(call.model.purpose, remembers),

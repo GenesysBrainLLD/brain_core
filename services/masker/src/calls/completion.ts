@@ -11,7 +11,7 @@
 import {
     AGENT_STEP_SCHEMA, AGENT_STEP_VALUES_SCHEMA, AGENT_TOOL_MEMBERS, AGENT_TOOL_NAMES, AMOUNTS_WORDS, ANSWER_FROM, ANSWER_WITH_VALUES, CHAT_AGENT_STEP_SCHEMA,
     CHAT_AGENT_STEP_VALUES_SCHEMA, CHAT_DIRECT_ANSWER_SCHEMA, DIRECT_ANSWER_SCHEMA, DOCUMENT_ID, MEMORY_ID, TYPE_ID,
-    NAME_KEYS_MOST, WRITTEN_STEP_BYTES, agentStepFaults, derivedProse, isShownReplacement, type AgentToolName, type AnswerFrom, type AnswerSchemaWire, type CompletionAnswer,
+    NAME_KEYS_MOST, WRITTEN_STEP_BYTES, agentStepFaults, clearPercentages, derivedProse, isShownReplacement, type AgentToolName, type AnswerFrom, type AnswerSchemaWire, type CompletionAnswer,
     type CompletionModelCall, type CompletionStep, type DerivedRequest, type ExitFamily, type FactNotKept, type KnownIdentity, type MaskerRefusal, type RememberedFact,
     type MaskingProfile, type RecordBinding, type Replaces, type Vetoes, type WrittenRow,
 } from '../../../../packages/masker-wire/src/index.ts';
@@ -110,6 +110,10 @@ export function requested(call: CompletionCall, deps: Pick<QuestionCallDeps, 'cu
 
 /** A Tier 3 value of the user's data the request shows its model: its tag as a text writes it, its type and its value. */
 type HeldTier3 = { readonly tag: string; readonly type: Tier3Type; readonly value: string };
+
+/** What a question is compared with the source's amounts by (amountsFound): its own values, and each percentage it writes in clear, which stands for itself. */
+export const comparedOf = ({ joined, values }: Pick<ReturnType<typeof requested>, 'joined' | 'values'>): readonly HeldTier3[] =>
+    [...values, ...clearPercentages(joined.texts[0]!).map((written): HeldTier3 => ({ tag: written, type: 'AMOUNT', value: written }))];
 
 /** A text as two writings of one value compare: its characters as NFKC folds them, lower case, every run of spaces, marks and signs one space. */
 const folded = (text: string): string => text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, ' ').trim();
@@ -373,7 +377,7 @@ const NUMBERED = /\p{N}/u;
 const LETTER = /\p{L}/u;
 
 /**
- * What the masker writes at the place of the question's amounts (amountsAt): of each of the question's, the tags of any family the rows show
+ * What the masker writes at the place of the question's amounts (amountsAt): of each of the question's (comparedOf), the tags of any family the rows show
  * whose values read as one value with it (sameAmount), else "none" where every number the rows write stands in a tag read so, or its partial
  * word; then, once, the tags holding a number not read, or a value the source holds not, and the rows' numbers in clear (AMOUNTS_WORDS).
  */
@@ -580,7 +584,7 @@ export async function completion(call: CompletionCall, deps: CompletionDeps, sig
     sourceProved(call, deps);
     // Where the prompt compares the question's amounts, the source's dictionaries opened before the model, once: the masking reads them too.
     const opened = call.model.amountsAt === undefined ? undefined : sourceHeld(call, deps);
-    const { prompt, cacheBreaks } = placed(call.model, request.mid, deps, opened === undefined ? '' : amountsFound(request.values, opened, call.source.texts));
+    const { prompt, cacheBreaks } = placed(call.model, request.mid, deps, opened === undefined ? '' : amountsFound(comparedOf(request), opened, call.source.texts));
     const asked = await deps.chat.complete({
         purpose: purpose === 'answer' ? 'answer' : 'reason', prompt, cacheBreaks, schema, project: call.model.project, timeoutMs: budgetMs, signal,
     });
