@@ -115,21 +115,20 @@ npm ci --no-audit --no-fund
 
 ## 4. Postgres 17, with pgvector and pg_textsearch
 
-The schema asks for Postgres 17 with pgvector, 0.8.0 or later, and pg_textsearch, whose library the server preloads
+The schema asks for Postgres 17 with pgvector, 0.8.0 or later, and pg_textsearch, 1.7.0 or later, whose library the server preloads
 (`services/core/db/ddl.sql`). This page builds all three from their sources, each held to its SHA-256: Postgres from postgresql.org,
 pgvector from its release's archive, and pg_textsearch by the repository's own script, which pins its archive (`tools/db/textsearch.sh`).
 
 A server of yours instead serves as well, with those three and a superuser that signs in with a password: skip this section's two blocks,
-and give section 6's `DATABASE_URL` that server's address instead, its `psql` on the `PATH`. The first start checks neither pgvector's
-version nor who made the schema `extensions`: where the database holds pgvector there already, it is kept whatever its version, and an
-`extensions` another role made is taken as it is, its owner able to drop pgvector and every vector column with it. Give the installation a
-database that holds neither, or pgvector 0.8.0 or later in an `extensions` that pgvector's owner owns. The first start creates that
-database from the server's default template, `template1`: the template must be UTF8 and hold pgvector and pg_textsearch in no schema but
-`extensions`, or the first start stops at the schema with `ddl.sql`'s message, which names where each is and where it belongs, and changes
-nothing. And an erasure's upkeep waits only
-for the transactions of the product's own database: a transaction of another database on that server, open from before the erasure, can keep
-the old vector of a passage the erasure rewrote, and its entry in the Space's index, until a later vacuum. Give the product a server of its
-own, or keep the other databases' transactions short.
+and give section 6's `DATABASE_URL` that server's address instead, its `psql` on the `PATH`. The first start refuses an older pg_textsearch,
+and checks neither pgvector's version nor who made the schema `extensions`: where the database holds pgvector there already, it is kept
+whatever its version, and an `extensions` another role made is taken as it is, its owner able to drop pgvector and every vector column with
+it. Give the installation a database that holds neither, or pgvector 0.8.0 or later in an `extensions` that pgvector's owner owns. The first
+start creates that database from the server's default template, `template1`: the template must be UTF8 and hold pgvector and pg_textsearch
+in no schema but `extensions`, or the first start stops at the schema with `ddl.sql`'s message, which names where each is and where it
+belongs, and changes nothing. And an erasure's upkeep waits only for the transactions of the product's own database: a transaction of
+another database on that server, open from before the erasure, can keep the old vector of a passage the erasure rewrote, and its entry in
+the Space's index, until a later vacuum. Give the product a server of its own, or keep the other databases' transactions short.
 
 ```sh
 cd "$GB/downloads"
