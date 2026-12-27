@@ -247,12 +247,14 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A percentage may still be masked, as an amount most often**: a number with `%`, or with the word the runtime's number formats write a
   percentage with in any of their languages ("5 per cent", "12,5 Prozent"), is no value of anybody's; but one with more than three digits
   before its decimals ("1250%"), one over a hundred or with three decimals that a space parts from its sign or its word ("120 %", "4,125
-  percent"), one the model reads together with other words or numbers ("0 to 3/8 percent", "7 4%"), one written in words ("five percent"),
-  and one under another name ("5 pct", "250 basis points") may be.
-- **A sum may be read as a percentage, and stay in clear, where the text writes it as one**: one of a hundred or less before the next
-  column's title that opens with the sign, in a sheet whose columns are gone ("Fuel 64 % of costs 3"), or over the rate that follows a slash
-  ("30/70%"); a larger one only where nothing parts it from that sign, and of three digits at most before its one mark ("864% of costs",
-  "86,400% of costs").
+  percent"), one whose sign or word, a space away, is followed by words and another number, as the next column's title is by its value ("5 %
+  of the 90 firms"), one a space away from its sign after a word of money ("a fee of 2.50 %"), one the model reads with other words or
+  numbers, or without its sign ("0 to 3/8 percent", "7 4%"), one written in words ("five percent"), and one under another name ("5 pct",
+  "250 basis points") may be.
+- **A sum or an age may be read as a percentage, and stay in clear, where the text writes it as one**: with nothing between it and the sign
+  that opens the next column's title, one of three digits at most before its one mark ("864% of costs", "86,400% of costs"); a space away
+  from that sign, one of a hundred or less where no value follows the title on its line ("Fuel 64 % of costs"); and one over the rate that
+  follows a slash ("30/70%"), or before a rate written as a fraction ("Rent 64 3/4%").
 - **A count after a money word is masked as an amount**: a number with a thousands separator or two decimals after a word such as "Total",
   "Balance" or "Price", and any one number under a column or after a key such a word names -- "Total items", `"total": 3` --, is read as a
   sum, in the safe direction.

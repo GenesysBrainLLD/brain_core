@@ -46,7 +46,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A percentage is not hidden as an amount, an age or a tax number. Of one page's percentages some were and some were not. A number with `%`,
   or with the word for it in any language the runtime writes numbers in ("12,5 Prozent"), is left as written, in a page, in a question and in
   what a model answers. [The limits](docs/guide/limits.md#numbers-amounts-dates-and-identifiers) say which may still be hidden, and which sum
-  may be read as one.
+  or age may be read as one.
 - A bank's or a company's name at the head of a statement or a letter, which could be read as an IBAN or an account number, takes an
   organization's tag, the one it has in the rest of the text. It had two.
 - The words the model is asked for a value by -- IBAN, account number, username and the like --, in a question or in an empty form, are not
