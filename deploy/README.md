@@ -807,8 +807,9 @@ each waited for until its pods are the new revision's and ready -- the masker's 
 compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two Deployments back, at the new
 release, their pods' schema's step bringing the schema to that release's with no process of the one before on it, its rows kept. Then the
 folder, which names the new tags, is copied at once where the installation makes copies (section 9): the watch's `copies.<name>.folder`
-stays red until the folder's newest whole copy names the version the database runs. The database keeps its volume: a Postgres 17 opens what
-another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
+stays red until the folder's newest whole copy names the version the database runs, and a restore to a moment before that copy finds the
+folder of the older release, and asks for one thing more ([section 10](#10-the-restore), step 1). The database keeps its volume: a Postgres
+17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 **The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
 words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some six seconds for every 100,000 passages on
@@ -1744,6 +1745,13 @@ The steps, in turn:
    each file and line of the folder that still sets a predecessor of the ticket key, as step 3 reads them (`copies_plan_folder_read`); the
    series and the whole copy the data comes from, and when that copy finished (`copies_plan_whole`). The source is then taken at that
    version, `git checkout <version>`, and every step below runs from it.
+
+   A moment between an upgrade's second apply and the folder's next copy (section 6) asks for another version than the plan's: the newest
+   folder is still the older release's, and the data is the newer's already. Where that upgrade moved the schema, as 1.0.3's does, the older
+   images refuse the data at step 5, `the copy's schema is another commit's`, and load nothing. So take the newer version's source and
+   images, in the place of the plan's in every step, with that same folder: once step 3 has brought it back, put the newer tag where its
+   kustomization names the older one, and make again what the newer release's notes had you change in it. Whoever finds out at step 5
+   deletes the Job, `kubectl -n genesysbrain delete job/restore-data`, does the same, and runs step 5 again.
 2. **A host**: sections 1 to 3 -- the system, NVIDIA's driver and container runtime, the cluster, and the six images built at the
    version and under its name, `TAG=<version>` in place of section 3's `TAG=$(...)`: the folder names its images by it, and a release's tag
    set since, on that commit or before it, has git give the commit another name. On an empty host each of these is a step of its own (below);
