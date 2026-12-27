@@ -635,6 +635,8 @@ test('@lesson a sum beside a percentage stays a sum: with its currency, with ano
     // it reads "25 %" whole, and the number alone where the sign opens the next column.
     assert.ok(!rate('bankaya 15 faiz', '15') && rate('15 faiz') && !rate('ho pagato 40 posto auto', '40') && !rate('up 25 % on last year', '25') && rate('up 25 % on last year', '25 %'));
     for (const apart of ['\t', '\n']) assert.ok(!rate(`Rent 50${apart}% of all`, '50'), JSON.stringify(apart));
+    // Two numbers read as one, the second's sign left out.
+    assert.ok(!rate('Fee 500 3% a year', '500 3') && rate('Fee 500 3% a year', '3'));
 });
 
 test('@lesson a sum before a sign that is another\'s stays a sum: the next column\'s title, which opens with it; the rate\'s of a sum written before it, a slash between; an escape\'s, in an address; the number\'s before it', () => {
