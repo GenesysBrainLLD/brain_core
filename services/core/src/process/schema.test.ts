@@ -359,8 +359,16 @@ const lexicons = async (database: ScratchDatabase) => ({
     schema: (await database.sql<Array<{ at: string }>>`SELECT extnamespace::regnamespace::text AS at FROM pg_catalog.pg_extension WHERE extname = 'pg_textsearch'`)[0]?.at,
 });
 
-// @lesson -- red with the words' indexes not made again by the last step (schemaSteps.ts), a rebuild's leftover not dropped before the extension,
-// or the extension left in pg_catalog: the core's search names it beside pgvector, and pg_restore cannot make it anywhere else.
+/**
+ * What a rebuild cut short leaves of its index, by where it was cut, each under the name Postgres gives it: the new one still being built, then
+ * built and not yet checked; the old one, once the new has its place, still written to, then neither written nor read.
+ */
+const LEFTOVERS = [
+    { name: 'ccnew', ready: false, live: true }, { name: 'ccnew1', ready: true, live: true }, { name: 'ccold', ready: true, live: true }, { name: 'ccold1', ready: false, live: false },
+] as const;
+
+// @lesson -- red with the words' indexes not made again by the last step (schemaSteps.ts), a rebuild's leftover of any state not dropped before the
+// extension, or the extension left in pg_catalog: the core's search names it beside pgvector, and pg_restore cannot make it anywhere else.
 test('@lesson the last step moves pg_textsearch beside pgvector and makes each Space\'s words\' index anew, what a rebuild cut short left gone: every row kept, a Space made after it indexed the same, and the search finds the passages written before it', WAITS, async (t) => {
     const last = SCHEMA_STEPS.at(-1)!;
     if (historyLeftOut(t, [last.at])) return;
@@ -368,10 +376,12 @@ test('@lesson the last step moves pg_textsearch beside pgvector and makes each S
     const w = await stageWorld(old);
     const [survey, seen] = [await paged(old, w, 'TEST The heron survey of the marsh.'), await paged(old, w, 'TEST A heron, seen once.')];
     const { partition, index } = lexiconOfSpace(spaceKeyOf(w.projectId, w.clusterId));
-    await old.sql.unsafe(`CREATE INDEX ${index}_ccnew ON core.${partition} USING bm25 (lexicon) WITH (text_config = 'english')`);
-    await old.sql.unsafe(`UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'core.${index}_ccnew'::regclass`);
+    for (const { name, ready, live } of LEFTOVERS) {
+        await old.sql.unsafe(`CREATE INDEX ${index}_${name} ON core.${partition} USING bm25 (lexicon) WITH (text_config = 'english')`);
+        await old.sql.unsafe(`UPDATE pg_catalog.pg_index SET indisvalid = false, indisready = ${ready}, indislive = ${live} WHERE indexrelid = 'core.${index}_${name}'::regclass`);
+    }
     const before = await rowsOf(old);
-    assert.deepEqual([(await lexicons(old)).schema, (await lexicons(old)).indexes.length, before['documents'], before[partition]], ['pg_catalog', 2, 2, 2], 'the control: the schema before the step, its leftover');
+    assert.deepEqual([(await lexicons(old)).schema, (await lexicons(old)).indexes.length, before['documents'], before[partition]], ['pg_catalog', 1 + LEFTOVERS.length, 2, 2], 'the control: the schema before the step, its leftovers');
     assert.deepEqual(await ensureSchema(installerOf(t, old.name), null), { how: 'evolved', steps: 1, roleMade: false });
     assert.deepEqual(await rowsOf(old), before, 'every row kept');
     const after = await lexicons(old);

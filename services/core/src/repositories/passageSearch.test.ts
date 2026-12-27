@@ -292,6 +292,14 @@ const orderedWords = (w: StageWorld, question: string) => s.db.transaction(async
     return lexicalChannel(tx, asked(w, subject(w.writer), question));
 });
 
+/** A Space's index of words rebuilt, as the upkeep rebuilds it: said so, neither put off nor cut short, and the index another file than it was. */
+async function wordsRebuilt(key: string): Promise<void> {
+    const file = async () => (await s.sql<{ file: number }[]>`SELECT pg_relation_filenode(${`core.${lexiconOfSpace(key).index}`}::regclass) AS file`)[0]!.file;
+    const was = await file();
+    assert.deepEqual(await rebuildLexicons(s.db, [key]), { rebuilt: [key], held: [], putOff: [] });
+    assert.notEqual(await file(), was);
+}
+
 // @lesson -- red on a pg_textsearch before 1.6: the words written since the index last took some in are weighed by another length of their passage
 // than the one the index keeps, so that one question gives two orders, before they go into it and after.
 test('@lesson the words just written are weighed as the index weighs them: of two passages that hold the question\'s word once, their lengths one to the index, neither scores better, before their words go into it and after', WAITS, async () => {
@@ -301,7 +309,7 @@ test('@lesson the words just written are weighed as the index weighs them: of tw
     const scores = async () => (await orderedWords(w, 'quokka')).map((row) => Number(row.value).toFixed(4));
     const fresh = await scores();
     assert.deepEqual([fresh.length, fresh[0]], [2, fresh[1]]);
-    await rebuildLexicons(s.db, [spaceKeyOf(w.projectId, w.clusterId)]);
+    await wordsRebuilt(spaceKeyOf(w.projectId, w.clusterId));
     assert.deepEqual(await scores(), fresh);
 });
 
@@ -317,7 +325,7 @@ test('@lesson the passage that holds both words of the question comes first wher
     await s.sql.unsafe(`VACUUM core.${partition}`);
     await s.db.transaction((tx) => withheldWords(tx, w.projectId, [{ spaceKey: key, documentId: before[5]! }], '2026-12-01T00:00:00Z'));
     await cleanPartitions(s.db, [key]);
-    await rebuildLexicons(s.db, [key]);
+    await wordsRebuilt(key);
     const [both, one] = [await written(w, 'heron marsh'), await written(w, 'marsh')];
     await s.sql`SELECT bm25_spill_index(${`core.${index}`})`;
     await s.sql`SELECT bm25_force_merge(${`core.${index}`})`;
