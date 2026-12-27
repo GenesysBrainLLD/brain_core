@@ -535,7 +535,7 @@ jobs:
           node-version: '24.24.0'
       # Every account of the attempt in one download, the shards', the real model's, the live identity provider's and the Python SDK's:
       # the action has ended 174.8 s past its last line, every artifact down (run 46447280658), once a step that runs it.
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         if: ${{ always() }}
         with:
           pattern: '*-attempt-${{ github.run_attempt }}'
