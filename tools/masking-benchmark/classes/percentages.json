@@ -508,7 +508,24 @@
     },
     "."
    ],
-   "note": "Another number in its phrase, which may be the next column's value: the first may be hidden."
+   "note": "Another number in its phrase, which may be the next column's value: the first may be hidden, and the other goes with it."
+  },
+  {
+   "id": "percentages-together",
+   "layout": "plain",
+   "form": "a percentage that may be something else",
+   "parts": [
+    "The levy rose by ",
+    {
+     "c": "18 %"
+    },
+    " over the summer.\nThe quota for cod shrank by ",
+    {
+     "c": "6.5%"
+    },
+    ".\n"
+   ],
+   "note": "The second can be nothing else, and the first may be a sum: a page's percentages go together, and both may be hidden."
   },
   {
    "id": "percentages-money-word",

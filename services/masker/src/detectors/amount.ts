@@ -639,12 +639,18 @@ export function anAmount(view: string, start: number, end: number): boolean {
 /** A percentage's sign, a hundredth's, a thousandth's or a ten-thousandth's, in every writing Unicode gives it. */
 const PERCENT_SIGN = String.raw`[%\u2030\u2031\u066a\u0609\u060a\ufe6a\uff05]`;
 /**
+ * What makes a percentage of the number before it: the percentage's sign, glued on or a space apart, or its word in any language of the runtime's,
+ * with the space that language writes (cldrTables.ts), and no letter glued to that ("95%EUR").
+ */
+const PERCENT_AFTER = String.raw`(?:${IN_A_SUM}?${PERCENT_SIGN}|${alternation(PERCENT_WORDS, IN_A_SUM)})(?!\p{L})`;
+/**
  * A number written as a percentage, a word of its own that no money word stands before: its minus, three digits at most and its decimals, a longer
- * number being a sum or a code whatever stands beside it; then the percentage's sign, glued on or a space apart, or its word in any language of the
- * runtime's, with the space that language writes (cldrTables.ts), and no letter glued to that ("95%EUR").
+ * number being a sum or a code whatever stands beside it.
  */
 const PERCENTAGE = new RegExp(String.raw`(?<=^|[\s|\p{Ps}\p{Pi}"']|${SPACE})(?<!${MONEY_WORD_BEFORE})(${MINUS}?[0-9]{1,3}(?:[.,${RAISED_POINT}][0-9]+)?)`
-    + String.raw`(?:${IN_A_SUM}?${PERCENT_SIGN}|${alternation(PERCENT_WORDS, IN_A_SUM)})(?!\p{L})`, 'iuy');
+    + PERCENT_AFTER, 'iuy');
+/** The last digit of any number written as a percentage. */
+const LAST_OF_A_PERCENTAGE = new RegExp(`[0-9]${PERCENT_AFTER}`, 'giu');
 /** What ends a phrase, in any script: a closing bracket or quote, or a sentence's last mark, after which another opens. */
 const PHRASE_ENDS = /["'\p{Pe}\p{Pf}\p{Sentence_Terminal}]/uy;
 const PHRASE_OPENS = /(?<=\p{Sentence_Terminal}\s)/uy;
@@ -670,6 +676,9 @@ export function isARate(view: string, start: number, end: number): boolean {
     if (apart ? end < closes || !(closesACell(view, closes) || standsAt(PHRASE_ENDS, view, closes)) : standsAt(ANOTHER_NUMBER, view, closes)) return false;
     return !number.includes(',') || !(opensACell(view, start) || standsAt(PHRASE_OPENS, view, start));
 }
+
+/** Where the numbers that a digits' view writes as percentages end, whatever else each may be: the place of the last digit of each. */
+export const percentagesWritten = (view: string): readonly number[] => Array.from(view.matchAll(LAST_OF_A_PERCENTAGE), (m) => m.index);
 
 /**
  * Whether a cell's value is a number written bare: digits, in groups a space may part, and nothing else -- no mark between them, no sign,
