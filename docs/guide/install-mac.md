@@ -511,7 +511,10 @@ tree leads from: give another folder`, and you go back, as below. Do not follow 
 documents stay in the old one's database.
 
 From 1.0.2 or older, this first start also rebuilds every Space's index of words, by itself: it takes some five seconds longer for every
-100,000 passages, and nothing answers meanwhile. Cut short, it is undone whole or done whole: start again either way.
+100,000 passages, and nothing answers meanwhile. Cut short, it is undone whole or done whole: start again either way. On a server of yours,
+an index or a view of your own that uses pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`,
+nothing changed: drop yours, start, and make it again once the product is up. And it waits for a transaction open elsewhere that has read the
+product's tables, as in a `psql` of yours.
 
 An upgrade leaves the masker's certificates as they are. Where they have ended, the start says so and nothing comes up: [renew
 them](#renewing-its-certificates), and the same block starts the product. A renewal is no part of an upgrade otherwise: make it once this

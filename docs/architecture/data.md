@@ -230,8 +230,8 @@ tests red until every copy follows ([the formats](formats.md) says what such a c
 - a table is a port or an additive table, the two sets partitioning the tables; `table_count` and `port_count` match the DDL and the list;
 - the ports are six, each frozen with its collection in `FROZEN_PORTS`: `audit_logs`, `cluster_members`, `clusters`, `memories`,
   `projects` and `users`. The set may lose a pair, never gain or change one: `tools/additive/check.test.ts` holds each pair to the
-  manifest of the commit that froze it (`GENERATED_AT`), read with git, so a shallow clone fails it; the public snapshot, which holds
-  none of the history, skips it. An entry whose table is gone fails the gate until it is deleted, in the commit that removes the table,
+  manifest of the commit that froze it (`GENERATED_AT`), read with git, so a shallow clone fails it; the public history, which opens
+  after that commit, skips it. An entry whose table is gone fails the gate until it is deleted, in the commit that removes the table,
   so that no new table takes its name;
 - an additive table declares one of three types (`TYPES`), with the evidence that type owes (`REQUIRED`). A: a property the mechanism in
   use cannot express, with `mechanism`, `missing_property`, `requirement_source` and `property_test`, the path of a test file that exists

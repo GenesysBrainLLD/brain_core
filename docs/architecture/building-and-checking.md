@@ -761,11 +761,11 @@ run on a corpus reads one that is never in the repository nor on a runner.
 and 1.0.0's too where that is another; `./tools/release-packages <a new folder>` makes the two SDKs' packages, installs each and tries it;
 `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red asks is in
 [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci` does, its cluster empty and started with `-c
-allow_system_table_mods=on`, and npm's registry where the older release's lock names other packages; it takes some five minutes for each of
-the two releases: that is why no push runs it. At every push the CI runs the lessons of what the three decide (`tools/release/clients/`,
-`tools/release/packages.test.ts` and `tools/release/bills.test.ts`), on small repositories made there; it runs `./tools/release-packages` on
-the tree, whole (`tools/release/packagesPython.test.ts`), and makes the bills of the tree twice, each held to its lock
-(`tools/release/bills_test.py`).
+allow_system_table_mods=on`, or given it by `ALTER SYSTEM SET allow_system_table_mods = on` and `SELECT pg_reload_conf()`, and npm's
+registry where the older release's lock names other packages; it takes some five minutes for each of the two releases: that is why no push
+runs it. At every push the CI runs the lessons of what the three decide (`tools/release/clients/`, `tools/release/packages.test.ts` and
+`tools/release/bills.test.ts`), on small repositories made there; it runs `./tools/release-packages` on the tree, whole
+(`tools/release/packagesPython.test.ts`), and makes the bills of the tree twice, each held to its lock (`tools/release/bills_test.py`).
 
 ### The product on its doubles: `./tools/up`
 

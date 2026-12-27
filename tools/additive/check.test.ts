@@ -413,7 +413,7 @@ test('@lesson a minimality\'s count is read as the number its words name, of any
 test('every frozen pair is one of the pairs in the manifest of the commit that brought it, read through git', (t) => {
     // FROZEN_PORTS says where it comes from, and this holds it there. The freeze may lose a
     // pair, never gain or change one: an entry that is not one of that commit's pairs is a
-    // port nothing verified. Read through git, which CI checks out with its whole history; the public snapshot holds none of it.
+    // port nothing verified. Read through git, which CI checks out with its whole history; the public one opens after that commit.
     if (historyLeftOut(t, [GENERATED_AT])) return;
     const shown = spawnSync('git', ['-C', REPO, 'show', `${GENERATED_AT}:${MANIFEST}`], { encoding: 'utf8', timeout: 60_000 });
     assert.equal(shown.status, 0, `git show ${GENERATED_AT} failed, so nothing here shows where the frozen `
