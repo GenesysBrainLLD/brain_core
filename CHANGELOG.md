@@ -8,12 +8,17 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
-- **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before stays
-  as it was masked, and stays a source: nothing reads it again by itself. To have a document read again, send it again, or write the memory
-  again under its id; a turn of the chat, and a fact the chat remembered, can only be deleted. This query lists the documents and the turns
-  masked by an earlier release. It only reads, and cannot say what was hidden or left wrongly in them. Give it to the product's database with
-  the `psql` line by which the guide rebuilds the indexes, [on a server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a
-  Mac](docs/guide/install-mac.md#11-upgrading):
+- **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before
+  stays as it was masked, and stays a source: nothing reads it again by itself. To have one read again, its writer sends it again, as a
+  new version of the same document and with an Idempotency-Key of its own, which the CLI and the SDKs make by themselves; under the first
+  one's key the first job is answered, and nothing is read. The query below names each document by its `source_doc`:
+  - `pdf_…`, a document of pages: all of them, under that id, which is the `sourceDoc` of the CLI's document file and of the SDKs'
+    `ingestDocument`. Sent without it, they make a second document beside the first;
+  - `mem_…`, a memory: under its own id, what follows `mem_`. A fact the chat remembered, and a turn of the chat, can only be deleted.
+
+  This query lists the documents and the turns masked by an earlier release. It only reads, and cannot say what was hidden or left wrongly
+  in them. Give it to the product's database with the `psql` line by which the guide rebuilds the indexes, [on a
+  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a Mac](docs/guide/install-mac.md#11-upgrading):
 
   ```sql
   SELECT DISTINCT t.kind, w.project_id, w.cluster_id, t.id, d.source_doc
@@ -27,12 +32,13 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/10' ORDER BY 1, 2, 3, 4;
   ```
 
-  In those texts a percentage may stand as an amount's tag. A question's percentage is sent as written now, and is compared with no tag: ask
-  for such a figure in other words, or send its document again.
+  In those texts a percentage may stand as an amount's tag. A question that writes one with its sign ("4.5%") finds it as before: the masker
+  compares the two.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
-  one person's or one body's. It does so by itself, and costs nothing at a model provider. How long it takes goes by how many of a project's
-  names are alike, each pair a question of about a third of a second on a Mac mini with an M6: two minutes for a project of a hundred names,
-  ten for one of four hundred, near an hour for one of fourteen hundred. Until its own are done, a project keeps the identities it had.
+  one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
+  alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
+  tenth on an NVIDIA L4, and projects of some 450 names took from 20 seconds to 11 minutes on the Mac. Until its own are done, a project
+  keeps the identities it had.
 - The schema does not move, and no setting is new, required or renamed.
 
 ### Changed
@@ -43,17 +49,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
-- A percentage is not hidden as an amount, an age or a tax number. Of one page's percentages some were and some were not. A number with `%`,
-  or with the word for it in any language the runtime writes numbers in ("12,5 Prozent"), is left as written, in a page, in a question and in
-  what a model answers. [The limits](docs/guide/limits.md#numbers-amounts-dates-and-identifiers) say which may still be hidden, and which sum
-  or age may be read as one.
+- A percentage that can be read as nothing else is not hidden as an amount. Of one page's percentages some were and some were not. A
+  number with `%` glued to it, or with `%` or the word for it at the end of its phrase, in any language the runtime writes numbers in
+  ("12,5 Prozent"), is left as written, in a page, in a question and in what a model answers. One that may be a sum, an age or another
+  number of somebody's stays hidden: [the limits](docs/guide/limits.md#numbers-amounts-dates-and-identifiers) say where.
 - A bank's or a company's name at the head of a statement or a letter, which could be read as an IBAN or an account number, takes an
   organization's tag, the one it has in the rest of the text. It had two.
 - The words the model is asked for a value by -- IBAN, account number, username and the like --, in a question or in an empty form, are not
   hidden as if they were one.
-- A type an administrator declared takes its records whatever its name and its fields' names are. Where one of them read as a person, a place
-  or a sum -- a type `cad`, a field `skipper` --, the write could be refused, `400 records_invalid`, with nothing said of which value or why.
-  Those words are nobody's data, and stay as they are.
+- A type an administrator declared takes its records whatever its name and its fields' names are. Where one of them read as a person, a
+  place or a sum -- a type `cad`, a field `skipper` --, the write could be refused, `400 records_invalid`, with nothing said of which
+  value or why. Those words are nobody's data, and stay as they are. A write that splits a datum between two values, a card's number say,
+  is refused still, `crossed`, by the path of each.
 - An answer that names a document, a type, a Space or a record by its id gives the id whole. In about one document in 3,700 the digits of the
   id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
 - The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed

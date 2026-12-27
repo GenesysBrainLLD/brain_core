@@ -241,20 +241,14 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   joiner as a space, but not the Arabic letter mark, a soft hyphen or another format character, so a card or an account number with one of
   those between its groups stays in clear. A zero-width mark beside a space counts as a second space, which keeps the groups apart the same
   way.
-- **An id of the product's can hold a card's digits**: ids are drawn at random, and the digits of about one document's id in 3,700 pass a
-  card's check. An answer gives whole an id that its sources show; in a question, a page or a memory, such an id is written with a card's
-  tag inside it, and names nothing.
-- **A percentage may still be masked, as an amount most often**: a number with `%`, or with the word the runtime's number formats write a
-  percentage with in any of their languages ("5 per cent", "12,5 Prozent"), is no value of anybody's; but one with more than three digits
-  before its decimals ("1250%"), one over a hundred or with three decimals that a space parts from its sign or its word ("120 %", "4,125
-  percent"), one whose sign or word, a space away, is followed by words and another number, as the next column's title is by its value ("5 %
-  of the 90 firms"), one a space away from its sign after a word of money ("a fee of 2.50 %"), one the model reads with other words or
-  numbers, or without its sign ("0 to 3/8 percent", "7 4%"), one written in words ("five percent"), and one under another name ("5 pct",
-  "250 basis points") may be.
-- **A sum or an age may be read as a percentage, and stay in clear, where the text writes it as one**: with nothing between it and the sign
-  that opens the next column's title, one of three digits at most before its one mark ("864% of costs", "86,400% of costs"); a space away
-  from that sign, one of a hundred or less where no value follows the title on its line ("Fuel 64 % of costs"); and one over the rate that
-  follows a slash ("30/70%"), or before a rate written as a fraction ("Rent 64 3/4%").
+- **An id of the product's can hold a card's digits by chance**, as about one document's id in 3,700 does. An answer gives whole an id
+  that its sources show; in a question, a page or a memory, such an id is written with a card's tag inside it, and names nothing.
+- **A percentage may still be masked, as an amount most often**, where something else can be read in it: where its phrase goes on after a
+  sign or a word that stands a space away ("18 % over the summer"), where another number follows it in its phrase ("18% and 6.5%"), after
+  a money word ("Bonus: 5%"), where the model reads an age or a tax number ("The tax is 6%"), where it opens a line, a cell or a sentence
+  and holds a comma ("12,5%"), and where it is written in another way ("1250%", "%25", "3-4%", "five percent", "5 pct").
+- **Any other percentage stays in clear, whatever it says**: a sum or an age that the text itself writes so is read as one ("up to 850%"),
+  and a percentage can say something of somebody, a share of body fat or a degree of disability, which is no category of the masker's.
 - **A count after a money word is masked as an amount**: a number with a thousands separator or two decimals after a word such as "Total",
   "Balance" or "Price", and any one number under a column or after a key such a word names -- "Total items", `"total": 3` --, is read as a
   sum, in the safe direction.
@@ -478,11 +472,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **An agent's first context lists the reader's first 40 documents**, the first in their ids' order: where the reader may read more, an
   answer resting on that list is partial, the documents past it named unread, and one resting on two of its entries or more is first sent
   back once to read past the list.
-- **A question's amount is set against the rows' amounts only where the question's masking reads it as an amount**: one it leaves in
-  clear -- "fee of 250" -- is compared with none, and the answer's model cannot tell which row holds it.
-- **Where a question masks an amount, the masker tells the answer's model which rows' amounts equal it**, a line the core never reads.
-  What the model then does -- the rows its answer rests on, the tools it calls -- can show the core which rows hold an amount equal to the
-  question's, by their tags, never a value.
+- **A question's amount is set against the rows' amounts only where the question's masking reads it as an amount**, or where it is a
+  percentage written with its sign: any other it leaves in clear -- "fee of 250" -- is compared with none, and the answer's model cannot
+  tell which row holds it.
+- **Where a question masks an amount, or writes such a percentage, the masker tells the answer's model which rows' amounts equal it**, a
+  line the core never reads. What the model then does -- the rows its answer rests on, the tools it calls -- can show the core which rows
+  hold an amount equal to the question's, by their tags: never a value, but for a percentage the question itself writes in clear.
 - **A computation reads a value only through a row its reader may read that was written with it**: a passage, a brief or a record whose
   own write holds the value. An amount's tag that a readable record copied from a page its reader cannot read is refused as standing in
   nothing the reader may read, and so is a table's cell whose write is sealed in a Space the read does not name.
