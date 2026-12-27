@@ -276,14 +276,15 @@ jobs:
         with:
           python-version: '3.11'
       # Each cache restored here and saved as soon as what it holds is checked, not at the job's end, which saves only a
-      # job that succeeded: a gold set gone red leaves the next run warm.
+      # job that succeeded: a gold set gone red leaves the next run warm. The wheels' is named by uv's version too: a release that
+      # keeps its cache in other folders finds nothing in an older one's, and would fetch every wheel at each run, saving none.
       - name: the wheels' cache
         if: steps.scope.outputs.required == 'true'
         id: wheels-cache
         uses: actions/cache/restore@v6
         with:
           path: /home/runner/.cache/genesysbrain/uv
-          key: runtimes-wheels-${{ runner.os }}-${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}
+          key: runtimes-wheels-${{ runner.os }}-uv-0.14.0-${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}
       # Every wheel from the lock and its sha256, torch's the CPU's (pyproject.toml); nothing resolved here.
       - name: the runtime, from its lock
         if: steps.scope.outputs.required == 'true'
@@ -304,7 +305,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: /home/runner/.cache/genesysbrain/uv
-          key: runtimes-wheels-${{ runner.os }}-${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}
+          key: runtimes-wheels-${{ runner.os }}-uv-0.14.0-${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}
       # The runtimes' start and this job's wait, with no model and each on its runtime's own interpreter, before the weights:
       # a runtime answers nothing but a refusal until its identity is set, and the script takes the NER's for ready only on
       # an answer that names its runtime. A step each, its suite's command alone, so that the suite's exit is the step's;

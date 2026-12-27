@@ -495,10 +495,12 @@ test('the real model\'s job tests the runtimes\' start and its own wait, a step 
         assert.ok(synced < tested, `${file}: after its runtime is installed from its lock`);
         assert.ok(tested < at('tools/gold/weights.ts fetch') && tested < at('id: gold'), `${file}: before the weights and the gold set`);
     }
-    // One cache holds both runtimes' wheels, restored before either is installed and saved after both: its key moves with either lock.
-    const key = 'key: runtimes-wheels-${{ runner.os }}-${{ hashFiles(\'services/masker/ner-runtime/uv.lock\', \'services/masker/judge-runtime/uv.lock\') }}';
+    // One cache holds both runtimes' wheels, restored before either is installed and saved after both: its key moves with either lock, and with
+    // uv, the one the job installs.
+    const uv = /\/astral-sh\/uv\/releases\/download\/([\d.]+)\//.exec(WORKFLOWS.get('ci.yml')!)?.[1];
+    const key = `key: runtimes-wheels-\${{ runner.os }}-uv-${uv}-\${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}`;
     const [restored, saved] = ['restore', 'save'].map((which) => at(new RegExp(`uses: actions/cache/${which}@v\\d+\\n {8}with:\\n {10}path: /home/runner/\\.cache/genesysbrain/uv$`, 'm'))) as [number, number];
-    assert.ok(steps[restored]!.includes(key) && steps[saved]!.includes(key), 'the wheels\' cache, keyed by both locks');
+    assert.ok(steps[restored]!.includes(key) && steps[saved]!.includes(key), 'the wheels\' cache, keyed by uv\'s version and by both locks');
     assert.ok(restored < at('working-directory: services/masker/ner-runtime\n') && at('working-directory: services/masker/judge-runtime\n') < saved, 'restored before both, saved after both');
 });
 
