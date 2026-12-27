@@ -177,8 +177,8 @@ uv itself, held to its SHA-256, fetches a Python 3.11 where the Mac has none:
 
 ```sh
 cd "$GB/downloads"
-curl -fsSLO https://github.com/astral-sh/uv/releases/download/0.13.5/uv-aarch64-apple-darwin.tar.gz
-echo "743f85035a1996ecb350659e01cd9faea9709829be09b1b4b03c73eaf3c9cd73  uv-aarch64-apple-darwin.tar.gz" | shasum -a 256 -c -
+curl -fsSLO https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz
+echo "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1  uv-aarch64-apple-darwin.tar.gz" | shasum -a 256 -c -
 mkdir -p "$GB/uv" && tar -xzf uv-aarch64-apple-darwin.tar.gz -C "$GB/uv" --strip-components 1
 cd "$GB/genesysbrain"
 UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
