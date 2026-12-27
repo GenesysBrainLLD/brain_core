@@ -8330,6 +8330,7 @@
 {"from_module":"tools/deploy/rehearsal.test.ts","to_module":"tools/rehearsal/environment.ts","kind":"import"}
 {"from_module":"tools/deploy/restore.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/deploy/sharedMemory.test.ts","to_module":"tools/copies/yaml.ts","kind":"import"}
+{"from_module":"tools/deploy/sharedMemory.test.ts","to_module":"tools/deploy/testing/guide.ts","kind":"import"}
 {"from_module":"tools/deploy/sharedMemory.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/deploy/testing/guide.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/deploy/testing/manifests.ts","to_module":"tools/copies/yaml.ts","kind":"import"}
