@@ -71,7 +71,7 @@ jobs:
 
     steps:
       - &checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           # The whole history, with its tags: the English gate reads every commit message reachable from HEAD, of which a shallow clone
           # would silently check fewer, and gate 17 compares the tree with the last release's tag.
@@ -524,7 +524,7 @@ jobs:
     # so that a slow download does not end the job cancelled.
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: ${{ always() }}
         with:
           # The change the real model's job decided on, read again here: its commits, not the last one alone.
