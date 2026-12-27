@@ -5,10 +5,11 @@
 // date or store number is read as money: before a rate ("a year", "per month", "p.a."), at 100 or more or written with a separator,
 // decimals or a scale, never a year from 1900 to 2099 written without separators; right after a money word ("salary of", "balance:",
 // "Paid out"), written as money is, with a thousands separator or two decimals; and as a sheet's cell, written in full as money
-// (sumsAsCells). Declared limits: "50 an hour" and "fee of 250" are not taken, and "5 pounds of flour" or a quantity written in full as
-// money in a sheet's cell are masked as amounts, in the safe direction.
+// (sumsAsCells). A number written with a percentage's sign or word is a rate, no sum, whoever reads it (isARate). Declared limits: "50 an
+// hour" and "fee of 250" are not taken, and "5 pounds of flour" or a quantity written in full as money in a sheet's cell are masked as
+// amounts, in the safe direction.
 
-import { COMPACT_SCALES } from './cldrTables.ts';
+import { COMPACT_SCALES, PERCENT_WORDS } from './cldrTables.ts';
 import { SpansInOrder } from './inOrder.ts';
 import { isSpace, readDigits, SPACE, toItsValue } from './separators.ts';
 import type { DetectorSpan } from './types.ts';
@@ -203,7 +204,7 @@ export function detectAmounts(text: string, reached: (start: number, end: number
         if (isYear(m[0]) || !isRateSum(m[1]!, m[2]!)) continue;
         add(m.index, m.index + m[0].length);
     }
-    for (const m of text.matchAll(AFTER_A_MONEY_WORD)) add(m.index, m.index + m[0].length);
+    for (const m of text.matchAll(AFTER_A_MONEY_WORD)) if (!percentAfter(text, m.index, m.index + m[0].length, PERCENT_NEXT)) add(m.index, m.index + m[0].length);
     for (const sum of sumsAsCells(text, reached)) add(sum.start, sum.end);
     return spans.inOrder();
 }
@@ -632,6 +633,58 @@ export function anAmount(view: string, start: number, end: number): boolean {
     SCALE_AND_CURRENCY.lastIndex = last;
     if (last + (SCALE_AND_CURRENCY.exec(cell)?.[0].length ?? 0) === cell.length) return true;
     return gluedEnd(cell, last) === cell.length && A_CODE.test(cell.slice(last));
+}
+
+/** The signs of a hundredth, a thousandth and a ten-thousandth, in every writing Unicode gives them. */
+const PERCENT_SIGN = String.raw`[%\u2030\u2031\u066a\u0609\u060a\ufe6a\uff05]`;
+/** A percentage's sign, or its word in any language of the runtime's (cldrTables.ts). */
+const PERCENT = String.raw`(?:${PERCENT_SIGN}|(?:${alternation(PERCENT_WORDS)})(?![\p{L}\p{M}]))`;
+/** A number of a range of rates, three digits and two decimals at most: a longer one before a dash is a price, less a rate ("1,200-5%"). */
+const RANGED = String.raw`[0-9]{1,3}(?:[.,\u066b][0-9]{1,2})?`;
+/** What a rate is written of: a fraction, a whole number before it or not ("2-5/8"); a range ("3-4"); a number, its decimals after a point or a comma. */
+const RATED = String.raw`(?:(?:${MINUS}|\p{Sm})+${IN_A_SUM}*)?(?:(?:[0-9]{1,2}(?:${MINUS}|${IN_A_SUM}))?[0-9]+[/\u2044][0-9]+|${RANGED}${MINUS}${RANGED}|${NUMBER}|[0-9]+[,\u066b][0-9]+)(?![0-9]|[.,\u066b/\u2044][0-9])`;
+/** A rate, its percentage after it or before it, and the spaces that close it: read one after another over a reading. */
+const RATE_HERE = new RegExp(`(?:${RATED}${IN_A_SUM}*${PERCENT}|${PERCENT}${IN_A_SUM}*${RATED})${IN_A_SUM}*`, 'iuy');
+const RATED_ALONE = new RegExp(`^${RATED}$`, 'u');
+const PERCENT_BEFORE = new RegExp(`^${PERCENT_SIGN}`, 'u');
+/** What follows a number that is a rate's: the sign, or, where the text's words are English, the word too. */
+const PERCENT_SIGN_NEXT = new RegExp(`(${IN_A_SUM}*)${PERCENT_SIGN}`, 'uy');
+const PERCENT_NEXT = new RegExp(`(${IN_A_SUM}*)${PERCENT}`, 'iuy');
+const RANGES = new RegExp(`(?<![0-9])(${RANGED})${MINUS}(${RANGED})(?![0-9/\u2044])`, 'gu');
+const valueOf = (ranged: string): number => Number(ranged.replace(/[^0-9]/u, '.'));
+
+/**
+ * Whether a percentage follows a number: glued to it, or a space apart from one not written in full as money, which another column's title may
+ * follow ("1,204.55 % paid").
+ */
+function percentAfter(view: string, start: number, end: number, next: RegExp): boolean {
+    next.lastIndex = end;
+    const after = next.exec(view);
+    return after !== null && (after[1] === '' || !inFull(view, { start, end }));
+}
+
+/**
+ * Whether a stretch read as an amount is a rate and no sum: numbers each written with a percentage's sign or word and nothing else -- no
+ * currency, no other word --, or one beside the sign the reading left out. A word is taken inside the reading alone: beside it, it may be
+ * another language's for something else ("1500 faiz", an interest in Turkish), which the model reads apart. Two numbers with one sign ("500
+ * 3%", a sum and a rate) and a range that falls ("9-5%") stay an amount's.
+ */
+export function isARate(text: string, start: number, end: number): boolean {
+    const from = Math.max(0, start - 1);
+    const view = readDigits(text.slice(from, end + CURRENCY_REACH));
+    const first = start - from;
+    const last = end - from;
+    const surface = view.slice(first, last);
+    let at = 0;
+    while (at < surface.length) {
+        RATE_HERE.lastIndex = at;
+        if (!RATE_HERE.test(surface)) break;
+        at = RATE_HERE.lastIndex;
+    }
+    const whole = at > 0 && at === surface.length;
+    if (!whole && !(RATED_ALONE.test(surface) && ((first === 1 && PERCENT_BEFORE.test(view)) || percentAfter(view, first, last, PERCENT_SIGN_NEXT)))) return false;
+    for (const [, low, high] of surface.matchAll(RANGES)) if (valueOf(low!) > valueOf(high!)) return false;
+    return true;
 }
 
 /**

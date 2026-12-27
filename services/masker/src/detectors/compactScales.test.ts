@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMPACT_SCALES, LIST_CONJUNCTIONS } from './cldrTables.ts';
-import { listConjunctions, MORE_LOCALES, pluralSamples, runtimeLanguages, scalesOf } from './compactScales.ts';
+import { COMPACT_SCALES, LIST_CONJUNCTIONS, PERCENT_WORDS } from './cldrTables.ts';
+import { listConjunctions, MORE_LOCALES, percentWords, pluralSamples, runtimeLanguages, scalesOf } from './compactScales.ts';
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 const CAPITALS = LETTERS.toUpperCase();
@@ -66,4 +66,12 @@ test('@lesson each plural category the runtime\'s rules give a language is asked
 test('@lesson the conjunctions the masker reads are those the runtime writes between a list\'s two items in every language of its numbers, each once', () => {
     assert.deepEqual(LIST_CONJUNCTIONS, listConjunctions(), 'cldrTables.ts as the runtime reads it: ./tools/node tools/cldr/tables.ts writes it again');
     assert.ok(LIST_CONJUNCTIONS.includes('y') && LIST_CONJUNCTIONS.includes('and') && LIST_CONJUNCTIONS.includes('und'), 'the control: Spanish, English, German');
+});
+
+// @lesson -- red with the table's words other than the runtime writes them (cldrTables.ts, tools/cldr/tables.ts), or with a plural form
+// unasked: "5 процентов" read as no percentage beside "1 процент".
+test('@lesson the words of a percentage the masker reads are those the runtime writes in every language of its numbers, in every plural form, each once', () => {
+    assert.deepEqual(PERCENT_WORDS, percentWords(), 'cldrTables.ts as the runtime reads it: ./tools/node tools/cldr/tables.ts writes it again');
+    for (const word of ['percent', 'per cent', 'por ciento', 'pour cent', 'prozent', 'процент', 'процента', 'процентов']) assert.ok(PERCENT_WORDS.includes(word), word);
+    for (const word of PERCENT_WORDS) assert.ok(/\p{L}/u.test(word) && word === word.trim() && word === word.toLowerCase(), word);
 });

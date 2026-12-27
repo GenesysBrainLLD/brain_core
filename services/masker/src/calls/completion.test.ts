@@ -343,10 +343,11 @@ test('@lesson a value the model writes that no source shows and the user\'s data
         assert.equal(textOf((await completion(r.call(), pesos.deps, signal(), 20_000)).answer.step), `The fee is ${coded}.`, coded);
     }
     // The page's amount in another currency, or with no currency written, is no data of the user's: as written, its digits as the page's.
-    for (const fee of ['EUR 48,250', '€48,250.00', '48,250.00', '48,250.00%']) {
+    // A percentage of the same digits is no amount at all: as written, and none counted.
+    for (const [fee, counted] of [['EUR 48,250', 1], ['€48,250.00', 1], ['48,250.00', 1], ['48,250.00%', 0]] as const) {
         const other = depsOf(r.world, answerWritten(`The fee is ${fee}.`, []), names);
         const { answer: told, counts: tally } = await completion(r.call(), other.deps, signal(), 20_000);
-        assert.deepEqual([textOf(told.step), tally.asWritten], [`The fee is ${fee}.`, 1], fee);
+        assert.deepEqual([textOf(told.step), tally.asWritten], [`The fee is ${fee}.`, counted], fee);
     }
     // A name past the bounds of a canonical, the model's alone: as written, the bound being the user's stored data's, never the model's text;
     // one holding the user's data, REDACTED, nothing of it a tag can keep.
@@ -1591,21 +1592,22 @@ test('@lesson the tags the comparison could not read are written once, whatever 
 });
 
 // @lesson -- red with a unit read where a writing gives none, or none read where it gives one (compute/amounts.ts, sameAmount): a question's
-// amount of no currency misses a row's of one, a percentage meets a currency or a number of no unit, or a number of no unit a percentage;
-// red with two numbers set apart by a double's last digit, or two amounts no reader reads taken for one; red with a question's date of
-// birth read as an amount, or a row's tag of another family that writes an amount left out.
-test('@lesson each amount the question writes, a line of its own: one of no currency meets a row\'s of any, never a percentage; a percentage a percentage alone; a scale\'s letter the same number its digits write; a row\'s tag of another family that writes an amount read as one; one the question writes that no reader reads said unread, the rows unread named once; the question\'s date of birth no amount', async () => {
+// amount of no currency misses a row's of one, or meets a row's percentage; red with two numbers set apart by a double's last digit, or two
+// amounts no reader reads taken for one; red with a question's date of birth or its percentage read as an amount, or a row's tag of another
+// family that writes an amount left out.
+test('@lesson each amount the question writes, a line of its own: one of no currency meets a row\'s of any, never a percentage; a scale\'s letter the same number its digits write; a row\'s tag of another family that writes an amount read as one; one the question writes that no reader reads said unread, the rows unread named once; the question\'s date of birth no amount, nor its percentage, which stays in clear', async () => {
     const amounts = ['750', '4.5%', '£8,200,000', 'two thousand pounds'];
     const r = await completionWorld(`Did Elspeth Varrow, born 4 May 1980, pay ${amounts.join(' or ')}?`, random,
         [...READS, ...amounts.map((surface) => ({ surface, category: 'amount' as const })), { surface: '4 May 1980', category: 'dob' as const }]);
     const asked = tagsOf(r.asked.masked).filter((t) => t.startsWith('[AMOUNT_'));
-    assert.ok(asked.length === 4 && tagsOf(r.asked.masked).some((t) => t.startsWith('[DOB_')), `four amounts and a date of birth in ${r.asked.masked}`);
+    assert.ok(asked.length === 3 && tagsOf(r.asked.masked).some((t) => t.startsWith('[DOB_')) && r.asked.masked.includes(' or 4.5% or '),
+        `three amounts, a date of birth and a percentage in clear in ${r.asked.masked}`);
     const rows = amountsWrite(r, 'a'.repeat(32), 'a'.repeat(16), ['€750', '750 GBP', '750', ['ADDRESS', '750'], '750%', '£4.5', '4.5%', '4.5', '£8.2m',
         '8,200,000.00 EUR', '2,000 tonnes', 'TEST']);
-    const [seven, rate, millions, unread] = asked as [string, string, string, string];
-    const [eur, gbp, bare, address, hundredths, pounds, percent, plain, scaled, , tonnes] = rows.tags;
-    assert.equal(await toldOf(r, [rows]), `\n${seven}: ${[eur, gbp, bare, address].join(', ')}\n${rate}: ${percent}\n${millions}: ${scaled}\n${unread}: unread`
-        + `\nunread: ${tonnes}`, `not ${hundredths}, a percentage, nor ${pounds} or ${plain} beside one; no line of the date of birth`);
+    const [seven, millions, unread] = asked as [string, string, string];
+    const [eur, gbp, bare, address, hundredths, , , , scaled, , tonnes] = rows.tags;
+    assert.equal(await toldOf(r, [rows]), `\n${seven}: ${[eur, gbp, bare, address].join(', ')}\n${millions}: ${scaled}\n${unread}: unread`
+        + `\nunread: ${tonnes}`, `not ${hundredths}, a percentage; no line of the date of birth, nor of the question's own percentage`);
 });
 
 // @lesson -- red with the source opened again for the masking where its amounts were compared (calls/completion.ts, completion): a check made

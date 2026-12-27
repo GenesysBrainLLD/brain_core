@@ -7,7 +7,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compactScales, listConjunctions } from '../../services/masker/src/detectors/compactScales.ts';
+import { compactScales, listConjunctions, percentWords } from '../../services/masker/src/detectors/compactScales.ts';
 
 const TABLE = join(import.meta.dirname, '..', '..', 'services', 'masker', 'src', 'detectors', 'cldrTables.ts');
 
@@ -21,6 +21,11 @@ const text = `// Written by ./tools/node tools/cldr/tables.ts from the runtime's
 /** The compact scales of the runtime's CLDR, each writing once, in code point order (compactScales.ts, compactScales). */
 export const COMPACT_SCALES: readonly string[] = Object.freeze([
 ${list(compactScales())}
+]);
+
+/** The words the runtime's CLDR writes a percentage with, in small letters, each once (compactScales.ts, percentWords). */
+export const PERCENT_WORDS: readonly string[] = Object.freeze([
+${list(percentWords())}
 ]);
 
 /** The conjunctions the runtime's CLDR writes between a list's two items, in small letters, each once (compactScales.ts, listConjunctions). */

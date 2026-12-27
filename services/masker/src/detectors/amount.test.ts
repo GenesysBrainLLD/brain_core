@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AMOUNT_SCALES, detectAmounts, MINUS_SIGNS, numbersWhole, RUNTIME_SCALES } from './amount.ts';
-import { COMPACT_SCALES } from './cldrTables.ts';
+import { AMOUNT_SCALES, detectAmounts, isARate, MINUS_SIGNS, numbersWhole, RUNTIME_SCALES } from './amount.ts';
+import { COMPACT_SCALES, PERCENT_WORDS } from './cldrTables.ts';
 import { readAmount, UNREAD } from '../compute/amounts.ts';
 import { assertLinear } from '../testing/cost.ts';
 
@@ -597,4 +597,50 @@ test('@lesson in a block of lines whose rows -- a line holding a date and ending
     assert.deepEqual(found(['Results', 'Total  1,250.00', '03/03/2025  Glucose  5.40', '04/03/2025  Potassium  4.10'].join('\n')), ['1,250.00']);
     // A register of counts written in full as money is read as money's, its small values sums, in the safe direction (declared).
     assert.deepEqual(found(['01/03  Odometer  45,210.00', '02/03  Trip  132.40', '03/03  Trip  58.20'].join('\n')), ['45,210.00', '132.40', '58.20']);
+});
+
+/** Whether a surface of a text -- the text whole by default -- is read a rate. */
+const rate = (text: string, surface = text): boolean => {
+    const start = text.indexOf(surface);
+    assert.ok(start >= 0, surface);
+    return isARate(text, start, start + surface.length);
+};
+
+test('@lesson a number written with a percentage\'s sign or its word is a rate and no sum: the sign of any script, before or after, glued or spaced; the word of every language the runtime writes; a fraction, a sign, a range', () => {
+    // On the real runtime, of two percentages of one page the first was read an amount at 0.03 and the second not: which one a tag, by chance.
+    for (const written of ['18%', '18 %', '6,5\u202f%', '39,412%', '1,204.5%', '1.204,5 %', '0.350000%', '%25', '%6,5', '\uff11\uff18\uff05', '\u0661\u0668\u066a', '\u0663\u066b\u0667\u0665\u066a',
+        '3.5\u2030', '4.25\u200b%', '7.5%\u200f', '-4.2%', '\u22121,5 %', '~18%', '<5%', '2 percent', '2 Percent', '1.75 per cent', '3,75 por ciento', '3,75 pour cent',
+        '3,75 Prozent', '3,75 per cento', '3/8 percent', '2-5/8 percent', '12 3/8 percent', '3-4%', '0.5\u20131.25%', '5% - 7%', '5-5%']) assert.ok(rate(written), written);
+    // Each of the words the runtime writes, after its number and before it, in capitals too.
+    for (const word of PERCENT_WORDS) for (const written of [`2 ${word}`, `${word} 2`, `2,5 ${word.toUpperCase()}`]) assert.ok(rate(written), written);
+    // The reading that left the sign out, a letter's room from it at most.
+    assert.ok(rate('Gained 0.35% in all', '0.35') && rate('up 25 % on last year', '25') && rate('oran %25 oldu', '25') && rate('up 25\u200b% on', '25'));
+});
+
+test('@lesson a sum beside a percentage stays a sum: with its currency, with another number, before a range that falls, in another cell, before a word the reading left out', () => {
+    for (const written of ['500', '1.204,55', '$5%', 'USD 5%', '5 EUR %', '500 3%', '2024 18%', '7 4%', '18% 25', '1,200-5%', '500-3%', '9-5%', '5% of 500', '0 to 3/8 percent', '50 cent',
+        '5 per centum', '%', 'percent']) assert.ok(!rate(written), written);
+    // "1500 faiz" is 1,500 of interest in Turkish and 1,500 percent in Azerbaijani, "40 posto auto" forty of a car's place in Italian and "40
+    // posto" forty percent in Croatian: the model reads the number with the word where it is a percentage's, and alone where it is not.
+    assert.ok(!rate('bankaya 1500 faiz', '1500') && rate('1500 faiz') && !rate('ho pagato 40 posto auto', '40'));
+    // A column's title after a sum in full, a cell apart, a line apart.
+    assert.ok(!rate('Total 1,204.55 % paid 3', '1,204.55') && rate('Total 1,204.55% paid', '1,204.55'));
+    for (const apart of ['\t', '\n']) assert.ok(!rate(`Rent 500${apart}% of all`, '500'), JSON.stringify(apart));
+});
+
+test('@lesson the rule that reads a sum after a money word reads none before a percentage\'s sign or word', () => {
+    assert.deepEqual(found('Dividend earned 0.35% this year, a fee of 2.50 % and 1.75 percent paid 4.25 per cent'), []);
+    // The controls: the sums beside them, a percentage of a sum, a sum in full before a column's title.
+    assert.deepEqual(found('Dividend earned 0.80 and 3%'), ['0.80']);
+    assert.deepEqual(found('Paid 1,204.55 % paid'), ['1,204.55']);
+    assert.deepEqual(found('Balance 500.00\t% 3'), ['500.00']);
+    assert.deepEqual(found('Fee 1,250.00 per centum'), ['1,250.00']);
+});
+
+test('a rate is read in time linear in the reading: rates one after another, digits, dashes and spaces that end in none', () => {
+    const shapes: ReadonlyArray<readonly [string, (n: number) => string]> = [
+        ['rates and a letter', (n) => `${'1% '.repeat(n / 3)}x`], ['words and a letter', (n) => `${'1 percent '.repeat(n / 10)}x`], ['digits', (n) => `${'1'.repeat(n)}x`],
+        ['numbers', (n) => '1 '.repeat(n / 2)], ['dashes', (n) => '1-'.repeat(n / 2)], ['fractions', (n) => '1/'.repeat(n / 2)], ['spaces', (n) => `5${' '.repeat(n)}`], ['signs', (n) => `${'-'.repeat(n)}5`],
+    ];
+    for (const [name, make] of shapes) assertLinear(name, (text: string) => isARate(text, 0, text.length), make, 12_000, 100);
 });

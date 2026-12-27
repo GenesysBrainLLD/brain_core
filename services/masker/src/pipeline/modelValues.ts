@@ -10,6 +10,7 @@
 // end a sentence's closing mark --, never a handle's underscore or an IPv6 address's colons.
 
 import { TAG_TYPE, type Reading } from '../categories.ts';
+import { isARate } from '../detectors/amount.ts';
 import { abaRoutingValid, ibanValid } from '../detectors/checksums.ts';
 import { detectDomains, domainKey } from '../detectors/domain.ts';
 import { detectNinos, detectSsns, detectUkVat, IBAN_LENGTHS } from '../detectors/identifiers.ts';
@@ -342,8 +343,9 @@ function spokenRun(text: string, start: number, end: number): string {
 
 /**
  * Whether a span the model read as a value holds what its reading must: a letter or a digit; a phone, a digit or a spoken number as long as
- * the shortest phone; a card, the four digits its tag keeps. One that holds none, "Tel." as a phone, "Visa" as a card, is no value: dropped,
- * it never evicts a span that is one (ner/windows.ts, readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts).
+ * the shortest phone; a card, the four digits its tag keeps; an amount, more than a rate (detectors/amount.ts, isARate). One that does not,
+ * "Tel." as a phone, "Visa" as a card, "18%" as an amount, is no value: dropped, it never evicts a span that is one (ner/windows.ts,
+ * readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts).
  */
 export function holdsItsKind(reading: Reading, text: string, span: { readonly start: number; readonly end: number }): boolean {
     const surface = text.slice(span.start, span.end);
@@ -355,6 +357,7 @@ export function holdsItsKind(reading: Reading, text: string, span: { readonly st
         return spokenDigits(surface) !== undefined && (spokenDigits(spokenRun(text, span.start, span.end))?.length ?? 0) >= SHORTEST_PHONE;
     }
     if (reading === 'card') return digitsOf(surface).length >= 4;
+    if (reading === 'amount') return !isARate(text, span.start, span.end);
     return true;
 }
 
