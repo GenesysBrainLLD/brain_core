@@ -259,7 +259,9 @@ then the same with 1.0.0, where the last release is another. Whose each folder i
 what each module imports, and from the paths a suite writes. It names first the commit it runs on, then what it does not run: by name the
 suites that reach a client and are not seen to start a server, by number those that start one and call it by hand. Then, of each way, how
 many lessons ran, passed on its servers, passed without them, which say nothing of the two, and did not pass. It wants the empty cluster of
-a whole `./tools/ci`, and, where that release's lock names other packages than this tree's, npm's registry, to install them.
+a whole `./tools/ci`, started with `-c allow_system_table_mods=on`: the schema of a release up to 1.0.2 makes pg_textsearch in `pg_catalog`,
+where Postgres makes the one this tree pins under that setting alone. And, where that release's lock names other packages than this tree's,
+it wants npm's registry, to install them.
 
 It takes away what its run made, stopped half way too, and nothing else: its files, the processes it started, and the databases and the
 roles of its suites. What it finds on the cluster besides, it says by its name after `left behind`, and leaves to you. Where both its own

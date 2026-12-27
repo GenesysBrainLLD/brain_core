@@ -55,3 +55,19 @@ test('@lesson what the suites of a run left on the cluster goes, a database by t
         throw unmade;
     }).catch((error: unknown) => { if (error !== unmade) throw error; });
 });
+
+// @lesson -- red without the setting asked for (cluster.ts, asked): each lesson that starts the server of a release up to 1.0.2 fails in its
+// installation, "permission denied to create", and the run says of each that its client is refused.
+test('@lesson a cluster on which the schema of an older release does not install is refused before the run, with the setting that lets it; one that has it is taken', async () => {
+    const admin = postgres(maintenanceUrl(), { max: 1, onnotice: () => {} });
+    try {
+        for (const [set, refused] of [['off', /^the cluster DATABASE_URL names has allow_system_table_mods off, .* start it with -c allow_system_table_mods=on \(/], ['on', null]] as const) {
+            await admin.unsafe(`SET allow_system_table_mods = ${set}`);
+            const said = await asked(admin, 'free', []);
+            if (refused === null) assert.equal(said, null);
+            else assert.match(said ?? '', refused);
+        }
+    } finally {
+        await admin.end({ timeout: 5 });
+    }
+});
