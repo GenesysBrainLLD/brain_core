@@ -365,7 +365,8 @@ release, so that whoever reads several finds the same thing in the same place:
 - what it is for, in the words by which [the licence](../../LICENSE.md) knows a new version: it fixes a vulnerability or a defect, keeps the
   product working with what it runs on, or adds or changes a function;
 - the releases it is installed over;
-- `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
+- `Way back:`, always: the oldest release that [the check on a server](#the-check-of-an-upgrade-on-a-server) saw start again on the data as
+  this one leaves it, or `a copy alone`; of a release that owes no such check, what the last one's notes say;
 - what holds for the texts already stored, and the settings that are new, where there are any.
 
 They end as every release's do, the packages by their addresses and the bills by their names:
@@ -594,7 +595,7 @@ first turn, `$CHECK/last/deploy/README.md`, and the new one's, `$CHECK/next/depl
 | 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
 | 4. Read | `read` and `add` by both releases' clients; the query; the folder copied (section 9), then `main.ts once`; `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
 | 5. The rehearsal | Section 8, on the stand-in, `./tools/rehearse` itself typed in `$CHECK/next`, whose packages are those of the clients it runs; a new folder in `GENESYSBRAIN_REHEARSAL_OUT` at each run. The audits' role is there, and its command, which refuses to make it twice, is left out; what takes the counter off takes the role too, and it is made once more for the turns after | Every step passed, and nothing left |
-| 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; the upgrade again | No difference, what was written after the upgrade read too: only then may `Way back:` name this release |
+| 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; then one release further back, as is said below; then the upgrade again, from there | No difference, what was written after the upgrade read too: `Way back:` names the oldest release seen so, and no other |
 | 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy -- where nothing was put back, what the first `take` took away is a difference --, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
 
 **Told to wait**, the stand-in takes 20 s before each answer about a document, so that one is still under way when the core is stopped; the
@@ -603,6 +604,16 @@ second line lets it go:
 ```sh
 kubectl -n server-check exec deployment/provider -- sh -c 'echo 20 > /tmp/wait'
 kubectl -n server-check exec deployment/provider -- rm -f /tmp/wait
+```
+
+**One release further back**, in the sixth turn: where the last release's own notes name an older one in `Way back:`, the data goes on back to
+that one, by the same commands of "Going back", with that release's tag and its images' in the place of the last one's, and is read by its
+clients and by this tree's. Its images are on the cluster since an earlier check, by the tag that release's guide gave them, or are built from
+its tag by section 3. Its clients are those of one clone more, made now, and named to the program as the last release's are, `$CHECK/older`:
+
+```sh
+OLDER=<the release that `Way back:` names in the last one's notes>
+cd "$CHECK" && cp -R last older && git -C older checkout "$OLDER" && (cd older && npm ci)
 ```
 
 **Timed**, beside the third turn and the sixth, each of these in a shell of its own in `$CHECK/next`, from before the core's stop until it
@@ -634,7 +645,8 @@ six; the rehearsal thirteen, and four each to put its counter on and to take it 
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
 something else writes. A command of the guide that fails is a fault of the page or of what it starts: it is corrected in the tree, and the
-turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying `Way back: a copy alone`.
+turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying in `Way back:` the last release, where
+that one started and an older one did not, else `a copy alone`.
 
 **At the end**, `./tools/server-check away "$CHECK"` takes off the cluster the installation and all that `up` brought, known by the check's
 id, and off the host the check's lines of `/etc/hosts`; what is another check's or somebody's it leaves, and names. Its last line is the
