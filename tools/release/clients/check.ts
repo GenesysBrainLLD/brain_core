@@ -4,7 +4,7 @@
 // whose its folders are, and which of its suites put a client before the server, is read from its imports (sides.ts); each way is a tree
 // made of the two (trees.ts), whose lessons run at once with the others' (way.ts), and what they say is judged by verdict.ts.
 //
-//   tools/release-clients       on the cluster DATABASE_URL names, which it wants empty
+//   tools/release-clients       on the cluster DATABASE_URL names, which it wants empty, allow_system_table_mods on
 //
 // IT TAKES AWAY WHAT ITS RUN MADE, AND NOTHING ELSE: its files, in one folder, the ways' temporary ones too; its processes and its databases,
 // by the numbers of those that said themselves there (witness.ts), and what else has its home or its temporary files there; the roles its

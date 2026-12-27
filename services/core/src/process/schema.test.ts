@@ -408,9 +408,9 @@ test('@lesson an index of somebody\'s own on a Space\'s partition refuses the la
     assert.deepEqual(found.map((row) => row.documentId), [heron]);
 });
 
-// @lesson -- red with the installer's session under the server's own time limits (packages/db/src/installer.ts, UNBOUNDED): a step that outlasts one is
-// cut at every start, and the core never comes back.
-test('@lesson the step runs under no time limit of the server\'s or of its database\'s own', async (t) => {
+// @lesson -- red with the installer's session under the time limits its database sets (packages/db/src/installer.ts, UNBOUNDED): a step that outlasts
+// one is cut at every start, and the core never comes back.
+test('@lesson the step runs under no time limit that its database sets', async (t) => {
     const last = SCHEMA_STEPS.at(-1)!;
     if (historyLeftOut(t, [last.at])) return;
     const old = await at(t, last.at);
