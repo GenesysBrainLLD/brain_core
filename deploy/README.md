@@ -1149,10 +1149,10 @@ nothing of them changed (`schema_refused`).
 
   An installation that finds `could not resize shared memory segment` in the database's log has used it all: a search was refused, `503
   unavailable`, or the database ended every connection and started again. It gives more, as one that runs more than four processes of the
-  API does first: `example/shared-memory/` is a component to copy into its folder and to name among its kustomization's `components`,
-  `- shared-memory`, before it applies the installation again, which starts the database's pod anew. It holds both numbers, twice the
-  base's, with which 80 connections found room. Whoever changes one changes the other, the limit still an eighth of the volume: a larger
-  limit alone fills the volume sooner.
+  API does first: `example/shared-memory/` is a component to copy into its folder and to name among its kustomization's `components`, as
+  `- shared-memory`; then `kubectl apply -k <installation>`, which starts the database's pod anew. It holds both numbers, twice the base's,
+  with which 80 connections found room. Whoever changes one changes the other, the limit still an eighth of the volume: a larger limit
+  alone fills the volume sooner.
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so
   that an app's rate holds across the processes however a client spells them (`front.cfg`). A process knows nothing of what an app's
