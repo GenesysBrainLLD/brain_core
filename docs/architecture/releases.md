@@ -568,6 +568,7 @@ folder's check has an id of its own, by which its things are told from another c
 | The model key, the certificates of the two names, `authorities.pem` | `cp -R "$CHECK/server/given/." "$INSTALLATION/"`, once the example is copied there. `authorities.pem` is what [section 11](../../deploy/README.md#11-the-watch-and-its-alerts) gives the watch, and at the rehearsal what goes after the counter's certificate |
 | `components:` in the installation's kustomization | `../server/trust`, beside those that sections 9 and 11 add |
 | The masker's keys | TEST material, its environment `dev`, its recovery key in `$CHECK/recovery` |
+| `curl`, on the host, of the closed port 443 (section 6) | With `--cacert "$CHECK/server/authority/ca.pem"`: `program.env` gives the trust of the names to Node alone |
 | Keycloak's administrator | `admin`, its password's file `$CHECK/server/cluster/secrets/admin-password` |
 | The folder of the copies, on the host and as the pods see it (section 9) | `$CHECK/copies`, both |
 | The watch (section 11) | Its installation's name `server-check`, and the line `GENESYSBRAIN_WATCH_COPIES`, which the example leaves out by a `#`; no alerts, since they want a mail server |
