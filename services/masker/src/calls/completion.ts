@@ -424,7 +424,7 @@ export function amountsFound(question: readonly HeldTier3[], source: HeldSource,
 const SHOWN_IN_A_PROMPT = new RegExp(`(?<![0-9a-f])(?:${[DOCUMENT_ID, TYPE_ID, MINTED_SPACE_ID, MEMORY_ID].map(({ source }) => source.slice(1, -1)).join('|')})(?![0-9a-f])`, 'gu');
 
 /** The digits of each id a prompt shows, without its kind's word, which a model may write otherwise: "doc\\_" in Markdown. */
-export const idsShown = (prompt: string): ReadonlySet<string> => new Set((prompt.match(SHOWN_IN_A_PROMPT) ?? []).map((id) => id.slice(id.lastIndexOf('_') + 1)));
+const idsShown = (prompt: string): ReadonlySet<string> => new Set((prompt.match(SHOWN_IN_A_PROMPT) ?? []).map((id) => id.slice(id.lastIndexOf('_') + 1)));
 
 /**
  * The texts masked as the request's source was, in the turn the caller holds, the root opened under the workspace and forgotten after; a

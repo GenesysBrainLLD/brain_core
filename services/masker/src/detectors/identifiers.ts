@@ -245,9 +245,12 @@ const NOT_A_BIC: SealedSet<string> = new SealedSet(['REQUIRED', 'VERIFIED', 'PRO
     'UNSPECIFIED', 'UNDISCLOSED', 'UNCONFIRMED', 'SUPPLIED', 'ASSIGNED', 'RESOLVED', 'MISMATCH', 'TRANSACTION', 'MESSAGES', 'CUSTOMER', 'BENEFICIARY',
     'OVERSEAS', 'PLATFORM', 'REVERSAL', 'CREDITED', 'DELIVERY', 'HOLDINGS', 'PARTNERS', 'PROPERTY', 'INDUSTRY', 'INSTRUCTION', 'CONNECTIONS']);
 
-/** Whether a stretch is written as a BIC and nothing else: its shape, its country, no word a form writes in its place. */
+/** Whether letters of a BIC's shape are one: a country's fifth and sixth, and no word a form writes in its place. */
+const isABic = (code: string): boolean => BIC_COUNTRIES.has(code.slice(4, 6)) && !NOT_A_BIC.has(code);
+
+/** Whether a stretch is written as a BIC and nothing else. */
 export function writtenAsABic(surface: string): boolean {
-    return surface.replace(BIC, '') === '' && surface !== '' && BIC_COUNTRIES.has(surface.slice(4, 6)) && !NOT_A_BIC.has(surface);
+    return surface !== '' && surface.replace(BIC, '') === '' && isABic(surface);
 }
 
 /** Whether a bank detail stands near a code: a bank's word on its line or the lines around it, or an IBAN the rule read. */
@@ -270,7 +273,7 @@ export function detectBics(text: string, ibans: readonly DetectorSpan[] = detect
     let iban = -1;
     for (const m of text.matchAll(BIC)) {
         const code = m[0];
-        if (!BIC_COUNTRIES.has(code.slice(4, 6)) || NOT_A_BIC.has(code)) continue;
+        if (!isABic(code)) continue;
         const start = m.index;
         const end = start + code.length;
         // The IBAN that ends last before the code; the spans stand in the text's order.
