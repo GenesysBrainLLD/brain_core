@@ -18,6 +18,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **On a Postgres of your own**, bring pg_textsearch from 1.5.1 to 1.7.0, by `tools/db/textsearch.sh` of this release or by that server's
   own means, and start the server again, before the product starts: on an older one the start stops, says so, and changes nothing. To go
   back, bring 1.5.1 back first, then the copy.
+- **A server that runs k3s 1.37.3 has nothing to do**: the guide installs 1.37.4 on a new host, and nothing in this release asks for it. To
+  raise it all the same, follow [k3s's own page](https://docs.k3s.io/installation/airgap#3-upgrading), with the three files, their sha256 and
+  the install command that [the guide](deploy/README.md#2-a-single-host) gives.
 - No document has to be sent again, and no model is called: the rebuild reads the words that the database holds of each passage, and nothing
   is masked or embedded again. No setting is new, required or renamed.
 
@@ -38,6 +41,14 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 80 connections at once, and no search was refused for
   want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
   guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
+- Four things that the API's document and the refusals say are put right: which documents a turn proposes forgotten, and counts past its bound
+  (`memory.forget`, `memory.forgetLeftOut`); which answers go with a deleted conversation (`deleteConversation`); that a name in clear may
+  come from a record as well as from a page (`values`); and that the anchor is your installation's, which each client is given, never a
+  release's (`anchor_missing`, `getMaskerCertificates`, `gb profile add`). What the product does is the same.
+- On a Mac, `./tools/renew-certificates` says to replace first each copy of the anchor, then to start again the programs that have read the
+  one before. It said the two the other way round, and a program that starts on an old copy is refused.
+- `sh tools/db/textsearch.sh prefix` with no `pg_config` after it says how the script is used, and ends with status 64. On a Mac it ended with
+  0, as if pg_textsearch had been built.
 
 ## [1.0.2] - 2026-12-27
 
