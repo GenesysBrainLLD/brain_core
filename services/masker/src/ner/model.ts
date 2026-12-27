@@ -16,7 +16,7 @@ export const NER_MODEL = sealedDeep({
     model: 'fastino/gliner2-privacy-filter-PII-multi',
     revision: 'e40819b10177c9b9cdea62a3ece5cfdebd921e01',
     licence: 'Apache-2.0',
-    library: 'gliner2==2.1.0',
+    library: 'gliner2==2.2.0',
     files: [
         { path: 'config.json', sha256: '164f17362bcf9d114067d3465e7374bfdd79ce6b605acb745de5a49dabb9595c', bytes: 252 },
         { path: 'encoder_config/config.json', sha256: 'f27dd63cc43a248d2566f0b6ad7a115db353676ce0561dcbca45bac766464c1a', bytes: 895 },

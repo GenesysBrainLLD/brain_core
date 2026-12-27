@@ -1,7 +1,7 @@
 // The double of the NER every suite of the masker runs on. It stubs what the model finds -- the names and values a test gives it, each
 // with what the model reads it as -- and never what the model refuses or how it fails, which it does as the real model behind the adapter
 // does (services/masker/ner-runtime/server.py): a double that read what the real one refuses would make every suite on it vacuous. Its
-// offsets are UTF-16 code units, as the adapter maps the runtime's code points. A surface is found at every occurrence, as gliner2 2.1.0
+// offsets are UTF-16 code units, as the adapter maps the runtime's code points. A surface is found at every occurrence, as gliner2 2.2.0
 // marks it (measured: eleven occurrences of four names, eleven spans; `occurrences: 'first'` stands for a model that marks a name once),
 // and in any case, since the library lowercases every word before its tokenizer. A text longer than maxChars is refused, never cut short,
 // and so is one holding a lone surrogate, which the tokenizer cannot encode (measured: the library fails on it; the runtime answers 413);

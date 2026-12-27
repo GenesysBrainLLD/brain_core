@@ -14,7 +14,7 @@ import { createNer, MAX_ANSWER_BYTES, type NerConfig } from './adapter.ts';
 import { NER_CONFIGURATION, NER_MODEL } from './model.ts';
 import { NerRefused, NerTimedOut, NerUnavailable, type NerIdentity } from './port.ts';
 
-const RUNTIME = 'gliner2==2.1.0 torch==2.14.1 cpu threads=5';
+const RUNTIME = 'gliner2==2.2.0 torch==2.15.0 cpu threads=5';
 const IDENTITY: NerIdentity = {
     model: NER_MODEL.model, revision: NER_MODEL.revision, threshold: NER_MODEL.threshold, labels: NER_MODEL.labelsVersion,
     runtime: RUNTIME,
@@ -112,7 +112,7 @@ test('an honest answer is read whole: every span and every reading, its offsets 
 test('the runtime\'s identity must be the one configured, field for field: another model, revision, runtime or configuration is unavailable', async () => {
     // A runtime started with another manifest may report the pinned identity; its configuration, the digest of the
     // manifest it loaded, tells it apart.
-    for (const other of [{ ...REPORTED, revision: '1cb4166094dc58fa8d836429f060d6c95f62b495' }, { ...REPORTED, runtime: 'gliner2==2.1.0 torch==2.14.1 mps threads=5' },
+    for (const other of [{ ...REPORTED, revision: '1cb4166094dc58fa8d836429f060d6c95f62b495' }, { ...REPORTED, runtime: 'gliner2==2.2.0 torch==2.15.0 mps threads=5' },
         { ...REPORTED, threshold: 0.5 }, { ...REPORTED, configuration: '0'.repeat(64) }, IDENTITY, { ...REPORTED, extra: 1 }, null]) {
         handler = (body, _req, res) => reply(res, 200, { identity: other, spans: (body.texts as string[]).map(() => []) });
         await assert.rejects(createNer(config()).detect(['Alice Walker'], never), NerUnavailable, JSON.stringify(other));
