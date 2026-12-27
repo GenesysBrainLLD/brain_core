@@ -47,15 +47,18 @@ ALTER TABLE "core"."conversations" ADD COLUMN "generation" bigint NOT NULL DEFAU
     },
     {
         // What holds of a unit whose statements take each other's place in a ring; a Space's column that nothing read; and pg_textsearch beside
-        // pgvector: its release that corrects the words' search has a composite type, which Postgres makes in no pg_catalog, and the extension
-        // does not move. So it is made anew there, and with it every Space's index of words, whose scores the release before may have left
-        // wrong: after a merge that followed a rebuild, or after a VACUUM of a large one that a crash cut short. A rebuild's leftovers go. The
-        // indexes are built in the step's transaction, some five seconds every 100,000 passages, and it holds four locks a Space.
+        // pgvector: its release that corrects the words' search has a composite type, which Postgres makes in pg_catalog under
+        // allow_system_table_mods alone, and the extension does not move. So it is made anew there, and with it every Space's index of words,
+        // whose scores the release before may have left wrong: after a merge that followed a rebuild, or after a VACUUM of a large one that a
+        // crash cut short. A rebuild's leftovers go. The indexes are built in the step's transaction, some six seconds every 100,000 passages,
+        // and it holds four locks a Space. One process builds them: past some 100,000 passages of a Space the extension would ask the server for
+        // others, and fail, at every start, where it has none to give.
         from: 'genesysbrain schema d24c5b7a9e1ef6bc7b82a3d65a62d251d2c981e29daeebdd70f3f506410404f2',
         to: 'genesysbrain schema b487ce6a218d23ae86c2f0c310a88a94f799dd3cc8048babccf5473bde08ace1',
         at: 'e9eaf2365363ef25b2e84d63629222bbb29be53c',
         sql: `${functionOf('unit_front.sql')}
 ALTER TABLE "core"."clusters" DROP COLUMN "access_rekey";
+SET LOCAL max_parallel_maintenance_workers = 0;
 DO $step$
 DECLARE
     library constant text := pg_catalog.current_setting('pg_textsearch.library_version', true);

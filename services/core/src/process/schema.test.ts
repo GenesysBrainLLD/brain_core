@@ -420,6 +420,28 @@ test('@lesson the step runs under no time limit that its database sets', async (
     assert.deepEqual((await installer.rows<{ setting: string }>(`SELECT setting FROM pg_catalog.pg_settings WHERE name IN ('${limits.join("', '")}')`)).map((row) => row.setting), ['0', '0', '0']);
 });
 
+// @lesson -- red with the step's indexes built in parallel (schemaSteps.ts, max_parallel_maintenance_workers): of a Space past some 100,000 passages the
+// extension asks for other processes, and where the server has none to give, by its settings or as others hold them all, it fails, at every start.
+test('@lesson the last step builds each Space\'s index in one process: a server that has no other to give is brought to the tree\'s schema at one start', WAITS, async (t) => {
+    const last = SCHEMA_STEPS.at(-1)!;
+    if (historyLeftOut(t, [last.at])) return;
+    const old = await at(t, last.at);
+    const w = await stageWorld(old);
+    const heron = await paged(old, w, 'TEST A heron, seen once.');
+    const { partition, index } = lexiconOfSpace(spaceKeyOf(w.projectId, w.clusterId));
+    // As large to Postgres and to the extension as a Space whose index they build in parallel.
+    await old.sql.unsafe(`ALTER TABLE core.${partition} SET (parallel_workers = 2)`);
+    await old.sql.unsafe(`UPDATE pg_catalog.pg_class SET reltuples = 200000 WHERE oid = 'core.${partition}'::regclass`);
+    await old.sql.unsafe(`ALTER DATABASE "${old.name}" SET max_parallel_workers = 0`);
+    const installer = installerOf(t, old.name);
+    await assert.rejects(installer.run(`REINDEX INDEX core.${index}`), /could not launch any workers/, 'the control: built as the server\'s settings have it, that index is refused');
+    assert.deepEqual(await ensureSchema(installer, null), { how: 'evolved', steps: 1, roleMade: false });
+    const found = await searchPassages(old.db, { reader: { kind: 'subject', subject: w.member }, scope: { projectId: w.projectId, clusterIds: [w.clusterId] }, question: 'heron',
+        vector: vectorOf('heron'), embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: '2026-12-01' });
+    assert.deepEqual(found.map((row) => row.documentId), [heron]);
+    assert.notDeepEqual(await installer.rows('SHOW max_parallel_maintenance_workers'), [{ max_parallel_maintenance_workers: '0' }], 'the setting is the step\'s transaction\'s alone');
+});
+
 // @lesson -- red with the server's release not asked before anything is dropped (schemaSteps.ts): on one whose library is older the extension would be
 // made again as that one makes it, whose planner looks for its names on the session's path, and every search would fail. The setting's name is the
 // lesson's here, since the library alone sets its own.

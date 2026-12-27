@@ -811,8 +811,8 @@ stays red until the folder's newest whole copy names the version the database ru
 another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 **The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
-words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some five seconds for every 100,000 passages on
-a Mac of fifteen cores, 56 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. It waits
+words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some six seconds for every 100,000 passages on
+a Mac of fifteen cores, 65 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. It waits
 for a transaction open elsewhere that has read the core's tables, as in a `psql` of yours; and an index or a view of your own that uses
 pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`: drop yours, and make it again once the
 core is back. Past some ten million passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says

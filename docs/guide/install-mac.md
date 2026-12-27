@@ -510,7 +510,7 @@ It brings the folder's database to the new release's schema, its rows kept, wher
 tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
 documents stay in the old one's database.
 
-From 1.0.2 or older, this first start also rebuilds every Space's index of words, by itself: it takes some five seconds longer for every
+From 1.0.2 or older, this first start also rebuilds every Space's index of words, by itself: it takes some six seconds longer for every
 100,000 passages, and nothing answers meanwhile. Cut short, it is undone whole or done whole: start again either way. On a server of yours,
 an index or a view of your own that uses pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`,
 nothing changed: drop yours, start, and make it again once the product is up. And it waits for a transaction open elsewhere that has read the
