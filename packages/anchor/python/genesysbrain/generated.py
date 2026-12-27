@@ -3705,7 +3705,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": None,
         "method": "GET",
-        "nextStep": "Verify them with the release's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.",
+        "nextStep": "Verify them with the installation's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.",
         "operationId": "getMaskerCertificates",
         "path": "/v1/masker/certificates",
         "proof": "none",
@@ -11301,7 +11301,7 @@ SCHEMAS: dict[str, Any] = {
         "type": "object",
     },
     "Certificates": {
-        "description": "The masker's certificates and the main root's revocations, as the client verifies them with the anchor its release compiles: a transport, which the core does not vouch for.",
+        "description": "The masker's certificates and the main root's revocations, as the client verifies them with the installation's anchor: a transport, which the core does not vouch for.",
         "properties": {
             "certificates": {
                 "items": {
@@ -23094,7 +23094,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify.",
     },
     "anchor_missing": {
-        "nextStep": "Give the client its release's anchor, which verifies the masker's certificates: a profile's with gb profile add --anchor <file> --force, an SDK client's in its options.",
+        "nextStep": "Give the client the installation's anchor, which verifies the masker's certificates: a profile's with gb profile add --anchor <file> --force, an SDK client's in its options.",
     },
     "anchor_not_yet_valid": {
         "nextStep": "Set the client's clock right, then ask again: a certificate holds from its start.",

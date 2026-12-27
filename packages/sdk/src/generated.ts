@@ -3780,7 +3780,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "keyBinding": null,
   "mcp": null,
   "method": "GET",
-  "nextStep": "Verify them with the release's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.",
+  "nextStep": "Verify them with the installation's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.",
   "operationId": "getMaskerCertificates",
   "path": "/v1/masker/certificates",
   "proof": "none",
@@ -11376,7 +11376,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   "type": "object"
  },
  "Certificates": {
-  "description": "The masker's certificates and the main root's revocations, as the client verifies them with the anchor its release compiles: a transport, which the core does not vouch for.",
+  "description": "The masker's certificates and the main root's revocations, as the client verifies them with the installation's anchor: a transport, which the core does not vouch for.",
   "properties": {
    "certificates": {
     "items": {
@@ -23340,7 +23340,7 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify."
  },
  "anchor_missing": {
-  "nextStep": "Give the client its release's anchor, which verifies the masker's certificates: a profile's with gb profile add --anchor <file> --force, an SDK client's in its options."
+  "nextStep": "Give the client the installation's anchor, which verifies the masker's certificates: a profile's with gb profile add --anchor <file> --force, an SDK client's in its options."
  },
  "anchor_not_yet_valid": {
   "nextStep": "Set the client's clock right, then ask again: a certificate holds from its start."
@@ -25887,7 +25887,7 @@ export interface OperationMethodsOf<Options> {
     /**
      * The gbkey/1 certificates of the masker's two keys and the root's revocation, served as a transport: the client verifies them with its anchor. (getMaskerCertificates: GET /v1/masker/certificates)
      *
-     * Next step: Verify them with the release's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.
+     * Next step: Verify them with the installation's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.
      */
     readonly getMaskerCertificates: (input: Inputs["getMaskerCertificates"], options?: Options) => Promise<Outputs["getMaskerCertificates"]>;
     /**

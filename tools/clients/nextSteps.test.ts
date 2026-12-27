@@ -838,7 +838,7 @@ test('@lesson a file the CLI reads that does not open or read is refused by that
         writeFileSync(join(named, 'no-json.json'), `{"${name}`);
         await expect('--anchor, no JSON', refusedAs(at, add(join(named, 'no-json.json'))), 'anchor_missing', 2, 'the file --anchor names is no JSON', anchorStep);
         writeFileSync(join(named, 'no-anchor.json'), JSON.stringify({ ...mintTestAnchor().spec, floors: { [name]: 1 } }));
-        await expect('--anchor, no anchor', refusedAs(at, add(join(named, 'no-anchor.json'))), 'anchor_missing', 2, 'the file --anchor names is no anchor a release compiles', anchorStep);
+        await expect('--anchor, no anchor', refusedAs(at, add(join(named, 'no-anchor.json'))), 'anchor_missing', 2, 'the file --anchor names is no anchor', anchorStep);
         await expect('--keychain, ENOENT', refusedAs(at, add(at.anchor, '--keychain', missing)), 'invalid_request', 2,
             'the file --keychain names does not exist: make it (security create-keychain) or name no keychain', lineStep('gb profile add'));
         const anchor = join(named, 'anchor.json');

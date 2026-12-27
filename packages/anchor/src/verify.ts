@@ -2,10 +2,10 @@
 // twin --, and what the masker runs on its own keys at its start. The core serves the certificates as a transport (GET /v1/masker/certificates):
 // it cannot forge one, and the rollback state and the short validity limit what it can do by hiding one or serving an old one. THE
 // CHECKS run in the format's order, the format itself read strictly first (gbkey.ts), and the first that fails gives its code. THE ROOTS
-// are compiled into a client's release, each in its role: Rp signs the operational certificates, Rr only Rp's revocation, which stops
-// the client -- Rp's certificates refused as revoked, Rr's as the wrong use -- so that it seals nothing until a release brings the new
-// root: nothing here adds a root at run time. THE ROLLBACK STATE is per (env, use): hot, the highest min_ver a client has seen, kept if
-// it can; cold, the floor compiled into the release, all a client without state has; a ver below either is refused, though still valid.
+// are those of the anchor a client is given, its installation's, each in its role: Rp signs the operational certificates, Rr only Rp's
+// revocation, which stops the client -- Rp's certificates refused as revoked, Rr's as the wrong use -- so that it seals nothing until it is
+// given an anchor with the new root: nothing here adds a root at run time. THE ROLLBACK STATE is per (env, use): hot, the highest min_ver a
+// client has seen, kept if it can; cold, the anchor's floor, all a client without state has; a ver below either is refused, though still valid.
 // Time is the caller's, in seconds, so a test decides nbf and exp to the second. The reply-signing key a client looks up by kid is
 // replyKeys.ts's; the normative text of the whole is docs/architecture/formats/anchor.md.
 
@@ -15,18 +15,18 @@ import {
     type EcPublicJwk, type Env, type Slot, type Use,
 } from './gbkey.ts';
 
-/** A root a release pins: its kid, the thumbprint of its P-256 public key. */
+/** A root an anchor pins: its kid, the thumbprint of its P-256 public key. */
 export type PinnedRoot = { readonly kid: string; readonly jwk: EcPublicJwk };
 
-/** What a release compiles in. */
+/** The anchor as a client is given it. */
 export type AnchorSpec = {
     /** Rp, the main roots: they sign the operational certificates. */
     readonly principal: readonly PinnedRoot[];
     /** Rr, the recovery roots: they sign only a main root's revocation. */
     readonly recovery: readonly PinnedRoot[];
-    /** The cold rollback state: the minimum version compiled into the release, per (env, use). */
+    /** The cold rollback state: the minimum version, per (env, use). */
     readonly floors?: Readonly<Partial<Record<Slot, number>>>;
-    /** Main roots this release knows revoked: the release after a compromise compiles the revocation in. */
+    /** Main roots it knows revoked: an anchor made after a compromise lists the old one here. */
     readonly revoked?: readonly string[];
 };
 
@@ -43,7 +43,7 @@ export const SLOTS: readonly Slot[] = Object.freeze(ENVS.flatMap((env) => USES.m
 
 /**
  * A version's integer, from 0 to MAX_VERSION, read by its value as JSON holds a number -- 2 and 2.0 are one, as a JavaScript
- * reader reads them and as the Python twin reads them too --, or null. A release's floor and a snapshot's min_ver.
+ * reader reads them and as the Python twin reads them too --, or null. An anchor's floor and a snapshot's min_ver.
  */
 function versionNumber(value: unknown): number | null {
     return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_VERSION ? value : null;
@@ -58,9 +58,9 @@ function objectOf(value: unknown, allowed: readonly string[]): value is Record<s
 }
 
 /**
- * The anchor a release compiles, checked, its grammar the format's wherever the two meet (docs/architecture/formats/anchor.md, "The anchor a release
- * compiles"), so that every verifier builds the same releases: no member past principal, recovery, floors and revoked, nor past a root's
- * kid and jwk; each root a P-256 key in `pub`'s grammar. Anything else is a TypeError: a release that does not build, never a refusal code.
+ * The anchor a client is given, checked, its grammar the format's wherever the two meet (docs/architecture/formats/anchor.md, "The anchor a client is
+ * given"), so that every verifier takes the same anchors: no member past principal, recovery, floors and revoked, nor past a root's
+ * kid and jwk; each root a P-256 key in `pub`'s grammar. Anything else is a TypeError, never a refusal code.
  */
 export function compileAnchor(spec: AnchorSpec): CompiledAnchor {
     const s: unknown = spec;
@@ -97,7 +97,7 @@ export function compileAnchor(spec: AnchorSpec): CompiledAnchor {
     }
     const revoked = new Set<string>();
     for (const kid of spec.revoked ?? []) {
-        if (!principal.has(kid)) throw new TypeError(`a release revokes only a main root it pins: ${kid}`);
+        if (!principal.has(kid)) throw new TypeError(`an anchor revokes only a main root it pins: ${kid}`);
         revoked.add(kid);
     }
     return { principal, recovery, floors, revoked };

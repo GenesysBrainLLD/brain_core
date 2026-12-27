@@ -87,7 +87,7 @@ export type DevCertified = Pick<DevProvision, 'secrets' | 'anchor'> & { readonly
  * Test material's keys certified again from `now`, in seconds, whether their certificates have ended or not: each key in service, and no
  * other, under a fresh TEST root, the secrets otherwise as they are. A certificate's version is one past the highest of its use, and its
  * floor stays 1: a client that kept the anchor's state takes it, and takes the ones before it where a copy of theirs is put back. The anchor
- * pins beside the fresh root those that signed the certificates it finds, as a release after a root's loss does
+ * pins beside the fresh root those that signed the certificates it finds, as an anchor made after a root's loss does
  * (docs/architecture/formats/anchor.md): once it is written, what the other two still hold verifies until its end.
  */
 export function renewDev({ secrets, anchor, served }: DevCertified, options: { readonly now: number; readonly testAnchor?: TestAnchor }): DevCertified {
