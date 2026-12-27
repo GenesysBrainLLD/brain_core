@@ -78,11 +78,11 @@
    "layout": "plain",
    "form": "a percentage",
    "parts": [
-    "La quota della societ\u00e0 \u00e8 del ",
+    "La quota di controllo \u00e8 del ",
     {
      "c": "39,412%"
     },
-    ", quella del socio del ",
+    ", contro una del socio del ",
     {
      "c": "12,5%"
     },
@@ -199,7 +199,7 @@
     {
      "c": "3,75 per cento"
     },
-    " all'anno, la commissione dello ",
+    " all'anno, commissione ",
     {
      "c": "0,5 per cento"
     },
