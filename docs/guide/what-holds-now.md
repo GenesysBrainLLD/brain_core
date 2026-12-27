@@ -44,11 +44,9 @@ A statement stays in front until a source proves it no longer holds: a later dat
 source's later word, a correction, or a replacement that names it.
 So two sources that disagree, neither proving the other wrong, both stand in front, and the reader is shown both values, latest
 stated first.
-Statements can take each other's place in a ring: a correction whose memory another replaces as wrong still finds wrong, for the statement
-that takes its place, a value that found that statement wrong in its turn. A ring proves nothing: its statements stand in front beside the
-rest, as sources that disagree do, and what any other statement proves wrong or closes among them no longer holds.
-Only where corrections alone make the ring, and no other statement leads to one of them, does neither value stand
-([Limits](limits.md#search-answers-and-days)).
+Corrections can contradict each other in a circle, each finding wrong the value that another gives. Such a circle proves nothing: its
+values stand in front together, as those of sources that disagree do, until a statement outside it closes them. Where corrections alone
+make the circle, the field may be left with no value instead ([Limits](limits.md#search-answers-and-days)).
 An end stated for a day still to come closes nothing before that day.
 An occurrence's end is undone only by a statement attested after the end's day that says it takes place, standing at the day read: a
 statement of the end's own day undoes nothing, so a memory that cancels an occurrence and states it again leaves it ended.
