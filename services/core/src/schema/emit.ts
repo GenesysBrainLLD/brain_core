@@ -1034,8 +1034,8 @@ export function emitDdl(
     out.push('-- pgvector lives in a schema the extensions have to themselves, which grants.sql gives every service\'s role USAGE on:');
     out.push('-- not public, which grants.sql closes to PUBLIC and a USAGE would reopen, nor a service\'s, which a second service with');
     out.push('-- vectors would have to read through a grant across schemas, which gate 7 refuses. Where pgvector is held already, CREATE EXTENSION IF NOT');
-    out.push('-- EXISTS does nothing: held elsewhere, every table would be made and no service\'s role could name its types. So this file');
-    out.push('-- stops first and says where pgvector is and where it belongs. It moves nothing it did not make: the database\'s owner decides.');
+    out.push('-- EXISTS does nothing: held elsewhere, the first table with a vector would fail on a type that is not there, and say no more. So this');
+    out.push('-- file stops first and says where pgvector is and where it belongs. It moves nothing it did not make: the database\'s owner decides.');
     out.push('DO $do$');
     out.push('DECLARE');
     out.push('    held_in text;');
@@ -1257,9 +1257,9 @@ export function emitGrants(source: Record<string, unknown> = schema): string {
     g.push('-- Two roles per service. The schema\'s owner, which nothing logs in as, holds the schema: an owner may drop or');
     g.push('-- create anything in it, whoever owns what is there, so the role the service runs as owns nothing, and a process');
     g.push('-- that is taken over cannot drop the tables it uses. That role holds USAGE on the schema and the four privileges on');
-    g.push('-- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched and rebuilds the index of an');
-    g.push('-- erased person\'s words; a table made later reaches it whether the installing role makes it, as this install does, or');
-    g.push('-- the schema\'s owner does.');
+    g.push('-- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched and rebuilds its Spaces\' index of');
+    g.push('-- words; a table made later reaches it whether the installing role makes it, as this install does, or the schema\'s');
+    g.push('-- owner does.');
     g.push('');
     for (const s of schemas) {
         const owner = q(`svc_${s}_owner`);

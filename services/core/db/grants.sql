@@ -11,9 +11,9 @@
 -- Two roles per service. The schema's owner, which nothing logs in as, holds the schema: an owner may drop or
 -- create anything in it, whoever owns what is there, so the role the service runs as owns nothing, and a process
 -- that is taken over cannot drop the tables it uses. That role holds USAGE on the schema and the four privileges on
--- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched and rebuilds the index of an
--- erased person's words; a table made later reaches it whether the installing role makes it, as this install does, or
--- the schema's owner does.
+-- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched and rebuilds its Spaces' index of
+-- words; a table made later reaches it whether the installing role makes it, as this install does, or the schema's
+-- owner does.
 
 -- core: owns 67 tables
 CREATE ROLE "svc_core_owner" NOINHERIT NOLOGIN;

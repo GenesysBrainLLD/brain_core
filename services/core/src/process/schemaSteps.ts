@@ -50,30 +50,33 @@ ALTER TABLE "core"."conversations" ADD COLUMN "generation" bigint NOT NULL DEFAU
         // pgvector: its release that corrects the words' search has a composite type, which Postgres makes in no pg_catalog, and the extension
         // does not move. So it is made anew there, and with it every Space's index of words, whose scores the release before may have left
         // wrong after a merge, or after a VACUUM cut short; a rebuild's leftovers go. The indexes are built in the step's transaction, some
-        // five seconds every 100,000 passages, and it holds three objects locked a Space.
+        // five seconds every 100,000 passages, and it holds four locks a Space.
         from: 'genesysbrain schema d24c5b7a9e1ef6bc7b82a3d65a62d251d2c981e29daeebdd70f3f506410404f2',
-        to: 'genesysbrain schema 824332c90b47fa8e9ea6b073a0d69b49d1028f3a73df36b80fe89a75a509e649',
+        to: 'genesysbrain schema b487ce6a218d23ae86c2f0c310a88a94f799dd3cc8048babccf5473bde08ace1',
         at: 'e9eaf2365363ef25b2e84d63629222bbb29be53c',
         sql: `${functionOf('unit_front.sql')}
 ALTER TABLE "core"."clusters" DROP COLUMN "access_rekey";
 DO $step$
 DECLARE
     library constant text := pg_catalog.current_setting('pg_textsearch.library_version', true);
+    leaves text[];
     held record;
+    leaf text;
 BEGIN
     IF (pg_catalog.regexp_match(library, '^([0-9]+)[.]([0-9]+)'))::integer[] < ARRAY[1, 7] THEN
         RAISE EXCEPTION 'the server runs pg_textsearch %, where this schema needs 1.7.0 or later: install the version tools/db/textsearch.sh pins, restart the server, then start again; nothing is changed', library;
     END IF;
-    FOR held IN SELECT c.relname FROM pg_catalog.pg_inherits h JOIN pg_catalog.pg_index i ON i.indrelid = h.inhrelid
-            JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid JOIN pg_catalog.pg_am a ON a.oid = c.relam
-        WHERE h.inhparent = 'core.passage_lexicon'::pg_catalog.regclass AND a.amname = 'bm25' ORDER BY c.relname LOOP
+    -- The Spaces' partitions, by the extension's indexes on them, a rebuild's leftovers among these.
+    SELECT pg_catalog.array_agg(DISTINCT t.relname::pg_catalog.text ORDER BY t.relname::pg_catalog.text) INTO leaves FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+        JOIN pg_catalog.pg_am a ON a.oid = c.relam JOIN pg_catalog.pg_class t ON t.oid = i.indrelid WHERE a.amname = 'bm25' AND t.relnamespace = 'core'::pg_catalog.regnamespace;
+    FOR held IN SELECT c.relname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_am a ON a.oid = c.relam
+        WHERE a.amname = 'bm25' AND c.relnamespace = 'core'::pg_catalog.regnamespace ORDER BY c.relname LOOP
         EXECUTE pg_catalog.format('DROP INDEX core.%I', held.relname);
     END LOOP;
     DROP EXTENSION pg_textsearch;
     CREATE EXTENSION pg_textsearch SCHEMA extensions;
-    FOR held IN SELECT c.relname FROM pg_catalog.pg_inherits h JOIN pg_catalog.pg_class c ON c.oid = h.inhrelid
-        WHERE h.inhparent = 'core.passage_lexicon'::pg_catalog.regclass ORDER BY c.relname LOOP
-        EXECUTE pg_catalog.format('CREATE INDEX %I ON core.%I USING bm25 (lexicon) WITH (text_config = %L)', held.relname || '_bm25', held.relname, 'english');
+    FOREACH leaf IN ARRAY coalesce(leaves, '{}') LOOP
+        EXECUTE pg_catalog.format('CREATE INDEX %I ON core.%I USING bm25 (lexicon) WITH (text_config = %L)', leaf || '_bm25', leaf, 'english');
     END LOOP;
 END
 $step$;`,

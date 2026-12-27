@@ -362,8 +362,8 @@ test('the search path the DDL gives every session is the catalog, pgvector\'s sc
 });
 
 // @lesson -- in a database that holds pgvector in public, as many managed servers do, CREATE EXTENSION IF NOT
-// EXISTS does nothing, and the DDL and the grants would run to their end, exit 0, every table made, while the
-// service's role cannot name halfvec. The DDL reads where pgvector is before it makes anything;
+// EXISTS does nothing, and the DDL would stop at the first table with a vector, on a type that is not there,
+// with no word of where pgvector is. The DDL reads where it is before it makes anything;
 // tools/ddl/preamble.test.ts runs it on such databases and on their neighbours.
 test("the DDL reads where pgvector is after the encoding's check, and refuses another schema before it makes anything", () => {
     const ddl = emitted().get(DDL)!.split('\n');

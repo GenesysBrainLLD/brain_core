@@ -34,8 +34,8 @@ END $do$;
 -- pgvector lives in a schema the extensions have to themselves, which grants.sql gives every service's role USAGE on:
 -- not public, which grants.sql closes to PUBLIC and a USAGE would reopen, nor a service's, which a second service with
 -- vectors would have to read through a grant across schemas, which gate 7 refuses. Where pgvector is held already, CREATE EXTENSION IF NOT
--- EXISTS does nothing: held elsewhere, every table would be made and no service's role could name its types. So this file
--- stops first and says where pgvector is and where it belongs. It moves nothing it did not make: the database's owner decides.
+-- EXISTS does nothing: held elsewhere, the first table with a vector would fail on a type that is not there, and say no more. So this
+-- file stops first and says where pgvector is and where it belongs. It moves nothing it did not make: the database's owner decides.
 DO $do$
 DECLARE
     held_in text;
@@ -4038,11 +4038,11 @@ ALTER TABLE "core"."written_as_one" ADD CONSTRAINT "written_as_one_version_fk"
 CREATE CONSTRAINT TRIGGER "clusters_deletion_counter_born" AFTER INSERT ON "core"."clusters"
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true)
     EXECUTE FUNCTION "core"."deletion_counter_born"();
--- DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space deleted, its partitions of core.passage_lexicon and core.record_vectors are dropped at the commit (core.space_lexicon_gone), by the schema's owner, once the cascade has taken their rows.
+-- DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space deleted, its partitions of core.passage_lexicon and core.record_vectors are dropped at the commit (core.space_lexicon_gone), by the schema's installer, once the cascade has taken their rows.
 CREATE CONSTRAINT TRIGGER "clusters_lexicon_gone" AFTER DELETE ON "core"."clusters"
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true)
     EXECUTE FUNCTION "core"."space_lexicon_gone"();
--- DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space made, its partitions of core.passage_lexicon and core.record_vectors and their indexes are made at the commit (core.space_lexicon_made), by the schema's owner, so that the Space's passages and records are ranked by its own statistics and found in its own graphs alone.
+-- DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space made, its partitions of core.passage_lexicon and core.record_vectors and their indexes are made at the commit (core.space_lexicon_made), by the schema's installer, so that the Space's passages and records are ranked by its own statistics and found in its own graphs alone.
 CREATE CONSTRAINT TRIGGER "clusters_lexicon_made" AFTER INSERT ON "core"."clusters"
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true)
     EXECUTE FUNCTION "core"."space_lexicon_made"();
