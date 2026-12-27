@@ -94,7 +94,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   delete --project <project_id> --space <space_id> --conversation-id <conversation_id> --message <message_id>`. The later answers of the
   conversation are retired with it. An answer that gives what it does not rest on, as a role read off an identity's summary, is not listed:
   what it kept does not say where that came from.
-- Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
+- The schema does not move, and no setting is new, required or renamed.
 
 ### Added
 
@@ -250,10 +250,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   whose disk does not answer still up to that grace; a bucket that refuses to give the upload up keeps its parts until its own rule takes
   them ([What it leaves](deploy/README.md#7-what-the-processes-ask-of-the-deployment)). The upgrade that leaves 1.0.0 or 1.0.1 may still
   wait up to that grace, as up to the masker's.
-- On a server, the database's image says the tag it was built under, whatever image was built before it. Where `buildah` or Podman had built
-  the same files under another tag, the new image said that one: the watch's `copies.<name>.folder` then stayed red though the folder had
-  been copied ([The watch](deploy/README.md#11-the-watch-and-its-alerts)). No release so far leaves that image's files as the one before had
-  them, so an upgrade from one to the next has not met it.
+- On a server, the database's image says the version given to its build, `--build-arg GENESYSBRAIN_VERSION`, as [section
+  3](deploy/README.md#3-the-images) gives it, and none where none is given, whatever image was built before it. Where `buildah` or Podman
+  had built the same files with another version, the new image said that one: the watch's `copies.<name>.folder` then stayed red though the
+  folder had been copied ([The watch](deploy/README.md#11-the-watch-and-its-alerts)). No release so far leaves that image's files as the one
+  before had them, so an upgrade from one to the next has not met it.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
   may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
@@ -266,8 +267,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   nothing of what the database held wrapped, and wrote on under them. It refuses now, and says to put `material` back from the latest copy
   of the folder; so it does where `material` lacks one of the files a start cannot do without, naming it.
 - A folder that has never opened a database, given by `GENESYSBRAIN_UP_DATABASE` the name of one that another folder's keys have wrapped
-  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and changes nothing
-  of either.
+  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and the database is
+  as it was; a new folder keeps the TEST material made in it before the check.
 - A folder that had lost its file `database` alone came up on a new and empty database, and wrote over the address of the one it had. It
   finds that one by its address now, and writes its name again.
 - Two starts of this release, or a start and a renewal, asked at once on a folder whose last run was killed no longer both take it. A start
@@ -278,11 +279,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   before it touches anything in use. The packages follow only a server that has started, and going back or forward moves nothing unless
   `pg_ctl` says that no server runs on the data. Where a checkout leaves the clone with files of two releases, as after the power went or on
   a full disk, the upgrade, going back and going forward stop, and a block puts the clone right.
-- `sh tools/db/textsearch.sh prefix`, the line of [the Mac's guide](docs/guide/install-mac.md#4-postgres-17-with-pgvector-and-pg_textsearch)
-  that builds pg_textsearch, no longer says that it is installed where its compilation failed. It ended well, and the server then did not
-  start: `could not access file "pg_textsearch"`, in its log. It ends with status 1 now, after the compiler's last words; so does the build
-  of the database's image, which ended there with no word of why. If your server stops so, give that line again from this release's clone,
-  put right what it says, and start the server.
+- The line of [the Mac's guide](docs/guide/install-mac.md#4-postgres-17-with-pgvector-and-pg_textsearch) that builds pg_textsearch,
+  `cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_config"`, no longer says that it is installed where its
+  compilation failed. It ended well, and the server then did not start: `could not access file "pg_textsearch"`, in its log. It ends with
+  status 1 now, after the compiler's last words; so does the build of the database's image, which ended there with no word of why. If your
+  server stops so, give that line again, `env.sh` read and the clone at this release, put right what it says, and start the server.
 
 ### Security
 
