@@ -623,6 +623,7 @@ corrected:
 ```sh
 ./tools/server-check outage "$CHECK"   # how long the core and the hosted MCP do not answer, at the least and at the most; Ctrl-C ends it, and it says the sums
 ./tools/server-check ends masker-0     # when each container of the masker's pod ends: the last release's in the third turn, the new one's in the sixth
+./tools/server-check ends database-0   # the same of the database's, whose copies' sidecar and the watch's end with it
 ```
 
 A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
@@ -639,8 +640,9 @@ is: `tools/release/installation/write.ts` says which.
 
 **How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states
 are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one afterwards, and
-seven to load them; the first start two; `write` twelve, seven of them the wait of an account's erasure; each upgrade or way back four to
-six; the rehearsal thirteen, and four each to put its counter on and to take it off.
+seven to load them; the first start two; `write` nine to twelve, seven of them the wait of an account's erasure; each upgrade or way back
+that leaves 1.0.0 or 1.0.1 four to six, and two to three that leaves a later release; the rehearsal thirteen, and two each to put its
+counter on and to take it off.
 
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
