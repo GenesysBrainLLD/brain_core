@@ -27,6 +27,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   each Space. Where the manifest names one Space, nothing changes.
 - **A line that gives `--space` one Space and `--space-id` another** is refused now, `usage`; the last of the two was taken. So is one that
   names a project, an app, a key or a job by its two flags, with two values.
+- **On a Mac, stop the product in every terminal before you upgrade it.** Where its last run was killed, a start of 1.0.0 or 1.0.1 may take
+  the folder at the same moment as one of this release.
+- **Where a local MCP server reads its key in the keychain** -- its folder's manifest names an app, and neither a variable nor a file gives
+  the key --, unlock that keychain before the MCP host starts: the server now reads the key when the host asks for its tools too
+  ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
 - **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
   renewed: one made on the day 1.0.0 came out stops on 22 March 2027. Before that day or after it, [upgrade
   it](docs/guide/install-mac.md#11-upgrading), then [renew them](docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
@@ -253,8 +258,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
   may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
   host of `2026-07-28` may keep the list five minutes, for that credential alone, where it was told an hour, for anyone. The list reads the
-  key where a tool's call does: in the keychain, for a folder whose manifest names an app, unless a variable or a file gives the key. Unlock
-  that keychain before the host starts ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
+  key where a tool's call does, in the keychain too: the Upgrade notes, above, say what that asks
+  ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
 - `gb` ends as soon as its command does, and `gb mcp serve` once its input closes. A connection to the core still being made, for a request
   interrupted or given up, held the process up to ten seconds.
 - `./tools/up` makes no new keys beside a database its folder already has. Where the folder's `material` was gone it made some, which opened
@@ -266,7 +271,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A folder that had lost its file `database` alone came up on a new and empty database, and wrote over the address of the one it had. It
   finds that one by its address now, and writes its name again.
 - Two starts of this release, or a start and a renewal, asked at once on a folder whose last run was killed no longer both take it. A start
-  of 1.0.0 or 1.0.1 at the same moment still may: stop the product, in every terminal, before you upgrade it.
+  of 1.0.0 or 1.0.1 at the same moment still may (the Upgrade notes, above).
 - [The Mac's guide](docs/guide/install-mac.md#11-upgrading): where the folder's file `database` could not be read, the block that upgrades
   on a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
   copy already made so says which database it is of, on the line `dbname:` of `pg_restore -l "$B/database"`, and going back stops at it
