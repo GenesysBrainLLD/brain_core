@@ -116,7 +116,7 @@ jobs:
       - &textsearch-kept
         name: pg_textsearch's build, where one is kept
         id: textsearch-kept
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         env:
           # The action downloads what is kept in segments, and this is the time each may take, not the whole: one that hangs is given up
           # after a minute, where the action would wait ten, and the job builds.
@@ -129,7 +129,7 @@ jobs:
         run: sh tools/db/textsearch.sh container "${{ job.services.postgres.id }}" /home/runner/.cache/genesysbrain/pg_textsearch
       - name: pg_textsearch's build, saved
         if: steps.textsearch-kept.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: /home/runner/.cache/genesysbrain/pg_textsearch
           key: ${{ steps.textsearch.outputs.key }}
@@ -280,7 +280,7 @@ jobs:
       - name: the wheels' cache
         if: steps.scope.outputs.required == 'true'
         id: wheels-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: /home/runner/.cache/genesysbrain/uv
           key: runtimes-wheels-${{ runner.os }}-${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}
@@ -301,7 +301,7 @@ jobs:
         run: uv sync --frozen --python "${{ steps.python.outputs.python-path }}"
       - name: the wheels' cache, saved
         if: steps.scope.outputs.required == 'true' && steps.wheels-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: /home/runner/.cache/genesysbrain/uv
           key: runtimes-wheels-${{ runner.os }}-${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}
@@ -325,7 +325,7 @@ jobs:
       - name: the weights' cache
         if: steps.scope.outputs.required == 'true'
         id: weights-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: /home/runner/.cache/genesysbrain/ner-weights
           key: ${{ steps.weights.outputs.key }}
@@ -334,7 +334,7 @@ jobs:
         run: ./tools/node tools/gold/weights.ts fetch "$GB_WEIGHTS"
       - name: the weights' cache, saved
         if: steps.scope.outputs.required == 'true' && steps.weights-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: /home/runner/.cache/genesysbrain/ner-weights
           key: ${{ steps.weights.outputs.key }}
