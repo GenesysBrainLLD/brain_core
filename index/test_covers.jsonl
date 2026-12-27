@@ -4243,6 +4243,9 @@
 {"test_file":"tools/deploy/rehearsal.test.ts","module":"tools/rehearsal/counter.ts","kind":"lesson"}
 {"test_file":"tools/deploy/rehearsal.test.ts","module":"tools/rehearsal/environment.ts","kind":"lesson"}
 {"test_file":"tools/deploy/restore.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
+{"test_file":"tools/deploy/sharedMemory.test.ts","module":"tools/copies/yaml.ts","kind":"lesson"}
+{"test_file":"tools/deploy/sharedMemory.test.ts","module":"tools/deploy/testing/guide.ts","kind":"lesson"}
+{"test_file":"tools/deploy/sharedMemory.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
 {"test_file":"tools/deploy/watch.test.ts","module":"tools/copies/yaml.ts","kind":"lesson"}
 {"test_file":"tools/deploy/watch.test.ts","module":"tools/deploy/testing/guide.ts","kind":"lesson"}
 {"test_file":"tools/deploy/watch.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
