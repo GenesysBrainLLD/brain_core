@@ -130,6 +130,10 @@ belongs, and changes nothing. And an erasure's upkeep waits only for the transac
 another database on that server, open from before the erasure, can keep the old vector of a passage the erasure rewrote, and its entry in
 the Space's index, until a later vacuum. Give the product a server of its own, or keep the other databases' transactions short.
 
+A server of yours that runs in a container has 64 MB of shared memory unless it is given more, which searches among the words just written
+in many Spaces can use up: the server then refuses a search, or ends every connection and starts again. Give it 512 MiB, as `shm_size`
+does in `tools/db/compose.yml`, and `pg_textsearch.memory_limit=32MB` among its settings.
+
 ```sh
 cd "$GB/downloads"
 curl -fsSLO https://ftp.postgresql.org/pub/source/v17.12/postgresql-17.12.tar.bz2
