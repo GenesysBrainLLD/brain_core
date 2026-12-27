@@ -65,6 +65,13 @@ made() {
   exit 1
 }
 
+# How the script is used, said and ended on, 64, where it is given no command, or one that lacks what it is of. By an `exit`: under the trap
+# below a Mac's sh, bash 3.2, ends 0 on a ${2:?} that fails, and whoever called would go on as if the extension were built.
+usage() {
+  echo 'usage: tools/db/textsearch.sh build [<archive>] | container <id> [<folder>] | key <id> | prefix <pg_config>' >&2
+  exit 64
+}
+
 # However the script ends, stopped by hand too, what it had fetched goes: its work folder, and the two .debs in apt's cache.
 work= headers= dev=
 trap 'trap "" HUP INT TERM; rm -rf ${work:+"$work"} ${headers:+"$headers"} ${dev:+"$dev"}' EXIT
@@ -114,7 +121,8 @@ case "${1:-}" in
     [ "$now" = "$server" ] || { echo "pg_textsearch's build moved the server from $server to $now" >&2; exit 1; }
     ;;
   container)
-    id=${2:?the container}
+    [ -n "${2:-}" ] || usage
+    id=$2
     kept=${3:+$3/pg_textsearch.tar}
     archive=/tmp/pg_textsearch.tar
     if [ -f "$kept" ] && [ "$(digest "$kept")" = "$(cat "$kept.sha256" 2>/dev/null)" ]; then
@@ -138,17 +146,19 @@ case "${1:-}" in
     docker exec "$id" psql -X -tA -U postgres -d postgres -c 'SHOW shared_preload_libraries' -c 'SHOW server_version'
     ;;
   key)
-    id=${2:?the container}
+    [ -n "${2:-}" ] || usage
+    id=$2
     arch=$(docker exec "$id" dpkg --print-architecture)
     image=$(docker inspect --format '{{.Image}}' "$id")
     echo "pg_textsearch-$arch-${image#sha256:}-$(digest "$0")"
     ;;
   prefix)
-    config=${2:?the pg_config of the prefix}
+    [ -n "${2:-}" ] || usage
+    config=$2
     fetch
     made built
     made installed install
     echo "pg_textsearch $PG_TEXTSEARCH_VERSION installed into $("$config" --pkglibdir): preload it, shared_preload_libraries = 'pg_textsearch'"
     ;;
-  *) echo 'usage: tools/db/textsearch.sh build [<archive>] | container <id> [<folder>] | key <id> | prefix <pg_config>' >&2; exit 64 ;;
+  *) usage ;;
 esac
