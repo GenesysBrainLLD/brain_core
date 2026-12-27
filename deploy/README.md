@@ -771,7 +771,10 @@ pods` shows the pod that is not ready, and its state:
   another shell, `kubectl -n genesysbrain delete pod masker-0`, or `database-0`.
 - **`Init:Error`, `Init:CrashLoopBackOff` or `CrashLoopBackOff`**: a container of its starts and ends, and says why on its last line alone,
   such as `schema_refused`: `kubectl -n genesysbrain logs <the pod> -c <the container>`, which is `schema`, `api` or `worker` in the core's
-  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's, `own` in any of them.
+  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's, `own` in any of them. Where that line is `schema`'s
+  `core_failed`, a statement of the schema's step failed: the whole step is undone, the pod tries it again, and the database's own log says
+  why, `kubectl -n genesysbrain logs database-0 -c postgres --tail=40`. `the server runs pg_textsearch <a version>` means that the database's
+  image is still the older release's: put its tag right, and run the block above again.
 - **Any other state**, or a container you cannot name: `kubectl -n genesysbrain describe pod <the pod>`, whose events, at its end, say what it
   waits for.
 
@@ -806,9 +809,17 @@ folder, which names the new tags, is copied at once where the installation makes
 stays red until the folder's newest whole copy names the version the database runs. The database keeps its volume: a Postgres 17 opens what
 another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
+**The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
+words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some five seconds for every 100,000 passages on
+a Mac of fifteen cores, 56 s for 1,122,000. Cut short, it leaves nothing of it done, and the pod begins it again. Past some ten million
+passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says `schema_ready`, type the two `rollout
+status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first ([section
+7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume, the older
+one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
+
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
-and its reading are within that time, and so is the rebuild, where it is due: each lasts as long as the database is large. Each `rollout
+and its reading are within that time, and so are the rebuilds, where they are due: each lasts as long as the database is large. Each `rollout
 status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks (section
 7), and, where that pod is of 1.0.0 or 1.0.1, as long as its runtimes take, which may be the whole of it. On one host tried, of one NVIDIA
 L4, its database of some megabytes, the core was away between four minutes and five minutes and twenty seconds where the pod that ended was
@@ -947,6 +958,9 @@ after all, run the block that follows. Either stops again at the same place unti
 - **`role "<a role>" does not exist`**, said by `pg_restore`: the copy gives rights to a role dropped since, as `rehearsal_audits` is once a
   rehearsal is over (section 8). Make it, `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'CREATE ROLE <a
   role>'`, and drop it as it was dropped then, once what was set aside is dropped too.
+- **`permission denied to create "pg_catalog.bm25field"`**, said by `pg_restore`: the database's image is still the newer release's, whose
+  pg_textsearch does not take a copy of 1.0.2 or older. Put the older release's tag in the kustomization, apply all but the core as above,
+  and run this block again.
 - **`No space left on device`**: the copy is put back in part, and each run would leave one part more. Run the block that gives up, which
   sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run on, which holds nothing that
   the copy does not; make room for one more, and run this block again. Where the database itself no longer answers, make room first.
@@ -1115,7 +1129,15 @@ nothing of them changed (`schema_refused`).
 - **The database's lock table.** The database runs with `max_connections` 200 and `max_locks_per_transaction` 256
   (`kubernetes/database.yaml`), eight times Postgres's default lock table, which every transaction shares: a transaction that makes or
   deletes a Space holds a lock on each of the Space's partitions until it ends, as it makes or drops them. An installation that changes
-  the database's settings keeps these values or larger.
+  the database's settings keeps these values or larger. The schema's step to 1.0.3 holds four a Space until its end, every Space's at
+  once: past some 12,000 Spaces, raise `max_locks_per_transaction` before that upgrade, to four times the Spaces over `max_connections`
+  at the least. A step that finds no room fails, `out of shared memory` in the database's log, and leaves everything as it was.
+- **The database's shared memory.** A pod has 64 MB of it unless it is given more, and pg_textsearch keeps there, for each Space searched,
+  the words written since they last went into its index. Where many Spaces are written and searched at once it fills -- at the eighteenth
+  Space, of forty tried with some 330 passages each just written --, and a search of one more is refused, `503 unavailable`, until some of
+  those words go into their index, as more are written, or the database starts again; the database's log says `could not resize shared memory
+  segment`. An installation that meets it gives the database's container one argument more in its kustomization, `-c
+  pg_textsearch.memory_limit=32MB`: past half of it the extension reads those words from the disk, and none of the forty was refused.
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so
   that an app's rate holds across the processes however a client spells them (`front.cfg`). A process knows nothing of what an app's

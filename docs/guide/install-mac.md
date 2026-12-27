@@ -124,9 +124,9 @@ and give section 6's `DATABASE_URL` that server's address instead, its `psql` on
 version nor who made the schema `extensions`: where the database holds pgvector there already, it is kept whatever its version, and an
 `extensions` another role made is taken as it is, its owner able to drop pgvector and every vector column with it. Give the installation a
 database that holds neither, or pgvector 0.8.0 or later in an `extensions` that pgvector's owner owns. The first start creates that
-database from the server's default template, `template1`: the template must be UTF8 and hold pgvector in no schema but `extensions` and
-pg_textsearch in none but `pg_catalog`, or the first start stops at the schema with `ddl.sql`'s message, which names where each is and
-where it belongs, and changes nothing. And an erasure's upkeep waits only
+database from the server's default template, `template1`: the template must be UTF8 and hold pgvector and pg_textsearch in no schema but
+`extensions`, or the first start stops at the schema with `ddl.sql`'s message, which names where each is and where it belongs, and changes
+nothing. And an erasure's upkeep waits only
 for the transactions of the product's own database: a transaction of another database on that server, open from before the erasure, can keep
 the old vector of a passage the erasure rewrote, and its entry in the Space's index, until a later vacuum. Give the product a server of its
 own, or keep the other databases' transactions short.
@@ -465,7 +465,9 @@ Then two blocks of this page as the new release holds it, `docs/guide/install-ma
 Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
 pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
 wrote. On a server of yours leave section 4's block out: note what `SHOW server_version` answers, then bring that server to the Postgres the
-page names by its own means, both extensions built again for it. Then the server and the packages:
+page names by its own means, both extensions built again for it, pg_textsearch at the version that `tools/db/textsearch.sh` names in the
+clone, and start it again. On an older one the product's start stops, `the server runs pg_textsearch <its version>`, and changes nothing.
+Then the server and the packages:
 
 ```sh
 { pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start; } &&
@@ -508,6 +510,9 @@ It brings the folder's database to the new release's schema, its rows kept, wher
 (`services/core/src/process/schema.ts`); where none does, it refuses before any write, `the database <name> holds a schema no step of this
 tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
 documents stay in the old one's database.
+
+From 1.0.2 or older, this first start also rebuilds every Space's index of words, by itself: it takes some five seconds longer for every
+100,000 passages, and nothing answers meanwhile. Cut short, it leaves the database as it was, and the next start begins it again.
 
 An upgrade leaves the masker's certificates as they are. Where they have ended, the start says so and nothing comes up: [renew
 them](#renewing-its-certificates), and the same block starts the product. A renewal is no part of an upgrade otherwise: make it once this
@@ -579,7 +584,11 @@ It copies `$B`, which you keep for as long as `$AFTER` is there, before it touch
   exchange "$AFTER/copy" "$AFTER" && clone_at "$TAG" && rm -rf "$AFTER/copy"
 ```
 
-On a server of yours, run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in
+On a server of yours, back to 1.0.2 or older, first bring its pg_textsearch to 1.5.1, the version those releases name, and start it again:
+on the newer one `pg_restore` stops, `permission denied to create "pg_catalog.bm25field"`. While the older one runs, nothing can write or
+search in the newer release's database, set aside: it opens again under the newer one, which you put back before you go forward again.
+
+Then run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in
 use another name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back
 `$DB-part-` and the moment, and puts the copy back anew. It drops none. The last line prints the name of the database, `$DB`. Where it
 prints none, nothing has changed, and `$B/up/database` cannot be read or is empty: put the name back by the upgrade's line for it, `$B/up`
