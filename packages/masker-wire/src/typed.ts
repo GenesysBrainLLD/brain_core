@@ -148,8 +148,14 @@ export const escapedLines = (text: string, closed = true): string => {
     return lines.map((line, i) => ((closed || i < lines.length - 1) && ((i === 0 && line === '') || /\s$/u.test(line)) ? line + GUARD : line)).join('\n');
 };
 
+/** What a value's rendering writes for the value's own (escapedLines): a line's end with its kind's mark, a mark doubled, the guard. */
+const LINE_MARKS = new RegExp(`\n${MARK}([nrc]) |${MARK}${MARK}|${MARK}\\.(?=\n|$)`, 'gu');
+
+/** The same, the guard with the white space it closes: under a tag, that line would end without it, and be written again with no guard. */
+const LINE_MARKS_SPACED = new RegExp(`${LINE_MARKS.source}|(?<!\\s)\\s+${MARK}\\.(?=\n|$)`, 'gu');
+
 /** A value as it was, its rendering's marks read back (escapedLines). */
-export const unescapedLines = (text: string): string => text.replace(new RegExp(`\n${MARK}([nrc]) |${MARK}${MARK}|${MARK}\\.(?=\n|$)`, 'gu'),
+export const unescapedLines = (text: string): string => text.replace(LINE_MARKS,
     (all, kind?: string) => (kind !== undefined ? LINE_OF[kind]! : all === MARK + MARK ? MARK : ''));
 
 /** Where an offset of a value stands in its rendering (escapedLines). */
@@ -201,10 +207,26 @@ export function renderRecords(typeName: string, records: ReadonlyArray<Readonly<
 }
 
 /**
+ * What a typed write's rendering (renderRecords) writes that is no value's, by start: each record's header, its fields' names and the lines
+ * between them, the contract's words; and inside a value the marks of its lines (LINE_MARKS_SPACED). Its masking reads them, and masks none.
+ */
+export function contractStretches(rendered: { readonly text: string; readonly stretches: ReadonlyArray<readonly ValueStretch[]> }): Array<{ readonly start: number; readonly end: number }> {
+    const out: Array<{ readonly start: number; readonly end: number }> = [];
+    let at = 0;
+    for (const value of rendered.stretches.flat()) {
+        out.push({ start: at, end: value.start });
+        for (const m of rendered.text.slice(value.start, value.end).matchAll(LINE_MARKS_SPACED)) out.push({ start: value.start + m.index, end: value.start + m.index + m[0].length });
+        at = value.end;
+    }
+    out.push({ start: at, end: rendered.text.length });
+    return out;
+}
+
+/**
  * Why a typed write's value is refused: of no kind its field takes, a required field left out, a field its contract does not hold, a tag
  * copied that its writer reads in clear in no writing (copies.ts).
  */
-export const RECORD_ISSUES = Object.freeze(['kind', 'required', 'unknown_field', 'copied_tag', 'crossed', 'empty'] as const);
+export const RECORD_ISSUES = Object.freeze(['kind', 'required', 'unknown_field', 'copied_tag', 'empty'] as const);
 export type RecordIssue = (typeof RECORD_ISSUES)[number];
 
 /** The most issues a refusal of records names: what an answer of the core names (services/core/src/http/problem.ts, MAX_ISSUES). */

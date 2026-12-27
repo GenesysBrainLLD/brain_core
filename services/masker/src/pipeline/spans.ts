@@ -48,6 +48,8 @@ export type ResolveContext = {
      * over as many words as the scan's bound, whatever this write masks (HELD_WORDS_MOST).
      */
     readonly knowsNames?: boolean;
+    /** The stretches a contract writes around a typed write's values (calls/ingestMask.ts): read as any text, no reading's and no span's (besideWords). */
+    readonly words?: Occupancy;
 };
 
 const NO_REGISTRY: ResolveContext = { profile: DEFAULT_PROFILE, knownName: () => undefined };
@@ -269,7 +271,8 @@ const ANOTHER_CHARACTER = /[\p{L}\p{N}]/u;
 /** The most rounds of the decision: each masks more than the one before, so they end long before. */
 const ROUNDS = 8;
 
-export function resolveSpans(text: string, detectorSpans: readonly DetectorSpan[], nerSpans: readonly NerSpan[], ctx: ResolveContext = NO_REGISTRY): ResolvedSpans {
+export function resolveSpans(text: string, detected: readonly DetectorSpan[], modelled: readonly NerSpan[], ctx: ResolveContext = NO_REGISTRY): ResolvedSpans {
+    const { rules: detectorSpans, read: nerSpans } = ctx.words === undefined ? { rules: detected, read: modelled } : besideWords(text, detected, modelled, ctx.words);
     // A span of any family whose start or end falls inside a number's writing takes it whole (detectors/amount.ts, numbersWhole): a rule's and
     // a model's value here, a model's name once the gates have read it as the model gave it -- widened first, a name glued to a number's last
     // letter would fall on the sub-word gate, the number in clear with it. A model's value or name that cuts a sum stops at its edge, and the sum
@@ -557,6 +560,20 @@ function freePieces(text: string, c: Candidate, occupied: Occupancy): Candidate[
     return out;
 }
 
+/**
+ * The rules' and the model's readings of a text that writes a contract's words around its values, past those words, which are nobody's data:
+ * a reading of a word alone is none, and a model's that runs over a word is its pieces in the values beside it, each kept as the precedence
+ * keeps a loser's (freePieces); a rule's value runs over none, a colon, a line's end or a mark at each edge of a word. The words are read
+ * all the same: a label says what stands beside it.
+ */
+function besideWords(text: string, rules: readonly DetectorSpan[], read: readonly NerSpan[], words: Occupancy): { readonly rules: readonly DetectorSpan[]; readonly read: readonly NerSpan[] } {
+    const over = (s: { readonly start: number; readonly end: number }) => words.overlaps(s);
+    return {
+        rules: rules.filter((r) => !over(r)),
+        read: read.flatMap((s) => (over(s) ? freePieces(text, fromNer(s), words).map(({ start, end }): NerSpan => ({ ...s, start, end })) : [s])),
+    };
+}
+
 /** The stretch [from, to) trimmed to a letter, a digit or a mark at its ends (PIECE_EDGE); undefined where none is left. */
 function trimmedPiece(text: string, from: number, to: number): { readonly start: number; readonly end: number } | undefined {
     let s = from;
@@ -763,7 +780,7 @@ function attempt(text: string, ctx: ResolveContext, readings: readonly Candidate
     // The addresses: every reading of a part, masked or not, and the known rests of the addresses the model read whole.
     const parts: Part[] = reads.filter((r) => r.voter < base.length && (r.category === 'address' || isPartCategory(r.category)))
         .map((r) => ({ start: r.start, end: r.end, category: r.category, ...(r.score === undefined ? {} : { score: r.score }) }));
-    const allParts = [...parts, ...knownRests(text, parts)];
+    const allParts = [...parts, ...knownRests(text, parts, ctx.words)];
     const addressReads: Read[] = [];
     const whole = wholeUnder(profile);
     const rest = restUnder(profile);
