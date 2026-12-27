@@ -15,8 +15,9 @@ of every choice this text makes.
   replace a key.
 - The two are each installation's own, and a client is given the anchor that pins them, each by its **kid**, the RFC 7638
   thumbprint of its public key (below): no release brings a root. A new main root comes, on a server, from the ceremony of
-  the installation's owner ([the server's guide](../../../deploy/README.md#4-the-installations-own-folder)), and on a Mac,
-  on TEST material, from each renewal of its certificates ([The validities](#the-validities)).
+  the installation's owner or, on TEST material, from the tool that makes it ([the server's
+  guide](../../../deploy/README.md#4-the-installations-own-folder)); on a Mac, whose material is TEST, from each renewal of
+  its certificates ([The validities](#the-validities)).
 
 ## The two keys
 
