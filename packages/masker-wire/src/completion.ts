@@ -190,8 +190,8 @@ export type CompletionModelCall = {
  */
 export const AMOUNTS_WORDS = Object.freeze({ none: 'none', partly: 'not among those read', unread: 'unread', inClear: 'numbers in clear' } as const);
 
-/** A number and its percent sign, a space between them or none, with a minus of its own before it. */
-const CLEAR_PERCENTAGE = /(?<![\p{N}.,])(?:(?<![^\s(])[-\u2212])?\p{N}[\p{N}.,]*[ \u00a0\u202f]?%/gu;
+/** A number written whole, its minus before it, and its percent sign, a space between them or none: the signs the masker's reader of amounts reads. */
+const CLEAR_PERCENTAGE = /(?<![\p{N}.,])[-\u2212]?\p{N}[\p{N}.,]*\p{Zs}?[%\ufe6a\uff05]/gu;
 
 /**
  * The percentages a masked question writes in clear, each once, as written: "4.5%". A text masked by a version that read a percentage as an

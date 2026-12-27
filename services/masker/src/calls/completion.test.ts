@@ -1648,7 +1648,7 @@ test('@lesson a percentage the question writes in clear is compared with the row
     for (const [question, lines] of [
         ['Which invoice was 4.5%?', `\n4.5%: ${invoice}`], ['Quale fattura era al 8,5 %, e quale al 4,5%?', `\n8,5 %: ${other}\n4,5%: ${invoice}`],
         ['Was it 12% or (14.5%), or 12%?', `\n12%: ${twelve}\n14.5%: ${fourteen}`], ['Did it change by -3%, or by 3%?', `\n-3%: ${below}\n3%: none`],
-        ['Was it 4.5, or 12 of a hundred?', ''],
+        ['Was it 3-12%?', `\n12%: ${twelve}`], ['Was it .12%?', ''], ['Was it \u{ff11}\u{ff12}\u{ff05}?', `\n\u{ff11}\u{ff12}\u{ff05}: ${twelve}`], ['Was it 4.5, or 12 of a hundred?', ''],
     ] as const) assert.equal(await told(question), lines, question);
     const tagged = `Was it [AMOUNT_${'b'.repeat(16)}_1]%, or [CARD_*1111] %?`;
     assert.deepEqual(clearPercentages(tagged), [], tagged);
