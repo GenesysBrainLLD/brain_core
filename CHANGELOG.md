@@ -32,10 +32,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   it](docs/guide/install-mac.md#11-upgrading), then [renew them](docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
   holds is lost, and the upgrade alone does not renew them. [The Mac's guide](docs/guide/install-mac.md#its-certificates-last-90-days) has
   the line that prints the day; from this release on, each start says it.
-- **After a renewal**, start again each program of yours on the SDKs that was running, and replace each copy you made of the anchor,
-  `masker/test-anchor.json`. `gb` and its local MCP server need nothing done. Where such a program was refused a reply,
-  `reply_signing_key_unknown`, the core has done what the call asked: [look at what is
-  there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
+- **After a renewal**, first replace each copy you made of the anchor, `masker/test-anchor.json`, then start again each program of yours on
+  the SDKs that was running: started before its copy is replaced, a program goes on with the old anchor. `gb` and its local MCP server need
+  nothing done. Where such a program was refused a reply, `reply_signing_key_unknown`, the core has done what the call asked: [look at what
+  is there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
 - **On a server** there is no certificate to renew so: its keys and certificates come from its owner's ceremony. A trial on TEST material
   still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
 - **On a Mac, going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have
