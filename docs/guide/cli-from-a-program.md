@@ -146,8 +146,9 @@ output it reads to no secret's form.
   `presentation` on NDJSON's last line. `gb chat history <conversationId>` prints a page of `--limit` messages (25 unless given) from
   `--cursor`, `--all` every page; in NDJSON a message a line, then `nextCursor`, and `presentation` where it was asked in clear, on a last
   line. A turn that asks something forgotten deletes nothing: its reply's `memory.forget` proposes what its model names, at most 6,090
-  (`FORGET_MOST`), and `memory.forgetLeftOut` says how many documents beside its rows it left out and the next step, which `--format text`
-  prints on lines of their own (`forget left out:` and `next step:`). [The chat](chat.md) says what `gb chat forget` then confirms.
+  (`FORGET_MOST`), and `memory.forgetLeftOut` says how many it left out of the documents beside its rows, or that say what holds now in
+  their place, and the next step, which `--format text` prints on lines of their own (`forget left out:` and `next step:`). [The
+  chat](chat.md) says what `gb chat forget` then confirms.
 - `gb changes` reads the feed of changes since `--cursor`, the cursor the last call printed, none from the start; `--type-ids`, `--writers`
   and `--source` narrow it. `nextPollMs` says when to call again, 0 while more is past the cursor. `truncated` says the cursor could not be
   read on, and the page is read from the start; `narrowed`, fewer Spaces followed; `reread`, the project's identities moved.

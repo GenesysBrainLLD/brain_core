@@ -148,8 +148,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   longer hold and what holds now in their place, or the day they ended, by the rule that already decides it for the records tool; and so do
   the agent's own searches and lists of records. What changes is what the model is told: what it writes of it is still its own. If you
   asked for a reasoned answer, or read the rows yourself, only to avoid this, try an answer again; a program that must have a field's
-  current value takes it from the records tool, as before. What a client reads is as it was, the rows and the tools' replies alike ([What
-  holds now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
+  current value takes it from the records tool, as before. The rows and the tools' replies that a client reads are as they were ([What holds
+  now](docs/guide/what-holds-now.md#what-a-reader-is-shown)); a turn of the chat that is asked to forget something may now propose the memory
+  that says what holds now too.
 - An answer goes with what its agent read beside a record. Where it gave another writer's value, a challenge or what closed the record, off
   a list of records, or the day a value ended or is to end, off the records tool, it stayed in its turn and in its conversation's history
   once the statement that said so was deleted, or its writer erased. It is retired with that statement now.
@@ -161,8 +162,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   was shown. So is an answer read off a version of a document that was sent again since, once a person the document names is erased, or the
   masking profile withholds it. A count of tables' lines goes with the documents of the lines it counted, masked or in clear, and not with a
   person named on a line it only counted, whose words it does not hold. How many records a list holds still ties an answer to none of them.
-  What a client reads and what a turn may forget are as they were; and so is which document a fact that the model remembers may replace,
-  except one whose rows were all cut from the replies, which it may replace no longer.
+  None of this changes what a client reads or what a turn may forget, nor which document a fact that the model remembers may replace, except
+  one whose rows were all cut from the replies, which it may replace no longer.
 - An answer no longer goes with what its model was not shown: a table's line, a passage or a page that a tool read and cut from its reply for
   want of room, and a tool's reply that no step of the agent followed, its time run out. The deletion of their documents took the answer, with
   the later ones of its conversation.
