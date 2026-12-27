@@ -15,6 +15,7 @@ const TABLE = join(import.meta.dirname, '..', '..', 'services', 'masker', 'src',
 const literal = (text: string): string => JSON.stringify(text).replace(/[^\x20-\x7e]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const list = (values: readonly string[]): string => values.map((value) => `    ${literal(value)},`).join('\n');
 
+const percent = percentWords();
 const text = `// Written by ./tools/node tools/cldr/tables.ts from the runtime's CLDR, as the runtime that runs the masker reads it, never by hand:
 // compactScales.test.ts holds each table to the runtime, red where it moves. What compactScales.ts reads of every language, as data.
 
@@ -23,9 +24,14 @@ export const COMPACT_SCALES: readonly string[] = Object.freeze([
 ${list(compactScales())}
 ]);
 
-/** The words the runtime's CLDR writes a percentage with, in small letters, each once (compactScales.ts, percentWords). */
-export const PERCENT_WORDS: readonly string[] = Object.freeze([
-${list(percentWords())}
+/** The words the runtime's CLDR writes a percentage with after its number, each with its space, in small letters, each once (compactScales.ts, percentWords). */
+export const PERCENT_WORDS_AFTER: readonly string[] = Object.freeze([
+${list(percent.after)}
+]);
+
+/** Those it writes before the number. */
+export const PERCENT_WORDS_BEFORE: readonly string[] = Object.freeze([
+${list(percent.before)}
 ]);
 
 /** The conjunctions the runtime's CLDR writes between a list's two items, in small letters, each once (compactScales.ts, listConjunctions). */

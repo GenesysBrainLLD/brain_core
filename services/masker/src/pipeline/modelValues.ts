@@ -19,6 +19,7 @@ import { ipv4Canonical, ipv6Canonical } from '../detectors/ip.ts';
 import { INERT, readDigits, withoutMarks } from '../detectors/separators.ts';
 import { detectAll } from '../detectors/index.ts';
 import { DETECTOR_CATEGORY } from '../detectors/types.ts';
+import { SealedSet } from '../sealed.ts';
 import { codePointBefore } from './candidate.ts';
 import { asFolded, holdsAsFolded } from './fold.ts';
 
@@ -354,16 +355,22 @@ function spokenRun(text: string, start: number, end: number): string {
 }
 
 /**
- * Whether a span the model read as a value holds what its reading must: a letter or a digit, and more than a rate, which is nobody's value
- * whatever it is read as (detectors/amount.ts, isARate); a phone, a digit or a spoken number as long as the shortest phone; a card, the four
- * digits its tag keeps. One that does not, "Tel." as a phone, "Visa" as a card, "18%" as an amount or a tax number, is no value: dropped, it
- * never evicts a span that is one (ner/windows.ts, readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts).
+ * The readings a rate is mistaken for: a number's that the text names beside it as it does a rate's -- "paid 5%", "VAT 20%", "Age: 38 %". Any
+ * other keeps what the model read, a login, a house's number or a passport's among them, whatever a percentage is written with in it.
+ */
+const A_RATE_READS_AS: SealedSet<Reading> = new SealedSet<Reading>(['amount', 'tax_id', 'age']);
+
+/**
+ * Whether a span the model read as a value holds what its reading must: a letter or a digit; an amount, a tax's number or an age, more than a
+ * rate (detectors/amount.ts, isARate); a phone, a digit or a spoken number as long as the shortest phone; a card, the four digits its tag
+ * keeps. One that does not, "Tel." as a phone, "Visa" as a card, "18%" as an amount, is no value: dropped, it never evicts a span that is one
+ * (ner/windows.ts, readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts).
  */
 export function holdsItsKind(reading: Reading, text: string, span: { readonly start: number; readonly end: number }): boolean {
     const surface = text.slice(span.start, span.end);
     // Its letters and digits as the fold reads its code points (pipeline/fold.ts), its digits as its canonical reads them (digitsOf): a handle
     // in circled letters, a phone or a card in superscript or circled digits hold their kind, as their NFKC spellings do.
-    if (!holdsAsFolded(surface, LETTER_OR_DIGIT) || isARate(text, span.start, span.end)) return false;
+    if (!holdsAsFolded(surface, LETTER_OR_DIGIT) || (A_RATE_READS_AS.has(reading) && isARate(text, span.start, span.end))) return false;
     if (reading === 'phone') {
         if (digitsOf(surface).length > 0) return true;
         return spokenDigits(surface) !== undefined && (spokenDigits(spokenRun(text, span.start, span.end))?.length ?? 0) >= SHORTEST_PHONE;

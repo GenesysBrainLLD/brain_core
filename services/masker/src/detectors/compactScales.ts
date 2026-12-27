@@ -65,15 +65,28 @@ export function compactScales(): string[] {
     return [...new Set([...runtimeLanguages(), ...MORE_LOCALES].flatMap(scalesOf))].sort();
 }
 
+/** A percentage's words, those written after its number and those before it, each with the space its language parts them by: " percent", "y\u00fczde ". */
+export type PercentWords = { readonly after: readonly string[]; readonly before: readonly string[] };
+
 /**
- * The words the runtime's CLDR writes a percentage with, after its number or before it, in every language of its numbers and in each plural
- * form (Intl.NumberFormat, unit percent, long), in small letters, each once, in code point order: "percent", "per cent", "por ciento".
+ * The words the runtime's CLDR writes a percentage with, on the side of its number and with the space that each language of its numbers
+ * writes, in each plural form (Intl.NumberFormat, unit percent, long), in small letters, each once, in code point order.
  */
-export function percentWords(): string[] {
-    return [...new Set([...runtimeLanguages(), ...MORE_LOCALES].flatMap((locale) => {
+export function percentWords(): PercentWords {
+    const after = new Set<string>(), before = new Set<string>();
+    for (const locale of [...runtimeLanguages(), ...MORE_LOCALES]) {
         const format = new Intl.NumberFormat(locale, { style: 'unit', unit: 'percent', unitDisplay: 'long' });
-        return pluralSamples(locale).map((n) => format.formatToParts(n).filter((p) => p.type === 'unit').map((p) => p.value).join('').replace(/\p{Cf}/gu, '').trim().toLowerCase());
-    }).filter((word) => /\p{L}/u.test(word)))].sort();
+        for (const n of pluralSamples(locale)) {
+            const parts = format.formatToParts(n);
+            const written = (some: readonly Intl.NumberFormatPart[]) => some.filter((p) => p.type === 'unit' || p.type === 'literal').map((p) => p.value).join('')
+                .replace(/\p{Cf}/gu, '').replace(/\p{Zs}/gu, ' ').toLowerCase();
+            const number = parts.findIndex((p) => p.type === 'integer');
+            before.add(written(parts.slice(0, number)));
+            after.add(written(parts.slice(number)));
+        }
+    }
+    const words = (some: ReadonlySet<string>) => [...some].filter((word) => /\p{L}/u.test(word)).sort();
+    return { after: words(after), before: words(before) };
 }
 
 /**

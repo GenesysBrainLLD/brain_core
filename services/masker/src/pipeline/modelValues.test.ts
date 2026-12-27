@@ -601,14 +601,17 @@ test('@lesson an address the model reads is keyed as its rule keys it, whatever 
     assert.equal(key('email', 'look at this'), 'look at this', 'no host, no address: as written');
 });
 
-test('@lesson a rate is no value, whatever the model reads it as, its sign inside the reading or beside it; a sum or a code beside a rate is one', () => {
+test('@lesson a rate is no amount, no tax\'s number and no age, its sign inside the reading or glued to it; a sum or a code beside a rate is one, and so is any other reading of a number with a sign or a percentage\'s word', () => {
     // On the real runtime, "The tax is 6.25% on boats" reads the rate as an amount and, at 0.6, as a tax's number: dropped as the first alone,
     // it is masked as an identifier.
-    for (const reading of ['amount', 'tax_id', 'age', 'bank_account', 'national_id', 'phone', 'street'] as const)
+    for (const reading of ['amount', 'tax_id', 'age'] as const)
         for (const [text, surface] of [['The rate rose by 18% over the year.', '18%'], ['The rate rose by 18% over the year.', '18'], ['Un aumento del 6,5 % anual.', '6,5 %'],
             ['A discount of 4 percent.', '4 percent']] as const) assert.ok(!holds(reading, text, surface), `${reading}: ${surface} in ${text}`);
     assert.ok(holds('amount', 'He paid 1,200 at 4.5% of it.', '1,200') && holds('amount', 'He paid $500 at 3%.', '$500') && holds('amount', 'five hundred pounds'));
     assert.ok(holds('tax_id', 'NIF 40918273 % retenido', '40918273') && holds('bank_account', 'Account 12345678% share', '12345678') && holds('phone', '020 7946 0958 % off', '020 7946 0958'));
+    // What the model reads in a login, a house's number, a day or a document's number is its own: "faiz" is a first name, and a percentage's word.
+    for (const [reading, surface] of [['username', 'faiz786'], ['username', '45 faiz'], ['street', '12 Faiz'], ['address', '12 Faiz'], ['dob', '5/12%'], ['passport', '%100\u00b74483'], ['bank_account', '18%'],
+        ['phone', '18%']] as const) assert.ok(holds(reading, surface), `${reading}: ${surface}`);
 });
 
 test('@lesson a number read out is known by two of its words in a row, digits, teens and tens; one such word is a name\'s', () => {
