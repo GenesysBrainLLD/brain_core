@@ -103,7 +103,7 @@
 {"path":"packages/kernel-authorization/src/spacePublication.test.ts","service":"shared-package","layer":"authorization","owner":"kernel-authorization","loc":44,"is_test":true}
 {"path":"packages/kernel-authorization/src/spaceRead.test.ts","service":"shared-package","layer":"authorization","owner":"kernel-authorization","loc":326,"is_test":true}
 {"path":"packages/kernel-authorization/src/spaceRead.ts","service":"shared-package","layer":"authorization","owner":"kernel-authorization","loc":233,"is_test":false}
-{"path":"packages/kernel-authorization/src/spaceReadRequest.test.ts","service":"shared-package","layer":"authorization","owner":"kernel-authorization","loc":387,"is_test":true}
+{"path":"packages/kernel-authorization/src/spaceReadRequest.test.ts","service":"shared-package","layer":"authorization","owner":"kernel-authorization","loc":385,"is_test":true}
 {"path":"packages/kernel-authorization/src/spaceWrite.test.ts","service":"shared-package","layer":"authorization","owner":"kernel-authorization","loc":231,"is_test":true}
 {"path":"packages/kernel-authorization/src/spaceWrite.ts","service":"shared-package","layer":"authorization","owner":"kernel-authorization","loc":95,"is_test":false}
 {"path":"packages/kernel-contract/src/index.ts","service":"shared-package","layer":"contract","owner":"kernel-contract","loc":7,"is_test":false}
@@ -480,7 +480,7 @@
 {"path":"services/core/src/process/schema.test.ts","service":"core","layer":"service","owner":"core/service","loc":526,"is_test":true}
 {"path":"services/core/src/process/schema.ts","service":"core","layer":"service","owner":"core/service","loc":150,"is_test":false}
 {"path":"services/core/src/process/schemaMain.ts","service":"core","layer":"service","owner":"core/service","loc":7,"is_test":false}
-{"path":"services/core/src/process/schemaSteps.ts","service":"core","layer":"service","owner":"core/service","loc":81,"is_test":false}
+{"path":"services/core/src/process/schemaSteps.ts","service":"core","layer":"service","owner":"core/service","loc":84,"is_test":false}
 {"path":"services/core/src/process/settings.test.ts","service":"core","layer":"service","owner":"core/service","loc":440,"is_test":true}
 {"path":"services/core/src/process/settings.ts","service":"core","layer":"service","owner":"core/service","loc":275,"is_test":false}
 {"path":"services/core/src/process/testing/environment.ts","service":"core","layer":"service","owner":"core/service","loc":74,"is_test":false}
