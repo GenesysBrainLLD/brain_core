@@ -12,7 +12,7 @@ services:
     build:
       context: ../..
       dockerfile: tools/db/postgres.Dockerfile
-    image: genesysbrain-db:pg17-pgvector-0.8.7-pg_textsearch-1.5.1
+    image: genesysbrain-db:pg17-pgvector-0.8.7-pg_textsearch-1.7.0
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

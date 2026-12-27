@@ -131,11 +131,11 @@ export type Policy = {
      * off, as the client sets it, which a pooler in front may not carry (verify.sql).
      */
     settings: string[];
-    /** The extensions the database holds, each in its schema: initdb's plpgsql, and pgvector in a schema of its own. */
+    /** The extensions the database holds, each in its schema: initdb's plpgsql, and pgvector and pg_textsearch in a schema of their own. */
     extensions: Array<{ name: string; schema: string; owner: 'initdb' | 'installer' }>;
     /**
      * The schemas beside the unit's, each with its owner and what the service's role holds there:
-     * public, closed to every role but its owner; pgvector's, USAGE for the role and nothing for
+     * public, closed to every role but its owner; the extensions', USAGE for the role and nothing for
      * PUBLIC.
      */
     schemas: Array<{ name: string; owner: 'installer' | 'pg_database_owner'; role: { CREATE: boolean; USAGE: boolean } }>;
@@ -149,7 +149,7 @@ export const POLICY: Readonly<Record<string, Policy>> = {
         sequencePrivileges: ['USAGE'],
         settings: ['hnsw.iterative_scan=relaxed_order', 'search_path=pg_catalog, extensions, pg_temp', 'jit=off'],
         extensions: [
-            { name: 'pg_textsearch', schema: 'pg_catalog', owner: 'installer' }, { name: 'plpgsql', schema: 'pg_catalog', owner: 'initdb' },
+            { name: 'pg_textsearch', schema: 'extensions', owner: 'installer' }, { name: 'plpgsql', schema: 'pg_catalog', owner: 'initdb' },
             { name: 'vector', schema: 'extensions', owner: 'installer' },
         ],
         schemas: [

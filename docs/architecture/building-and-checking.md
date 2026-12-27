@@ -89,7 +89,7 @@ What the database is pinned to, and where:
 | What | Version | Written in |
 | --- | --- | --- |
 | Postgres and pgvector | Postgres 17.12 and pgvector 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
-| pg_textsearch | 1.5.1, its archive held to its sha256 | `tools/db/textsearch.sh` |
+| pg_textsearch | 1.7.0, its archive held to its sha256 | `tools/db/textsearch.sh` |
 | Debian's packages in the database's image | Debian 12's archive at one instant, on snapshot.debian.org: those the base holds older are raised to it, and the build's tools come from it | `tools/db/debian.sources` |
 | The server's headers and `libpq-dev` the build takes | the image's versions, each `.deb` from PostgreSQL's historical archive, held to its sha256 before apt reads it | `tools/db/textsearch.sh` (`PINNED`) |
 
@@ -155,7 +155,7 @@ commit it by itself, a `fix` where the product runs on it ([the types](../../CON
 | --- | --- |
 | Node | [What follows the runtime](#node): the Unicode that `gbtag/1` reads, the masker's CLDR tables, the count of the NER model's tokens |
 | Postgres and pgvector | One image brings both. The `.deb`s of `tools/db/textsearch.sh` (`PINNED`) are of the versions it carries, and gate 13 and `tools/ddl/oracleParity.test.ts` are run on its server first ([Postgres](#postgres)). The tag is one that names its Debian, `-pg17-bookworm`: without it a new release may come on another Debian than the packages' archive is of |
-| pg_textsearch | Its version and its sha256 stand in `tools/db/textsearch.sh`, and the build that the CI keeps is made again ([below](#what-a-run-fetches)). The comment of `services/core/db/ddl.sql` that names it stays as it is: a comment alone changes [the schema's mark](data.md#how-the-schema-is-installed), which asks for a step |
+| pg_textsearch | Its version and its sha256 stand in `tools/db/textsearch.sh`, and the build that the CI keeps is made again ([below](#what-a-run-fetches)). A database made before keeps the extension's SQL of the release that made it until a step says `ALTER EXTENSION pg_textsearch UPDATE` ([a change of the schema](data.md#a-change-of-the-schema)): with that step move the comment of `services/core/db/ddl.sql` that names the release, and the oldest library that the DDL and the step take. Its notes are read for the format of its indexes, which an older library no longer opens once the new one has written in it, and for what it corrects: an index that an old fault may have left wrong is built again, by the step |
 | Debian's archive | Its instant stands twice in `tools/db/debian.sources`. It comes after the build of every base that takes its packages, and is never one still to come, by which a build of tomorrow would find another archive: of what Debian corrected today, `./tools/current` says from when it can be taken. An update may reach the archive after the end of the day that Debian told of it on: the version that its notice names is looked for in the archive's own index at that instant (`dists/bookworm-security/main/binary-amd64/Packages.xz`), and where it is not there yet the instant is the end of a later day |
 | Python | The Unicode under which the NER model's tokens are counted ([Node](#node)). The CI's own is the runner's, by its line alone |
 | uv | The workflow's step and the Mac's guide hold a sha256 each, and the two runtimes' images its image's digest; `./tools/release-bills` refuses another version than the workflow's |

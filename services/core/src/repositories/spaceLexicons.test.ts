@@ -52,7 +52,7 @@ async function written(w: StageWorld, content: string, publish = false) {
 /** A passage's score for `query` under its Space's own index, read on the partition as the search reads it. */
 async function scoreOf(w: StageWorld, documentId: string, query: string): Promise<number> {
     const { partition, index } = lexiconOfSpace(spaceKeyOf(w.projectId, w.clusterId));
-    const [row] = await s.sql<{ score: number }[]>`SELECT (lexicon OPERATOR(pg_catalog.<@>) pg_catalog.to_bm25query(${query}, ${`core.${index}`}))::float8 AS score
+    const [row] = await s.sql<{ score: number }[]>`SELECT (lexicon OPERATOR(extensions.<@>) extensions.to_bm25query(${query}, ${`core.${index}`}))::float8 AS score
         FROM ${s.sql('core')}.${s.sql(partition)} WHERE document_id = ${documentId} AND ordinal = 1`;
     return row!.score;
 }
@@ -63,7 +63,7 @@ async function freshScoreOf(w: StageWorld, documentId: string, query: string): P
     return s.sql.begin(async (tx) => {
         await tx`CREATE TEMP TABLE live ON COMMIT DROP AS SELECT document_id, ordinal, lexicon FROM ${tx('core')}.${tx(partition)}`;
         await tx`CREATE INDEX live_bm25 ON pg_temp.live USING bm25 (lexicon) WITH (text_config = 'english')`;
-        const [row] = await tx<{ score: number }[]>`SELECT (lexicon OPERATOR(pg_catalog.<@>) pg_catalog.to_bm25query(${query}, 'live_bm25'))::float8 AS score
+        const [row] = await tx<{ score: number }[]>`SELECT (lexicon OPERATOR(extensions.<@>) extensions.to_bm25query(${query}, 'live_bm25'))::float8 AS score
             FROM pg_temp.live WHERE document_id = ${documentId} AND ordinal = 1`;
         return row!.score;
     });
