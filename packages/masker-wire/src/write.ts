@@ -3,7 +3,7 @@
 
 /**
  * An identity the write proposes, its canonical sealed in `values`, never sent; a person's name with the keys of its words (`mw1_`,
- * docs/architecture/formats/tags.md), which the core keeps with it and hands back with the project's newest names.
+ * docs/architecture/formats/tags.md), which the core keeps with it and hands back with the names a question or a chat's turn is handed.
  */
 export type WireIdentity = {
     readonly id: string;

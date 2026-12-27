@@ -208,8 +208,8 @@ For an identity of the class `name` the masker proposes as a person: each word o
 are, and its initials, each a word of one letter of an alphabet (a syllable of Han's or Hangul's a word), gives one key: `mw1_` and the HMAC-SHA256 under `K_lookup` of `PERSON|word|<word>`, 64 lowercase hex; each once, at most 8, the
 model's widest span. Every such identity has 8: past its words', the key of `NONE|word|<id>|<n>`, the identity's id and the key's place
 from 0, which no word's message is and no other identity holds, so that the keys say nothing of how many words a name writes. The core
-keeps them with the identity, never with a passage, and hands them back with the project's newest names, so that a question's word is
-read as the name it is a word of.
+keeps them with the identity, never with a passage, and hands them back with the names it hands a question, those of the Spaces its asker
+reads, and a chat's turn, the project's newest, so that a word there is read as the name it is a word of.
 
 ## nk1_
 

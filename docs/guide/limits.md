@@ -339,7 +339,7 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A record may cite no words of its passage**: where the words its model gives are not found in the passage, or pass 2,000
   characters, the record is kept with no citation.
 - **A value an answer's model writes that is not the user's data stays as the model wrote it**: the masker masks what it can tell is the
-  user's -- a tag a source shows, a name the project knows, a value a source holds -- and what it cannot tell passes to the core as
+  user's -- a tag a source shows, a name it is handed, a value a source holds -- and what it cannot tell passes to the core as
   written. A card number is the exception: the masker masks it to its last four digits, whoever wrote it. It tells the user's data by the
   request's own sources, and names also by the 2,048 persons, organizations and places the reader's Spaces name most: an e-mail address, a
   phone, an identifier, an amount, an address or a date of birth is the user's only where a source of the request holds it, and a value of
@@ -347,11 +347,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   address in another writing, a nickname, their initials.
 - **A value an answer names that only another of the reader's Spaces holds** is shown as not available in this search: a search renders
   what its own Spaces hold.
-- **A tag a model writes that no source shows and the project does not know is written `[REDACTED]`**, as an erasure's rewritten forms
-  and a name past 1,024 bytes are: the text does not tell them apart. What a model writes -- a brief, a record, a remembered fact, an
-  answer -- keeps a tag only where one of its sources shows that tag, or, for a name, where the project knows that identity under that
-  type. A name's tag written with another type is `[REDACTED]` too, and so is a tag the model copied wrong: a digit short or over, its type
-  in small letters, a bracket of another kind.
+- **A tag a model writes that no source shows, and of no name the masker is handed, is written `[REDACTED]`**, as an erasure's rewritten
+  forms and a name past 1,024 bytes are: the text does not tell them apart. What a model writes -- a brief, a record, a remembered fact, an
+  answer -- keeps a tag only where one of its sources shows that tag, or, for a name, where its masking is handed that identity under that
+  type: for a document's brief and records, among the project's 2,048 newest names; for an answer and the facts it remembers, among the
+  2,048 that the Spaces its asker reads name most. A name's tag written with another type is `[REDACTED]` too, and so is a tag the model
+  copied wrong: a digit short or over, its type in small letters, a bracket of another kind.
 - **A word the source's masking took for a name stays tagged in every text a model writes from that source**: every form the source
   tagged takes its tag there, in any case. So a common word tagged by mistake -- a one-word form, an acronym, a pronoun -- is tagged there
   too. Once that identity is erased, the word is `[REDACTED]` in every row that stays, and a record whose only subject it was is deleted.
