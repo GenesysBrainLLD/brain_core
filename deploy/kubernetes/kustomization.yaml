@@ -24,4 +24,4 @@ configMapGenerator:
 images:
   - name: haproxy
     newName: docker.io/library/haproxy
-    digest: sha256:83dffabaa2d52b0df01eb1c5bfb1e09e0264091324a9cdcc05bc2ea732b9d4ee
+    digest: sha256:4eff623ebda98d7e7a456f2e6c416f29cb61db872cb726a2374aa34a03e0b8b6
