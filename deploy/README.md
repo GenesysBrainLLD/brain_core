@@ -811,11 +811,12 @@ stopped from the first line of the block that scales it to zero until its pods a
 and its reading are within that time, and so is the rebuild, where it is due: each lasts as long as the database is large. Each `rollout
 status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks (section
 7), and, where that pod is of 1.0.0 or 1.0.1, as long as its runtimes take, which may be the whole of it. On one host tried, of one NVIDIA
-L4, its database of some megabytes, the core was away for up to five minutes and twenty seconds, the whole of that grace among them, and
-nearly two minutes of the models' load. The front finds the core's new pods some seconds after the last command ends, and answers 503 until
-then: `front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their models again, the
-judge's kernels kept on its volume; where the GPU's driver changed, the judge's start compiles mlx's kernels before it says it is ready,
-which its startup probe allows 300 s (`kubernetes/masker.yaml`), and the masker's pod waits for it.
+L4, its database of some megabytes, the core was away between four minutes and five minutes and twenty seconds where the pod that ended was
+of 1.0.0 or 1.0.1, the whole of that grace among them, and two minutes and ten seconds where it was of a later release, whose pod ended in a
+second; nearly two minutes of either were the models' load. The front finds the core's new pods some seconds after the last command ends,
+and answers 503 until then: `front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their
+models again, the judge's kernels kept on its volume; where the GPU's driver changed, the judge's start compiles mlx's kernels before it
+says it is ready, which its startup probe allows 300 s (`kubernetes/masker.yaml`), and the masker's pod waits for it.
 
 **Going back.** The notes of a release say how far back its data goes: `Way back:` names the oldest release that starts again on the
 database as the new one leaves it, or says `a copy alone`. Read this section as the new release holds it, since an older one may not say how
@@ -1841,8 +1842,9 @@ watch alone, each change is a line of its pod's (`watch_alert`, `watch_reminder`
   that runtime there -- a cluster whose runtime gives a GPU only to the pods that ask a share of it, or one that keeps the watch off that
   node --, so that it reads no GPU rather than calling the driver's check red each round. Its pod is of the database's
   image, its user's; adding it starts the masker's pod and the database's again once, for the sidecars that read the runtimes' sockets
-  and the database's volume's fill, and so does each new image of the database: the masker away while its runtimes load, some four
-  minutes on a host of one GPU, which the watch tells as any part that stops, its alert and, thirty rounds on, its return.
+  and the database's volume's fill, and so does each new image of the database: the masker away while its runtimes load, some two
+  minutes on a host of one GPU, or four where the pod that ends is of 1.0.0 or 1.0.1 (section 6), which the watch tells as any part that
+  stops, its alert and, thirty rounds on, its return.
 - **The alerts**: then `../<source>/deploy/alerts`, a ConfigMap `alerts` (`example/alerts.env`: the mail server, its port, the sender
   and the recipients, one or several, comma separated, ten at most, an address named twice one recipient) and a Secret `alerts` of
   `credentials` -- a line `username=` and a line `password=` -- and, where the server's certificate is of the installation's own
