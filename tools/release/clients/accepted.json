@@ -355,5 +355,90 @@
             "[3]: description: '...: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them...' -> '..., in its process alone: the same call asked again within them of a server that goes on running, its answer lost, is the same operation; other arguments, past them, or once the server is started again...'"
         ],
         "changelog": "the same call within five minutes of the first, with the same arguments and while the server goes on running, is the same write"
+    },
+    {
+        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "gb describe prints the served document",
+            "components.schemas.Certificates: description: '...anchor its release compiles...' -> \"...installation's anchor...\"",
+            "components.schemas.SearchAnswer.properties.values: description: '...' -> '...or a record ...'",
+            "components.schemas.TurnMemory.properties.forget: description: '...beside a row it names...' -> \"...it names beside a row, or that states what holds now in the place of a row's value...\"",
+            "components.schemas.TurnMemory.properties.forget.items.properties.id: description: '...' -> \"..., one that states what holds now in the place of a row's value...\"",
+            "components.schemas.TurnMemory.properties.forget.items.properties.text: description: '...' -> \"...; of one that states what holds now in the place of a row's value, the value that holds now...\"",
+            "components.schemas.TurnMemory.properties.forgetLeftOut: description: '...beside its rows ...' -> '...'",
+            "components.schemas.TurnMemory.properties.forgetLeftOut.properties.count: description: 'How many documents beside its rows its model named past the 6090 the answer proposes.' -> 'How many documents its model named past the 6090 memories the answer proposes.'",
+            "paths./v1/masker/certificates.get: x-gb-next-step: '...release...' -> '...installation...'",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}.delete: description: '...whose reads saw ...' -> '...'",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages.post: description: '...--, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside its rows...' -> '...or that states what holds now in the place of its value --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents...'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: '...' -> '...or a record ...'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/nextSteps.test.ts:128: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
+        "says": [
+            "gb masker certificates: the table's step, the declaration's",
+            "'...release...' -> '...installation...'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/nextSteps.test.ts:816: @lesson a file the CLI reads that does not open or read is refused by that cause, with its next step, in JSON and in text: named by its flag, its setting or its place among the CLI's folders and the system's code alone, never its path, written in four scripts; never internal",
+        "says": [
+            "velmorande: --anchor, no anchor",
+            "[2]: 'the file --anchor names is no anchor a release compiles' -> 'the file --anchor names is no anchor'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
+        "says": [
+            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: '...' -> '...or a record ...'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.Certificates: description: '...anchor its release compiles...' -> \"...installation's anchor...\"",
+            "components.schemas.SearchAnswer.properties.values: description: '...' -> '...or a record ...'",
+            "components.schemas.TurnMemory.properties.forget: description: '...beside a row it names...' -> \"...it names beside a row, or that states what holds now in the place of a row's value...\"",
+            "components.schemas.TurnMemory.properties.forget.items.properties.id: description: '...' -> \"..., one that states what holds now in the place of a row's value...\"",
+            "components.schemas.TurnMemory.properties.forget.items.properties.text: description: '...' -> \"...; of one that states what holds now in the place of a row's value, the value that holds now...\"",
+            "components.schemas.TurnMemory.properties.forgetLeftOut: description: '...beside its rows ...' -> '...'",
+            "components.schemas.TurnMemory.properties.forgetLeftOut.properties.count: description: 'How many documents beside its rows its model named past the 6090 the answer proposes.' -> 'How many documents its model named past the 6090 memories the answer proposes.'",
+            "paths./v1/masker/certificates.get: x-gb-next-step: '...release...' -> '...installation...'",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}.delete: description: '...whose reads saw ...' -> '...'",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages.post: description: '...--, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside its rows...' -> '...or that states what holds now in the place of its value --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents...'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: '...' -> '...or a record ...'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:615: @lesson a file the CLI reads that does not open or read is refused by that cause, with its next step, in JSON and in text: named by its flag, its setting or its place among the CLI's folders and the system's code alone, never its path, written in four scripts; never internal",
+        "says": [
+            "velmorande: --anchor, no anchor",
+            "[2]: 'the file --anchor names is no anchor a release compiles' -> 'the file --anchor names is no anchor'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: '...' -> '...or a record ...'"
+        ],
+        "changelog": "Four things that the API's document and the refusals say are put right"
     }
 ]
