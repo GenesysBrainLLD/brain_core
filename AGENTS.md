@@ -62,7 +62,7 @@ again.
 | Rule | Held by |
 |---|---|
 | English in code, comments, names, commit messages and pull requests | `./tools/check-english`, on the files and every commit message reachable from the head; a pull request's text, nothing mechanical: yours |
-| One service owns a schema, through a role nothing logs in as; the role it runs as owns nothing; no grant across schemas but USAGE on `extensions`, where pgvector lives | `./tools/check-grants`; `./tools/check-schema` for what the role owns |
+| One service owns a schema, through a role nothing logs in as; the role it runs as owns nothing; no grant across schemas but USAGE on `extensions`, where pgvector and pg_textsearch live | `./tools/check-grants`; `./tools/check-schema` for what the role owns |
 | A service never imports another's internals | `./tools/check-boundaries` |
 | The core holds no key material of the masker: no module of it reaches the masker, its wrap repository reaches no cryptography, nothing that configures it names a masker secret | `./tools/check-boundaries`; `tools/boundaries.test.ts`; `tools/custody/coreHoldsNoKey.test.ts` |
 | Only `packages/auth-server` knows which identity provider is behind the issuer; the provider's configuration as code is `tools/idp/`, which the gate reads where a module of `services/`, `packages/` or `apps/` imports it | `./tools/check-boundaries` |
