@@ -617,7 +617,7 @@ images, built of files so written, hold some that their processes cannot read:
 
 ```sh
 OLDER=<the tag of the release that `Way back:` names in the last one's notes>
-cd "$CHECK" && (umask 022 && cp -R last older && git -C older checkout "$OLDER" && cd older && npm ci)
+cd "$CHECK" && rm -rf older && (umask 022 && cp -R last older && git -C older checkout "$OLDER" && cd older && npm ci)
 ```
 
 **Timed**, beside the third turn and the sixth, each of these in a shell of its own in `$CHECK/next`, from before the core's stop until it
