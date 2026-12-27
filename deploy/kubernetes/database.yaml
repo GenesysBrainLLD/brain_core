@@ -4,10 +4,10 @@
 # schema's step of each of the core's pods, one each, the statements of requests that ended, which run on past their client to their
 # cancel, up to each pool's 10, and Postgres's own 3 reserved: 200. Its lock table eight times the default's, in which one transaction made
 # 750 Spaces and deleted a project of 400: a Space made or deleted holds its partitions' locks to its transaction's end. Its shared
-# memory, a volume in memory at /dev/shm, 256 MiB where a container has 64 MB: pg_textsearch keeps there, for each Space searched, the words
+# memory, a volume in memory at /dev/shm, 512 MiB where a container has 64 MB: pg_textsearch keeps there, for each Space searched, the words
 # not yet in its index, and where it finds no room a search is refused, or ends the server where its plan scores the passages one by one.
-# The extension's limit holds it under that size: it is on the extension's own count, well under what it takes, and with 32 MB no search was
-# refused in 300 Spaces, each keeping as many words as one can, asked by 40 connections at once, where with 64 MB the volume was full. Its
+# The extension's limit, 32 MB, holds it under that size, on the extension's own count, well under what it takes: in 300 Spaces, each with
+# as many words as one keeps, asked by 80 connections at once, the pools of eight processes of the API, it took some 380 MiB of the 512. Its
 # superuser's password, a secret's file the image reads at its first start alone: copied by a step of the pod's start, which alone mounts
 # its Secret, for the database's user (999) alone, mode 0400, on a volume in memory. Its stop, the image's SIGINT, Postgres's fast
 # shutdown, its last checkpoint at most its 128 MB of buffers, within Kubernetes's 30 s.
@@ -93,7 +93,7 @@ spec:
           emptyDir: { medium: Memory, sizeLimit: 1Mi }
         # The server's shared memory: of the node's, only what is used.
         - name: shm
-          emptyDir: { medium: Memory, sizeLimit: 256Mi }
+          emptyDir: { medium: Memory, sizeLimit: 512Mi }
   volumeClaimTemplates:
     - metadata:
         name: data

@@ -1063,8 +1063,7 @@ nothing of them changed (`schema_refused`).
   API's and the worker's alike, and the worker opens 7 more of its own: its five listenings, its maintenance and its closing hand-back.
   So the pooler's 97 server sessions (`default_pool_size`, `max_db_connections`) are eight API processes and the worker at 10 each, and
   the worker's 7, and the database takes 200 connections. A larger pool, or more processes, needs the first two raised to the new sum,
-  `max_client_conn` to twice it, and the database's `max_connections` above it, with the room `database.yaml` counts. And more than four
-  processes of the API ask the database for more shared memory (below).
+  `max_client_conn` to twice it, and the database's `max_connections` above it, with the room `database.yaml` counts.
 - **One masker.** The masker runs as a StatefulSet of one replica, ordered: a new masker starts only once the one before it has ended.
   Its books, its releases and its identity step's parts are its process's own, in its memory: the parts of every erasure operation and
   of the identity step's staging, and the requests whose marked names it showed. Nothing refuses a scale past one replica, and a second
@@ -1139,20 +1138,26 @@ nothing of them changed (`schema_refused`).
   at the least. A step that finds no room fails, `out of shared memory` in the database's log, and leaves everything as it was.
 - **The database's shared memory.** pg_textsearch keeps there, for each Space searched, the words written since they last went into its
   index: they go in once some 550 passages of them have gathered, or when Postgres vacuums or analyzes the Space's table, as its own upkeep
-  does. The base gives the database's container 256 MiB of it, where Kubernetes gives 64 MB: a volume in memory at `/dev/shm`, which takes
+  does. The base gives the database's container 512 MiB of it, where Kubernetes gives 64 MB: a volume in memory at `/dev/shm`, which takes
   of the node's memory what is used and no more. An installation that sets a memory limit on that container counts it in. And the base gives
   the extension a limit, `pg_textsearch.memory_limit=32MB` (`kubernetes/database.yaml`): past half of it, the extension lets go of one
-  Space's words to keep another's, and reads them again from the disk. It counts less than it takes, so the limit is an eighth of the
-  volume. With the two, 300 Spaces, each keeping as many words as one can, were asked by 40 connections at once, the pools of four
-  processes of the API, and no search was refused; 80 connections filled the volume. A search in 50 such Spaces, asked alone, took 0.26 s
-  on a Mac, where with no limit it took 0.04.
+  Space's words to keep another's, and reads them again from the disk. It counts less than it takes: where 300 Spaces, each keeping as many
+  words as one can, were asked by 80 connections at once, the pools of the eight processes of the API that the pooler is sized for, it took
+  some 380 MiB, and no search was refused for want of room. A search in 50 such Spaces, asked alone, took 0.26 s on a Mac, where with no
+  limit it took 0.04.
 
   An installation that finds `could not resize shared memory segment` in the database's log has used it all: a search was refused, `503
-  unavailable`, or the database ended every connection and started again. It gives more, as one that runs more than four processes of the
-  API does first: `example/shared-memory/` is a component to copy into its folder and to name among its kustomization's `components`, as
-  `- shared-memory`; then `kubectl apply -k <installation>`, which starts the database's pod anew. It holds both numbers, twice the base's,
-  with which 80 connections found room. Whoever changes one changes the other, the limit still an eighth of the volume: a larger limit
-  alone fills the volume sooner.
+  unavailable`, or the database ended every connection and started again. This patch in its kustomization gives more, by the volume's size
+  alone, since a larger limit would fill it sooner; then `kubectl apply -k <installation>`, which starts the database's pod anew:
+
+  ```yaml
+  patches:
+    - target: { group: apps, version: v1, kind: StatefulSet, name: database }
+      patch: |-
+        kind: StatefulSet
+        metadata: { name: database }
+        spec: { template: { spec: { volumes: [{ name: shm, emptyDir: { sizeLimit: 1Gi } }] } } }
+  ```
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so
   that an app's rate holds across the processes however a client spells them (`front.cfg`). A process knows nothing of what an app's

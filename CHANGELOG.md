@@ -34,9 +34,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   holds the question's words better, and the last of the forty that each Space's search by words gives could be left out for a worse one.
   The upgrade rebuilds the indexes that are there.
 - A search among the words just written in many Spaces no longer stops the database of a server. Where they filled the 64 MB of shared
-  memory that a container has, Postgres ended every connection and started again. The database's pod now has 256 MiB of it, and
-  pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 40 connections at once, and no search was refused.
-  Nobody has to do anything: the upgrade's own apply gives both, and [the server's
+  memory that a container has, Postgres ended every connection and started again. The database's pod now has 512 MiB of it, and
+  pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 80 connections at once, and no search was refused for
+  want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
   guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
 
 ## [1.0.2] - 2026-12-27
