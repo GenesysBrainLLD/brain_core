@@ -316,7 +316,7 @@ function isNumberToken(token: string): boolean {
 /** What may stand between two tokens of one spoken number: blanks, commas, dots and hyphens. */
 const JOIN = /^[\s,.-]*$/u;
 
-/** Whether a surface holds a number as it is read out, two of its words in a row at least: "eighty nine", "four zero seven". */
+/** Whether a surface holds a number as English reads it out, two of its words in a row at least: "eighty nine", "four zero seven". */
 export function holdsSpokenNumber(surface: string): boolean {
     const text = digitsView(surface).toLowerCase();
     let end = -1;

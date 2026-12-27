@@ -107,8 +107,8 @@ export const READING_THRESHOLD: SealedMap<string, number> = (() => {
     return new SealedMap(out);
 })();
 
-/** An English noun's plural, by its last letters: "cities", "addresses", "usernames". */
-const plural = (words: string): string => (/[^aeiou]y$/u.test(words) ? `${words.slice(0, -1)}ies` : /(?:s|x|ch|sh)$/u.test(words) ? `${words}es` : `${words}s`);
+/** The plural of a value's label in English, by its last letters: "addresses", "usernames". */
+const plural = (words: string): string => (/(?:s|x|ch|sh)$/u.test(words) ? `${words}es` : `${words}s`);
 
 /** What a value's label asks for, in its own words: the label whole, each thing of one that lists ("website or domain"), what an "of" parts ("amount of money"). */
 function askedBy(label: string): string[] {
@@ -116,7 +116,7 @@ function askedBy(label: string): string[] {
     return [whole, ...whole.split(/ or | of (?:a )?/u)];
 }
 
-/** A stretch's letters and digits alone, folded: how a label is written makes no difference ("E-mail", "passport_number", "Driver's licence"). */
+/** A stretch's letters and digits alone, folded: how a label is written makes no difference ("E-mail", "passport_number", "Driver's license number"). */
 const lettersOf = (words: string): string => words.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /** Of each reading of a value, the words its labels ask for it by, one or many of the thing: their letters alone. */

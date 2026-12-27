@@ -739,9 +739,10 @@ export const NUMBERS: SealedSet<Reading> = new SealedSet<Reading>(['amount', 'ag
 
 /**
  * The numbers of a bank, a State or a machine, which a text writes in digits: a reading of one that holds none is of a name's words ("Harwell
- * Savings Bank" read as an IBAN), and goes after a name's reading of the same words (readings.ts). One read out, in a number's words
- * (modelValues.ts, holdsSpokenNumber), and a bank's code in letters alone (ISO 9362; detectors/identifiers.ts, writtenAsABic) stay as they are
- * read, and so do a sum, an age and a date, which are written in words too.
+ * Savings Bank" read as an IBAN), and goes after a name's reading of the same words (readings.ts). One read out in English
+ * (modelValues.ts, holdsSpokenNumber) and a bank's code in letters alone (ISO 9362; detectors/identifiers.ts, writtenAsABic) stay as they are
+ * read, and so do a sum, an age and a date, which are written in words too. One read out in another language beside a bank's name stays hidden,
+ * and may take the name's tag.
  */
 const IN_DIGITS: ReadonlySet<Reading> = new Set<Reading>(['bank_account', 'iban', 'bank_code', 'national_id', 'tax_id', 'passport', 'driving_licence', 'ip_address']);
 
