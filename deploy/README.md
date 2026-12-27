@@ -891,8 +891,10 @@ It closes the IPv4 addresses of this host, and no other way in: an IPv6 address 
 closed where it is. So is a load balancer or a proxy that puts its own address in the place of whoever asks: the host sees that one address
 alone, and would let everyone in, or no one. Try it before the core is applied, first from your own address,
 `curl -m 5 https://<core host>/`, again until the front answers it, 503 while the core is stopped. Until the front has seen the core's pods
-go, some twelve seconds after the stop on the host tried, it leaves everyone without an answer, and an open port looks closed. Only then
-from a machine on another network, where the same line must end as `timed out`.
+go, some twelve seconds after the stop on the host tried, it leaves everyone without an answer, and an open port looks closed. Where it
+never answers you, look at the address you gave the block, which must be the one the host sees you ask from; to give another, open the port
+by the block below, and close it again. Only once it has answered, from a machine on another network: there the same line must end as
+`timed out`.
 
 This opens the port again, later. It takes away what the block above put, whole or in part, and nothing else, whatever has become of the
 host's interfaces and routes meanwhile:
