@@ -36,7 +36,7 @@ import { NUMBERS, categoryOf, knownNameOf } from './spans.ts';
  * The version of these rules, in the stamp of every derived write: raised with every change of what they mask, so that the stamp tells two
  * maskers apart; a change made before its version reaches `main` keeps it.
  */
-export const DERIVED_RULES = 'derived/10';
+export const DERIVED_RULES = 'derived/11';
 
 /**
  * What the masker's model reads in place of a tag with no form to read (RULE 0 for a Tier 3 value; a name the source opened no form of; a

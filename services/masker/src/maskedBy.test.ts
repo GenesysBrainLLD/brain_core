@@ -27,11 +27,11 @@ test('the stamp names the schema, the pipeline, the model, the filter, the detec
     assert.equal(stamp.detectors.jurisdictions, 'US+GB');
 });
 
-test('@lesson the pipeline\'s version is raised with what it masks: pipeline/9', () => {
+test('@lesson the pipeline\'s version is raised with what it masks: pipeline/10', () => {
     // The stamp names the pipeline that masked a family, raised with every change of what it masks, so that two maskers are told apart; the
     // profile a write was masked under is stamped beside it.
-    assert.equal(PIPELINE_VERSION, 'pipeline/9');
-    assert.equal(maskedBy(NER, null, WINDOWS, 0, null, DEFAULT_PROFILE).pipeline, 'pipeline/9');
+    assert.equal(PIPELINE_VERSION, 'pipeline/10');
+    assert.equal(maskedBy(NER, null, WINDOWS, 0, null, DEFAULT_PROFILE).pipeline, 'pipeline/10');
 });
 
 test('its text is canonical: keys sorted at every level, no whitespace, the same bytes however the input was built', () => {
@@ -124,7 +124,7 @@ test('the detectors\' data is pinned: a word list of words.ts, a legal form, an 
  * The digest of the detectors' word lists as their modules write them: a list changed is a new pin and a new pipeline version, so that
  * no masker masks with other lists under the same version.
  */
-const LISTS_PIN = '91b95646d28edd8dc6e4574cc5d1c9cff0eacbbbe104a4ef2c18833133df9cfb';
+const LISTS_PIN = '7cb9e29373a78d83f06823cea6afa127e4c3ce4870550a4ef170dbad2c8c9aa5';
 
 // @lesson -- red with the stamp naming no profile, or its categories in the order given (maskedBy.ts, profileStamp): two maskings under one
 // profile stamped apart, and a masking under no version.
