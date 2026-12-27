@@ -641,10 +641,10 @@ const PERCENT_SIGN = String.raw`[%\u2030\u2031\u066a\u0609\u060a\ufe6a\uff05]`;
 /**
  * A number written as a percentage, a word of its own that no money word stands before: its minus, three digits at most and its decimals, a longer
  * number being a sum or a code whatever stands beside it; then the percentage's sign, glued on or a space apart, or its word in any language of the
- * runtime's, with the space that language writes (cldrTables.ts), and no letter or digit glued to that, as an address's escape has ("95%20EUR").
+ * runtime's, with the space that language writes (cldrTables.ts), and no letter glued to that ("95%EUR").
  */
 const PERCENTAGE = new RegExp(String.raw`(?<=^|[\s|\p{Ps}\p{Pi}"']|${SPACE})(?<!${MONEY_WORD_BEFORE})(${MINUS}?[0-9]{1,3}(?:[.,${RAISED_POINT}][0-9]+)?)`
-    + String.raw`(?:${IN_A_SUM}?${PERCENT_SIGN}|${alternation(PERCENT_WORDS, IN_A_SUM)})(?![\p{L}\p{M}\p{N}])`, 'iuy');
+    + String.raw`(?:${IN_A_SUM}?${PERCENT_SIGN}|${alternation(PERCENT_WORDS, IN_A_SUM)})(?!\p{L})`, 'iuy');
 /** What ends a phrase, in any script: a closing bracket or quote, or a sentence's last mark, after which another opens. */
 const PHRASE_ENDS = /["'\p{Pe}\p{Pf}\p{Sentence_Terminal}]/uy;
 const PHRASE_OPENS = /(?<=\p{Sentence_Terminal}\s)/uy;

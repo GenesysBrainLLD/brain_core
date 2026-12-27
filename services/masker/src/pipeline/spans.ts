@@ -55,8 +55,8 @@ export type ResolveContext = {
 /** A contract's words by place: `all` of them, and those `between` its values, the marks inside a value aside. */
 export type ContractWords = { readonly all: Occupancy; readonly between: Occupancy };
 
-/** What a value of a typed write holds of a reading past its edge, a line of it at most, and that reading (lostParts). */
-export type LostPart = { readonly start: number; readonly end: number; readonly reading: { readonly start: number; readonly end: number } };
+/** What a value of a typed write holds of a reading past its edge, a line of it at most, and what a text's masking holds of that reading there, `held` (lostParts). */
+export type LostPart = { readonly start: number; readonly end: number; readonly held: { readonly start: number; readonly end: number } };
 
 const NO_REGISTRY: ResolveContext = { profile: DEFAULT_PROFILE, knownName: () => undefined };
 
@@ -277,8 +277,8 @@ const HELD_CHARACTER = /[\p{L}\p{N}]/gu;
 /** A letter or a digit a model's value holds beyond a rule's number: another cell's, or a name's. */
 const ANOTHER_CHARACTER = /[\p{L}\p{N}]/u;
 /**
- * Whether a value the model read is a sum that can only be a percentage (detectors/amount.ts, isARate), and nothing else is read over it: an age or
- * a login that a percent sign follows stays what the model reads there beside the sum.
+ * Whether a value the model read is a sum that can only be a percentage (detectors/amount.ts, isARate): read as a sum, and as nothing else. An age
+ * or a login that a percent sign follows stays what the model reads there, beside the sum or alone.
  */
 function percentagesOf(text: string, read: readonly NerSpan[]): (value: Candidate) => boolean {
     let view: string | undefined;
@@ -290,7 +290,7 @@ function percentagesOf(text: string, read: readonly NerSpan[]): (value: Candidat
         }
         return others.overlaps(value);
     };
-    return (value) => value.category === 'amount' && isARate(view ??= readDigits(text), value.start, value.end) && !readAsAnother(value);
+    return (value) => isARate(view ??= readDigits(text), value.start, value.end) && !readAsAnother(value);
 }
 
 /** The most rounds of the decision: each masks more than the one before, so they end long before. */
@@ -612,7 +612,7 @@ function besideWords(text: string, rules: readonly DetectorSpan[], read: readonl
         const reading = fromNer(s);
         const card = s.category === 'card';
         const values = freeStretches(text, s, words.between).map((value) => freeStretches(text, value, words.all)).filter((lines) => lines.length > 0);
-        if (values.length > 0 && isStill(text, reading, s) && isCategory(s.category) && masks(profile, s.category)) cut.push({ reading, parts: values.flat() });
+        if (isStill(text, reading, s) && isCategory(s.category) && masks(profile, s.category)) cut.push({ reading, parts: values.flat() });
         const still = (piece: Stretch) => isStill(text, reading, piece) && !(card && values.length > 1);
         return values.flatMap((lines) => {
             const whole = { start: lines[0]!.start, end: lines.at(-1)!.end };
@@ -623,20 +623,20 @@ function besideWords(text: string, rules: readonly DetectorSpan[], read: readonl
 }
 
 /**
- * What a text's masking holds of the readings a contract's words cut, line by line: each reading whole, or, where a span of another reading
- * that goes before it (readings.ts) stands over it, what a loser keeps (keepsPiece), the words between with it. `spans` by start, none over
- * another; `ruled`, whether a rule of its category read some of it. No line of these may stand in clear (mask.ts, maskInStretches).
+ * The lines of the values that a text's masking holds under a reading a contract's words cut: the reading whole, or, where a span that goes
+ * before it (readings.ts) stands over it, each piece a loser keeps (keepsPiece), the words between with it. `spans` by start, none over
+ * another; `ruled`, whether a rule of its category read some of it. None of these lines may stand in clear (mask.ts, maskInStretches).
  */
 function lostParts(text: string, cut: readonly CutReading[], spans: readonly FinalSpan[], ruled: (reading: Candidate) => boolean): LostPart[] {
     return cut.flatMap(({ reading, parts }) => {
         const over: FinalSpan[] = [];
         for (let i = firstWhere(spans, (s) => s.end > reading.start); i < spans.length && spans[i]!.start < reading.end; i++) over.push(spans[i]!);
+        // The reading's own spans in the values beside the words go before it nowhere.
         const others = over.filter((s) => s.source === 'detector' || categoryOf(s) !== categoryOf(reading));
         const loser = readOf(text, reading, -1);
         const loses = others.some((s) => s.source === 'detector' || surer(readOf(text, s, -1), loser) < 0);
         const kept = loses ? uncovered(text, reading, others).filter((piece) => keepsPiece(text, piece, loser, ruled(reading) ? new Set([reading]) : NONE_RULED)) : [reading];
-        return parts.flatMap((part) => kept.filter((piece) => piece.start < part.end && piece.end > part.start)
-            .map((piece) => ({ start: Math.max(piece.start, part.start), end: Math.min(piece.end, part.end), reading: { start: reading.start, end: reading.end } })));
+        return parts.flatMap((part) => kept.filter((piece) => piece.start < part.end && piece.end > part.start).map((held) => ({ ...part, held })));
     });
 }
 

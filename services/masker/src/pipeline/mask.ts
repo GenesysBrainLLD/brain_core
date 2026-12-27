@@ -484,7 +484,7 @@ export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ 
     if (resolved.lost.length > 0) for (const { span } of tagged) covered.fill(1, span.start, span.end);
     const inClear = resolved.lost.filter((part) => openLetter(escaped, part, covered));
     const readOver = inClear.length === 0 ? undefined : new Occupancy(escaped.length);
-    for (const { reading } of inClear) readOver!.add(reading);
+    for (const { held } of inClear) readOver!.add(held);
     return { result, masked, within, crossed: stretches.map(({ start, end }) => readOver?.overlaps({ start: escapedAt[start]!, end: escapedAt[end]! }) === true) };
 }
 

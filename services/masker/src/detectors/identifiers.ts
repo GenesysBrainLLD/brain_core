@@ -250,7 +250,7 @@ const isABic = (code: string): boolean => BIC_COUNTRIES.has(code.slice(4, 6)) &&
 
 /** Whether a stretch is written as a BIC and nothing else. */
 export function writtenAsABic(surface: string): boolean {
-    return surface !== '' && surface.replace(BIC, '') === '' && isABic(surface);
+    return surface.replace(BIC, '') === '' && isABic(surface);
 }
 
 /** Whether a bank detail stands near a code: a bank's word on its line or the lines around it, or an IBAN the rule read. */

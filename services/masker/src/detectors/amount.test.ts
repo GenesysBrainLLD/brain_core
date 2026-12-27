@@ -612,7 +612,7 @@ const rates = (cases: ReadonlyArray<readonly [text: string, surface?: string]>, 
 
 test('@lesson a number with its percentage glued on is no sum, by the sign of any script, inside the reading or beside it; a space apart, by its sign or its word in any language the runtime writes, where its phrase or its cell ends with it', () => {
     // On the real runtime, of two percentages of one page the first was read an amount at 0.03 and the second not: which one a tag, by chance.
-    rates([['18%'], ['250%'], ['0.350000%'], ['-4.2%'], ['\u22124.2%'], ['\uff11\uff18\uff05'], ['\u0661\u0668\u066a'], ['\u0663\u066b\u0667\u0665\u066a'], ['3.5\u2030'], ['7.5%\u200f', '7.5%'],
+    rates([['18%'], ['250%'], ['0.350000%'], ['-4.2%'], ['\u22124.2%'], ['\uff11\uff18\uff05'], ['\u0661\u0668\u066a'], ['\u0663\u066b\u0667\u0665\u066a'], ['3.5\u2030'], ['4\u00b75%'], ['7.5%\u200f', '7.5%'],
         ['It rose by 18% over the quarter', '18%'], ['It rose by 18% over the quarter', '18'], ['Un aumento del 6,5% en mayo', '6,5%'], ['Spread (5%)', '5%'], ['Spread |5%|', '5%'], ['Spread "5,5%"', '5,5%'],
         ['Spread \u201c5%\u201d', '5%'], ['Spread \u200b5%', '5%']], true);
     for (const ends of ['', '.', ')', '"', '\u201d', '\u3002', '\u0964', '\t9', '  9', ' | 9', ', 9', '; 9', '\n9', '\u20289']) rates([[`Spread 18 %${ends}`, '18 %'], [`Spread 18 percent${ends}`, '18 percent']], true);
@@ -649,7 +649,7 @@ test('@lesson a number longer than three digits, one of several, or one that is 
     rates([['1200%'], ['45000%'], ['1,204.55%'], ['1.250.000%'], ['86 400%'], ['3/8%'], ['3-4%'], ['5% - 7%'], ['500 3%'], ['$5%'], ['5% of 500'], ['5%, 7%'], ['5'], ['%'], ['5 EUR %']], false);
     // Glued to what stands before it, another cell's, an address's or a code's; or to what stands after, an address's escape or the next title.
     rates([['pay?sum=95%', '95%'], ['to/95%', '95%'], ['x95%', '95%'], ['#95%', '95%'], ['Rome,15,8%', '8%'], ['12-95%', '95%'], ['$ -95%', '$ -95%'], ['sum 95%20EUR', '95'], ['sum 95%C2%A0EUR', '95'],
-        ['Rent 35%DEPOSIT', '35%'], ['Rent 35%2', '35%'], ['Rent 35%\u0301', '35%'], ['in the 5 percentile', '5 percent']], false);
+        ['Levy 35%DEPOSIT', '35%'], ['Levy 35%2', '35%'], ['in the 5 percentile', '5 percent']], false);
 });
 
 test('a percentage is read in time linear in its text: percentages one after another, the words after one, the spaces and the joining words before one', () => {

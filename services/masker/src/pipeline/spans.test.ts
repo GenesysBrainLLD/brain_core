@@ -184,6 +184,8 @@ test('@lesson a percentage that the model reads as a sum alone is none; where it
     assert.deepEqual([shown(text, alone.spans), alone.counts.valueless], [[], 1]);
     for (const other of ['age', 'tax_id', 'username', 'street', 'person', 'organization'] as const) for (const over of ['18%', '18', 'by 18% over'])
         assert.ok(shown(text, resolveSpans(text, [], [sum, scored(ner(text, over, other), 0.1)]).spans).some(([surface]) => surface.includes('18')), `${over} as ${other}`);
+    const arabic = 'It rose by \u0661\u0668\u066a over the year';
+    assert.deepEqual(shown(arabic, resolveSpans(arabic, [], [scored(ner(arabic, '\u0661\u0668\u066a', 'amount'), 0.4)]).spans), [], 'in the digits of any script');
     // A reading beside it is not over it, and a second sum's is no other reading.
     assert.deepEqual(shown(text, resolveSpans(text, [], [sum, scored(ner(text, 'year', 'age'), 0.1), scored(ner(text, '18', 'amount'), 0.1)]).spans), [['year', 'AMOUNT']]);
     // Read by anything but a sum it is what it is read, and a sum that a rule reads stays the rule's.

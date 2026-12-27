@@ -1,9 +1,9 @@
 // What the masker reads of the runtime's CLDR in every language it formats numbers in, by a code of two letters or three (ISO 639): the
 // scales a number's compact form writes after it (Intl.NumberFormat, notation 'compact', short and long), in every plural form its rules
 // give (Intl.PluralRules) -- what "4 mil", "7 млн", "2 miliony" or "5 Cr" scale by --, with the few script and regional locales of those
-// languages whose scales add to theirs; the words that write a percentage after its number; and the conjunctions a list writes between two items. Read
-// here by the writer of cldrTables.ts (tools/cldr/tables.ts) and by the lessons that hold that table to the runtime, never as the masker
-// starts. A joiner (\p{Cf}) is left out.
+// languages whose scales add to theirs; the words that write a percentage after its number; and the conjunctions a list writes between two
+// items. Read here by the writer of cldrTables.ts (tools/cldr/tables.ts) and by the lessons that hold that table to the runtime, never as
+// the masker starts. A joiner (\p{Cf}) that a scale holds is left out.
 
 /** The script and regional locales whose compact scales add writings to their language's: the runtime's, held by compactScales.test.ts. */
 export const MORE_LOCALES: readonly string[] = Object.freeze(['bs-Cyrl', 'en-IN', 'ff-Adlm', 'kk-Arab', 'kok-Latn', 'pt-AO', 'se-FI', 'uz-Cyrl', 'yo-BJ', 'yrl-CO']);
@@ -76,7 +76,7 @@ export function percentWords(): string[] {
         for (const n of pluralSamples(locale)) {
             const parts = format.formatToParts(n);
             const after = parts.slice(parts.findIndex((p) => p.type === 'integer')).filter((p) => p.type === 'unit' || p.type === 'literal').map((p) => p.value).join('');
-            words.add(after.replace(/\p{Cf}/gu, '').replace(/\p{Zs}/gu, ' ').toLowerCase());
+            words.add(after.replace(/\p{Zs}/gu, ' ').toLowerCase());
         }
     }
     return [...words].filter((word) => /\p{L}/u.test(word)).sort();
