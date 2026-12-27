@@ -14,13 +14,12 @@ import { randomBytes } from 'node:crypto';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import postgres from 'postgres';
 import { startupParameters } from '../../../../packages/db/src/index.ts';
 import { connectInstaller, scramVerifier } from '../../../../packages/db/src/installer.ts';
 import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { createCoreLogger } from '../log/coreLogger.ts';
-import { DELIVERED_ROLES, clusterLock, createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
+import { DELIVERED_ROLES, bareClient, clusterLock, createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { SCHEMA_SETTINGS } from './names.ts';
 import { AnotherSchema, deliveredSchema, ensureSchema, markOf, runSchema, settingOf, stepsFrom, type ServicePassword } from './schema.ts';
 import { SCHEMA_STEPS } from './schemaSteps.ts';
@@ -183,7 +182,7 @@ test('a step asked the password where it makes the role leaves one it finds as i
 test('the service\'s role holds the client\'s session settings in its database, its path among them: a session that names none, reset, reads them, never the database\'s path', async (t) => {
     const database = await empty();
     await ensureSchema(installerOf(t, database.name), null);
-    const service = postgres(urlOf(database.name, 'svc_core', 'TEST-the-service'), { max: 1, onnotice: () => {} });
+    const service = bareClient(urlOf(database.name, 'svc_core', 'TEST-the-service'));
     t.after(() => service.end({ timeout: 5 }));
     await service.unsafe('DISCARD ALL');
     const policy = Object.entries(startupParameters());
