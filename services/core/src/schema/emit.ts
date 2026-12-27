@@ -1052,9 +1052,10 @@ export function emitDdl(
     out.push(`CREATE SCHEMA IF NOT EXISTS ${q(EXTENSIONS)};`);
     out.push(`CREATE EXTENSION IF NOT EXISTS vector SCHEMA ${q(EXTENSIONS)};   -- pgvector >= 0.8.0, for the iterative scans set below; tools/db/postgres.Dockerfile pins it`);
     out.push('');
-    out.push('-- pg_textsearch, BM25 in the database, lives beside it: Postgres makes no composite type in pg_catalog, and the extension has');
-    out.push('-- one. Its planner hooks find its types and operators by the extension\'s own schema, whatever the session\'s path. Its library is');
-    out.push('-- preloaded by the server (shared_preload_libraries), without which CREATE EXTENSION refuses.');
+    out.push('-- pg_textsearch, BM25 in the database, lives beside it: the extension has a composite type, and Postgres makes none in');
+    out.push('-- pg_catalog but under allow_system_table_mods, which no installation is asked to set. Its planner hooks find its types and');
+    out.push('-- operators by the extension\'s own schema, whatever the session\'s path. Its library is preloaded by the server');
+    out.push('-- (shared_preload_libraries), without which CREATE EXTENSION refuses.');
     out.push('DO $do$');
     out.push('DECLARE');
     out.push('    held_in text;');

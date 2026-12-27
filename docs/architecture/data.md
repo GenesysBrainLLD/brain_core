@@ -86,8 +86,9 @@ made there would stand for the catalogue's polymorphic or coerced one in every s
 `text[]`, a `>` of a double and an integer. The database's own path, `pg_catalog, extensions, pg_temp`, serves a session that sets none,
 `psql` by hand among them.
 
-pg_textsearch cannot live in `pg_catalog`: Postgres makes no composite type there, for a superuser either, and the extension has one. Its
-planner hooks look its types and operators up in the extension's own schema, so no path has to name it.
+pg_textsearch does not live in `pg_catalog`: the extension has a composite type, and Postgres, with its settings as they come, makes none
+there, for a superuser either. `allow_system_table_mods` lifts that, which our lessons set and no installation is asked to. Its planner
+hooks look its types and operators up in the extension's own schema, so no path has to name it.
 
 ## What the emitter renders and refuses
 
@@ -306,13 +307,17 @@ A change of the schema is a change of its Drizzle modules and of what they bring
    - `at`, a commit whose `ddl.sql` and `grants.sql` give `from`: `schema.test.ts` reads both at it with `git show`, so it is a commit the
      history keeps;
    - `sql`, the statements that turn the one schema into the other, empty where only a comment moved; a function's, by `functionOf` and
-     the name of its file, which `services/core/db` holds once: a step that changes it again names it too, and each leaves the function
-     as the tree has it. A step runs in the installer's
-     session, under the database's path, `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its object in
-     `pg_catalog`: a role that is no superuser is refused, and so is a superuser's table, but a superuser's function, operator, enum or
-     domain is made there without a word, and `pg_dump` does not write it. So each statement names the schema of what it makes, and calls
-     a catalogue function qualified, `pg_catalog.cardinality(...)`, as the DDL does. A step runs in one transaction with its mark, so it
-     holds no statement a transaction refuses, such as `CREATE INDEX CONCURRENTLY`.
+     the name of its file, which `services/core/db` holds once. A step runs in the installer's session, under the database's path,
+     `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its object in `pg_catalog`: a role that is no superuser
+     is refused, and so is a superuser's table, but a superuser's function, operator, enum or domain is made there without a word, and
+     `pg_dump` does not write it. So each statement names the schema of what it makes, and calls a catalogue function qualified,
+     `pg_catalog.cardinality(...)`, as the DDL does. A step runs in one transaction with its mark, so it holds no statement a transaction
+     refuses, such as `CREATE INDEX CONCURRENTLY`.
+
+   Once a release holds a step, its SQL stays as it was. `functionOf` reads the tree's file: before the function is changed again, the step
+   that a release holds is given the text it had, in the place of the call. Else that step would make the new function, beside the old one
+   where its arguments are others, and fail where one is only named otherwise. And a step that changes a function's arguments drops the old
+   one first, by its signature, `DROP FUNCTION "core"."<name>"(<its types>)`: `CREATE OR REPLACE` would leave it there.
 8. **Generate the index**: `./tools/codemap-generate`, so that `index/table_access.jsonl` declares the tables the DDL creates.
 9. **Run the checks** below, then the suites of the repositories the change touches.
 

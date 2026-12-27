@@ -51,9 +51,10 @@ END $do$;
 CREATE SCHEMA IF NOT EXISTS "extensions";
 CREATE EXTENSION IF NOT EXISTS vector SCHEMA "extensions";   -- pgvector >= 0.8.0, for the iterative scans set below; tools/db/postgres.Dockerfile pins it
 
--- pg_textsearch, BM25 in the database, lives beside it: Postgres makes no composite type in pg_catalog, and the extension has
--- one. Its planner hooks find its types and operators by the extension's own schema, whatever the session's path. Its library is
--- preloaded by the server (shared_preload_libraries), without which CREATE EXTENSION refuses.
+-- pg_textsearch, BM25 in the database, lives beside it: the extension has a composite type, and Postgres makes none in
+-- pg_catalog but under allow_system_table_mods, which no installation is asked to set. Its planner hooks find its types and
+-- operators by the extension's own schema, whatever the session's path. Its library is preloaded by the server
+-- (shared_preload_libraries), without which CREATE EXTENSION refuses.
 DO $do$
 DECLARE
     held_in text;
@@ -1470,8 +1471,8 @@ BEGIN
                 -- was found of that one before. Such a ring proves nothing: its statements find each other wrong no more, in this round read again or
                 -- in one after it, and what the ring alone closed stands beside the rest, as statements that contradict each other do. Each ring
                 -- joins two statements at least that none had joined, so the rounds read again are fewer than the field's statements. It is looked
-                -- for from each statement that proves a value and, once the field holds one, from the corrections too: one that corrections alone
-                -- make, which the place of no other statement leads into, is left closed.
+                -- for from each statement that proves a value and, once the field holds one, from the corrections too: so a ring that corrections
+                -- alone make, which the place of no other statement leads into, is left closed only where the field holds no other.
                 ringed := false;
                 IF came THEN
                     sn := '{}';

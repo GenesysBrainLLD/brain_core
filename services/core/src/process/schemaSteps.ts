@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * A function's statement as services/core/db holds it, for the step that changes it: its text once, as the DDL copies it. A step whose
- * function a later one changes again leaves it so already, and the later one makes it the same.
+ * A function's statement as services/core/db holds it, for the step that changes it: its text once, as the DDL copies it, for as long as
+ * the function stays so. Once a release holds a step, its SQL stays as it was: before the function is changed again, the step is given the
+ * text it had, in the place of this call (docs/architecture/data.md, "A change of the schema").
  */
 const functionOf = (file: string): string => readFileSync(join(import.meta.dirname, '..', '..', 'db', file), 'utf8');
 
@@ -54,7 +55,7 @@ ALTER TABLE "core"."conversations" ADD COLUMN "generation" bigint NOT NULL DEFAU
         // and it holds four locks a Space. One process builds them: past some 100,000 passages of a Space the extension would ask the server for
         // others, and fail, at every start, where it has none to give.
         from: 'genesysbrain schema d24c5b7a9e1ef6bc7b82a3d65a62d251d2c981e29daeebdd70f3f506410404f2',
-        to: 'genesysbrain schema b487ce6a218d23ae86c2f0c310a88a94f799dd3cc8048babccf5473bde08ace1',
+        to: 'genesysbrain schema 11a655cf234ed0b288c40e4dab45fad99f1677bba6a3b376eb587ba105096ed4',
         at: 'e9eaf2365363ef25b2e84d63629222bbb29be53c',
         sql: `${functionOf('unit_front.sql')}
 ALTER TABLE "core"."clusters" DROP COLUMN "access_rekey";

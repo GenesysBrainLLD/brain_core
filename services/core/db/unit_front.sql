@@ -431,8 +431,8 @@ BEGIN
                 -- was found of that one before. Such a ring proves nothing: its statements find each other wrong no more, in this round read again or
                 -- in one after it, and what the ring alone closed stands beside the rest, as statements that contradict each other do. Each ring
                 -- joins two statements at least that none had joined, so the rounds read again are fewer than the field's statements. It is looked
-                -- for from each statement that proves a value and, once the field holds one, from the corrections too: one that corrections alone
-                -- make, which the place of no other statement leads into, is left closed.
+                -- for from each statement that proves a value and, once the field holds one, from the corrections too: so a ring that corrections
+                -- alone make, which the place of no other statement leads into, is left closed only where the field holds no other.
                 ringed := false;
                 IF came THEN
                     sn := '{}';
