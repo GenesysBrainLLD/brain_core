@@ -4945,9 +4945,10 @@
 {"test_file":"tools/release/clients/sides.test.ts","module":"tools/release/clients/sides.ts","kind":"spec"}
 {"test_file":"tools/release/clients/testing/cluster.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"tools/release/clients/testing/cluster.test.ts","module":"tools/release/clients/testing/cluster.ts","kind":"lesson"}
-{"test_file":"tools/release/clients/trees.test.ts","module":"tools/compare/release.ts","kind":"spec"}
-{"test_file":"tools/release/clients/trees.test.ts","module":"tools/release/clients/sides.ts","kind":"spec"}
-{"test_file":"tools/release/clients/trees.test.ts","module":"tools/release/clients/trees.ts","kind":"spec"}
+{"test_file":"tools/release/clients/trees.test.ts","module":"tools/compare/release.ts","kind":"lesson"}
+{"test_file":"tools/release/clients/trees.test.ts","module":"tools/release/clients/sides.ts","kind":"lesson"}
+{"test_file":"tools/release/clients/trees.test.ts","module":"tools/release/clients/trees.ts","kind":"lesson"}
+{"test_file":"tools/release/clients/trees.test.ts","module":"tools/release/made.ts","kind":"lesson"}
 {"test_file":"tools/release/clients/verdict.test.ts","module":"tools/compare/release.ts","kind":"spec"}
 {"test_file":"tools/release/clients/verdict.test.ts","module":"tools/release/clients/reporter.ts","kind":"spec"}
 {"test_file":"tools/release/clients/verdict.test.ts","module":"tools/release/clients/verdict.ts","kind":"spec"}

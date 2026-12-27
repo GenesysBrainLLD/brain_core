@@ -10041,8 +10041,10 @@
 {"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/compare/release.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/release/clients/sides.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/release/clients/trees.ts","kind":"import"}
+{"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/release/made.ts","kind":"import"}
 {"from_module":"tools/release/clients/trees.ts","to_module":"tools/compare/release.ts","kind":"import"}
 {"from_module":"tools/release/clients/trees.ts","to_module":"tools/release/clients/sides.ts","kind":"import"}
+{"from_module":"tools/release/clients/trees.ts","to_module":"tools/release/made.ts","kind":"import"}
 {"from_module":"tools/release/clients/verdict.test.ts","to_module":"tools/compare/release.ts","kind":"import"}
 {"from_module":"tools/release/clients/verdict.test.ts","to_module":"tools/release/clients/reporter.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/verdict.test.ts","to_module":"tools/release/clients/verdict.ts","kind":"import"}

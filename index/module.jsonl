@@ -163,7 +163,7 @@
 {"path":"packages/model-client/src/usage.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":51,"is_test":false}
 {"path":"packages/sdk/src/client.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1702,"is_test":false}
 {"path":"packages/sdk/src/commandTable.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":44,"is_test":false}
-{"path":"packages/sdk/src/errors.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":140,"is_test":false}
+{"path":"packages/sdk/src/errors.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":141,"is_test":false}
 {"path":"packages/sdk/src/generated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":26121,"is_test":false}
 {"path":"packages/sdk/src/generatedCommands.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":10986,"is_test":false}
 {"path":"packages/sdk/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":6,"is_test":false}
@@ -209,7 +209,7 @@
 {"path":"packages/surface/src/operations/administration.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1102,"is_test":false}
 {"path":"packages/surface/src/operations/changes.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":50,"is_test":false}
 {"path":"packages/surface/src/operations/channel.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":272,"is_test":false}
-{"path":"packages/surface/src/operations/content.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":691,"is_test":false}
+{"path":"packages/surface/src/operations/content.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":692,"is_test":false}
 {"path":"packages/surface/src/operations/endUsers.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":73,"is_test":false}
 {"path":"packages/surface/src/operations/jobs.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":146,"is_test":false}
 {"path":"packages/surface/src/operations/oauth.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":183,"is_test":false}
@@ -224,7 +224,7 @@
 {"path":"packages/surface/src/release.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":17,"is_test":false}
 {"path":"packages/surface/src/schemas/changes.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":63,"is_test":false}
 {"path":"packages/surface/src/schemas/common.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":302,"is_test":false}
-{"path":"packages/surface/src/schemas/content.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":659,"is_test":false}
+{"path":"packages/surface/src/schemas/content.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":662,"is_test":false}
 {"path":"packages/surface/src/schemas/endUsers.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":10,"is_test":false}
 {"path":"packages/surface/src/schemas/erasures.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":125,"is_test":false}
 {"path":"packages/surface/src/schemas/identities.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":176,"is_test":false}
@@ -1175,7 +1175,7 @@
 {"path":"tools/clients/cliSearch.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":420,"is_test":true}
 {"path":"tools/clients/cliSpeaker.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":119,"is_test":true}
 {"path":"tools/clients/cliTools.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":144,"is_test":true}
-{"path":"tools/clients/clientSoftware.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":46,"is_test":true}
+{"path":"tools/clients/clientSoftware.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":49,"is_test":true}
 {"path":"tools/clients/clientSoftware.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":11,"is_test":false}
 {"path":"tools/clients/clientText.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":126,"is_test":true}
 {"path":"tools/clients/cost.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":165,"is_test":true}
@@ -1305,7 +1305,7 @@
 {"path":"tools/db/service-role.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":3162,"is_test":false}
 {"path":"tools/db/sql-census.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":321,"is_test":true}
 {"path":"tools/db/sql-census.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":477,"is_test":false}
-{"path":"tools/db/textsearch.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":332,"is_test":true}
+{"path":"tools/db/textsearch.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":347,"is_test":true}
 {"path":"tools/db/verify.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":155,"is_test":true}
 {"path":"tools/ddl/check.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":826,"is_test":true}
 {"path":"tools/ddl/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":178,"is_test":false}
@@ -1674,8 +1674,8 @@
 {"path":"tools/release/clients/sides.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":223,"is_test":false}
 {"path":"tools/release/clients/testing/cluster.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":73,"is_test":true}
 {"path":"tools/release/clients/testing/cluster.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":58,"is_test":false}
-{"path":"tools/release/clients/trees.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":54,"is_test":true}
-{"path":"tools/release/clients/trees.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":58,"is_test":false}
+{"path":"tools/release/clients/trees.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":69,"is_test":true}
+{"path":"tools/release/clients/trees.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":70,"is_test":false}
 {"path":"tools/release/clients/verdict.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":301,"is_test":true}
 {"path":"tools/release/clients/verdict.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":283,"is_test":false}
 {"path":"tools/release/clients/way.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":54,"is_test":false}
@@ -1858,7 +1858,7 @@
 {"path":"tools/tests/run.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":529,"is_test":false}
 {"path":"tools/tests/shards.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":573,"is_test":true}
 {"path":"tools/tests/shards.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":116,"is_test":false}
-{"path":"tools/tests/summary.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":900,"is_test":true}
+{"path":"tools/tests/summary.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":902,"is_test":true}
 {"path":"tools/tests/summary.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":319,"is_test":false}
 {"path":"tools/tests/table.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":482,"is_test":false}
 {"path":"tools/tests/testing/confinedStarts.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":87,"is_test":false}
