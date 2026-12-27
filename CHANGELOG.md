@@ -49,10 +49,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
-- A percentage that can be read as nothing else is not hidden as an amount. Of one page's percentages some were and some were not. A
-  number with `%` glued to it, or with `%` or the word for it at the end of its phrase, in any language the runtime writes numbers in
-  ("12,5 Prozent"), is left as written, in a page, in a question and in what a model answers. One that may be a sum, an age or another
-  number of somebody's stays hidden: [the limits](docs/guide/limits.md#numbers-amounts-dates-and-identifiers) say where.
+- A page's percentages are not hidden as amounts where each can be read as nothing else. Of one page's percentages some were and some were
+  not. A number with `%` glued to it, or with `%` or the word for it at the end of its phrase, in any language the runtime writes numbers
+  in ("12,5 Prozent"), is left as written, in a page, in a question and in what a model answers. Where one of a page's may be a sum, an
+  age or another number of somebody's, they are masked as before: [the limits](docs/guide/limits.md#numbers-amounts-dates-and-identifiers)
+  say where.
 - A bank's or a company's name at the head of a statement or a letter, which could be read as an IBAN or an account number, takes an
   organization's tag, the one it has in the rest of the text. It had two.
 - The words the model is asked for a value by -- IBAN, account number, username and the like --, in a question or in an empty form, are not

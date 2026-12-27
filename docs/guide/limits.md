@@ -243,10 +243,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   way.
 - **An id of the product's can hold a card's digits by chance**, as about one document's id in 3,700 does. An answer gives whole an id
   that its sources show; in a question, a page or a memory, such an id is written with a card's tag inside it, and names nothing.
-- **A percentage may still be masked, as an amount most often**, where something else can be read in it: where its phrase goes on after a
-  sign or a word that stands a space away ("18 % over the summer"), where another number follows it in its phrase ("18% and 6.5%"), after
-  a money word ("Bonus: 5%"), where the model reads an age or a tax number ("The tax is 6%"), where it opens a line, a cell or a sentence
-  and holds a comma ("12,5%"), and where it is written in another way ("1250%", "%25", "3-4%", "five percent", "5 pct").
+- **A page's percentages may still be masked, as amounts most often, all of them where one can be read as something else**: one whose
+  phrase goes on after a sign or a word that stands a space away ("18 % over the summer"), that another number follows in its phrase ("18%
+  and 6.5%"), that stands after a money word ("Bonus: 5%"), that holds a comma and opens a line, a cell or a sentence ("12,5%"), that is
+  no plain number of three digits at most before its decimals ("1250%", "3-4%"), or that the model reads as an age or a tax number ("The
+  tax is 6%"). One written in another way may be masked by itself ("%25", "five percent", "5 pct").
 - **Any other percentage stays in clear, whatever it says**: a sum or an age that the text itself writes so is read as one ("up to 850%"),
   and a percentage can say something of somebody, a share of body fat or a degree of disability, which is no category of the masker's.
 - **A count after a money word is masked as an amount**: a number with a thousands separator or two decimals after a word such as "Total",
