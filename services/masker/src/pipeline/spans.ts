@@ -10,9 +10,9 @@
 
 import { ESCAPE, escapeAt, pinned, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { type Category, DEFAULT_PROFILE, type DecidingContainer, isCategory, masks, NESTED_BY_NATURE, type Profile, type Reading, TAG_TYPE } from '../categories.ts';
-import { numbersWhole } from '../detectors/amount.ts';
+import { isARate, numbersWhole } from '../detectors/amount.ts';
 import { writtenAsABic } from '../detectors/identifiers.ts';
-import { isMark } from '../detectors/separators.ts';
+import { isMark, readDigits } from '../detectors/separators.ts';
 import { DETECTOR_CATEGORY, type DetectorSpan } from '../detectors/types.ts';
 import { type EntityType, NAME_TYPES, type NameType, TIER3_TYPES } from '../entities.ts';
 import type { NerSpan } from '../ner/port.ts';
@@ -276,22 +276,40 @@ export function resolveSpans(text: string, detected: readonly DetectorSpan[], mo
     // A span of any family whose start or end falls inside a number's writing takes it whole (detectors/amount.ts, numbersWhole): a rule's and
     // a model's value here, a model's name once the gates have read it as the model gave it -- widened first, a name glued to a number's last
     // letter would fall on the sub-word gate, the number in clear with it. A model's value or name that cuts a sum stops at its edge, and the sum
+/**
+ * Whether a value the model read is a sum that can only be a percentage (detectors/amount.ts, isARate), and nothing else is read over it: an age or
+ * a login that a percent sign follows stays what the model reads there beside the sum.
+ */
+function percentagesOf(text: string, read: readonly NerSpan[]): (value: Candidate) => boolean {
+    let view: string | undefined;
+    let others: Occupancy | undefined;
+    const readAsAnother = (value: Candidate): boolean => {
+        if (others === undefined) {
+            others = new Occupancy(text.length);
+            for (const span of read) if (span.category !== 'amount') others.add(span);
+        }
+        return others.overlaps(value);
+    };
+    return (value) => value.category === 'amount' && isARate(view ??= readDigits(text), value.start, value.end) && !readAsAnother(value);
+}
+
     // is read as the rules read an amount: under another family's tag, a key releasing that family would show it.
     const whole = numbersWhole(text);
     const sums: Array<{ start: number; end: number }> = [];
     // The URLs' own text's readings stand apart until the precedence has spoken (THE URLS' OWN TEXT).
     const fromModel = nerSpans.filter((s) => s.fromUrl !== true).map(fromNer);
-    // The model's values: each kept where it holds a character of its kind, the others dropped and counted.
+    // The model's values: each kept where it holds a character of its kind and is no percentage read as a sum, the others dropped and counted.
     const modelValues: ValueCandidate[] = [];
     let valueless = 0;
     for (const c of whole(fromModel.filter((c) => !isModelName(c)), sums)) {
-        if (holdsItsKind(c.category, text, c)) modelValues.push(c as ValueCandidate);
+        if (holdsItsKind(c.category, text, c) && !isAPercentage(c)) modelValues.push(c as ValueCandidate);
         else valueless++;
     }
     // A sum a column reads by where a bare number stands is none where the model reads the number as a value of another family (detectors/
     // types.ts, guess): a code, as a money column's other number is. Read means whole: the model's value covers the number and holds no other
     // letter or digit -- across two cells it reads no cell's number. A family whose tag shows the number is no such reading (a card's keeps
     // its last four digits), nor one the profile leaves in clear, nor a place's part: the model's place over a sheet's sum is the sum read
+    const isAPercentage = percentagesOf(text, nerSpans);
     // with the next cell's words, as a name's is.
     const others = modelValues.filter((v) => !(['AMOUNT', 'ADDRESS', 'CARD'] as const).some((type) => TAG_TYPE[v.category] === type) && isCategory(v.category)
         && masks(ctx.profile, v.category));

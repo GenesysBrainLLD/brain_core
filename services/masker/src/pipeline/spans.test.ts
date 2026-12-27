@@ -176,6 +176,22 @@ test('@lesson a bank\'s name read as an IBAN too, and more surely, is the bank\'
     assert.deepEqual(shown(letterhead, inClear.spans), [[bank, 'IDENTIFIER']]);
 });
 
+test('@lesson a percentage that the model reads as a sum alone is none; where it reads anything else over it, an age, a tax\'s number, a login, a name of no letter, the sum stays as it is read', () => {
+    // On the real runtime a page's "18%" was read an amount at 0.03, and a form's "Age 47%" an amount and, less surely, an age.
+    const text = 'It rose by 18% over the year';
+    const sum = scored(ner(text, '18%', 'amount'), 0.4);
+    const alone = resolveSpans(text, [], [sum]);
+    assert.deepEqual([shown(text, alone.spans), alone.counts.valueless], [[], 1]);
+    for (const other of ['age', 'tax_id', 'username', 'street', 'person', 'organization'] as const) for (const over of ['18%', '18', 'by 18% over'])
+        assert.ok(shown(text, resolveSpans(text, [], [sum, scored(ner(text, over, other), 0.1)]).spans).some(([surface]) => surface.includes('18')), `${over} as ${other}`);
+    // A reading beside it is not over it, and a second sum's is no other reading.
+    assert.deepEqual(shown(text, resolveSpans(text, [], [sum, scored(ner(text, 'year', 'age'), 0.1), scored(ner(text, '18', 'amount'), 0.1)]).spans), [['year', 'AMOUNT']]);
+    // Read by anything but a sum it is what it is read, and a sum that a rule reads stays the rule's.
+    assert.deepEqual(shown(text, resolveSpans(text, [], [scored(ner(text, '18%', 'age'), 0.4)]).spans), [['18%', 'AMOUNT']]);
+    const paid = 'He paid 18.50% on it';
+    assert.deepEqual(shown(paid, resolveSpans(paid, detectAll(paid), [scored(ner(paid, '18.50%', 'amount'), 0.4)]).spans), [['18.50', 'AMOUNT']]);
+});
+
 test('@lesson a piece of a reading of the URLs\' own text is trimmed as the fold reads each unit: the rest of a name in circled letters it read, beside a span, is masked as its NFKC spelling', () => {
     // Trimmed as written, the circled letters of the piece go as punctuation and stand in clear beside the name the registry knows.
     const persons = { profile: profileOf(['person']), knownName: (canonical: string) => (canonical === 'quist' ? 'PERSON' as const : undefined) };

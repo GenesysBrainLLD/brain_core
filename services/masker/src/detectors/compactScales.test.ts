@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMPACT_SCALES, LIST_CONJUNCTIONS, PERCENT_WORDS_AFTER, PERCENT_WORDS_BEFORE } from './cldrTables.ts';
+import { COMPACT_SCALES, LIST_CONJUNCTIONS, PERCENT_WORDS } from './cldrTables.ts';
 import { listConjunctions, MORE_LOCALES, percentWords, pluralSamples, runtimeLanguages, scalesOf } from './compactScales.ts';
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
@@ -69,13 +69,11 @@ test('@lesson the conjunctions the masker reads are those the runtime writes bet
 });
 
 // @lesson -- red with the table's words other than the runtime writes them (cldrTables.ts, tools/cldr/tables.ts), with a plural form unasked
-// -- "5 процентов" read as no percentage beside "1 процент" --, or with a word off its side of the number or without its language's space: a
-// login "faiz45" or a house "Faiz 12" read as a percentage, which Azerbaijani writes "12 faiz".
-test('@lesson the words of a percentage the masker reads are those the runtime writes in every language of its numbers, in every plural form, each once, on its side of the number and with its space', () => {
-    assert.deepEqual({ after: PERCENT_WORDS_AFTER, before: PERCENT_WORDS_BEFORE }, percentWords(), 'cldrTables.ts as the runtime reads it: ./tools/node tools/cldr/tables.ts writes it again');
-    for (const word of [' percent', ' per cent', ' por ciento', ' pour cent', ' prozent', ' процент', ' процента', ' процентов', ' faiz', 'শতাংশ']) assert.ok(PERCENT_WORDS_AFTER.includes(word), word);
-    for (const word of ['yüzde ', 'ehuneko ']) assert.ok(PERCENT_WORDS_BEFORE.includes(word) && !PERCENT_WORDS_AFTER.some((after) => after.trim() === word.trim()), word);
-    for (const word of [...PERCENT_WORDS_AFTER, ...PERCENT_WORDS_BEFORE]) assert.ok(/\p{L}/u.test(word) && !/ {2}|(?! )\s/u.test(word) && word === word.toLowerCase(), word);
-    for (const word of PERCENT_WORDS_AFTER) assert.ok(!word.endsWith(' '), word);
-    for (const word of PERCENT_WORDS_BEFORE) assert.ok(!word.startsWith(' '), word);
+// -- "5 процентов" read as no percentage beside "1 процент" --, or with a word that its language writes before the number.
+test('@lesson the words of a percentage the masker reads are those the runtime writes after the number in every language of its numbers, in every plural form, each once, with its space', () => {
+    assert.deepEqual(PERCENT_WORDS, percentWords(), 'cldrTables.ts as the runtime reads it: ./tools/node tools/cldr/tables.ts writes it again');
+    for (const word of [' percent', ' per cent', ' por ciento', ' pour cent', ' prozent', ' процент', ' процента', ' процентов', ' faiz', 'শতাংশ']) assert.ok(PERCENT_WORDS.includes(word), word);
+    for (const word of PERCENT_WORDS) assert.ok(/\p{L}/u.test(word) && !/ {2}|(?! )\s| $/u.test(word) && word === word.toLowerCase(), word);
+    // Turkish writes its own before the number: it is none of them.
+    assert.ok(!PERCENT_WORDS.some((word) => word.trim() === 'y\u00fczde'));
 });

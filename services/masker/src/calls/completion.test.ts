@@ -363,11 +363,12 @@ test('@lesson a value the model writes that no source shows and the user\'s data
         assert.equal(textOf((await completion(r.call(), pesos.deps, signal(), 20_000)).answer.step), `The fee is ${coded}.`, coded);
     }
     // The page's amount in another currency, or with no currency written, is no data of the user's: as written, its digits as the page's.
-    // A percentage is no amount at all: as written, and none counted.
-    for (const [fee, counted] of [['EUR 48,250', 1], ['€48,250.00', 1], ['48,250.00', 1], ['48,250.00%', 1], ['48.25%', 0]] as const) {
-        const other = depsOf(r.world, answerWritten(`The fee is ${fee}.`, []), names);
+    // A percentage is no amount at all, but after a word of money: as written, and none counted.
+    for (const [said, counted] of [['The fee is EUR 48,250.', 1], ['The fee is €48,250.00.', 1], ['The fee is 48,250.00.', 1], ['The fee is 48,250.00%.', 1],
+        ['The fee is 48.25%.', 1], ['The tide is 48.25%.', 0]] as const) {
+        const other = depsOf(r.world, answerWritten(said, []), names);
         const { answer: told, counts: tally } = await completion(r.call(), other.deps, signal(), 20_000);
-        assert.deepEqual([textOf(told.step), tally.asWritten], [`The fee is ${fee}.`, counted], fee);
+        assert.deepEqual([textOf(told.step), tally.asWritten], [said, counted], said);
     }
     // A name past the bounds of a canonical, the model's alone: as written, the bound being the user's stored data's, never the model's text;
     // one holding the user's data, REDACTED, nothing of it a tag can keep.

@@ -866,7 +866,7 @@ export const COMPACT_SCALES: readonly string[] = Object.freeze([
 ]);
 
 /** The words the runtime's CLDR writes a percentage with after its number, each with its space, in small letters, each once (compactScales.ts, percentWords). */
-export const PERCENT_WORDS_AFTER: readonly string[] = Object.freeze([
+export const PERCENT_WORDS: readonly string[] = Object.freeze([
     " centono",
     " centonoj",
     " de procente",
@@ -973,20 +973,6 @@ export const PERCENT_WORDS_AFTER: readonly string[] = Object.freeze([
     " \uaba3\uab7c\uabb9\uab86\uabab",
     " \ud83a\udd33\ud83a\udd22\ud83a\udd24\ud83a\udd3c\ud83a\udd2b\ud83a\udd45\ud83a\udd25\ud83a\udd35",
     "\u09b6\u09a4\u09be\u0982\u09b6",
-]);
-
-/** Those it writes before the number. */
-export const PERCENT_WORDS_BEFORE: readonly string[] = Object.freeze([
-    "asilimia ",
-    "boqolkiiba ",
-    "ehuneko ",
-    "ji sed\u00ee ",
-    "kaso ",
-    "peseti \u02bbe ",
-    "y\u00fczde ",
-    "\u0254ha nky\u025bmu ",
-    "\u0269sh\u0269n\u028an n\u0269 ",
-    "\u0db4\u0dca\u0dbb\u0dad\u0dd2\u0dc1\u0dad\u0dba ",
 ]);
 
 /** The conjunctions the runtime's CLDR writes between a list's two items, in small letters, each once (compactScales.ts, listConjunctions). */

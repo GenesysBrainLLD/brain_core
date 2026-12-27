@@ -124,7 +124,7 @@ test('the detectors\' data is pinned: a word list of words.ts, a legal form, an 
  * The digest of the detectors' word lists as their modules write them: a list changed is a new pin and a new pipeline version, so that
  * no masker masks with other lists under the same version.
  */
-const LISTS_PIN = '0cd9e86ba6ace6c208f6e6209c37e6196ff6738ce7c26dae7867d61554a855bf';
+const LISTS_PIN = '61258e3d48e173588c39f6ac6240cca0b367fa7039435aa680fd9cc55ff0e1a8';
 
 // @lesson -- red with the stamp naming no profile, or its categories in the order given (maskedBy.ts, profileStamp): two maskings under one
 // profile stamped apart, and a masking under no version.
