@@ -61,7 +61,7 @@ export function better(a: Contender, b: Contender): number {
  * The readings' order past the rules and the addresses: the model's own reading of a stretch over another occurrence of a surface it read
  * elsewhere -- it read this occurrence, the occurrence carried is a guess --, then the surer, the earlier, the shorter end.
  */
-const surer = (a: Contender, b: Contender): number => Number(a.handleAsName === true) - Number(b.handleAsName === true)
+export const surer = (a: Contender, b: Contender): number => Number(a.handleAsName === true) - Number(b.handleAsName === true)
     || (a.source === b.source ? 0 : a.source === 'ner' ? -1 : b.source === 'ner' ? 1 : 0)
     || (b.score ?? 0) - (a.score ?? 0)
     || a.start - b.start || a.end - b.end || byName(a, b);
@@ -118,7 +118,7 @@ function greedy<T extends Contender>(readings: readonly T[], taken: readonly { r
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 
 /** The first index of an ascending list that `past` holds of, by halves. */
-function firstWhere<T>(list: readonly T[], past: (item: T) => boolean): number {
+export function firstWhere<T>(list: readonly T[], past: (item: T) => boolean): number {
     let low = 0;
     let high = list.length;
     while (low < high) {
@@ -130,7 +130,7 @@ function firstWhere<T>(list: readonly T[], past: (item: T) => boolean): number {
 }
 
 /** The pieces of `loser` that no winner covers, each trimmed to a letter or digit at both edges, by code points, with where it was cut from. */
-function uncovered(text: string, loser: { readonly start: number; readonly end: number }, ordered: readonly { readonly start: number; readonly end: number }[]): Array<{ start: number; end: number; floor: number }> {
+export function uncovered(text: string, loser: { readonly start: number; readonly end: number }, ordered: readonly { readonly start: number; readonly end: number }[]): Array<{ start: number; end: number; floor: number }> {
     const from = firstWhere(ordered, (w) => w.end > loser.start);
     const to = firstWhere(ordered, (w) => w.start >= loser.end);
     const pieces: Array<{ start: number; end: number }> = [];

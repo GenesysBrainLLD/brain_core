@@ -23,7 +23,7 @@ import { identify, type Identity } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
 import { lookupKey, mentionLookupPairs, nameWordKeys, nameWordsRange, wordKey, type MentionLookupPair } from '../tags/mentionLookup.ts';
 import { shortPlaces, vetoGuard } from '../tags/vetoes.ts';
-import type { ConversationAnchor, Vetoes } from '../../../../packages/masker-wire/src/index.ts';
+import type { ContractStretch, ConversationAnchor, Vetoes } from '../../../../packages/masker-wire/src/index.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import { canonicalName, softHyphensApart } from '../tags/normalize.ts';
 import { CANONICAL_BYTES, capOf } from '../codec/content.ts';
@@ -463,13 +463,14 @@ export async function mask(clear: string, deps: MaskDeps, signal: AbortSignal): 
  * A text masked once, each of its stretches as the masked text writes it (calls/ingestMask.ts), `copies` its copied values, each one span of
  * its tag's type where the readings over it allow (spans.ts, withCopies), `words` the stretches a contract writes, read and never masked
  * (spans.ts, besideWords). A stretch, [start, end) in clear units, a tag's span crosses is null, no part of the masked text alone;
- * `within`, the tag whose span holds it whole, if one does.
+ * `within`, the tag whose span holds it whole, if one does; `crossed`, whether a datum read over it and past a value's edge stays in part
+ * in clear, a part no tag can stand for alone (spans.ts, LostPart).
  */
 export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ readonly start: number; readonly end: number }>, deps: MaskDeps,
-    signal: AbortSignal, copies: readonly CopiedValue[] = [], words: ReadonlyArray<{ readonly start: number; readonly end: number }> = []): Promise<{
-    readonly result: MaskResult; readonly masked: ReadonlyArray<string | null>; readonly within: ReadonlyArray<string | null>;
+    signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = []): Promise<{
+    readonly result: MaskResult; readonly masked: ReadonlyArray<string | null>; readonly within: ReadonlyArray<string | null>; readonly crossed: readonly boolean[];
 }> {
-    const { result, tagged, escaped } = await masking(clear, deps, signal, copies, words);
+    const { result, tagged, escaped, resolved } = await masking(clear, deps, signal, copies, words);
     const escapedAt = escapedOffsets(clear, escaped);
     const masked = stretches.map(({ start, end }) => {
         const from = escapedAt[start]!;
@@ -479,7 +480,12 @@ export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ 
         return writeMasked(escaped.slice(from, to), inside.map(({ span, tag }) => ({ tag, span: { start: span.start - from, end: span.end - from } })));
     });
     const within = stretches.map(({ start, end }) => tagged.find(({ span }) => span.start <= escapedAt[start]! && span.end >= escapedAt[end]!)?.tag ?? null);
-    return { result, masked, within };
+    const covered = new Uint8Array(resolved.lost.length === 0 ? 0 : escaped.length + 1);
+    if (resolved.lost.length > 0) for (const { span } of tagged) covered.fill(1, span.start, span.end);
+    const inClear = resolved.lost.filter((part) => openLetter(escaped, part, covered));
+    const readOver = inClear.length === 0 ? undefined : new Occupancy(escaped.length);
+    for (const { reading } of inClear) readOver!.add(reading);
+    return { result, masked, within, crossed: stretches.map(({ start, end }) => readOver?.overlaps({ start: escapedAt[start]!, end: escapedAt[end]! }) === true) };
 }
 
 /**
@@ -730,7 +736,7 @@ function escapedOffsets(clear: string, escaped: string): number[] {
 }
 
 /** The whole composition: the result, and what mask() leaves behind and maskDetailed() reads. */
-async function masking(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: ReadonlyArray<{ readonly start: number; readonly end: number }> = []) {
+async function masking(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = []) {
     return writeOfPlan(await plan(clear, deps, signal, copies, words), deps);
 }
 
@@ -794,7 +800,7 @@ export function writeOfPlan(planned_: WholePlan, deps: MaskDeps) {
  * Stages 1 to 10, and their clock: what masking() and planMask() share; a write's copied values' intervals (maskInStretches) taken after the
  * precedence, a contract's words out of every reading before it.
  */
-async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: ReadonlyArray<{ readonly start: number; readonly end: number }> = []) {
+async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = []) {
     signal.throwIfAborted();
     if (LONE_SURROGATE.test(clear)) throw new MaskInputRefused('ill_formed_utf16');
     const now = deps.clock ?? (() => 0);
@@ -827,8 +833,8 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     const detectorSpans = askedSums(detected, sums.answers, readAsASum);
     const escapedAt = copies.length === 0 && words.length === 0 ? [] : escapedOffsets(clear, escaped);
     const inEscaped = (s: { readonly start: number; readonly end: number }) => ({ start: escapedAt[s.start]!, end: escapedAt[s.end]! });
-    const contract = words.length === 0 ? undefined : new Occupancy(escaped.length);
-    for (const word of words) contract!.add(inEscaped(word));
+    const contract = words.length === 0 ? undefined : { all: new Occupancy(escaped.length), between: new Occupancy(escaped.length) };
+    for (const word of words) for (const taken of word.inValue === true ? [contract!.all] : [contract!.all, contract!.between]) taken.add(inEscaped(word));
     lap('ner');
     // The registry, asked once a canonical: a name it knows was masked, and stays masked, under its saved type.
     const asked = new Map<string, NameType | undefined>();

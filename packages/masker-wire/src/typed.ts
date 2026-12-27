@@ -206,16 +206,19 @@ export function renderRecords(typeName: string, records: ReadonlyArray<Readonly<
     return { text, stretches, starts };
 }
 
+/** A stretch of a typed write's rendering that is no value's; `inValue`, one among a value's own lines. */
+export type ContractStretch = { readonly start: number; readonly end: number; readonly inValue?: true };
+
 /**
  * What a typed write's rendering (renderRecords) writes that is no value's, by start: each record's header, its fields' names and the lines
  * between them, the contract's words; and inside a value the marks of its lines (LINE_MARKS_SPACED). Its masking reads them, and masks none.
  */
-export function contractStretches(rendered: { readonly text: string; readonly stretches: ReadonlyArray<readonly ValueStretch[]> }): Array<{ readonly start: number; readonly end: number }> {
-    const out: Array<{ readonly start: number; readonly end: number }> = [];
+export function contractStretches(rendered: { readonly text: string; readonly stretches: ReadonlyArray<readonly ValueStretch[]> }): ContractStretch[] {
+    const out: ContractStretch[] = [];
     let at = 0;
     for (const value of rendered.stretches.flat()) {
         out.push({ start: at, end: value.start });
-        for (const m of rendered.text.slice(value.start, value.end).matchAll(LINE_MARKS_SPACED)) out.push({ start: value.start + m.index, end: value.start + m.index + m[0].length });
+        for (const m of rendered.text.slice(value.start, value.end).matchAll(LINE_MARKS_SPACED)) out.push({ start: value.start + m.index, end: value.start + m.index + m[0].length, inValue: true });
         at = value.end;
     }
     out.push({ start: at, end: rendered.text.length });
@@ -224,9 +227,10 @@ export function contractStretches(rendered: { readonly text: string; readonly st
 
 /**
  * Why a typed write's value is refused: of no kind its field takes, a required field left out, a field its contract does not hold, a tag
- * copied that its writer reads in clear in no writing (copies.ts).
+ * copied that its writer reads in clear in no writing (copies.ts), a datum read across its edge, of which a part is left that no tag can
+ * stand for alone.
  */
-export const RECORD_ISSUES = Object.freeze(['kind', 'required', 'unknown_field', 'copied_tag', 'empty'] as const);
+export const RECORD_ISSUES = Object.freeze(['kind', 'required', 'unknown_field', 'copied_tag', 'crossed', 'empty'] as const);
 export type RecordIssue = (typeof RECORD_ISSUES)[number];
 
 /** The most issues a refusal of records names: what an answer of the core names (services/core/src/http/problem.ts, MAX_ISSUES). */

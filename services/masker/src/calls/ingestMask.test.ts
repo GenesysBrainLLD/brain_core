@@ -23,7 +23,7 @@ import { NerTimedOut, NerUnavailable, type NerPort, type NerSpan } from '../ner/
 import { letters, nameOf, nerDouble, type DoubleName, type NerDoubleOptions } from '../ner/testing/nerDouble.ts';
 import { modelView, windowsOf } from '../ner/windows.ts';
 import { heldRecords, ingestMask, maskWithoutEnvelope, sealDictionary, type IngestCallDeps } from './ingestMask.ts';
-import { TAG_TYPE } from '../categories.ts';
+import { TAG_TYPE, type Reading } from '../categories.ts';
 import type { FamilyDictionary, Tier12Type } from '../entities.ts';
 import { MaskerRefused } from './refusal.ts';
 import { callTime, createRuntimeGate, createTurns, gatedPort } from './turns.ts';
@@ -38,7 +38,7 @@ import { MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_UR
 import { mask } from '../pipeline/mask.ts';
 import { urlWritingCanonical } from '../pipeline/urls.ts';
 import { contentTokens, MAX_MODEL_TOKENS, modelTokens } from '../ner/tokens.ts';
-import { UNSET_PROFILE } from '../../../../packages/masker-wire/src/index.ts';
+import { UNSET_PROFILE, type MaskingProfile } from '../../../../packages/masker-wire/src/index.ts';
 import { DEFAULT_PROFILE } from '../categories.ts';
 
 const NAMES = [{ surface: PERSON, category: 'person' }, { surface: ORGANIZATION, category: 'organization' }, { surface: CITY, category: 'city' }] as const;
@@ -696,12 +696,12 @@ test('@lesson a typed record\'s rendering tells a value\'s line ends from its he
 });
 
 /** A typed write masked as the edge masks one, its contract's fields given by name, none required: its answer, its masked text's rendering beside it. */
-async function typedMaskOf(world: World, typeName: string, fields: Readonly<Record<string, TypedField['type']>>, records: ReadonlyArray<Readonly<Record<string, unknown>>>, ner: NerPort) {
+async function typedMaskOf(world: World, typeName: string, fields: Readonly<Record<string, TypedField['type']>>, records: ReadonlyArray<Readonly<Record<string, unknown>>>, ner: NerPort, profile = UNSET_PROFILE) {
     const type = { id: `typ_${'0'.repeat(24)}`, version: 1 };
     const contract = { typeId: type.id, version: 1, typeName, fields: Object.entries(fields).map(([name, kind]) => ({ name, type: kind, required: false })) };
     const { answer } = await maskWithoutEnvelope({
         workspace: WORKSPACE, space: SPACE, idempotencyKey: IDEMPOTENCY_KEY, operation: 'memory.write', payload: { memoryId: MEMORY_ID, content: '', typed: { type, records } }, copies: [],
-        roots: [world.root], epochKeys: [world.epoch], currentEpoch: world.epoch.counter, knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: UNSET_PROFILE, contract,
+        roots: [world.root], epochKeys: [world.epoch], currentEpoch: world.epoch.counter, knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile, contract,
     }, depsOf(world, ner), signal());
     const written = answer.request.typed!.records;
     return { answer, written, rendering: renderRecords(typeName, written, contract.fields).text };
@@ -732,6 +732,46 @@ test('@lesson the words a contract declares are nobody\'s data: a type\'s name a
     assert.equal(berthed.answer.masked, berthed.rendering);
 });
 
+// @lesson -- red with a part of a reading that no tag can stand for left in clear (pipeline/spans.ts, besideWords and LostPart; mask.ts,
+// maskInStretches; ingestMask.ts, masking): "111" of a card, stored as written and shown; with a card's two parts tagged apart, eight of its
+// digits in two tags; with a write refused for a part that another reading hides, that the profile leaves in clear, that no reading masks, or
+// that a text's masking leaves too, as the date after a card a rule reads.
+test('@lesson a datum read past its value\'s edge, a part of which no tag can stand for, has the write refused by the path of each value it is read over, crossed: a card in two values, digits a name ends by, words of a phone; one whose parts are each hidden is written', async () => {
+    const world = await sealedWorld();
+    type Case = { readonly read: string; readonly as: Reading; readonly beside?: DoubleName; readonly records: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly profile?: MaskingProfile };
+    const outcome = async ({ read, as, beside, records, profile }: Case) => {
+        const ner = nerDouble({ names: [{ surface: read, category: as }, ...(beside === undefined ? [] : [beside])], overlapping: true });
+        try {
+            const { written } = await typedMaskOf(world, 'voyage', { berth: 'string', cargo: 'string', stops: 'list' }, records, ner, profile);
+            return JSON.stringify(written).replace(/_[0-9a-f]{16}(?:_\d+)?\]/gu, ']');
+        } catch (error) {
+            assert.ok(error instanceof MaskerRefused && error.code === 'records_invalid', String(error));
+            return error.issues!.map((issue) => `${issue.path} ${issue.code}`);
+        }
+    };
+    const both = ['/records/0/berth crossed', '/records/0/cargo crossed'];
+    const refused: Case[] = [
+        { read: '4111 1111 1111 1\ncargo: 111', as: 'card', records: [{ berth: '4111 1111 1111 1', cargo: '111' }] },
+        { read: '4111 1111\ncargo: 1111 1111', as: 'card', records: [{ berth: 'paid 4111 1111', cargo: '1111 1111' }] },
+        { read: 'Osric Penhallow\ncargo: 72', as: 'person', records: [{ berth: 'Osric Penhallow', cargo: '72' }] },
+        { read: '+44 7700 900123\ncargo: ask for Bertil', as: 'phone', records: [{ berth: '+44 7700 900123', cargo: 'ask for Bertil' }] },
+        { read: '4111 1111 1111\ncargo: 11', as: 'card', beside: { surface: '4111 1111 1111\ncargo', category: 'tax_id', score: 0.8 }, records: [{ berth: '4111 1111 1111', cargo: '11' }] },
+    ];
+    for (const one of refused) assert.deepEqual(await outcome(one), both, one.read);
+    assert.deepEqual(await outcome({ read: '1111\nstops: 1111\nstops: 11', as: 'card', records: [{ berth: 'Quay' }, { stops: ['none', '1111', '1111', '11 left'] }] }),
+        ['/records/1/stops/1 crossed', '/records/1/stops/2 crossed', '/records/1/stops/3 crossed']);
+    const written: Array<[Case, string]> = [
+        [{ read: 'cargo: 4111 1111 1111 1111', as: 'card', records: [{ berth: 'Quay', cargo: '4111 1111 1111 1111' }] }, '[{"berth":"Quay","cargo":"[CARD_*1111]"}]'],
+        [{ read: '4111 1111 1111 1111\ncargo: 12/29', as: 'card', records: [{ berth: '4111 1111 1111 1111', cargo: '12/29' }] }, '[{"berth":"[CARD_*1111]","cargo":"12/29"}]'],
+        [{ read: '4000 1234\n\u00b6n 5678 9010', as: 'card', records: [{ berth: '4000 1234\n5678 9010' }] }, '[{"berth":"[CARD_*9010]"}]'],
+        [{ read: 'Unit\n\u00b6n 42', as: 'organization', records: [{ berth: 'Unit\n42' }] }, '[{"berth":"[ORGANIZATION]"}]'],
+        [{ read: 'Osric Penhallow\ncargo: 10.24.8.9', as: 'person', records: [{ berth: 'Osric Penhallow', cargo: '10.24.8.9' }] }, '[{"berth":"[PERSON]","cargo":"[IDENTIFIER]"}]'],
+        [{ read: 'Harwood\ncargo: 24', as: 'organization', records: [{ berth: 'Harwood', cargo: '24' }], profile: { version: 1, off: ['organization'] } }, '[{"berth":"Harwood","cargo":"24"}]'],
+        [{ read: 'Visa\ncargo: 411', as: 'card', records: [{ berth: 'Visa', cargo: '411' }] }, '[{"berth":"Visa","cargo":"411"}]'],
+    ];
+    for (const [one, as] of written) assert.equal(await outcome(one), as, one.read);
+});
+
 // @lesson -- red with the marks a value's lines are rendered with left to its readings (packages/masker-wire, typed.ts, contractStretches):
 // the name kept under the tag held them, "Imelda", the mark and "Farquand", and so was shown; a tag over a value's last space had the write
 // refused.
@@ -748,7 +788,7 @@ test('@lesson a name a typed value breaks over two lines is masked on each, the 
 
 // @lesson -- red with any stage of the masking that takes a contract's word back (pipeline/address.ts, knownRests: the number of a value's
 // address found again in a record's header): the masked text is no longer the rendering of the records stored with it.
-test('@lesson whatever a contract is called and the model reads, no tag stands on its words: the masked text is the rendering of the records it answers, over random contracts, values and readings', async () => {
+test('@lesson whatever a contract is called and the model reads, no tag stands on its words: the masked text is the rendering of the records it answers, or the write is refused by its values\' paths, over random contracts, values and readings', async () => {
     const world = await sealedWorld();
     let seed = 7;
     const next = (n: number) => { seed = (Math.imul(seed ^ (seed >>> 13), 0x5bd1e995) + 0x6d2b79f5) >>> 0; return seed % n; };
@@ -765,17 +805,21 @@ test('@lesson whatever a contract is called and the model reads, no tag stands o
         const category = pick(categories);
         return { start, end, type: TAG_TYPE[category], category, score: (60 + next(40)) / 100 };
     })) };
-    let [tags, over] = [0, 0];
-    for (let round = 0; round < 250; round++) {
+    let [tags, over, refused] = [0, 0, 0];
+    for (let round = 0; round < 500; round++) {
         const fields = Object.fromEntries(Array.from({ length: 1 + next(4) }, () => [pick(names), 'string' as const]));
         const records = Array.from({ length: 1 + next(3) }, () => Object.fromEntries(Object.keys(fields).map((name) => [name, pick(values)])));
         const typeName = pick(names);
-        const { answer, rendering } = await typedMaskOf(world, typeName, fields, records, ner);
-        assert.equal(answer.masked, rendering, JSON.stringify({ typeName, records }));
-        tags += parseTags(answer.masked).length;
+        const written = await typedMaskOf(world, typeName, fields, records, ner).catch((error: unknown) => {
+            assert.ok(error instanceof MaskerRefused && error.issues?.every((issue) => issue.code === 'crossed'), String(error));
+            return null;
+        });
+        if (written === null) { refused++; continue; }
+        assert.equal(written.answer.masked, written.rendering, JSON.stringify({ typeName, records }));
+        tags += parseTags(written.answer.masked).length;
         over += records.length;
     }
-    assert.ok(tags > 500 && over > 250, `not vacuous: ${tags} tags in ${over} records`);
+    assert.ok(tags > 500 && over > 250 && refused > 25, `not vacuous: ${tags} tags in ${over} records, ${refused} writes refused`);
 });
 
 // @lesson -- red with a record's member its contract does not hold named as written (ingestMask.ts, memberRefused), or such a record called

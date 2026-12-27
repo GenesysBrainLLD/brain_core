@@ -11,7 +11,7 @@
 
 import {
     MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_URL_WRITINGS, LIST_MOST, RECORD_ISSUES_MOST, contractStretches, escapedOffset, recordLines, renderRecords, renderedParts, selectorOf, unescapedLines, valueHolds,
-    type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type RecordRefusal, type Tier3Mark, type TypedContract, type WireIdentity,
+    type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type RecordRefusal, type Tier3Mark, type TypedContract, type ValueStretch, type WireIdentity,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { parseTags, tagAt, type ParsedTag } from '../../../../packages/gbtag/src/index.ts';
 import { encodeBase64url } from '../../../../packages/anchor/src/index.ts';
@@ -315,22 +315,31 @@ export async function maskWithoutEnvelope(input: MaskingInput, deps: IngestCallD
 }
 
 /**
- * The stretches of the made values in the text the masking reads, each with what it was made of: a content's where it stands; a typed
- * write's by each record's parts as renderRecords wrote them, a field's value or a list's item, and the value's place in it, with its path.
+ * Each value of a typed write by its record's parts as renderRecords wrote them, in their order: a field's value or a list's item, its place
+ * in the list, and its path, as a refusal names it.
  */
-function madeStretches(made: ReadonlyMap<string, readonly Made[]>, typed: Typed | null): Array<Made & { readonly path?: string }> {
-    if (typed === null) return [...made.get('content') ?? []];
+function valuesOf(typed: Typed): Array<{ readonly part: ValueStretch; readonly i: number; readonly j: number; readonly value: unknown; readonly path: string }> {
     return typed.rendered.stretches.flatMap((parts, i) => {
         const seen = new Map<string, number>();
-        return parts.flatMap((part) => {
+        return parts.map((part) => {
             const j = seen.get(part.field) ?? 0;
             seen.set(part.field, j + 1);
             const value = typed.held[i]![part.field];
-            const path = Array.isArray(value) ? `/records/${i}/${part.field}/${j}` : `/records/${i}/${part.field}`;
-            // Its interval in its value, mapped to its rendering's (escapedLines): two units more for each line's end before it.
-            const text = Array.isArray(value) ? String(value[j]) : typeof value === 'string' ? value : '';
-            return (made.get(`${i}/${part.field}/${j}`) ?? []).map((m) => ({ ...m, start: part.start + escapedOffset(text, m.start), end: part.start + escapedOffset(text, m.end), path }));
+            return { part, i, j, value, path: Array.isArray(value) ? `/records/${i}/${part.field}/${j}` : `/records/${i}/${part.field}` };
         });
+    });
+}
+
+/**
+ * The stretches of the made values in the text the masking reads, each with what it was made of: a content's where it stands; a typed
+ * write's in its part (valuesOf), with its path.
+ */
+function madeStretches(made: ReadonlyMap<string, readonly Made[]>, typed: Typed | null): Array<Made & { readonly path?: string }> {
+    if (typed === null) return [...made.get('content') ?? []];
+    return valuesOf(typed).flatMap(({ part, i, j, value, path }) => {
+        // Its interval in its value, mapped to its rendering's (escapedLines): two units more for each line's end before it.
+        const text = Array.isArray(value) ? String(value[j]) : typeof value === 'string' ? value : '';
+        return (made.get(`${i}/${part.field}/${j}`) ?? []).map((m) => ({ ...m, start: part.start + escapedOffset(text, m.start), end: part.start + escapedOffset(text, m.end), path }));
     });
 }
 
@@ -402,6 +411,9 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
                 const paths = [...new Set(unmasked.flatMap((value) => (value.path === undefined ? [] : [value.path])))];
                 throw new MaskerRefused('copy_not_masked', null, paths.length === 0 ? null : paths.slice(0, RECORD_ISSUES_MOST).map((path) => ({ path, code: 'copied_tag' as const })));
             }
+            // A datum read over several values that stays in part in clear, a part that no tag stands for alone: the write refused, by each value's path.
+            const crossed = typed === null ? [] : valuesOf(typed).filter((_, k) => stretched!.crossed[k]).map(({ path }) => path);
+            if (crossed.length > 0) throw new MaskerRefused('records_invalid', null, crossed.slice(0, RECORD_ISSUES_MOST).map((path) => ({ path, code: 'crossed' as const })));
             const records = typed === null || stretched === null ? null : maskedRecords(typed.held, typed.contract, typed.rendered.stretches, stretched.masked.slice(0, fields.length));
             // Past the lists a row holds, before a key seals anything or a byte is carried back for the core's contract to refuse.
             if (pastWriteBounds(result)) refused('too_many_identities');
