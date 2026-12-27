@@ -116,8 +116,11 @@ function askedBy(label: string): string[] {
     return [whole, ...whole.split(/ or | of (?:a )?/u)];
 }
 
-/** A stretch's letters and digits alone, folded: how a label is written makes no difference ("E-mail", "passport_number", "Driver's license number"). */
-const lettersOf = (words: string): string => words.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/** Words as a label writes them: letters alone, blanks between two, or one underscore, hyphen or apostrophe ("passport_number", "E-mail", "Driver's license number"). */
+const AS_WORDS = /^\p{L}+(?:(?:\s+|[_'\u2019\u2010-])\p{L}+)*$/u;
+
+/** The letters of words, folded: what parts them and their case make no difference. */
+const lettersOf = (words: string): string => words.replace(/\P{L}/gu, '');
 
 /** Of each reading of a value, the words its labels ask for it by, one or many of the thing: their letters alone. */
 const ASKED_BY: ReadonlyMap<string, ReadonlySet<string>> = (() => {
@@ -125,7 +128,7 @@ const ASKED_BY: ReadonlyMap<string, ReadonlySet<string>> = (() => {
     for (const [label, reading] of NER_MODEL.labels) {
         if (isNameReading(reading)) continue;
         const words = out.get(reading) ?? new Set<string>();
-        for (const asked of askedBy(label)) for (const form of [asked, plural(asked)]) words.add(lettersOf(form));
+        for (const asked of askedBy(label)) for (const form of [asked, plural(asked)]) words.add(lettersOf(form.toLowerCase()));
         out.set(reading, words);
     }
     return out;
@@ -134,8 +137,10 @@ const ASKED_BY: ReadonlyMap<string, ReadonlySet<string>> = (() => {
 /**
  * Whether a surface read as a value is the very words the value is asked by. A text that names the kind of a value ("Which IBAN do we use?", a
  * form's "Account number:") is read as holding one, since the model marks what is nearest to each label it is given: the kind's name is
- * nobody's value. A name's reading is never one: people, companies and places are called by a label's word ("Park", "Merchants", "Landmark").
+ * nobody's value. One with a digit, or with a sign that parts no words, is somebody's ("username72", "@username", "user.name"). A name's
+ * reading is never one: people, companies and places are called by a label's word ("Park", "Merchants", "Landmark").
  */
 export function saysItsLabel(reading: string, surface: string): boolean {
-    return ASKED_BY.get(reading)?.has(lettersOf(surface)) === true;
+    const words = surface.normalize('NFKC').toLowerCase();
+    return AS_WORDS.test(words) && ASKED_BY.get(reading)?.has(lettersOf(words)) === true;
 }

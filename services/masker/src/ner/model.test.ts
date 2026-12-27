@@ -75,7 +75,7 @@ test('the runtime\'s manifest has the pinned configuration, and every number of 
     }
 });
 
-test('@lesson a surface says its label where it is the words a value\'s label asks by, one or many, whatever their case and their separators; never where it is one word of them, another label\'s, or a name\'s', () => {
+test('@lesson a surface says its label where it is the words a value\'s label asks by, one or many, whatever their case and what parts them; never where it is one word of them, another label\'s, a name\'s, or holds a digit or a sign that parts no words', () => {
     // Every value's label whole, as the manifest writes it, with spaces, and with a capital: a label added is read by the same rule. No name's:
     // a person is called Park, a company Merchants, a hotel Landmark, and the model reads each as a name by its label's own word.
     for (const [label, reading] of NER_MODEL.labels) {
@@ -86,11 +86,14 @@ test('@lesson a surface says its label where it is the words a value\'s label as
     }
     const asked: ReadonlyArray<readonly [string, readonly string[]]> = [
         // What a label lists, each alone and in the plural.
-        ['domain', ['website', 'Domains', 'websites']], ['amount', ['money', 'Amount', 'amounts']], ['age', ['age']], ['address', ['addresses']],
-        // However it is written: a separator of any kind or none, full width, an apostrophe.
-        ['iban', ['IBANs', 'I.B.A.N.', String.fromCodePoint(0xff29, 0xff22, 0xff21, 0xff2e), `IBAN${String.fromCodePoint(0x200b)}`]],
-        ['email', ['E-mail', 'emails']], ['username', ['user name', 'Usernames']], ['ip_address', ['IP-addresses']],
-        ['passport', [`passport${String.fromCodePoint(0xa0)}number`, 'PassportNumber']], ['driving_licence', ['Driver\'s license number']],
+        ['domain', ['website', 'Domains', 'websites']], ['amount', ['money', 'Amount', 'amounts']], ['address', ['addresses']],
+        // What an "of" parts, each side alone, an article after it or not.
+        ['age', ['age', 'person', 'Persons']],
+        // However it is written: a blank, a break, an underscore, a hyphen or an apostrophe between its words, or none; full width.
+        ['iban', ['IBANs', String.fromCodePoint(0xff29, 0xff22, 0xff21, 0xff2e)]],
+        ['email', ['E-mail', 'emails', `e${String.fromCodePoint(0x2011)}mail`]], ['username', ['user name', 'user_name', 'Usernames']], ['ip_address', ['IP-addresses']],
+        ['passport', [`passport${String.fromCodePoint(0xa0)}number`, 'passport\n  number', 'PassportNumber']],
+        ['driving_licence', ['Driver\'s license number', `driver${String.fromCodePoint(0x2019)}s license number`]],
         // Two labels of one reading.
         ['bank_account', ['account number', 'bank accounts']],
     ];
@@ -98,7 +101,10 @@ test('@lesson a surface says its label where it is the words a value\'s label as
     const none: ReadonlyArray<readonly [string, readonly string[]]> = [
         // A name's reading; one word of a label of two; a value that holds the word; another label's words.
         ['person', ['Person', 'Name']], ['region', ['State', 'OR']], ['site', ['Park', 'Landmark']], ['city', ['City', '']], ['organization', ['Merchants', 'company']],
-        ['street', ['Street']], ['iban', ['IBAN GB82', 'account number']], ['domain', ['or', 'website.example']],
+        ['street', ['Street']], ['iban', ['IBAN GB82', 'account number', 'I.B.A.N.', `IBAN${String.fromCodePoint(0x200b)}`]], ['domain', ['or', 'website.example']],
+        // Somebody's value that holds the label's letters: a handle's sign, a dot, a digit of any script, a sign at an edge or two between words.
+        ['username', ['@username', 'user.name', 'username72', `username${String.fromCodePoint(0x667, 0x662)}`, 'user2name', '_username', 'username-', 'user__name', 'user/name']],
+        ['email', ['e.mail', '#email']], ['amount', ['amount!', '1 amount']],
         // The label's words in another language are no words of the label.
         ['username', ['Benutzername']], ['a reading of no label', ['city']],
     ];
