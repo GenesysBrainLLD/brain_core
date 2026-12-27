@@ -7,7 +7,7 @@
 # memory, a volume in memory at /dev/shm, 256 MiB where a container has 64 MB: pg_textsearch keeps there, for each Space searched, the words
 # not yet in its index, and where it finds no room a search is refused, or ends the server where its plan scores the passages one by one.
 # The extension's limit holds it under that size: it is on the extension's own count, well under what it takes, and with 32 MB no search was
-# refused in 300 Spaces, each keeping all the words one keeps, asked by 40 connections at once, where 64 MB filled the volume. Its
+# refused in 300 Spaces, each keeping as many words as one can, asked by 40 connections at once, where with 64 MB the volume was full. Its
 # superuser's password, a secret's file the image reads at its first start alone: copied by a step of the pod's start, which alone mounts
 # its Secret, for the database's user (999) alone, mode 0400, on a volume in memory. Its stop, the image's SIGINT, Postgres's fast
 # shutdown, its last checkpoint at most its 128 MB of buffers, within Kubernetes's 30 s.

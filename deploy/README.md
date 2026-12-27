@@ -1063,7 +1063,8 @@ nothing of them changed (`schema_refused`).
   API's and the worker's alike, and the worker opens 7 more of its own: its five listenings, its maintenance and its closing hand-back.
   So the pooler's 97 server sessions (`default_pool_size`, `max_db_connections`) are eight API processes and the worker at 10 each, and
   the worker's 7, and the database takes 200 connections. A larger pool, or more processes, needs the first two raised to the new sum,
-  `max_client_conn` to twice it, and the database's `max_connections` above it, with the room `database.yaml` counts.
+  `max_client_conn` to twice it, and the database's `max_connections` above it, with the room `database.yaml` counts. And more than four
+  processes of the API ask the database for more shared memory (below).
 - **One masker.** The masker runs as a StatefulSet of one replica, ordered: a new masker starts only once the one before it has ended.
   Its books, its releases and its identity step's parts are its process's own, in its memory: the parts of every erasure operation and
   of the identity step's staging, and the requests whose marked names it showed. Nothing refuses a scale past one replica, and a second
@@ -1142,22 +1143,16 @@ nothing of them changed (`schema_refused`).
   of the node's memory what is used and no more. An installation that sets a memory limit on that container counts it in. And the base gives
   the extension a limit, `pg_textsearch.memory_limit=32MB` (`kubernetes/database.yaml`): past half of it, the extension lets go of one
   Space's words to keep another's, and reads them again from the disk. It counts less than it takes, so the limit is an eighth of the
-  volume. With the two, 300 Spaces, each keeping as many words as one can, were asked by 40 connections at once, and no search was refused;
-  a search in 50 such Spaces took 0.26 s on a Mac, where with no limit it took 0.04.
+  volume. With the two, 300 Spaces, each keeping as many words as one can, were asked by 40 connections at once, the pools of four
+  processes of the API, and no search was refused; 80 connections filled the volume. A search in 50 such Spaces, asked alone, took 0.26 s
+  on a Mac, where with no limit it took 0.04.
 
   An installation that finds `could not resize shared memory segment` in the database's log has used it all: a search was refused, `503
-  unavailable`, or the database ended every connection and started again. It gives more by this patch in its kustomization, both numbers
-  together and the limit still an eighth of the volume, since a larger limit alone fills the volume sooner:
-
-  ```yaml
-  patches:
-    - target: { group: apps, version: v1, kind: StatefulSet, name: database }
-      patch: |-
-        - { op: test, path: /spec/template/spec/volumes/2/name, value: shm }
-        - { op: replace, path: /spec/template/spec/volumes/2/emptyDir/sizeLimit, value: 512Mi }
-        - { op: add, path: /spec/template/spec/containers/0/args/-, value: -c }
-        - { op: add, path: /spec/template/spec/containers/0/args/-, value: pg_textsearch.memory_limit=64MB }
-  ```
+  unavailable`, or the database ended every connection and started again. It gives more, as one that runs more than four processes of the
+  API does first: `example/shared-memory/` is a component to copy into its folder and to name among its kustomization's `components`,
+  `- shared-memory`, before it applies the installation again, which starts the database's pod anew. It holds both numbers, twice the
+  base's, with which 80 connections found room. Whoever changes one changes the other, the limit still an eighth of the volume: a larger
+  limit alone fills the volume sooner.
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so
   that an app's rate holds across the processes however a client spells them (`front.cfg`). A process knows nothing of what an app's

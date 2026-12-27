@@ -1,16 +1,18 @@
 // The database's shared memory, where pg_textsearch keeps the words just written of each Space searched: where it ends, a search is refused or
 // the server stops. So the base gives the server's container a volume in memory at /dev/shm, and the extension a limit under that size; the
-// image ./tools/db-up runs has as much; and the guide's patch gives more of the two together, whatever components an installation names.
+// image ./tools/db-up runs has as much; and the example's component gives twice the two together, whatever components an installation names.
 //
 // @lesson -- red where the volume goes, where it is no volume in memory or has no size, where the server's container mounts it at another path
 // or not at all, where the extension has no limit or one that outgrows the volume, where ./tools/db-up's image has another size or limit, or
-// where the guide's patch moves another volume, leaves one of the two as it was, or gives a limit past the volume it gives.
+// where the example's component leaves one of the two as it was, gives a limit past the volume it gives, or names that volume by its place
+// among the pod's, which another component changes, and where the guide names no such component.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { documentsOf } from '../copies/yaml.ts';
-import { guideBlock } from './testing/guide.ts';
-import { built, manifests, patched, type Manifest } from './testing/manifests.ts';
+import { REPO, built, manifests, merged, patched, type Manifest } from './testing/manifests.ts';
 
 const base = manifests('deploy/kubernetes/database.yaml').find((d) => d['kind'] === 'StatefulSet') as Manifest;
 const podOf = (database: Manifest): Manifest => database['spec']['template']['spec'];
@@ -61,19 +63,31 @@ test('the image ./tools/db-up runs has the shared memory the deploy gives, and t
     assert.deepEqual({ size: bytesOf(postgres['shm_size']), limit: limitIn(postgres['command']) }, sharedMemoryOf(base));
 });
 
-test('the guide\'s patch gives the server more shared memory and the extension more of it, in one proportion, on the base and with every component of the database\'s', () => {
-    const [kustomization] = documentsOf(guideBlock('pg_textsearch.memory_limit', 'yaml')) as [Manifest];
-    assert.equal(kustomization['patches'].length, 1, 'both numbers by one patch');
-    const [{ target, patch }] = kustomization['patches'] as [Manifest];
+/** A database's StatefulSet under a component's patches, in turn, as kustomize applies each: a JSON patch's list, a strategic merge's map. */
+const under = (database: Manifest, patches: readonly Manifest[]): Manifest => patches.reduce((held, { target, patch }) => {
     assert.deepEqual(target, { group: 'apps', version: 'v1', kind: 'StatefulSet', name: 'database' });
-    const [ops] = documentsOf(patch) as unknown as [Manifest[]];
+    const [document] = documentsOf(patch) as unknown as [Manifest | Manifest[]];
+    return Array.isArray(document) ? patched(held, document) : merged(held, document) as Manifest;
+}, database);
+
+// A JSON patch finds a volume by its place alone, which moves with the components that an installation names: so the patches are held under two orders.
+test('the example\'s component gives the server twice the shared memory and the extension twice its limit, on the base and with every component of the database\'s, in whatever order the pod\'s volumes and mounts stand; the guide names it', () => {
+    const [component] = manifests('deploy/example/shared-memory/kustomization.yaml') as [Manifest];
+    assert.equal(component['kind'], 'Component');
     const namespace = 'genesysbrain';
     const database = { ...base, metadata: { ...base['metadata'], namespace } };
     const copies = { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'copies', namespace }, data: { GENESYSBRAIN_COPIES_PLACE: '/test/copies-place', GENESYSBRAIN_COPIES_HOST_FOLDER: '/test/host/copies' } };
     const own = sharedMemoryOf(base);
-    for (const components of [[], ['deploy/watch'], ['deploy/copies-to-folder'], ['deploy/watch', 'deploy/copies-to-folder']]) {
-        const made = components.reduce((objects: Manifest[], component) => built(objects, component), [database, copies]);
-        const given = sharedMemoryOf(patched(made.find((o) => o['kind'] === 'StatefulSet' && o['metadata']['name'] === 'database') as Manifest, ops));
-        assert.deepEqual([given.size > own.size, given.limit > own.limit, roomy(given)], [true, true, true], components.join(', ') || 'the base alone');
+    const turned = (made: Manifest): Manifest => { const copy = structuredClone(made); podOf(copy)['volumes'].reverse(); serverOf(copy)['volumeMounts'].reverse(); return copy; };
+    const counted = (made: Manifest): readonly number[] => [podOf(made)['volumes'].length, serverOf(made)['volumeMounts'].length];
+    for (const components of [[], ['deploy/watch'], ['deploy/copies'], ['deploy/copies-to-folder'], ['deploy/watch', 'deploy/copies-to-folder']]) {
+        const made = components.reduce((objects: Manifest[], folder) => built(objects, folder), [database, copies]).find((o) => o['kind'] === 'StatefulSet' && o['metadata']['name'] === 'database') as Manifest;
+        for (const [order, pod] of [['as built', made], ['the other way round', turned(made)]] as const) {
+            const larger = under(pod, component['patches']);
+            const said = `${components.join(', ') || 'the base alone'}, ${order}`;
+            assert.deepEqual(sharedMemoryOf(larger), { size: 2 * own.size, limit: 2 * own.limit }, said);
+            assert.deepEqual(counted(larger), counted(pod), `${said}: no volume and no mount beside those there`);
+        }
     }
+    assert.match(readFileSync(join(REPO, 'deploy/README.md'), 'utf8'), /`example\/shared-memory\/` is a component to copy/);
 });
