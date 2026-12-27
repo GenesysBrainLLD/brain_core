@@ -61,8 +61,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   "Going back".
 - **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
   `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
-- **A person's erasure that 1.0.0 or 1.0.1 ended** may have left in the chat an answer drawn from an earlier version of a document that
-  names the person, and nothing runs it again: that answer goes with its turn, by `gb chat delete`, or with that document.
 - **An answer of the chat kept by 1.0.0 or 1.0.1 goes with the sources it was kept with** (below, under Fixed): its agent may have been
   shown more, and the deletion of that may leave the answer in its conversation. This query lists each answer that rests on a record, or
   cites a computation, and kept nothing of its document: those that may stay, not those that will, since an answer goes too with an earlier
