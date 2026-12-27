@@ -642,10 +642,10 @@ to be answered, or refused, as they must be. And the program writes the forms th
 is: `tools/release/installation/write.ts` says which.
 
 **How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states
-are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one afterwards, and
-seven to load them; the first start two; `write` nine to twelve, seven of them the wait of an account's erasure; each upgrade or way back
-that leaves 1.0.0 or 1.0.1 four to six, and two to three that leaves a later release; the rehearsal thirteen, and two each to put its
-counter on and to take it off.
+are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one or two
+afterwards, and eight to load them; the first start two; `write` nine to twelve, seven of them the wait of an account's erasure; each
+upgrade or way back that leaves 1.0.0 or 1.0.1 four to six, and two to three that leaves a later release; the rehearsal twelve to thirteen,
+and two each to put its counter on and to take it off.
 
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
