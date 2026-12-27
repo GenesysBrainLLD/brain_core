@@ -41,21 +41,19 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
-- A percentage is not hidden as an amount. Of one page's percentages some were and some were not. A number with `%`, or with the word for it
-  in any language the runtime writes numbers in ("12,5 Prozent"), is left as written, in a page, in a question and in what a model answers. A
-  sum beside it is hidden as before.
+- A percentage is not hidden as an amount, an age or a tax number. Of one page's percentages some were and some were not. A number with `%`,
+  or with the word for it in any language the runtime writes numbers in ("12,5 Prozent"), is left as written, in a page, in a question and in
+  what a model answers. [The limits](docs/guide/limits.md#numbers-amounts-dates-and-identifiers) say which may still be hidden, and which sum
+  may be read as one.
 - A bank's or a company's name at the head of a statement or a letter, which could be read as an IBAN or an account number, takes an
   organization's tag, the one it has in the rest of the text. It had two.
-- The English word that names a kind of value -- IBAN, account number, username --, in a question or in an empty form, is not hidden as if it
-  were a value.
+- The words the model is asked for a value by -- IBAN, account number, username and the like --, in a question or in an empty form, are not
+  hidden as if they were one.
 - A type an administrator declared takes its records whatever its name and its fields' names are. Where one of them read as a person, a place
   or a sum -- a type `cad`, a field `skipper` --, the write could be refused, `400 records_invalid`, with nothing said of which value or why.
   Those words are nobody's data, and stay as they are.
 - An answer that names a document, a type, a Space or a record by its id gives the id whole. In about one document in 3,700 the digits of the
   id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
-- In a sheet, a name does not run over the end of its row. The last cell of a row and the first of the next could be read as one name: the
-  masked text lost the break between the two rows, a surname came under a wrong identity, and a word such as a vote was hidden all down the
-  sheet.
 - The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
   first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
 

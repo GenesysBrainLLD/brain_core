@@ -102,9 +102,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **The masking also masks some words that name nobody**: the model reads each word in its context, with a threshold for each category and
   no list of words to stop it, so it can read a common word as a name -- a role written in small letters as a person, say. Among what may
   be masked are a product's, a program's or a trade's word, a role or a job's title, a number of no person -- a count, hours, a grade --, a
-  financial or administrative term, a program's, an act's or a form's name, the word another language has for a kind of value
-  ("Benutzernamen"), a word of a URL's path, and, as a domain, a file's or a column's name written with a dot ("notes.org", "cost.center").
-  Such a word stands as a tag in the stores and in what a model reads.
+  financial or administrative term, a program's, an act's or a form's name, the word for a kind of name or of value ("city", "company", "VAT
+  number", "Benutzernamen"), but for those the model is asked for a value by ("IBAN", "account number"), a word of a URL's path, and, as a
+  domain, a file's or a column's name written with a dot ("notes.org", "cost.center"). Such a word stands as a tag in the stores and in what
+  a model reads.
 - **A first name that is also an everyday word is masked wherever a text that names the person writes it with a capital**: "May" of "May
   Chen" masks "in May", and the month of "11 May 2025", in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person.
   In a question, a word of a person's name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048
@@ -126,12 +127,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **In Chinese and Japanese the model can read a whole clause as one name** (`tools/masking-benchmark/classes/cjk-coarse.json`): its names,
   a date and a city under one tag. Nothing of it is left in clear, but a reader of the masked text loses the clause, and two persons' names
   may share one identity.
-- **A name and the line under it may be read as one name** (`tools/masking-benchmark/classes/sheet-rows.json`): the model can read a
-  person's name and the place on the next line, as in an address block, as one person, one tag. A name read over a line's end is parted
-  there only between two rows of a sheet the masker takes for one: its cells parted by tabs or a Markdown table's bars, or, by commas,
-  semicolons or bars, under a header the masker reads or with a column that holds a number on every row. A row whose first cell is empty
-  is read as the row above it going on, and columns set by spaces alone part no name. Each part is masked where it stands, the one that
-  names no one too.
+- **A name and the line under it may be read as one name**: the model can read a person's name and the place on the next line, as in an
+  address block, as one person, one tag, and nothing splits a name the model reads at a line break. In a sheet the last cell of a row and the
+  first of the next may be read so too: the masked text loses the break between the two rows, and a word of theirs that names no one, a vote
+  or a shift, may be masked all down the sheet.
 
 ### Identities: one for two, and two for one
 
@@ -245,10 +244,15 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **An id of the product's can hold a card's digits**: ids are drawn at random, and the digits of about one document's id in 3,700 pass a
   card's check. An answer gives whole an id that its sources show; in a question, a page or a memory, such an id is written with a card's
   tag inside it, and names nothing.
-- **A percentage may be masked as an amount where more is written with it**: a number with `%`, or with the word the runtime's number
-  formats write a percentage with in any of their languages ("5 per cent", "12,5 Prozent"), is no amount; but one the model reads together
-  with other words or numbers ("0 to 3/8 percent", "7 4%"), one written in words ("five percent"), and one under another name ("5 pct",
-  "250 basis points") may be.
+- **A percentage may still be masked, as an amount most often**: a number with `%`, or with the word the runtime's number formats write a
+  percentage with in any of their languages ("5 per cent", "12,5 Prozent"), is no value of anybody's; but one with more than three digits
+  before its decimals ("1250%"), one over a hundred or with three decimals that a space parts from its sign or its word ("120 %", "4,125
+  percent"), one the model reads together with other words or numbers ("0 to 3/8 percent", "7 4%"), one written in words ("five percent"),
+  and one under another name ("5 pct", "250 basis points") may be.
+- **A sum may be read as a percentage, and stay in clear, where the text writes it as one**: one of a hundred or less before the next
+  column's title that opens with the sign, in a sheet whose columns are gone ("Fuel 64 % of costs 3"), or over the rate that follows a slash
+  ("30/70%"); a larger one only where nothing parts it from that sign, and of three digits at most before its one mark ("864% of costs",
+  "86,400% of costs").
 - **A count after a money word is masked as an amount**: a number with a thousands separator or two decimals after a word such as "Total",
   "Balance" or "Price", and any one number under a column or after a key such a word names -- "Total items", `"total": 3` --, is read as a
   sum, in the safe direction.
