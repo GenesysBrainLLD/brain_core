@@ -137,7 +137,7 @@ test('@lesson a handle is one identity with the person whatever writes its "@" o
     assert.deepEqual(shown(other, released.spans), [['Quillon R', 'PERSON']]);
 });
 
-test('@lesson a bank\'s name read as an IBAN too, and more surely, is the bank\'s name: no digit, no number; a bank\'s code written in letters alone, and a sum, an age or a date in words, stay what they are read', () => {
+test('@lesson a bank\'s name read as an IBAN too, and more surely, is the bank\'s name: no digit, no number; a number read out, a bank\'s code written in letters alone, and a sum, an age or a date in words, stay what they are read', () => {
     // On the real runtime a letterhead's "HSB HARWELL / SAVINGS BANK" read an IBAN at 0.84 and an organization at 0.76.
     const letterhead = 'HSB HARWELL\nSAVINGS BANK\nStatement of account';
     const bank = 'HSB HARWELL\nSAVINGS BANK';
@@ -149,6 +149,8 @@ test('@lesson a bank\'s name read as an IBAN too, and more surely, is the bank\'
         // A digit of any script is a digit: the number is the surer's.
         ['Paid to GB33 HARWELL today', 'GB33 HARWELL', 'iban', 'organization', 'IDENTIFIER'],
         [`Paid to ${superscript('33')} HARWELL today`, `${superscript('33')} HARWELL`, 'iban', 'organization', 'IDENTIFIER'],
+        // A number read out holds none, as a call's transcript writes it.
+        ['My IBAN is DE eighty nine thirty seven zero four, then', 'DE eighty nine thirty seven zero four', 'iban', 'organization', 'IDENTIFIER'],
         // ISO 9362: eight or eleven letters, the fifth and the sixth a country's.
         ['The transfer goes to HARWGBLL today', 'HARWGBLL', 'bank_code', 'organization', 'IDENTIFIER'],
         ['The transfer goes to HARWGBLL today', 'HARWGBLL', 'bank_account', 'organization', 'IDENTIFIER'],

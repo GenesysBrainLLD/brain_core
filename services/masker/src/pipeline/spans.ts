@@ -27,7 +27,7 @@ import { Dictionary, type Edges, marked, type Marked } from './dictionary.ts';
 import { asFolded, type Folded, foldText, holdsAsFolded, pointView, unfolded } from './fold.ts';
 import { failedGate, type GateName, gateNames } from './gates.ts';
 import { Occupancy, reachOf } from './occupancy.ts';
-import { holdsItsKind, modelValueCanonical, openingAt } from './modelValues.ts';
+import { holdsItsKind, holdsSpokenNumber, modelValueCanonical, openingAt } from './modelValues.ts';
 import { choose, type Contender } from './readings.ts';
 import { propagateNames } from './propagation.ts';
 import { type Url, urlsOf, urlWords, urlWritingCanonical } from './urls.ts';
@@ -738,9 +738,10 @@ export const NUMBERS: SealedSet<Reading> = new SealedSet<Reading>(['amount', 'ag
     'ip_address', 'postcode']);
 
 /**
- * The numbers of a bank, a State or a machine, which no text writes in words: a reading of one that holds no digit is of a name's words
- * ("Harwell Savings Bank" read as an IBAN), and goes after a name's reading of the same words (readings.ts). A sum, an age or a date is
- * written in words too, and a bank's code in letters alone (ISO 9362; detectors/identifiers.ts, writtenAsABic): those stay as they are read.
+ * The numbers of a bank, a State or a machine, which a text writes in digits: a reading of one that holds none is of a name's words ("Harwell
+ * Savings Bank" read as an IBAN), and goes after a name's reading of the same words (readings.ts). One read out, in a number's words
+ * (modelValues.ts, holdsSpokenNumber), and a bank's code in letters alone (ISO 9362; detectors/identifiers.ts, writtenAsABic) stay as they are
+ * read, and so do a sum, an age and a date, which are written in words too.
  */
 const IN_DIGITS: ReadonlySet<Reading> = new Set<Reading>(['bank_account', 'iban', 'bank_code', 'national_id', 'tax_id', 'passport', 'driving_licence', 'ip_address']);
 
@@ -754,7 +755,7 @@ function readOf(text: string, c: Candidate, voter: number, extra: Partial<Read> 
         start: c.start, end: c.end, candidate: c, category, voter, source: c.source, rank: c.source === 'detector' ? 0 : 2,
         name: isModelName(c), digit: holdsAsFolded(surface, DIGIT),
         ...(c.source !== 'detector' && category === 'username' && HANDLE_AS_NAME.test(surface) ? { handleAsName: true } : {}),
-        ...(IN_DIGITS.has(category) && !writtenAsABic(surface) ? { inDigits: true } : {}),
+        ...(IN_DIGITS.has(category) && !writtenAsABic(surface) && !holdsSpokenNumber(surface) ? { inDigits: true } : {}),
         ...(c.source === 'detector' ? { detector: c.detector } : { score: c.score }), ...extra,
     } as Read;
 }
