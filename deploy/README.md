@@ -807,9 +807,9 @@ each waited for until its pods are the new revision's and ready -- the masker's 
 compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two Deployments back, at the new
 release, their pods' schema's step bringing the schema to that release's with no process of the one before on it, its rows kept. Then the
 folder, which names the new tags, is copied at once where the installation makes copies (section 9): the watch's `copies.<name>.folder`
-stays red until the folder's newest whole copy names the version the database runs, and a restore to a moment before that copy finds the
-folder of the older release, and asks for one thing more ([section 10](#10-the-restore), step 1). The database keeps its volume: a Postgres
-17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
+stays red until the folder's newest whole copy names the version the database runs. A restore to a moment between the second apply and that
+copy finds the older release's folder with the newer's data, and asks for one thing more ([section 10](#10-the-restore), step 1). The
+database keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 **The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
 words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some six seconds for every 100,000 passages on
@@ -1454,7 +1454,7 @@ key asked again is answered 422 and makes nothing again (`core.creation_receipts
 | The installation's folder: its kustomization, settings and secrets -- the database's and the pooler's passwords, the core's addresses and keys, the channel's and the edge's identities, the masker's anchor, certificates and custody's backup | the operator's folder (section 4) | its tar, copied by the operator after each change of it and after each upgrade, under the version the database runs; never in it: the model provider's key and the release's, the masker's secrets document, the copies' key, any private key in JWK, and the files the settings' list names (below) |
 | The masker's custody | its secrets document, in the folder | its backup (`gbbackup/1`) alone, in the folder's copy, opened by the recovery key, which stays with the root's owner, off the installation; a recovery key lost while the masker lives, the same ring sealed again to a new one (section 10) |
 | An issuer in the cluster: its database, and its folder -- its manifests and secrets | its own volume; a folder of the operator's | its database as the product's, archived and copied whole, restored whole; its folder's tar as the installation's, to its own place (section 10) |
-| The images and the models' weights within them | the host's store or a registry | none: built again from the source at the version the folder's copy names (sections 3 and 10) |
+| The images and the models' weights within them | the host's store or a registry | none: built again from the source at the version the restore's plan names (section 3, and section 10, step 1) |
 | The judge's cache, the masker's books | the masker's volume, its memory | none: made again at its start |
 | The model provider's key, the recovery key, the copies' key, the place's settings and its reading credentials | with their holders, off the machine | none: each holder places it again (section 10) |
 
@@ -1707,7 +1707,7 @@ It needs, besides the copies, what the operator keeps off the machine, and reads
   no pod but the restore's own;
 - **the masker's recovery key**, from the root's owner, which opens the custody's backup on the machine where that key is (step 4).
 
-The version to start, and with it the source and the images, come from the copies themselves (step 1).
+The version to start, and with it the source and the images, come from the copies themselves, but for one moment, which step 1 names.
 
 **What a restore gives back, and what it loses.** The data as it stood at the point. The commits after the last file of the log the place
 holds are lost: while the place answered, the five minutes at most the watch holds it to (section 9); where it did not, each one since the
