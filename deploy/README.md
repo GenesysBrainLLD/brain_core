@@ -827,7 +827,7 @@ it again: an older one may leave what the newer takes away. So the core is stopp
 `none unfinished` (section 11) or, without the watch, `gb erasures get <erasureId>` says `erased`, to an administrator of its project, of
 every one confirmed. The same command tells the one that is not waited for, though the watch goes on counting it: its `lastFailure` is
 `handles_missing`, it has taken nothing, and it may never end ([Deletion](../docs/guide/deletion.md#a-persons-erasure)). Where the newer
-release can end none, as while its masker does not start, go back all the same: the older one ends them, and the notes say what that may
+release cannot end one, as while its masker does not start, go back all the same: the older one ends it, and the notes say what that may
 leave.
 
 Either way the source goes back to the older release's tag (`git checkout`), and the images' tags in the kustomization, and any setting that
