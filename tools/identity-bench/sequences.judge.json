@@ -2,14 +2,14 @@
  "recorded": {
   "model": "mlx-community/Qwen3.5-4B-MLX-4bit",
   "revision": "32f3e8ecf65426fc3306969496342d504bfa13f3",
-  "runtime": "mlx==0.32.4 mlx-lm==0.32.2 mlx-metal==0.32.4 transformers==5.24.0 tokenizers==0.23.3 python==3.11.17",
+  "runtime": "mlx==0.32.5 mlx-lm==0.32.2 mlx-metal==0.32.5 transformers==5.27.1 tokenizers==0.23.3 python==3.11.17",
   "accelerator": "metal Apple M6"
  },
  "scores": {
   "003e0d2fbffbabd35dc6b9c9d0ead32b0a5c829cded9b72b7ed6e5582dc3e2d5": {
-   "score": 0.26810176125244617,
-   "pa": 0.267578125,
-   "pb": 0.73046875,
+   "score": 0.29434697855750486,
+   "pa": 0.294921875,
+   "pb": 0.70703125,
    "tokens": 229
   },
   "1bd639d4d78f553a354d4777fadfa093f1589dd97d3638303684537fb08939f8": {
@@ -31,15 +31,15 @@
    "tokens": 245
   },
   "447bf154faca5ede4bd8eb51ee0432f3ba010ab61319fbe7fcc7084054a4b3e4": {
-   "score": 0.4375,
-   "pa": 0.4375,
-   "pb": 0.5625,
+   "score": 0.468503937007874,
+   "pa": 0.46484375,
+   "pb": 0.52734375,
    "tokens": 248
   },
   "5e28daf20a7d3453f9bdaece364aa7bbe44e721ee5f5689835a0882bd30846d5": {
-   "score": 0.5,
-   "pa": 0.5,
-   "pb": 0.5,
+   "score": 0.468503937007874,
+   "pa": 0.46484375,
+   "pb": 0.52734375,
    "tokens": 246
   },
   "679bea91e4d6c465edd3d0ad0dc9dff4764331b34962defbcd3385e5e1a6b73d": {
@@ -85,9 +85,9 @@
    "tokens": 229
   },
   "88fb2734447b0379b9a8fa903b230499402de0346afd0604d82759a0a76e82d0": {
-   "score": 0.468503937007874,
-   "pa": 0.46484375,
-   "pb": 0.52734375,
+   "score": 0.5,
+   "pa": 0.5,
+   "pb": 0.5,
    "tokens": 244
   },
   "9642cd7aad60f563977bb8b4ccf036e605b4e8f8476176a6695d8b73448c8768": {
@@ -133,9 +133,9 @@
    "tokens": 268
   },
   "d61f83e35b9c2cc35e7bced3819fe31ef490d414f1f04894789070563451a7a0": {
-   "score": 0.7551622418879056,
-   "pa": 0.75,
-   "pb": 0.2431640625,
+   "score": 0.777120315581854,
+   "pa": 0.76953125,
+   "pb": 0.220703125,
    "tokens": 248
   },
   "e2d06f14c26bc7929a54764f8369cff61e27feb380f0c414f70898e9fb5bb180": {
@@ -145,9 +145,9 @@
    "tokens": 243
   },
   "ef50697af74611675a63df25719ee7034e9a6b79d34d82970fe1a2f1466e19ad": {
-   "score": 0.40784313725490196,
-   "pa": 0.40625,
-   "pb": 0.58984375,
+   "score": 0.40711462450592883,
+   "pa": 0.40234375,
+   "pb": 0.5859375,
    "tokens": 246
   },
   "f323a46ee6e1467ba2c76ea7d726a46fb7980113094a54cd5730b2fc56d1ba5d": {
@@ -157,9 +157,9 @@
    "tokens": 270
   },
   "fba088da372887300a5ec392c6b2b645afb88abccebd647df8c950bb19ca39c5": {
-   "score": 0.531496062992126,
-   "pa": 0.52734375,
-   "pb": 0.46484375,
+   "score": 0.5623762376237624,
+   "pa": 0.5546875,
+   "pb": 0.431640625,
    "tokens": 248
   }
  },

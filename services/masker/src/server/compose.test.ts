@@ -71,7 +71,7 @@ test('the configuration names every member, a port a port: no loopback mode to n
     }
     for (const port of ['-1', '65536', 'abc', '']) assert.throws(() => readMaskerConfig({ ...complete, [MASKER_ENV.port]: port }), StartRefused, port);
     // The judge's runtime by its fingerprint, 64 hex digits: a runtime's string or another digest is none.
-    for (const runtime of [JUDGE.toUpperCase(), JUDGE.slice(1), `${JUDGE}0`, 'mlx==0.32.4', `${JUDGE.slice(0, 63)}g`]) {
+    for (const runtime of [JUDGE.toUpperCase(), JUDGE.slice(1), `${JUDGE}0`, 'mlx==0.32.5', `${JUDGE.slice(0, 63)}g`]) {
         assert.throws(() => readMaskerConfig({ ...complete, [MASKER_ENV.judgeRuntime]: runtime }), StartRefused, runtime);
     }
     // The server's composition names the socket, and never the adapter's other endpoint: the loopback stays the measures'.
