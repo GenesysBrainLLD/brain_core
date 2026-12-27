@@ -477,7 +477,7 @@
 {"path":"services/core/src/process/ends.test.ts","service":"core","layer":"service","owner":"core/service","loc":768,"is_test":true}
 {"path":"services/core/src/process/names.ts","service":"core","layer":"service","owner":"core/service","loc":110,"is_test":false}
 {"path":"services/core/src/process/own.ts","service":"core","layer":"service","owner":"core/service","loc":92,"is_test":false}
-{"path":"services/core/src/process/schema.test.ts","service":"core","layer":"service","owner":"core/service","loc":563,"is_test":true}
+{"path":"services/core/src/process/schema.test.ts","service":"core","layer":"service","owner":"core/service","loc":562,"is_test":true}
 {"path":"services/core/src/process/schema.ts","service":"core","layer":"service","owner":"core/service","loc":150,"is_test":false}
 {"path":"services/core/src/process/schemaMain.ts","service":"core","layer":"service","owner":"core/service","loc":7,"is_test":false}
 {"path":"services/core/src/process/schemaSteps.ts","service":"core","layer":"service","owner":"core/service","loc":86,"is_test":false}
@@ -684,7 +684,7 @@
 {"path":"services/core/src/repositories/testing/releaseSwitches.ts","service":"core","layer":"data","owner":"core/data","loc":12,"is_test":false}
 {"path":"services/core/src/repositories/testing/residue.ts","service":"core","layer":"data","owner":"core/data","loc":129,"is_test":false}
 {"path":"services/core/src/repositories/testing/scratchDatabase.test.ts","service":"core","layer":"data","owner":"core/data","loc":166,"is_test":true}
-{"path":"services/core/src/repositories/testing/scratchDatabase.ts","service":"core","layer":"data","owner":"core/data","loc":206,"is_test":false}
+{"path":"services/core/src/repositories/testing/scratchDatabase.ts","service":"core","layer":"data","owner":"core/data","loc":209,"is_test":false}
 {"path":"services/core/src/repositories/testing/searchWorld.ts","service":"core","layer":"data","owner":"core/data","loc":30,"is_test":false}
 {"path":"services/core/src/repositories/testing/sessionEndedChild.ts","service":"core","layer":"data","owner":"core/data","loc":135,"is_test":false}
 {"path":"services/core/src/repositories/testing/shownAgain.ts","service":"core","layer":"data","owner":"core/data","loc":12,"is_test":false}
