@@ -283,7 +283,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   `cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_config"`, no longer says that it is installed where its
   compilation failed. It ended well, and the server then did not start: `could not access file "pg_textsearch"`, in its log. It ends with
   status 1 now, after the compiler's last words; so does the build of the database's image, which ended there with no word of why. If your
-  server stops so, give that line again, `env.sh` read and the clone at this release, put right what it says, and start the server.
+  server stops so, give that line again, `$GB` set as the guide sets it and the clone at this release, put right what it says, and start the
+  server.
 
 ### Security
 
