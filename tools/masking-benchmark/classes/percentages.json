@@ -991,6 +991,161 @@
    ],
    "note": "The next column's title glued to a sum with no mark.",
    "role": "control"
+  },
+  {
+   "id": "percentages-small-next-column",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Planks ",
+    {
+     "e": "AMOUNT",
+     "t": "48"
+    },
+    " % of costs 6\nNails ",
+    {
+     "e": "AMOUNT",
+     "t": "9.75"
+    },
+    " % of costs 1\n"
+   ],
+   "note": "Sums a share may be, before the next column's title and its value.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-small-next-column-fr",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Loyer ",
+    {
+     "e": "AMOUNT",
+     "t": "75,50"
+    },
+    " % du total 12\nAssurance ",
+    {
+     "e": "AMOUNT",
+     "t": "31"
+    },
+    " % du total 5\n"
+   ],
+   "note": "The same in French.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-age-next-column",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Name: ",
+    {
+     "e": "PERSON",
+     "t": "Marta Solberg"
+    },
+    "\nAge ",
+    {
+     "e": "AMOUNT",
+     "t": "64"
+    },
+    " % disability 33\n"
+   ],
+   "note": "An age before the next column's title.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-form-gap",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "Fee:  ",
+    {
+     "e": "AMOUNT",
+     "t": "75.00"
+    },
+    "     % paid:  40\n"
+   ],
+   "note": "A form whose columns are set by spaces.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-escape-before",
+   "layout": "plain",
+   "form": "a sum beside a sign that is not its own",
+   "parts": [
+    "rent=%24",
+    {
+     "e": "AMOUNT",
+     "t": "1,250"
+    },
+    "&tenant=",
+    {
+     "e": "PERSON",
+     "t": "Marta"
+    },
+    "\n"
+   ],
+   "note": "An address writes a dollar's sign as %24: the sign before the sum is the escape's.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-login",
+   "layout": "plain",
+   "form": "a value written with a percentage's word",
+   "parts": [
+    "Login ",
+    {
+     "e": "IDENTIFIER",
+     "t": "posto17"
+    },
+    " was locked out this morning.\n"
+   ],
+   "note": "A login that holds a percentage's word in another language.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-login-es",
+   "layout": "plain",
+   "form": "a value written with a percentage's word",
+   "parts": [
+    "El usuario ",
+    {
+     "e": "IDENTIFIER",
+     "t": "faiz62"
+    },
+    " no puede entrar.\n"
+   ],
+   "note": "The same in Spanish.",
+   "role": "control"
+  },
+  {
+   "id": "percentages-name-after-sum",
+   "layout": "plain",
+   "form": "a value written with a percentage's word",
+   "parts": [
+    "Paid ",
+    {
+     "e": "AMOUNT",
+     "t": "88.50"
+    },
+    " ",
+    {
+     "e": "PERSON",
+     "t": "Faiz Qureshi"
+    },
+    "\nPaid ",
+    {
+     "e": "AMOUNT",
+     "t": "91.20"
+    },
+    " ",
+    {
+     "e": "PERSON",
+     "t": "Omar Siddiq"
+    },
+    "\n"
+   ],
+   "note": "A name that is a percentage's word in another language, after a sum.",
+   "role": "control"
   }
  ]
 }
