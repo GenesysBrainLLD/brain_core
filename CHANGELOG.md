@@ -212,7 +212,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   the write was made, and the tries after it were refused, they gave the last refusal's next step alone, which may say that nothing was
   written, or to ask again: whoever did so, in a call of its own, wrote twice. That step says now too that the write may have been made, and
   how it is sent again. The code, its action and its status are the last refusal's, as before ([The two
-  SDKs](docs/guide/sdks.md#what-a-call-does)).
+  SDKs](docs/guide/sdks.md#what-a-call-does)). Not so for a chat's turn asked in clear and refused `masker_unavailable`: it may be written,
+  and the step still says that nothing was ([A 503 to be sent again](docs/guide/promises.md#a-503-to-be-sent-again)).
 - The hosted MCP says what is known of a write it cannot confirm. Its refusals sent a host to ask again under the same Idempotency-Key,
   which no host of its holds: the call made again was another write. Where the write may have been made, its answer lost or its deadline
   passed, the next step now is to wait a minute and look for it with `genesysbrain_search`: found, it need not be written again; not found,

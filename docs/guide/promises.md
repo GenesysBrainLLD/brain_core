@@ -84,15 +84,21 @@ SDKs](sdks.md#what-a-call-does)). At a 2xx, a body that is no JSON where its ope
 ## A 503 to be sent again
 
 Three refusals of status 503 are to be sent again, as they are: `deadline_exceeded`, the request's deadline passed; `masker_unavailable`,
-nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired answer
-met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which makes it
-the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. A tool of the MCP
-takes no such key: the hosted server says of a write what it knows of it ([The MCP](mcp.md#the-hosted-server)), and so does the local one,
-which says too for how long the same call is the same write ([The MCP](mcp.md#the-local-server)). Two 503s are not.
-`answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are answered
-meanwhile. `model_provider_refused` says that the model provider refuses the installation's calls -- its key or the key's scope, its
-account, or an address that sends them elsewhere --: no wait ends that, so a program stops there and tells its person, and whoever runs the
-installation puts it right.
+nothing was written, unless it was a turn of the chat asked in clear (below); and `unavailable`, among them a turn of the chat that wrote
+nothing because a deletion, an erasure or a retired answer met it meanwhile ([The chat](chat.md)). Each is asked again after its
+`Retry-After`, a write under the same Idempotency-Key, which makes it the same write; the CLI and the SDKs do so themselves where they may,
+as [The two SDKs](sdks.md#what-a-call-does) say. A tool of the MCP takes no such key: the hosted server says of a write what it knows of it
+([The MCP](mcp.md#the-hosted-server)), and so does the local one, which says too for how long the same call is the same write ([The
+MCP](mcp.md#the-local-server)). Two 503s are not. `answer_unavailable` says that the answer cannot be made here, its model not configured or
+stopped, and the rows alone are answered meanwhile. `model_provider_refused` says that the model provider refuses the installation's calls
+-- its key or the key's scope, its account, or an address that sends them elsewhere --: no wait ends that, so a program stops there and
+tells its person, and whoever runs the installation puts it right.
+
+**A turn of the chat asked in clear may be written, and refused `masker_unavailable`.** It is written before the masker renders its reply,
+and the masker may go away between the two; the refusal's next step says all the same that nothing was written. Sent again as it was, under
+the Idempotency-Key and the message's id it had, as the SDKs and the CLI first do themselves, it is that one turn still, and has its reply
+once the masker is back. Asked as a new call, it is a second turn. So give the call a key and an id of your own, and send it again under
+them; or look first at the conversation's history, which the masker is not asked for where it is read masked.
 
 A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask, and none of them is ever answered from
 the question's words alone. Where the embeddings model gives no vector -- the provider out of reach, overloaded, past a rate or a spent
