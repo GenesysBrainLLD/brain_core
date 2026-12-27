@@ -109,14 +109,14 @@ test('an honest answer is read whole: every span and every reading, its offsets 
     ]]);
 });
 
-test('@lesson a reading that says its own label is no value: the kind\'s name is left out, a value beside it, another reading of the same words and a name that holds them are kept, and an answer wrong in it is unavailable still', async () => {
+test('@lesson a value\'s reading that says its own label is no value: the kind\'s name is left out, a value beside it, another reading of the same words and a name\'s of its label\'s are kept, and an answer wrong in it is unavailable still', async () => {
     // On the real runtime, "Which IBAN should we use?" reads "IBAN" as an IBAN at 0.95, "username" in a form as a username at 0.83.
     handler = honest([{ surface: 'IBAN', category: 'iban' }, { surface: 'IBAN', category: 'organization' }, { surface: 'GB82 WEST 1234 5698 7654 32', category: 'iban' },
-        { surface: 'City', category: 'city' }, { surface: 'Alder City', category: 'city' }]);
-    const text = 'City: Alder City. The IBAN is GB82 WEST 1234 5698 7654 32.';
+        { surface: 'Park', category: 'site' }]);
+    const text = 'Park says the IBAN is GB82 WEST 1234 5698 7654 32.';
     const [spans] = await createNer(config()).detect([text], never);
     assert.deepEqual(spans!.map((s) => [text.slice(s.start, s.end), s.category]),
-        [['IBAN', 'organization'], ['GB82 WEST 1234 5698 7654 32', 'iban'], ['Alder City', 'city']]);
+        [['IBAN', 'organization'], ['GB82 WEST 1234 5698 7654 32', 'iban'], ['Park', 'site']]);
     // Read as any other before it is left out: its score, its offsets and its surface.
     handler = honest([{ surface: 'IBAN', category: 'iban' }], (all) => all.map((list) => list.map((s) => (s as unknown[]).with(3, 0.01))));
     await assert.rejects(createNer(config()).detect(['Which IBAN?'], never), NerUnavailable);

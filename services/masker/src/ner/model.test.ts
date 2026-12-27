@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CATEGORIES, isReading, TAG_TYPE } from '../categories.ts';
+import { CATEGORIES, isNameReading, isReading, TAG_TYPE } from '../categories.ts';
 import { configurationOf, NER_CONFIGURATION, NER_MODEL, saysItsLabel, spanConfiguration, WINDOW_PLAN, type NerDescription } from './model.ts';
 
 /** The longest PERSON, ORGANIZATION or LOCATION of the English corpus v1, in UTF-16 units. */
@@ -75,17 +75,18 @@ test('the runtime\'s manifest has the pinned configuration, and every number of 
     }
 });
 
-test('@lesson a surface says its label where it is the words the label asks by, one or many, whatever their case and their separators; never where it is one word of them, another label\'s, or a name that holds them', () => {
-    // Every label whole, as the manifest writes it, with spaces, and with a capital: a label added is read by the same rule.
+test('@lesson a surface says its label where it is the words a value\'s label asks by, one or many, whatever their case and their separators; never where it is one word of them, another label\'s, or a name\'s', () => {
+    // Every value's label whole, as the manifest writes it, with spaces, and with a capital: a label added is read by the same rule. No name's:
+    // a person is called Park, a company Merchants, a hotel Landmark, and the model reads each as a name by its label's own word.
     for (const [label, reading] of NER_MODEL.labels) {
-        for (const written of [label, label.replaceAll('_', ' '), label.toUpperCase()]) assert.ok(saysItsLabel(reading, written), written);
+        const written = [label, label.replaceAll('_', ' '), label.toUpperCase()];
+        assert.ok(isReading(reading));
+        if (isNameReading(reading)) for (const words of [...written, ...label.split(/_|, | or /)]) assert.ok(!saysItsLabel(reading, words), words);
+        else for (const words of written) assert.ok(saysItsLabel(reading, words), words);
     }
     const asked: ReadonlyArray<readonly [string, readonly string[]]> = [
-        // What a label lists, with the noun it writes once and without it, and in the plural.
-        ['organization', ['company', 'Company Name', 'merchants', 'organization', 'organization names', 'companies']],
-        ['site', ['venue', 'Buildings', 'park', 'landmark', 'landmark name']],
-        ['region', ['State', 'regions']], ['country', ['countries']], ['city', ['cities']],
-        ['amount', ['money', 'Amount', 'amounts']], ['age', ['age']],
+        // What a label lists, each alone and in the plural.
+        ['domain', ['website', 'Domains', 'websites']], ['amount', ['money', 'Amount', 'amounts']], ['age', ['age']], ['address', ['addresses']],
         // However it is written: a separator of any kind or none, full width, an apostrophe.
         ['iban', ['IBANs', 'I.B.A.N.', String.fromCodePoint(0xff29, 0xff22, 0xff21, 0xff2e), `IBAN${String.fromCodePoint(0x200b)}`]],
         ['email', ['E-mail', 'emails']], ['username', ['user name', 'Usernames']], ['ip_address', ['IP-addresses']],
@@ -95,9 +96,9 @@ test('@lesson a surface says its label where it is the words the label asks by, 
     ];
     for (const [reading, surfaces] of asked) for (const surface of surfaces) assert.ok(saysItsLabel(reading, surface), `${reading}: ${surface}`);
     const none: ReadonlyArray<readonly [string, readonly string[]]> = [
-        // One word of a label of two is a name of its own ("Mr Person"); the "or" of a list is Oregon's code.
-        ['person', ['Person', 'Name']], ['region', ['OR', 'or', 'Alder State']], ['street', ['Street']],
-        ['city', ['Alder City', 'state', '']], ['organization', ['The Merchant Company', 'city']], ['iban', ['IBAN GB82', 'account number']],
+        // A name's reading; one word of a label of two; a value that holds the word; another label's words.
+        ['person', ['Person', 'Name']], ['region', ['State', 'OR']], ['site', ['Park', 'Landmark']], ['city', ['City', '']], ['organization', ['Merchants', 'company']],
+        ['street', ['Street']], ['iban', ['IBAN GB82', 'account number']], ['domain', ['or', 'website.example']],
         // The label's words in another language are no words of the label.
         ['username', ['Benutzername']], ['a reading of no label', ['city']],
     ];
