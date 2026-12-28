@@ -361,7 +361,7 @@
         "says": [
             "gb describe prints the served document",
             "components.schemas.Certificates: description: '...anchor its release compiles...' -> \"...installation's anchor...\"",
-            "components.schemas.SearchAnswer.properties.values: description: '... the reader reads wrote it; a Tier 3 value by the writing...' -> \"..., a brief or a record the reader reads wrote it; a Tier 3 value by the question's writing, or by the one that...\"",
+            "components.schemas.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\"",
             "components.schemas.TurnMemory.properties.forget: description: '...beside a row it names...' -> \"...it names that stands beside a row or states what holds now in the place of a row's value...\"",
             "components.schemas.TurnMemory.properties.forget.items.properties.id: description: '...' -> \"..., one that states what holds now in the place of a row's value...\"",
             "components.schemas.TurnMemory.properties.forget.items.properties.text: description: '...' -> \"...; of one that states what holds now in the place of a row's value, the value that holds now...\"",
@@ -369,14 +369,15 @@
             "components.schemas.TurnMemory.properties.forgetLeftOut.properties.count: description: 'How many documents beside its rows its model named past the 6090 the answer proposes.' -> 'How many documents its model named past the 6090 memories the answer proposes.'",
             "paths./v1/masker/certificates.get: x-gb-next-step: '...release...' -> '...installation...'",
             "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}.delete: description: \"...every answer, in any thread and any Space, whose completions were shown one of those writes or whose reads saw one of those documents' versions retired, with...\" -> \"...retired, every answer, in any thread and any Space, whose completions were shown one of those writes or one of those documents' versions, or that rests on a version of the catalog that goes with them or loses its texts, and...\"",
-            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages.post: description: '...beside one --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside its rows...' -> \"...that stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents...\""
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages.post: description: '...beside one --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside its rows...' -> \"...that stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents...\"",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}/forget.post: description: '... or whose thread listed one...' -> '..., whose thread listed one, or that rests on a version of the catalog that goes with them or loses its texts,...'"
         ],
         "changelog": "Four things that the API's document and the refusals say are put right"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.2: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
         "says": [
-            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: '... the reader reads wrote it; a Tier 3 value by the writing...' -> \"..., a brief or a record the reader reads wrote it; a Tier 3 value by the question's writing, or by the one that...\""
+            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\""
         ],
         "changelog": "Four things that the API's document and the refusals say are put right"
     },
@@ -399,7 +400,7 @@
     {
         "lesson": "this tree's clients on the server of v1.0.2: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
         "says": [
-            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: '... the reader reads wrote it; a Tier 3 value by the writing...' -> \"..., a brief or a record the reader reads wrote it; a Tier 3 value by the question's writing, or by the one that...\""
+            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\""
         ],
         "changelog": "Four things that the API's document and the refusals say are put right"
     },
@@ -407,7 +408,7 @@
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
             "components.schemas.Certificates: description: '...anchor its release compiles...' -> \"...installation's anchor...\"",
-            "components.schemas.SearchAnswer.properties.values: description: '... the reader reads wrote it; a Tier 3 value by the writing...' -> \"..., a brief or a record the reader reads wrote it; a Tier 3 value by the question's writing, or by the one that...\"",
+            "components.schemas.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\"",
             "components.schemas.TurnMemory.properties.forget: description: '...beside a row it names...' -> \"...it names that stands beside a row or states what holds now in the place of a row's value...\"",
             "components.schemas.TurnMemory.properties.forget.items.properties.id: description: '...' -> \"..., one that states what holds now in the place of a row's value...\"",
             "components.schemas.TurnMemory.properties.forget.items.properties.text: description: '...' -> \"...; of one that states what holds now in the place of a row's value, the value that holds now...\"",
@@ -415,14 +416,15 @@
             "components.schemas.TurnMemory.properties.forgetLeftOut.properties.count: description: 'How many documents beside its rows its model named past the 6090 the answer proposes.' -> 'How many documents its model named past the 6090 memories the answer proposes.'",
             "paths./v1/masker/certificates.get: x-gb-next-step: '...release...' -> '...installation...'",
             "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}.delete: description: \"...every answer, in any thread and any Space, whose completions were shown one of those writes or whose reads saw one of those documents' versions retired, with...\" -> \"...retired, every answer, in any thread and any Space, whose completions were shown one of those writes or one of those documents' versions, or that rests on a version of the catalog that goes with them or loses its texts, and...\"",
-            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages.post: description: '...beside one --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside its rows...' -> \"...that stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents...\""
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages.post: description: '...beside one --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside its rows...' -> \"...that stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents...\"",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}/forget.post: description: '... or whose thread listed one...' -> '..., whose thread listed one, or that rests on a version of the catalog that goes with them or loses its texts,...'"
         ],
         "changelog": "Four things that the API's document and the refusals say are put right"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
         "says": [
-            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: '... the reader reads wrote it; a Tier 3 value by the writing...' -> \"..., a brief or a record the reader reads wrote it; a Tier 3 value by the question's writing, or by the one that...\""
+            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\""
         ],
         "changelog": "Four things that the API's document and the refusals say are put right"
     },
@@ -437,7 +439,7 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
         "says": [
-            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: '... the reader reads wrote it; a Tier 3 value by the writing...' -> \"..., a brief or a record the reader reads wrote it; a Tier 3 value by the question's writing, or by the one that...\""
+            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\""
         ],
         "changelog": "Four things that the API's document and the refusals say are put right"
     }
