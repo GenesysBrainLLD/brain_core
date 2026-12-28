@@ -629,16 +629,13 @@ test('@lesson records: a key\'s field that is a word in some rows and a tag in o
         }
     };
     const [rose, lilac] = [PERSON(0xb02), PERSON(0xb03)];
-    const next = ': one thing may stand in two rows, each with a front of its own. Read together the rows whose key reads the same in clear, and by their days what holds; '
-        + 'where the key reads masked, tell them by their other fields';
-    for (const [what, rows, first] of [
-        ['a word and a tag', [row('rose'), row(rose)], 'in the key, "topic" is a word in some of these rows and a tag in others'],
-        ['a word beside a tag in one value', [row('lamp four'), row(`lamp ${rose}`)], 'in the key, "topic" is a word in some of these rows and a tag in others'],
-        ['a list\'s item', [row(['rose', 'violet']), row(['rose', lilac])], 'in the key, "topic" is a word in some of these rows and a tag in others'],
-        ['an amount, in one row alone', [row(AMOUNT(7))], 'in the key, "topic" is an amount, an address or a date of birth, under a tag of its own write'],
-        ['both, of two fields', [row('rose', { site: '[ADDRESS_' + 'b'.repeat(16) + '_1]' }), row(rose, { site: '[ADDRESS_' + 'c'.repeat(16) + '_1]' })],
-            'in the key, "topic" is a word in some of these rows and a tag in others; "site" is an amount, an address or a date of birth, under a tag of its own write'],
-    ] as const) assert.equal(await said(rows), `${first}${next}`, what);
+    for (const [what, rows, fields] of [
+        ['a word and a tag', [row('rose'), row(rose)], '"topic"'],
+        ['a word beside a tag in one value', [row('lamp four'), row(`lamp ${rose}`)], '"topic"'],
+        ['a list\'s item', [row(['rose', 'violet']), row(['rose', lilac])], '"topic"'],
+        ['an amount, in one row alone', [row(AMOUNT(7))], '"topic"'],
+        ['both, of two fields', [row('rose', { site: '[ADDRESS_' + 'b'.repeat(16) + '_1]' }), row(rose, { site: '[ADDRESS_' + 'c'.repeat(16) + '_1]' })], '"site", "topic"'],
+    ] as const) assert.equal(await said(rows), `${fields}: rows whose key reads alike in clear are one thing; the later holds`, what);
     for (const [what, rows] of [['words alone', [row('rose'), row('lilac')]], ['tags alone', [row(rose), row(lilac)]], ['a word and a tag in one row', [row([rose, 'violet'])]],
         ['a word in one field, a tag in another', [row('rose', { site: lilac }), row('lilac', { site: rose })]]] as const) assert.equal(await said(rows), undefined, what);
 });

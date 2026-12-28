@@ -646,9 +646,9 @@ function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => 
 }
 
 /**
- * What in the rows' keys can still list one thing twice, said once, by the fields' names: a field that some of them hold as a word and others
- * under a tag, as the masking read it beside other words; one under a tag that counts its own write's values, which no other write gives. Said
- * of the rows shown alone, and of no two of them that they are one.
+ * What to do with the rows shown where a field of their key is written more than one way, by its name: a word in some of them and a tag in others,
+ * as the masking read it beside other words; or a tag that counts its own write's values, which no other write gives. Of no two rows is it said
+ * that they are one.
  */
 function keyNoteOf(rows: readonly UnitRow[]): string | undefined {
     const held = new Map<string, { rows: number; word: boolean; tag: boolean; counted: boolean }>();
@@ -664,13 +664,8 @@ function keyNoteOf(rows: readonly UnitRow[]): string | undefined {
             }
         }
     }
-    const named = (of: (seen: { rows: number; word: boolean; tag: boolean; counted: boolean }) => boolean) => [...held].flatMap(([field, seen]) => (of(seen) ? [`"${field}"`] : [])).join(', ');
-    const mixed = named((seen) => seen.rows > 1 && seen.word && seen.tag);
-    const counted = named((seen) => seen.counted);
-    const said = [...(mixed === '' ? [] : [`in the key, ${mixed} is a word in some of these rows and a tag in others`]),
-        ...(counted === '' ? [] : [`${mixed === '' ? 'in the key, ' : ''}${counted} is an amount, an address or a date of birth, under a tag of its own write`])];
-    return said.length === 0 ? undefined : `${said.join('; ')}: one thing may stand in two rows, each with a front of its own. Read together the rows whose key reads the `
-        + 'same in clear, and by their days what holds; where the key reads masked, tell them by their other fields';
+    const named = [...held].flatMap(([field, seen]) => (seen.counted || (seen.rows > 1 && seen.word && seen.tag) ? [`"${field}"`] : []));
+    return named.length === 0 ? undefined : `${named.join(', ')}: rows whose key reads alike in clear are one thing; the later holds`;
 }
 
 /**
