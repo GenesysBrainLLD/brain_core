@@ -1,8 +1,9 @@
 // Every operation says its next step, at every door, in JSON for an agent and in text for a person: its declaration writes it once
 // (x-gb-next-step), and the CLI's help, gb describe and gb --help say it for each command, as each local command says its own and the line
 // it reads; each MCP tool's description in tools/list, the local server's and the hosted one's, ends with its operation's. Every refusal
-// says its cause's step, the core's as its answer carries it, at the CLI, both SDKs and both MCPs, never its operation's; a usage error and a
-// tool's arguments their door's. In process, in a TEST home with no keychain and no core: what the CLI prints is main's, the hosted MCP's core a stub.
+// says its cause's step, the core's as its answer carries it or in its door's own words, at the CLI, both SDKs and both MCPs, never its
+// operation's; a usage error and a tool's arguments their door's. In process, in a TEST home with no keychain and no core: what the CLI
+// prints is main's, the hosted MCP's core a stub.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';

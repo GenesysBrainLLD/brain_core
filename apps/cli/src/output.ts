@@ -341,9 +341,9 @@ const lineGiven = (command: string | null): string => (command === null ? 'gb --
     : `${command} --help prints what the command takes: give the line again by it.`);
 
 /**
- * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and whole, on a line of its own, the
- * command that recovers, which no peer writes and a person runs, and the next step of its cause (stepOf), which may be the core's own words;
- * `command` the one the refused line names, as its help is asked, or null.
+ * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and whole, in the JSON and on a line of its
+ * own, the command that recovers, which no peer writes and a person runs, and the next step of its cause (stepOf), which may be the core's
+ * own words; `command` the one the refused line names, as its help is asked, or null.
  */
 export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null): number {
     const step = stepOf(error, lineGiven(command));

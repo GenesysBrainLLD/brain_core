@@ -117,7 +117,10 @@ export type ClientOperation = {
     readonly bodyMost: number | null;
 };
 
-/** A code of the problem table: its status, its action, whether a retry may answer, and its next step, which a refusal of it says unless its door knows more. */
+/**
+ * A code of the problem table: its status, its action, whether a retry may answer, and its next step, which a refusal of it says unless the
+ * core's answer carries its own or its door knows more.
+ */
 export type ProblemEntry = { readonly status: number; readonly action: string; readonly retryable: boolean; readonly nextStep: string };
 
 /** A code a client alone makes, never on the wire: its next step. */
