@@ -945,9 +945,8 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     resolved = copied(resolved, []);
     if (keys !== undefined && keys.values.length > 0) {
         // What the keys hide is hidden whatever the profile leaves in clear, as a copied value is.
-        const before = resolved;
-        resolved = await keysWritten(escaped, before, keys, (at) => escapedAt[at]!, (named, more) => copied(named.length === 0 ? before
-            : resolveSpans(escaped, detectorSpans, [...readings, ...named].sort((a, b) => a.start - b.start || a.end - b.end), resolving), more), deps, signal);
+        resolved = await keysWritten(escaped, resolved, keys, (at) => escapedAt[at]!,
+            (named, more) => copied(resolveSpans(escaped, detectorSpans, [...readings, ...named].sort((a, b) => a.start - b.start || a.end - b.end), resolving), more), deps, signal);
         lap('stages');
     }
     const spans = resolved.spans;
