@@ -16,7 +16,7 @@
 {"path":"apps/cli/src/keysHere.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":68,"is_test":false}
 {"path":"apps/cli/src/main.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":488,"is_test":false}
 {"path":"apps/cli/src/mcp/server.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":356,"is_test":false}
-{"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":437,"is_test":false}
+{"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":439,"is_test":false}
 {"path":"apps/cli/src/profile.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":442,"is_test":false}
 {"path":"apps/cli/src/store.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":793,"is_test":false}
 {"path":"apps/cli/src/text.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":76,"is_test":false}
@@ -1211,7 +1211,7 @@
 {"path":"tools/clients/people.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":108,"is_test":true}
 {"path":"tools/clients/pipe.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":28,"is_test":true}
 {"path":"tools/clients/policy.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":109,"is_test":true}
-{"path":"tools/clients/printed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":564,"is_test":true}
+{"path":"tools/clients/printed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":565,"is_test":true}
 {"path":"tools/clients/problems.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":442,"is_test":true}
 {"path":"tools/clients/providerRefused.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":237,"is_test":true}
 {"path":"tools/clients/pythonSdk.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":856,"is_test":true}
