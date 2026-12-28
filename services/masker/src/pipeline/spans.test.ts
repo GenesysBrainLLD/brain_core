@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveSpans } from './spans.ts';
-import { profileOf, TAG_TYPE, type Reading } from '../categories.ts';
+import { DEFAULT_PROFILE, profileOf, TAG_TYPE, type Reading } from '../categories.ts';
 import { detectAll } from '../detectors/index.ts';
 import type { DetectorSpan } from '../detectors/types.ts';
 import type { NerSpan } from '../ner/port.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { assertLinear } from '../testing/cost.ts';
+import { Occupancy } from './occupancy.ts';
 
 const ner = (text: string, surface: string, category: Reading = 'person', from = 0): NerSpan => {
     const start = text.indexOf(surface, from);
@@ -69,6 +70,22 @@ test('@lesson a reading that loses keeps what no winner covers, whatever its cat
     const asName = resolveSpans(text, [], [company, ner(text, 'Ltd account 44718899', 'organization')]);
     assert.deepEqual(shown(text, asName.spans), [['Paid Acme Holdings Ltd', 'ORGANIZATION'], ['account 44718899', 'ORGANIZATION']]);
     assert.deepEqual([asName.counts.remainders, asName.counts.residue], [1, 0]);
+});
+
+// @lesson -- red with a sum of the contract's own, or one that a name no gate lets through cuts, read as somebody's (spans.ts, resolveSpans): a tag
+// over a type's name and a record's place, and an amount in a typed write where a page has none.
+test('@lesson a sum cut by a reading that runs over a typed write\'s words is an amount: not the type\'s name with the record\'s place, nor one that a name cut through a word reaches', () => {
+    const text = 'usd 10\nberth: Harwood\ncargo: 24,500.00\n\n';
+    const words = { all: new Occupancy(text.length), between: new Occupancy(text.length) };
+    for (const word of ['usd 10\nberth: ', '\ncargo: ', '\n\n']) {
+        const at = { start: text.indexOf(word), end: text.indexOf(word) + word.length };
+        words.all.add(at);
+        words.between.add(at);
+    }
+    const masked = (surface: string, category: Reading) => shown(text, resolveSpans(text, [], [ner(text, surface, category)], { profile: DEFAULT_PROFILE, knownName: () => undefined, words }).spans);
+    assert.deepEqual(masked('Harwood\ncargo: 24', 'organization'), [['Harwood', 'ORGANIZATION'], ['24,500.00', 'AMOUNT']]);
+    assert.deepEqual(masked('0\nberth: Harwood', 'phone'), []);
+    assert.deepEqual(masked('rwood\ncargo: 24', 'organization'), []);
 });
 
 // ---------------------------------------------------------------- the code points read as a name's canonical and its keys read them

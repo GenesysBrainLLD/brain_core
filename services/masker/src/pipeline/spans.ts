@@ -290,7 +290,7 @@ export function resolveSpans(text: string, detected: readonly DetectorSpan[], mo
     // A reading that runs over a contract's words cuts what sums it cuts as the model gave it: none of its pieces beside them may reach one.
     if (ctx.words !== undefined) {
         const { all } = ctx.words, cut: Stretch[] = [];
-        whole(modelled.filter((s) => s.fromUrl !== true && all.overlaps(s)).map(fromNer).filter((c) => !isModelName(c) || isStill(text, c, c)), cut);
+        whole(modelled.filter((s) => all.overlaps(s)).map(fromNer).filter((c) => !isModelName(c) || isStill(text, c, c)), cut);
         sums.push(...cut.filter((sum) => !all.overlaps(sum)));
     }
     // The URLs' own text's readings stand apart until the precedence has spoken (THE URLS' OWN TEXT).
