@@ -18,6 +18,7 @@ import { join } from 'node:path';
 
 import { idpVerdict } from '../idp/account.ts';
 import { oracleResultNames } from '../idp/scenarios.ts';
+import { uvIn } from '../release/made.ts';
 import { PYTHON_GUARD } from './pythonGuard.ts';
 import type { Made } from './made.ts';
 import type { Counts, Report } from './run.ts';
@@ -497,7 +498,7 @@ test('the real model\'s job tests the runtimes\' start and its own wait, a step 
     }
     // One cache holds both runtimes' wheels, restored before either is installed and saved after both: its key moves with either lock, and with
     // uv, the one the job installs.
-    const uv = /\/astral-sh\/uv\/releases\/download\/([\d.]+)\//.exec(WORKFLOWS.get('ci.yml')!)?.[1];
+    const uv = uvIn(WORKFLOWS.get('ci.yml')!);
     const key = `key: runtimes-wheels-\${{ runner.os }}-uv-${uv}-\${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}`;
     const [restored, saved] = ['restore', 'save'].map((which) => at(new RegExp(`uses: actions/cache/${which}@v\\d+\\n {8}with:\\n {10}path: /home/runner/\\.cache/genesysbrain/uv$`, 'm'))) as [number, number];
     assert.ok(steps[restored]!.includes(key) && steps[saved]!.includes(key), 'the wheels\' cache, keyed by uv\'s version and by both locks');

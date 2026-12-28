@@ -25,9 +25,12 @@ export function output(folder: string, program: string, args: readonly string[],
 /** The place of the version of uv the CI runs, the one a release's files are made with. */
 export const WORKFLOW = '.github/workflows/ci.yml';
 
+/** The version of uv that a workflow's text installs, none where it installs none. */
+export const uvIn = (workflow: string): string | undefined => /\/astral-sh\/uv\/releases\/download\/([\d.]+)\//.exec(workflow)?.[1];
+
 /** uv's version, the one the CI pins: another is refused, which may write `what` otherwise. */
 export function pinnedUv(repo: string, what: string): string {
-    const pinned = /\/astral-sh\/uv\/releases\/download\/([\d.]+)\//.exec(readFileSync(join(repo, WORKFLOW), 'utf8'))?.[1];
+    const pinned = uvIn(readFileSync(join(repo, WORKFLOW), 'utf8'));
     const version = /^uv (\S+)/.exec(spawnSync('uv', ['--version'], { encoding: 'utf8' }).stdout ?? '')?.[1];
     if (pinned === undefined || version !== pinned) throw new NotMade(`${version === undefined ? 'no uv answers on the PATH' : `the uv on the PATH is ${version}`}, and ${what} made with ${pinned}, which ${WORKFLOW} pins: https://github.com/astral-sh/uv/releases/tag/${pinned}`);
     return pinned;
