@@ -324,7 +324,7 @@ the masker's file and in the core's, and the anchor the clients verify them with
 there, and none takes its place before all three are whole. Where the command is cut short, by a full disk or by the power, nothing is
 lost: run it again.
 
-After a renewal, by who reads the anchor:
+After a renewal, once the product is on, by who reads the anchor:
 
 - **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at
   each call of a tool.

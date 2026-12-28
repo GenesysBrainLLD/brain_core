@@ -81,7 +81,7 @@ const ran = (program: string, argv: readonly string[], env: Readonly<Record<stri
 /** The command, as a person types it, from another folder. */
 const renewed = (...argv: readonly string[]) => ran(join(REPO, 'tools', 'renew-certificates'), argv);
 
-test('@lesson the command certifies the same keys again for their whole term, before their end and after it, and twice in a row: three files changed and no other, no key among them, each with its permissions; a client that kept the anchor\'s state takes it, and takes a copy of the folder put back; it says the day, what each client does, a program on an SDK too, and to start the product', async () => {
+test('@lesson the command certifies the same keys again for their whole term, before their end and after it, and twice in a row: three files changed and no other, no key among them, each with its permissions; a client that kept the anchor\'s state takes it, and takes a copy of the folder put back; it says the day, to start the product, then what each client does, a program on an SDK too', async () => {
     for (const [what, first] of [['they hold', NOW - 60 * DAY_S], ['they have ended', NOW - 400 * DAY_S]] as const) {
         const folder = withSockets(folders.startedAt(first));
         const state = memoryAnchorState();
@@ -108,9 +108,9 @@ test('@lesson the command certifies the same keys again for their whole term, be
             const at = new Date(until * 1000).toISOString();
             assert.deepEqual(run.stdout.trimEnd().split('\n'), [
                 `renew-certificates: the masker's certificates now hold until ${at.slice(0, 10)} at ${at.slice(11, 19)} UTC: its keys are the same, and of the folder the certificates and their anchor alone have changed`,
-                `renew-certificates: their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; `
-                    + 'first replace each copy of the one before with this file, then start again each program that has read the one before',
                 'renew-certificates: now start the product as you always do, from its own clone, on this folder and with its settings\' file',
+                `renew-certificates: their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; `
+                    + 'once the product is on, replace each copy of the one before with this file, then start again each program that has read the one before',
             ]);
         }
         // The copy back in its place, whose certificates are the first ones: taken on the state the renewals' left.

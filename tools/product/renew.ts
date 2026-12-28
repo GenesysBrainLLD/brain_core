@@ -1,8 +1,8 @@
 // The certificates of a folder of ./tools/up's made anew, ./tools/renew-certificates <folder>: they hold for VALIDITY_DAYS, and the product
 // stops at their end. The masker's same keys are certified again from now, before that end or after it (testing/material.ts,
 // renewMaterial), the product stopped and the folder held as a start holds it (folder.ts); its database is not asked, its server on or off.
-// It says, to a person and to a program that runs it, until when they hold, which clients go on by themselves and what the others are asked,
-// and to start the product, exit 0; or why it did not and what to do, exit 1, all that the folder held still there.
+// It says, to a person and to a program that runs it, until when they hold, to start the product, and then which clients go on by themselves
+// and what the others are asked, exit 0; or why it did not and what to do, exit 1, all that the folder held still there.
 
 import { resolve } from 'node:path';
 import { invokedAsScript } from '../script.ts';
@@ -19,9 +19,9 @@ function renew(given: string): void {
         const until = renewMaterial(folder, Math.floor(Date.now() / 1000));
         for (const line of [
             `the masker's certificates now hold until ${said(until)}: its keys are the same, and of the folder the certificates and their anchor alone have changed`,
-            `their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; first replace each copy of the one `
-                + 'before with this file, then start again each program that has read the one before',
             'now start the product as you always do, from its own clone, on this folder and with its settings\' file',
+            `their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; once the product is on, replace each `
+                + 'copy of the one before with this file, then start again each program that has read the one before',
         ]) process.stdout.write(`renew-certificates: ${line}\n`);
     } finally {
         free();
