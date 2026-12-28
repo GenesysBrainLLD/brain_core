@@ -488,8 +488,9 @@ export type IngestMaskAnswer = {
     /** The masked text's vocabulary. */
     readonly vocabulary: VocabularyEntries;
     /**
-     * The entries of the words the masked text shows past a phrase's bound, each once, which no count counts, for no question's reading
-     * is one: with the vocabulary's, an entry for every word it shows in clear, its MAC as a later call's source (SourceMacs).
+     * The entries of what the masked text shows and no count counts, each once: its words past a phrase's bound, for no question's reading is
+     * one, and the lines on which a typed record shows its key, which an entry of the vocabulary says. With the vocabulary's, an entry for
+     * every word it shows in clear, its MAC as a later call's source (SourceMacs).
      */
     readonly uncountedEntries: readonly string[];
     readonly namespace: string;

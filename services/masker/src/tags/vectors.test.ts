@@ -98,7 +98,7 @@ test('each vocabulary entry, and the message its digest is the keyed hash of', (
 
 // @lesson -- red with the entry of a record's key made another way than the rows of a release before hold it (vocabulary.ts): a filter of that
 // field would find how none of them is written.
-test('@lesson each entry of a record\'s key, of a word and of a tag, alone or beside another writing, and the message its digest is the keyed hash of', () => {
+test('@lesson each entry of a record\'s key, of a word and of a tag, each in its two forms, and the message its digest is the keyed hash of', () => {
     const parts = (...texts: string[]) => texts.map((t) => `${Buffer.byteLength(t, 'utf8')}:${t}`).join('');
     assert.equal(new Set(VECTORS.keyEntries.map((v) => `${v.tag === undefined} ${v.alone}`)).size, 4);
     for (const { type, field, word, tag, alone, message, entry } of VECTORS.keyEntries) {

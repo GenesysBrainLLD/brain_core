@@ -460,12 +460,13 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
             const pieces = sealDictionary(result, key, epoch, { workspace, space, family: payload.memoryId }, deps.random);
             const { identities, values } = sealedIdentities(key, epoch, { workspace, space }, result.identities, deps.random);
             const { vocabulary, uncounted } = maskedTextEntries(keys, result.masked);
-            // What its rows hold in each field of their key, beside what its text shows.
-            const held = typed === null || records === null ? [] : keyEntries(keys, typed.contract.typeName, rows, typed.held, records.records);
+            // What its rows hold in each field of their key, beside what its text shows; a line that says it in words is counted no more.
+            const { entries, lines } = keyEntries(keys, typed?.contract.typeName ?? '', rows, typed?.held ?? [], records?.records ?? []);
+            const [counted, said] = [false, true].map((of) => vocabulary.entries.filter((entry) => lines.has(entry) === of)) as [string[], string[]];
             const answer: IngestMaskAnswer = {
                 masked: result.masked,
-                vocabulary: held.length === 0 ? vocabulary : { ...vocabulary, entries: [...vocabulary.entries, ...held].sort() },
-                uncountedEntries: uncounted,
+                vocabulary: { ...vocabulary, entries: [...counted, ...entries].sort() },
+                uncountedEntries: [...uncounted, ...said].sort(),
                 namespace: result.namespace,
                 anchors: result.anchors,
                 mentionLookup: result.mentionLookup,

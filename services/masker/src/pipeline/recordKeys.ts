@@ -10,14 +10,14 @@
 // maskFieldValue).
 
 import { parseTags } from '../../../../packages/gbtag/src/index.ts';
-import type { TypedKey } from '../../../../packages/masker-wire/src/index.ts';
+import { renderedParts, type TypedKey } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import { CANONICAL_BYTES } from '../codec/content.ts';
 import { type EntityType, NAME_TYPES, TIER12_TYPES, type NameType, type Tier12Type } from '../entities.ts';
 import { identify } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { keyTagEntry, keyWordEntry, vocabularyForm } from '../tags/vocabulary.ts';
+import { entryOf, keyTagEntry, keyWordEntry, linePhrase, vocabularyForm } from '../tags/vocabulary.ts';
 import { Dictionary, type Edges, marked } from './dictionary.ts';
 import { foldText, holdsAsFolded, unfolded } from './fold.ts';
 import { utf8Length } from './largeValue.ts';
@@ -73,13 +73,15 @@ export function readRows(keys: TagKeys, { stored, cut }: TypedKey): RowsWriting 
 }
 
 /**
- * The entries of what a typed write's records, in clear and `masked`, hold whole in each field of their key, a list's item by item: one
- * identity's tag, or a word; each with whether the type's rows, these among them and told to the end, write the value so `alone`, which a filter
- * asks by: where they do not, one writing asked would lose the rows of the other. Each of what its own record shows, and of no other's.
+ * What a typed write's records, in clear and `masked`, say of each field of their key, a list's item by item: the entry of a word, or of one
+ * identity's tag, that stands there whole; and the `lines` that show such a word, which the write counts among its phrases no more (linePhrase),
+ * so that a line counted is one of a row that says nothing of its key, as those of a version before. Each says what its own record shows, and
+ * of the type's other rows only whether they hold the value under another tag, or may, not told to the end: a filter that asked the one would
+ * lose the other. Never that a tag of a word stands in the field: the core would read from it which.
  */
 export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string, RowsWriting>, records: ReadonlyArray<Readonly<Record<string, unknown>>>,
-    masked: ReadonlyArray<Readonly<Record<string, unknown>>>): string[] {
-    const out = new Set<string>();
+    masked: ReadonlyArray<Readonly<Record<string, unknown>>>): { readonly entries: ReadonlySet<string>; readonly lines: ReadonlySet<string> } {
+    const entries = new Set<string>(), lines = new Set<string>();
     for (const [field, told] of rows) {
         const written = new Map<string, Set<string>>();
         masked.forEach((record, i) => [record[field]].flat().forEach((text, j) => {
@@ -87,16 +89,19 @@ export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string
             if (typeof text === 'string') written.set(value, (written.get(value) ?? new Set()).add(text));
         }));
         for (const [value, texts] of written) {
+            const held = new Set(told.held(value).map(({ stored }) => stored));
             const read = [...texts].map((text) => ({ text, tags: parseTags(text) }));
-            const word = read.some(({ tags }) => tags.length === 0);
-            const tagged = read.filter(({ tags }) => tags.some(({ kind }) => kind === 'tier12'));
-            const ways = new Set([...told.held(value).map(({ stored }) => stored), ...tagged.map(({ text }) => text)]).size + Number(word || told.words.has(vocabularyForm(value)));
-            const alone = told.cut === undefined && ways === 1;
-            if (word) out.add(keyWordEntry(keys, { type, field }, value, alone));
-            for (const { text, tags: [tag] } of tagged) if (tag?.kind === 'tier12' && tag.start === 0 && tag.end === text.length) out.add(keyTagEntry(keys, { type, field }, tag, value, alone));
+            for (const { text, tags } of read) if (tags.some(({ kind }) => kind === 'tier12')) held.add(text);
+            for (const { text, tags: [tag] } of read) {
+                if (tag === undefined) {
+                    entries.add(keyWordEntry(keys, { type, field }, value, told.cut === undefined));
+                    const line = linePhrase(field, renderedParts(value)[0]!);
+                    if (line !== null) lines.add(entryOf(keys, line));
+                } else if (tag.kind === 'tier12' && tag.start === 0 && tag.end === text.length) entries.add(keyTagEntry(keys, { type, field }, tag, value, told.cut === undefined && held.size === 1));
+            }
         }
     }
-    return [...out];
+    return { entries, lines };
 }
 
 /** The spans over a stretch of a text, from its start; null where one runs past an edge of it. */

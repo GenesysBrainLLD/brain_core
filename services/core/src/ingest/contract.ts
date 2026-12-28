@@ -121,7 +121,7 @@ export const MAX_WRITE_ENTRIES = MAX_TEXT_ENTRIES;
 const vocabularyEntries = z.array(z.string().refine(isVocabularyEntry, 'a vocabulary entry is a word count and 20 base64url characters'))
     .max(MAX_WRITE_ENTRIES).refine((entries) => new Set(entries).size === entries.length, 'vocabulary names each entry once');
 
-/** The entries of the page's words past a phrase's bound, as the masker answered them apart: no count counts them, its unit's MAC holds them. */
+/** The entries of the page's words past a phrase's bound and of its records' keys' lines, as the masker answered them apart: no count counts them, its unit's MAC holds them. */
 const uncountedEntries = z.array(z.string().refine(isVocabularyEntry, 'an uncounted entry is a word count and 20 base64url characters'))
     .max(MAX_WRITE_ENTRIES).refine((entries) => new Set(entries).size === entries.length, 'uncounted names each entry once');
 
@@ -320,7 +320,7 @@ export type IngestionRequest = {
     readonly tier3Tags: ReadonlyArray<{ readonly tag: string; readonly personal: boolean; readonly copies?: string }>;
     /** The entries of the content's vocabulary as the masker answered them, each once, empty where it gave none: what its page's rows show in clear. */
     readonly vocabulary: readonly string[];
-    /** The entries of its words past a phrase's bound, which no count counts, each once, empty where it gave none: with the vocabulary's, its MAC. */
+    /** The entries that the masker answered apart (IngestMaskAnswer, uncountedEntries), which no count counts, each once: with the vocabulary's, its MAC. */
     readonly uncounted: readonly string[];
     /** Where the write comes from: a document's page, a connector item, or neither, by which the route receives it (maskedIngest.ts). */
     readonly provenance: Provenance;

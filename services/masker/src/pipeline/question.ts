@@ -18,7 +18,7 @@ import { askedKey } from '../identity/names.ts';
 import { identify, type Identity } from '../tags/identity.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { entryOf, firstPhrase, type KeyField, keyTagEntry, keyWordEntry, surfaceKey, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
+import { entryOf, linePhrase, phraseAt, type KeyField, keyTagEntry, keyWordEntry, surfaceKey, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
 import { holdsANumber } from './derived.ts';
 import { foldText, unfolded } from './fold.ts';
 import { planMask, tagSpans, writeMasked, type MaskDeps, type MaskPlan, type Planned } from './mask.ts';
@@ -105,36 +105,41 @@ export type MaskedText = { readonly masked: string; readonly readings: number; r
 export type AskedField = KeyField & { readonly part?: true };
 
 /**
- * A value that a filter asks of a field, as the field's rows write it: where their entries (recordKeys.ts, keyEntries) say that they write it one way
- * alone, under the tag they hold or as it is where they show the word. A tag that some entries say alone is asked so too beside others that say more
- * than one way, and for a part of a value, but only where the stores show the value nowhere: on the field's line, `field: value`; for a part, anywhere.
- * Else, as of the rows of a version before, which give no entry, a question of it alone; but where the stores hold no tag of that question's and show
- * the value as a phrase, alone or on its line, as it is; and where they show none, by a tag they hold of another reading of it, a name's or a value's.
- * A phrase ends with a word: a sum's sign after a number that the stores show leaves it masked. In a summary cut at its bound an entry missing says
- * nothing: what it shows alone is asked as it is, and the rest as a question.
+ * A value that a filter asks of a field, as the field's rows write it: where their entries (recordKeys.ts, keyEntries) say one tag of it, or the
+ * word and no tag, so; and under one of two tags, where the stores hold none of the question's own. But not where a phrase of the stores shows
+ * the value beside: on the field's line, `field: value`, which the rows that say their key count no more, or, for a part of a value under a tag,
+ * anywhere. Then, as of rows that say nothing, those of a version before, a question of it alone; but where the stores hold no tag of that
+ * question's and show the value as a phrase, alone or on its line, as it is; and where they show none, nor the words it begins with, by a tag
+ * they hold of another reading of it, a name's or a value's. A phrase ends with a word: a sum's sign after a number that the stores show leaves
+ * it masked. Beside rows that were not told to the end, and in a summary cut at its bound, an entry missing says nothing: what the stores show
+ * alone is asked as it is, and the rest as a question.
  */
 export async function maskFieldValue(of: AskedField, value: string, deps: MaskDeps, vocabulary: QuestionVocabulary, signal: AbortSignal): Promise<MaskedText> {
     const { masked, anchors, counts } = await maskQuestion(value, deps, { vocabulary }, signal);
     const asked = { masked, readings: counts.readings, tagged: counts.masked };
     const { entries, ids } = vocabulary;
-    const tagged = (tag: { readonly type: Tier12Type; readonly id: string }): MaskedText => ({ masked: tier12Tag(tag.type, tag.id), readings: Math.max(1, asked.readings), tagged: 1 });
+    type Tag = { readonly type: Tier12Type; readonly id: string };
+    const tagged = (tag: Tag): MaskedText => ({ masked: tier12Tag(tag.type, tag.id), readings: Math.max(1, asked.readings), tagged: 1 });
     const inClear = { ...asked, masked: escapeLiterals(value), tagged: 0 };
     const [own] = parseTags(masked);
     const read = [...identitiesOf(deps.keys, value)].flatMap(([id, { category }]) => (category === undefined ? NAME_TYPES : [TAG_TYPE[category] as Tier12Type]).map((type) => ({ type, id })));
     const candidates = own?.kind === 'tier12' && own.end - own.start === masked.length ? [own, ...read] : read;
+    const held = ids.size >= VOCABULARY_MOST_IDS || anchors.some((tag) => { const id = tag.slice(tag.lastIndexOf('_') + 1, -1); return ids.has(id) || deps.knownTypes?.has(id) === true; });
     const told = entries.size < VOCABULARY_MOST_ENTRIES;
-    const word = (alone: boolean) => entries.has(keyWordEntry(deps.keys, of, value, alone));
-    const held = (alone: boolean) => candidates.find((tag) => entries.has(keyTagEntry(deps.keys, of, tag, value, alone)));
-    if (told && !word(false)) {
-        const tag = held(true), mixed = held(false) !== undefined;
-        const beginning = firstPhrase(of.part === true ? value : `${of.field}: ${renderedParts(value)[0]!}`);
-        const nowhere = beginning !== null && !entries.has(entryOf(deps.keys, beginning));
-        if (tag === undefined && !mixed && word(true)) return inClear;
-        if (tag !== undefined && !word(true) && (nowhere || (!mixed && of.part !== true))) return tagged(tag);
+    const seen = (phrase: string | null) => phrase === null || entries.has(entryOf(deps.keys, phrase));
+    const line = seen(linePhrase(of.field, renderedParts(value)[0]!));
+    const [word, untold] = [true, false].map((whole) => entries.has(keyWordEntry(deps.keys, of, value, whole)));
+    if (told && !untold) {
+        const [alone, beside] = [true, false].map((one) => candidates.filter((tag) => entries.has(keyTagEntry(deps.keys, of, tag, value, one)))) as [Tag[], Tag[]];
+        if (word && alone.length + beside.length === 0 && !line) return inClear;
+        if (!word && !(of.part === true ? seen(phraseAt(value)) : line)) {
+            const [tag] = [...alone, ...beside];
+            if (tag !== undefined && (alone.length === 1 || !held)) return tagged(tag);
+        }
     }
-    if (ids.size >= VOCABULARY_MOST_IDS || anchors.some((tag) => { const id = tag.slice(tag.lastIndexOf('_') + 1, -1); return ids.has(id) || deps.knownTypes?.has(id) === true; })) return asked;
-    if (shown(vocabulary, deps, value) || shown(vocabulary, deps, `${of.field}: ${value}`)) return inClear;
-    const elsewhere = told ? read.find(({ type, id }) => ids.has(id) && (!isName(type) || deps.knownTypes?.get(id) === type)) : undefined;
+    if (held) return asked;
+    if (word || untold || shown(vocabulary, deps, value) || shown(vocabulary, deps, `${of.field}: ${value}`)) return inClear;
+    const elsewhere = told && !seen(phraseAt(value)) ? read.find(({ type, id }) => ids.has(id) && (!isName(type) || deps.knownTypes?.get(id) === type)) : undefined;
     return elsewhere === undefined ? asked : tagged(elsewhere);
 }
 
