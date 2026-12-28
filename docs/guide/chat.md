@@ -61,9 +61,9 @@ about 6,000 characters, so a fact kept further back is replaced only once a sear
 
 A turn's answer may propose memories to forget, of those its thread or its rows showed it, each with what it says and who may forget it;
 the turn itself deletes none.
-A proposal holds at most 6,090 memories, those past it counted with the next step (`forgetLeftOut`). A document only an agent's tool
-showed its model is not proposed; a row of a document of pages may be, and its confirmation answers it `not_found`, as only a memory is
-forgotten.
+A proposal holds at most 6,090 memories, those past it counted with the next step (`forgetLeftOut`). With a row go the copies of its words
+that the search found beside it: a copy it did not find is not proposed, and stays. A document only an agent's tool showed its model is not
+proposed; a row of a document of pages may be, and its confirmation answers it `not_found`, as only a memory is forgotten.
 The conversation's author alone confirms, in one call, the ids they mean to forget. Each is forgotten where they may: their own, or any
 where they own or administer the project; one they may not forget, or the answer did not propose, is answered so.
 A memory forgotten goes as a document's deletion takes it, and every answer that rested on it is retired with the later answers of its

@@ -572,9 +572,11 @@ export const TurnMemory = component('TurnMemory', annotate(z.strictObject({
         }),
     })), {
         description: `The memories its model proposes forgotten, of those its thread or its rows showed it, as its asker asked, ${FORGET_MOST} at the most: `
-            + 'the facts its thread lists it names; each row it names with every copy its writer wrote of the row\'s words, which its model is never shown; '
-            + 'what displaces a row it names; then each document it names that stands beside a row or states what holds now in the place of a row\'s '
-            + 'value, in its order, those past the bound left out (forgetLeftOut). The turn deletes none; its asker\'s client deletes those she '
+            + 'the facts its thread lists it names; each row it names with the copies of the row\'s words that the search found beside it, which its '
+            + 'model is never shown -- a copy the search did not find is not proposed, and stays --; what displaces a row it names; then each document '
+            + 'it names that stands beside a row or states what holds now in the place of a row\'s value, in its order, those past the bound left out '
+            + '(forgetLeftOut). An id stands once, with the text of the first of these that it is. A document of pages may be among them: its '
+            + 'confirmation answers not_found, since only a memory is forgotten so. The turn deletes none; its asker\'s client deletes those she '
             + 'confirms, forgetFacts, every one in one call, a row\'s copies with it: the confirmation that forgets one retires this answer, which '
             + 'rested on them, and a later confirmation of it answers answer_retired. A document only an agent\'s tool showed is not proposed.',
     }).optional(),
