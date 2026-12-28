@@ -274,7 +274,7 @@ function besideRendered(values: readonly (string | null)[], writings: ClearRowWr
  * The rows rendered: each as the core found it, masked, holding no member a rendering gives (its readers refuse a row that does), and beside
  * its text's tags their values (`values`), beside its brief's theirs (`briefValues`), each by the row's own writings, beside the words of
  * what displaces it theirs (`nowValues`), by that passage's writing, and beside the values beside its statement theirs (`besideValues`); a
- * name that none of these holds, by the first writing of its Space that does (valuesOf).
+ * name that the writing so named does not hold, by the first of its Space that does (valuesOf).
  */
 export function renderRows(scope: RenderScope, data: ReadonlyArray<Readonly<Record<string, unknown>>>, rendering: ClearRendering): Array<Readonly<Record<string, unknown>>> {
     const material = materialOf(scope, rendering);
