@@ -343,10 +343,11 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   read, the same on every page; `source`, `document` or `said`; `speaker`, `person` or `agent`, as its credential could declare it; an
   agent's `app`; `host`, six hex digits of the MCP host that wrote it for a person; and its `version`. A row of `gb search`
   also says its `day`, the one its document states, or its receipt's, a bound (`dayIs`); what displaces it for you (`displaced`), or null;
-  and the other passages its writer wrote its very words in (`alsoSaid`), each with its day, one row for them all. A key alone writes as its
-  app's agent, `person` refused (`speaker_undeclarable`). `gb search --writers mine,<app id> --source said` reads only the rows of the
-  writers and the source it names; `gb tools` takes `writers` and `source` in its call's file, and writes the same members, `written_at` for
-  `writtenAt`, on the writing they belong to: its row's, or a page's, a table's, or a record's in a unit's `said_by`.
+  and the other passages its writer wrote its very words in, of those the search found (`alsoSaid`), each with its day, one row for them all. A
+  key alone writes as its app's agent, `person` refused (`speaker_undeclarable`). `gb search --writers mine,<app id> --source said` reads
+  only the rows of the writers and the source it names; `gb tools` takes `writers` and `source` in its call's file, and writes the same
+  members, `written_at` for `writtenAt`, on the writing they belong to: its row's, or a page's, a table's, or a record's in a unit's
+  `said_by`.
 - **A replacement.** `gb memories ingest --replaces '{"document": "doc_...", "because": "changed"}'` writes a memory that replaces another
   its writer reads ([The memory](memory.md)); the 202's `replacement` says whether it was bound. It replaces the whole memory: a fact of it
   that still holds is written again.

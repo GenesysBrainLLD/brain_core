@@ -334,7 +334,7 @@ export const sendMessage: Operation = {
         + "fact kept private after an agent's text is published by its asker's gesture alone, pub, which writes it again, published, bound to "
         + "the turn that names it and marked as published by its credential (400 invalid_request where pub names no fact of the conversation, "
         + "one published, or one private by the conversation's choice or an end user's). A memory its asker asks forgotten its model proposes, of "
-        + "those its thread or its rows showed it -- a row with the copies of its words that the search found beside it, what displaces a row, a "
+        + "those its thread or its rows showed it -- a row with the same writer's copies of its words that the search found, what displaces a row, a "
         + "document that stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says "
         + "and who may forget it, within a bound past which it says how many documents it left out and the next step (TurnMemory); the turn "
         + "deletes none, and its asker's client deletes those she confirms "
