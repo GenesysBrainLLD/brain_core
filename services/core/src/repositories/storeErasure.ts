@@ -2431,12 +2431,17 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 // The vectors of the records it rewrote, in their Spaces' partitions, in one statement that names those Spaces' keys alone.
                 const vectorSpaces = new Set<string>([...spacesTouched, ...alone.map((r) => r.clusterId)]);
                 for (const space of await clearRecordVectors(tx, erasure.projectId, rewrittenVectors)) vectorSpaces.add(space);
-                // The units of the texts it rewrote lose the ids of her tags.
+                // The units of the texts it rewrote lose the ids of her tags, and the entries that say where such a tag stands as a record's key
+                // (services/masker/src/tags/vocabulary.ts, keyTagEntry): each holds its id after its count.
                 const goneIds = idsOf(erasure.tags);
                 if (goneIds.length > 0) {
                     const ofDocuments = [...pages.values(), ...docs.map((d) => ({ documentId: d.documentId, page: 0 }))];
-                    await tx.update(vocabularyUnits).set({ ids: sql`ARRAY(SELECT x.id FROM pg_catalog.unnest(${vocabularyUnits.ids}) WITH ORDINALITY AS x(id, n)
-                        WHERE x.id <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)` }).where(unitsOf(and(overlaps(vocabularyUnits.ids, goneIds), or(
+                    await tx.update(vocabularyUnits).set({
+                        ids: sql`ARRAY(SELECT x.id FROM pg_catalog.unnest(${vocabularyUnits.ids}) WITH ORDINALITY AS x(id, n)
+                            WHERE x.id <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)`,
+                        entries: sql`ARRAY(SELECT x.entry FROM pg_catalog.unnest(${vocabularyUnits.entries}) WITH ORDINALITY AS x(entry, n)
+                            WHERE pg_catalog.substr(x.entry, 2, 16) <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)`,
+                    }).where(unitsOf(and(overlaps(vocabularyUnits.ids, goneIds), or(
                         pairIn(vocabularyUnits.documentId, vocabularyUnits.page, 'int4', ofDocuments.map((u) => [u.documentId, u.page])),
                         pairIn(vocabularyUnits.clusterId, vocabularyUnits.memoryId, 'text', kept.map((r) => [r.clusterId, r.memoryId]))))));
                 }

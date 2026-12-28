@@ -153,6 +153,8 @@ const HER_ENTRIES = HER_PHRASES.map(entry);
 const HER_ID = 'a1'.repeat(8);
 const BO_PHRASES = ['minutes', 'signed the minutes'];
 const BO_ENTRIES = BO_PHRASES.map(entry);
+/** The entry that says that an identity's tag stands as a field of a record's key: its id after its count (services/masker/src/tags/vocabulary.ts, keyTagEntry). */
+const keyedBy = (id: string) => `2${id}TEST`;
 const BO_ID = 'b2'.repeat(8);
 const vector = `[${Array.from({ length: 1536 }, () => 0.25).join(',')}]`;
 /** The namespace of the derived write the records of each document name (tier3_ns), by the prefix of their ids. */
@@ -368,13 +370,14 @@ async function plantDocumentIn(q: Q, project: string, documentId: string, source
     await q`UPDATE core.passage_lexicon SET embedding = ${vector}, embedding_model = ${STAMP} WHERE project_id = ${project} AND document_id = ${documentId}
             AND ordinal IN (1, 3)`;
     // The units of its vocabulary as its stages store them: its two pages and its brief, each showing her and Bo, and each record's, the
-    // one of Bo's alone ('c') showing him alone; her phrases' entries where she is in clear, her tag's id where she is tagged.
+    // one of Bo's alone ('c') showing him alone; her phrases' entries where she is in clear, her tag's id where she is tagged, and with it, in
+    // the record they share ('d'), that her tag stands as a field of its key, and his as another.
     const ids = (withHer: boolean) => [...(withHer && tagged ? [HER_ID] : []), BO_ID];
-    const unit = (owner: Record<string, unknown>, withHer: boolean) => q`INSERT INTO core.vocabulary_units ${q({
-        project_id: project, ...owner, entries: withHer && !tagged ? [...HER_ENTRIES, ...BO_ENTRIES] : BO_ENTRIES, ids: ids(withHer),
+    const unit = (owner: Record<string, unknown>, withHer: boolean, keyed: readonly string[] = []) => q`INSERT INTO core.vocabulary_units ${q({
+        project_id: project, ...owner, entries: [...(withHer && !tagged ? [...HER_ENTRIES, ...BO_ENTRIES] : BO_ENTRIES), ...keyed.map(keyedBy)], ids: ids(withHer),
         audience_space: SPACE, audience_owner_kind: 'subject', audience_owner_id: WRITER, audience_published: false })}`;
     for (const page of [0, 1, 2]) await unit({ document_id: documentId, page }, true);
-    for (const id of ['a', 'b', 'c', ...(tagged ? ['d'] : []), 'e']) await unit({ cluster_id: SPACE, memory_id: memoryId(`${prefix}${id}`) }, id !== 'c');
+    for (const id of ['a', 'b', 'c', ...(tagged ? ['d'] : []), 'e']) await unit({ cluster_id: SPACE, memory_id: memoryId(`${prefix}${id}`) }, id !== 'c', id === 'd' ? [HER_ID, BO_ID] : []);
 }
 
 /**
@@ -543,7 +546,8 @@ test('the positive control: before the erasure, she is in every store of the pro
     // Her phrases' entries and her tag's id, in the vocabulary's units and its counts.
     for (const needle of HER_ENTRIES) assert.deepEqual(await holding(P, needle), { vocabulary_units: 6, vocabulary_counts: 1 }, needle);
     const id = await holding(P, HER_ID);
-    assert.deepEqual([id.vocabulary_units, id.vocabulary_counts], [7, 1], 'her tag\'s id, in the units of the tagged document');
+    assert.deepEqual([id.vocabulary_units, id.vocabulary_counts], [7, 2], 'her tag\'s id, in the units of the tagged document, and as a field of a key of its');
+    assert.deepEqual(await holding(P, keyedBy(HER_ID)), { vocabulary_units: 1, vocabulary_counts: 1 }, 'her tag as a field of a key');
     assert.deepEqual(await holding(OTHER, AVERY), { documents: 1, passages: 3, table_lines: 1, written_as_one: 2, memories: 3, record_participants: 5 });
     // The names the documents' sessions hold, as their pages' receipts would have merged them: what the erasure clears on those it locks.
     await s.sql`UPDATE core.documents SET session_known = ${SESSION_NAMES} WHERE project_id IN (${P}, ${OTHER})`;
@@ -562,8 +566,10 @@ test('the erasure: no row of the project names her, by tag, by name, by key or b
     // Her phrases' entries and her tag's id leave the units and the counts, but her surname's, her brother's too, on the page that shows him.
     // Bo's stay in the units of his records she is not in, of the texts her tag alone named -- the tagged document's pages, brief and records
     // that stay --, 8, and of those the masker rewrote that still show them: her brief's title and the record she shares, its minutes.
+    // @lesson -- red with an entry that says that her tag stands as a field of a key left where her tag's id is taken off (storeErasure.ts):
+    // it holds her id. His stays.
     for (const needle of [...HER_ENTRIES, HER_ID].filter((one) => one !== entry('quill'))) assert.deepEqual(await holding(P, needle), {}, needle);
-    const left = new Map([[entry('quill'), 1], [entry('minutes'), 10], [entry('signed the minutes'), 8], [BO_ID, 13]]);
+    const left = new Map([[entry('quill'), 1], [entry('minutes'), 10], [entry('signed the minutes'), 8], [BO_ID, 13], [keyedBy(BO_ID), 1]]);
     const units = await s.sql<{ value: string; units: number }[]>`SELECT v AS value, count(*)::int AS units FROM core.vocabulary_units, unnest(entries || ids) AS v
         WHERE project_id = ${P} GROUP BY v`;
     assert.deepEqual(new Map(units.map((u) => [u.value, u.units])), left, 'the units\'');
