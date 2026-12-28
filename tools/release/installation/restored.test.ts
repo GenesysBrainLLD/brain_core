@@ -19,7 +19,7 @@ test('read as put back from a copy: the follower\'s cursor of before it must be 
     const w = await writtenWorld(t);
     // Beside what the program wrote, the large Space that the check's copy holds, made smaller by the setting it follows: no reading below says it.
     const operator = await w.world.h.scratch.sql.reserve();
-    await operator.unsafe(`SET min_parallel_table_scan_size = '64kB'; ${largeQuery()} RESET min_parallel_table_scan_size`);
+    await operator.unsafe(`SET min_parallel_table_scan_size = '1MB'; ${largeQuery()} RESET min_parallel_table_scan_size`);
     operator.release();
     // The ticket key as it was: the cursor still opens, which a new key would refuse. Nothing is kept of an installation that is not as it was.
     const session = 'not asked: the session kept, made after the copy';

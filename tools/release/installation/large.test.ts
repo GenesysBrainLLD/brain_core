@@ -70,13 +70,16 @@ for (const [whose, ddl] of [['this tree\'s schema', () => ofTheTree(DDL)], ['the
             FROM pg_class c WHERE c.relname = 'passage_lexicon_' || md5(${`${LARGE.project}/${LARGE.space}`})`;
         assert.ok(bytes > 3 * 2 ** 20 && bytes < 5 * 2 ** 20, `${size}: more than three times the setting, and of its measure`);
         assert.equal(made!.made, `the large Space: ${words} passages, ${vectors} of them with a vector; the table of its words ${size}, where Postgres makes an index with more than one process from 1MB on`);
-        /** How the server says it makes the index of the Space's vectors, given as many more processes as `most`. */
+        assert.ok(vectors > 0);
+        /**
+         * How the server says it makes an index of that table, given as many more processes as `most`. The key's: the choice is the table's, and the
+         * index of the vectors would ask for the shared memory that a container may not have.
+         */
         const index = async (most: number): Promise<string | undefined> => {
             said.length = 0;
-            await sql.unsafe(`SET client_min_messages = debug1; SET maintenance_work_mem = '64MB'; SET max_parallel_maintenance_workers = ${most}; REINDEX INDEX core.${leaf}_embedding_idx; RESET client_min_messages`);
-            return said.flatMap((line) => new RegExp(`^building index "${leaf}_embedding_idx" on table "${leaf}" (.*)$`).exec(line)?.[1] ?? [])[0];
+            await sql.unsafe(`SET client_min_messages = debug1; SET maintenance_work_mem = '64MB'; SET max_parallel_maintenance_workers = ${most}; REINDEX INDEX core.${leaf}_pkey; RESET client_min_messages`);
+            return said.flatMap((line) => new RegExp(`^building index "${leaf}_pkey" on table "${leaf}" (.*)$`).exec(line)?.[1] ?? [])[0];
         };
-        assert.ok(vectors > 0);
         assert.deepEqual([await index(2), await index(0)], ['with request for 1 parallel workers', 'serially']);
 
         const tables = async (): Promise<unknown> => (await sql.unsafe(tablesQuery())).flat();

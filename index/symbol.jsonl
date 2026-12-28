@@ -812,7 +812,7 @@
 {"name":"BARE","kind":"const","module":"services/core/src/masker/channel.test.ts","file":"services/core/src/masker/channel.test.ts","line":97,"exported":false}
 {"name":"BARE","kind":"const","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":646,"exported":false}
 {"name":"BARE","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":579,"exported":false}
-{"name":"BARE_CORE","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":302,"exported":false}
+{"name":"BARE_CORE","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":306,"exported":false}
 {"name":"BARE_MAGNITUDE","kind":"const","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":93,"exported":false}
 {"name":"BARRIERS","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":36,"exported":false}
 {"name":"BARRIER_FILES","kind":"const","module":"packages/auth-server/src/providerAgnosticPort.test.ts","file":"packages/auth-server/src/providerAgnosticPort.test.ts","line":382,"exported":false}
@@ -824,7 +824,7 @@
 {"name":"BASE","kind":"const","module":"services/masker/src/ner/tokens.ts","file":"services/masker/src/ner/tokens.ts","line":38,"exported":false}
 {"name":"BASE","kind":"const","module":"services/masker/src/tags/vetoes.ts","file":"services/masker/src/tags/vetoes.ts","line":54,"exported":false}
 {"name":"BASE","kind":"const","module":"tools/census/columnReaders.test.ts","file":"tools/census/columnReaders.test.ts","line":15,"exported":false}
-{"name":"BASE","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":523,"exported":false}
+{"name":"BASE","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":527,"exported":false}
 {"name":"BASE","kind":"const","module":"tools/deploy/rehearsal.test.ts","file":"tools/deploy/rehearsal.test.ts","line":35,"exported":false}
 {"name":"BASE","kind":"const","module":"tools/identity-bench/bench.real.ts","file":"tools/identity-bench/bench.real.ts","line":37,"exported":false}
 {"name":"BASE","kind":"const","module":"tools/release/server/manifests.test.ts","file":"tools/release/server/manifests.test.ts","line":30,"exported":false}
@@ -1361,7 +1361,7 @@
 {"name":"CLIENT","kind":"const","module":"services/core/src/session/logoutEpoch.test.ts","file":"services/core/src/session/logoutEpoch.test.ts","line":35,"exported":false}
 {"name":"CLIENT","kind":"const","module":"services/core/src/session/providerState.test.ts","file":"services/core/src/session/providerState.test.ts","line":37,"exported":false}
 {"name":"CLIENT","kind":"const","module":"services/core/src/session/sessions.test.ts","file":"services/core/src/session/sessions.test.ts","line":60,"exported":false}
-{"name":"CLIENT","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":244,"exported":false}
+{"name":"CLIENT","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":248,"exported":false}
 {"name":"CLIENT","kind":"const","module":"tools/db/sql-census.ts","file":"tools/db/sql-census.ts","line":42,"exported":false}
 {"name":"CLIENT","kind":"const","module":"tools/masking-benchmark/documents.real.ts","file":"tools/masking-benchmark/documents.real.ts","line":42,"exported":false}
 {"name":"CLIENTS","kind":"const","module":"packages/surface/src/problems.ts","file":"packages/surface/src/problems.ts","line":304,"exported":false}
@@ -5402,7 +5402,7 @@
 {"name":"LEFT_NOTE","kind":"const","module":"services/core/src/answer/prompts.ts","file":"services/core/src/answer/prompts.ts","line":524,"exported":true}
 {"name":"LEFT_OUT","kind":"const","module":"packages/gbtag/src/escape.ts","file":"packages/gbtag/src/escape.ts","line":48,"exported":false}
 {"name":"LEFT_OUT","kind":"const","module":"services/core/src/answer/prompts.ts","file":"services/core/src/answer/prompts.ts","line":138,"exported":false}
-{"name":"LEFT_OUT","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":253,"exported":false}
+{"name":"LEFT_OUT","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":257,"exported":false}
 {"name":"LEFT_OUT","kind":"const","module":"tools/custody/maskerKeys.test.ts","file":"tools/custody/maskerKeys.test.ts","line":20,"exported":false}
 {"name":"LEFT_OUT","kind":"const","module":"tools/pins/places.ts","file":"tools/pins/places.ts","line":45,"exported":false}
 {"name":"LEFT_OUT","kind":"const","module":"tools/rehearsal/steps/rights.test.ts","file":"tools/rehearsal/steps/rights.test.ts","line":39,"exported":false}
@@ -6485,7 +6485,7 @@
 {"name":"NAMESPACE_CASCADES","kind":"const","module":"services/core/src/repositories/documentStages.ts","file":"services/core/src/repositories/documentStages.ts","line":1221,"exported":true}
 {"name":"NAMESPACE_KINDS","kind":"const","module":"packages/kernel-authorization/src/memoryRead.ts","file":"packages/kernel-authorization/src/memoryRead.ts","line":14,"exported":true}
 {"name":"NAMES_ANOTHER","kind":"const","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":660,"exported":false}
-{"name":"NAMES_A_CLIENT","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":311,"exported":false}
+{"name":"NAMES_A_CLIENT","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":315,"exported":false}
 {"name":"NAMES_A_DEATH","kind":"const","module":"tools/census/killers.ts","file":"tools/census/killers.ts","line":286,"exported":false}
 {"name":"NAMES_A_TRANSACTION","kind":"const","module":"packages/db/src/index.ts","file":"packages/db/src/index.ts","line":898,"exported":false}
 {"name":"NAMES_BOTH","kind":"const","module":"services/masker/src/detectors/identifiers.ts","file":"services/masker/src/detectors/identifiers.ts","line":93,"exported":false}
@@ -6854,7 +6854,7 @@
 {"name":"Named","kind":"type","module":"services/core/src/repositories/chatDeletions.ts","file":"services/core/src/repositories/chatDeletions.ts","line":253,"exported":false}
 {"name":"Named","kind":"type","module":"services/core/src/repositories/typeDeclarations.ts","file":"services/core/src/repositories/typeDeclarations.ts","line":50,"exported":true}
 {"name":"Named","kind":"type","module":"services/masker/src/calls/identityClasses.test.ts","file":"services/masker/src/calls/identityClasses.test.ts","line":216,"exported":false}
-{"name":"Named","kind":"type","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":245,"exported":false}
+{"name":"Named","kind":"type","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":249,"exported":false}
 {"name":"Named","kind":"type","module":"tools/sealed/firstContext.test.ts","file":"tools/sealed/firstContext.test.ts","line":79,"exported":false}
 {"name":"NamedApp","kind":"type","module":"services/core/src/repositories/apps.ts","file":"services/core/src/repositories/apps.ts","line":85,"exported":true}
 {"name":"NamedCandidate","kind":"type","module":"services/core/src/repositories/spaceCandidates.ts","file":"services/core/src/repositories/spaceCandidates.ts","line":60,"exported":true}
@@ -8170,7 +8170,7 @@
 {"name":"Place","kind":"type","module":"services/core/src/ingest/contract.test.ts","file":"services/core/src/ingest/contract.test.ts","line":536,"exported":false}
 {"name":"Place","kind":"type","module":"services/core/src/repositories/derivedDeletions.test.ts","file":"services/core/src/repositories/derivedDeletions.test.ts","line":1190,"exported":false}
 {"name":"Place","kind":"type","module":"services/core/src/repositories/keysLots.test.ts","file":"services/core/src/repositories/keysLots.test.ts","line":160,"exported":false}
-{"name":"Place","kind":"type","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":292,"exported":false}
+{"name":"Place","kind":"type","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":296,"exported":false}
 {"name":"Place","kind":"type","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":23,"exported":true}
 {"name":"Place","kind":"type","module":"tools/db/sql-census.ts","file":"tools/db/sql-census.ts","line":52,"exported":true}
 {"name":"Place","kind":"type","module":"tools/final-proof/occurrences.ts","file":"tools/final-proof/occurrences.ts","line":31,"exported":true}
@@ -8515,7 +8515,7 @@
 {"name":"QUOTE","kind":"const","module":"tools/edge/edgeCopiedTags.test.ts","file":"tools/edge/edgeCopiedTags.test.ts","line":21,"exported":false}
 {"name":"QUOTE","kind":"const","module":"tools/sealed/copiedTags.test.ts","file":"tools/sealed/copiedTags.test.ts","line":29,"exported":false}
 {"name":"QUOTED","kind":"function","module":"tools/ddl/render.test.ts","file":"tools/ddl/render.test.ts","line":522,"exported":false}
-{"name":"QUOTED_CORE","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":303,"exported":false}
+{"name":"QUOTED_CORE","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":307,"exported":false}
 {"name":"QUOTED_LINES","kind":"const","module":"services/masker/src/detectors/table.ts","file":"services/masker/src/detectors/table.ts","line":90,"exported":false}
 {"name":"QUOTER","kind":"const","module":"tools/sealed/typedWrites.test.ts","file":"tools/sealed/typedWrites.test.ts","line":47,"exported":false}
 {"name":"QUOTE_FIELDS","kind":"const","module":"tools/sealed/copiedTags.test.ts","file":"tools/sealed/copiedTags.test.ts","line":21,"exported":false}
@@ -9309,7 +9309,7 @@
 {"name":"Reads","kind":"type","module":"services/core/src/session/sessions.test.ts","file":"services/core/src/session/sessions.test.ts","line":66,"exported":false}
 {"name":"Reads","kind":"type","module":"tools/rehearsal/steps/readings.ts","file":"tools/rehearsal/steps/readings.ts","line":167,"exported":true}
 {"name":"RealmOptions","kind":"type","module":"tools/idp/keycloak.ts","file":"tools/idp/keycloak.ts","line":131,"exported":true}
-{"name":"Reason","kind":"type","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":289,"exported":false}
+{"name":"Reason","kind":"type","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":293,"exported":false}
 {"name":"Reattributed","kind":"type","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":306,"exported":false}
 {"name":"RebuiltPage","kind":"type","module":"services/masker/src/identity/pages.ts","file":"services/masker/src/identity/pages.ts","line":37,"exported":true}
 {"name":"Rec","kind":"type","module":"services/core/src/search/holdsCases.test.ts","file":"services/core/src/search/holdsCases.test.ts","line":51,"exported":false}
@@ -9830,7 +9830,7 @@
 {"name":"SCHEDULED_WORK","kind":"const","module":"services/core/src/log/events.ts","file":"services/core/src/log/events.ts","line":166,"exported":true}
 {"name":"SCHEMA","kind":"const","module":"services/core/src/schema/unusedStorage.test.ts","file":"services/core/src/schema/unusedStorage.test.ts","line":18,"exported":false}
 {"name":"SCHEMA","kind":"const","module":"tools/census/columnReaders.test.ts","file":"tools/census/columnReaders.test.ts","line":20,"exported":false}
-{"name":"SCHEMA","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":243,"exported":false}
+{"name":"SCHEMA","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":247,"exported":false}
 {"name":"SCHEMA","kind":"const","module":"tools/db/oracle.test.ts","file":"tools/db/oracle.test.ts","line":40,"exported":false}
 {"name":"SCHEMA","kind":"const","module":"tools/indexer/emit.ts","file":"tools/indexer/emit.ts","line":20,"exported":true}
 {"name":"SCHEMA","kind":"const","module":"tools/sealed/typeClasses.test.ts","file":"tools/sealed/typeClasses.test.ts","line":20,"exported":false}
@@ -9938,7 +9938,7 @@
 {"name":"SEARCH_MOST_ROWS","kind":"const","module":"packages/masker-wire/src/edge.ts","file":"packages/masker-wire/src/edge.ts","line":47,"exported":true}
 {"name":"SEARCH_MOST_SPACES","kind":"const","module":"packages/masker-wire/src/edge.ts","file":"packages/masker-wire/src/edge.ts","line":46,"exported":true}
 {"name":"SEARCH_PATH","kind":"const","module":"services/core/src/schema/emit.ts","file":"services/core/src/schema/emit.ts","line":92,"exported":false}
-{"name":"SEARCH_PATH","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":305,"exported":false}
+{"name":"SEARCH_PATH","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":309,"exported":false}
 {"name":"SEARCH_RANKED","kind":"const","module":"packages/masker-wire/src/ledger.test.ts","file":"packages/masker-wire/src/ledger.test.ts","line":99,"exported":false}
 {"name":"SEARCH_TARGET","kind":"const","module":"tools/sealed/testing/world.ts","file":"tools/sealed/testing/world.ts","line":85,"exported":true}
 {"name":"SEARCH_WRITTEN_FIELDS","kind":"const","module":"packages/masker-wire/src/edge.ts","file":"packages/masker-wire/src/edge.ts","line":60,"exported":true}
@@ -10569,7 +10569,7 @@
 {"name":"SYLLABLE_VOWELS","kind":"const","module":"services/masker/src/testing/corpus/names.ts","file":"services/masker/src/testing/corpus/names.ts","line":328,"exported":false}
 {"name":"SYMBOL","kind":"const","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":42,"exported":false}
 {"name":"SYMBOLS","kind":"const","module":"services/masker/src/pipeline/dictionary.ts","file":"services/masker/src/pipeline/dictionary.ts","line":17,"exported":false}
-{"name":"SYMBOLS","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":461,"exported":false}
+{"name":"SYMBOLS","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":465,"exported":false}
 {"name":"SYMBOL_CORPUS","kind":"const","module":"tools/indexer/testing/symbolCorpus.ts","file":"tools/indexer/testing/symbolCorpus.ts","line":34,"exported":true}
 {"name":"SYMBOL_KINDS","kind":"const","module":"tools/indexer/modules.ts","file":"tools/indexer/modules.ts","line":119,"exported":false}
 {"name":"SYMMETRIC_KEY_BYTES","kind":"const","module":"services/masker/src/custody/keyring.ts","file":"services/masker/src/custody/keyring.ts","line":15,"exported":true}
@@ -11906,7 +11906,7 @@
 {"name":"UNDER_WAY","kind":"const","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":56,"exported":false}
 {"name":"UNGRANTED_AFTER","kind":"const","module":"tools/census/waitReadings.test.ts","file":"tools/census/waitReadings.test.ts","line":24,"exported":false}
 {"name":"UNHELD","kind":"const","module":"packages/kernel-authorization/src/spaceReadRequest.test.ts","file":"packages/kernel-authorization/src/spaceReadRequest.test.ts","line":81,"exported":false}
-{"name":"UNICODE_QUOTED","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":304,"exported":false}
+{"name":"UNICODE_QUOTED","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":308,"exported":false}
 {"name":"UNICODE_SPACES","kind":"const","module":"services/masker/src/testing/gold/gold.ts","file":"services/masker/src/testing/gold/gold.ts","line":83,"exported":false}
 {"name":"UNICODE_VERSION","kind":"const","module":"packages/gbtag/src/unicode.ts","file":"packages/gbtag/src/unicode.ts","line":16,"exported":true}
 {"name":"UNIONS","kind":"const","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":61,"exported":false}
@@ -11954,10 +11954,10 @@
 {"name":"UNREADABLE","kind":"const","module":"services/masker/src/calls/completion.ts","file":"services/masker/src/calls/completion.ts","line":172,"exported":false}
 {"name":"UNREADABLE","kind":"const","module":"tools/ddl/escapes.ts","file":"tools/ddl/escapes.ts","line":70,"exported":false}
 {"name":"UNREAD_PROOF","kind":"const","module":"services/core/src/http/bodyBudget.test.ts","file":"services/core/src/http/bodyBudget.test.ts","line":84,"exported":false}
-{"name":"UNREAD_SQL","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":247,"exported":false}
+{"name":"UNREAD_SQL","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":251,"exported":false}
 {"name":"UNRELATED","kind":"const","module":"services/core/src/search/tools.test.ts","file":"services/core/src/search/tools.test.ts","line":71,"exported":false}
 {"name":"UNREQUIRED","kind":"const","module":"tools/compare/rules.ts","file":"tools/compare/rules.ts","line":43,"exported":false}
-{"name":"UNRESOLVED_DECLARED","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":286,"exported":false}
+{"name":"UNRESOLVED_DECLARED","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":290,"exported":false}
 {"name":"UNREVIEWED","kind":"const","module":"services/masker/src/testing/gold/gold.ts","file":"services/masker/src/testing/gold/gold.ts","line":77,"exported":true}
 {"name":"UNRUN","kind":"const","module":"tools/release/clients/verdict.ts","file":"tools/release/clients/verdict.ts","line":87,"exported":false}
 {"name":"UNSAID","kind":"const","module":"tools/rehearsal/testing/faults/erasures.ts","file":"tools/rehearsal/testing/faults/erasures.ts","line":11,"exported":false}
@@ -12487,7 +12487,7 @@
 {"name":"WHOLE_READ","kind":"const","module":"services/core/src/answer/agent.test.ts","file":"services/core/src/answer/agent.test.ts","line":109,"exported":false}
 {"name":"WHOLE_TEXT","kind":"const","module":"tools/release/clients/differences.ts","file":"tools/release/clients/differences.ts","line":43,"exported":false}
 {"name":"WHOLE_VALUES","kind":"const","module":"services/masker/src/pipeline/derived.ts","file":"services/masker/src/pipeline/derived.ts","line":1334,"exported":false}
-{"name":"WHY","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":233,"exported":false}
+{"name":"WHY","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":237,"exported":false}
 {"name":"WHY_MOST_CHARS","kind":"const","module":"tools/custody/command.ts","file":"tools/custody/command.ts","line":7,"exported":true}
 {"name":"WIDE","kind":"const","module":"tools/clients/typedWrites.test.ts","file":"tools/clients/typedWrites.test.ts","line":79,"exported":false}
 {"name":"WIDE","kind":"const","module":"tools/edge/mintedIds.test.ts","file":"tools/edge/mintedIds.test.ts","line":17,"exported":false}
@@ -14452,7 +14452,7 @@
 {"name":"census","kind":"function","module":"services/core/src/schema/actorKinds.test.ts","file":"services/core/src/schema/actorKinds.test.ts","line":43,"exported":false}
 {"name":"census","kind":"function","module":"tools/census/columnReaders.ts","file":"tools/census/columnReaders.ts","line":445,"exported":true}
 {"name":"census","kind":"function","module":"tools/census/killers.ts","file":"tools/census/killers.ts","line":503,"exported":true}
-{"name":"census","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":468,"exported":false}
+{"name":"census","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":472,"exported":false}
 {"name":"census","kind":"function","module":"tools/custody/maskerKeys.test.ts","file":"tools/custody/maskerKeys.test.ts","line":56,"exported":false}
 {"name":"censusOfModule","kind":"function","module":"tools/db/sql-census.ts","file":"tools/db/sql-census.ts","line":207,"exported":true}
 {"name":"censusRefusals","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":572,"exported":false}
@@ -15650,7 +15650,7 @@
 {"name":"declaredErrors","kind":"function","module":"tools/sealed/testing/world.ts","file":"tools/sealed/testing/world.ts","line":138,"exported":false}
 {"name":"declaredIn","kind":"function","module":"tools/census/columnReaders.ts","file":"tools/census/columnReaders.ts","line":407,"exported":false}
 {"name":"declaredIn","kind":"function","module":"tools/census/killers.ts","file":"tools/census/killers.ts","line":417,"exported":false}
-{"name":"declaredKeys","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":507,"exported":false}
+{"name":"declaredKeys","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":511,"exported":false}
 {"name":"declaredNames","kind":"function","module":"services/core/src/schema/subjectColumns.test.ts","file":"services/core/src/schema/subjectColumns.test.ts","line":29,"exported":false}
 {"name":"declaredOf","kind":"function","module":"tools/rehearsal/testing/core.ts","file":"tools/rehearsal/testing/core.ts","line":37,"exported":false}
 {"name":"declaredOutcome","kind":"function","module":"services/core/src/repositories/ingestJobs.ts","file":"services/core/src/repositories/ingestJobs.ts","line":145,"exported":false}
@@ -17967,11 +17967,11 @@
 {"name":"importClientKeyPkcs8","kind":"function","module":"packages/client/src/keys.ts","file":"packages/client/src/keys.ts","line":81,"exported":true}
 {"name":"importFixture","kind":"function","module":"tools/ddl/fixture.ts","file":"tools/ddl/fixture.ts","line":169,"exported":true}
 {"name":"importSpecifiers","kind":"function","module":"tools/idp/scope.ts","file":"tools/idp/scope.ts","line":50,"exported":true}
-{"name":"imported","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":410,"exported":false}
+{"name":"imported","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":414,"exported":false}
 {"name":"importedBy","kind":"function","module":"tools/indexer/testing/treeCopy.ts","file":"tools/indexer/testing/treeCopy.ts","line":22,"exported":false}
 {"name":"importersOf","kind":"function","module":"tools/tests/shards.test.ts","file":"tools/tests/shards.test.ts","line":513,"exported":false}
 {"name":"importingScript","kind":"const","module":"tools/rehearsal/hosts.test.ts","file":"tools/rehearsal/hosts.test.ts","line":84,"exported":false}
-{"name":"importsOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":416,"exported":false}
+{"name":"importsOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":420,"exported":false}
 {"name":"importsOf","kind":"function","module":"tools/ddl/escapes.ts","file":"tools/ddl/escapes.ts","line":138,"exported":false}
 {"name":"imprintOf","kind":"function","module":"services/masker/src/pipeline/secondaryCache.ts","file":"services/masker/src/pipeline/secondaryCache.ts","line":28,"exported":true}
 {"name":"inAdditiveSandbox","kind":"function","module":"tools/files.test.ts","file":"tools/files.test.ts","line":141,"exported":false}
@@ -18994,7 +18994,7 @@
 {"name":"keyOf","kind":"function","module":"services/masker/src/custody/gbcap.test.ts","file":"services/masker/src/custody/gbcap.test.ts","line":21,"exported":false}
 {"name":"keyOf","kind":"function","module":"services/masker/src/pipeline/propagation.ts","file":"services/masker/src/pipeline/propagation.ts","line":33,"exported":false}
 {"name":"keyOf","kind":"function","module":"services/masker/src/tags/mentionLookup.test.ts","file":"services/masker/src/tags/mentionLookup.test.ts","line":15,"exported":false}
-{"name":"keyOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":294,"exported":false}
+{"name":"keyOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":298,"exported":false}
 {"name":"keyOf","kind":"function","module":"tools/clients/sdkVectors.test.ts","file":"tools/clients/sdkVectors.test.ts","line":88,"exported":false}
 {"name":"keyOf","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":514,"exported":false}
 {"name":"keyOf","kind":"function","module":"tools/masking-benchmark/occurrences.ts","file":"tools/masking-benchmark/occurrences.ts","line":40,"exported":true}
@@ -19266,8 +19266,8 @@
 {"name":"leftOf","kind":"function","module":"tools/release/server/run.test.ts","file":"tools/release/server/run.test.ts","line":624,"exported":false}
 {"name":"leftOut","kind":"function","module":"tools/identity-bench/derived.ts","file":"tools/identity-bench/derived.ts","line":118,"exported":true}
 {"name":"leftOut","kind":"function","module":"tools/privateDatasets.ts","file":"tools/privateDatasets.ts","line":46,"exported":true}
-{"name":"leftOutBy","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":283,"exported":false}
-{"name":"leftOutFaults","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":510,"exported":false}
+{"name":"leftOutBy","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":287,"exported":false}
+{"name":"leftOutFaults","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":514,"exported":false}
 {"name":"leftOutOf","kind":"function","module":"tools/copies/copies.test.ts","file":"tools/copies/copies.test.ts","line":506,"exported":false}
 {"name":"leftToKeep","kind":"function","module":"tools/sealed/turnKept.test.ts","file":"tools/sealed/turnKept.test.ts","line":320,"exported":false}
 {"name":"leftoverMade","kind":"function","module":"services/core/src/repositories/spaceLexicons.test.ts","file":"services/core/src/repositories/spaceLexicons.test.ts","line":275,"exported":false}
@@ -20303,7 +20303,7 @@
 {"name":"namedEndUser","kind":"function","module":"services/core/src/repositories/endUsers.ts","file":"services/core/src/repositories/endUsers.ts","line":43,"exported":true}
 {"name":"namedFetch","kind":"function","module":"apps/cli/src/context.ts","file":"apps/cli/src/context.ts","line":163,"exported":false}
 {"name":"namedIn","kind":"function","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":616,"exported":false}
-{"name":"namedIn","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":314,"exported":false}
+{"name":"namedIn","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":318,"exported":false}
 {"name":"namedIn","kind":"function","module":"tools/deploy/left.ts","file":"tools/deploy/left.ts","line":48,"exported":false}
 {"name":"namedIn","kind":"function","module":"tools/identity-bench/derived.ts","file":"tools/identity-bench/derived.ts","line":156,"exported":true}
 {"name":"namedIn","kind":"function","module":"tools/product/folder.ts","file":"tools/product/folder.ts","line":59,"exported":false}
@@ -20374,7 +20374,7 @@
 {"name":"namesSpace","kind":"function","module":"packages/sdk/src/client.ts","file":"packages/sdk/src/client.ts","line":1513,"exported":false}
 {"name":"namesTheCatalog","kind":"function","module":"services/masker/src/calls/toolMask.test.ts","file":"services/masker/src/calls/toolMask.test.ts","line":32,"exported":false}
 {"name":"namesThePage","kind":"function","module":"services/core/src/http/sealedIngestRoute.ts","file":"services/core/src/http/sealedIngestRoute.ts","line":169,"exported":false}
-{"name":"namesTheSchema","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":308,"exported":false}
+{"name":"namesTheSchema","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":312,"exported":false}
 {"name":"namesTheSpaceModel","kind":"function","module":"services/core/src/embedding/space.ts","file":"services/core/src/embedding/space.ts","line":19,"exported":true}
 {"name":"namesUnused","kind":"function","module":"services/core/src/answer/serve.ts","file":"services/core/src/answer/serve.ts","line":114,"exported":true}
 {"name":"namesWrite","kind":"function","module":"services/masker/src/calls/completion.test.ts","file":"services/masker/src/calls/completion.test.ts","line":1472,"exported":false}
@@ -20539,7 +20539,7 @@
 {"name":"node","kind":"const","module":"tools/rehearsal/children.test.ts","file":"tools/rehearsal/children.test.ts","line":11,"exported":false}
 {"name":"node","kind":"function","module":"services/masker/src/calls/identityArchives.test.ts","file":"services/masker/src/calls/identityArchives.test.ts","line":28,"exported":false}
 {"name":"node","kind":"function","module":"services/masker/src/identity/keys.test.ts","file":"services/masker/src/identity/keys.test.ts","line":15,"exported":false}
-{"name":"nodeAt","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":317,"exported":false}
+{"name":"nodeAt","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":321,"exported":false}
 {"name":"nodeEnd","kind":"function","module":"tools/pins/sources.ts","file":"tools/pins/sources.ts","line":164,"exported":true}
 {"name":"nodeOf","kind":"function","module":"services/masker/src/tags/vetoes.test.ts","file":"services/masker/src/tags/vetoes.test.ts","line":289,"exported":false}
 {"name":"nodeOf","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":203,"exported":true}
@@ -21080,7 +21080,7 @@
 {"name":"ownFolder","kind":"function","module":"tools/masking-benchmark/run.ts","file":"tools/masking-benchmark/run.ts","line":242,"exported":true}
 {"name":"ownIn","kind":"function","module":"services/core/src/repositories/readRule.ts","file":"services/core/src/repositories/readRule.ts","line":130,"exported":false}
 {"name":"ownKeyOf","kind":"function","module":"services/core/src/repositories/secondDoors.test.ts","file":"services/core/src/repositories/secondDoors.test.ts","line":382,"exported":false}
-{"name":"ownName","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":337,"exported":false}
+{"name":"ownName","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":341,"exported":false}
 {"name":"ownNames","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":394,"exported":false}
 {"name":"ownOf","kind":"function","module":"tools/db/oracle.test.ts","file":"tools/db/oracle.test.ts","line":57,"exported":false}
 {"name":"ownOf","kind":"function","module":"tools/masking-benchmark/latency.ts","file":"tools/masking-benchmark/latency.ts","line":51,"exported":true}
@@ -21108,7 +21108,7 @@
 {"name":"ownerOf","kind":"function","module":"services/core/src/http/turnRoute.ts","file":"services/core/src/http/turnRoute.ts","line":98,"exported":true}
 {"name":"ownerOf","kind":"function","module":"services/core/src/repositories/documentChanges.test.ts","file":"services/core/src/repositories/documentChanges.test.ts","line":52,"exported":false}
 {"name":"ownerOf","kind":"function","module":"services/core/src/repositories/people.ts","file":"services/core/src/repositories/people.ts","line":55,"exported":false}
-{"name":"ownerOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":327,"exported":false}
+{"name":"ownerOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":331,"exported":false}
 {"name":"ownerOf","kind":"function","module":"tools/indexer/modules.ts","file":"tools/indexer/modules.ts","line":34,"exported":true}
 {"name":"ownerRead","kind":"function","module":"services/core/src/repositories/sealedIngestFacts.ts","file":"services/core/src/repositories/sealedIngestFacts.ts","line":465,"exported":true}
 {"name":"owners","kind":"const","module":"services/core/src/http/identityListRoute.test.ts","file":"services/core/src/http/identityListRoute.test.ts","line":155,"exported":false}
@@ -21582,7 +21582,7 @@
 {"name":"place","kind":"function","module":"tools/identity-bench/sequences.ts","file":"tools/identity-bench/sequences.ts","line":24,"exported":false}
 {"name":"place","kind":"function","module":"tools/sealed/testing/heldWorlds.ts","file":"tools/sealed/testing/heldWorlds.ts","line":58,"exported":false}
 {"name":"placeInACell","kind":"function","module":"services/masker/src/detectors/tableLabels.ts","file":"services/masker/src/detectors/tableLabels.ts","line":127,"exported":true}
-{"name":"placeNameOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":348,"exported":false}
+{"name":"placeNameOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":352,"exported":false}
 {"name":"placeOf","kind":"function","module":"apps/cli/src/commands/keys.ts","file":"apps/cli/src/commands/keys.ts","line":24,"exported":false}
 {"name":"placeOf","kind":"function","module":"services/core/src/repositories/passageSearch.ts","file":"services/core/src/repositories/passageSearch.ts","line":355,"exported":false}
 {"name":"placeOf","kind":"function","module":"services/core/src/search/rows.ts","file":"services/core/src/search/rows.ts","line":61,"exported":false}
@@ -21609,11 +21609,11 @@
 {"name":"placed","kind":"function","module":"tools/rehearsal/testing/fault.ts","file":"tools/rehearsal/testing/fault.ts","line":61,"exported":false}
 {"name":"placed","kind":"function","module":"tools/sealed/firstContextCases.test.ts","file":"tools/sealed/firstContextCases.test.ts","line":293,"exported":false}
 {"name":"places","kind":"function","module":"tools/clients/keysRecord.test.ts","file":"tools/clients/keysRecord.test.ts","line":16,"exported":false}
-{"name":"placesByIndex","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":441,"exported":false}
+{"name":"placesByIndex","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":445,"exported":false}
 {"name":"placesIn","kind":"function","module":"services/core/src/search/written.ts","file":"services/core/src/search/written.ts","line":111,"exported":true}
 {"name":"placesIn","kind":"function","module":"services/masker/src/pipeline/clearNames.ts","file":"services/masker/src/pipeline/clearNames.ts","line":126,"exported":false}
 {"name":"placesIn","kind":"function","module":"services/masker/src/pipeline/propagation.ts","file":"services/masker/src/pipeline/propagation.ts","line":314,"exported":false}
-{"name":"placesInText","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":366,"exported":false}
+{"name":"placesInText","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":370,"exported":false}
 {"name":"placesMasker","kind":"function","module":"services/core/src/worker/ingestWorker.test.ts","file":"services/core/src/worker/ingestWorker.test.ts","line":628,"exported":false}
 {"name":"placesOf","kind":"function","module":"apps/cli/src/profile.ts","file":"apps/cli/src/profile.ts","line":51,"exported":true}
 {"name":"placesOf","kind":"function","module":"packages/client/src/rendering.ts","file":"packages/client/src/rendering.ts","line":123,"exported":true}
@@ -21689,7 +21689,7 @@
 {"name":"planted","kind":"function","module":"tools/clients/cliFlags.test.ts","file":"tools/clients/cliFlags.test.ts","line":118,"exported":false}
 {"name":"planted","kind":"function","module":"tools/masking-benchmark/lot.test.ts","file":"tools/masking-benchmark/lot.test.ts","line":27,"exported":false}
 {"name":"planted","kind":"function","module":"tools/tests/shards.test.ts","file":"tools/tests/shards.test.ts","line":169,"exported":false}
-{"name":"plantedCensus","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":516,"exported":false}
+{"name":"plantedCensus","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":520,"exported":false}
 {"name":"plantedCensus","kind":"function","module":"tools/db/sql-census.test.ts","file":"tools/db/sql-census.test.ts","line":68,"exported":false}
 {"name":"plantedDocument","kind":"function","module":"tools/masking-benchmark/documents.ts","file":"tools/masking-benchmark/documents.ts","line":98,"exported":true}
 {"name":"plantedMasking","kind":"function","module":"tools/masking-benchmark/controls.ts","file":"tools/masking-benchmark/controls.ts","line":42,"exported":true}
@@ -21825,7 +21825,7 @@
 {"name":"probe","kind":"function","module":"services/masker/src/calls/turns.test.ts","file":"services/masker/src/calls/turns.test.ts","line":19,"exported":false}
 {"name":"probe","kind":"function","module":"tools/boundaries/policyObjects.test.ts","file":"tools/boundaries/policyObjects.test.ts","line":115,"exported":false}
 {"name":"probe","kind":"function","module":"tools/census/columnReaders.test.ts","file":"tools/census/columnReaders.test.ts","line":26,"exported":false}
-{"name":"probe","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":569,"exported":false}
+{"name":"probe","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":573,"exported":false}
 {"name":"probe","kind":"function","module":"tools/ddl/check.test.ts","file":"tools/ddl/check.test.ts","line":190,"exported":false}
 {"name":"probe","kind":"function","module":"tools/ddl/render.test.ts","file":"tools/ddl/render.test.ts","line":269,"exported":false}
 {"name":"probe","kind":"function","module":"tools/indexer/modules.ts","file":"tools/indexer/modules.ts","line":50,"exported":false}
@@ -22283,7 +22283,7 @@
 {"name":"read","kind":"const","module":"services/core/src/repositories/storeReadPeriods.test.ts","file":"services/core/src/repositories/storeReadPeriods.test.ts","line":23,"exported":false}
 {"name":"read","kind":"const","module":"services/core/src/repositories/storeReadTraversal.test.ts","file":"services/core/src/repositories/storeReadTraversal.test.ts","line":23,"exported":false}
 {"name":"read","kind":"const","module":"services/masker/src/testing/detection/detection.test.ts","file":"services/masker/src/testing/detection/detection.test.ts","line":16,"exported":false}
-{"name":"read","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":360,"exported":false}
+{"name":"read","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":364,"exported":false}
 {"name":"read","kind":"const","module":"tools/rehearsal/testing/faults/clear.ts","file":"tools/rehearsal/testing/faults/clear.ts","line":54,"exported":false}
 {"name":"read","kind":"const","module":"tools/release/clients/sides.ts","file":"tools/release/clients/sides.ts","line":41,"exported":false}
 {"name":"read","kind":"function","module":"packages/masker-wire/src/ledger.test.ts","file":"packages/masker-wire/src/ledger.test.ts","line":22,"exported":false}
@@ -25006,7 +25006,7 @@
 {"name":"stagesSent","kind":"function","module":"services/core/src/worker/ingestWorker.test.ts","file":"services/core/src/worker/ingestWorker.test.ts","line":2923,"exported":false}
 {"name":"stagingLeft","kind":"function","module":"tools/clients/keysStore.test.ts","file":"tools/clients/keysStore.test.ts","line":102,"exported":false}
 {"name":"stalePrefixes","kind":"function","module":"tools/indexer/generate.ts","file":"tools/indexer/generate.ts","line":61,"exported":true}
-{"name":"staleRows","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":458,"exported":false}
+{"name":"staleRows","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":462,"exported":false}
 {"name":"stampOf","kind":"function","module":"tools/copies/copies.ts","file":"tools/copies/copies.ts","line":28,"exported":true}
 {"name":"stampText","kind":"function","module":"services/masker/src/maskedBy.ts","file":"services/masker/src/maskedBy.ts","line":84,"exported":true}
 {"name":"standApart","kind":"function","module":"tools/rehearsal/steps/identities.ts","file":"tools/rehearsal/steps/identities.ts","line":48,"exported":false}
@@ -26122,7 +26122,7 @@
 {"name":"unicode","kind":"function","module":"tools/census/sqlWrites.ts","file":"tools/census/sqlWrites.ts","line":44,"exported":false}
 {"name":"unicode","kind":"function","module":"tools/db/ownPath.test.ts","file":"tools/db/ownPath.test.ts","line":244,"exported":false}
 {"name":"unicodeOf","kind":"function","module":"apps/cli/src/banner.ts","file":"apps/cli/src/banner.ts","line":48,"exported":true}
-{"name":"unicodeOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":306,"exported":false}
+{"name":"unicodeOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":310,"exported":false}
 {"name":"unindexedForeignKeys","kind":"function","module":"tools/ddl/check.ts","file":"tools/ddl/check.ts","line":97,"exported":true}
 {"name":"unionOf","kind":"function","module":"services/core/src/ingest/document/records.test.ts","file":"services/core/src/ingest/document/records.test.ts","line":403,"exported":false}
 {"name":"unionOf","kind":"function","module":"services/core/src/ingest/document/records.ts","file":"services/core/src/ingest/document/records.ts","line":544,"exported":false}
@@ -26215,7 +26215,7 @@
 {"name":"unrendered","kind":"function","module":"services/core/src/schema/emit.ts","file":"services/core/src/schema/emit.ts","line":719,"exported":true}
 {"name":"unrendered","kind":"function","module":"tools/rehearsal/checks.ts","file":"tools/rehearsal/checks.ts","line":109,"exported":true}
 {"name":"unrenderedObjects","kind":"function","module":"services/core/src/schema/emit.ts","file":"services/core/src/schema/emit.ts","line":853,"exported":true}
-{"name":"unresolvedKeyOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":295,"exported":false}
+{"name":"unresolvedKeyOf","kind":"function","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":299,"exported":false}
 {"name":"unrunFaults","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":524,"exported":true}
 {"name":"unrunName","kind":"function","module":"tools/db/sql-census.ts","file":"tools/db/sql-census.ts","line":466,"exported":true}
 {"name":"unrunPlace","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":514,"exported":false}
@@ -27282,7 +27282,7 @@
 {"name":"{ 'one audit line, no other': unwritten }","kind":"const","module":"tools/rehearsal/testing/faults/clear.ts","file":"tools/rehearsal/testing/faults/clear.ts","line":90,"exported":false}
 {"name":"{ clientSecret, ...IDENTITY_SETTINGS }","kind":"const","module":"services/core/src/process/names.ts","file":"services/core/src/process/names.ts","line":57,"exported":false}
 {"name":"{ core: OWN }","kind":"const","module":"tools/compare/readers.test.ts","file":"tools/compare/readers.test.ts","line":28,"exported":false}
-{"name":"{ files: TREE, unread: UNREAD }","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":522,"exported":false}
+{"name":"{ files: TREE, unread: UNREAD }","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":526,"exported":false}
 {"name":"{ instance, realm }","kind":"const","module":"tools/idp/apply.ts","file":"tools/idp/apply.ts","line":20,"exported":false}
 {"name":"{ project, space }","kind":"const","module":"tools/release/installation/large.ts","file":"tools/release/installation/large.ts","line":25,"exported":false}
 {"name":"{ spaceId: alpha }","kind":"const","module":"tools/rehearsal/testing/world.test.ts","file":"tools/rehearsal/testing/world.test.ts","line":30,"exported":false}
