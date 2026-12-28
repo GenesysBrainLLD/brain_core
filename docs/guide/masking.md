@@ -140,11 +140,12 @@ outside the product, the computation alone renders its result in clear.
 The masker renders the values: at the edge, in its own TLS; on the sealed path, encrypted for the client's reply key, which the core relays
 and cannot open.
 Each tag of a row is rendered beside its value, or beside why it stays a tag: an amount, an address or a date of birth by the write it was
-masked in; a name or an identifier by the first spelling of its identity the row's write holds, else the first its Space holds, so that
-one identity written two ways may be shown one way; a card by its last four digits.
-A value standing beside a row is rendered by its record's own write and by the page it rests on: a tag its record copied from another
-passage of its section, or from its brief, stays a tag, `not_held`. A name or an identifier that an answer gives off what holds now in the
-place of a row's value ([What holds now](what-holds-now.md#what-a-reader-is-shown)) is rendered by the write of the record that states it.
+masked in; a name or an identifier by the first spelling of its identity the row's write holds, else the first that another write the reply
+reads in clear in the same Space holds, so that one identity written two ways may be shown one way; a card by its last four digits.
+A value standing beside a row is rendered so by its record's own write, and an amount, an address or a date of birth by the page the record
+rests on too: such a tag that the record copied from another passage of its section, or from its brief, stays a tag, `not_held`. A name or
+an identifier that an answer gives off what holds now in the place of a row's value ([What holds
+now](what-holds-now.md#what-a-reader-is-shown)) is rendered by the write of the record that states it.
 Whoever wrote them, they are rendered so where the search names writers or a source, which narrow the rows it finds.
 Each request served in clear writes a line of the project's audit, with what it served counted.
 A change of an exit switch or of an MCP host's approval writes its audit line with the state before and after, kept as long as the

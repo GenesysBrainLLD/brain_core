@@ -145,8 +145,8 @@ export type ClientsWorldOptions = {
     /** The version of the ingress key's certificate, its min_ver the same: 1 unless given. */
     readonly ingressVersion?: number;
     /**
-     * The anchor the CLI's profile names, the release's -- the masker's roots with the floors a release compiles, which the masker's own
-     * verification does not read --: the masker's unless given.
+     * The anchor the CLI's profile names, the masker's unless given: one of the same roots with floors, say, which the masker is not
+     * given.
      */
     readonly profileAnchor?: AnchorSpec;
     readonly double?: NerDoubleOptions;

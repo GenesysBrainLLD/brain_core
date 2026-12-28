@@ -7,7 +7,7 @@
 // carried, sent once, never retried; one that holds them is read as its code and action, a code no table names among them; an answer that
 // is no problem is read by its status alone; no credential the client knows -- the bearer it called with, a Secret's value, a secret an
 // answer gave it, the client key's text the CLI holds -- in any printed form, the redaction marked where it was and the rest of the text
-// kept; the peer's text bounded and printable on a terminal.
+// kept; the peer's text bounded, but for a refusal's next step, and printable on a terminal.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';

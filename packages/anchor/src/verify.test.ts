@@ -365,7 +365,7 @@ test('@lesson the anchor a release compiles: a root is an EC P-256 key, and a sn
     const p384 = generateKeyPairSync('ec', { namedCurve: 'P-384' }).publicKey.export({ format: 'jwk' }) as unknown as EcPublicJwk;
     assert.throws(() => compileAnchor({ ...t.spec, principal: [{ kid: thumbprint(p384), jwk: p384 }] }), TypeError);
     assert.throws(() => compileAnchor({ ...t.spec, principal: [{ kid: t.principal.kid, jwk: { ...t.principal.jwk, alg: 'ES256' } as unknown as EcPublicJwk }] }), TypeError);
-    // Two main roots live, the release after a loss of Rp, compiles, as does the release after a compromise.
+    // Two main roots live, an anchor made after a loss of Rp, compiles, as does one made after a compromise.
     const next = mintTestRoot();
     const both = [...t.spec.principal, { kid: next.kid, jwk: next.jwk }];
     assert.doesNotThrow(() => compileAnchor({ ...t.spec, principal: both }), 'after a loss');

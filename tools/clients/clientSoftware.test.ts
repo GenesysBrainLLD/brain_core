@@ -1,6 +1,6 @@
 // The client software alone, as the licence names it (LICENSE.md, "Client Software"): its folders and no other file of the repository. Whoever puts the
 // CLI, its MCP server or the SDK in a product ships those, so a client that loads or reads one file more does not start there. So the lesson copies the
-// folders the licence names to a place of their own, and runs `gb` from it.
+// folders the licence names to a place of their own, each once, and runs `gb` from it.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,10 @@ test('@lesson the folders the licence names as the client software run alone, ev
     const home = realpathSync(mkdtempSync(join(tmpdir(), 'gb-client-software-')));
     t.after(() => rmSync(home, { recursive: true, force: true }));
     const shipped = join(home, 'shipped');
-    for (const folder of named) cpSync(join(REPO, folder), join(shipped, folder), { recursive: true });
+    // One below another comes with it: copied again by its own name, it would be written over itself, which Node refuses of a link to a folder.
+    const once = named.filter((folder) => !named.some((other) => folder.startsWith(`${other}/`)));
+    assert.ok(once.length < named.length, 'the control: the licence names a folder below another');
+    for (const folder of once) cpSync(join(REPO, folder), join(shipped, folder), { recursive: true });
     // Of npm's packages, the ones the clients name are their authors': where Node finds them, as an installation has them.
     symlinkSync(join(REPO, 'node_modules'), join(shipped, 'node_modules'));
     mkdirSync(join(home, 'config', 'genesysbrain'), { recursive: true, mode: 0o700 });
@@ -40,7 +43,7 @@ test('@lesson the folders the licence names as the client software run alone, ev
     const list = JSON.parse(gb(['mcp', 'serve'], `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta } })}\n`)) as { result: { tools: Array<{ name: string }> } };
     assert.deepEqual(list.result.tools.map(({ name }) => name), MCP_TOOLS.map(({ name }) => name));
     // What no command above loads, no other loads either: the start imports every module, and none is left to an import() of a command's.
-    const modules = named.flatMap((folder) => readdirSync(join(REPO, folder), { recursive: true, encoding: 'utf8' }).filter((file) => /\.ts$/u.test(file) && !/\.test\.ts$|(^|\/)testing\//u.test(file)).map((file) => join(folder, file)));
+    const modules = once.flatMap((folder) => readdirSync(join(REPO, folder), { recursive: true, encoding: 'utf8' }).filter((file) => /\.ts$/u.test(file) && !/\.test\.ts$|(^|\/)testing\//u.test(file)).map((file) => join(folder, file)));
     assert.ok(modules.includes('apps/cli/src/main.ts') && modules.length > 50, 'the control: the modules read');
     assert.deepEqual(modules.filter((file) => /\bimport\s*\(/u.test(readFileSync(join(REPO, file), 'utf8'))), []);
 });

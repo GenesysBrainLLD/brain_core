@@ -80,4 +80,4 @@ export const Certificates = component('Certificates', annotate(z.looseObject({
     rootRevocations: z.array(annotate(z.string().regex(GBKEY_COMPACT), {
         description: "A revocation of a main root (gbkey-revocation/1), signed by a recovery root, its compact text.",
     })).optional(),
-}), { description: "The masker's certificates and the main root's revocations, as the client verifies them with the anchor its release compiles: a transport, which the core does not vouch for." }));
+}), { description: "The masker's certificates and the main root's revocations, as the client verifies them with the installation's anchor: a transport, which the core does not vouch for." }));

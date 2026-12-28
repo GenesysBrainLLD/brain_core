@@ -1,11 +1,12 @@
 // A refusal as the SDK hands it to its caller: one class, its problem's code, status, action and whether a retry may answer, read off the
 // answer (application/problem+json); or a refusal of the client's own, made before any request or after the answer, with an action from the
-// same table. Its next step is its code's, by the clients' tables (generated.ts), never its operation's. A document stopped partway carries
+// same table. Its next step is its code's, as the core said it or by the clients' tables (generated.ts), or the client's own where it knows
+// more, never its operation's. A document stopped partway carries
 // where it stopped (`document`), what its resumption gives back, so that no page the core admitted is sent again. A REFUSAL HOLDS NO SECRET
 // THE PROCESS KNOWS: every text it is made with -- its code, title, detail, the core's request id, every string of its problem and of its
 // document's stop, a member's name among them -- is redacted of each value a Secret wrapped (secret.ts) before the Error is made, so that its
 // message, its stack and every form it prints in hold none. The peer's text is otherwise kept whole here, for a program: the CLI and the MCP
-// server bound it and write its control characters as escapes where they print it (apps/cli/src/output.ts).
+// server bound it, but for its next step, and write its control characters as escapes where they print it (apps/cli/src/output.ts).
 
 import type { Source, Speaker } from '../../masker-wire/src/index.ts';
 import { CLIENT_PROBLEMS, PROBLEMS, type ClientProblemCode, type ProblemCode } from './generated.ts';
@@ -72,7 +73,7 @@ export type GenesysBrainErrorInit = {
     readonly exhausted?: boolean;
     /** Where a document stopped, for a refusal of one of its pages. */
     readonly document?: DocumentStop | null;
-    /** Its next step where the client knows more than its code's; else its code's. */
+    /** Its next step, where the core said it or the client knows more than its code's; else its code's, by the clients' tables. */
     readonly nextStep?: string;
 };
 
@@ -87,7 +88,7 @@ export class GenesysBrainError extends Error {
     readonly problem: Readonly<Record<string, unknown>> | null;
     readonly exhausted: boolean;
     readonly document: DocumentStop | null;
-    /** What its caller does next: its code's step, or the client's own where it knows more; null for a code no table holds. */
+    /** What its caller does next: its code's step, or the client's own where it knows more; null where there is none (stepOfCode). */
     readonly nextStep: string | null;
 
     constructor(init: GenesysBrainErrorInit) {

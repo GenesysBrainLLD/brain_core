@@ -81,7 +81,7 @@ masking profile masks, eight of which no profile lets out. A value the masker do
 stays as it was written ([Masking and the clear](masking.md), [Limits](limits.md)). Asked with `--consent clear`, a reply the masker renders
 keeps its tags and gives in `values` -- and for a row's brief and what stands beside it, in `briefValues`, `nowValues` and `besideValues` --
 each tag beside its value, where every level of the clear lets its family out, or beside why it stays a tag: `not_output`, a level keeps its
-family masked; `not_held`, neither the row's own writing nor its Space holds the value, or the row leaves its reader's reach before the
+family masked; `not_held`, no writing that the tag is rendered by holds the value, or the row leaves its reader's reach before the
 answer is rendered ([Masking and the clear](masking.md#who-may-see-what-in-clear)); `too_long`, the value past its family's cap, in bytes of
 UTF-8 64 for a person's, a place's, an amount's or a date of birth, 128 for an organization's, a phone's, an identifier's or an address, 256
 for an e-mail or a domain (`packages/seal/src/familyCaps.ts`); `undefined`, a computed value with no definition.

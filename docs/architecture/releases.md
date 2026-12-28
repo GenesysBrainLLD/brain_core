@@ -261,7 +261,7 @@ suites that reach a client and are not seen to start a server, by number those t
 many lessons ran, passed on its servers, passed without them, which say nothing of the two, and did not pass. It wants the empty cluster of
 a whole `./tools/ci`, started with `-c allow_system_table_mods=on`: the schema of a release up to 1.0.2 makes pg_textsearch in `pg_catalog`,
 where Postgres makes the one this tree pins under that setting alone. And, where that release's lock names other packages than this tree's,
-it wants npm's registry, to install them.
+it wants npm's registry, to install them. Node, Python and uv are the ones this tree pins, for the older release's lessons too.
 
 It takes away what its run made, stopped half way too, and nothing else: its files, the processes it started, and the databases and the
 roles of its suites. What it finds on the cluster besides, it says by its name after `left behind`, and leaves to you. Where both its own
@@ -294,8 +294,9 @@ accepted or not; a lesson that neither way makes, such as one for each thing the
 it from both; the suites it names or counts as not run; the servers a suite starts in processes of their own, whose lessons are counted with
 those that say nothing though a failure of theirs is refused like any other; a double that a suite serves by the service's own module, which
 counts as the service; the releases between 1.0.0 and the last one; a program that calls the API by itself, which [the gate](#the-gate)
-keeps the documents for; and another Python than the gates', on which both releases' SDKs run, from their sources and not from their
-packages.
+keeps the documents for; another Python than the gates', on which both releases' SDKs run; and the packages that the older release
+published, with the uv that made its Python one: its lessons run its SDKs from their sources, or from a package that they make of them, the
+Python one by this tree's uv.
 
 **The packages** (`tools/release/packages.ts`): the two SDKs as a program installs them, the TypeScript one an npm archive, which the lock's
 compiler makes of the modules, JavaScript with their types, and the Python one a wheel, which uv builds. Each holds the modules that its

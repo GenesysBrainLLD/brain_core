@@ -300,15 +300,15 @@ apt-get install -y --no-install-recommends nvidia-container-toolkit=1.20.3-1 nvi
 apt-mark hold nvidia-container-toolkit nvidia-container-toolkit-base libnvidia-container-tools libnvidia-container1
 # An image builder, and the runtime its build steps run in.
 apt-get install -y --no-install-recommends buildah crun
-# k3s v1.37.3+k3s1, each file held to the release's sha256 before it is installed.
+# k3s v1.37.4+k3s1, each file held to the release's sha256 before it is installed.
 mkdir -p /root/k3s && cd /root/k3s
-B=https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1
+B=https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1
 curl -sSfL -o k3s "$B/k3s"
 curl -sSfL -o k3s-airgap-images-amd64.tar.zst "$B/k3s-airgap-images-amd64.tar.zst"
-curl -sSfL -o install.sh "https://raw.githubusercontent.com/k3s-io/k3s/v1.37.3%2Bk3s1/install.sh"
+curl -sSfL -o install.sh "https://raw.githubusercontent.com/k3s-io/k3s/v1.37.4%2Bk3s1/install.sh"
 sha256sum -c <<'SUMS' || rm -f k3s k3s-airgap-images-amd64.tar.zst install.sh
-08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c  k3s
-0dc2fb9892e27f19c72ef640310afa20ee418b653a0049b44dce21bafbd8a308  k3s-airgap-images-amd64.tar.zst
+ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107  k3s
+9bd1081c012605c23abab108706f6b6e6a21901018c7525ae189893dbfe7dc08  k3s-airgap-images-amd64.tar.zst
 ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b  install.sh
 SUMS
 ```
@@ -343,7 +343,7 @@ shutdownGracePeriodByPodPriority:
 YAML
 printf '[Login]\nInhibitDelayMaxSec=180\n' > /etc/systemd/logind.conf.d/zz-genesysbrain-shutdown.conf
 systemctl restart systemd-logind
-INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_VERSION=v1.37.3+k3s1 sh install.sh
+INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_VERSION=v1.37.4+k3s1 sh install.sh
 # The node registers itself some seconds after the start: waited for, then for its readiness.
 until k3s kubectl get nodes -o name 2>/dev/null | grep -q node/; do sleep 2; done
 k3s kubectl wait --for=condition=Ready node --all --timeout=180s

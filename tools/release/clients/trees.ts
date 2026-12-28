@@ -1,15 +1,20 @@
 // The trees the lessons run in: each the older of two releases whole, its suites among it, but for the folders of one side alone, which are
 // the newer's. Node keeps a module where its links end: what a linked folder loads is its own release's, the packages both sides load among
 // it, so that each side has them at its own, and the lessons at theirs. The packages npm installs go the same way: this tree's, where the
-// older release's lock names the same ones; else that lock's own (way.ts).
+// older release's lock names the same ones; else that lock's own (way.ts). The programs the lessons run are this machine's, at the versions this
+// tree pins; so the workflow that says uv's version, which a suite that makes a package holds the uv it finds to, is this tree's too.
 //
-// NOTHING IS TAKEN AWAY THROUGH A LINK, which would take it from the newer tree, whoever's it is: a folder below one that is linked is the
-// newer's already, and one that holds a folder of another side's is no link itself, but a folder of links.
+// NOTHING IS TAKEN AWAY THROUGH A LINK, which would take it from the newer tree, whoever's it is: a folder that holds another of a side's is no
+// link itself, but is made anew, and so is each on the way down to that one; every other folder in it is a link. One below another is folders all
+// the way down: a suite may copy the two by their names, the one below then twice, and Node refuses to copy a link to a folder over one that
+// leads to the same. In both a file is a copy, so that a suite which copies one, to write on it, does not write in the newer tree; but for
+// Node's modules, each a link.
 
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { takenOutInto, type Release } from '../../compare/release.ts';
-import { NotRunnable, sidesOf, suitesOf, type Sides, type Suites } from './sides.ts';
+import { WORKFLOW } from '../made.ts';
+import { MODULE, NotRunnable, sidesOf, suitesOf, type Sides, type Suites } from './sides.ts';
 
 /** A release taken out of git: whose each of its folders is, and which of its suites put a client before the server. */
 export type Older = {
@@ -36,23 +41,36 @@ export function takenOlder(folder: string, repo: string, release: Release): Olde
     return { release, folder, sides: sidesOf(folder), suites: suitesOf(folder), samePackages: packagesOf(folder) === packagesOf(repo) };
 }
 
-/** The older release's files in `folder`, a new one, with the folders of one of its sides the newer's: one the newer has no more leads nowhere. */
+/** The older release's files in `folder`, a new one, with the folders of one of its sides the newer's: one the newer has no more is gone. */
 export function mixed(folder: string, { folder: older, sides, samePackages }: Older, side: 'clients' | 'server', newer: string): void {
     cpSync(older, folder, { recursive: true, verbatimSymlinks: true });
     if (samePackages) symlinkSync(join(newer, 'node_modules'), join(folder, 'node_modules'));
+    if (existsSync(join(newer, WORKFLOW))) cpSync(join(newer, WORKFLOW), join(folder, WORKFLOW));
     const all = [...sides.clients, ...sides.server, ...sides.shared];
     /** The nearest folder of a side's above this one: whose this one is, but where it is of a side itself. */
     const above = (path: string): string | undefined => all.filter((one) => path.startsWith(`${one}/`)).sort((one, other) => other.length - one.length)[0];
+    /** The folders of a side's that lie below another. */
+    const nested = all.filter((one) => above(one) !== undefined);
     const theirs = new Set(sides[side]);
+    const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
     const link = (path: string): void => {
         if (all.includes(path) && !theirs.has(path)) return;
         const [here, there] = [join(folder, path), join(newer, path)];
-        if (all.some((one) => !theirs.has(one) && one.startsWith(`${path}/`))) {
-            for (const name of new Set([here, there].flatMap((of) => (existsSync(of) ? readdirSync(of) : [])))) link(`${path}/${name}`);
+        const held = all.filter((one) => one.startsWith(`${path}/`));
+        /** Whether it is one of those, or in one. */
+        const below = nested.some((one) => `${path}/`.startsWith(`${one}/`));
+        if (held.some((one) => !theirs.has(one)) || ((held.length > 0 || below) && isFolder(there))) {
+            if (!isFolder(here)) {
+                rmSync(here, { force: true });
+                mkdirSync(here);
+            }
+            for (const name of new Set([here, there].flatMap((of) => (isFolder(of) ? readdirSync(of) : [])))) link(`${path}/${name}`);
             return;
         }
         rmSync(here, { recursive: true, force: true });
-        symlinkSync(there, here);
+        if (!existsSync(there)) return;
+        if (isFolder(there) || MODULE.test(path)) symlinkSync(there, here);
+        else cpSync(there, here, { dereference: true });
     };
     for (const path of theirs) if (!theirs.has(above(path) ?? '')) link(path);
 }

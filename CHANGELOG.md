@@ -20,6 +20,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   back, bring 1.5.1 back first, then the copy.
 - For that rebuild no document has to be sent again, and no model is called: it reads the words that the database holds of each passage,
   and nothing is masked or embedded again. No setting is new, required or renamed.
+- **k3s may stay as it is**: this release asks for none newer, and the guide installs 1.37.4 on a new host. To raise it all the same, follow
+  [k3s's own page](https://docs.k3s.io/installation/airgap#3-upgrading), one minor release at a time; [the
+  guide](deploy/README.md#2-a-single-host) has 1.37.4's three files, their sha256 and the install command. After that command type
+  `systemctl restart k3s`, without which the node stays on the version it had. The pods go on running.
 - **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before
   stays as it was masked, and stays a source: nothing masks it again by itself. To have one read again, its writer sends it again, as a
   new version of the same document and with an Idempotency-Key of its own, which the CLI and the SDKs make by themselves; under the first
@@ -85,6 +89,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 80 connections at once, and no search was refused for
   want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
   guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
+- Four things that the API's document and the refusals say are put right. With a row, a turn proposes forgotten the same writer's
+  copies of its words that the search found, not every one (`memory.forget`); it may propose, or count past its bound
+  (`memory.forgetLeftOut`), a document that states what holds now in the place of a row's value; and it may propose a document of pages,
+  which `forgetFacts` answers `not_found`. With a deleted conversation, or with facts forgotten, go the answers whose model was shown
+  something of them, and those that rest on a version of the catalog that goes with them or loses its texts (`deleteConversation`,
+  `forgetFacts`). A name in clear that a row's own write does not hold comes from another write of the same Space; in an answer, from a brief
+  or a record as well as from a page, and an amount from the question too (`values`, `briefValues`, `nowValues`, `besideValues`). And the
+  anchor is your installation's, which each client is given, never a release's (`getMaskerCertificates`, `gb profile add`): the next step of
+  `anchor_missing` is now a line that the CLI takes. Only the words change: what the API takes, does and answers there is the same.
+- On a Mac, `./tools/renew-certificates` says what to do next in the order that works: start the product, replace each copy of the anchor,
+  then start again each program that has read the one before. It had the programs started again first, on copies not yet replaced and
+  while the product was off: a program that starts on an old copy is refused.
 
 ### Security
 

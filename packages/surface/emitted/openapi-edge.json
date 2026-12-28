@@ -2124,7 +2124,7 @@
       "type": "integer"
      },
      "values": {
-      "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
+      "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -2242,7 +2242,7 @@
       ]
      },
      "besideValues": {
-      "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in.",
+      "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the page its record rests on too.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -2256,7 +2256,7 @@
       ]
      },
      "briefValues": {
-      "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write.",
+      "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the row's page too.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -2510,7 +2510,7 @@
       "type": "array"
      },
      "nowValues": {
-      "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in.",
+      "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -2625,7 +2625,7 @@
       "type": "array"
      },
      "values": {
-      "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in.",
+      "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -3245,7 +3245,7 @@
   },
   "/v1/projects/{projectId}/search": {
    "post": {
-    "description": "Safe and repeatable. The unbound gbe_ credential alone; no proof and no envelope. The masker masks the question as a sealed one is masked, and the core searches under the read its admission admitted: a Space the subject may not read refuses the whole search, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator -- naming its position in the request's spaces (spacePositions), never the Space. Without consent, or with { mode: masked }, the rows come back masked; with { mode: clear }, each family is answered by the project's switch -- at the hosted MCP by its host's app's level and approval too, HOST_UNVERIFIED for a host no administrator approved -- and the core reads those levels again as it reads the rows, which only narrow, with the credential and the Spaces its subject reads: one withdrawn meanwhile is 401 unauthorized or 403 not_a_member, nothing in clear; rows in clear are rendered by the masker in its TLS (presentation tls_clear), each row masked as stored and beside each tag of its text and of its brief its value by that row's own writing, or why it stays a tag (values, briefValues); where no family is let out the rows stay masked and the presentation says why. Each request released to be rendered in clear is in the project's audit. Asked for an answer or its reason (want), the answer beside the rows, masked as they are, as the sealed search answers it, and in clear rendered as they are, beside its tags and handles their values (answer.values), read in one statement after its model -- a declared limit: the words and numbers its model copied into its text from a row later taken out of the reader's reach are not tracked --: the masker seals for the request the continuation its completions and computations present, and the request's deadline at the edge is the answer's, 90 s past the rows'. An answer or its reason takes a limit of its own beside the search's, its subject's and its host's, 429 rate_limited with Retry-After past it, before its question is masked. A bound credential is 401 bound_credential_requires_request_proof before any work on the clear text; a body of application/jose, a sealed client's, 415 unsupported_media_type before it is read. The edge's model busy is 503 unavailable with Retry-After. The mark (clear) names what the answer's model is shown in clear at its last step: the masker reads it here and seals it in its continuation, never sending it to the core; a mark it refuses is 400 clear_refused, its issue why.",
+    "description": "Safe and repeatable. The unbound gbe_ credential alone; no proof and no envelope. The masker masks the question as a sealed one is masked, and the core searches under the read its admission admitted: a Space the subject may not read refuses the whole search, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator -- naming its position in the request's spaces (spacePositions), never the Space. Without consent, or with { mode: masked }, the rows come back masked; with { mode: clear }, each family is answered by the project's switch -- at the hosted MCP by its host's app's level and approval too, HOST_UNVERIFIED for a host no administrator approved -- and the core reads those levels again as it reads the rows, which only narrow, with the credential and the Spaces its subject reads: one withdrawn meanwhile is 401 unauthorized or 403 not_a_member, nothing in clear; rows in clear are rendered by the masker in its TLS (presentation tls_clear), each row masked as stored and beside each tag of its text and of its brief its value, or why it stays a tag (values, briefValues); where no family is let out the rows stay masked and the presentation says why. Each request released to be rendered in clear is in the project's audit. Asked for an answer or its reason (want), the answer beside the rows, masked as they are, as the sealed search answers it, and in clear rendered as they are, beside its tags and handles their values (answer.values), read in one statement after its model -- a declared limit: the words and numbers its model copied into its text from a row later taken out of the reader's reach are not tracked --: the masker seals for the request the continuation its completions and computations present, and the request's deadline at the edge is the answer's, 90 s past the rows'. An answer or its reason takes a limit of its own beside the search's, its subject's and its host's, 429 rate_limited with Retry-After past it, before its question is masked. A bound credential is 401 bound_credential_requires_request_proof before any work on the clear text; a body of application/jose, a sealed client's, 415 unsupported_media_type before it is read. The edge's model busy is 503 unavailable with Retry-After. The mark (clear) names what the answer's model is shown in clear at its last step: the masker reads it here and seals it in its continuation, never sending it to the core; a mark it refuses is 400 clear_refused, its issue why.",
     "operationId": "edgeSearch",
     "parameters": [
      {

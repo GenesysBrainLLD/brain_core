@@ -47,7 +47,7 @@ def outcome(run):
 
 def run_case(test, case):
     if case.get("compiles") is False:
-        # A release's anchor out of the format's grammar does not build: ValueError, never a refusal code, and no step.
+        # An anchor out of the format's grammar is not compiled: ValueError, never a refusal code, and no step.
         with test.assertRaises(ValueError, msg="the anchor compiles"):
             compile_anchor(VECTORS["anchors"][case["anchor"]])
         test.assertEqual((case["steps"], case["state"], case["after"]), ([], {"minVer": {}, "revoked": []}, {"minVer": {}, "revoked": []}))

@@ -28,7 +28,7 @@ export type Profile = {
     readonly environment: Env;
     readonly issuer: string;
     readonly clientId: string;
-    /** The anchor's file: the roots, floors and revocations of the release (docs/architecture/formats/anchor.md). */
+    /** The anchor's file: the installation's roots, floors and revocations (docs/architecture/formats/anchor.md). */
     readonly anchor: string;
     readonly keychain?: string;
     readonly connect?: string;
@@ -217,7 +217,7 @@ export function readAnchor(path: string, named: string): AnchorSpec {
     try {
         compileAnchor(spec);
     } catch {
-        throw refused('is no anchor a release compiles');
+        throw refused('is no anchor');
     }
     return spec;
 }

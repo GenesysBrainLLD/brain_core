@@ -31,7 +31,7 @@ const BS = String.fromCharCode(92);
 
 /**
  * Three numbers JSON.stringify cannot write, each held in the object by a stand-in and written in its place, once (vectorsText): a floor
- * of 2^53 + 1, which a double reads as 2^53, and a floor and a snapshot's min_ver of 2.0, which it writes 2. A release's anchor and a
+ * of 2^53 + 1, which a double reads as 2^53, and a floor and a snapshot's min_ver of 2.0, which it writes 2. An anchor and a
  * client's snapshot are JSON, and each text is one they could hold, which Python reads as the integer and the float it is.
  */
 const WRITTEN: ReadonlyMap<number, string> = new Map([[1234567890123451, '9007199254740993'], [1234567890123452, '2.0'], [1234567890123453, '2.0']]);
@@ -529,7 +529,7 @@ export function buildVectors(fresh = false): Record<string, unknown> {
         addStep(doc([C.reply3]), []), addStep(doc([C.reply4]), [keys.reply4.kid], NOW + 1), resolve(keys.reply3.kid, doc([C.reply3, C.reply4]), 1, unknown, NOW + 30),
     ], slots({ 'prod/reply-sign-p256': 4 }));
 
-    // ---- a release's anchor, compiled under the format's grammar ----
+    // ---- an anchor, compiled under the format's grammar ----
     // The main root in other spellings of the same key, and its x cut to 31 bytes, each kid recomputed over the text so that the
     // grammar alone refuses it: node:crypto imports each spelling as the main root, which a verifier leaving the text to it compiles.
     const mainJwk = roots.main.jwk;
@@ -572,7 +572,7 @@ export function buildVectors(fresh = false): Record<string, unknown> {
     notCompiled('a floor of 1.5: not compiled', 'floor-1.5');
     notCompiled('a release\'s revoked roots an object, not a list: not compiled', 'revoked-an-object');
     // A member past the grammar's, in the anchor or in a root's entry, and a kid twice in one role, each not compiled: a
-    // misspelled revoked would build a release that trusts the root it meant to revoke, a misspelled floors one with no floor.
+    // misspelled revoked would leave trusted the root it meant to revoke, a misspelled floors would set no floor.
     const spec = (extra: Record<string, unknown>, principal = [pinned('main')], recovery = [pinned('recovery')]) => ({ principal, recovery, ...extra }) as unknown as AnchorSpec;
     anchors['revoked-misspelled'] = spec({ floors, revoke: [roots.main.kid] }, [pinned('main'), pinned('next')]);
     anchors['floors-misspelled'] = spec({ floor: { 'prod/ingress-p256': 5 } });

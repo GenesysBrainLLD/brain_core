@@ -2,13 +2,13 @@
 # The instant comes after the build of every base that takes them: a package of an earlier one may ask for its library at that very
 # version, where the base already holds a newer one, and apt would refuse it.
 Types: deb
-URIs: http://snapshot.debian.org/archive/debian/20261224T235959Z
+URIs: http://snapshot.debian.org/archive/debian/20261227T235959Z
 Suites: bookworm bookworm-updates
 Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
 Types: deb
-URIs: http://snapshot.debian.org/archive/debian-security/20261224T235959Z
+URIs: http://snapshot.debian.org/archive/debian-security/20261227T235959Z
 Suites: bookworm-security
 Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg

@@ -1,8 +1,8 @@
 // The anchor before the seal (docs/architecture/formats/anchor.md): a client seals to no
 // key its anchor has not verified, so the masker's certificates the core serves are verified -- their root, their
 // signature, their environment, their use, their validity, their version -- before anything is sealed. Refused, each with the masker
-// sent nothing and the core no request to ingest: a certificate of another environment than the profile's; a version below the release's
-// cold floor (the anchor's own `floors`); a version below the hot floor an earlier verification raised -- across two runs of the CLI,
+// sent nothing and the core no request to ingest: a certificate of another environment than the profile's; a version below the cold
+// floor (the anchor's own `floors`); a version below the hot floor an earlier verification raised -- across two runs of the CLI,
 // which keeps the anchor's state in its state folder, and within one process of the SDK, which keeps it in memory. Each with its
 // control: the same command sealing, where nothing is rolled back. And the clock a certificate's term is read at: the client's own,
 // never one a peer's answer moved.
@@ -48,7 +48,7 @@ test('the wrong environment: certificates of staging refused for a profile of de
 });
 
 test('a cold rollback: an ingress key below the release\'s floor refused before anything is sealed; at the floor, sealed', async (t) => {
-    // The masker runs on the roots alone; the release the CLI is, on the same roots with its floor.
+    // The masker runs on the roots alone; the CLI is given an anchor of the same roots with its floor.
     const anchor = mintTestAnchor();
     const release = { ...anchor.spec, floors: { 'dev/ingress-p256': 2 } };
     const below = await clientsWorld(t, { anchor, ingressVersion: 1, profileAnchor: release });
