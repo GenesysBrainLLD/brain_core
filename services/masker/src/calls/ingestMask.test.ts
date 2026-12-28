@@ -732,10 +732,11 @@ test('@lesson the words a contract declares are nobody\'s data: a type\'s name a
     assert.equal(berthed.answer.masked, berthed.rendering);
 });
 
-// @lesson -- red with a part of a reading that no tag can stand for left in clear (pipeline/spans.ts, besideWords and LostPart; mask.ts,
+// @lesson -- red with a part of a reading that no tag can stand for left in clear (pipeline/spans.ts, besideWords and hiddenInValues; mask.ts,
 // maskInStretches; ingestMask.ts, masking): "111" of a card, stored as written and shown; with a card's two parts tagged apart, eight of its
 // digits in two tags; with a write refused for a part that another reading hides, that the profile leaves in clear, that no reading masks, or
-// that a text's masking leaves too, as the date after a card a rule reads or the last digits of a card another reading goes before.
+// that a text's masking leaves too, as the date after a card a rule reads or the last digits of a card another reading goes before; with the half
+// of a number a second reading leaves to the first alone shown; with a sum whose first digits such a reading takes stored as it was written.
 test('@lesson a datum read past its value\'s edge, a part of which no tag can stand for, has the write refused by the path of each value it is read over, crossed: a card in two values, digits a name ends by, words of a phone; one whose parts are each hidden is written', async () => {
     const world = await sealedWorld();
     type Case = { readonly read: string; readonly as: Reading; readonly beside?: DoubleName; readonly records: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly profile?: MaskingProfile };
@@ -763,6 +764,9 @@ test('@lesson a datum read past its value\'s edge, a part of which no tag can st
     // What another reading leaves of it is a card's still, in the two values past the one hidden: those two are named.
     assert.deepEqual(await outcome({ read: '4111 1111\ncargo: 1111 11\nstops: 11', as: 'card', beside: { surface: '4111 1111', category: 'tax_id' }, records: [{ berth: '4111 1111', cargo: '1111 11', stops: ['11 left'] }] }),
         ['/records/0/cargo crossed', '/records/0/stops/0 crossed']);
+    // The half of a number that the surer of two such readings leaves is a name's in the text alone, by its field's word: no tag stands for it here.
+    assert.deepEqual(await outcome({ read: '1331 9268\ncargo: 10.24', as: 'organization', beside: { surface: '9268\ncargo: 10.24', category: 'phone', score: 0.95 }, records: [{ berth: '1331 9268', cargo: '10.24.8.9' }] }),
+        ['/records/0/berth crossed']);
     // Over more values than a refusal names.
     const digits = Array.from({ length: 19 }, () => '4');
     assert.deepEqual(await outcome({ read: digits.join('\nstops: '), as: 'card', records: [{ stops: digits }] }), digits.slice(0, 16).map((_, i) => `/records/0/stops/${i} crossed`));
@@ -774,6 +778,8 @@ test('@lesson a datum read past its value\'s edge, a part of which no tag can st
         [{ read: 'Osric Penhallow\ncargo: 10.24.8.9', as: 'person', records: [{ berth: 'Osric Penhallow', cargo: '10.24.8.9' }] }, '[{"berth":"[PERSON]","cargo":"[IDENTIFIER]"}]'],
         [{ read: 'Harwood\ncargo: 24', as: 'organization', records: [{ berth: 'Harwood', cargo: '24' }], profile: { version: 1, off: ['organization'] } }, '[{"berth":"Harwood","cargo":"24"}]'],
         [{ read: 'Visa\ncargo: 411', as: 'card', records: [{ berth: 'Visa', cargo: '411' }] }, '[{"berth":"Visa","cargo":"411"}]'],
+        [{ read: 'Visa\ncargo: 1', as: 'card', records: [{ berth: 'Visa', cargo: '1,200.50' }] }, '[{"berth":"Visa","cargo":"[AMOUNT]"}]'],
+        [{ read: 'Harwood\ncargo: 24', as: 'organization', records: [{ berth: 'Harwood', cargo: '24,500.00' }] }, '[{"berth":"[ORGANIZATION]","cargo":"[AMOUNT]"}]'],
         [{ read: 'ask\ncargo: 10.24.8.9\nstops: 07700 900123', as: 'phone', records: [{ berth: 'ask', cargo: '10.24.8.9', stops: ['07700 900123'] }] },
             '[{"berth":"ask","cargo":"[IDENTIFIER]","stops":["[PHONE]"]}]'],
         [{ read: '4111 1111 1111 1\ncargo: 111', as: 'card', beside: { surface: '4111 1111 1111 1', category: 'tax_id', score: 1 }, records: [{ berth: '4111 1111 1111 1', cargo: '111' }] },

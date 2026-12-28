@@ -28,7 +28,7 @@ import { asFolded, type Folded, foldText, holdsAsFolded, pointView, unfolded } f
 import { failedGate, type GateName, gateNames } from './gates.ts';
 import { Occupancy, reachOf } from './occupancy.ts';
 import { holdsItsKind, holdsSpokenNumber, modelValueCanonical, openingAt } from './modelValues.ts';
-import { choose, type Contender, firstWhere, surer, uncovered } from './readings.ts';
+import { choose, type Contender } from './readings.ts';
 import { propagateNames } from './propagation.ts';
 import { type Url, urlsOf, urlWords, urlWritingCanonical } from './urls.ts';
 
@@ -55,8 +55,8 @@ export type ResolveContext = {
 /** A contract's words by place: `all` of them, and those `between` its values, the marks inside a value aside. */
 export type ContractWords = { readonly all: Occupancy; readonly between: Occupancy };
 
-/** What a value of a typed write holds of a reading past its edge, a line of it at most, and what a text's masking holds of that reading there, `held` (lostParts). */
-export type LostPart = { readonly start: number; readonly end: number; readonly held: { readonly start: number; readonly end: number } };
+/** A line of a typed write's value, or a piece of one, that the masking of the write's text hides, and the span it stands under there, `held` (hiddenInValues). */
+export type HiddenLine = { readonly start: number; readonly end: number; readonly held: { readonly start: number; readonly end: number } };
 
 const NO_REGISTRY: ResolveContext = { profile: DEFAULT_PROFILE, knownName: () => undefined };
 
@@ -87,8 +87,8 @@ export type ResolvedSpans = {
     /** The name readings of the URLs' own text the profile releases, off: what the keys read beside `readings` (pipeline/clearNames.ts). */
     readonly urlReleased: readonly DecidedReading[];
     readonly offContainers: readonly OffContainer[];
-    /** A typed write's data read past a value's edge, by their parts: where one stays in clear, no tag can stand for it, and the write is refused. */
-    readonly lost: readonly LostPart[];
+    /** What the masking of a typed write's text hides of its values: where some of it stays in clear here, no tag stands for it, and the write is refused. */
+    readonly hidden: readonly HiddenLine[];
     readonly counts: {
         readonly gated: Readonly<Record<GateName, number>>;
         /** The model's values that hold no character of their kind, dropped (modelValues.ts, holdsItsKind). */
@@ -280,13 +280,19 @@ const ANOTHER_CHARACTER = /[\p{L}\p{N}]/u;
 const ROUNDS = 8;
 
 export function resolveSpans(text: string, detected: readonly DetectorSpan[], modelled: readonly NerSpan[], ctx: ResolveContext = NO_REGISTRY): ResolvedSpans {
-    const { rules: detectorSpans, read: nerSpans, cut: parted } = ctx.words === undefined ? { rules: detected, read: modelled, cut: [] } : besideWords(text, detected, modelled, ctx.words, ctx.profile);
+    const { rules: detectorSpans, read: nerSpans } = ctx.words === undefined ? { rules: detected, read: modelled } : besideWords(text, detected, modelled, ctx.words);
     // A span of any family whose start or end falls inside a number's writing takes it whole (detectors/amount.ts, numbersWhole): a rule's and
     // a model's value here, a model's name once the gates have read it as the model gave it -- widened first, a name glued to a number's last
     // letter would fall on the sub-word gate, the number in clear with it. A model's value or name that cuts a sum stops at its edge, and the sum
     // is read as the rules read an amount: under another family's tag, a key releasing that family would show it.
     const whole = numbersWhole(text);
     const sums: Array<{ start: number; end: number }> = [];
+    // A reading that runs over a contract's words cuts what sums it cuts as the model gave it: none of its pieces beside them may reach one.
+    if (ctx.words !== undefined) {
+        const { all } = ctx.words, cut: Stretch[] = [];
+        whole(modelled.filter((s) => s.fromUrl !== true && all.overlaps(s)).map(fromNer).filter((c) => !isModelName(c) || isStill(text, c, c)), cut);
+        sums.push(...cut.filter((sum) => !all.overlaps(sum)));
+    }
     // The URLs' own text's readings stand apart until the precedence has spoken (THE URLS' OWN TEXT).
     const fromModel = nerSpans.filter((s) => s.fromUrl !== true).map(fromNer);
     // The model's values: each kept where it holds a character of its kind, the others dropped and counted.
@@ -485,7 +491,7 @@ export function resolveSpans(text: string, detected: readonly DetectorSpan[], mo
         readings: decided,
         urlReleased,
         offContainers,
-        lost: lostParts(text, parted, spans, (reading) => overlapsOneOf(ruleSpans.get(categoryOf(reading)), reading)),
+        hidden: ctx.words === undefined ? [] : hiddenInValues(text, detected, modelled, ctx.words, ctx),
         counts: {
             gated, valueless, ruled, propagated: propagated.length, extended, dropped: chosen.dropped, remainders: chosen.remainders,
             residue: chosen.residue,
@@ -575,51 +581,34 @@ const isStill = (text: string, c: Candidate, piece: Stretch): boolean =>
 const freePieces = (text: string, c: Candidate, occupied: Occupancy): Candidate[] =>
     freeStretches(text, c, occupied).filter((piece) => isStill(text, c, piece)).map((piece) => ({ ...c, ...piece } as Candidate));
 
-/** A model's reading that a contract's words cut, of what the profile masks, and what it holds of each line of the values beside them. */
-type CutReading = { readonly reading: Candidate; readonly parts: readonly Stretch[] };
-
 /**
  * The rules' and the model's readings of a text that writes a contract's words around its values, past those words, which are nobody's data:
  * a reading of a word alone is none, and a model's that runs over a word is its pieces in the values beside it. A value's lines are a piece
  * each, where each is still what the reading is; else, and a card always, whose tag says four digits, the value is one, from its first line's
  * edge to its last one's. A piece that is not -- three digits of a card, a number a name ends by --, or a card's in two values, no tag stands
- * for (lostParts). A rule's value runs over no word, a colon, a line's end or a mark at each edge of one. The words are read all the same: a
- * label says what stands beside it.
+ * for (hiddenInValues). A rule's value runs over no word, a colon, a line's end or a mark at each edge of one. The words are read all the
+ * same: a label says what stands beside it.
  */
-function besideWords(text: string, rules: readonly DetectorSpan[], read: readonly NerSpan[], words: ContractWords, profile: Profile): {
-    readonly rules: readonly DetectorSpan[]; readonly read: readonly NerSpan[]; readonly cut: readonly CutReading[];
-} {
-    const cut: CutReading[] = [];
+function besideWords(text: string, rules: readonly DetectorSpan[], read: readonly NerSpan[], words: ContractWords): { readonly rules: readonly DetectorSpan[]; readonly read: readonly NerSpan[] } {
     const inValues = (s: NerSpan): NerSpan[] => {
         const reading = fromNer(s);
         const card = s.category === 'card';
         const values = freeStretches(text, s, words.between).map((value) => freeStretches(text, value, words.all)).filter((lines) => lines.length > 0);
-        if (isStill(text, reading, s) && isCategory(s.category) && masks(profile, s.category)) cut.push({ reading, parts: values.flat() });
         const still = (piece: Stretch) => isStill(text, reading, piece) && !(card && values.length > 1);
         return values.flatMap((lines) => {
             const whole = { start: lines[0]!.start, end: lines.at(-1)!.end };
             return still(whole) && (card || !lines.every(still)) ? [whole] : lines.filter(still);
         }).map((piece): NerSpan => ({ ...s, ...piece }));
     };
-    return { rules: rules.filter((r) => !words.all.overlaps(r)), read: read.flatMap((s) => (words.all.overlaps(s) ? inValues(s) : [s])), cut };
+    return { rules: rules.filter((r) => !words.all.overlaps(r)), read: read.flatMap((s) => (words.all.overlaps(s) ? inValues(s) : [s])) };
 }
 
 /**
- * The lines of the values that a text's masking holds under a reading a contract's words cut: the reading whole, or, where a span that goes
- * before it (readings.ts) stands over it, each piece a loser keeps (keepsPiece), the words between with it. `spans` by start, none over
- * another; `ruled`, whether a rule of its category read some of it. None of these lines may stand in clear (mask.ts, maskInStretches).
+ * What the masking of a typed write's text hides of its values, the contract's words read there as any others: each span of it, by the lines of
+ * the values it holds. None may stand in clear in the write (mask.ts, maskInStretches), however its readings part between two values here.
  */
-function lostParts(text: string, cut: readonly CutReading[], spans: readonly FinalSpan[], ruled: (reading: Candidate) => boolean): LostPart[] {
-    return cut.flatMap(({ reading, parts }) => {
-        const over: FinalSpan[] = [];
-        for (let i = firstWhere(spans, (s) => s.end > reading.start); i < spans.length && spans[i]!.start < reading.end; i++) over.push(spans[i]!);
-        // The reading's own spans in the values beside the words go before it nowhere.
-        const others = over.filter((s) => s.source === 'detector' || categoryOf(s) !== categoryOf(reading));
-        const loser = readOf(text, reading, -1);
-        const loses = others.some((s) => s.source === 'detector' || surer(readOf(text, s, -1), loser) < 0);
-        const kept = loses ? uncovered(text, reading, others).filter((piece) => keepsPiece(text, piece, loser, ruled(reading) ? new Set([reading]) : NONE_RULED)) : [reading];
-        return parts.flatMap((part) => kept.filter((piece) => piece.start < part.end && piece.end > part.start).map((held) => ({ ...part, held })));
-    });
+function hiddenInValues(text: string, detected: readonly DetectorSpan[], modelled: readonly NerSpan[], words: ContractWords, { words: _, ...ctx }: ResolveContext): HiddenLine[] {
+    return resolveSpans(text, detected, modelled, ctx).spans.flatMap(({ start, end }) => freeStretches(text, { start, end }, words.all).map((line) => ({ ...line, held: { start, end } })));
 }
 
 /** The stretch [from, to) trimmed to a letter, a digit or a mark at its ends (PIECE_EDGE); undefined where none is left. */

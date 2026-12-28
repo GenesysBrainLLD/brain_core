@@ -463,8 +463,8 @@ export async function mask(clear: string, deps: MaskDeps, signal: AbortSignal): 
  * A text masked once, each of its stretches as the masked text writes it (calls/ingestMask.ts), `copies` its copied values, each one span of
  * its tag's type where the readings over it allow (spans.ts, withCopies), `words` the stretches a contract writes, read and never masked
  * (spans.ts, besideWords). A stretch, [start, end) in clear units, a tag's span crosses is null, no part of the masked text alone;
- * `within`, the tag whose span holds it whole, if one does; `crossed`, whether a datum read over it and past a value's edge stays in part
- * in clear, a part no tag can stand for alone (spans.ts, LostPart).
+ * `within`, the tag whose span holds it whole, if one does; `crossed`, whether something the text's own masking hides in it stays in clear,
+ * no tag of the write's standing for it (spans.ts, hiddenInValues).
  */
 export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ readonly start: number; readonly end: number }>, deps: MaskDeps,
     signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = []): Promise<{
@@ -480,9 +480,9 @@ export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ 
         return writeMasked(escaped.slice(from, to), inside.map(({ span, tag }) => ({ tag, span: { start: span.start - from, end: span.end - from } })));
     });
     const within = stretches.map(({ start, end }) => tagged.find(({ span }) => span.start <= escapedAt[start]! && span.end >= escapedAt[end]!)?.tag ?? null);
-    const covered = new Uint8Array(resolved.lost.length === 0 ? 0 : escaped.length + 1);
-    if (resolved.lost.length > 0) for (const { span } of tagged) covered.fill(1, span.start, span.end);
-    const inClear = resolved.lost.filter((part) => openLetter(escaped, part, covered));
+    const covered = new Uint8Array(resolved.hidden.length === 0 ? 0 : escaped.length + 1);
+    if (resolved.hidden.length > 0) for (const { span } of tagged) covered.fill(1, span.start, span.end);
+    const inClear = resolved.hidden.filter((line) => openLetter(escaped, line, covered));
     const readOver = inClear.length === 0 ? undefined : new Occupancy(escaped.length);
     for (const { held } of inClear) readOver!.add(held);
     return { result, masked, within, crossed: stretches.map(({ start, end }) => readOver?.overlaps({ start: escapedAt[start]!, end: escapedAt[end]! }) === true) };
