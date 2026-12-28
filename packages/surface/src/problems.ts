@@ -22,7 +22,7 @@ export type ProblemSpec = {
     readonly action: Action;
     readonly retryable: boolean;
     readonly title: string;
-    /** What its caller does next, for the code's every cause, one sentence: what every door says of a refusal of it (CLIENT_PROBLEMS). */
+    /** What its caller does next, for the code's every cause, one sentence: what a refusal of it says unless its door knows more (CLIENT_PROBLEMS). */
     readonly nextStep: string;
 };
 
@@ -320,7 +320,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     manifest_invalid: client("Write the working folder's manifest again (gb init --project <projectId> --force)."),
     manifest_endpoint_foreign: client('Run it under the profile the manifest names, or write the manifest again under this one (gb init --force).'),
     anchor_missing: client(
-        "Give the client its release's anchor, which verifies the masker's certificates: a profile's with gb profile add --anchor <file> --force, an SDK client's in its options."),
+        "Give the client the installation's anchor, which verifies the masker's certificates: for a profile, give its whole gb profile add line again, its --anchor the installation's file, and --force; an SDK client takes it in its options, with its environment."),
     anchor_state_invalid: client(
         "Make the anchor's state file it names readable and writable again, never removed, which would lower its floors; else ask the operator."),
     credential_missing: client(

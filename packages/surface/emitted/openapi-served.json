@@ -990,7 +990,7 @@
     "type": "object"
    },
    "Certificates": {
-    "description": "The masker's certificates and the main root's revocations, as the client verifies them with the anchor its release compiles: a transport, which the core does not vouch for.",
+    "description": "The masker's certificates and the main root's revocations, as the client verifies them with the installation's anchor: a transport, which the core does not vouch for.",
     "properties": {
      "certificates": {
       "items": {
@@ -7216,7 +7216,7 @@
       "type": "integer"
      },
      "values": {
-      "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
+      "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -7445,7 +7445,7 @@
       ]
      },
      "besideValues": {
-      "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in.",
+      "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the page its record rests on too.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -7459,7 +7459,7 @@
       ]
      },
      "briefValues": {
-      "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write.",
+      "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the row's page too.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -7713,7 +7713,7 @@
       "type": "array"
      },
      "nowValues": {
-      "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in.",
+      "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -7828,7 +7828,7 @@
       "type": "array"
      },
      "values": {
-      "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in.",
+      "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -8313,7 +8313,7 @@
     "description": "What the turn remembered: our model's answers never are; each fact is its speaker's, a turn its release answered as any other: kept by its masked completions, before the release and, where the release says the turn asks what none kept, after.",
     "properties": {
      "forget": {
-      "description": "The memories its model proposes forgotten, of those its thread or its rows showed it, as its asker asked, 6090 at the most: the facts its thread lists it names; each row it names with every copy its writer wrote of the row's words, which its model is never shown; what displaces a row it names; then each document beside a row it names, in its order, those past the bound left out (forgetLeftOut). The turn deletes none; its asker's client deletes those she confirms, forgetFacts, every one in one call, a row's copies with it: the confirmation that forgets one retires this answer, which rested on them, and a later confirmation of it answers answer_retired. A document only an agent's tool showed is not proposed.",
+      "description": "The memories its model proposes forgotten, of those its thread or its rows showed it, as its asker asked, 6090 at the most: the facts its thread lists it names; each row it names with the same writer's copies of its words that the search found, which its model is never shown -- a copy the search did not find is not proposed, and stays --; what it names that displaces a row; then each document it names that stands beside a row or states what holds now in the place of a row's value, in its order, those past the bound left out (forgetLeftOut). An id stands once, with the text of the first of these that it is. A document of pages may be among them: its confirmation answers not_found, since only a memory is forgotten so. The turn deletes none; its asker's client deletes those she confirms, forgetFacts, every one in one call, a row's copies with it: the confirmation that forgets one retires this answer, which rested on them, and a later confirmation of it answers answer_retired. A document only an agent's tool showed is not proposed.",
       "items": {
        "additionalProperties": false,
        "properties": {
@@ -8326,11 +8326,11 @@
          "type": "string"
         },
         "id": {
-         "description": "A memory its model proposes forgotten, by the id the turn showed it by: a fact's id as its thread lists it kept, or a document's -- a row's, a copy of a row's words, what displaces a row, one beside a row --, a fact's id where its thread lists that document.",
+         "description": "A memory its model proposes forgotten, by the id the turn showed it by: a fact's id as its thread lists it kept, or a document's -- a row's, a copy of a row's words, what displaces a row, one beside a row, one that states what holds now in the place of a row's value --, a fact's id where its thread lists that document.",
          "type": "string"
         },
         "text": {
-         "description": "What it says, as the turn showed it, masked as the reply is: a fact's text, a row's -- each copy's its row's --, the words of what displaces a row; of a document beside a row, the value it stands with, or where it states none its field and why as the row lists it.",
+         "description": "What it says, as the turn showed it, masked as the reply is: a fact's text, a row's -- each copy's its row's --, the words of what displaces a row; of a document beside a row, the value it stands with, or where it states none its field and why as the row lists it; of one that states what holds now in the place of a row's value, the value that holds now.",
          "type": "string"
         }
        },
@@ -8345,10 +8345,10 @@
      },
      "forgetLeftOut": {
       "additionalProperties": false,
-      "description": "Where its model named more than the answer proposes: how many documents beside its rows it left out, and the next step.",
+      "description": "Where its model named more than the answer proposes: how many documents it left out, and the next step.",
       "properties": {
        "count": {
-        "description": "How many documents beside its rows its model named past the 6090 the answer proposes.",
+        "description": "How many documents its model named past the 6090 memories the answer proposes.",
         "minimum": 1,
         "type": "integer"
        },
@@ -9892,7 +9892,7 @@
     "x-gb-errors": [],
     "x-gb-idempotency": "none",
     "x-gb-mcp": false,
-    "x-gb-next-step": "Verify them with the release's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.",
+    "x-gb-next-step": "Verify them with the installation's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.",
     "x-gb-plane": "core",
     "x-gb-proof": "none",
     "x-gb-round-trips": "0 statements",
@@ -14683,7 +14683,7 @@
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}": {
    "delete": {
-    "description": "Its author deletes it, or the project's owner or an administrator under a member's session: another reader finds none, 404 conversation_not_found. One transaction: the Space's deletion counter moved first, so that a turn of the Space in flight writes nothing and answers 503; the conversation and its facts' documents locked; its thread deleted with its turns' writes, its facts' documents with every row of theirs; every answer, in any thread and any Space, whose completions were shown one of those writes or whose reads saw one of those documents' versions retired, with every later answer of its thread, a note saying that a source it rested on was deleted in its place; its facts' ids' rows taken with it, their ids of the core's form, which no client's write names; the upkeep of what it touched asked. An administrator's deletion of another's conversation writes its audit line. Once it committed, the masker's sessions of the workspace end.",
+    "description": "Its author deletes it, or the project's owner or an administrator under a member's session: another reader finds none, 404 conversation_not_found. One transaction: the Space's deletion counter moved first, so that a turn of the Space in flight writes nothing and answers 503; the conversation and its facts' documents locked; its thread deleted with its turns' writes, its facts' documents with every row of theirs; retired, every answer, in any thread and any Space, whose completions were shown one of those writes or one of those documents' versions, or that rests on a version of the catalog that goes with them or loses its texts, and every later answer of its thread, a note saying that a source it rested on was deleted in its place; its facts' ids' rows taken with it, their ids of the core's form, which no client's write names; the upkeep of what it touched asked. An administrator's deletion of another's conversation writes its audit line. Once it committed, the masker's sessions of the workspace end.",
     "operationId": "deleteConversation",
     "parameters": [
      {
@@ -15078,7 +15078,7 @@
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages": {
    "post": {
-    "description": "The envelope's operation is chat, its header naming the conversation (conv), its Space (csp, the path's and the envelope's one Space), the turn's own id (msg, a client's memory id the client mints) and what it wants (want: rows, answer or reason), and, where its asker publishes a fact of hers this conversation kept private after an agent's text, that fact's id (pub), and its speaker's zone (zone: her offset from UTC at the turn, in whole minutes east of UTC, from -720 to 840, else 400 zone_invalid), which the core reads before its first statement; its payload (ChatPayload) the masker's alone. Each fact the turn remembers is written with its zone: the day a fact attests, on which its relative times are placed, is the turn's date there, and with no zone its date in UTC. The conversation is its author's: another's is 404 conversation_not_found. The masker masks the turn once, for the thread and for the question its search reads in the conversation's Space; an answer is a search's, its model reading the conversation's last messages too, six at the most and about 6,000 characters, and, in a conversation on the record, offered the remember tool: each fact it remembers is its speaker's, in her words, a memory of its own the worker runs the stages of, published to the Space's members unless the conversation is private, the thread showed the model an agent's text or the credential is an end user's, the reply saying which and why; a credential that may not write memory keeps none (not_permitted), nor a Space mid-rekey (space_rekeying). Who reads a fact is never the model's word: a fact kept private after an agent's text is published by its asker's gesture alone, pub, which writes it again, published, bound to the turn that names it and marked as published by its credential (400 invalid_request where pub names no fact of the conversation, one published, or one private by the conversation's choice or an end user's). A memory its asker asks forgotten its model proposes, of those its thread or its rows showed it -- a row with every copy its writer wrote of its words, what displaces a row, a document beside one --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside its rows it left out and the next step (TurnMemory); the turn deletes none, and its asker's client deletes those she confirms (forgetFacts). Then one write holds the turn, its answer and its facts, masked, the turn's values sealed by the masker: a deletion in the Space during the turn, or a person's erasure, writes nothing and answers 503 unavailable with Retry-After, the whole turn to be asked again. Asked again with its key and the same request -- its payload, what it wants, its consent, its gesture and its zone, which the masker's fingerprint of it binds --, its first outcome: the rows its reply showed, read again as its reader reads them now, in clear rendered under its envelope, and its answer and what it remembered as stored; a row of a page written again since, or one its reader reads no longer, is none. Another request under the key, or the key naming another turn, is 422 idempotency_key_reused, and a turn's id another turn of the conversation holds 409 memory_id_taken.",
+    "description": "The envelope's operation is chat, its header naming the conversation (conv), its Space (csp, the path's and the envelope's one Space), the turn's own id (msg, a client's memory id the client mints) and what it wants (want: rows, answer or reason), and, where its asker publishes a fact of hers this conversation kept private after an agent's text, that fact's id (pub), and its speaker's zone (zone: her offset from UTC at the turn, in whole minutes east of UTC, from -720 to 840, else 400 zone_invalid), which the core reads before its first statement; its payload (ChatPayload) the masker's alone. Each fact the turn remembers is written with its zone: the day a fact attests, on which its relative times are placed, is the turn's date there, and with no zone its date in UTC. The conversation is its author's: another's is 404 conversation_not_found. The masker masks the turn once, for the thread and for the question its search reads in the conversation's Space; an answer is a search's, its model reading the conversation's last messages too, six at the most and about 6,000 characters, and, in a conversation on the record, offered the remember tool: each fact it remembers is its speaker's, in her words, a memory of its own the worker runs the stages of, published to the Space's members unless the conversation is private, the thread showed the model an agent's text or the credential is an end user's, the reply saying which and why; a credential that may not write memory keeps none (not_permitted), nor a Space mid-rekey (space_rekeying). Who reads a fact is never the model's word: a fact kept private after an agent's text is published by its asker's gesture alone, pub, which writes it again, published, bound to the turn that names it and marked as published by its credential (400 invalid_request where pub names no fact of the conversation, one published, or one private by the conversation's choice or an end user's). A memory its asker asks forgotten its model proposes, of those its thread or its rows showed it -- a row with the same writer's copies of its words that the search found, what displaces a row, a document that stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents it left out and the next step (TurnMemory); the turn deletes none, and its asker's client deletes those she confirms (forgetFacts). Then one write holds the turn, its answer and its facts, masked, the turn's values sealed by the masker: a deletion in the Space during the turn, or a person's erasure, writes nothing and answers 503 unavailable with Retry-After, the whole turn to be asked again. Asked again with its key and the same request -- its payload, what it wants, its consent, its gesture and its zone, which the masker's fingerprint of it binds --, its first outcome: the rows its reply showed, read again as its reader reads them now, in clear rendered under its envelope, and its answer and what it remembered as stored; a row of a page written again since, or one its reader reads no longer, is none. Another request under the key, or the key naming another turn, is 422 idempotency_key_reused, and a turn's id another turn of the conversation holds 409 memory_id_taken.",
     "operationId": "sendMessage",
     "parameters": [
      {
@@ -15371,7 +15371,7 @@
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}/forget": {
    "post": {
-    "description": "Its asker's alone, the conversation's author: another reader finds none, 404 conversation_not_found. The ids are those its answer proposed (TurnMemory.forget), as it named them, a row's copies each by its own id; one it did not propose is not_proposed, and no turn deletes a memory by itself. Each proposed is deleted where its asker may forget it: its own, or any where she owns or administers the project, whose forgetting of another's writes its audit line; else not_permitted. One transaction, the Space's deletion counter moved first where one may be forgotten, so that a turn of the Space in flight writes nothing and answers 503: the memories deleted as one set, as documents are, every answer whose completions were shown one or whose thread listed one retired, with every later answer of its thread, its proposing answer among them, which rested on every memory it proposed: a later confirmation of that proposal, of the same ids or of others, answers 410 answer_retired. So a client confirms in one call every id it means to forget, the others then forgotten only by asking again in a new turn. One that forgets nothing keeps no counter moved and answers what it did not, each with why. Once it forgot one, the masker's sessions of the workspace end.",
+    "description": "Its asker's alone, the conversation's author: another reader finds none, 404 conversation_not_found. The ids are those its answer proposed (TurnMemory.forget), as it named them, a row's copies each by its own id; one it did not propose is not_proposed, a document of pages it proposed not_found, since only a memory is forgotten so, and no turn deletes a memory by itself. Each memory proposed is deleted where its asker may forget it: its own, or any where she owns or administers the project, whose forgetting of another's writes its audit line; else not_permitted. One transaction, the Space's deletion counter moved first where one may be forgotten, so that a turn of the Space in flight writes nothing and answers 503: the memories deleted as one set, as documents are, every answer whose completions were shown one, whose thread listed one, or that rests on a version of the catalog that goes with them or loses its texts, retired, with every later answer of its thread, its proposing answer among them, which rested on every memory it proposed: a later confirmation of that proposal, of the same ids or of others, answers 410 answer_retired. So a client confirms in one call every id it means to forget, the others then forgotten only by asking again in a new turn. One that forgets nothing keeps no counter moved and answers what it did not, each with why. Once it forgot one, the masker's sessions of the workspace end.",
     "operationId": "forgetFacts",
     "parameters": [
      {

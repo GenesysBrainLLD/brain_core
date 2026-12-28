@@ -16,7 +16,7 @@ import { besideInOrder, type FoundDisplacement, type FoundPassage } from '../sea
 
 /** The writing of the passage whose words displace a row, where the clear takes it too: none where nothing displaces the row. */
 const nowWriting = (row: FoundInClear) => (row.displaced !== null && row.displaced.nowClear ? { space: row.displaced.clusterId, writing: row.displaced.nowNs } : null);
-/** The writes each value beside a row is rendered by, its record's and its page's, in the order the row lists them (besideInOrder), where the clear takes its record. */
+/** The writes each value beside a row is rendered by, its record's and its page's, a name neither holds aside, in the order the row lists them (besideInOrder), where the clear takes its record. */
 const besideWritings = (row: FoundInClear) => besideInOrder(row.beside).map((b) => (b.clear ? { space: b.clusterId, writing: b.writing, also: b.pageWriting } : null));
 
 /**

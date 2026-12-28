@@ -65,7 +65,7 @@ test('each download by curl of the CI, the images and their scripts gives up a s
         [ci, `${TRIED} `, '', 'not tried again for two minutes'], [pooler, '--retry 7', '--retry 3', 'not tried again for two minutes'], [script, ' --retry-all-errors', '', 'not tried again for two minutes'],
         [script, '--retry-max-time 120', '--retry-max-time 5', 'not tried again for two minutes'],
         [ci, 'curl -sSL', 'curl -sSfL', 'a page that says the file is not there is waited for as a cut connection is'], [pooler, 'curl -sSL', 'curl -sSL --fail', 'a page that says the file is not there is waited for as a cut connection is'],
-        [ci, '          echo "f68d291c', '          tar -xzf "$RUNNER_TEMP/uv.tar.gz"\n          echo "f68d291c', 'what it fetched is not held to its sha256 at once'],
+        [ci, 'linux-gnu.tar.gz\n          echo "', 'linux-gnu.tar.gz\n          tar -xzf "$RUNNER_TEMP/uv.tar.gz"\n          echo "', 'what it fetched is not held to its sha256 at once'],
         [pooler, '  pgbouncer.tar.gz" | sha256sum', '  another.tar.gz" | sha256sum', 'what it fetched is not held to its sha256 at once'],
         [script, '  actual=$(digest "$2")\n', '', 'what it fetched is not held to its sha256 at once'],
     ] as const) {

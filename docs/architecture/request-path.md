@@ -953,7 +953,7 @@ What a reply shows is bounded, its 12,000 characters and the values of 2,000 lin
 it is not by that: a count of lines tells the document of each line it counts, hundreds of thousands of them too, a period asked of a unit
 each statement that makes a part of it, and an end, or an occurrence over or challenged, each word that says so.
 
-The versions kept stand in two runs, first those the request's reads saw of the rows a completion was shown (`SeenVersions`), then the
+The versions kept stand in two runs, first those the request's reads saw of what a completion was shown (`SeenVersions`), then the
 others its replies showed words of or counted a line of; `versionsSeen`, beside the answer's member, says how many the first are where there
 are others (`answerKept` in `services/core/src/http/turnRoute.ts`). The first alone say at which version a fact the turn remembers replaces
 a document (`shownOf`), and which rows a turn asked again and a history in clear read again (`versionsSeen` in `conversationTurns.ts`). A

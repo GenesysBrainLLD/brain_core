@@ -1288,7 +1288,7 @@ test('a start refused: the uncertified key by its use, kid and reason; a store p
     const base = { anchor: anchor.spec, clock: manualClock(), scheduler: manualScheduler(), ner: nerDouble(), judge: judgeDouble(), chat: chatDouble(), tls: listenerTls(testPki()), sink: { write: () => undefined }, port: 0 };
     await assert.rejects(() => startMaskerServer({ ...base, store: storeOf(expired.text) }), (error: unknown) => error instanceof MaskerKeyUncertified && error.use === 'ingress-p256' && error.reason === 'anchor_expired' && error.kid === expired.document.keys['ingress-p256'][0]!.kid);
     await assert.rejects(() => startMaskerServer({ ...base, store: storeOf('{}') }), (error: unknown) => error instanceof SecretsRefused && error.code === 'secrets_malformed');
-    // The key without its anchor: a certificate signed by a root the release does not compile vouches for nothing.
+    // The key without its anchor: a certificate signed by a root that the anchor given does not pin vouches for nothing.
     await assert.rejects(() => startMaskerServer({ ...base, store: storeOf(testMaterial(mintTestAnchor()).text) }), (error: unknown) => error instanceof MaskerKeyUncertified && error.reason === 'anchor_root_unknown');
     assert.equal((base.scheduler as ManualScheduler).live(), 0, 'no timer left behind');
 });

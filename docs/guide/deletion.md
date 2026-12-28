@@ -21,16 +21,16 @@ still in flight end; and a version a schema step created, for it or for another 
 no record names it any more and the document it was created for is gone, this one or another: two deletions at once, of that document and
 of the last record elsewhere that names the version, leave it to the one that ends second. One created for it that another record still
 names stays, its descriptions and its defaults taken out, and one whose own document stands stays as it is; a version an administrator
-declared under its id stays as declared, with its texts, whatever records name it. An answer that rested on a version the deletion withdrew
-or left without its texts is retired with the later answers of its thread.
+declared under its id stays as declared, with its texts, whatever records name it.
 A memory that named it as the one it replaces stays, its link taken off. What stays of the document itself in the product holds no text
 of it: its feed item, the rows of its finished jobs, kept a day, and the memory id its writer gave it. The installation's copies, where
 it keeps them, hold it for their days and as far past them as the installation's guide says (What a deletion cannot take back, below).
 The identities its rows alone named stay sealed in the project's registry until the worker's batch retires them, each once no row of
 the project holds it: the batch falls due a day after the deletion that opened it, and runs later where it waits on the worker's other
 deletion work or is put off after a failure.
-In every thread, of any Space, where an answer rested on it, that answer and every answer after it in the thread are retired, whether a
-later one read it or not, and a note says in the place of each that a source it rested on was deleted.
+In every thread, of any Space, where an answer rested on the document, or on a version of the catalog that its deletion withdrew or left
+without its texts, that answer and every answer after it in the thread are retired, whether a later one read it or not, and a note says in
+the place of each that a source it rested on was deleted.
 An answer rests on every document whose words its model was shown by the first search or by a tool of its agent, whether its text uses them
 or not: a passage's, a record's, a table's line's, another form of a name's, those of what ended a value or stands against it. A row that a
 tool read and cut from its page for want of room was shown to no model, and the answer rests on none of it. Where several documents say one
@@ -68,11 +68,10 @@ that key is refused and makes nothing.
 ## A conversation and a turn
 
 A conversation is deleted by its author, or by the project's owner or an administrator. With it go its thread and the facts its turns
-remembered, with every row of theirs; and where an answer of another thread, in any Space, rested on those facts, that answer and every
-later answer of its thread are retired.
-A turn is deleted the same way, with its answer and the facts it remembered; every later answer of its thread is retired too, whether it
-read the turn or not, and so is every answer elsewhere that rested on those facts, with the later answers of its thread. Its place in
-the thread is kept, empty.
+remembered, each as a document's deletion takes it (A document, above): by the same rule, the answers of other threads that rested on one
+of those facts are retired.
+A turn is deleted the same way, with its answer and the facts it remembered. Its place in the thread is kept, empty, and every later answer
+of its thread is retired too, whether it read the turn or not.
 An administrator's deletion of another's conversation or turn writes its audit line.
 
 ## An end user

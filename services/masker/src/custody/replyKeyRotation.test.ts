@@ -27,7 +27,7 @@ test('the reply-signing key\'s rotation: a held kid with no fetch, the new kid b
     const before = testMaterial(anchor);
     const masker1 = await startCustody({ store: storeOf(before.text), anchor: anchor.spec, clock });
 
-    // The client: the release's anchor, its state, and the core's GET /v1/masker/certificates as the fetch it is given.
+    // The client: its anchor, its state, and the core's GET /v1/masker/certificates as the fetch it is given.
     let served: CertificateDocument = { certificates: before.document.certificates };
     let fetches = 0;
     const directory = new ReplyKeyDirectory(compileAnchor(anchor.spec), memoryAnchorState(), 'dev', () => { fetches += 1; return served; });

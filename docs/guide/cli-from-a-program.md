@@ -27,10 +27,10 @@ output it reads to no secret's form.
 - `gb describe <command>` prints the command as the CLI was built with it, with no request: its operation, its next step, its arguments
   as JSON Schema with the flag of each, the outputs it declares, and every error code it may answer with that code's action and next step.
   `gb describe` with no command prints the document the core serves. A command's next step (`nextStep`) is its operation's.
-- A refusal says the next step of its cause, in JSON and in text: a core's code, the step the CLI's table holds for it, and of a write that
-  one of its tries may have made, after that step or in its place, that it may have been made and how it is sent again ([The two
-  SDKs](sdks.md#what-a-call-does)); no profile, the `gb profile add` line that adds one; a line it does not read or an argument
-  off its form, the command's `--help`. A file a command names that does not open or read is `file_unreadable`, exit 2, named by its flag
+- A refusal says the next step of its cause, in JSON and in text: a core's code, the step the core's answer carries, else the one the CLI's
+  table holds for it, and of a write that one of its tries may have made, after that step or in its place, that it may have been made and how
+  it is sent again ([The two SDKs](sdks.md#what-a-call-does)); no profile, the `gb profile add` line that adds one; a line it does not read or
+  an argument off its form, the command's `--help`. A file a command names that does not open or read is `file_unreadable`, exit 2, named by its flag
   and the system's code, never by its path. A file of the CLI's own it cannot write -- its configuration, the working folder's manifest, a
   state file -- is `file_unwritable`, exit 1, named by its place and the system's code, its step to make its folder writable. A sign-in that
   does not finish is `restart_login`, exit 3, by its cause, never the provider's words. The local MCP's tool says the step of the same
@@ -183,8 +183,8 @@ output it reads to no secret's form.
   release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5
   for a 404 and 1 otherwise; a member more of an issue with its issue; and a member more of the problem's own left out.
 - No credential the CLI knows is ever in a refusal: a value of one is printed `[redacted]`. A member a peer could have written is cut at
-  500 characters, a list or an object at its first 64 items, the cut said by a last item `… N more`. On the standard error and in the text
-  format a character a terminal acts on is written as its `\uXXXX` escape.
+  500 characters, but for `nextStep`, whole in JSON and on the standard error; a list or an object at its first 64 items, the cut said by a
+  last item `… N more`. On the standard error and in the text format a character a terminal acts on is written as its `\uXXXX` escape.
 - A refusal of the command line names what it does not read by its place on the line, from 0, the global flags counted -- `the argument at
   place 3, from 0, is no flag of this command` -- never as written: a value pasted after a flag the command does not take is printed
   nowhere.
@@ -342,10 +342,11 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   read, the same on every page; `source`, `document` or `said`; `speaker`, `person` or `agent`, as its credential could declare it; an
   agent's `app`; `host`, six hex digits of the MCP host that wrote it for a person; and its `version`. A row of `gb search`
   also says its `day`, the one its document states, or its receipt's, a bound (`dayIs`); what displaces it for you (`displaced`), or null;
-  and the other passages its writer wrote its very words in (`alsoSaid`), each with its day, one row for them all. A key alone writes as its
-  app's agent, `person` refused (`speaker_undeclarable`). `gb search --writers mine,<app id> --source said` reads only the rows of the
-  writers and the source it names; `gb tools` takes `writers` and `source` in its call's file, and writes the same members, `written_at` for
-  `writtenAt`, on the writing they belong to: its row's, or a page's, a table's, or a record's in a unit's `said_by`.
+  and the other passages its writer wrote its very words in, of those the search found (`alsoSaid`), each with its day, one row for them all. A
+  key alone writes as its app's agent, `person` refused (`speaker_undeclarable`). `gb search --writers mine,<app id> --source said` reads
+  only the rows of the writers and the source it names; `gb tools` takes `writers` and `source` in its call's file, and writes the same
+  members, `written_at` for `writtenAt`, on the writing they belong to: its row's, or a page's, a table's, or a record's in a unit's
+  `said_by`.
 - **A replacement.** `gb memories ingest --replaces '{"document": "doc_...", "because": "changed"}'` writes a memory that replaces another
   its writer reads ([The memory](memory.md)); the 202's `replacement` says whether it was bound. It replaces the whole memory: a fact of it
   that still holds is written again.

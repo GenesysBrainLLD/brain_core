@@ -581,7 +581,7 @@ test('@lesson a start refused in the process: one closed line, a non-zero exit, 
         const socket = join(ner, 's');
         const judge = judgeIn(dir);
         const runtime = { [MASKER_ENV.nerSocket]: socket, [MASKER_ENV.nerRuntime]: RUNTIME, ...judge, [MASKER_ENV.port]: '0' };
-        // Expired since 2001: the release's anchor vouches for nothing the file holds.
+        // Expired since 2001: the anchor it is given vouches for nothing the file holds.
         const expired = await filesFor(1_000_000_000, join(dir, 'expired'), pki);
         const refusedBy = async (env: Record<string, string>) => {
             const c = child(env);

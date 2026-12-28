@@ -211,7 +211,7 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     const args = (params.arguments ?? {}) as Record<string, unknown>;
     const operation = OPERATIONS[tool.operationId as OperationId];
     // A refusal as the CLI prints it (output.ts, printRefusal), with the next step of its cause beside it: arguments that do not hold the
-    // tool's to give again by its input schema, a call to make again in this server's words, any other its code's, the core's among them.
+    // tool's to give again by its input schema, a call to make again in this server's words, any other the one the SDK gives it, the core's among them.
     const refused = (error: GenesysBrainError, unwritten = false) => {
         const step = calledAgain(tool.name, operation.safe, unwritten, error) ?? stepOf(error, toolArgumentsStep(tool.name));
         const problem = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };

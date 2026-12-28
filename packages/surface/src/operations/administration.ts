@@ -642,7 +642,7 @@ export const getMaskerCertificates: Operation = {
     'x-gb-cli': 'gb masker certificates',
     'x-gb-mcp': false,
     'x-gb-round-trips': '0 statements',
-    'x-gb-next-step': "Verify them with the release's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action "
+    'x-gb-next-step': "Verify them with the installation's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action "
         + 'is refresh_certificates is answered by reading them again.',
     'x-gb-errors': [],
 };

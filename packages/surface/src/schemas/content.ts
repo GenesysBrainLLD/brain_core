@@ -267,6 +267,9 @@ const besideMember = (what: string) => annotate(z.array(z.strictObject({
     writer: annotate(z.string().regex(WRITER_CLASS), { description: "Its writer's class, as `displaced` says it." }),
 })), { description: what }).optional();
 
+/** What renders a name beside a row that the write named does not hold (services/masker/src/edge/render.ts, valuesOf). */
+const ELSE_A_NAME = 'else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it';
+
 export const SearchRow = component('SearchRow', annotate(z.strictObject({
     ...writtenMembers(annotate(z.number().int().min(1), { description: "Its document's version the row is of." })),
     ...dayMembers(),
@@ -299,14 +302,18 @@ export const SearchRow = component('SearchRow', annotate(z.strictObject({
     text: z.string().optional(),
     isTable: z.boolean().optional(),
     brief: annotate(z.looseObject({}).nullable(), { description: "Its document's brief, masked as stored; null before it is written." }).optional(),
-    values: annotate(z.array(TagValue), { description: 'Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page\'s write the text was masked in.' }).optional(),
-    briefValues: annotate(z.array(TagValue), { description: 'Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief\'s own write.' }).optional(),
+    values: annotate(z.array(TagValue), {
+        description: `Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in, ${ELSE_A_NAME}.`,
+    }).optional(),
+    briefValues: annotate(z.array(TagValue), {
+        description: `Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write, ${ELSE_A_NAME}; a Tier 3 value by the write of the row's page too.`,
+    }).optional(),
     nowValues: annotate(z.array(TagValue), {
-        description: 'Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in.',
+        description: `Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in, ${ELSE_A_NAME}.`,
     }).optional(),
     besideValues: annotate(z.array(TagValue), {
         description: 'Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, '
-            + 'in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in.',
+            + `in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in, ${ELSE_A_NAME}; a Tier 3 value by the write of the page its record rests on too.`,
     }).optional(),
 }), { description: 'A passage the search found, masked as stored: its Space, its document and place, its score, its text and its document\'s brief, as `fields` keeps them, and its writing, always; rendered in clear -- at the edge by the masker, on the sealed path by the client from the masker\'s rendering --, the values beside their tags.' }));
 
@@ -387,9 +394,9 @@ export const SearchAnswer = component('SearchAnswer', annotate(z.strictObject({
     }).optional(),
     values: annotate(z.array(TagValue), {
         description: 'Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name '
-            + 'by the first row it rests on that holds it, else the question\'s, else as a page the reader reads wrote it; a Tier 3 value by the writing a row '
-            + 'the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, '
-            + 'where every family its plan read may leave.',
+            + 'by the first row it rests on that holds it, else as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value '
+            + 'by the question\'s writing, or by the one that a row the reader reads names as its own; a handle by its result, whole, what it did not read '
+            + 'said, one not defined beside what it read and its branch, where every family its plan read may leave.',
     }).optional(),
     noAnswer: annotate(z.strictObject({
         cause: annotate(z.enum(NO_ANSWER_CAUSES), {
@@ -495,12 +502,13 @@ export const ChatPayload = component('ChatPayload', annotate(z.strictObject({
 
 /**
  * The most a turn's answer proposes forgotten, and so a confirmation takes: the fusion's passages, its rows and their copies, each channel's K
- * (2 * CHANNEL_K); what displaces each row (ANSWER_K); one fact a character of its thread's window (THREAD_CHARACTERS); the documents beside
- * its rows its model names within what is left. services/core/src/http/turnThread.test.ts holds it to them.
+ * (2 * CHANNEL_K); what displaces each row (ANSWER_K); one fact a character of its thread's window (THREAD_CHARACTERS); and, within what is
+ * left, each document its model names that stands beside a row or states what holds now in the place of a row's value.
+ * services/core/src/http/turnThread.test.ts holds it to them.
  */
 export const FORGET_MOST = 2 * 40 + 10 + 6_000;
 
-/** What its asker does about the documents beside its rows a turn's answer left out past FORGET_MOST: one sentence, every reply's. */
+/** What its asker does about the documents a turn's answer left out past FORGET_MOST: one sentence, every reply's. */
 export const FORGET_LEFT_OUT_STEP = 'Confirm in one call those it proposes that you mean to forget (forgetFacts), then ask in a new turn (sendMessage) to forget '
     + 'those it left out, which its answer proposes anew.';
 
@@ -557,11 +565,13 @@ export const TurnMemory = component('TurnMemory', annotate(z.strictObject({
     forget: annotate(z.array(z.strictObject({
         id: annotate(z.string(), {
             description: "A memory its model proposes forgotten, by the id the turn showed it by: a fact's id as its thread lists it kept, or a document's "
-                + "-- a row's, a copy of a row's words, what displaces a row, one beside a row --, a fact's id where its thread lists that document.",
+                + "-- a row's, a copy of a row's words, what displaces a row, one beside a row, one that states what holds now in the place of a row's "
+                + "value --, a fact's id where its thread lists that document.",
         }),
         text: annotate(z.string(), {
             description: "What it says, as the turn showed it, masked as the reply is: a fact's text, a row's -- each copy's its row's --, the words of what "
-                + 'displaces a row; of a document beside a row, the value it stands with, or where it states none its field and why as the row lists it.',
+                + 'displaces a row; of a document beside a row, the value it stands with, or where it states none its field and why as the row lists it; '
+                + "of one that states what holds now in the place of a row's value, the value that holds now.",
         }),
         forgetBy: annotate(z.enum(['you', 'its_author_or_an_administrator']), {
             description: "Who may forget it: you, where it is yours or you own or administer the project; else its author, the project's owner or an "
@@ -569,16 +579,18 @@ export const TurnMemory = component('TurnMemory', annotate(z.strictObject({
         }),
     })), {
         description: `The memories its model proposes forgotten, of those its thread or its rows showed it, as its asker asked, ${FORGET_MOST} at the most: `
-            + 'the facts its thread lists it names; each row it names with every copy its writer wrote of the row\'s words, which its model is never shown; '
-            + 'what displaces a row it names; then each document beside a row it names, in its order, those past the bound left out (forgetLeftOut). '
-            + 'The turn deletes none; its asker\'s client deletes those she confirms, forgetFacts, every one in one call, a row\'s copies with it: the '
-            + 'confirmation that forgets one retires this answer, which rested on them, and a later confirmation of it answers answer_retired. A '
-            + 'document only an agent\'s tool showed is not proposed.',
+            + 'the facts its thread lists it names; each row it names with the same writer\'s copies of its words that the search found, which its '
+            + 'model is never shown -- a copy the search did not find is not proposed, and stays --; what it names that displaces a row; then each '
+            + 'document it names that stands beside a row or states what holds now in the place of a row\'s value, in its order, those past the bound '
+            + 'left out (forgetLeftOut). An id stands once, with the text of the first of these that it is. A document of pages may be among them: its '
+            + 'confirmation answers not_found, since only a memory is forgotten so. The turn deletes none; its asker\'s client deletes those she '
+            + 'confirms, forgetFacts, every one in one call, a row\'s copies with it: the confirmation that forgets one retires this answer, which '
+            + 'rested on them, and a later confirmation of it answers answer_retired. A document only an agent\'s tool showed is not proposed.',
     }).optional(),
     forgetLeftOut: annotate(z.strictObject({
-        count: annotate(z.number().int().min(1), { description: `How many documents beside its rows its model named past the ${FORGET_MOST} the answer proposes.` }),
+        count: annotate(z.number().int().min(1), { description: `How many documents its model named past the ${FORGET_MOST} memories the answer proposes.` }),
         nextStep: annotate(z.literal(FORGET_LEFT_OUT_STEP), { description: 'What to do about them.' }),
-    }), { description: 'Where its model named more than the answer proposes: how many documents beside its rows it left out, and the next step.' }).optional(),
+    }), { description: 'Where its model named more than the answer proposes: how many documents it left out, and the next step.' }).optional(),
 }), {
     description: "What the turn remembered: our model's answers never are; each fact is its speaker's, a turn its release answered as any "
         + "other: kept by its masked completions, before the release and, where the release says the turn asks what none kept, after.",

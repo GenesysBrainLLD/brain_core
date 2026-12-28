@@ -23,7 +23,7 @@ export class NotRunnable extends Error {
 
 const SUITE = /\.test\.ts$/;
 /** What Node runs, by its name. */
-const MODULE = /\.[cm]?[jt]s$/;
+export const MODULE = /\.[cm]?[jt]s$/;
 /** A module of the lessons': a suite, or what suites alone import. */
 const OF_THE_LESSONS = /\.test\.[cm]?[jt]s$|(^|\/)testing\//;
 const TYPESCRIPT_SDK = 'packages/sdk';

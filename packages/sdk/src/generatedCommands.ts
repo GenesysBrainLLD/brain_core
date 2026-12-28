@@ -8994,7 +8994,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "integer"
       },
       "values": {
-       "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
+       "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
        "items": {
         "$ref": "#/$defs/TagValue"
        },
@@ -9141,7 +9141,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        ]
       },
       "besideValues": {
-       "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in.",
+       "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the page its record rests on too.",
        "items": {
         "$ref": "#/$defs/TagValue"
        },
@@ -9155,7 +9155,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        ]
       },
       "briefValues": {
-       "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write.",
+       "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the row's page too.",
        "items": {
         "$ref": "#/$defs/TagValue"
        },
@@ -9404,7 +9404,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "array"
       },
       "nowValues": {
-       "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in.",
+       "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
        "items": {
         "$ref": "#/$defs/TagValue"
        },
@@ -9523,7 +9523,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "array"
       },
       "values": {
-       "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in.",
+       "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
        "items": {
         "$ref": "#/$defs/TagValue"
        },

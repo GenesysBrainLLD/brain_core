@@ -1,11 +1,11 @@
-"""A refusal as the Python SDK hands it to its caller: the twin of packages/sdk/src/errors.ts. One class, its problem's code, status,
-action and whether a retry may answer, read off the answer (application/problem+json); or a refusal of the client's own, made before any
-request or after the answer, with an action from the same table. Its next step is its code's, by the clients' tables (generated.py),
-never its operation's. A document stopped partway carries where it stopped (`document`), what its resumption gives back, so that no page
-the core admitted is sent again. A REFUSAL HOLDS NO SECRET THE PROCESS KNOWS: every text it is made with -- its code, title, detail, the
-core's request id, every string of its problem and of its document's stop, a member's name among them -- is redacted of each value a
-Secret wrapped (secret.py) before the exception is made, so that its str, its repr, a traceback and every attribute hold none. The peer's
-text is otherwise kept whole, for a program."""
+"""A refusal as the Python SDK hands it to its caller: the twin of packages/sdk/src/errors.ts. One class, its problem's code, status, action
+and whether a retry may answer, read off the answer (application/problem+json); or a refusal of the client's own, made before any request
+or after the answer, with an action from the same table. Its next step is its code's, as the core said it or by the clients' tables
+(generated.py), or the client's own where it knows more, never its operation's. A document stopped partway carries where it stopped
+(`document`), what its resumption gives back, so that no page the core admitted is sent again. A REFUSAL HOLDS NO SECRET THE PROCESS KNOWS:
+every text it is made with -- its code, title, detail, the core's request id, every string of its problem and of its document's stop, a
+member's name among them -- is redacted of each value a Secret wrapped (secret.py) before the exception is made, so that its str, its repr,
+a traceback and every attribute hold none. The peer's text is otherwise kept whole, for a program."""
 
 from .generated import CLIENT_PROBLEMS, PROBLEMS
 from .secret import redact_json
@@ -18,11 +18,12 @@ ACTIONS = (
 
 
 class GenesysBrainError(Exception):
-    """A refusal: the core's, by its problem, or the client's own (status None). `request_id` is its answer's GB-Request-Id where of the form
-    of a person request's id, the one request id the core mints (none today), `problem` the problem as it sent it, each member the declaration
-    names, `exhausted` whether the client spent its retries on it, `next_step` its code's next step, None for a code no table holds, and `document` where a document
-    stopped, for a refusal of one of its pages: a dict of sourceDoc, version, closes, page, memoryId, idempotencyKey, attempts, ingested, the
-    pages admitted before it, speaker and source, as the TypeScript SDK's DocumentStop names them; what ingest_document's resume takes."""
+    """A refusal: the core's, by its problem, or the client's own (status None). `request_id` is its answer's GB-Request-Id where of the
+    form of a person request's id, the one request id the core mints (none today), `problem` the problem as it sent it, each member the
+    declaration names, `exhausted` whether the client spent its retries on it, `next_step` its code's step, or the client's own where it
+    knows more, None where there is none (step_of_code), and `document` where a document stopped, for a refusal of one of its
+    pages: a dict of sourceDoc, version, closes, page, memoryId, idempotencyKey, attempts, ingested, the pages admitted before it, speaker
+    and source, as the TypeScript SDK's DocumentStop names them; what ingest_document's resume takes."""
 
     def __init__(self, code, action, retryable, title, status, detail=None, request_id=None, problem=None, exhausted=False, document=None, next_step=None):
         code, title = redact_json(code), redact_json(title)

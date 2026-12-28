@@ -54,7 +54,7 @@ async function outcomeOf(run: () => Promise<unknown>): Promise<Outcome> {
 /** A case run whole, on one state: the steps it took, for the assertion messages. */
 async function runCase(c: Case): Promise<void> {
     if (c.compiles === false) {
-        // A release's anchor out of the format's grammar does not build: a TypeError, never a refusal code, and no step.
+        // An anchor out of the format's grammar is not compiled: a TypeError, never a refusal code, and no step.
         assert.throws(() => compileAnchor(vectors.anchors[c.anchor]), TypeError, 'the anchor compiles');
         assert.deepEqual([c.steps, c.state, c.after], [[], { minVer: {}, revoked: [] }, { minVer: {}, revoked: [] }]);
         return;

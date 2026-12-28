@@ -3,11 +3,12 @@ a key of the masker. THE CHECKS, IN THE FORMAT'S ORDER, each with its code: the 
 and not revoked (anchor_root_unknown, anchor_root_revoked); a certificate signed by the recovery root Rr, refused always
 (anchor_use_mismatch); the signature (anchor_signature_invalid); the client's environment (anchor_env_mismatch); the use
 (anchor_use_mismatch); the validity (anchor_not_yet_valid, anchor_expired); the kid, the key's thumbprint (anchor_kid_mismatch); the
-rollback (anchor_rollback). THE ROOTS are a release's, each in its role: Rp signs the operational certificates, Rr only Rp's revocation.
-A revocation the client accepts stops it: Rp's certificates are refused as revoked and Rr's as the wrong use, until a release brings the
-new root. THE ROLLBACK STATE is per (env, use): hot, the highest min_ver seen, kept if the client can; cold, the floor compiled into the
-release; a certificate whose ver is below either is refused, though still valid. Time is the caller's, in seconds; an argument of the
-wrong kind raises TypeError or ValueError, never a refusal code, which is a certificate's verdict, not its caller's. No module logs."""
+rollback (anchor_rollback). THE ROOTS are those of the anchor a client is given, its installation's, each in its role: Rp signs the
+operational certificates, Rr only Rp's revocation. A revocation the client accepts stops it where its anchor pins no other live main root:
+Rp's certificates are refused as revoked and Rr's as the wrong use, until it is given an anchor with the new root. THE ROLLBACK STATE is
+per (env, use): hot, the highest min_ver seen, kept if the client can; cold, the anchor's floor; a certificate whose ver is below either is
+refused, though still valid. Time is the caller's, in seconds; an argument of the wrong kind raises TypeError or ValueError, never a refusal
+code, which is a certificate's verdict, not its caller's. No module logs."""
 
 from dataclasses import dataclass
 
@@ -35,7 +36,7 @@ class CompiledAnchor:
 
 def version_number(value):
     """A version's integer, from 0 to MAX_VERSION, read by its value as JSON holds a number -- 2 and 2.0 are one, as
-    TypeScript's reader reads them, where json.loads makes the second a float --, or None. A release's floor and a
+    TypeScript's reader reads them, where json.loads makes the second a float --, or None. An anchor's floor and a
     snapshot's min_ver, so that both twins read each alike."""
     if type(value) is float and value.is_integer():
         value = int(value)
@@ -49,11 +50,11 @@ def _object_of(value, allowed):
 
 
 def compile_anchor(spec):
-    """The anchor a release compiles -- {principal, recovery, floors?, revoked?}, as packages/anchor/vectors.json writes
+    """The anchor a client is given -- {principal, recovery, floors?, revoked?}, as packages/anchor/vectors.json writes
     one -- checked, its grammar the format's wherever the two meet: no member past those four, a root's kid and jwk and
     nothing else; its roots P-256 keys in the grammar of a certificate's pub, each kid its key's thumbprint, a kid once and
     in one role only, at least one main root; a floor a version's integer of a known slot; a revoked root one of its own
-    main roots. Anything else raises ValueError: a release that does not build."""
+    main roots. Anything else raises ValueError, never a refusal code."""
     if not _object_of(spec, ("principal", "recovery", "floors", "revoked")) or not isinstance(spec.get("principal"), list) or not isinstance(spec.get("recovery"), list):
         raise ValueError("an anchor lists its main roots and its recovery roots, and holds nothing past them but its floors and its revoked roots")
     if "floors" in spec and not isinstance(spec["floors"], dict):
@@ -93,7 +94,7 @@ def compile_anchor(spec):
         floors[slot] = version_number(floor)
     for kid in spec.get("revoked", ()):
         if not isinstance(kid, str) or kid not in principal:
-            raise ValueError(f"a release revokes only a main root it pins: {kid}")
+            raise ValueError(f"an anchor revokes only a main root it pins: {kid}")
     return CompiledAnchor(principal, recovery, floors, frozenset(spec.get("revoked", ())))
 
 
