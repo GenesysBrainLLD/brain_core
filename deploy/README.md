@@ -923,7 +923,13 @@ iptables -t raw -F genesysbrain-back && iptables -t raw -X genesysbrain-back
 **The database, put back.** This stops the core, where it runs; makes the ticket key anew; sets the database in use aside; and puts the copy
 in its place. The first time, the one it sets aside is the one the upgrade left, as `genesysbrain_upgraded_<the number>`. Run again, it sets
 aside what it had put back itself, whole or cut short, with whatever the core has written in it since, as `genesysbrain_restored_<that
-moment>`, and puts the copy back anew:
+moment>`, and puts the copy back anew.
+
+`PGOPTIONS` has one process make each index of the copy, in at most 1 GB of memory of its own, which an installation that sets a memory
+limit on the database's container counts in. Left to itself, Postgres makes the indexes of a large Space, whose table of words is of 8 MB or
+more, with several processes, which meet in the container's shared memory: up to 1.0.2 that is 64 MB, the index of the vectors asks nearly
+all of it, and the copy never comes back whole. On a Mac of fifteen cores, a Space of 100,000 passages, each with a vector, was back in
+70 s:
 
 ```sh
 kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0 &&
@@ -944,7 +950,8 @@ SELECT pg_terminate_backend(pid, 10000) FROM pg_stat_activity WHERE datname = 'g
 ALTER DATABASE genesysbrain RENAME TO :"aside";
 \endif
 EOF
-kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -U postgres -d postgres --create --exit-on-error < "$COPY" &&
+kubectl -n genesysbrain exec -i database-0 -c postgres -- env PGOPTIONS='-c max_parallel_maintenance_workers=0 -c maintenance_work_mem=1GB' \
+  pg_restore -U postgres -d postgres --create --exit-on-error < "$COPY" &&
 kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -c ANALYZE &&
 echo 'ready for the older release'
 ```
