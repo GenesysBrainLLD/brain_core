@@ -20,9 +20,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   back, bring 1.5.1 back first, then the copy.
 - For that rebuild no document has to be sent again, and no model is called: it reads the words that the database holds of each passage,
   and nothing is masked or embedded again. No setting is new, required or renamed.
-- **A server that runs k3s 1.37.3 has nothing to do**: the guide installs 1.37.4 on a new host, and nothing in this release asks for it. To
-  raise it all the same, follow [k3s's own page](https://docs.k3s.io/installation/airgap#3-upgrading), with the three files, their sha256
-  and the install command that [the guide](deploy/README.md#2-a-single-host) gives.
+- **k3s may stay as it is**: this release asks for none newer, and the guide installs 1.37.4 on a new host. To raise it all the same, follow
+  [k3s's own page](https://docs.k3s.io/installation/airgap#3-upgrading), one minor release at a time; [the
+  guide](deploy/README.md#2-a-single-host) has 1.37.4's three files, their sha256 and the install command. After that command type
+  `systemctl restart k3s`, without which the node stays on the version it had. The pods go on running.
 - **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before
   stays as it was masked, and stays a source: nothing masks it again by itself. To have one read again, its writer sends it again, as a
   new version of the same document and with an Idempotency-Key of its own, which the CLI and the SDKs make by themselves; under the first
