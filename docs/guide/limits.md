@@ -513,6 +513,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A filter on table lines or on a record's fields, and `private`'s rows, match a tag as written, never its class**: after a link, a sum
   over a class's lines reads the lines of the tags it names alone. The `entity` tool lists the class's other identities and forms, to name
   beside it.
+- **A filter by a field asks its value one way**, by its tag where rows hold it under one in that field. So where some rows show a key as a
+  word and others hold its tag, a filter by it finds those of the tag alone; and a part of a key, in `contains`, finds no row whose key
+  stands as a tag: name the key whole.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where

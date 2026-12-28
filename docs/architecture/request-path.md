@@ -771,6 +771,11 @@ view reads, counted by the core: one-word entries first, then the most shown, cu
 `VOCABULARY_MOST_ENTRIES` and `VOCABULARY_MOST_IDS` in `packages/gbtag/src/vocabulary.ts`). So the core never learns which phrase a
 question holds. An entry the cut leaves out keeps its reading masked in the question.
 
+`tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
+takes the writing of that field's rows (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag that an entry of the field
+says its rows hold of it, else the word that one says they show; where no entry of the field tells, as a question of the value alone,
+unless the stores hold no tag of that and show the value.
+
 The masker keeps no summary between requests. The core keeps each reader's view's summary in its process, bounded by bytes, the least
 recently used out, and reads it again only where a commit moved one of the view's parts (`services/core/src/search/readerView.ts`).
 

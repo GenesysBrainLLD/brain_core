@@ -8,9 +8,9 @@
 // they write alone, which reach the classes a generation publishes them for (identity/names.ts); it logs nothing.
 
 import { createHash } from 'node:crypto';
-import { VOCABULARY_MOST_IDS, tier12Tag, tier3Tag, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
-import { DEFAULT_PROFILE, FLOOR, isCategory, isNameReading } from '../categories.ts';
-import type { DisplayForm, NameType, Tier3Value } from '../entities.ts';
+import { VOCABULARY_MOST_IDS, escapeLiterals, parseTags, tier12Tag, tier3Tag, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
+import { DEFAULT_PROFILE, FLOOR, isCategory, isNameReading, TAG_TYPE } from '../categories.ts';
+import type { DisplayForm, NameType, Tier12Type, Tier3Value } from '../entities.ts';
 import { NAME_TYPES } from '../entities.ts';
 import { maskedBy, type MaskedBy } from '../maskedBy.ts';
 import type { KnownIdentity } from '../../../../packages/masker-wire/src/index.ts';
@@ -19,10 +19,11 @@ import { askedKey } from '../identity/names.ts';
 import { identify, type Identity } from '../tags/identity.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { entryOf, surfaceKey, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
+import { clearTextVocabulary, entryOf, type KeyField, keyTagEntry, keyWordEntry, surfaceKey, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
 import { holdsANumber } from './derived.ts';
 import { foldText, unfolded } from './fold.ts';
 import { planMask, tagSpans, writeMasked, type MaskDeps, type MaskPlan, type Planned } from './mask.ts';
+import { identitiesOf } from './recordKeys.ts';
 
 /** The version of the question's rules: the reconciliation's two. Another version is another masker of questions. */
 export const QUESTION_RULES = 'question/3';
@@ -96,6 +97,33 @@ export function questionDeps(deps: MaskDeps, known: readonly KnownIdentity[], vo
 export async function maskQuestion(clear: string, deps: MaskDeps, input: QuestionInput, signal: AbortSignal): Promise<QuestionResult> {
     if (deps.secondary !== undefined) throw new Error('a question is no document\'s page: it reads no session\'s cache');
     return questionOfPlan(await planMask(clear, deps, signal), deps, input, signal);
+}
+
+/** What a text of a tool's call became, its readings and those of them masked, counted. */
+export type MaskedText = { readonly masked: string; readonly readings: number; readonly tagged: number };
+
+/**
+ * A value that a tool asks of a field, whole or in part, as the field's rows write it. Where the rows say how they write it in that field of
+ * their key (recordKeys.ts, keyEntries): the tag that they hold, which every later row takes, else the word that they show. Where none says,
+ * it is masked as a question of it alone; but where the stores hold no tag of that question's and show the value, whole or on the field's own
+ * line, it is asked as it is; and where they show none, by a tag they hold of another reading of it, a name's or a value's.
+ */
+export async function maskFieldValue(of: KeyField, value: string, deps: MaskDeps, vocabulary: QuestionVocabulary, signal: AbortSignal): Promise<MaskedText> {
+    const { masked, anchors, counts } = await maskQuestion(value, deps, { vocabulary }, signal);
+    const asked = { masked, readings: counts.readings, tagged: counts.masked };
+    const { entries, ids } = vocabulary;
+    const tagged = (tag: { readonly type: Tier12Type; readonly id: string }): MaskedText => ({ masked: tier12Tag(tag.type, tag.id), readings: Math.max(1, asked.readings), tagged: 1 });
+    const inClear = { ...asked, masked: escapeLiterals(value), tagged: 0 };
+    const [whole] = parseTags(masked);
+    const read = [...identitiesOf(deps.keys, value)].flatMap(([id, { category }]) => (category === undefined ? NAME_TYPES : [TAG_TYPE[category] as Tier12Type]).map((type) => ({ type, id })));
+    const candidates = whole?.kind === 'tier12' && whole.end - whole.start === masked.length ? [{ type: whole.type, id: whole.id }, ...read] : read;
+    const held = candidates.find((tag) => entries.has(keyTagEntry(deps.keys, of, tag)));
+    if (held !== undefined) return tagged(held);
+    if (entries.has(keyWordEntry(deps.keys, of, value))) return inClear;
+    if (ids.size >= VOCABULARY_MOST_IDS || anchors.some((tag) => { const id = tag.slice(tag.lastIndexOf('_') + 1, -1); return ids.has(id) || deps.knownTypes?.has(id) === true; })) return asked;
+    if (shown(vocabulary, deps, value) || clearTextVocabulary(deps.keys, `${of.field}: ${value}`).entries.every((entry) => entries.has(entry))) return inClear;
+    const elsewhere = read.find(({ type, id }) => ids.has(id) && (!isName(type) || deps.knownTypes?.get(id) === type));
+    return elsewhere === undefined ? asked : tagged(elsewhere);
 }
 
 /**
