@@ -2,11 +2,11 @@
 // (calls/replyRender.ts); the reply kept masked and, beside each distinct tag, its value or the code of why it stays a tag (the frame).
 // A family's value only where the request's exits, narrowed by the levels the core read again, let it out. Each row by its
 // own writings, never merged; a name by the first form in order -- a row's writing, or an answer's cited rows', then the question's --, else
-// the first a writing of its Space holds, a page's, a brief's or a record's the reader reads, or one whose shared tag the answer's masking
-// wrote: a name shows as it was written there, never folded to the registry's canonical; a Tier 3 value by the writing a readable row names
-// as its own, or by the question's; a card by its last four digits; no link of the coreference followed; a dictionary opened only for a tag
-// that needs it. Every material is held to the request's scope and opened under its own associated data; what does not open is the core's
-// defect. The core never holds a value rendered here.
+// the first a writing of its Space holds -- a page's, a brief's or a record's the reader reads, or, for an answer its thread kept, its turn's
+// own --, or one whose shared tag the answer's masking wrote: a name shows as it was written there, never folded to the registry's canonical;
+// a Tier 3 value by the writing a readable row names as its own, or by the question's; a card by its last four digits; no link of the
+// coreference followed; a dictionary opened only for a tag that needs it. Every material is held to the request's scope and opened under its
+// own associated data; what does not open is the core's defect. The core never holds a value rendered here.
 
 import { decodeBase64url } from '../../../../packages/anchor/src/index.ts';
 import { handleShown, type HandleResult, type UndefinedResult } from '../../../../packages/seal/src/index.ts';
@@ -89,11 +89,11 @@ export function materialOf(scope: RenderScope, rendering: Pick<ClearRendering, '
             return open(writing);
         },
         /**
-         * An identity's form as the first writing of the Space that holds one gives it, a page's, a brief's or a record's the reader reads: the
-         * writings' dictionaries opened in order, to the first that does; none where none does.
+         * An identity's form as the first writing of the Space that holds one gives it, a page's, a brief's or a record's the reader reads, or,
+         * for an answer its thread kept, its turn's own: the writings' dictionaries opened in order, to the first that does; none where none does.
          */
         form: (space: string, entity: string): HeldForm | undefined => firstOf([...writings.values()], (w) => (w.space === space ? open(w).forms.find((f) => f.id === entity) : undefined)),
-        /** The first form that `holds` takes, as the first of those writings that has one gives it, their dictionaries opened in order. */
+        /** The first form that `holds` takes, as the first writing of the Space that has one gives it, their dictionaries opened in order. */
         formWhere: (space: string, holds: (form: HeldForm) => boolean): HeldForm | undefined => firstOf([...writings.values()], (w) => (w.space === space ? open(w).forms.find(holds) : undefined)),
         /** The key of a Space's epoch, opened once from the request's wraps: what its results are opened under. */
         keyOf: keyring.keyOf,
@@ -192,9 +192,9 @@ function firstOf<T, V>(items: readonly T[], find: (item: T) => V | null | undefi
 
 /**
  * An answer's values beside its tags: a name by the first row it rests on whose writing holds it, else the question's form, else the first
- * form a writing of the request's Spaces holds, a page's, a brief's or a record's the reader reads; a Tier 3 value by the question, or by the
- * writing a readable row names as its own; a card where a row still read holds it; a handle by its result where every family its plan read
- * may leave.
+ * form a writing of the request's Spaces holds, a page's, a brief's or a record's the reader reads, or, where its thread kept it, its turn's
+ * own; a Tier 3 value by the question, or by the writing a readable row names as its own; a card where a row still read holds it; a handle by
+ * its result where every family its plan read may leave.
  */
 export function renderAnswer(scope: RenderScope, member: Pick<SearchAnswerMember, 'text'>, rendering: ClearRendering, question: QuestionMaterial): readonly Rendered[] {
     const material = materialOf(scope, rendering);
