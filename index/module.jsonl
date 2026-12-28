@@ -822,7 +822,7 @@
 {"path":"services/masker/src/calls/ingestFingerprint.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":145,"is_test":true}
 {"path":"services/masker/src/calls/ingestFingerprint.ts","service":"masker","layer":"service","owner":"masker/service","loc":39,"is_test":false}
 {"path":"services/masker/src/calls/ingestMask.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":862,"is_test":true}
-{"path":"services/masker/src/calls/ingestMask.ts","service":"masker","layer":"service","owner":"masker/service","loc":500,"is_test":false}
+{"path":"services/masker/src/calls/ingestMask.ts","service":"masker","layer":"service","owner":"masker/service","loc":520,"is_test":false}
 {"path":"services/masker/src/calls/keyMint.ts","service":"masker","layer":"service","owner":"masker/service","loc":31,"is_test":false}
 {"path":"services/masker/src/calls/mark.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":62,"is_test":true}
 {"path":"services/masker/src/calls/mark.ts","service":"masker","layer":"service","owner":"masker/service","loc":49,"is_test":false}
@@ -1040,7 +1040,7 @@
 {"path":"services/masker/src/pipeline/mask.corpus.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":76,"is_test":true}
 {"path":"services/masker/src/pipeline/mask.sheets.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":132,"is_test":true}
 {"path":"services/masker/src/pipeline/mask.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":1091,"is_test":true}
-{"path":"services/masker/src/pipeline/mask.ts","service":"masker","layer":"service","owner":"masker/service","loc":1081,"is_test":false}
+{"path":"services/masker/src/pipeline/mask.ts","service":"masker","layer":"service","owner":"masker/service","loc":1098,"is_test":false}
 {"path":"services/masker/src/pipeline/modelValues.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":861,"is_test":true}
 {"path":"services/masker/src/pipeline/modelValues.ts","service":"masker","layer":"service","owner":"masker/service","loc":580,"is_test":false}
 {"path":"services/masker/src/pipeline/occupancy.ts","service":"masker","layer":"service","owner":"masker/service","loc":85,"is_test":false}
@@ -1051,11 +1051,11 @@
 {"path":"services/masker/src/pipeline/propagation.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":752,"is_test":true}
 {"path":"services/masker/src/pipeline/propagation.ts","service":"masker","layer":"service","owner":"masker/service","loc":585,"is_test":false}
 {"path":"services/masker/src/pipeline/question.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":586,"is_test":true}
-{"path":"services/masker/src/pipeline/question.ts","service":"masker","layer":"service","owner":"masker/service","loc":560,"is_test":false}
+{"path":"services/masker/src/pipeline/question.ts","service":"masker","layer":"service","owner":"masker/service","loc":561,"is_test":false}
 {"path":"services/masker/src/pipeline/readings.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":267,"is_test":true}
 {"path":"services/masker/src/pipeline/readings.ts","service":"masker","layer":"service","owner":"masker/service","loc":240,"is_test":false}
-{"path":"services/masker/src/pipeline/recordKeys.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":236,"is_test":true}
-{"path":"services/masker/src/pipeline/recordKeys.ts","service":"masker","layer":"service","owner":"masker/service","loc":152,"is_test":false}
+{"path":"services/masker/src/pipeline/recordKeys.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":347,"is_test":true}
+{"path":"services/masker/src/pipeline/recordKeys.ts","service":"masker","layer":"service","owner":"masker/service","loc":211,"is_test":false}
 {"path":"services/masker/src/pipeline/registry.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":406,"is_test":true}
 {"path":"services/masker/src/pipeline/review26.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":157,"is_test":true}
 {"path":"services/masker/src/pipeline/scan.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":443,"is_test":true}
@@ -1067,8 +1067,8 @@
 {"path":"services/masker/src/pipeline/spans.ts","service":"masker","layer":"service","owner":"masker/service","loc":1082,"is_test":false}
 {"path":"services/masker/src/pipeline/testing/arrayWork.ts","service":"masker","layer":"service","owner":"masker/service","loc":42,"is_test":false}
 {"path":"services/masker/src/pipeline/tier3Marks.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":161,"is_test":true}
-{"path":"services/masker/src/pipeline/urls.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":939,"is_test":true}
-{"path":"services/masker/src/pipeline/urls.ts","service":"masker","layer":"service","owner":"masker/service","loc":173,"is_test":false}
+{"path":"services/masker/src/pipeline/urls.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":961,"is_test":true}
+{"path":"services/masker/src/pipeline/urls.ts","service":"masker","layer":"service","owner":"masker/service","loc":176,"is_test":false}
 {"path":"services/masker/src/sealed.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":131,"is_test":true}
 {"path":"services/masker/src/sealed.ts","service":"masker","layer":"service","owner":"masker/service","loc":79,"is_test":false}
 {"path":"services/masker/src/server/compose.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":730,"is_test":true}
@@ -1770,7 +1770,7 @@
 {"path":"tools/sealed/questionMask.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":92,"is_test":true}
 {"path":"tools/sealed/questionNames.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":37,"is_test":true}
 {"path":"tools/sealed/readerView.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":307,"is_test":true}
-{"path":"tools/sealed/recordKeys.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":106,"is_test":true}
+{"path":"tools/sealed/recordKeys.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":115,"is_test":true}
 {"path":"tools/sealed/rings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":106,"is_test":true}
 {"path":"tools/sealed/rowFilters.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":150,"is_test":true}
 {"path":"tools/sealed/rowWriters.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":329,"is_test":true}
