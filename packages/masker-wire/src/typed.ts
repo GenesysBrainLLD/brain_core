@@ -227,8 +227,8 @@ export function contractStretches(rendered: { readonly text: string; readonly st
 
 /**
  * Why a typed write's value is refused: of no kind its field takes, a required field left out, a field its contract does not hold, a tag
- * copied that its writer reads in clear in no writing (copies.ts), a datum read across its edge, of which a part is left that no tag can
- * stand for alone.
+ * copied that its writer reads in clear in no writing (copies.ts), something of it that its text's masking hides and no tag of its own can
+ * stand for, as a part of a datum read across its edge.
  */
 export const RECORD_ISSUES = Object.freeze(['kind', 'required', 'unknown_field', 'copied_tag', 'crossed', 'empty'] as const);
 export type RecordIssue = (typeof RECORD_ISSUES)[number];
