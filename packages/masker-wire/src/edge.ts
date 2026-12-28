@@ -380,7 +380,7 @@ export type ClearRowWritings = {
     readonly beside: readonly ClearBesideWriting[];
 } | null;
 
-/** The writes a value beside a row is rendered by: its record's own, and the page's the record rests on, whose values it may hold; none where none. */
+/** The writes a value beside a row is rendered by: its record's own, and the page's the record rests on, whose values it may hold; none where none. A name neither holds is another writing's (ClearRendering). */
 export type ClearBesideWriting = { readonly space: string; readonly writing: string | null; readonly also: string | null } | null;
 
 /** A row an answer rests on, by its writing: its Space and the namespace of the write it was masked in; none for a step, or a row the reader no longer reads. */

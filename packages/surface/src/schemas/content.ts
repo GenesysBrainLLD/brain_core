@@ -268,7 +268,7 @@ const besideMember = (what: string) => annotate(z.array(z.strictObject({
 })), { description: what }).optional();
 
 /** What renders a name beside a row that the write named does not hold (services/masker/src/edge/render.ts, valuesOf). */
-const ELSE_A_NAME = 'else, a name or an identifier, by the first writing of the same Space, of those the reply reads, that holds it';
+const ELSE_A_NAME = 'else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it';
 
 export const SearchRow = component('SearchRow', annotate(z.strictObject({
     ...writtenMembers(annotate(z.number().int().min(1), { description: "Its document's version the row is of." })),

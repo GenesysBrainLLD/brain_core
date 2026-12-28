@@ -17756,7 +17756,7 @@ SCHEMAS: dict[str, Any] = {
                 ],
             },
             "besideValues": {
-                "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads, that holds it; a Tier 3 value by the write of the page its record rests on too.",
+                "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the page its record rests on too.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
@@ -17770,7 +17770,7 @@ SCHEMAS: dict[str, Any] = {
                 ],
             },
             "briefValues": {
-                "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write, else, a name or an identifier, by the first writing of the same Space, of those the reply reads, that holds it; a Tier 3 value by the write of the row's page too.",
+                "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the row's page too.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
@@ -18024,7 +18024,7 @@ SCHEMAS: dict[str, Any] = {
                 "type": "array",
             },
             "nowValues": {
-                "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads, that holds it.",
+                "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
@@ -18139,7 +18139,7 @@ SCHEMAS: dict[str, Any] = {
                 "type": "array",
             },
             "values": {
-                "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads, that holds it.",
+                "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
