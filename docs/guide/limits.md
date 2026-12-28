@@ -102,13 +102,15 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **The masking also masks some words that name nobody**: the model reads each word in its context, with a threshold for each category and
   no list of words to stop it, so it can read a common word as a name -- a role written in small letters as a person, say. Among what may
   be masked are a product's, a program's or a trade's word, a role or a job's title, a number of no person -- a percentage, a count, hours,
-  a grade --, a financial or administrative term, a program's, an act's or a form's name, and a word of a URL's path or a file's name. Such
-  a word stands as a tag in the stores and in what a model reads.
+  a grade --, a financial or administrative term, a program's, an act's or a form's name, the word for a kind of name or of value ("city",
+  "company", "VAT number", "Benutzernamen"), but for those the model is asked for a value by ("IBAN", "account number"), a word of a URL's
+  path, and, as a domain, a file's or a column's name written with a dot ("notes.org", "cost.center"). Such a word stands as a tag in the
+  stores and in what a model reads. Of one page's percentages some may be masked, as amounts, and others not.
 - **A first name that is also an everyday word is masked wherever a text that names the person writes it with a capital**: "May" of "May
-  Chen" masks "in May" in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person. In a question, a word of a person's
-  name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048 newest names -- is masked as a person
-  even where the model does not read it as a name, unless the project's stores show that word in clear; and a first name the model reads as
-  an organization's is masked as an organization.
+  Chen" masks "in May", and the month of "11 May 2025", in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person.
+  In a question, a word of a person's name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048
+  newest names -- is masked as a person even where the model does not read it as a name, unless the project's stores show that word in
+  clear; and a first name the model reads as an organization's is masked as an organization.
 - **A handle or a role is masked as the model reads it**: a handle beside a name, as a board's minutes write one in brackets, may be masked
   as a person, an organization or a city, or stay in clear; and a role, an office's title or a job's title may be masked as an identifier.
 - **A name can be tagged as another kind than it is** (`tools/masking-benchmark/classes/type-without-context.json`): a company named by one
@@ -126,7 +128,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   a date and a city under one tag. Nothing of it is left in clear, but a reader of the masked text loses the clause, and two persons' names
   may share one identity.
 - **A name and the line under it may be read as one name**: the model can read a person's name and the place on the next line, as in an
-  address block, as one person, one tag, and nothing splits a name the model reads at a line break.
+  address block, as one person, one tag, and nothing splits a name the model reads at a line break. In a sheet the last cell of a row and the
+  first of the next may be read so too: the masked text loses the break between the two rows, and a word of theirs that names no one, a vote
+  or a shift, may be masked all down the sheet.
 
 ### Identities: one for two, and two for one
 
@@ -237,6 +241,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   joiner as a space, but not the Arabic letter mark, a soft hyphen or another format character, so a card or an account number with one of
   those between its groups stays in clear. A zero-width mark beside a space counts as a second space, which keeps the groups apart the same
   way.
+- **An id of the product's can hold a card's digits by chance**, as about one document's id in 3,700 does. An answer gives whole an id
+  that its sources show; in a question, a page or a memory, such an id is written with a card's tag inside it, and names nothing.
 - **A count after a money word is masked as an amount**: a number with a thousands separator or two decimals after a word such as "Total",
   "Balance" or "Price", and any one number under a column or after a key such a word names -- "Total items", `"total": 3` --, is read as a
   sum, in the safe direction.
@@ -339,19 +345,20 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A record may cite no words of its passage**: where the words its model gives are not found in the passage, or pass 2,000
   characters, the record is kept with no citation.
 - **A value an answer's model writes that is not the user's data stays as the model wrote it**: the masker masks what it can tell is the
-  user's -- a tag a source shows, a name the project knows, a value a source holds -- and what it cannot tell passes to the core as
-  written. A card number is the exception: the masker masks it to its last four digits, whoever wrote it. It tells the user's data by the
-  request's own sources, and names also by the 2,048 persons, organizations and places the reader's Spaces name most: an e-mail address, a
-  phone, an identifier, an amount, an address or a date of birth is the user's only where a source of the request holds it, and a value of
-  the user's passes as written where neither holds it, or where it is written otherwise -- an amount its reader does not read, a date or an
-  address in another writing, a nickname, their initials.
+  user's -- a tag a source shows, a name it is handed, a value a source holds -- and what it cannot tell passes to the core as
+  written. A card number is the exception: the masker masks it to its last four digits, whoever wrote it, but where it is digits of an id
+  that the request's sources show. It tells the user's data by those sources, and names also by the 2,048 persons, organizations and places
+  the reader's Spaces name most: an e-mail address, a phone, an identifier, an amount, an address or a date of birth is the user's only
+  where a source of the request holds it, and a value of the user's passes as written where neither holds it, or where it is written
+  otherwise -- an amount its reader does not read, a date or an address in another writing, a nickname, their initials.
 - **A value an answer names that only another of the reader's Spaces holds** is shown as not available in this search: a search renders
   what its own Spaces hold.
-- **A tag a model writes that no source shows and the project does not know is written `[REDACTED]`**, as an erasure's rewritten forms
-  and a name past 1,024 bytes are: the text does not tell them apart. What a model writes -- a brief, a record, a remembered fact, an
-  answer -- keeps a tag only where one of its sources shows that tag, or, for a name, where the project knows that identity under that
-  type. A name's tag written with another type is `[REDACTED]` too, and so is a tag the model copied wrong: a digit short or over, its type
-  in small letters, a bracket of another kind.
+- **A tag a model writes that no source shows, and of no name the masker is handed, is written `[REDACTED]`**, as an erasure's rewritten
+  forms and a name past 1,024 bytes are: the text does not tell them apart. What a model writes -- a brief, a record, a remembered fact, an
+  answer -- keeps a tag only where one of its sources shows that tag, or, for a name, where its masking is handed that identity under that
+  type: for a document's brief and records, among the project's 2,048 newest names; for an answer and the facts it remembers, among the
+  2,048 that the Spaces its asker reads name most. A name's tag written with another type is `[REDACTED]` too, and so is a tag the model
+  copied wrong: a digit short or over, its type in small letters, a bracket of another kind.
 - **A word the source's masking took for a name stays tagged in every text a model writes from that source**: every form the source
   tagged takes its tag there, in any case. So a common word tagged by mistake -- a one-word form, an acronym, a pronoun -- is tagged there
   too. Once that identity is erased, the word is `[REDACTED]` in every row that stays, and a record whose only subject it was is deleted.

@@ -1,7 +1,7 @@
 // The model's tokens, what its work on a text grows with, counted by the masker before any rule or the model reads the text, with no
 // request to the runtime: its encoder reads each token of a window with every other, and neither a text's length nor its words bound
 // them -- a run of one letter is one word, 20,000 units of U+FB2D are 60,001 tokens --, so what one text it reads holds (MAX_MODEL_TOKENS) and
-// the windows' width (ner/windows.ts) are counted in tokens. A text is read as the model's library reads it (gliner2 2.1.0, the pinned
+// the windows' width (ner/windows.ts) are counted in tokens. A text is read as the model's library reads it (gliner2 2.2.0, the pinned
 // tokenizer.json): none where it is spaces alone, else ended with a period where it ends with none, "!" or "?", split in its words
 // (libraryWords, each read once, in time linear in the text), each lowercased and tokenized alone. A word ASCII once lowercased is
 // counted over the vocabulary's ASCII pieces (ner/pieces.txt) by the library's own search, its count the model's; any other 1 and the

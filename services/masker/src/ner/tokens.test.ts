@@ -58,7 +58,7 @@ test('@lesson the count is the real tokenizer\'s for every text whose words are 
 
 test('the library\'s words: each recorded text split as the library split it, and every code point a word character, a space or neither as it reads it', () => {
     TEXTS.forEach((text, i) => assert.equal(digest(wordsOf(text)).slice(0, 16), RECORDED.words[i], `text ${i}`));
-    // A character twice: no word if a space, one if a word character, two if neither -- the library's census (gliner2 2.1.0's splitter on
+    // A character twice: no word if a space, one if a word character, two if neither -- the library's census (gliner2 2.2.0's splitter on
     // Python 3.11, Unicode 14.0, read in the runtime's environment). Another Unicode on either side moves a count.
     const census = [0, 0, 0];
     for (let c = 0; c <= 0x10ffff; c++) {

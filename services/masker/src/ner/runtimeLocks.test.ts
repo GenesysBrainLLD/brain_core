@@ -29,7 +29,7 @@ test('the GPU\'s lock holds torch\'s CUDA build of the version pinned, and NVIDI
     const version = pinsOf(read('pyproject.toml')).dependencies.find((d) => d.startsWith('torch=='))!.split('==')[1]!;
     const gpu = read('cuda13', 'uv.lock');
     const cpu = read('uv.lock');
-    assert.deepEqual(lockedOf(gpu, 'torch'), [`${version}+cu130`]);
+    assert.deepEqual(lockedOf(gpu, 'torch'), [`${version}+cu132`]);
     assert.match(gpu, /^name = "nvidia-cudnn-cu13"$/mu);
     assert.doesNotMatch(cpu, /^name = "nvidia-/mu);
     assert.ok(lockedOf(cpu, 'torch').every((v) => v === version || v === `${version}+cpu`), JSON.stringify(lockedOf(cpu, 'torch')));

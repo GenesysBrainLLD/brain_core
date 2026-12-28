@@ -5180,6 +5180,7 @@
 {"from_module":"services/masker/src/calls/completion.test.ts","to_module":"services/masker/src/tags/vocabulary.ts","kind":"import"}
 {"from_module":"services/masker/src/calls/completion.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/masker/src/calls/completion.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
+{"from_module":"services/masker/src/calls/completion.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
 {"from_module":"services/masker/src/calls/completion.ts","to_module":"services/masker/src/calls/derivedMask.ts","kind":"import"}
 {"from_module":"services/masker/src/calls/completion.ts","to_module":"services/masker/src/calls/facts.ts","kind":"import"}
 {"from_module":"services/masker/src/calls/completion.ts","to_module":"services/masker/src/calls/ingestMask.ts","kind":"import"}
@@ -6471,6 +6472,7 @@
 {"from_module":"services/masker/src/ner/model.test.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/ner/model.test.ts","to_module":"services/masker/src/ner/model.ts","kind":"import"}
 {"from_module":"services/masker/src/ner/model.ts","to_module":"services/masker/src/canonicalJson.ts","kind":"import"}
+{"from_module":"services/masker/src/ner/model.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/ner/model.ts","to_module":"services/masker/src/sealed.ts","kind":"import"}
 {"from_module":"services/masker/src/ner/port.ts","to_module":"services/masker/src/categories.ts","kind":"import-type"}
 {"from_module":"services/masker/src/ner/port.ts","to_module":"services/masker/src/entities.ts","kind":"import-type"}
@@ -6524,11 +6526,14 @@
 {"from_module":"services/masker/src/pipeline/address.test.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/address.test.ts","to_module":"services/masker/src/detectors/index.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/address.test.ts","to_module":"services/masker/src/ner/port.ts","kind":"import-type"}
+{"from_module":"services/masker/src/pipeline/address.test.ts","to_module":"services/masker/src/pipeline/address.ts","kind":"import"}
+{"from_module":"services/masker/src/pipeline/address.test.ts","to_module":"services/masker/src/pipeline/occupancy.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/address.test.ts","to_module":"services/masker/src/pipeline/spans.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/address.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/address.ts","to_module":"services/masker/src/pipeline/candidate.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/address.ts","to_module":"services/masker/src/pipeline/dictionary.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/address.ts","to_module":"services/masker/src/pipeline/fold.ts","kind":"import"}
+{"from_module":"services/masker/src/pipeline/address.ts","to_module":"services/masker/src/pipeline/occupancy.ts","kind":"import-type"}
 {"from_module":"services/masker/src/pipeline/alone.test.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/alone.test.ts","to_module":"services/masker/src/ner/port.ts","kind":"import-type"}
 {"from_module":"services/masker/src/pipeline/alone.test.ts","to_module":"services/masker/src/ner/testing/nerDouble.ts","kind":"import"}
@@ -6765,6 +6770,7 @@
 {"from_module":"services/masker/src/pipeline/mask.ts","to_module":"services/masker/src/pipeline/gates.ts","kind":"import-type"}
 {"from_module":"services/masker/src/pipeline/mask.ts","to_module":"services/masker/src/pipeline/largeValue.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/mask.ts","to_module":"services/masker/src/pipeline/modelValues.ts","kind":"import"}
+{"from_module":"services/masker/src/pipeline/mask.ts","to_module":"services/masker/src/pipeline/occupancy.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/mask.ts","to_module":"services/masker/src/pipeline/secondaryCache.ts","kind":"import-type"}
 {"from_module":"services/masker/src/pipeline/mask.ts","to_module":"services/masker/src/pipeline/spans.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/mask.ts","to_module":"services/masker/src/pipeline/urls.ts","kind":"import"}
@@ -6960,12 +6966,14 @@
 {"from_module":"services/masker/src/pipeline/spans.test.ts","to_module":"services/masker/src/detectors/index.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.test.ts","to_module":"services/masker/src/detectors/types.ts","kind":"import-type"}
 {"from_module":"services/masker/src/pipeline/spans.test.ts","to_module":"services/masker/src/ner/port.ts","kind":"import-type"}
+{"from_module":"services/masker/src/pipeline/spans.test.ts","to_module":"services/masker/src/pipeline/occupancy.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.test.ts","to_module":"services/masker/src/pipeline/spans.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.test.ts","to_module":"services/masker/src/tags/normalize.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.test.ts","to_module":"services/masker/src/testing/cost.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/amount.ts","kind":"import"}
+{"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/identifiers.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/separators.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/detectors/types.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/spans.ts","to_module":"services/masker/src/entities.ts","kind":"import"}

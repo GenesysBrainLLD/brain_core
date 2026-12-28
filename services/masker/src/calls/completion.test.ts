@@ -303,6 +303,29 @@ test('@lesson a tag of a source left out of the call, past its bounds, is REDACT
     assert.deepEqual(answer.step, { kind: 'answer', text: `${REDACTED} chaired it.`, rows: [], from: 'memory', faults: { handles: [], tags: [ysolde], forms: 0 } });
 });
 
+// @lesson -- red with a card masked whatever the evidence (pipeline/derived.ts, inAnId), or with no id of the prompt handed to the masking
+// (calls/completion.ts, idsShown): about one id in 3,700 holds a card's form by chance, "doc_ab0c[CARD_*1111]d2...", a tag no read shows,
+// and the answer that quotes it is asked again to its last step, then none.
+test('@lesson an id the request\'s prompt shows holds no card, however its digits run: a document\'s, a type\'s, a Space\'s and a record\'s, quoted by an answer or a search, stay as written; a card in an id no prompt shows, in one cut, or beside an id is masked', async () => {
+    const card = '4111111111111111';
+    const [doc, type, space, record] = [`doc_ab0c${card}d2e4f6a8b0c2`, `typ_0a1b${card}c2d3`, `space_${card}a01bc2d3`, `${card}a1b2c3d4e5f6a7b8`];
+    const prompt = `The documents you may read, by id | title:\n${doc} | (no title)\n{"type":"${type}","space":"${space}","record":"${record}"}\nThe steps so far:`;
+    const r = await completionWorld();
+    const run = async (text: string, shown = prompt) => textOf((await completion(r.call({ ...STEP, prompt: shown }), depsOf(r.world, answerWritten(text, []), []).deps, signal(), 20_000)).answer.step);
+    const quoted = `It stands in ${doc}, as \`${doc.replace('_', '\\_')}\` and ${type}, in ${space}, record ${record}.`;
+    assert.equal(await run(quoted), quoted);
+    const words = `lease ${doc}`;
+    const search = await completion(r.call({ ...STEP, prompt }), depsOf(r.world, { tool: 'search', call: JSON.stringify({ query: words }), answer: null }, []).deps, signal(), 20_000);
+    assert.deepEqual(search.answer.step, { kind: 'call', tool: 'search', call: { query: words }, nameKeys: [] });
+    // The controls: a prompt that shows another, longer by a digit; a digit short, a digit more; and the card alone, beside the id or joined to it by a sign.
+    assert.equal(await run(`It stands in ${doc}, record ${record}.`, `Documents: ${doc}0, 0${record}`), 'It stands in doc_ab0c[CARD_*1111]d2e4f6a8b0c2, record [CARD_*1111]a1b2c3d4e5f6a7b8.');
+    assert.equal(await run(`It stands in ${doc.slice(0, -1)} and ${doc}0.`), 'It stands in doc_ab0c[CARD_*1111]d2e4f6a8b0c and doc_ab0c[CARD_*1111]d2e4f6a8b0c20.');
+    assert.equal(await run(`${doc}: ${card}, ${doc}-${card}, 4111 1111 1111 1111.`), `${doc}: [CARD_*1111], ${doc}-[CARD_*1111], [CARD_*1111].`);
+    // A digit more before an id that the card's digits end is another id, as one after it is.
+    const ended = `a1b2c3d4e5f6a7bc${card}`;
+    assert.equal(await run(`Record ${ended}, not 0${ended}.`, `Records: ${ended}`), `Record ${ended}, not 0a1b2c3d4e5f6a7bc[CARD_*1111].`);
+});
+
 // @lesson -- red with a computation's handle read as an invented tag (pipeline/derived.ts, segmentOf): an answer that cites the request's
 // result loses it to REDACTED, and the core cannot render the value the agent computed.
 test('@lesson the request\'s handles stay handles: one of its results\' namespace kept as written, one of another\'s REDACTED and at fault as written, a handle copied wrong a form at fault', async () => {
@@ -319,7 +342,7 @@ test('@lesson the request\'s handles stay handles: one of its results\' namespac
 
 // @lesson -- red with a model's value of rule 3 masked under a tag minted for it, or REDACTED (pipeline/derived.ts, RequestMasking): the
 // user reads a tag, or REDACTED, for a name, an address or an amount the model knows and the user's data does not hold.
-test('@lesson a value the model writes that no source shows and the user\'s data does not hold stays as written -- a name, an email address, an amount, a postal address, a name past a canonical\'s bound --, under the rules derived/10; one of the user\'s data takes its tag: a form a source shows, an identity the registry knows, an amount of the same value in the same currency, an address a source\'s write holds; a part a hyphen joins to her name as written beside her tag; a name sharing a given name alone with the user\'s, an organization its legal suffix, or an amount in another currency, a sign several share or none, as written; a card masked, whoever wrote it', async () => {
+test('@lesson a value the model writes that no source shows and the user\'s data does not hold stays as written -- a name, an email address, an amount, a postal address, a name past a canonical\'s bound --, under the rules derived/11; one of the user\'s data takes its tag: a form a source shows, an identity the registry knows, an amount of the same value in the same currency, an address a source\'s write holds; a part a hyphen joins to her name as written beside her tag; a name sharing a given name alone with the user\'s, an organization its legal suffix, or an amount in another currency, a sign several share or none, as written; a card masked, whoever wrote it', async () => {
     const r = await completionWorld();
     const names = [nameOf('Maribel Quanstrom', 'PERSON'), nameOf('Halloran Tidewater', 'ORGANIZATION'), nameOf('Elspeth Varrow', 'PERSON')];
     const own = 'Maribel Quanstrom of maribel@quanstrom.example paid Halloran Tidewater EUR 1,200';

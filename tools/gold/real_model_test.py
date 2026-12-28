@@ -24,7 +24,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 THIS = os.path.abspath(__file__)
 SCRIPT = os.path.join(HERE, "real-model.sh")
-RUNTIME = "gliner2==2.1.0 torch==0.0.0+stub transformers==0.0.1+stub tokenizers==0.0.2+stub cpu threads=1"
+RUNTIME = "gliner2==2.2.0 torch==0.0.0+stub transformers==0.0.1+stub tokenizers==0.0.2+stub cpu threads=1"
 IDENTITY = {"model": "m", "revision": "r", "threshold": 0.025, "labels": "en1", "runtime": RUNTIME, "configuration": "c"}
 UNAVAILABLE = [503, '{"error":"unavailable"}']
 NULL_IDENTITY = [200, '{"status":"ok","identity":null}']

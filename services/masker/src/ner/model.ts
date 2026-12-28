@@ -7,6 +7,7 @@
 // with the labels shipped, each off a grid by its category's F2.
 
 import { canonicalJson, sha256Hex } from '../canonicalJson.ts';
+import { isNameReading } from '../categories.ts';
 import { SealedMap, sealedDeep } from '../sealed.ts';
 
 /** A window's width and overlap in UTF-16 code units, and in the model's tokens (ner/tokens.ts): the shape of WINDOW_PLAN, below, which ner/windows.ts cuts by. */
@@ -16,7 +17,7 @@ export const NER_MODEL = sealedDeep({
     model: 'fastino/gliner2-privacy-filter-PII-multi',
     revision: 'e40819b10177c9b9cdea62a3ece5cfdebd921e01',
     licence: 'Apache-2.0',
-    library: 'gliner2==2.1.0',
+    library: 'gliner2==2.2.0',
     files: [
         { path: 'config.json', sha256: '164f17362bcf9d114067d3465e7374bfdd79ce6b605acb745de5a49dabb9595c', bytes: 252 },
         { path: 'encoder_config/config.json', sha256: 'f27dd63cc43a248d2566f0b6ad7a115db353676ce0561dcbca45bac766464c1a', bytes: 895 },
@@ -105,3 +106,41 @@ export const READING_THRESHOLD: SealedMap<string, number> = (() => {
     for (const [, reading, threshold] of NER_MODEL.labels) out.set(reading, Math.min(out.get(reading) ?? Infinity, threshold));
     return new SealedMap(out);
 })();
+
+/** The plural of a value's label in English, by its last letters: "addresses", "usernames". */
+const plural = (words: string): string => (/(?:s|x|ch|sh)$/u.test(words) ? `${words}es` : `${words}s`);
+
+/** What a value's label asks for, in its own words: the label whole, each thing of one that lists ("website or domain"), what an "of" parts ("amount of money"). */
+function askedBy(label: string): string[] {
+    const whole = label.replaceAll('_', ' ');
+    return [whole, ...whole.split(/ or | of (?:a )?/u)];
+}
+
+/** Words as a label writes them: letters alone, blanks between two, or one underscore, hyphen or apostrophe ("passport_number", "E-mail", "Driver's license number"). */
+const AS_WORDS = /^\p{L}+(?:(?:\s+|[_'\u2019\u2010-])\p{L}+)*$/u;
+
+/** The letters of words alone: what parts them makes no difference, nor does their case, which those who ask fold. */
+const lettersOf = (words: string): string => words.replace(/\P{L}/gu, '');
+
+/** Of each reading of a value, the words its labels ask for it by, one or many of the thing: their letters alone. */
+const ASKED_BY: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+    const out = new Map<string, Set<string>>();
+    for (const [label, reading] of NER_MODEL.labels) {
+        if (isNameReading(reading)) continue;
+        const words = out.get(reading) ?? new Set<string>();
+        for (const asked of askedBy(label)) for (const form of [asked, plural(asked)]) words.add(lettersOf(form.toLowerCase()));
+        out.set(reading, words);
+    }
+    return out;
+})();
+
+/**
+ * Whether a surface read as a value is the very words the value is asked by. A text that names the kind of a value ("Which IBAN do we use?", a
+ * form's "Account number:") is read as holding one, since the model marks what is nearest to each label it is given: the kind's name is
+ * nobody's value. One with a digit, or with a sign that parts no words, is somebody's ("username72", "@username", "user.name"). A name's
+ * reading is never one: people, companies and places are called by a label's word ("Park", "Merchants", "Landmark").
+ */
+export function saysItsLabel(reading: string, surface: string): boolean {
+    const words = surface.normalize('NFKC').toLowerCase();
+    return AS_WORDS.test(words) && ASKED_BY.get(reading)?.has(lettersOf(words)) === true;
+}

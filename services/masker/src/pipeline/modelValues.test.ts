@@ -17,7 +17,7 @@ import { detectWindowed } from '../ner/windows.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
 import { assertLinear } from '../testing/cost.ts';
 import { mask } from './mask.ts';
-import { holdsItsKind, lastFourOf, modelValueCanonical, nationalCanonical, openingAt, spokenDigits } from './modelValues.ts';
+import { holdsItsKind, holdsSpokenNumber, lastFourOf, modelValueCanonical, nationalCanonical, openingAt, spokenDigits } from './modelValues.ts';
 import { escapePositions } from './spans.ts';
 import { INERT } from '../detectors/separators.ts';
 import { Prng } from '../testing/corpus/prng.ts';
@@ -599,6 +599,11 @@ test('@lesson an address the model reads is keyed as its rule keys it, whatever 
     assert.equal(key('email', 'orlena at example.org'), 'orlena@example.org');
     assert.equal(key('email', 'Orlena AT Example.org'), key('email', 'orlena@example.org'));
     assert.equal(key('email', 'look at this'), 'look at this', 'no host, no address: as written');
+});
+
+test('@lesson a number read out is known by two of its words in a row, digits, teens and tens; one such word is a name\'s', () => {
+    for (const spoken of ['DE eighty nine thirty seven zero four', 'four zero seven', 'Twenty-one', 'double four', 'one hundred', 'seven, seven', 'Oh nine']) assert.ok(holdsSpokenNumber(spoken), spoken);
+    for (const name of ['HARWELL SAVINGS BANK', 'Five Rivers Bank', 'Bank One', 'One Harwell Seven', 'Five & Nine', 'Two (Three)', 'First Harwell', '', '40 71 88']) assert.ok(!holdsSpokenNumber(name), name);
 });
 
 test('@lesson a value is read as its canonical reads it, after NFKC: a handle in circled letters holds its kind, a phone or a card in superscript, circled or mathematical digits its digits, a phone spoken in circled letters its words -- each kept and keyed as its NFKC spelling; a sign alone is no value', async () => {
