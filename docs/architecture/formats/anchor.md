@@ -207,7 +207,8 @@ recovery root's as `anchor_use_mismatch`, as always. With one main root pinned, 
 client verifies no key and seals nothing until it is given an anchor that pins the new main root. An anchor made after a
 loss of `Rp`, not a compromise, pins the lost root beside the new one, both live, so that the lost root's certificates
 stay valid until they expire; a revocation of one of the two leaves the other's standing. The core serves revocations
-beside the certificates and can hide them: only the new anchor, given to each client, closes the compromise.
+beside the certificates and can hide them: only an anchor that no longer trusts the compromised root, given to each
+client, closes the compromise.
 
 ## The anchor a client is given
 
@@ -228,8 +229,10 @@ grammar is the certificate's wherever the two meet, so that every verifier takes
 - a revoked root one of its own main roots, the list read as a set, as a snapshot's is (the vectors' anchor
   `revoked-twice`).
 
-Anything else is refused, a TypeError or a ValueError, not a refusal code: no client is made of it. An anchor made after a
-compromise pins the new main root beside the old one and lists the old one revoked (the vectors' anchor `next-release`).
+Anything else is refused before any certificate is read, by none of the codes below: a verifier raises a TypeError or a
+ValueError, which the SDKs answer as `invalid_request`, the CLI as `anchor_missing` and the masker's start as
+`anchor_refused`. An anchor made after a compromise pins the new main root beside the old one and lists the old one
+revoked (the vectors' anchor `next-release`).
 
 ## The reply-signing key, by kid
 
