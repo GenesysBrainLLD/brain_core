@@ -1055,7 +1055,7 @@
 {"path":"services/masker/src/pipeline/readings.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":267,"is_test":true}
 {"path":"services/masker/src/pipeline/readings.ts","service":"masker","layer":"service","owner":"masker/service","loc":240,"is_test":false}
 {"path":"services/masker/src/pipeline/recordKeys.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":524,"is_test":true}
-{"path":"services/masker/src/pipeline/recordKeys.ts","service":"masker","layer":"service","owner":"masker/service","loc":232,"is_test":false}
+{"path":"services/masker/src/pipeline/recordKeys.ts","service":"masker","layer":"service","owner":"masker/service","loc":233,"is_test":false}
 {"path":"services/masker/src/pipeline/registry.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":406,"is_test":true}
 {"path":"services/masker/src/pipeline/review26.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":157,"is_test":true}
 {"path":"services/masker/src/pipeline/scan.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":443,"is_test":true}
