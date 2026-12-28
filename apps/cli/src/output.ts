@@ -75,9 +75,10 @@ export function printable(text: string, max?: number): string {
 const cutMark = (left: number): string => `\u2026 ${left} more`;
 
 /**
- * A JSON value a peer wrote, as the CLI prints it -- a refusal's members, past the stop of a document a program resumes from --: every
- * string in it, a member's name among them, redacted and only then cut at PRINTED_TEXT_MAX, so that no head of a secret survives a cut
- * inside it; each list and object cut at its first PRINTED_ITEMS_MAX items, a last item counting what the cut left out.
+ * A JSON value a peer wrote, as the CLI prints it -- a refusal's members, past the stop of a document a program resumes from and the next step,
+ * which printRefusal puts in whole --: every string in it, a member's name among them, redacted and only then cut at PRINTED_TEXT_MAX, so
+ * that no head of a secret survives a cut inside it; each list and object cut at its first PRINTED_ITEMS_MAX items, a last item counting what
+ * the cut left out.
  */
 function bounded(value: unknown): unknown {
     if (typeof value === 'string') return cut(redact(value), PRINTED_TEXT_MAX);

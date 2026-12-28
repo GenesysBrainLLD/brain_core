@@ -4,8 +4,9 @@
 // holds its schema quotes no credential the process knows, in its text or in its structured content; every line the CLI writes on its
 // stderr goes through output.ts's one printer -- each known secret in the line redacted, each character a terminal acts on written as its
 // escape, a peer's text cut at PRINTED_TEXT_MAX where it is put in, but for one that whole() hands over, a refusal's next step --, which a
-// reading of apps/cli/src holds for code written later: no write to the stderr anywhere else; a valid problem is printed bounded, its arrays
-// and objects as its strings; and the redaction comes before the cut, so that no head of a secret survives where a cut falls inside it.
+// reading of apps/cli/src holds for code written later: no write to the stderr anywhere else; a valid problem is printed bounded, but for that
+// step, its arrays and objects as its strings; and the redaction comes before the cut, so that no head of a secret survives where a cut falls
+// inside it.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
