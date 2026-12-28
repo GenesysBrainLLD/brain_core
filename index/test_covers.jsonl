@@ -4987,6 +4987,11 @@
 {"test_file":"tools/release/clients/verdict.test.ts","module":"tools/release/clients/witness.ts","kind":"spec"}
 {"test_file":"tools/release/clients/verdict.test.ts","module":"tools/tests/run.ts","kind":"spec"}
 {"test_file":"tools/release/installation/differences.test.ts","module":"tools/release/installation/differences.ts","kind":"spec"}
+{"test_file":"tools/release/installation/large.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
+{"test_file":"tools/release/installation/large.test.ts","module":"tools/compare/release.ts","kind":"lesson"}
+{"test_file":"tools/release/installation/large.test.ts","module":"tools/rehearsal/contracts.ts","kind":"lesson"}
+{"test_file":"tools/release/installation/large.test.ts","module":"tools/release/installation/large.ts","kind":"lesson"}
+{"test_file":"tools/release/installation/large.test.ts","module":"tools/release/installation/tables.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/later.test.ts","module":"services/core/src/worker/deletionRunner.ts","kind":"spec"}
 {"test_file":"tools/release/installation/later.test.ts","module":"tools/rehearsal/contracts.ts","kind":"spec"}
 {"test_file":"tools/release/installation/later.test.ts","module":"tools/release/installation/program.ts","kind":"spec"}
@@ -5013,6 +5018,7 @@
 {"test_file":"tools/release/installation/restored.test.ts","module":"services/core/src/http/feedCursor.ts","kind":"spec"}
 {"test_file":"tools/release/installation/restored.test.ts","module":"services/core/src/http/testing/admissionTicket.ts","kind":"spec"}
 {"test_file":"tools/release/installation/restored.test.ts","module":"tools/rehearsal/contracts.ts","kind":"spec"}
+{"test_file":"tools/release/installation/restored.test.ts","module":"tools/release/installation/large.ts","kind":"spec"}
 {"test_file":"tools/release/installation/restored.test.ts","module":"tools/release/installation/program.ts","kind":"spec"}
 {"test_file":"tools/release/installation/restored.test.ts","module":"tools/release/installation/testing/world.ts","kind":"spec"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
@@ -5021,9 +5027,11 @@
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/rehearsal/issuer.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/clients.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/kept.ts","kind":"lesson"}
+{"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/large.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/people.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/run.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/settings.ts","kind":"lesson"}
+{"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/tables.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/tables.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/tables.test.ts","module":"services/core/src/repositories/testing/waits.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/tables.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}

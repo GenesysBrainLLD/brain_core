@@ -597,9 +597,11 @@ release's database, set aside: it opens again under the newer one, which you put
 
 Then run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in use another
 name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back `$DB-part-` and
-the moment, and puts the copy back anew. It drops none. The last line prints the name of the database, `$DB`. Where it prints none, nothing
-has changed, and `$B/up/database` cannot be read or is empty: put the name back by the upgrade's line for it, `$B/up` in the place of
-`$GB/up`, and run this again before you go on:
+the moment, and puts the copy back anew. It drops none. `PGOPTIONS` has the server make each index of the copy with one process, in at most
+1 GB of memory of its own. Left to itself, it makes a large Space's with several, for which it needs nearly 64 MB of shared memory, all that
+a Postgres in a container has unless told otherwise, and processes that it cannot start where those it may have are all taken. The last line
+prints the name of the database, `$DB`. Where it prints none, nothing has changed, and `$B/up/database` cannot be read or is empty: put the
+name back by the upgrade's line for it, `$B/up` in the place of `$GB/up`, and run this again before you go on:
 
 ```sh
 restore() {
@@ -611,7 +613,8 @@ SELECT EXISTS (SELECT FROM pg_database WHERE datname = :'db') AS there,
 ALTER DATABASE :"db" RENAME TO :"aside";
 \endif
 EOF
-    pg_restore --create --exit-on-error -d "$DATABASE_URL" "$AFTER/copy/database" &&
+    PGOPTIONS='-c max_parallel_maintenance_workers=0 -c maintenance_work_mem=1GB' \
+      pg_restore --create --exit-on-error -d "$DATABASE_URL" "$AFTER/copy/database" &&
     psql "${DATABASE_URL%/*}/$DB" -X -v ON_ERROR_STOP=1 -c ANALYZE && rm "$AFTER/copy/database"
 }
 DB="$(cat "$B/up/database")" && [ -n "$DB" ] && printf '%s\n' "$DB"
