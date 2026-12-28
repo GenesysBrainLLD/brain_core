@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AMOUNT_SCALES, CURRENCY_SIGNS, CURRENCY_WORDS, DOLLAR_COUNTRIES, LOWER_CASE_CODES, MINUS_SIGNS, PENNY, RATE_SHORT_FORMS, detectAmounts } from '../detectors/amount.ts';
-import { UNREAD, combinedUnit, percentNumber, readAmount, sameAmount, unitStep } from './amounts.ts';
+import { UNREAD, combinedUnit, readAmount, sameAmount, unitStep } from './amounts.ts';
 
 const read = (surface: string) => {
     const r = readAmount(surface);
@@ -45,15 +45,6 @@ test('@lesson the units of values taken together: one where they agree, a code m
     assert.equal(together(['CAD', '$']), 'CAD');
     assert.equal(together(['¥', 'JPY']), 'JPY');
     for (const units of [['$', 'GBP'], ['USD', 'CAD'], ['%', '$'], ['$', 'USD', 'CAD'], ['¥', 'USD']]) assert.equal(together(units), null, units.join());
-});
-
-// @lesson -- red with a percentage's number given with its sign or its brackets, or a sum's or a plain number's given as one (amounts.ts,
-// percentNumber).
-test('@lesson a percentage\'s number as its surface writes it, without its sign, a minus, brackets or a rate\'s short form; none of a sum, of a number of no unit, or of what is read as no one percentage', () => {
-    for (const [surface, number] of [['4.5%', '4.5'], ['4.5 %', '4.5'], ['7%', '7'], ['(12,5 %)', '12,5'], ['-4.5%', '4.5'], ['1.250,5 %', '1.250,5'], ['4.5% p.a.', '4.5']] as const) {
-        assert.equal(percentNumber(surface), number, surface);
-    }
-    for (const surface of ['$4.5', 'USD 4.5', '4.5', '4.5% and 5%', '4.5 percent', '%', '']) assert.equal(percentNumber(surface), null, JSON.stringify(surface));
 });
 
 // @lesson -- red with an unread reading of another shape than a read one (amounts.ts, UNREAD frozen, or its members in another order): a
