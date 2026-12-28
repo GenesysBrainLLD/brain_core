@@ -2704,6 +2704,8 @@
 {"test_file":"services/masker/src/calls/toolMask.test.ts","module":"services/masker/src/calls/turns.ts","kind":"lesson"}
 {"test_file":"services/masker/src/calls/toolMask.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
 {"test_file":"services/masker/src/calls/toolMask.test.ts","module":"services/masker/src/server/readers.ts","kind":"lesson"}
+{"test_file":"services/masker/src/calls/toolMask.test.ts","module":"services/masker/src/tags/identity.ts","kind":"lesson"}
+{"test_file":"services/masker/src/calls/toolMask.test.ts","module":"services/masker/src/tags/normalize.ts","kind":"lesson"}
 {"test_file":"services/masker/src/calls/toolMask.test.ts","module":"services/masker/src/tags/vocabulary.ts","kind":"lesson"}
 {"test_file":"services/masker/src/calls/turnFingerprint.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"services/masker/src/calls/turnFingerprint.test.ts","module":"packages/seal/src/index.ts","kind":"lesson"}

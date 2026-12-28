@@ -206,7 +206,7 @@
 {"table":"end_users","module":"services/core/src/schema/end-users.ts","mode":"define","file":"services/core/src/schema/end-users.ts","line":16}
 {"table":"entity_canonicals","module":"services/core/src/schema/masking-registry.ts","mode":"define","file":"services/core/src/schema/masking-registry.ts","line":308}
 {"table":"entity_identity","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":596}
-{"table":"entity_identity","module":"services/core/src/repositories/vocabularySummary.ts","mode":"read","file":"services/core/src/repositories/vocabularySummary.ts","line":63}
+{"table":"entity_identity","module":"services/core/src/repositories/vocabularySummary.ts","mode":"read","file":"services/core/src/repositories/vocabularySummary.ts","line":69}
 {"table":"entity_identity","module":"services/core/src/schema/masking-registry.ts","mode":"define","file":"services/core/src/schema/masking-registry.ts","line":52}
 {"table":"entity_values","module":"services/core/src/schema/masking-registry.ts","mode":"define","file":"services/core/src/schema/masking-registry.ts","line":282}
 {"table":"erasure_marks","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":2270}
@@ -329,7 +329,7 @@
 {"table":"memories","module":"services/core/src/repositories/writerRows.ts","mode":"read","file":"services/core/src/repositories/writerRows.ts","line":131}
 {"table":"memories","module":"services/core/src/repositories/writerRows.ts","mode":"read","file":"services/core/src/repositories/writerRows.ts","line":135}
 {"table":"memories","module":"services/core/src/repositories/writerRows.ts","mode":"write","file":"services/core/src/repositories/writerRows.ts","line":136}
-{"table":"memories","module":"services/core/src/repositories/writtenKeys.ts","mode":"read","file":"services/core/src/repositories/writtenKeys.ts","line":35}
+{"table":"memories","module":"services/core/src/repositories/writtenKeys.ts","mode":"read","file":"services/core/src/repositories/writtenKeys.ts","line":38}
 {"table":"memories","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":851}
 {"table":"memory_ids","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":815}
 {"table":"oauth_authorizations","module":"services/core/src/repositories/authorizationServer.ts","mode":"write","file":"services/core/src/repositories/authorizationServer.ts","line":102}
@@ -517,8 +517,8 @@
 {"table":"record_types","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":211}
 {"table":"record_types","module":"services/core/src/search/history.test.ts","mode":"write","file":"services/core/src/search/history.test.ts","line":105}
 {"table":"record_types","module":"services/core/src/search/holdsCases.test.ts","mode":"write","file":"services/core/src/search/holdsCases.test.ts","line":1734}
-{"table":"record_types","module":"services/core/src/search/tools.test.ts","mode":"write","file":"services/core/src/search/tools.test.ts","line":1189}
-{"table":"record_types","module":"services/core/src/search/tools.test.ts","mode":"write","file":"services/core/src/search/tools.test.ts","line":2049}
+{"table":"record_types","module":"services/core/src/search/tools.test.ts","mode":"write","file":"services/core/src/search/tools.test.ts","line":1186}
+{"table":"record_types","module":"services/core/src/search/tools.test.ts","mode":"write","file":"services/core/src/search/tools.test.ts","line":2046}
 {"table":"record_types","module":"services/core/src/search/tools.test.ts","mode":"write","file":"services/core/src/search/tools.test.ts","line":231}
 {"table":"record_types","module":"services/core/src/search/toolsBounds.test.ts","mode":"write","file":"services/core/src/search/toolsBounds.test.ts","line":100}
 {"table":"record_types","module":"services/core/src/search/toolsBounds.test.ts","mode":"write","file":"services/core/src/search/toolsBounds.test.ts","line":202}
@@ -554,11 +554,11 @@
 {"table":"url_writings","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":1795}
 {"table":"url_writings","module":"services/core/src/schema/masking-registry.ts","mode":"define","file":"services/core/src/schema/masking-registry.ts","line":226}
 {"table":"users","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":89}
-{"table":"vocabulary_counts","module":"services/core/src/repositories/vocabularySummary.ts","mode":"read","file":"services/core/src/repositories/vocabularySummary.ts","line":50}
+{"table":"vocabulary_counts","module":"services/core/src/repositories/vocabularySummary.ts","mode":"read","file":"services/core/src/repositories/vocabularySummary.ts","line":54}
 {"table":"vocabulary_counts","module":"services/core/src/schema/clear-vocabulary.ts","mode":"define","file":"services/core/src/schema/clear-vocabulary.ts","line":105}
 {"table":"vocabulary_parts","module":"services/core/src/repositories/spaceCandidates.ts","mode":"read","file":"services/core/src/repositories/spaceCandidates.ts","line":20}
 {"table":"vocabulary_parts","module":"services/core/src/repositories/spaceReadFacts.ts","mode":"read","file":"services/core/src/repositories/spaceReadFacts.ts","line":127}
-{"table":"vocabulary_parts","module":"services/core/src/repositories/vocabularySummary.ts","mode":"read","file":"services/core/src/repositories/vocabularySummary.ts","line":47}
+{"table":"vocabulary_parts","module":"services/core/src/repositories/vocabularySummary.ts","mode":"read","file":"services/core/src/repositories/vocabularySummary.ts","line":51}
 {"table":"vocabulary_parts","module":"services/core/src/schema/clear-vocabulary.ts","mode":"define","file":"services/core/src/schema/clear-vocabulary.ts","line":86}
 {"table":"vocabulary_units","module":"services/core/src/repositories/createdTypes.ts","mode":"write","file":"services/core/src/repositories/createdTypes.ts","line":56}
 {"table":"vocabulary_units","module":"services/core/src/repositories/documentStages.ts","mode":"read","file":"services/core/src/repositories/documentStages.ts","line":453}
