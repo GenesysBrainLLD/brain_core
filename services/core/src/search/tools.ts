@@ -647,8 +647,8 @@ function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => 
 
 /**
  * What to do with the rows shown where a field of their key is written more than one way, by its name: a word in some of them and a tag in others,
- * as the masking read it beside other words; or a tag that counts its own write's values, which no other write gives. Of no two rows is it said
- * that they are one.
+ * as the masking read it beside other words; or a tag that counts its own write's values, which no other write gives. Which rows those are, the
+ * core cannot tell. Of occurrences, none of which replaces another, no later one holds in an earlier's place.
  */
 function keyNoteOf(rows: readonly UnitRow[]): string | undefined {
     const held = new Map<string, { rows: number; word: boolean; tag: boolean; counted: boolean }>();
@@ -665,7 +665,8 @@ function keyNoteOf(rows: readonly UnitRow[]): string | undefined {
         }
     }
     const named = [...held].flatMap(([field, seen]) => (seen.counted || (seen.rows > 1 && seen.word && seen.tag) ? [`"${field}"`] : []));
-    return named.length === 0 ? undefined : `${named.join(', ')}: rows whose key reads alike in clear are one thing; the later holds`;
+    const later = rows.some((row) => row.occurrence !== undefined) ? '' : '; the later holds';
+    return named.length === 0 ? undefined : `${named.join(', ')}: rows whose key reads alike in clear are one thing${later}`;
 }
 
 /**

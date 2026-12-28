@@ -109,5 +109,5 @@ test('@lesson a filter that asks a key in clear finds the rows that hold it, as 
     assert.deepEqual(await asked({ contains: { also: 'Pier 5' } }), [[['Pier 4', 1]], undefined]);
     const [rows, note] = await asked({});
     assert.equal((rows as unknown[]).length, 5);
-    assert.equal(note, '"slot": rows whose key reads alike in clear are one thing; the later holds');
+    assert.equal(note, '"slot": rows whose key reads alike in clear are one thing');
 });
