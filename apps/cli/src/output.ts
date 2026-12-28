@@ -153,7 +153,8 @@ class Whole {
 
 /**
  * `text` put in a diagnostic whole: an address to sign in at, a command that recovers, a path the person named, a refusal's next step,
- * whoever wrote it, the CLI's own words -- redacted and printable as every value is, never cut, since a part of it is another one.
+ * whoever wrote it, the CLI's own words -- redacted and printable as every value is, never cut, since a part of it is another address,
+ * command, path or step.
  */
 export const whole = (text: string): Whole => new Whole(text);
 
