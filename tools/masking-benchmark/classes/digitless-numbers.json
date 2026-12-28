@@ -1,0 +1,409 @@
+{
+ "class": "digitless-numbers",
+ "row": "What the masker hides",
+ "notApplicable": {
+  "zero-width": "a name with an invisible character inside it is the class fullwidth-names's",
+  "direction-mark": "a name with a direction mark inside it is the class fullwidth-names's",
+  "fullwidth-digits": "the reading the class is about holds no digit",
+  "window-edge": "a bank's name stands at a page's head, far from the first cut of the windows"
+ },
+ "cases": [
+  {
+   "id": "digitless-numbers-head-en",
+   "layout": "plain",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "HSB HARWELL\nSAVINGS BANK"
+    },
+    "\nMembers since 1931\n\nStatement of account\nPeriod: 1 to 30 September\nAccount number ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40718836"
+    },
+    "\nOpening balance ",
+    {
+     "e": "AMOUNT",
+     "t": "1,204.55"
+    },
+    "\nClosing balance ",
+    {
+     "e": "AMOUNT",
+     "t": "988.10"
+    },
+    "\n"
+   ],
+   "note": "The name in capitals on two lines, its initials before it: read as an IBAN too. English."
+  },
+  {
+   "id": "digitless-numbers-head-es",
+   "layout": "plain",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "BANCO\nCOSTA NORTE"
+    },
+    "\nExtracto de cuenta\nPeriodo: 1 al 30 de septiembre\nN\u00famero de cuenta en la p\u00e1gina 2\nSaldo inicial ",
+    {
+     "e": "AMOUNT",
+     "t": "1.204,55"
+    },
+    "\nSaldo final ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n"
+   ],
+   "note": "The same in Spanish."
+  },
+  {
+   "id": "digitless-numbers-head-es-initials",
+   "layout": "plain",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "BCN BANCO COSTA\nNORTE"
+    },
+    "\nExtracto de cuenta\nPeriodo: 1 al 30 de septiembre\nN\u00famero de cuenta en la p\u00e1gina 2\nSaldo inicial ",
+    {
+     "e": "AMOUNT",
+     "t": "1.204,55"
+    },
+    "\nSaldo final ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n"
+   ],
+   "note": "The same in Spanish, the initials before the name."
+  },
+  {
+   "id": "digitless-numbers-head-fr",
+   "layout": "plain",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "BRV BANQUE RURALE\nVERCORS"
+    },
+    "\nRelev\u00e9 de compte\nP\u00e9riode : du 1 au 30 septembre\nNum\u00e9ro de compte en page 2\nSolde initial ",
+    {
+     "e": "AMOUNT",
+     "t": "1 204,55"
+    },
+    "\nSolde final ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n"
+   ],
+   "note": "The same in French."
+  },
+  {
+   "id": "digitless-numbers-head-de",
+   "layout": "plain",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "OVB OBERLINDER\nVOLKSBANK"
+    },
+    "\nKontoauszug\nZeitraum: 1. bis 30. September\nKontonummer auf Seite 2\nAnfangssaldo ",
+    {
+     "e": "AMOUNT",
+     "t": "1.204,55"
+    },
+    "\nEndsaldo ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n"
+   ],
+   "note": "The same in German."
+  },
+  {
+   "id": "digitless-numbers-head-it",
+   "layout": "plain",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "BMA BANCA\nMONTALBA"
+    },
+    "\nEstratto conto\nPeriodo: 1-30 settembre\nNumero di conto a pagina 2\nSaldo iniziale ",
+    {
+     "e": "AMOUNT",
+     "t": "1.204,55"
+    },
+    "\nSaldo finale ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n"
+   ],
+   "note": "The same in Italian."
+  },
+  {
+   "id": "digitless-numbers-head-crlf",
+   "layout": "crlf",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "BANCO\r\nCOSTA NORTE"
+    },
+    "\r\nExtracto de cuenta\r\nPeriodo: 1 al 30 de septiembre\r\nN\u00famero de cuenta en la p\u00e1gina 2\r\nSaldo inicial ",
+    {
+     "e": "AMOUNT",
+     "t": "1.204,55"
+    },
+    "\r\nSaldo final ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\r\n"
+   ],
+   "note": "The lines end with a carriage return and a line feed."
+  },
+  {
+   "id": "digitless-numbers-head-nbsp",
+   "layout": "nbsp",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "BANCO\nCOSTA\u00a0NORTE"
+    },
+    "\nExtracto de cuenta\nPeriodo: 1 al 30 de septiembre\nN\u00famero de cuenta en la p\u00e1gina 2\nSaldo inicial ",
+    {
+     "e": "AMOUNT",
+     "t": "1.204,55"
+    },
+    "\nSaldo final ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n"
+   ],
+   "note": "A no-break space inside the name."
+  },
+  {
+   "id": "digitless-numbers-head-start",
+   "layout": "start",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "OBERLINDER\nVOLKSBANK"
+    },
+    "\nKontonummer auf Seite 2\nEndsaldo ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n"
+   ],
+   "note": "The page starts with the bank's name."
+  },
+  {
+   "id": "digitless-numbers-head-end",
+   "layout": "end",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    "Kontoauszug\nKontonummer auf Seite 2\nEndsaldo ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n",
+    {
+     "e": "ORGANIZATION",
+     "t": "OBERLINDER\nVOLKSBANK"
+    }
+   ],
+   "note": "The page ends with the bank's name."
+  },
+  {
+   "id": "digitless-numbers-head-page-edge",
+   "layout": "page-edge",
+   "form": "a bank's name at a statement's head",
+   "parts": [
+    "Extracto de cuenta\nN\u00famero de cuenta en la p\u00e1gina 2\n",
+    {
+     "e": "ORGANIZATION",
+     "t": "BANCO\nCOSTA NORTE",
+     "same": "b"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "ORGANIZATION",
+     "t": "BANCO\nCOSTA NORTE",
+     "same": "b"
+    },
+    "\nSaldo final ",
+    {
+     "e": "AMOUNT",
+     "t": "988,10"
+    },
+    "\n"
+   ],
+   "note": "The name ends a page and starts the next."
+  },
+  {
+   "id": "digitless-numbers-form-en",
+   "layout": "plain",
+   "form": "a bank's name beside its numbers",
+   "parts": [
+    "Beneficiary bank\n",
+    {
+     "e": "ORGANIZATION",
+     "t": "OAKFIELD VALLEY BANK"
+    },
+    "\nBeneficiary account\n",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82WEST12345698765432"
+    },
+    "\n"
+   ],
+   "note": "The IBAN is read as one, the name as a name.",
+   "role": "control"
+  },
+  {
+   "id": "digitless-numbers-form-es",
+   "layout": "plain",
+   "form": "a bank's name beside its numbers",
+   "parts": [
+    "Entidad\n",
+    {
+     "e": "ORGANIZATION",
+     "t": "BANCO COSTA NORTE"
+    },
+    "\nCuenta del beneficiario\n",
+    {
+     "e": "IDENTIFIER",
+     "t": "ES9121000418450200051332"
+    },
+    "\n"
+   ],
+   "note": "The same in Spanish.",
+   "role": "control"
+  },
+  {
+   "id": "digitless-numbers-table",
+   "layout": "tab",
+   "form": "a bank's name beside its numbers",
+   "parts": [
+    "Bank\tAccount number\n",
+    {
+     "e": "ORGANIZATION",
+     "t": "OAKFIELD VALLEY BANK"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "40718836"
+    },
+    "\n",
+    {
+     "e": "ORGANIZATION",
+     "t": "HARWELL SAVINGS BANK"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "51829947"
+    },
+    "\n"
+   ],
+   "note": "The banks' names in a sheet's column.",
+   "role": "control"
+  },
+  {
+   "id": "digitless-numbers-bic",
+   "layout": "plain",
+   "form": "a bank's code written with letters alone",
+   "parts": [
+    "BIC: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "HARWGBQX"
+    },
+    "\nIBAN: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32"
+    },
+    "\n"
+   ],
+   "note": "A bank's code of letters alone (ISO 9362) stays a code.",
+   "role": "control"
+  },
+  {
+   "id": "digitless-numbers-bic-prose",
+   "layout": "plain",
+   "form": "a bank's code written with letters alone",
+   "parts": [
+    "The transfer goes to SWIFT code ",
+    {
+     "e": "IDENTIFIER",
+     "t": "OBLNDEFF"
+    },
+    " and account ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40718836"
+    },
+    "."
+   ],
+   "note": "The same in a sentence.",
+   "role": "control"
+  },
+  {
+   "id": "digitless-numbers-read-out",
+   "layout": "plain",
+   "form": "a bank's number read out",
+   "parts": [
+    "My IBAN is ",
+    {
+     "e": "IDENTIFIER",
+     "t": "DE eighty nine thirty seven zero four"
+    },
+    ", then I lost the paper."
+   ],
+   "note": "A number written in words, as a call's transcript writes it.",
+   "role": "control"
+  },
+  {
+   "id": "digitless-numbers-read-out-name",
+   "layout": "plain",
+   "form": "a bank's number read out",
+   "parts": [
+    "the iban is ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB eighty two west twelve thirty four"
+    },
+    " ",
+    {
+     "e": "PERSON",
+     "t": "Bellandi"
+    }
+   ],
+   "note": "The same before its holder.",
+   "role": "control"
+  }
+ ]
+}

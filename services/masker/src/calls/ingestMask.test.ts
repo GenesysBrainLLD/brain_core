@@ -16,14 +16,14 @@ import { WRAP_KID_LABEL, sealSelfWrap } from '../custody/gbwrap.ts';
 import { rotateEpochByHand } from '../custody/testing/rotation.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import { decodeMasked, isVocabularyEntry, parseTags, type ParsedTag } from '../../../../packages/gbtag/src/index.ts';
-import { escapedLines, renderRecords, unescapedLines } from '../../../../packages/masker-wire/src/index.ts';
+import { contractStretches, escapedLines, renderRecords, unescapedLines, type TypedField } from '../../../../packages/masker-wire/src/index.ts';
 import { stampText, maskedBy } from '../maskedBy.ts';
 import { NER_MODEL, WINDOW_PLAN } from '../ner/model.ts';
 import { NerTimedOut, NerUnavailable, type NerPort, type NerSpan } from '../ner/port.ts';
 import { letters, nameOf, nerDouble, type DoubleName, type NerDoubleOptions } from '../ner/testing/nerDouble.ts';
 import { modelView, windowsOf } from '../ner/windows.ts';
-import { heldRecords, ingestMask, sealDictionary, type IngestCallDeps } from './ingestMask.ts';
-import { TAG_TYPE } from '../categories.ts';
+import { heldRecords, ingestMask, maskWithoutEnvelope, sealDictionary, type IngestCallDeps } from './ingestMask.ts';
+import { TAG_TYPE, type Reading } from '../categories.ts';
 import type { FamilyDictionary, Tier12Type } from '../entities.ts';
 import { MaskerRefused } from './refusal.ts';
 import { callTime, createRuntimeGate, createTurns, gatedPort } from './turns.ts';
@@ -38,7 +38,7 @@ import { MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_UR
 import { mask } from '../pipeline/mask.ts';
 import { urlWritingCanonical } from '../pipeline/urls.ts';
 import { contentTokens, MAX_MODEL_TOKENS, modelTokens } from '../ner/tokens.ts';
-import { UNSET_PROFILE } from '../../../../packages/masker-wire/src/index.ts';
+import { UNSET_PROFILE, type MaskingProfile } from '../../../../packages/masker-wire/src/index.ts';
 import { DEFAULT_PROFILE } from '../categories.ts';
 
 const NAMES = [{ surface: PERSON, category: 'person' }, { surface: ORGANIZATION, category: 'organization' }, { surface: CITY, category: 'city' }] as const;
@@ -693,6 +693,149 @@ test('@lesson a typed record\'s rendering tells a value\'s line ends from its he
     }
     const at = one.stretches[0]!.find((s) => s.field === 'berth')!;
     assert.equal(unescapedLines(one.text.slice(at.start, at.end)), 'West\nprice: low', 'its stretch the escaped value');
+});
+
+/** A typed write masked as the edge masks one, its contract's fields given by name, none required: its answer, its masked text's rendering beside it. */
+async function typedMaskOf(world: World, typeName: string, fields: Readonly<Record<string, TypedField['type']>>, records: ReadonlyArray<Readonly<Record<string, unknown>>>, ner: NerPort, profile = UNSET_PROFILE) {
+    const type = { id: `typ_${'0'.repeat(24)}`, version: 1 };
+    const contract = { typeId: type.id, version: 1, typeName, fields: Object.entries(fields).map(([name, kind]) => ({ name, type: kind, required: false })) };
+    const { answer } = await maskWithoutEnvelope({
+        workspace: WORKSPACE, space: SPACE, idempotencyKey: IDEMPOTENCY_KEY, operation: 'memory.write', payload: { memoryId: MEMORY_ID, content: '', typed: { type, records } }, copies: [],
+        roots: [world.root], epochKeys: [world.epoch], currentEpoch: world.epoch.counter, knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile, contract,
+    }, depsOf(world, ner), signal());
+    const written = answer.request.typed!.records;
+    return { answer, written, rendering: renderRecords(typeName, written, contract.fields).text };
+}
+
+// @lesson -- red with a contract's word masked, or a reading that runs over one taken whole (ingestMask.ts, contractStretches; pipeline/
+// spans.ts, besideWords): a type called "refuge" or "cad", a field called "state", or a name the model reads with its field's, had the write
+// refused, whatever its records said; red with such a name's identity made of the field's name and the person's.
+test('@lesson the words a contract declares are nobody\'s data: a type\'s name and a field\'s read as a place, or as a sum with the record\'s place, are no tag; a name read with its field\'s name, or across two fields, is masked in the values alone, under the identity its own words mint', async () => {
+    const world = await sealedWorld();
+    const ner = nerDouble({ names: [{ surface: 'refuge 1', category: 'city' }, { surface: 'state', category: 'region' }, { surface: 'warden: Osric Penhallow', category: 'person' },
+        { surface: 'Imelda\nlast_name: Farquand', category: 'person' }] });
+    const records = [{ warden: 'Osric Penhallow', state: 'open', first_name: 'Imelda', last_name: 'Farquand', beds: 14 }, { warden: 'Osric Penhallow', state: 'closed', beds: 6 }];
+    const { answer, written, rendering } = await typedMaskOf(world, 'refuge', { warden: 'entity', state: 'string', first_name: 'string', last_name: 'string', beds: 'number' }, records, ner);
+    const keys = world.custody.openRoot(WORKSPACE, world.root);
+    const tag = (name: string) => `[PERSON_${identify(keys, 'PERSON', name).id}]`;
+    assert.deepEqual(written, [{ warden: tag('osric penhallow'), state: 'open', first_name: tag('imelda'), last_name: tag('farquand'), beds: 14 },
+        { warden: tag('osric penhallow'), state: 'closed', beds: 6 }]);
+    assert.equal(answer.masked, rendering);
+    // A type's name a rule reads as a currency's code before the record's place; the sums beside the fields so named, sums.
+    const priced = await typedMaskOf(world, 'cad', { title: 'string', usd: 'amount' }, [{ title: 'bracket', usd: '$120.00' }, { title: 'hinge', usd: 'USD 95' }], nerDouble());
+    assert.deepEqual(priced.written, [{ title: 'bracket', usd: `[AMOUNT_${priced.answer.namespace}_1]` }, { title: 'hinge', usd: `[AMOUNT_${priced.answer.namespace}_2]` }]);
+    assert.equal(priced.answer.masked, priced.rendering);
+    // The number of a value's address, looked for beside a part wherever it stands: twice in the header, once in the type's name.
+    const berthed = await typedMaskOf(world, 'bay_1', { at: 'string' }, [{ at: '1 Quen Road' }], nerDouble({ overlapping: true, names: [{ surface: '1 Quen Road', category: 'address' },
+        { surface: 'Quen Road', category: 'street' }] }));
+    assert.deepEqual(berthed.written, [{ at: `[ADDRESS_${berthed.answer.namespace}_1]` }]);
+    assert.equal(berthed.answer.masked, berthed.rendering);
+});
+
+// @lesson -- red with a part of a reading that no tag can stand for left in clear (pipeline/spans.ts, besideWords and hiddenInValues; mask.ts,
+// maskInStretches; ingestMask.ts, masking): "111" of a card, stored as written and shown; with a card's two parts tagged apart, eight of its
+// digits in two tags; with a write refused for a part that another reading hides, that the profile leaves in clear, that no reading masks, or
+// that a text's masking leaves too, as the date after a card a rule reads or the last digits of a card another reading goes before; with the half
+// of a number a second reading leaves to the first alone shown; with a sum whose first digits such a reading takes stored as it was written.
+test('@lesson a datum read past its value\'s edge, a part of which no tag can stand for, has the write refused by the path of each value it is read over, crossed: a card in two values, digits a name ends by, words of a phone; one whose parts are each hidden is written', async () => {
+    const world = await sealedWorld();
+    type Case = { readonly read: string; readonly as: Reading; readonly beside?: DoubleName; readonly records: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly profile?: MaskingProfile };
+    const outcome = async ({ read, as, beside, records, profile }: Case) => {
+        const ner = nerDouble({ names: [{ surface: read, category: as }, ...(beside === undefined ? [] : [beside])], overlapping: true });
+        try {
+            const { written } = await typedMaskOf(world, 'voyage', { berth: 'string', cargo: 'string', stops: 'list' }, records, ner, profile);
+            return JSON.stringify(written).replace(/_[0-9a-f]{16}(?:_\d+)?\]/gu, ']');
+        } catch (error) {
+            assert.ok(error instanceof MaskerRefused && error.code === 'records_invalid', String(error));
+            return error.issues!.map((issue) => `${issue.path} ${issue.code}`);
+        }
+    };
+    const both = ['/records/0/berth crossed', '/records/0/cargo crossed'];
+    const refused: Case[] = [
+        { read: '4111 1111 1111 1\ncargo: 111', as: 'card', records: [{ berth: '4111 1111 1111 1', cargo: '111' }] },
+        { read: '4111 1111\ncargo: 1111 1111', as: 'card', records: [{ berth: 'paid 4111 1111', cargo: '1111 1111' }] },
+        { read: 'Osric Penhallow\ncargo: 72', as: 'person', records: [{ berth: 'Osric Penhallow', cargo: '72' }] },
+        { read: '+44 7700 900123\ncargo: ask for Bertil', as: 'phone', records: [{ berth: '+44 7700 900123', cargo: 'ask for Bertil' }] },
+        { read: '4111 1111 1111\ncargo: 11', as: 'card', beside: { surface: '4111 1111 1111\ncargo', category: 'tax_id', score: 0.8 }, records: [{ berth: '4111 1111 1111', cargo: '11' }] },
+    ];
+    for (const one of refused) assert.deepEqual(await outcome(one), both, one.read);
+    assert.deepEqual(await outcome({ read: '1111\nstops: 1111\nstops: 11', as: 'card', records: [{ berth: 'Quay' }, { stops: ['none', '1111', '1111', '11 left'] }] }),
+        ['/records/1/stops/1 crossed', '/records/1/stops/2 crossed', '/records/1/stops/3 crossed']);
+    // What another reading leaves of it is a card's still, in the two values past the one hidden: those two are named.
+    assert.deepEqual(await outcome({ read: '4111 1111\ncargo: 1111 11\nstops: 11', as: 'card', beside: { surface: '4111 1111', category: 'tax_id' }, records: [{ berth: '4111 1111', cargo: '1111 11', stops: ['11 left'] }] }),
+        ['/records/0/cargo crossed', '/records/0/stops/0 crossed']);
+    // The half of a number that the surer of two such readings leaves is a name's in the text alone, by its field's word: no tag stands for it here.
+    assert.deepEqual(await outcome({ read: '1331 9268\ncargo: 10.24', as: 'organization', beside: { surface: '9268\ncargo: 10.24', category: 'phone', score: 0.95 }, records: [{ berth: '1331 9268', cargo: '10.24.8.9' }] }),
+        ['/records/0/berth crossed']);
+    // Over more values than a refusal names.
+    const digits = Array.from({ length: 19 }, () => '4');
+    assert.deepEqual(await outcome({ read: digits.join('\nstops: '), as: 'card', records: [{ stops: digits }] }), digits.slice(0, 16).map((_, i) => `/records/0/stops/${i} crossed`));
+    const written: Array<[Case, string]> = [
+        [{ read: 'cargo: 4111 1111 1111 1111', as: 'card', records: [{ berth: 'Quay', cargo: '4111 1111 1111 1111' }] }, '[{"berth":"Quay","cargo":"[CARD_*1111]"}]'],
+        [{ read: '4111 1111 1111 1111\ncargo: 12/29', as: 'card', records: [{ berth: '4111 1111 1111 1111', cargo: '12/29' }] }, '[{"berth":"[CARD_*1111]","cargo":"12/29"}]'],
+        [{ read: '4000 1234\n\u00b6n 5678 9010', as: 'card', records: [{ berth: '4000 1234\n5678 9010' }] }, '[{"berth":"[CARD_*9010]"}]'],
+        [{ read: 'Unit\n\u00b6n 42', as: 'organization', records: [{ berth: 'Unit\n42' }] }, '[{"berth":"[ORGANIZATION]"}]'],
+        [{ read: 'Osric Penhallow\ncargo: 10.24.8.9', as: 'person', records: [{ berth: 'Osric Penhallow', cargo: '10.24.8.9' }] }, '[{"berth":"[PERSON]","cargo":"[IDENTIFIER]"}]'],
+        [{ read: 'Harwood\ncargo: 24', as: 'organization', records: [{ berth: 'Harwood', cargo: '24' }], profile: { version: 1, off: ['organization'] } }, '[{"berth":"Harwood","cargo":"24"}]'],
+        [{ read: 'Visa\ncargo: 411', as: 'card', records: [{ berth: 'Visa', cargo: '411' }] }, '[{"berth":"Visa","cargo":"411"}]'],
+        [{ read: 'Visa\ncargo: 1', as: 'card', records: [{ berth: 'Visa', cargo: '1,200.50' }] }, '[{"berth":"Visa","cargo":"[AMOUNT]"}]'],
+        [{ read: 'Harwood\ncargo: 24', as: 'organization', records: [{ berth: 'Harwood', cargo: '24,500.00' }] }, '[{"berth":"[ORGANIZATION]","cargo":"[AMOUNT]"}]'],
+        [{ read: 'ask\ncargo: 10.24.8.9\nstops: 07700 900123', as: 'phone', records: [{ berth: 'ask', cargo: '10.24.8.9', stops: ['07700 900123'] }] },
+            '[{"berth":"ask","cargo":"[IDENTIFIER]","stops":["[PHONE]"]}]'],
+        [{ read: '4111 1111 1111 1\ncargo: 111', as: 'card', beside: { surface: '4111 1111 1111 1', category: 'tax_id', score: 1 }, records: [{ berth: '4111 1111 1111 1', cargo: '111' }] },
+            '[{"berth":"[IDENTIFIER]","cargo":"111"}]'],
+    ];
+    for (const [one, as] of written) assert.equal(await outcome(one), as, one.read);
+});
+
+// @lesson -- red with the marks a value's lines are rendered with left to its readings (packages/masker-wire, typed.ts, contractStretches):
+// the name kept under the tag held them, "Imelda", the mark and "Farquand", and so was shown; a tag over a value's last space had the write
+// refused.
+test('@lesson a name a typed value breaks over two lines is masked on each, the marks of its rendering in no value kept, and the value\'s lines and last space stand as they were written', async () => {
+    const world = await sealedWorld();
+    const ner = nerDouble({ names: [{ surface: 'Imelda\n\u00b6n Farquand', category: 'person' }, { surface: 'Bertil ', category: 'person' }] });
+    const { answer, written, rendering } = await typedMaskOf(world, 'receipt', { note: 'string' }, [{ note: 'Paid to Imelda\nFarquand' }, { note: 'Owed by Bertil ' }], ner);
+    assert.match(String(written[0]!.note), /^Paid to \[PERSON_[0-9a-f]{16}\]\n\[PERSON_[0-9a-f]{16}\]$/u);
+    assert.match(String(written[1]!.note), /^Owed by \[PERSON_[0-9a-f]{16}\] $/u);
+    assert.equal(answer.masked, rendering);
+    const held = openFamilyDictionary(epochKeyOf(world), { workspace: WORKSPACE, space: SPACE, family: MEMORY_ID, namespace: answer.namespace }, answer.dictionary.map(bytes));
+    assert.deepEqual(held.forms.map((f) => f.form!.trim()).sort(), ['Bertil', 'Farquand', 'Imelda']);
+});
+
+// @lesson -- red with any stage of the masking that takes a contract's word back (pipeline/address.ts, knownRests: the number of a value's
+// address found again in a record's header): the masked text is no longer the rendering of the records stored with it.
+test('@lesson whatever a contract is called and the model reads, no tag stands on its words: the masked text is the rendering of the records it answers, or the write is refused by its values\' paths, over random contracts, values and readings', async () => {
+    const world = await sealedWorld();
+    let seed = 7;
+    const next = (n: number) => { seed = (Math.imul(seed ^ (seed >>> 13), 0x5bd1e995) + 0x6d2b79f5) >>> 0; return seed % n; };
+    const pick = <T>(list: readonly T[]): T => list[next(list.length)]!;
+    const names = ['usd', 'cad', 'million', 'percent', 'iban', 'invoice', 'tel', 'city', 'state', 'may', 'jr', 'ltd', 'co', 'st', 'dr', 'p', 'usd_1', 'n1', 'm2', 'of', 'www', 'years', 'street'];
+    const values = ['5', '1,200.50', '$40', '12 USD', '4111 1111 1111 1111', 'Osric Penhallow', 'Penhallow Jr', 'Harwood Tiles Ltd', '27 Larkmere Road\nNorwich\nNR3 4TX', 'osric@harwood.example',
+        '10.0.0.1', '+44 7700 900123', '1984-05-17', 'Paid to\nOsric\r\nPenhallow ', '\u00b6 mark \u00b6', '[Osric]', 'x\ty', '  ', '(1,200.00)', '1'];
+    const categories = Object.keys(TAG_TYPE) as Array<keyof typeof TAG_TYPE>;
+    const base = nerDouble();
+    const ner: NerPort = { identity: base.identity, maxChars: base.maxChars, detect: async (texts) => texts.map((text) => Array.from({ length: next(7) }, () => {
+        let start = next(text.length), end = Math.min(text.length, start + 1 + next(40));
+        while (start > 0 && /[\p{L}\p{N}]/u.test(text[start - 1]!)) start--;
+        while (end < text.length && /[\p{L}\p{N}]/u.test(text[end]!)) end++;
+        const category = pick(categories);
+        return { start, end, type: TAG_TYPE[category], category, score: (60 + next(40)) / 100 };
+    })) };
+    let [tags, over, refused] = [0, 0, 0];
+    for (let round = 0; round < 500; round++) {
+        const fields = Object.fromEntries(Array.from({ length: 1 + next(4) }, () => [pick(names), 'string' as const]));
+        const records = Array.from({ length: 1 + next(3) }, () => Object.fromEntries(Object.keys(fields).map((name) => [name, pick(values)])));
+        const typeName = pick(names);
+        const written = await typedMaskOf(world, typeName, fields, records, ner).catch((error: unknown) => {
+            assert.ok(error instanceof MaskerRefused && error.issues?.every((issue) => issue.code === 'crossed'), String(error));
+            return null;
+        });
+        if (written === null) { refused++; continue; }
+        assert.equal(written.answer.masked, written.rendering, JSON.stringify({ typeName, records }));
+        tags += parseTags(written.answer.masked).length;
+        over += records.length;
+    }
+    assert.ok(tags > 500 && over > 250 && refused > 25, `not vacuous: ${tags} tags in ${over} records, ${refused} writes refused`);
 });
 
 // @lesson -- red with a record's member its contract does not hold named as written (ingestMask.ts, memberRefused), or such a record called

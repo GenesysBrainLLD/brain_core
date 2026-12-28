@@ -1,4 +1,4 @@
-# The masker's NER runtime on Linux with an NVIDIA GPU (services/masker/ner-runtime/server.py): its cuda13 lock, torch's CUDA 13.0
+# The masker's NER runtime on Linux with an NVIDIA GPU (services/masker/ner-runtime/server.py): its cuda13 lock, torch's CUDA 13.2
 # build and NVIDIA's libraries under their own licences, installed where this image is built and never published with the product;
 # its weights at the manifest's revision, each file held to its size and sha256 (tools/gold/weights.ts). It runs as the masker's
 # user, beside it, on the socket the masker reads. Built from the repository's root:

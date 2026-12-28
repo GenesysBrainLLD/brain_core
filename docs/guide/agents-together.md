@@ -307,6 +307,8 @@ names them; a version an administrator declared under that type's id stays as de
 A type's texts -- its names, its descriptions, its fields' defaults -- reach the core in clear and are masked at its declaration: one in
 which the masker finds a value it masks or a name it reads, masked or left in clear, or that holds a tag or a key, is refused; so a type
 should hold no personal data.
+Its name and its fields' names stand in clear beside its records, for everybody who reads the project and for the model that answers: they
+name a kind of thing, `lease` or `tenant`, never a person.
 The catalog's list says of each version its origin -- standard, created by a schema step, or declared --, its state, and its creator: a
 writer's class for a type a schema step created, `administrator` for a declared one, none for a standard one.
 The direct answer's model is told to leave a question on the types -- which there are, their versions, where each came from, who created
@@ -326,6 +328,8 @@ It is refused where the catalog does not hold the version, where no administrato
 The masker holds each record to its version's contract -- every required field stated, each value of its field's kind, a list of 64
 texts at the most, no field the type does not hold -- and gives an optional field left out its default; it refuses a record by the path
 of what is wrong, never by its value, and one that states nothing, naming 16 such paths at the most; then it masks the values.
+A datum that runs on from one value into the next, a card's number written half in each, may leave a part that no tag can stand for: the
+write is refused then, `crossed`, by the path of each value it runs over. Write it whole in one value.
 Its stages write the records with no call to the chat model, each record still given its vector; their document's day is the write's
 receipt.
 A typed write is sealed: the edge's ingest takes a text alone.

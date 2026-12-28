@@ -18,11 +18,58 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **On a Postgres of your own**, bring pg_textsearch from 1.5.1 to 1.7.0, by `tools/db/textsearch.sh` of this release or by that server's
   own means, and start the server again, before the product starts: on an older one the start stops, says so, and changes nothing. To go
   back, bring 1.5.1 back first, then the copy.
-- No document has to be sent again, and no model is called: the rebuild reads the words that the database holds of each passage, and nothing
-  is masked or embedded again. No setting is new, required or renamed.
+- For that rebuild no document has to be sent again, and no model is called: it reads the words that the database holds of each passage,
+  and nothing is masked or embedded again. No setting is new, required or renamed.
+- **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before
+  stays as it was masked, and stays a source: nothing masks it again by itself. To have one read again, its writer sends it again, as a
+  new version of the same document and with an Idempotency-Key of its own, which the CLI and the SDKs make by themselves; under the first
+  one's key the first job is answered, and nothing is read. The query below names each document by its `source_doc`:
+  - `pdf_…`, a document of pages: all of them, under that id, which is the `sourceDoc` of the CLI's document file and of the SDKs'
+    `ingestDocument`. Sent without it, they make a second document beside the first;
+  - `mem_…`, a memory: under its own id, what follows `mem_`. Where that id begins with a digit from `8` to `f`, it is a fact the chat
+    remembered: such a fact, as a turn of the chat, can only be deleted.
+
+  This query lists the documents and the turns masked by an earlier release. It only reads, and cannot say what was hidden or left wrongly
+  in them. Give it to the product's database with the `psql` line by which the guide rebuilds the indexes, [on a
+  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a Mac](docs/guide/install-mac.md#11-upgrading):
+
+  ```sql
+  SELECT DISTINCT t.kind, w.project_id, w.cluster_id, t.id, d.source_doc
+  FROM core.tier3_namespaces w JOIN (
+      SELECT 'document' AS kind, project_id, document_id AS id, tier3_ns AS ns FROM core.passages
+      UNION ALL SELECT 'document', project_id, document_id, brief_ns FROM core.documents
+      UNION ALL SELECT 'document', project_id, document_id, tier3_ns FROM core.memories
+      UNION ALL SELECT 'turn', project_id, conversation_id || ' ' || position, tier3_ns FROM core.conversation_messages
+  ) t ON t.project_id = w.project_id AND t.ns = w.ns
+  LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
+  WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/10' ORDER BY 1, 2, 3, 4;
+  ```
+- **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
+  one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
+  alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
+  tenth on an NVIDIA L4, and projects of some 450 names took from 20 seconds to 11 minutes on the Mac. Until its own are done, a project
+  keeps the identities it had.
+
+### Changed
+
+- The engines of the masker's two models are newer: `transformers` 5.27.1 for both, `torch` 2.15.0 and `gliner2` 2.2.0 for the one that reads
+  names, `mlx` 0.32.5 for the judge. The models are the same, and so is what they read: on 2,598 texts no tag moves. On a server the upgrade
+  builds the two images anew; the driver asked of the GPU is as before, 580 or later.
 
 ### Fixed
 
+- A bank's or a company's name at the head of a statement or a letter, which could be read as an IBAN or an account number, takes an
+  organization's tag, the one it has in the rest of the text. It had two.
+- The words the model is asked for a value by -- IBAN, account number, username and the like --, in a question or in an empty form, are not
+  hidden as if they were one.
+- A type an administrator declared takes its records whatever its name and its fields' names are. Where one of them read as a person, a
+  place or a sum -- a type `cad`, a field `skipper` --, the write could be refused, `400 records_invalid`, with nothing said of which
+  value or why. Those words are nobody's data, and stay as they are. A write that splits a datum between two values, a card's number say,
+  may be refused still, `crossed`, by the path of each: where no tag can stand for a part of it.
+- An answer that names a document, a type, a Space or a record by its id gives the id whole. In about one document in 3,700 the digits of the
+  id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
+- The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
+  first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
 - A fact whose statements correct and replace one another in a ring is read. Three ordinary writes could make one: a document that sets a
   value right, a later memory that sets it right again, calling the first value wrong, and one dated before both that replaces that memory
   as wrong. Every read of the fact was then refused, `503`, after 20 seconds: a list of its type's records, its history, and any search or
@@ -38,6 +85,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 80 connections at once, and no search was refused for
   want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
   guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
+
+### Security
+
+- `transformers` 5.27.1 corrects its `serve` command
+  ([CVE-2026-145808](https://github.com/advisories/GHSA-p9cj-vqc4-6qf6)), which nothing of this product runs.
 
 ## [1.0.2] - 2026-12-27
 
