@@ -22,7 +22,7 @@ export type ProblemSpec = {
     readonly action: Action;
     readonly retryable: boolean;
     readonly title: string;
-    /** What its caller does next, for the code's every cause, one sentence: what every door says of a refusal of it (CLIENT_PROBLEMS). */
+    /** What its caller does next, for the code's every cause, one sentence: what a refusal of it says unless its door knows more (CLIENT_PROBLEMS). */
     readonly nextStep: string;
 };
 

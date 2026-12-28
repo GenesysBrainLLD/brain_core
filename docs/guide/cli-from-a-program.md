@@ -27,11 +27,11 @@ output it reads to no secret's form.
 - `gb describe <command>` prints the command as the CLI was built with it, with no request: its operation, its next step, its arguments
   as JSON Schema with the flag of each, the outputs it declares, and every error code it may answer with that code's action and next step.
   `gb describe` with no command prints the document the core serves. A command's next step (`nextStep`) is its operation's.
-- A refusal says the next step of its cause, in JSON and in text: a core's code, the step the CLI's table holds for it, and of a write that
-  one of its tries may have made, after that step or in its place, that it may have been made and how it is sent again ([The two
-  SDKs](sdks.md#what-a-call-does)), but not of a chat's turn asked in clear and refused `masker_unavailable` ([A 503 to be sent
-  again](promises.md#a-503-to-be-sent-again)); no profile, the `gb profile add` line that adds one; a line it does not read or an argument
-  off its form, the command's `--help`. A file a command names that does not open or read is `file_unreadable`, exit 2, named by its flag
+- A refusal says the next step of its cause, in JSON and in text: a core's code, the step the core's answer carries, else the one the CLI's
+  table holds for it, and of a write that one of its tries may have made, after that step or in its place, that it may have been made and how
+  it is sent again ([The two SDKs](sdks.md#what-a-call-does)), but not of a chat's turn asked in clear and refused `masker_unavailable` ([A
+  503 to be sent again](promises.md#a-503-to-be-sent-again)); no profile, the `gb profile add` line that adds one; a line it does not read or
+  an argument off its form, the command's `--help`. A file a command names that does not open or read is `file_unreadable`, exit 2, named by its flag
   and the system's code, never by its path. A file of the CLI's own it cannot write -- its configuration, the working folder's manifest, a
   state file -- is `file_unwritable`, exit 1, named by its place and the system's code, its step to make its folder writable. A sign-in that
   does not finish is `restart_login`, exit 3, by its cause, never the provider's words. The local MCP's tool says the step of the same
