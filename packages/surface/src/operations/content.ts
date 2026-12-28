@@ -334,10 +334,10 @@ export const sendMessage: Operation = {
         + "fact kept private after an agent's text is published by its asker's gesture alone, pub, which writes it again, published, bound to "
         + "the turn that names it and marked as published by its credential (400 invalid_request where pub names no fact of the conversation, "
         + "one published, or one private by the conversation's choice or an end user's). A memory its asker asks forgotten its model proposes, of "
-        + "those its thread or its rows showed it -- a row with every copy its writer wrote of its words, what displaces a row, a document beside "
-        + "one or that states what holds now in the place of its value --, its answer listing each with what it says and who may forget it, within "
-        + "a bound past which it says how many documents it left out and the next step (TurnMemory); the turn deletes none, and its asker's client "
-        + "deletes those she confirms "
+        + "those its thread or its rows showed it -- a row with every copy its writer wrote of its words, what displaces a row, a document that "
+        + "stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says and who may "
+        + "forget it, within a bound past which it says how many documents it left out and the next step (TurnMemory); the turn deletes none, and "
+        + "its asker's client deletes those she confirms "
         + "(forgetFacts). Then one write holds the turn, its answer and "
         + "its facts, masked, the turn's values sealed by the masker: a deletion "
         + "in the Space during the turn, or a person's erasure, writes nothing and answers 503 unavailable with Retry-After, the whole turn to "
@@ -511,11 +511,11 @@ export const deleteConversation: Operation = {
     description: "Its author deletes it, or the project's owner or an administrator under a member's session: another reader finds none, 404 "
         + "conversation_not_found. One transaction: the Space's deletion counter moved first, so that a turn of the Space in flight writes nothing "
         + "and answers 503; the conversation and its facts' documents locked; its thread deleted with its turns' writes, its facts' documents "
-        + 'with every row of theirs; every answer, in any thread and any Space, whose completions were shown one of those writes or one of those '
-        + "documents' versions retired, with every later answer of its thread, a note saying that a source it rested on was "
-        + "deleted in its place; its facts' ids' rows taken with it, their ids of the core's form, which no client's write names; the upkeep of "
-        + "what it touched asked. An administrator's deletion of another's conversation writes its audit line. Once it committed, the masker's "
-        + 'sessions of the workspace end.',
+        + 'with every row of theirs; retired, every answer, in any thread and any Space, whose completions were shown one of those writes or one '
+        + "of those documents' versions, or that rests on a version of the catalog that goes with them or loses its texts, and every later answer "
+        + "of its thread, a note saying that a source it rested on was deleted in its place; its facts' ids' rows taken with it, their ids of the "
+        + "core's form, which no client's write names; the upkeep of what it touched asked. An administrator's deletion of another's conversation "
+        + "writes its audit line. Once it committed, the masker's sessions of the workspace end.",
     security: [{ session: [] }, { apiKey: [] }],
     parameters: [param('ProjectId'), param('SpaceId'), param('ConversationId'), param('RequestProof'), param('EndUser')],
     responses: {

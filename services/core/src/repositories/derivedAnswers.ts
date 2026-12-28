@@ -1,6 +1,6 @@
 // What a deletion takes was made into: the writes derived from it, which name it among their sources (core.tier3_namespaces.sources), and those
-// derived from these, to their end; and the answers, in any thread and any Space, whose completions were shown one of those writes, one of the
-// facts taken, or words of a document's version taken or a count of its lines, or which rest on a version taken of the catalog's
+// derived from these, to their end; and the answers, in any thread and any Space, that hold among their sources (http/turnRoute.ts,
+// answerMessage) one of those writes, one of the facts taken, or a version taken of a document or of the catalog
 // (core.conversation_messages.source_writes, source_facts, source_versions, source_types), with every later answer of each such thread, which
 // reads the answers before it among its last messages. Each answer found is retired in place: its text the note that says why (RETIRED_NOTES), its entries, tags, keys, member, results and
 // released answer gone with its sources; its place and its id stay. ONE statement, each level read by an index of the sources, in the
