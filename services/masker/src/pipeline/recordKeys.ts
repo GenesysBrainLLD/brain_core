@@ -1,13 +1,13 @@
 // A TYPED RECORD'S KEY, WRITTEN ONE WAY. The masking reads a value with what stands beside it, so that a key would be a word in one record
 // and a tag in the next, and one thing two units. A value of a field of the key takes one writing in every record of its write (mask.ts,
-// plan): the tag that the type's rows hold of it, else the widest that its records' own readings hide of it. Never less than a record's own
-// reading hides, and never a tag of another type than it reads, whose exit in clear is another's, but for one that the rows hold already. A
-// value that the rows show as a word, or hold under two tags or under one that hides less than a record does, or may show where they were
-// not told to the end (staysAsRead), stays as each record reads it: whichever way it were written, a part of its rows would leave its unit,
-// and a filter by it lose them. So does one that a record reads as a counted tag's, a card's or a URL's: no such tag is one in every write.
-// What a key hides is hidden wherever else the write's values write it (writtenAgain): no record shows the word beside its tag. What the
-// rows then hold in each field of the key goes with the write's vocabulary (keyEntries), and a filter of that field asks it (question.ts,
-// maskFieldValue).
+// plan): the tag of the whole value that the type's rows hold, else that by which a record's own reading hides the whole (keyWritings). Never
+// less than a record's own reading hides, and never a tag of another type than it reads, whose exit in clear is another's, but for one that the
+// rows hold already. A value that the rows show as a word, or may where they were not told to the end (staysAsRead), stays as each record
+// reads it: whichever way it were written, a part of its rows would leave its unit, and a filter by it lose them. So does one of which the
+// records or the rows hide a part alone, since a filter by the whole may read nothing in it; and one that a record reads as a counted tag's,
+// a card's or a URL's: no such tag is one in every write. What a key hides is hidden wherever else the write's values write it
+// (writtenAgain): no record shows the word beside its tag. What each record then holds in each field of the key goes with the write's
+// vocabulary (keyEntries), and a filter of that field asks it (question.ts, maskFieldValue).
 
 import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { renderedParts, type TypedKey } from '../../../../packages/masker-wire/src/index.ts';
@@ -19,7 +19,7 @@ import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { entryOf, keyTagEntry, keyWordEntry, linePhrase, vocabularyForm } from '../tags/vocabulary.ts';
 import { Dictionary, type Edges, marked } from './dictionary.ts';
-import { foldText, holdsAsFolded, unfolded } from './fold.ts';
+import { foldText, unfolded } from './fold.ts';
 import { utf8Length } from './largeValue.ts';
 import { modelValueCanonical } from './modelValues.ts';
 import { COPIED_READING, type FinalSpan } from './spans.ts';
@@ -203,41 +203,30 @@ const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 export const tagTypeOf = (span: FinalSpan): EntityType => (span as { readonly tagType?: NameType }).tagType ?? span.type;
 
 /**
- * Whether a writing hides every letter and digit that another hides of the value, one in a circle too (fold.ts); `alike`, under a tag of the
- * same type, whose exit in clear is its own.
+ * Whether a key's value stays as each record reads it: the rows show it as a word, or may where they were not told to the end, in any field of
+ * the key that the write has it in.
  */
-function covers(value: string, writing: Writing, other: Writing, alike: boolean): boolean {
-    return other.every((s) => {
-        const open = value.slice(s.start, s.end).split('');
-        for (const w of writing) if (!alike || tagTypeOf(w) === tagTypeOf(s)) open.fill(' ', Math.max(0, w.start - s.start), Math.max(0, w.end - s.start));
-        return !holdsAsFolded(open.join(''), LETTER_OR_DIGIT);
-    });
-}
-
-/**
- * Whether a key's value stays as each record reads it, `own` what the records' readings hide of it: the rows show it as a word, or may where they
- * were not told to the end, or hold it under two tags, or under one that hides less than a record does; in any field of the key that the write
- * has it in.
- */
-export function staysAsRead<Value extends KeyValue>(values: readonly Value[], rows: KeysToWrite['rows'], own: (key: Value) => readonly Writing[]): (value: string) => boolean {
-    const stay = new Set(values.flatMap((key) => {
-        const told = rows.get(key.field)!, word = vocabularyForm(key.value);
-        const [held, ...others] = told.held(key.value);
-        const less = held !== undefined && !own(key).every((writing) => covers(key.value, held.writing, writing, false));
-        return told.cut === 'words' || told.words.has(word) || others.length > 0 || less ? [word] : [];
+export function staysAsRead(values: readonly KeyValue[], rows: KeysToWrite['rows']): (value: string) => boolean {
+    const stay = new Set(values.flatMap(({ field, value }) => {
+        const told = rows.get(field)!, word = vocabularyForm(value);
+        return told.cut === 'words' || told.words.has(word) ? [word] : [];
     }));
     return (value) => stay.has(vocabularyForm(value));
 }
 
 /**
- * The one writing of any other value of a key, `own` what each of its records' own reading hides of it; null where each record keeps its own.
- * Read again beside what other keys hide, never less than `before`, its writing until then.
+ * How each record writes any other value of a key, `own` what its own reading hides of it; null where each keeps its own, a reading not steady
+ * among them. The one tag that the rows hold of the whole value, each record; of two, the one that a record reads, and the first where it reads
+ * none, so that no word comes to stand beside them. Else the whole value's tag that a record reads, where none reads another type's; and read
+ * again beside what other keys hide, `before`, its writing until then. Never the tag of a part, by which no filter of the value would find it.
  */
-export function keyWriting(value: string, own: readonly Writing[], rows: RowsWriting, before: Writing | null = null): Writing | null {
-    if (!own.every(steady)) return null;
-    const [held] = rows.held(value);
-    if (held !== undefined) return held.writing;
-    if (rows.cut !== undefined) return before;
-    const hidden = (before === null ? own : [before, ...own]).filter((writing) => writing.length > 0);
-    return hidden.find((writing) => hidden.every((other) => covers(value, writing, other, true))) ?? before;
+export function keyWritings(value: string, own: readonly Writing[], rows: RowsWriting, before?: Writing): readonly Writing[] | null {
+    if (before === undefined && !own.every(steady)) return null;
+    const whole = ([span, ...others]: Writing) => span !== undefined && others.length === 0 && span.start === 0 && span.end === value.length;
+    const [first, ...others] = rows.held(value).map(({ writing }) => writing);
+    if (first !== undefined && others.length === 0 && whole(first)) return own.map(() => first);
+    if (first !== undefined) return [first, ...others, ...(before === undefined ? own : [])].every((writing) => writing.length === 0 || whole(writing)) ? own.map((writing) => (whole(writing) ? writing : first)) : null;
+    const tag = before ?? (rows.cut === undefined ? own.find(whole) : undefined);
+    if (tag === undefined || (before === undefined && own.flat().some((span) => tagTypeOf(span) !== tagTypeOf(tag[0]!)))) return null;
+    return own.map(() => tag);
 }

@@ -37,7 +37,7 @@ import { clearNameKeys, releasedNames } from './clearNames.ts';
 import { askedAlone, namesAlone, READ_ALONE, type AlsoAsked } from './alone.ts';
 import type { SecondaryCache } from './secondaryCache.ts';
 import { Occupancy } from './occupancy.ts';
-import { keyWriting, staysAsRead, tagTypeOf, type KeysToWrite, type Writing, writingAt, writtenAgain } from './recordKeys.ts';
+import { keyWritings, staysAsRead, tagTypeOf, type KeysToWrite, type Writing, writingAt, writtenAgain } from './recordKeys.ts';
 import { categoryOf, type CopiedSpan, escapePositions, type FinalSpan, knownNameOf, type OffContainer, type ResolveContext, resolveSpans, type ResolvedSpans, withCopies } from './spans.ts';
 import { urlWritingCanonical } from './urls.ts';
 
@@ -809,16 +809,16 @@ function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, a
     type Place = { readonly start: number; readonly end: number; readonly own: Writing; readonly writing: Writing };
     const values = keys.values.map((key): Value => ({ ...key, at: key.at.map(at).filter((start) => escaped.startsWith(key.value, start)) }));
     const read = (spans: readonly FinalSpan[], { value, at: starts }: Value) => starts.map((start) => ({ start, end: start + value.length, own: writingAt(spans, start, start + value.length) }));
-    const stays = staysAsRead(values, keys.rows, (key) => read(first.spans, key).flatMap(({ own }) => (own === null ? [] : [own])));
+    const stays = staysAsRead(values, keys.rows);
     const asRead = values.filter(({ value }) => stays(value)).flatMap((key) => read(first.spans, key).flatMap(({ own, ...place }): Place[] => (own === null ? [] : [{ ...place, own, writing: own }])));
     const written = (spans: readonly FinalSpan[], before: ReadonlyMap<Value, Writing>) => {
         const places: Place[] = [], writings = new Map<Value, Writing>();
         for (const key of values.filter(({ value }) => !stays(value))) {
             const of = read(spans, key), own = of.map((place) => place.own);
-            const writing = own.every((one) => one !== null) ? keyWriting(key.value, own, keys.rows.get(key.field)!, before.get(key)) : null;
-            if (writing === null) continue;
-            writings.set(key, writing);
-            places.push(...of.map((place) => ({ ...place, own: place.own!, writing })));
+            const taken = own.every((one) => one !== null) ? keyWritings(key.value, own, keys.rows.get(key.field)!, before.get(key)) : null;
+            if (taken?.[0] === undefined) continue;
+            writings.set(key, taken[0]);
+            places.push(...of.map((place, i) => ({ ...place, own: place.own!, writing: taken[i]! })));
         }
         return { places, writings };
     };

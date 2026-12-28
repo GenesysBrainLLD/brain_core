@@ -11,10 +11,9 @@ A record states one fact of a type of the project's catalog. Its unit is what th
 the fields its type names as its key, each identity those values name read as its class at the reader's generation; the record's other
 participants do not make it another unit. Two records of one key, in one document or in two, state facts of one unit.
 A key is compared as the masker wrote it. A typed write writes a value of its key one way in all its records, whatever stands beside it, so
-that one thing is one unit whoever writes it: by the tag that the type's records in the project hold of it already, in any Space; else by
-the widest that a record of the write gives it; else as a word. A value that those records show as a word, or hold under two tags or under
-one that hides less than a new record does, stays as each record reads it. A filter of the records tool by that field asks it as the records
-write it.
+that one thing is one unit whoever writes it: under the tag that the type's records in the project hold of it already, in any Space; else
+under the one by which a record of the write hides the whole of it; else as a word. A value that those records show as a word, or of which
+one hides a part alone, stays as each record reads it. A filter of the records tool by that field asks it as the records write it.
 [Limits](limits.md#identities-one-for-two-and-two-for-one) says what can still make two units of one thing; where the rows that the tool
 lists may hold such a case, its reply says so.
 A type whose key names no field makes each record a unit of its own, and so does a record whose key's fields are not stated, or are

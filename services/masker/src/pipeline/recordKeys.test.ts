@@ -18,11 +18,11 @@ import { beside, modelBeside } from '../ner/testing/readBeside.ts';
 import { identify } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { entryOf, keyTagEntry, keyWordEntry, maskedTextEntries, PHRASE_MOST_UNITS } from '../tags/vocabulary.ts';
+import { entryOf, keyTagEntry, keyWordEntry, linePhrase, maskedTextEntries, PHRASE_MOST_UNITS } from '../tags/vocabulary.ts';
 import type { MaskDeps } from './mask.ts';
 import { modelValueCanonical } from './modelValues.ts';
 import { productMaskDeps } from './product.ts';
-import { maskFieldValue, type QuestionVocabulary } from './question.ts';
+import { type AskedField, maskFieldValue, type QuestionVocabulary } from './question.ts';
 
 const signal = () => new AbortController().signal;
 const NO_NAMES = nerDouble();
@@ -32,7 +32,7 @@ const FIELDS: readonly TypedField[] = [
     { name: 'stops', type: 'list', required: false }, { name: 'count', type: 'number', required: false },
 ];
 
-type Written = { readonly records: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly entries: readonly string[]; readonly masked: string };
+type Written = { readonly records: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly entries: readonly string[]; readonly uncounted: readonly string[]; readonly masked: string };
 
 /** Records written in one call, as the edge writes them: their key's fields told with what the type's rows store. */
 async function write(world: World, ner: NerPort, records: ReadonlyArray<Readonly<Record<string, unknown>>>, key: readonly TypedKey[] | undefined, over: { readonly off?: readonly MaskingCategory[] } = {}): Promise<Written> {
@@ -46,7 +46,7 @@ async function write(world: World, ner: NerPort, records: ReadonlyArray<Readonly
         roots: [world.root], epochKeys: [world.epoch], currentEpoch: world.epoch.counter, knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0,
         profile: over.off === undefined ? UNSET_PROFILE : { version: 1, off: over.off }, contract,
     }, deps, signal());
-    return { records: answer.request.typed!.records, entries: answer.vocabulary.entries, masked: answer.masked };
+    return { records: answer.request.typed!.records, entries: answer.vocabulary.entries, uncounted: answer.uncountedEntries, masked: answer.masked };
 }
 
 const keysOf = (world: World): TagKeys => world.custody.openRoot(WORKSPACE, world.root);
@@ -70,9 +70,9 @@ test('@lesson a key\'s value that no row shows is written one way in every recor
     assert.deepEqual(ner.texts, read);
 });
 
-// @lesson -- red with the rows' writing not taken (recordKeys.ts, keyWriting, heldWritings): a tag turns into a word, or into another reading's
+// @lesson -- red with the rows' writing not taken (recordKeys.ts, keyWritings, heldWritings): a tag turns into a word, or into another reading's
 // tag, in a project whose rows hide the key: a second unit each time.
-test('@lesson a key\'s value whose tag the type\'s rows hold takes it in every record, whatever a record reads, of another type too, and in the words that they show beside it', async () => {
+test('@lesson a key\'s value whose tag the type\'s rows hold takes it in every record, whatever a record reads of it, another type\'s or a part', async () => {
     const world = await sealedWorld();
     const ner = modelBeside([{ surface: 'rose', as: 'city' }]);
     const person = nameTag(world, 'PERSON', 'bertil');
@@ -85,18 +85,21 @@ test('@lesson a key\'s value whose tag the type\'s rows hold takes it in every r
     assert.deepEqual(zones(await write(world, ner, [{ zone: 'LB-1042' }], told(code))), [code], 'a value\'s tag, by the reading that keys it');
     // Another word's tag tells nothing of this one, nor a tag beside words this one does not write.
     assert.deepEqual(zones(await write(world, ner, [{ zone: 'harbour' }], told(person, `gate ${person}`))), ['harbour']);
-    assert.deepEqual(zones(await write(world, ner, [{ zone: 'gate Bertil' }, { zone: 'gate Ada' }], told(`gate ${person}`))), [`gate ${person}`, 'gate Ada'], 'the part they hide, in the words they show');
-    assert.deepEqual(zones(await write(world, ner, [{ zone: 'dock Bertil' }], told(`gate ${person}`))), ['dock Bertil'], 'in no other words');
+    const partly = modelBeside([{ surface: 'Rosmond', as: 'person' }]);
+    assert.deepEqual(zones(await write(world, partly, [{ zone: 'Ada Rosmond' }], told())), [`Ada ${nameTag(world, 'PERSON', 'rosmond')}`], 'the control: a part');
+    const whole = nameTag(world, 'PERSON', 'ada rosmond');
+    assert.deepEqual(zones(await write(world, partly, [{ zone: 'Ada Rosmond' }], told(whole))), [whole]);
 });
 
-// @lesson -- red with the rows' writing taken where its second tag is another word's (recordKeys.ts, heldWritings), or with a stored value that
-// holds a counted tag read for its identity's alone (readRows): a key takes another's tag, or shows in clear what its rows hide.
-test('@lesson of a value under two tags the rows\' writing is taken whole or not at all: each tag one that its piece may take, and none of a value that holds a counted tag', async () => {
+// @lesson -- red with a part that the rows hide taken for nothing, or its second tag for one of any word (recordKeys.ts, heldWritings); or with a
+// stored value that holds a counted tag read for its identity's alone (readRows): the rows' own unit is left, or each record keeps a unit apart.
+test('@lesson where the type\'s rows hide a part of a key each record keeps its own reading: each tag of the part one that its piece may take, and none of a value that holds a counted tag', async () => {
     const world = await sealedWorld();
-    const [ada, bo, cleo] = ['ada', 'bo', 'cleo'].map((name) => nameTag(world, 'PERSON', name));
-    const zone = async (...stored: string[]) => zones(await write(world, NO_NAMES, [{ zone: 'Ada and Bo' }], told(...stored)))[0];
-    for (const stored of [[`${ada} and ${bo}`], [`${ada} and ${cleo}`, `${ada} and ${bo}`]]) assert.equal(await zone(...stored), `${ada} and ${bo}`);
-    for (const second of [cleo, `[ADDRESS_${'b'.repeat(16)}_1]`]) assert.equal(await zone(`${ada} and ${second}`), 'Ada and Bo', second);
+    const [ada, bo, cleo] = ['ada', 'bo', 'cleo'].map((name) => nameTag(world, 'PERSON', name)), whole = valueTag(world, 'username', 'Ada and Bo');
+    const ner = modelBeside([{ surface: 'Ada and Bo\nprice', as: 'username' }]);
+    const both = async (...stored: string[]) => zones(await write(world, ner, [{ zone: 'Ada and Bo' }, { zone: 'Ada and Bo', price: 'none' }], told(...stored)));
+    for (const stored of [[`${ada} and ${bo}`], [`${ada} and ${cleo}`, `${ada} and ${bo}`], [`${ada} and Bo`], [`Ada and ${bo}`, whole]]) assert.deepEqual(await both(...stored), ['Ada and Bo', whole], stored.join());
+    for (const other of [[], [`${ada} and ${cleo}`], [`${ada} and [ADDRESS_${'b'.repeat(16)}_1]`], [`${ada} or ${bo}`]]) assert.deepEqual(await both(...other), [whole, whole], other.join());
 });
 
 // @lesson -- red with a key that the rows show as a word written one way (recordKeys.ts, staysAsRead; mask.ts, keysWritten): whichever way it were,
@@ -120,24 +123,30 @@ test('@lesson a key\'s value that the type\'s rows show as a word, in any case a
     assert.deepEqual((await write(world, NO_NAMES, both, rows())).records, [{ zone: person, stops: [person, 'quay'] }], 'the control: shown in none');
 });
 
-// @lesson -- red with one of two tags that the rows hold taken for every record (recordKeys.ts, staysAsRead): the rows under the other, which a
-// filter found as a question, are lost to it.
-test('@lesson a key\'s value that the type\'s rows hold under two tags stays as each record reads it, whatever another key of its write hides', async () => {
+// @lesson -- red with one of two tags that the rows hold taken for every record (recordKeys.ts, keyWritings): the rows under the other, which a filter
+// found as a question, are lost to it; red with a record that reads nothing left in clear beside them, or under whichever tag the rows told first: a
+// third unit, or one a write.
+test('@lesson a key\'s value that the type\'s rows hold under two tags stays under the one that a record reads, and takes the same one of theirs, in whatever order they come, where a record reads none', async () => {
     const world = await sealedWorld();
-    const ner = modelBeside([{ surface: 'LB-1042\nprice', as: 'driving_licence' }]);
+    const ner = modelBeside([{ surface: 'LB-1042\nprice', as: 'driving_licence' }, { surface: '1042\nnote: part', as: 'driving_licence' }]);
     const records = [{ zone: 'LB-1042', note: 'idle' }, { zone: 'LB-1042', price: 'none' }];
     const licence = valueTag(world, 'driving_licence', 'LB-1042'), handle = valueTag(world, 'username', 'LB-1042');
     const firm = nameTag(world, 'ORGANIZATION', canonicalName('LB-1042', 'ORGANIZATION'));
-    for (const stored of [[licence, handle], [handle, licence], [firm, handle], [handle, firm]]) assert.deepEqual(zones(await write(world, ner, records, told(...stored))), ['LB-1042', licence], stored.join(' '));
+    for (const [one, other] of [[licence, handle], [firm, handle]] as const) {
+        const [first, second] = zones(await write(world, ner, records, told(one, other)));
+        assert.ok(first === one || first === other, String(first));
+        assert.equal(second, licence);
+        assert.deepEqual(zones(await write(world, ner, records, told(other, one))), [first, licence]);
+    }
     assert.deepEqual(zones(await write(world, ner, records, told(handle))), [handle, handle], 'the control: under one');
-    // Beside another field of the key whose rows hold one of them.
-    const stops = [{ zone: 'LB-1042', stops: ['LB-1042'] }];
-    const rows = (...zone: string[]): TypedKey[] => [{ field: 'zone', stored: zone }, { field: 'stops', stored: [handle] }];
-    assert.deepEqual((await write(world, NO_NAMES, stops, rows(handle, firm))).records, stops);
-    assert.deepEqual((await write(world, NO_NAMES, stops, rows())).records, [{ zone: handle, stops: [handle] }], 'the control: in neither');
+    // A record that hides a part alone: each its own reading, and in another field, whose rows hold one of the two, that one.
+    const part = zones(await write(world, ner, [...records, { zone: 'LB-1042', note: 'part' }], told(firm, handle)));
+    assert.deepEqual(part, ['LB-1042', licence, `LB-${valueTag(world, 'driving_licence', '1042')}`]);
+    const stops = await write(world, NO_NAMES, [{ zone: 'LB-1042', stops: ['LB-1042'] }], [{ field: 'zone', stored: [firm, licence] }, { field: 'stops', stored: [handle] }]);
+    assert.deepEqual(stops.records[0]!.stops, [handle]);
 });
 
-// @lesson -- red with rows not told to the end taken for the whole of them (recordKeys.ts, staysAsRead and keyWriting): one of those not told may show
+// @lesson -- red with rows not told to the end taken for the whole of them (recordKeys.ts, staysAsRead and keyWritings): one of those not told may show
 // the word, or hold another tag of it.
 test('@lesson of rows not told to the end each record keeps its own reading of a key: whatever tag was told, where words may be missing; where tags alone may, of a value whose tag was not told', async () => {
     const world = await sealedWorld();
@@ -150,25 +159,18 @@ test('@lesson of rows not told to the end each record keeps its own reading of a
     assert.deepEqual([await zone(undefined, code), await zone('tags', code), await zone('words', code)], [one, one, asRead]);
 });
 
-// @lesson -- red with a writing of the rows', or of one record, taken over a wider one (recordKeys.ts, covers): a surname that a record hides
-// left in clear in every row; red with the wider then written in each record (staysAsRead): those that read the key as the rows hold it leave
-// their unit, and a filter that finds these.
-test('@lesson a key never shows what a record\'s own reading hides: the rows\' tag of a part gives way to a reading of the whole, and of two records\' readings the wider is written in both', async () => {
+// @lesson -- red with the tag of a part written in every record (recordKeys.ts, keyWritings): a filter by the value, which reads no name in it where
+// nothing stands beside, finds none of them; red with a whole value's reading not taken in the record that hides a part, or none.
+test('@lesson a key takes the tag of its whole value alone: of two records\' readings the whole\'s is written in both, though the other hides a part; where a part is all that one hides, or that the rows hold, each record keeps its own', async () => {
     const world = await sealedWorld();
-    const whole = nameTag(world, 'PERSON', 'ada rosmond'), part = `${nameTag(world, 'PERSON', 'ada')} Rosmond`;
-    const ner = modelBeside([{ surface: 'Ada Rosmond\nprice: 1040', as: 'person' }, { surface: 'Ada\u0020Rosmond', as: 'person', where: beside('whole') }, { surface: 'Ada', as: 'person' }]);
-    assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond', note: 'whole' }], told(part))), [whole]);
-    assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond', price: '1' }], told(part))), [part], 'the control: as they hold it');
-    // Letters in circles are letters: a row that shows them hides less than the record does.
-    const circled = `${[...'ADA'].map((letter) => String.fromCodePoint(letter.charCodeAt(0) - 65 + 0x24b6)).join('')} Rosmond`;
-    const shown = `${circled.slice(0, 3)} ${nameTag(world, 'PERSON', 'rosmond')}`;
-    assert.deepEqual(zones(await write(world, modelBeside([{ surface: circled, as: 'person' }]), [{ zone: circled }], told(shown))), [whole]);
-    assert.deepEqual(zones(await write(world, NO_NAMES, [{ zone: circled }], told(shown))), [shown], 'the control: as they hold it');
-    // A code hidden whole in the record that a price follows, the rows its name alone: each record as it reads it.
-    const code = valueTag(world, 'driving_licence', 'LB-1042 Bertil'), records = [{ zone: 'LB-1042 Bertil' }, { zone: 'LB-1042 Bertil', price: 'none' }];
-    const priced = modelBeside([{ surface: 'LB-1042 Bertil\nprice', as: 'driving_licence' }]);
-    assert.deepEqual(zones(await write(world, priced, records, told(`LB-1042 ${nameTag(world, 'PERSON', 'bertil')}`))), ['LB-1042 Bertil', code]);
-    assert.deepEqual(zones(await write(world, priced, records, told())), [code, code], 'the control: the rows hold none');
+    const value = 'LB-1042 Bertil', whole = valueTag(world, 'driving_licence', value), part = `LB-1042 ${valueTag(world, 'driving_licence', 'Bertil')}`;
+    const ner = modelBeside([{ surface: `${value}\nprice`, as: 'driving_licence' }, { surface: 'Bertil\nnote', as: 'driving_licence' }]);
+    const [hidden, partly, shown] = [{ zone: value, price: 'none' }, { zone: value, note: 'idle' }, { zone: value }];
+    const key = async (records: ReadonlyArray<Readonly<Record<string, unknown>>>, ...stored: string[]) => zones(await write(world, ner, records, told(...stored)));
+    for (const records of [[hidden, partly, shown], [shown, partly, hidden]]) assert.deepEqual(await key(records), [whole, whole, whole]);
+    assert.deepEqual(await key([partly, shown]), [part, value]);
+    for (const stored of [[part], [part, whole]]) assert.deepEqual(await key([hidden, partly, shown], ...stored), [whole, part, value], 'the rows hold a part');
+    assert.deepEqual(await key([partly, shown], whole), [whole, whole], 'the control: the whole');
 });
 
 // @lesson -- red with the word `self` read as any other in a key (ingestMask.ts, wordsOf and keysOf): under a tag, which every row then takes, the
@@ -197,7 +199,7 @@ test('@lesson a surname that is a key takes the identity of the full name that i
     for (const stored of [[], [full]]) assert.equal(await key('nobody came', ...stored), own, JSON.stringify(stored));
 });
 
-// @lesson -- red with a record's reading taken over another's of another type (recordKeys.ts, covers): the name that one record hides leaves in
+// @lesson -- red with a record's reading taken over another's of another type (recordKeys.ts, keyWritings): the name that one record hides leaves in
 // clear to whoever may read codes and no names.
 test('@lesson of two records\' readings of a key the wider is written in both only under a tag of the same type: each family of tags has its own exit in clear', async () => {
     const world = await sealedWorld();
@@ -287,24 +289,30 @@ test('@lesson what a key hides is hidden wherever else its write\'s words write 
     assert.deepEqual((await write(world, NO_NAMES, [{ zone: '1042', note: 'Bay 1042', count: 1042 }], told(number))).records, [{ zone: number, note: `Bay ${number}`, count: 1042 }]);
 });
 
-// @lesson -- red with a key's second reading, beside what the write's other keys hide, taken for its first (recordKeys.ts, keyWriting): the first
-// name that another key hides, carried into the code that holds it, leaves the rest of the code in clear; red with its first kept where the second
-// hides that name in a link: the link would show it beside its tag.
+// @lesson -- red with a key's second reading, beside what the write's other keys hide, taken for its first (recordKeys.ts, keyWritings): the first
+// name that another key hides, carried into the code that holds it, or into a link of the code's, leaves the rest of the code in clear.
 test('@lesson a key read again beside what another key hides hides no less than before, and in a link that it holds what the other hides', async () => {
     const world = await sealedWorld();
     const first = nameTag(world, 'PERSON', 'ada');
     for (const [value, as, tag] of [['Ada 77-B', 'driving_licence', valueTag(world, 'driving_licence', 'Ada 77-B')], ['Ada Rosmond', 'person', nameTag(world, 'PERSON', 'ada rosmond')]] as const) {
         const ner = modelBeside([{ surface: `${value}\nprice`, as }]);
-        assert.deepEqual(zones(await write(world, ner, [{ zone: value }, { zone: value, price: 'none' }, { zone: 'Ada' }], told(first))), [tag, tag, first], value);
+        const asked = [{ zone: value }, { zone: value, price: 'none' }, { zone: 'Ada' }];
+        assert.deepEqual(zones(await write(world, ner, asked, told(first))), [tag, tag, first], value);
+        // Held under two tags of the whole, one that no record reads; a name read in one record is read in every one.
+        const other = valueTag(world, 'username', value);
+        assert.deepEqual(zones(await write(world, ner, asked, told(first, other, tag))), [as === 'person' ? tag : other, tag, first], `${value}, two`);
     }
-    const beside = zones(await write(world, modelBeside([{ surface: 'Bertil', as: 'person' }]), [{ zone: 'Ada Rosmond' }, { zone: 'Bertil https://intranet/staff/ada-rosmond' }], told(nameTag(world, 'PERSON', 'ada rosmond'))));
-    assert.match(String(beside[1]), /^\[PERSON_[0-9a-f]{16}\] https:\/\/intranet\/staff\/\[PERSON_[0-9a-f]{16}\]$/u);
+    const link = 'Bay 7 https://intranet/staff/ada-rosmond', full = nameTag(world, 'PERSON', 'ada rosmond');
+    const linked = async (ner: NerPort) => zones(await write(world, ner, [{ zone: link }, { zone: link, price: 'none' }, { zone: 'Ada Rosmond' }], told(full)));
+    const code = valueTag(world, 'driving_licence', link), carried = /^Bay 7 https:\/\/intranet\/staff\/\[PERSON_[0-9a-f]{16}\]$/u;
+    assert.deepEqual(await linked(modelBeside([{ surface: `${link}\nprice`, as: 'driving_licence' }])), [code, code, full]);
+    assert.deepEqual((await linked(NO_NAMES)).map((zone) => carried.test(String(zone))), [true, true, false]);
 });
 
 // @lesson -- red with no entry of how a row writes its key (recordKeys.ts, keyEntries), with one that ties a hidden key to its word, or with the
 // entries of another type's or field's key taken for this one's: a filter asks what no row holds, or the core learns whose word a tag is; red with
-// an entry that says one way of a value which the type's rows write another way too, or may: a filter would ask the one, and find none of the others.
-test('@lesson a typed write\'s vocabulary says how its rows write each field of their key: the identity\'s tag that they hold whole, the word that they show, and of each whether the type\'s rows, told to the end, write the value so alone; none of a sum or of a value masked in part', async () => {
+// a tag said the only one of a value that the type's rows hold under another too, or may: a filter would ask the one, and find none of the others.
+test('@lesson a typed write\'s vocabulary says how its rows write each field of their key: the identity\'s tag that they hold whole, and whether the type\'s rows, told to the end, hold the value under no other; the word that they show, and whether these were told so; none of a sum or of a value masked in part', async () => {
     const world = await sealedWorld();
     const keys = keysOf(world);
     const person = identify(keys, 'PERSON', 'bertil').id;
@@ -312,7 +320,7 @@ test('@lesson a typed write\'s vocabulary says how its rows write each field of 
     const ner = modelBeside([{ surface: 'Bertil', as: 'person' }, { surface: '77120', as: 'amount' }]);
     /** The entries of a write that its text does not give. */
     const own = (written: Written) => { const text = new Set(maskedTextEntries(keys, written.masked).vocabulary.entries); return written.entries.filter((entry) => !text.has(entry)); };
-    const tag = (alone: boolean) => keyTagEntry(keys, of, { type: 'PERSON', id: person }, 'Bertil', alone), word = (clear: string, alone: boolean) => keyWordEntry(keys, of, clear, alone);
+    const tag = (alone: boolean) => keyTagEntry(keys, of, { type: 'PERSON', id: person }, 'Bertil', alone), word = (clear: string, told: boolean) => keyWordEntry(keys, of, clear, told);
     const both = await write(world, ner, [{ zone: 'Bertil', price: '7' }, { zone: 'LB [1042]', price: '7' }, { zone: 'LB [1042]', price: '8' }], told());
     assert.deepEqual(own(both).sort(), [tag(true), word('LB [1042]', true)].sort(), 'the tag, and the word as it was written, each once');
     assert.ok(![word('Bertil', true), word('Bertil', false), entryOf(keys, 'bertil')].some((entry) => both.entries.includes(entry)), 'nothing of the word the tag hides');
@@ -321,14 +329,11 @@ test('@lesson a typed write\'s vocabulary says how its rows write each field of 
     assert.deepEqual(own(await write(world, ner, [{ zone: 'LB 1042', price: '7' }], undefined)), [], 'none of a field that is no key\'s');
     const literal = `[PERSON_${'0'.repeat(16)}]`;
     for (const stored of [[], [literal]]) assert.deepEqual(own(await write(world, ner, [{ zone: literal, price: '7' }], told(...stored))), [word(literal, true)], 'a text\'s letters, as they were written and not as the text escapes them, whatever tag the rows hold');
-    // Beside the type's rows: as they write it, or not told to the end.
+    // Beside the type's rows: a second tag, or a part's, of the value; or rows not told to the end.
     const beside = async (cut: TypedKey['cut'], ...stored: string[]) => own(await write(world, ner, [{ zone: 'quay' }, { zone: 'Bertil' }], [{ field: 'zone', stored, ...(cut === undefined ? {} : { cut }) }]));
-    for (const stored of [[], ['Quay'], [nameTag(world, 'PERSON', 'ada')], [nameTag(world, 'PERSON', 'bertil')]]) assert.deepEqual(await beside(undefined, ...stored), [tag(true), word('quay', true)].sort(), stored.join());
+    for (const stored of [[], ['Quay'], ['Bertil'], [nameTag(world, 'PERSON', 'ada')], [nameTag(world, 'PERSON', 'bertil')]]) assert.deepEqual(await beside(undefined, ...stored), [tag(true), word('quay', true)].sort(), stored.join());
     for (const cut of ['tags', 'words'] as const) assert.deepEqual(await beside(cut, 'quay'), [tag(false), word('quay', false)].sort(), cut);
-    // They write it otherwise too: the word that a tag of theirs hides, the tag of a word they show, a second tag, a tag beside the words of a part.
-    const location = nameTag(world, 'LOCATION', 'quay');
-    for (const stored of [[location, 'quay'], ['quay', location]]) assert.deepEqual(own(await write(world, ner, [{ zone: 'Quay' }], told(...stored))), [word('quay', false)], stored.join());
-    for (const stored of [['bertil'], [nameTag(world, 'ORGANIZATION', 'bertil'), nameTag(world, 'PERSON', 'bertil')]]) assert.deepEqual(own(await write(world, ner, [{ zone: 'Bertil' }], told(...stored))), [tag(false)], stored.join());
+    assert.deepEqual(own(await write(world, ner, [{ zone: 'Bertil' }], told(nameTag(world, 'ORGANIZATION', 'bertil'), nameTag(world, 'PERSON', 'bertil')))), [tag(false)]);
     const halves = modelBeside([{ surface: 'Rosmond\nnote: left', as: 'person' }, { surface: 'Ada.Rosmond\nnote: clerk', as: 'username' }]);
     const [left, clerk] = ['left', 'clerk'].map((note) => ({ zone: 'Ada.Rosmond', note }));
     const handle = (alone: boolean) => keyTagEntry(keys, of, { type: 'IDENTIFIER', id: idOf(valueTag(world, 'username', 'Ada.Rosmond')) }, 'Ada.Rosmond', alone);
@@ -339,8 +344,34 @@ test('@lesson a typed write\'s vocabulary says how its rows write each field of 
     const names = [of, { ...of, field: 'stops' }, { ...of, type: 'lamp' }];
     assert.equal(new Set(names.flatMap((name) => [true, false].flatMap((alone) => [keyWordEntry(keys, name, 'quay', alone), ...(['PERSON', 'LOCATION'] as const).map((type) => keyTagEntry(keys, name, { type, id: person }, 'quay', alone))]))).size, 18, 'each type\'s and field\'s own');
     // Which of the two an entry is, its reader without the key cannot tell: one form, and nothing that two tags of a field have in common.
-    for (const alone of [true, false]) assert.match(word('quay', alone), /^2word[A-Za-z0-9_-]{16}$/u);
+    for (const told of [true, false]) assert.match(word('quay', told), /^2word[A-Za-z0-9_-]{16}$/u);
     assert.notEqual(tag(true).slice(-4), keyTagEntry(keys, of, { type: 'PERSON', id: '0'.repeat(16) }, 'Bertil', true).slice(-4));
+});
+
+// @lesson -- red with an entry of a word, or of a tag, that changes where the other comes to stand in its field (recordKeys.ts, keyEntries): of the tags
+// that came with the change, the core reads which hides the word.
+test('@lesson what a record says of its key in clear is the same whatever tag of the word the type\'s rows hold, and of its tag whatever word they show', async () => {
+    const world = await sealedWorld();
+    const code = valueTag(world, 'driving_licence', 'LB-1042');
+    const says = async (ner: NerPort, ...stored: string[]) => { const { records, entries, uncounted } = await write(world, ner, [{ zone: 'LB-1042' }], told(...stored)); return { records, entries, uncounted }; };
+    const [none, reads] = [NO_NAMES, modelBeside([{ surface: 'LB-1042', as: 'driving_licence' }])];
+    const [word, tag] = [await says(none, 'LB-1042'), await says(reads, 'LB-1042')];
+    assert.deepEqual([word.records, tag.records], [[{ zone: 'LB-1042' }], [{ zone: code }]], 'the control');
+    for (const stored of [[], ['LB-1042', code], [code, 'lb-1042'], ['LB-1042', nameTag(world, 'PERSON', 'ada')]]) assert.deepEqual(await says(none, ...stored), word, stored.join());
+    for (const stored of [[], [code], [code, 'LB-1042']]) assert.deepEqual(await says(reads, ...stored), tag, stored.join());
+});
+
+// @lesson -- red with the line of a key that a record shows counted among the stores' phrases (recordKeys.ts, keyEntries; ingestMask.ts): a filter would
+// read it as one of a version before, which says nothing of its key; red with it left out of the text's own entries, by which a later call names it.
+test('@lesson the line on which a record shows its key is no phrase that the stores count, a list\'s and a field\'s of several words too, and still vouches for the text; that of a field which is no key\'s is one', async () => {
+    const world = await sealedWorld();
+    const keys = keysOf(world);
+    const phrase = (text: string) => entryOf(keys, text);
+    const { entries, uncounted } = await write(world, NO_NAMES, [{ zone: 'Pier 4 of the North', stops: ['quay', 'lock'], note: 'quay' }], [{ field: 'zone', stored: [] }, { field: 'stops', stored: [] }]);
+    const lines = ['zone: pier 4', 'stops: quay', 'stops: lock'].map(phrase);
+    assert.deepEqual([lines.filter((line) => entries.includes(line)), uncounted], [[], [...lines].sort()]);
+    for (const counted of ['note: quay', 'pier 4 of', 'quay']) assert.ok(entries.includes(phrase(counted)), counted);
+    assert.deepEqual([linePhrase('unit_of_measure', 'Pier 4 of the North'), linePhrase('unit_of_measure', 'quay'), linePhrase('zone', '--')], ['measure: pier 4', 'measure: quay', null]);
 });
 
 /** The masker's dependencies of a question, as a tool's call reads it. */
@@ -352,7 +383,7 @@ const idOf = (tag: string) => { const [read] = parseTags(tag); return read?.kind
 
 // @lesson -- red with a filter's value masked as a question of it alone (question.ts, maskFieldValue): `LB-1042` reads as a licence's number, so
 // the filter asks a tag no row holds while every row shows the code; and a key the rows hide is asked in clear, or under another reading's tag.
-test('@lesson a filter asks a key as its rows write it: under the tag they hold, of whichever reading, else in clear where they show the word, whatever tag of it other texts hold and whatever line of another type\'s shows it; and by another field, or another type, as before', async () => {
+test('@lesson a filter asks a key as its rows write it: under the tag they hold, of whichever reading, else in clear where they show the word, whatever tag of it other texts hold; and by another field, or another type, as before', async () => {
     const world = await sealedWorld();
     const keys = keysOf(world);
     const of = { type: 'zone_price', field: 'zone' };
@@ -365,53 +396,64 @@ test('@lesson a filter asks a key as its rows write it: under the tag they hold,
     for (const by of [{ ...of, field: 'note' }, { ...of, type: 'lamp' }]) assert.equal(await ask('LB-1042', vocabularyOf([word]), by), licence, JSON.stringify(by));
     // The tag the rows hold, of another reading than the question's; both held, the question's own.
     const held = (tag: string, type: NameType) => keyTagEntry(keys, of, { type, id: idOf(tag) }, 'Bertil', true);
-    const line = maskedTextEntries(keys, 'zone: Bertil').vocabulary.entries;
-    for (const shown of [[], line]) assert.equal(await ask('Bertil', vocabularyOf([held(person, 'PERSON'), ...shown], [idOf(organization)])), person);
+    assert.equal(await ask('Bertil', vocabularyOf([held(person, 'PERSON'), ...maskedTextEntries(keys, 'Bertil is out').vocabulary.entries], [idOf(organization)])), person);
     assert.equal(await ask('Bertil', vocabularyOf([held(person, 'PERSON'), held(organization, 'ORGANIZATION')])), organization, 'both held: the question\'s own');
+    for (const [ids, asked] of [[[], person], [[idOf(organization)], organization]] as const) assert.equal(await ask('Bertil', vocabularyOf([held(person, 'PERSON'), held(person, 'LOCATION')], ids)), asked, 'two others: one of them, or the question\'s own that the stores hold');
     assert.equal(await ask('Bertil', vocabularyOf([held(person, 'LOCATION')])), `[LOCATION_${idOf(person)}]`, 'under the type the rows hold it');
     // Brackets asked in clear are escaped as a text's: what a person writes as a tag is a text's letters, and no tag.
     for (const written of ['LB [1042]', person]) assert.equal(await ask(written, vocabularyOf([keyWordEntry(keys, of, written, true)], [idOf(person)])), escapeLiterals(written));
     assert.notEqual(escapeLiterals(person), person, 'the control');
 });
 
-// @lesson -- red with one way asked of a key that the rows write more than one way (question.ts, maskFieldValue): those that write it another way,
-// a key of an earlier version's that nothing rewrites, are lost to the filter.
-test('@lesson a filter by a key whose rows\' entries say more than one way asks it as a question of it alone; but by a tag that other rows hold alone, where its field\'s line, by its first three words, stands nowhere in the stores', async () => {
+// @lesson -- red with one way asked of a key that the rows write more than one way, or may (question.ts, maskFieldValue): those that write it another
+// way, a key of an earlier version's that nothing rewrites, are lost to the filter.
+test('@lesson a filter by a key that its rows\' entries say both in clear and under a tag, or beside rows not told, or that a line of its field shows, by its first words, asks it as a question of it alone; of two tags, one that they say, where the stores hold none of the question\'s own', async () => {
     const world = await sealedWorld();
     const keys = keysOf(world);
     const of = { type: 'zone_price', field: 'zone' };
     const [value, long] = ['Bertil', 'Bertil Quay of the North'];
-    const ner = modelBeside([value, long].map((surface) => ({ surface, as: 'organization' as const })));
+    const [spaced, joined] = ['Quay Nine', 'Quay_Nine'];
+    const ner = modelBeside([value, long, joined].map((surface) => ({ surface, as: 'organization' as const })));
     const [tag, person] = [value, long].map((name) => nameTag(world, 'PERSON', canonicalName(name, 'PERSON'))) as [string, string];
     const own = nameTag(world, 'ORGANIZATION', 'bertil');
     const shows = (text: string) => maskedTextEntries(keys, text).vocabulary.entries;
-    const entry = (held: string, alone: boolean, clear = value) => keyTagEntry(keys, of, { type: 'PERSON', id: idOf(held) }, clear, alone), word = (alone: boolean) => keyWordEntry(keys, of, value, alone);
-    const ask = async (text: string, entries: readonly string[]) => (await maskFieldValue(of, text, questionDeps(world, ner), vocabularyOf(entries), signal())).masked;
+    const entry = (held: string, alone: boolean, clear = value) => keyTagEntry(keys, of, { type: 'PERSON', id: idOf(held) }, clear, alone), word = (told: boolean) => keyWordEntry(keys, of, value, told);
+    const ask = async (text: string, entries: readonly string[], ids: readonly string[] = [], by: AskedField = of) => (await maskFieldValue(by, text, questionDeps(world, ner), vocabularyOf(entries, ids), signal())).masked;
     assert.deepEqual([await ask(value, [entry(tag, true)]), await ask(value, [word(true)])], [tag, value], 'the controls: one way');
-    for (const entries of [[entry(tag, false)], [word(false)], [entry(tag, true), word(true)], [entry(tag, true), word(false)], [entry(tag, false), word(true)], [entry(tag, false), word(false)], [word(true), word(false)]]) {
-        assert.equal(await ask(value, entries), own, entries.join(' '));
+    for (const entries of [[word(false)], [entry(tag, true), word(true)], [entry(tag, true), word(false)], [entry(tag, false), word(true)], [entry(tag, false), word(false)], [word(true), word(false)]]) {
+        assert.deepEqual([await ask(value, entries, [idOf(own)]), await ask(value, entries)], [own, value], entries.join(' '));
     }
-    // Hidden alone by the rows of one write, and not so by those of a later: the line of its field tells whether one shows it.
-    const two = [entry(tag, true), entry(tag, false)];
-    for (const [text, asked] of [['Bertil is out, says the note: Bertil', tag], ['price: none\nzone: Bertil\nnote: out', value]] as const) assert.equal(await ask(value, [...two, ...shows(text)]), asked, text);
-    const longer = [entry(person, true, long), entry(person, false, long)];
+    // Beside another tag of it, or rows that may hold one.
+    assert.deepEqual([await ask(value, [entry(tag, false)]), await ask(value, [entry(tag, false)], [idOf(own)])], [tag, own]);
+    assert.equal(await ask(value, [entry(tag, false), keyTagEntry(keys, of, { type: 'LOCATION', id: idOf(tag) }, value, true)], [idOf(own)]), `[LOCATION_${idOf(tag)}]`, 'the only one that a write told of every row says');
+    // Shown by a row that says nothing of its key: the line of its field tells it, and no other text.
+    for (const said of [[entry(tag, true)], [entry(tag, false)], [word(true)]]) {
+        const [alone, beside] = [await ask(value, [...said, ...shows('Bertil is out, says the note: Bertil')], [idOf(own)]), await ask(value, [...said, ...shows('price: none\nzone: Bertil\nnote: out')], [idOf(own)])];
+        assert.deepEqual([alone, beside], [said[0] === word(true) ? value : said[0] === entry(tag, true) ? tag : own, own], said.join());
+    }
+    const longer = [entry(person, true, long)], firm = nameTag(world, 'ORGANIZATION', canonicalName(long, 'ORGANIZATION'));
     assert.equal(await ask(long, [...longer, ...shows('zone: Bertil Dock')]), person);
-    assert.equal(await ask(long, [...longer, ...shows(`zone: ${long}`)]), nameTag(world, 'ORGANIZATION', canonicalName(long, 'ORGANIZATION')), 'the first three words of a longer line');
+    assert.equal(await ask(long, [...longer, ...shows(`zone: ${long}`)]), firm, 'the first words of a longer line');
+    // A field of several words: the last of them, which each of its lines shows, and the value's first.
+    const many = { ...of, field: 'unit_of_measure' }, measure = [keyTagEntry(keys, many, { type: 'PERSON', id: idOf(tag) }, value, true)];
+    for (const [text, asked] of [[`unit_of_measure: ${tag}`, tag], [`unit_of_measure: ${value}`, own]] as const) assert.equal(await ask(value, [...measure, ...shows(text)], [idOf(own)], many), asked, text);
     // More than one line, as the rows' text writes them; and a value past a phrase's length, of whose line no entry says anything.
     const lines = 'Bertil\nQuay', past = 'B'.repeat(PHRASE_MOST_UNITS + 1);
-    const rows = await write(world, NO_NAMES, [{ zone: lines }], told());
+    const rows = await write(world, NO_NAMES, [{ zone: lines }], undefined);
     const [under, pastTag] = [lines, past].map((name) => nameTag(world, 'PERSON', canonicalName(name, 'PERSON'))) as [string, string];
-    const mixed = (tag: string, clear: string) => [entry(tag, true, clear), entry(tag, false, clear)];
-    assert.equal(await ask(lines, mixed(under, lines)), under, 'the control');
-    assert.notEqual(await ask(lines, [...mixed(under, lines), ...shows(rows.masked)]), under);
-    assert.deepEqual([await ask(past, [entry(pastTag, true, past)]), await ask(past, mixed(pastTag, past))], [pastTag, past]);
-    // Another spelling of the name, which the rows of a version before show on their line: the entry of its tag is of the one they hide.
-    const [spaced, joined] = ['Quay Nine', 'Quay_Nine'], quay = nameTag(world, 'PERSON', 'quay nine');
-    for (const [asked, by] of [[quay, spaced], [joined, joined]] as const) assert.equal(await ask(by, [entry(quay, true, spaced), ...shows(`zone: ${joined}`)]), asked);
+    assert.equal(await ask(lines, [entry(under, true, lines)]), under, 'the control');
+    assert.notEqual(await ask(lines, [entry(under, true, lines), ...shows(rows.masked)]), under);
+    assert.equal(await ask(past, [entry(pastTag, true, past)]), past);
+    // Another spelling of the name, which other rows show: the entry of its tag is of the one that they hide.
+    const quay = nameTag(world, 'PERSON', 'quay nine');
+    for (const shown of [shows(`zone: ${joined}`), [keyWordEntry(keys, of, joined, true)]]) {
+        assert.deepEqual([await ask(spaced, [entry(quay, true, spaced), ...shown]), await ask(joined, [entry(quay, true, spaced), ...shown])], [quay, joined]);
+    }
+    assert.equal(await ask(joined, [entry(quay, true, spaced), keyWordEntry(keys, of, joined, true)], [idOf(quay)]), joined);
 });
 
 // @lesson -- red with a part of a value asked as a whole one (question.ts, maskFieldValue): the rows that show it within a longer value are lost.
-test('@lesson a filter by a part of a key asks the tag that its rows hold only where the stores show the part nowhere, on a line or not, and in clear where the rows show it as a whole key', async () => {
+test('@lesson a filter by a part of a key asks the tag that its rows hold only where the stores show the part nowhere, on a line or not, and in clear where the rows say that they show it as a whole key', async () => {
     const world = await sealedWorld();
     const keys = keysOf(world);
     const of = { type: 'zone_price', field: 'zone' };
@@ -422,12 +464,12 @@ test('@lesson a filter by a part of a key asks the tag that its rows hold only w
     const held = keyTagEntry(keys, of, { type: 'PERSON', id: idOf(tag) }, 'Bertil', true);
     for (const text of ['Bertil is out', 'zone: gate Bertil']) assert.equal(await ask([held, ...shows(text)]), 'Bertil', text);
     for (const text of ['zone: Bertillo', '']) assert.equal(await ask([held, ...shows(text)]), tag, text);
-    assert.equal(await ask([keyWordEntry(keys, of, 'Bertil', true), ...shows('zone: Bertil')], [idOf(organization)]), 'Bertil');
+    for (const [text, asked] of [['price: 7\nBertil', 'Bertil'], ['zone: Bertil', organization]] as const) assert.equal(await ask([keyWordEntry(keys, of, 'Bertil', true), ...shows(text)], [idOf(organization)]), asked, text);
 });
 
 // @lesson -- red with an entry that a summary cut at its bound does not hold taken for one that no store gave (question.ts, maskFieldValue): the rows
 // that show a key, or those that hide it, are lost to a filter of whose entries one alone was handed.
-test('@lesson in a summary at its bound a filter asks as a question what an entry alone would decide, and in clear only what a phrase shows', async () => {
+test('@lesson in a summary at its bound a filter asks as a question what an entry alone would decide, and in clear only what the stores show, by a phrase or a key\'s entry', async () => {
     const world = await sealedWorld();
     const keys = keysOf(world);
     const of = { type: 'zone_price', field: 'zone' };
@@ -439,8 +481,8 @@ test('@lesson in a summary at its bound a filter asks as a question what an entr
     const tag = keyTagEntry(keys, of, { type: 'PERSON', id: idOf(person) }, 'Bertil', true), word = keyWordEntry(keys, of, 'Bertil', true);
     // Their entry of its tag, of its word; and none, where the stores hold it as a handle.
     const handle = valueTag(world, 'username', 'Bertil');
-    for (const [n, asked] of [[VOCABULARY_MOST_ENTRIES - 1, [person, 'Bertil', handle]], [VOCABULARY_MOST_ENTRIES, [organization, organization, organization]]] as const) {
-        assert.deepEqual([await ask(filled(n, tag)), await ask(filled(n, word)), await ask(filled(n), [idOf(handle)])], asked, `${n} entries`);
+    for (const [n, asked] of [[VOCABULARY_MOST_ENTRIES - 1, [person, 'Bertil', 'Bertil', handle]], [VOCABULARY_MOST_ENTRIES, [organization, 'Bertil', organization, organization]]] as const) {
+        assert.deepEqual([await ask(filled(n, tag)), await ask(filled(n, word)), await ask(filled(n, word), [idOf(organization)]), await ask(filled(n), [idOf(handle)])], asked, `${n} entries`);
     }
     assert.equal(await ask(filled(VOCABULARY_MOST_ENTRIES, ...shows('Bertil is out'))), 'Bertil');
 });
@@ -471,6 +513,11 @@ test('@lesson where no row says how it writes a value, a filter asks what the st
     assert.equal(await ask('LB-1042', vocabularyOf([], [idOf(code)])), code, 'the tag they hold, of another reading');
     assert.equal(await ask('quay', vocabularyOf([], [identify(keys, 'PERSON', 'quay').id]), [[identify(keys, 'PERSON', 'quay').id, 'LOCATION']]), nameTag(world, 'LOCATION', 'quay'));
     assert.equal(await ask('quay', vocabularyOf([], [])), 'quay');
+    // But not where the stores show the words that it begins with: a value longer than a phrase, or that ends with a sign, may stand so in the field.
+    for (const long of ['Friends of the Old Mill', 'Old Mill (north)']) {
+        const held = nameTag(world, 'ORGANIZATION', canonicalName(long, 'ORGANIZATION')), known = [[idOf(held), 'ORGANIZATION']] as const;
+        assert.deepEqual([await ask(long, vocabularyOf([], [idOf(held)]), known), await ask(long, vocabularyOf(shows(`zone: ${long}`), [idOf(held)]), known)], [held, long]);
+    }
     // The ids at their bound: a tag may be among those cut, so that none is dropped.
     const many = Array.from({ length: VOCABULARY_MOST_IDS }, (_, n) => n.toString(16).padStart(16, '0'));
     assert.equal(await ask('LB-1042', vocabularyOf(shows('Lift LB-1042 is out'), many)), licence);

@@ -690,16 +690,18 @@ a document session's cache answering what its earlier pages read. Where the prof
 registry knows no name (`releasesAll`), no run is read, and the labels alone are asked (`askedAlone`); otherwise `namesAlone` runs.
 
 A typed write's records are masked as one text, and the values of its type's key -- the fields its unit's key names, and its reference, but
-for days -- then take one writing each, in every record (`services/masker/src/pipeline/recordKeys.ts`): the tag that the type's rows hold of
-it, where the value may take that tag; else the widest that a record's own reading hides of it, of readings under one type of tag, whose
-exit in clear is one; else the word. A value that the rows show as a word, in any case, or hold under two tags or under one that hides less
-than a record's own reading, stays as each record reads it (`staysAsRead`), so that no filter by it loses a record; so does any where a
-bound cut the words told, and, where it cut the rows under a tag, one whose tag was not told. Never less than a record's own reading hides,
-and never one that no other write could give: a value that its record reads as an amount, an address, a date of birth or a card, or inside a
-link, stays as that record reads it. The word `self`, by which the core reads a key as its writer's own ([What holds
-now](../guide/what-holds-now.md#a-records-unit)), is under no tag. What a key hides so is hidden wherever else the write's values of words
-write it whole, but a name in small letters (`writtenAgain`), whatever the project's profile leaves in clear. What the records then show in
-each field of the key, and whether the type's rows write it so alone, goes with the write's vocabulary, an entry each
+for days -- then take one writing each, in every record (`services/masker/src/pipeline/recordKeys.ts`, `keyWritings`): the tag of the whole
+value that the type's rows hold; else that by which a record's own reading hides the whole of it, where none reads another type's, whose
+exit in clear is its own; else the word. Where the rows hold two, a record keeps the one it reads, and one that reads none takes the same
+one of theirs. A value that the rows show as a word, in any case, stays as each record reads it (`staysAsRead`), so that no filter by it
+loses a record; so does one of which a record or a row hides a part alone, which a question of the value may not read; any where the words
+told may not be all, a bound having cut them or a row's unit key leaving the field out (`keyOf`,
+`services/core/src/repositories/writtenKeys.ts`); and, where a bound cut the rows under a tag, one whose tag was not told. Never less than a
+record's own reading hides, and never a tag that no other write could give: a value that its record reads as an amount, an address, a date
+of birth or a card, or inside a link, stays as that record reads it. The word `self`, by which the core reads a key as its writer's own
+([What holds now](../guide/what-holds-now.md#a-records-unit)), is under no tag. What a key hides so is hidden wherever else the write's
+values of words write it whole, but a name in small letters (`writtenAgain`), whatever the project's profile leaves in clear. What the
+records then show in each field of the key goes with the write's vocabulary, an entry each
 ([the entries](formats/tags.md#the-vocabularys-entries)).
 
 ### Turns, tokens and windows
@@ -779,12 +781,13 @@ view reads, counted by the core: one-word entries first, a record's key's last, 
 question holds. An entry the cut leaves out keeps its reading masked in the question.
 
 `tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
-takes the writing of that field's rows where their entries say that they write it one way alone (`maskFieldValue`,
-`services/masker/src/pipeline/question.ts`): under the tag they hold, or as it is. Where other entries of it say more ways than one, the tag
-is asked only if the stores show the value on no line of that field, `field: value`; for a part of a value, in `contains`, only if they
-show the part nowhere. Else the value is asked as a question of it alone, unless the stores hold no tag of that question's and show the
-value, or hold a tag of another reading of it. In a summary cut at its bound no missing entry tells anything, and a value is asked in clear
-only where a phrase shows it.
+takes the writing of that field's rows where their entries say one (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag,
+where none says the word; the word, where none says a tag; and one of two tags, where the stores hold none of the question's own. A line of
+that field, `field: value`, among the stores' phrases is a row's that says nothing of its key, as those of 1.0.2 and before are: beside one,
+where the entries say both, or where they are of rows not told to the end, the value is asked as a question of it alone, unless the stores
+hold no tag of that question's and show the value, or hold a tag of another reading of it and show not even the words it begins with. So is
+a part of a value, in `contains`, that the stores show anywhere. In a summary cut at its bound no missing entry tells anything, and a value
+is asked in clear only where what stands there shows it.
 
 The masker keeps no summary between requests. The core keeps each reader's view's summary in its process, bounded by bytes, the least
 recently used out, and reads it again only where a commit moved one of the view's parts (`services/core/src/search/readerView.ts`).
