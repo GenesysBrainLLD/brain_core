@@ -817,11 +817,13 @@ forward again by the server's guide. `./tools/server-check` (`tools/release/serv
 -- names with their authority, an issuer, a stand-in for the model provider, an MCP host --, says how long the installation does not answer
 and when a pod's containers end, and takes it all away. `./tools/installation` (`tools/release/installation/run.ts`) writes in the
 installation what a customer's comes to hold and reads all of it again at each turn, by either release's clients;
-`./tools/installation tables` writes the query an operator reads the database by. When a release owes the check, its commands from an empty
-folder on, and its turns, are in [the check of an upgrade on a server](releases.md#the-check-of-an-upgrade-on-a-server).
+`./tools/installation tables` writes the query an operator reads the database by, and `./tools/installation large` the one that makes in it a
+Space of a customer's size. When a release owes the check, its commands from an empty folder on, and its turns, are in [the check of an
+upgrade on a server](releases.md#the-check-of-an-upgrade-on-a-server).
 
 At every push the CI runs what of it needs no cluster: `./tools/installation`'s commands on a real core and masker, with that same stand-in
-as their provider over https (`tools/release/installation/program.test.ts`); the check's manifests, read as the deploy's are
+as their provider over https (`tools/release/installation/program.test.ts`), and its large Space on this tree's schema and on the last
+release's (`tools/release/installation/large.test.ts`); the check's manifests, read as the deploy's are
 (`tools/release/server/manifests.test.ts`); and `./tools/server-check`'s commands, on a `kubectl` of the lessons' own
 (`tools/release/server/run.test.ts`).
 
