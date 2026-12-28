@@ -1,10 +1,12 @@
 // The database's shared memory, where pg_textsearch keeps the words just written of each Space searched: where it ends, a search is refused or
 // the server stops. So the base gives the server's container a volume in memory at /dev/shm, and the extension a limit under that size; the
-// image ./tools/db-up runs has as much; and the guide's patch raises the volume's size alone, whatever components an installation names.
+// image ./tools/db-up runs has as much; and the guide's patch raises the volume's size alone, whatever components an installation names, or
+// gives the container one, on the base of a release up to 1.0.2, which has none.
 //
 // @lesson -- red where the volume goes, where it is no volume in memory or has no size, where the server's container mounts it at another path
 // or not at all, where the extension has no limit or one that outgrows the volume, where ./tools/db-up's image has another size or limit, or
-// where the guide's patch gives no larger size, changes anything else of the pod, or looks for the volume by its place among the pod's.
+// where the guide's patch gives no larger size, changes anything else of the pod, looks for the volume by its place among the pod's, or
+// leaves an older base with none.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -58,7 +60,7 @@ test('the image ./tools/db-up runs has the shared memory the deploy gives, and t
 });
 
 // A volume's place among the pod's moves with the components that an installation names: the patch is held under two orders of them.
-test('the guide\'s patch gives the server more shared memory and changes nothing else of its pod, on the base and with every component of the database\'s, in whatever order the pod\'s volumes stand', () => {
+test('the guide\'s patch gives the server more shared memory and changes nothing else of its pod, on the base and with every component of the database\'s, in whatever order the pod\'s volumes stand; and on a base with no such volume, one', () => {
     const [{ patches }] = documentsOf(guideBlock('name: shm', 'yaml')) as [Manifest];
     assert.equal(patches.length, 1);
     const [{ target, patch }] = patches as [Manifest];
@@ -79,4 +81,8 @@ test('the guide\'s patch gives the server more shared memory and changes nothing
             assert.deepEqual(larger, pod, `${said}: its size alone`);
         }
     }
+    const older = structuredClone(base);
+    podOf(older)['volumes'] = (podOf(older)['volumes'] as Manifest[]).filter((v) => v['name'] !== 'shm');
+    serverOf(older)['volumeMounts'] = (serverOf(older)['volumeMounts'] as Manifest[]).filter((m) => m['name'] !== 'shm');
+    assert.deepEqual([sharedMemoryOf(older).size, sharedMemoryOf(merged(older, change) as Manifest).size], [NaN, 2 ** 30]);
 });

@@ -972,9 +972,15 @@ after all, run the block that follows. Either stops again at the same place unti
 - **`permission denied to create "pg_catalog.bm25field"`**, said by `pg_restore`: the database's image is still the newer release's, whose
   pg_textsearch does not take a copy of 1.0.2 or older. Put the older release's tag in the kustomization, apply all but the core as above,
   and run this block again.
-- **`No space left on device`**: the copy is put back in part, and each run would leave one part more. Run the block that gives up, which
-  sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run on, which holds nothing that
-  the copy does not; make room for one more, and run this block again. Where the database itself no longer answers, make room first.
+- **`could not resize shared memory segment`**, said by `pg_restore`: its line ends in `No space left on device`, as a full disk's does, but
+  what is full is the shared memory of the database's container, and no room made on the disk changes it. Where the block was typed as an
+  older release's guide has it, with no `PGOPTIONS`, type this one. Where it was this one, the database holds more Spaces than that memory
+  has room for: 4,000 of them asked 24 MB of it. Give the container more, by the patch of section 7 ("The database's shared memory"), which
+  does so in the older release's folder too; apply all but the core as above, and run this block again.
+- **`No space left on device`** on any other line: the disk is full. The copy is put back in part, and each run would leave one part more. Run
+  the block that gives up, which sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run
+  on, which holds nothing that the copy does not; make room for one more, and run this block again. Where the database itself no longer
+  answers, make room first.
 - **`timed out waiting for the condition`**: a pod of the core still runs, and may write. What to do of it is said above, of the core's stop.
 
 **Not to go back after all.** Before that block was ever run nothing of the database has moved: what follows `ready for the newer release`,
@@ -1154,8 +1160,10 @@ nothing of them changed (`schema_refused`).
   limit it took 0.04.
 
   An installation that finds `could not resize shared memory segment` in the database's log has used it all: a search was refused, `503
-  unavailable`, or the database ended every connection and started again. This patch in its kustomization gives more, by the volume's size
-  alone, since a larger limit would fill it sooner; then `kubectl apply -k <installation>`, which starts the database's pod anew:
+  unavailable`, or the database ended every connection and started again; or a copy was being put back (section 6, "The database, put back").
+  This patch in its kustomization gives more, by the volume's size alone, since a larger limit would fill it sooner; and in the folder of a
+  release up to 1.0.2, whose container has no such volume, it gives one. Then `kubectl apply -k <installation>`, which starts the database's
+  pod anew:
 
   ```yaml
   patches:
@@ -1163,7 +1171,11 @@ nothing of them changed (`schema_refused`).
       patch: |-
         kind: StatefulSet
         metadata: { name: database }
-        spec: { template: { spec: { volumes: [{ name: shm, emptyDir: { sizeLimit: 1Gi } }] } } }
+        spec:
+          template:
+            spec:
+              containers: [{ name: postgres, volumeMounts: [{ name: shm, mountPath: /dev/shm }] }]
+              volumes: [{ name: shm, emptyDir: { medium: Memory, sizeLimit: 1Gi } }]
   ```
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so
