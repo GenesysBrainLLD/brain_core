@@ -69,8 +69,8 @@ export type FinalSpan = Candidate & {
     readonly foundInUrl?: true;
     /** A reading of the URLs' own text (THE URLS' OWN TEXT): its writing's identity always, read by no coreference (mask.ts). */
     readonly fromUrl?: true;
-    /** A typed record's key as every record writes it (recordKeys.ts): its identity its own, whatever name the text links it to (mask.ts). */
-    readonly key?: true;
+    /** Of a typed record's key as every record writes it (recordKeys.ts), the identities that the type's rows hold in its field (mask.ts). */
+    readonly key?: ReadonlySet<string>;
 };
 
 /** A reading and its decision, for the measures (maskDetailed): where, as what, masked or not. */

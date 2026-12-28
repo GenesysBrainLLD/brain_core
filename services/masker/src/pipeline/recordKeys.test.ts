@@ -121,6 +121,20 @@ test('@lesson the word self in a key is the core\'s own, under no tag, whatever 
     for (const [price, zone] of [['7', surname], ['40', 'Self']] as const) assert.deepEqual(zones(await write(world, beside7, [{ zone: 'Self', price }], told(surname))), [zone], `a surname as its record reads it, ${price}`);
 });
 
+// @lesson -- red with a key's own identity written where the rows hold the full name's (mask.ts, plan): a surname keyed beside its full name was
+// written as the full name before the keys had one writing, and each such key would be two things from then on.
+test('@lesson a surname that the rows hold under the full name\'s tag, and not under its own, takes it beside the full name; under its own from the first where they hold none', async () => {
+    const world = await sealedWorld();
+    const ner = modelBeside([{ surface: 'Ada Rosmond', as: 'person' }, { surface: 'Rosmond', as: 'person' }]);
+    const full = nameTag(world, 'PERSON', 'ada rosmond'), own = nameTag(world, 'PERSON', 'rosmond');
+    // The full name in the record before it, as in a note that the text writes before the key.
+    const key = async (stored: string[] | null, note = 'Ada Rosmond came') => zones(await write(world, ner, [{ zone: 'harbour', note }, { zone: 'Rosmond' }], stored === null ? undefined : told(...stored)))[1];
+    assert.equal(await key(null), full, 'the control: as it was written before');
+    assert.equal(await key([full]), full);
+    for (const stored of [[], [own], [full, own], [nameTag(world, 'PERSON', 'bo rosmond')]]) assert.equal(await key(stored), own, JSON.stringify(stored));
+    assert.equal(await key([full], 'nobody came'), own, 'and beside no full name its own');
+});
+
 // @lesson -- red with a counted tag, a card's or a URL's writing taken for every record (recordKeys.ts, steady): its number is the write's own,
 // so that each write would still be a unit of its own, and an amount would leave under another family's exit; red with a counted reading of the
 // value alone taken: a word of `main`'s hidden under a tag that is another in every write.

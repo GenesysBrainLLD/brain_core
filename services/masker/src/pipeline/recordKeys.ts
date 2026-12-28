@@ -28,9 +28,10 @@ export type Writing = readonly FinalSpan[];
 /** A value of a field of the key in a write's clear text: its field, itself, and where each record writes it. */
 export type KeyValue = { readonly field: string; readonly value: string; readonly at: readonly number[] };
 
-/** How a type's rows write a field's values: the words, and the tags by what stands in clear around them, the first tag's identity first. */
+/** How a type's rows write a field's values: the words, the identities their tags name, and the tags by what stands in clear around them, the first tag's identity first. */
 export type RowsWriting = {
     readonly words: ReadonlySet<string>;
+    readonly ids: ReadonlySet<string>;
     readonly tagged: ReadonlyArray<{ readonly clear: readonly string[]; readonly rows: ReadonlyMap<string, ReadonlyArray<readonly HeldTag[]>> }>;
 };
 type HeldTag = { readonly type: Tier12Type; readonly id: string };
@@ -44,18 +45,20 @@ export type KeysToWrite = {
     readonly values: readonly KeyValue[]; readonly rows: ReadonlyMap<string, RowsWriting>; readonly spare: () => boolean; readonly words: readonly WordsStretch[];
 };
 
-const NO_ROWS: RowsWriting = { words: new Set(), tagged: [] };
+const NO_ROWS: RowsWriting = { words: new Set(), ids: new Set(), tagged: [] };
 /** How the rows write the field of a key's value. */
 export const rowsOf = (keys: KeysToWrite, field: string): RowsWriting => keys.rows.get(field) ?? NO_ROWS;
 
 /** A field's values as the type's rows store them, read once for a write; one that holds a tag of no identity tells nothing. */
 export function readRows(stored: readonly string[]): RowsWriting {
     const words = new Set<string>();
+    const ids = new Set<string>();
     const tagged = new Map<string, { readonly clear: readonly string[]; readonly rows: Map<string, HeldTag[][]> }>();
     for (const text of stored) {
         const tags = parseTags(text);
         const held = tags.flatMap((tag): HeldTag[] => (tag.kind === 'tier12' ? [{ type: tag.type, id: tag.id }] : []));
         if (tags.length === 0) words.add(text);
+        for (const { id } of held) ids.add(id);
         if (held.length === 0 || held.length < tags.length) continue;
         const clear = [...tags.map((tag, i) => text.slice(i === 0 ? 0 : tags[i - 1]!.end, tag.start)), text.slice(tags.at(-1)!.end)];
         const place = JSON.stringify(clear);
@@ -63,7 +66,7 @@ export function readRows(stored: readonly string[]): RowsWriting {
         tagged.set(place, known);
         known.rows.set(held[0]!.id, [...known.rows.get(held[0]!.id) ?? [], held]);
     }
-    return { words, tagged: [...tagged.values()] };
+    return { words, ids, tagged: [...tagged.values()] };
 }
 
 /** The entries of what a typed write's records, masked, hold whole in each field of their key, a list's item by item: a word in clear, or one identity's tag. */

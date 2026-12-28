@@ -819,7 +819,7 @@ async function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWr
     const alone = new Map<string, Writing>();
     const before = new Map<string, Writing>();
     const values = keys.values.map((key) => ({ ...key, at: key.at.map(at).filter((start) => escaped.startsWith(key.value, start)) }));
-    type Place = { readonly start: number; readonly end: number; readonly own: Writing; readonly writing: Writing };
+    type Place = { readonly field: string; readonly start: number; readonly end: number; readonly own: Writing; readonly writing: Writing };
     const written = async (spans: readonly FinalSpan[]) => {
         const out: Place[] = [];
         for (const { field, value, at: starts } of values) {
@@ -832,14 +832,14 @@ async function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWr
             }, before.get(place));
             if (writing === null) continue;
             before.set(place, writing);
-            starts.forEach((start, i) => out.push({ start, end: start + value.length, own: own[i]!, writing }));
+            starts.forEach((start, i) => out.push({ field, start, end: start + value.length, own: own[i]!, writing }));
         }
         return out;
     };
     const placed = (of: readonly Place[]) => {
         const taken = new Occupancy(escaped.length);
         for (const place of of) taken.add(place);
-        return { taken, spans: of.flatMap(({ start, writing }) => writing.map((s): FinalSpan => ({ ...s, start: start + s.start, end: start + s.end, key: true }))) };
+        return { taken, spans: of.flatMap(({ field, start, writing }) => writing.map((s): FinalSpan => ({ ...s, start: start + s.start, end: start + s.end, key: rowsOf(keys, field).ids }))) };
     };
     let resolved = first;
     let places = await written(resolved.spans);
@@ -1040,11 +1040,14 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
         && (p.span as { readonly foundInUrl?: true }).foundInUrl !== true && (p.span as { readonly fromUrl?: true }).fromUrl !== true);
     const vetoed = vetoGuard(deps.keys, deps.vetoes);
     const coreference = corefer(persons.map((p) => p.canonical!), vetoed.names);
-    // A record's key keeps its own identity, which every record writes (recordKeys.ts): linked to a name of one, it would be another there.
+    // A record's key keeps its own identity, which every record writes (recordKeys.ts): linked to a name of one, it would be another there. But
+    // where the type's rows hold the linked one and not its own, written before the keys had one writing, it is linked as they are.
+    const heldIn = (rows: ReadonlySet<string>, canonical: string) => rows.has(identify(deps.keys, 'PERSON', canonical).id);
     persons.forEach((p, i) => {
-        if ((p.span as { readonly key?: true }).key === true) return;
-        if (coreference.canonicals[i] !== p.canonical) p.linked = true;
-        p.canonical = coreference.canonicals[i];
+        const linked = coreference.canonicals[i]!, rows = (p.span as { readonly key?: ReadonlySet<string> }).key;
+        if (rows !== undefined && (heldIn(rows, p.canonical!) || !heldIn(rows, linked))) return;
+        if (linked !== p.canonical) p.linked = true;
+        p.canonical = linked;
     });
     // A partial name the text holds no full name of: the one person of the conversation its part names (MaskDeps.anchors), if one alone.
     const anchors = new Map<string, Set<string>>();
