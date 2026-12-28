@@ -17,7 +17,7 @@ import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { keyTagEntry, keyWordEntry } from '../tags/vocabulary.ts';
 import { Dictionary, type Edges, marked } from './dictionary.ts';
-import { foldText, unfolded } from './fold.ts';
+import { foldText, holdsAsFolded, unfolded } from './fold.ts';
 import { utf8Length } from './largeValue.ts';
 import { modelValueCanonical } from './modelValues.ts';
 import { COPIED_READING, type FinalSpan } from './spans.ts';
@@ -178,16 +178,20 @@ function heldWriting(keys: TagKeys, value: string, rows: RowsWriting): Writing |
     return null;
 }
 
-/** A letter or a digit, or half of one past the first plane. */
-const LETTER_OR_DIGIT = /[\p{L}\p{N}\p{Cs}]/u;
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 /** The type of a span's tag: a name's is its identity's. */
 export const tagTypeOf = (span: FinalSpan): EntityType => (span as { readonly tagType?: NameType }).tagType ?? span.type;
 
-/** Whether a writing hides every letter and digit of the value that another hides. */
-function covers(value: string, writing: Writing, other: Writing): boolean {
-    const hidden = new Uint8Array(value.length);
-    for (const s of writing) hidden.fill(1, s.start, s.end);
-    return other.every((s) => { for (let i = s.start; i < s.end; i++) if (hidden[i] === 0 && LETTER_OR_DIGIT.test(value[i]!)) return false; return true; });
+/**
+ * Whether a writing hides every letter and digit that another hides of the value, one in a circle too (fold.ts); `alike`, under a tag of the
+ * same type, whose exit in clear is its own.
+ */
+function covers(value: string, writing: Writing, other: Writing, alike: boolean): boolean {
+    return other.every((s) => {
+        const open = value.slice(s.start, s.end).split('');
+        for (const w of writing) if (!alike || tagTypeOf(w) === tagTypeOf(s)) open.fill(' ', Math.max(0, w.start - s.start), Math.max(0, w.end - s.start));
+        return !holdsAsFolded(open.join(''), LETTER_OR_DIGIT);
+    });
 }
 
 /**
@@ -199,7 +203,8 @@ export async function keyWriting(keys: TagKeys, value: string, own: readonly Wri
     if (!own.every(steady)) return before;
     const hidden = (before === null ? own : [before, ...own]).filter((writing) => writing.length > 0);
     const held = heldWriting(keys, value, rows);
-    for (const writing of held === null ? hidden : [held, ...hidden]) if (hidden.every((other) => covers(value, writing, other))) return writing;
+    if (held !== null && hidden.every((other) => covers(value, held, other, false))) return held;
+    for (const writing of hidden) if (hidden.every((other) => covers(value, writing, other, true))) return writing;
     if (hidden.length > 0 || rows.words.has(value)) return before;
     const read = await alone();
     return read.length > 0 && steady(read) ? read : null;

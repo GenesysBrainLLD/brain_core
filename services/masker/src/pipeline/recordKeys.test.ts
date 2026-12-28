@@ -103,6 +103,11 @@ test('@lesson a key never shows what a record\'s own reading hides: the rows\' t
     const ner = modelBeside([{ surface: 'Ada Rosmond\nprice: 1040', as: 'person' }, { surface: 'Ada\u0020Rosmond', as: 'person', where: beside('whole') }, { surface: 'Ada', as: 'person' }]);
     assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond', note: 'whole' }], told(part))), [whole]);
     assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond', price: '1' }], told(part))), [part], 'the control: as they hold it');
+    // Letters in circles are letters: a row that shows them hides less than the record does.
+    const circled = `${[...'ADA'].map((letter) => String.fromCodePoint(letter.charCodeAt(0) - 65 + 0x24b6)).join('')} Rosmond`;
+    const shown = `${circled.slice(0, 3)} ${nameTag(world, 'PERSON', 'rosmond')}`;
+    assert.deepEqual(zones(await write(world, modelBeside([{ surface: circled, as: 'person' }]), [{ zone: circled }], told(shown))), [whole]);
+    assert.deepEqual(zones(await write(world, NO_NAMES, [{ zone: circled }], told(shown))), [shown], 'the control: as they hold it');
 });
 
 // @lesson -- red with the word `self` read as any other in a key (ingestMask.ts, wordsOf and keysOf): under a tag, which every row then takes, the
@@ -133,6 +138,19 @@ test('@lesson a surname that the rows hold under the full name\'s tag, and not u
     assert.equal(await key([full]), full);
     for (const stored of [[], [own], [full, own], [nameTag(world, 'PERSON', 'bo rosmond')]]) assert.equal(await key(stored), own, JSON.stringify(stored));
     assert.equal(await key([full], 'nobody came'), own, 'and beside no full name its own');
+});
+
+// @lesson -- red with a record's reading taken over another's of another type (recordKeys.ts, covers): the name that one record hides leaves in
+// clear to whoever may read codes and no names.
+test('@lesson of two records\' readings of a key the wider is written in both only under a tag of the same type: each family of tags has its own exit in clear', async () => {
+    const world = await sealedWorld();
+    const read = async (as: Reading) => zones(await write(world, modelBeside([{ surface: 'Rosmond\nnote: left', as: 'person' }, { surface: 'Ada.Rosmond\nnote: clerk', as }]),
+        [{ zone: 'Ada.Rosmond', note: 'left' }, { zone: 'Ada.Rosmond', note: 'clerk' }], told()));
+    const part = `Ada.${nameTag(world, 'PERSON', 'rosmond')}`, handle = valueTag(world, 'username', 'Ada.Rosmond');
+    assert.deepEqual(await read('username'), [part, handle], 'a name and a handle: each as its record reads it');
+    const whole = nameTag(world, 'PERSON', canonicalName('Ada.Rosmond', 'PERSON'));
+    assert.deepEqual(await read('person'), [whole, whole], 'the control: two readings of a name, the wider');
+    assert.deepEqual(zones(await write(world, modelBeside([{ surface: 'Rosmond', as: 'person' }]), [{ zone: 'Ada.Rosmond' }], told(handle))), [handle], 'and the tag the rows hold, of any type');
 });
 
 // @lesson -- red with a counted tag, a card's or a URL's writing taken for every record (recordKeys.ts, steady): its number is the write's own,
