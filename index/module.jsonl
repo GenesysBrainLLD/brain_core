@@ -1064,7 +1064,7 @@
 {"path":"services/masker/src/pipeline/secondaryReading.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":128,"is_test":true}
 {"path":"services/masker/src/pipeline/separators.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":120,"is_test":true}
 {"path":"services/masker/src/pipeline/spans.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":313,"is_test":true}
-{"path":"services/masker/src/pipeline/spans.ts","service":"masker","layer":"service","owner":"masker/service","loc":1082,"is_test":false}
+{"path":"services/masker/src/pipeline/spans.ts","service":"masker","layer":"service","owner":"masker/service","loc":1091,"is_test":false}
 {"path":"services/masker/src/pipeline/testing/arrayWork.ts","service":"masker","layer":"service","owner":"masker/service","loc":42,"is_test":false}
 {"path":"services/masker/src/pipeline/tier3Marks.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":161,"is_test":true}
 {"path":"services/masker/src/pipeline/urls.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":961,"is_test":true}
