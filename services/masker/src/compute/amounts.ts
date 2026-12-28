@@ -295,3 +295,12 @@ export function readAmount(surface: string): AmountReading {
     if (!Number.isFinite(value)) return UNREAD;
     return { read: true, value: negative && value !== 0 ? -value : value, unit: percent ? '%' : unit };
 }
+
+/** From a surface's first digit to its last, whatever its script: a number's writing, its marks with it. */
+const NUMBER_WRITTEN = /\p{N}(?:.*\p{N})?/su;
+
+/**
+ * The number a percentage writes, as it stands in the surface: "4.5" of "4.5%", of "(4.5 %)" and of "-4.5%"; null where the surface is no
+ * percentage as readAmount reads one. A percent sign is no word's, so a text's words show a percentage by its number alone.
+ */
+export const percentNumber = (surface: string): string | null => (readAmount(surface).unit === '%' ? NUMBER_WRITTEN.exec(surface)![0] : null);

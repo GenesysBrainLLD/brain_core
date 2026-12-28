@@ -2,10 +2,10 @@
 // 1 to 10 (pipeline/mask.ts, planMask), the registry read and never written, no session, no cache --, then two steps before any tag is
 // minted. THE RECONCILIATION: each tag decided once over its spans, dropped only where every span is dropped by its rule on the entries
 // the masker made for the project -- rule 1, an amount with no number every word of which the stores show; rule 2, any other reading
-// whose tag the stores do not hold and whose whole surface they show --, never the floor, never where the drop would show a writing kept
-// masked (exposes). THE WRITE, once, from what stays. Its first person stays as written: no name of the asker's is read. A question
-// proposes nothing, gives no canonical, and leaves nothing behind; of its names it gives the keys of what they write alone, which reach
-// the classes a generation publishes them for (identity/names.ts); it logs nothing.
+// whose tag the stores do not hold and whose whole surface they show, of a percentage its number --, never the floor, never where the
+// drop would show a writing kept masked (exposes). THE WRITE, once, from what stays. Its first person stays as written: no name of the
+// asker's is read. A question proposes nothing, gives no canonical, and leaves nothing behind; of its names it gives the keys of what
+// they write alone, which reach the classes a generation publishes them for (identity/names.ts); it logs nothing.
 
 import { createHash } from 'node:crypto';
 import { VOCABULARY_MOST_IDS, tier12Tag, tier3Tag, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
@@ -14,6 +14,7 @@ import type { DisplayForm, NameType, Tier3Value } from '../entities.ts';
 import { NAME_TYPES } from '../entities.ts';
 import { maskedBy, type MaskedBy } from '../maskedBy.ts';
 import type { KnownIdentity } from '../../../../packages/masker-wire/src/index.ts';
+import { percentNumber } from '../compute/amounts.ts';
 import { askedKey } from '../identity/names.ts';
 import { identify, type Identity } from '../tags/identity.ts';
 import { mintNamespace } from '../tags/namespace.ts';
@@ -24,7 +25,7 @@ import { foldText, unfolded } from './fold.ts';
 import { planMask, tagSpans, writeMasked, type MaskDeps, type MaskPlan, type Planned } from './mask.ts';
 
 /** The version of the question's rules: the reconciliation's two. Another version is another masker of questions. */
-export const QUESTION_RULES = 'question/2';
+export const QUESTION_RULES = 'question/3';
 
 /** What a project's stores show in clear, as the core's summary hands it: the entries the masker made, and the ids (tags/vocabulary.ts). */
 export type QuestionVocabulary = { readonly entries: ReadonlySet<string>; readonly ids: ReadonlySet<string> };
@@ -514,7 +515,8 @@ function verdictOf(p: Planned, group: Group, vocabulary: QuestionVocabulary | nu
         if (group.key.startsWith('name|') && deps.knownTypes?.has(group.id) === true) return 'kept_held';
         if (vocabulary.ids.size >= VOCABULARY_MOST_IDS) return 'kept_held';
     }
-    return shown(vocabulary, deps, surface) ? 'dropped_surface' : 'kept_unshown';
+    // A percentage's sign is no word's, so that no entry holds it: the stores show "4.5%" where they show its number. A sum's sign stays.
+    return shown(vocabulary, deps, (p.span.type === 'AMOUNT' ? percentNumber(surface) : null) ?? surface) ? 'dropped_surface' : 'kept_unshown';
 }
 
 /** Whether the stores show a surface whole: its phrase's entry, under the project's key, is in the summary. An entry made otherwise finds nothing. */

@@ -122,6 +122,16 @@ test('@lesson rule 2: a reading is dropped where the stores show its whole surfa
     assert.match(other.masked, /^Which \[ORGANIZATION_[0-9a-f]{16}\]\?$/u);
 });
 
+// @lesson -- red with a percentage looked up with its sign, which no phrase holds (question.ts, verdictOf): the question hides "4.5%" where its
+// page shows it, and nothing ties the two; red with a sum looked up without its own sign, or a name that writes a percentage without its.
+test('@lesson rule 2 looks a percentage up by its number, its sign being no word\'s: it is dropped where the stores show that number, and stays masked where they do not, as a sum does whose number they show', async () => {
+    const ask = async (name: DoubleName) => (await maskQuestion(`What does ${name.surface} refer to?`, deps([name]), { vocabulary: page }, signal())).masked;
+    const page = vocabularyFrom(['The surcharge is 4.5% from May, the discount (12,5 %); room 450 holds the ledger, and 30 lots are left.']);
+    for (const surface of ['4.5%', '4.5 %', '(4.5%)', '12,5 %', '450%', '30%']) assert.equal(await ask({ surface, category: 'amount' }), `What does ${surface} refer to?`, surface);
+    for (const surface of ['4.6%', '6%', '12.5%', '$4.5', '€450', '450 EUR', 'USD 30', '£30']) assert.match(await ask({ surface, category: 'amount' }), /^What does \[AMOUNT_[0-9a-f]{16}_1\] refer to\?$/u, surface);
+    assert.match(await ask(nameOf('30% CR', 'ORGANIZATION')), /^What does \[ORGANIZATION_[0-9a-f]{16}\] refer to\?$/u, 'a name that reads as a percentage');
+});
+
 test('@lesson rule 2 reads entries the masker made under the project\'s root alone: summaries the core makes itself, or another root\'s entries, drop nothing; rule 1 too', async () => {
     const names: readonly DoubleName[] = [nameOf('Velma Ardquist', 'PERSON'), { surface: 'donations', category: 'amount' }];
     const asked = 'Which file names Velma Ardquist, and the donations?';
@@ -216,7 +226,7 @@ test('@lesson the stamp says the registry\'s generation and the profile the ques
     assert.equal(r.masked, 'Did Odalys Quenfeld sign?', 'persons off: the name in clear, as at the ingest under that profile');
     assert.equal(r.maskedBy.registryGeneration, 41);
     assert.deepEqual(r.maskedBy.profile, { version: 0, off: ['person'] });
-    assert.deepEqual(r.maskedBy.question, { rules: 'question/2', summary: 'none' });
+    assert.deepEqual(r.maskedBy.question, { rules: 'question/3', summary: 'none' });
     // The summary the core handed is named by its digest: the same summary, the same digest; another, another (the summary is the core's word).
     const digest = async (vocabulary: QuestionVocabulary) => (await maskQuestion('Did Odalys Quenfeld sign?', deps(NAMES), { vocabulary }, signal())).maskedBy.question!.summary;
     const one = vocabularyFrom(['Odalys Quenfeld signed.']);
