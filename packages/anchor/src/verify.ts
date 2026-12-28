@@ -3,10 +3,10 @@
 // it cannot forge one, and the rollback state and the short validity limit what it can do by hiding one or serving an old one. THE
 // CHECKS run in the format's order, the format itself read strictly first (gbkey.ts), and the first that fails gives its code. THE ROOTS
 // are those of the anchor a client is given, its installation's, each in its role: Rp signs the operational certificates, Rr only Rp's
-// revocation, which stops a client whose anchor pins no other main root -- Rp's certificates refused as revoked, Rr's as the wrong use --: it
-// seals nothing until it is given an anchor with the new root, since nothing here adds a root at run time. THE ROLLBACK STATE is per (env,
-// use): hot, the highest min_ver a client has seen, kept if it can; cold, the anchor's floor, all a client without state has; a ver below
-// either is refused, though still valid.
+// revocation, which stops a client whose anchor pins no other live main root -- Rp's certificates refused as revoked, Rr's as the wrong
+// use --: it seals nothing until it is given an anchor with the new root, since nothing here adds a root at run time. THE ROLLBACK STATE is
+// per (env, use): hot, the highest min_ver a client has seen, kept if it can; cold, the anchor's floor, all a client without state has; a
+// ver below either is refused, though still valid.
 // Time is the caller's, in seconds, so a test decides nbf and exp to the second. The reply-signing key a client looks up by kid is
 // replyKeys.ts's; the normative text of the whole is docs/architecture/formats/anchor.md.
 
@@ -212,7 +212,7 @@ export function verifyCertificate(anchor: CompiledAnchor, state: AnchorState, ce
 
 /**
  * A main root's revocation, signed by a recovery root, checked and kept in the state: from then on the revoked root's
- * certificates are refused, and, where the anchor pins no other main root, with them every certificate, since a recovery
+ * certificates are refused, and, where the anchor pins no other live main root, with them every certificate, since a recovery
  * root's are always. The order: the format,
  * the signer pinned and a recovery root (a main root revokes nothing), its signature, the revoked root a pinned main one.
  */

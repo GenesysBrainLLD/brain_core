@@ -320,7 +320,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     manifest_invalid: client("Write the working folder's manifest again (gb init --project <projectId> --force)."),
     manifest_endpoint_foreign: client('Run it under the profile the manifest names, or write the manifest again under this one (gb init --force).'),
     anchor_missing: client(
-        "Give the client the installation's anchor, which verifies the masker's certificates: a profile's by adding the profile again by its whole line, with --anchor <file> --force; an SDK client's in its options."),
+        "Give the client the installation's anchor, which verifies the masker's certificates: add the profile again by its whole line, with --anchor <file> --force; an SDK client takes it in its options, with its environment."),
     anchor_state_invalid: client(
         "Make the anchor's state file it names readable and writable again, never removed, which would lower its floors; else ask the operator."),
     credential_missing: client(

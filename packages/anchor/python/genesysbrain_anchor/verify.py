@@ -4,9 +4,9 @@ and not revoked (anchor_root_unknown, anchor_root_revoked); a certificate signed
 (anchor_use_mismatch); the signature (anchor_signature_invalid); the client's environment (anchor_env_mismatch); the use
 (anchor_use_mismatch); the validity (anchor_not_yet_valid, anchor_expired); the kid, the key's thumbprint (anchor_kid_mismatch); the
 rollback (anchor_rollback). THE ROOTS are those of the anchor a client is given, its installation's, each in its role: Rp signs the
-operational certificates, Rr only Rp's revocation. A revocation the client accepts stops it where its anchor pins no other main root: Rp's
-certificates are refused as revoked and Rr's as the wrong use, until it is given an anchor with the new root. THE ROLLBACK STATE is per
-(env, use): hot, the highest min_ver seen, kept if the client can; cold, the anchor's floor; a certificate whose ver is below either is
+operational certificates, Rr only Rp's revocation. A revocation the client accepts stops it where its anchor pins no other live main root:
+Rp's certificates are refused as revoked and Rr's as the wrong use, until it is given an anchor with the new root. THE ROLLBACK STATE is
+per (env, use): hot, the highest min_ver seen, kept if the client can; cold, the anchor's floor; a certificate whose ver is below either is
 refused, though still valid. Time is the caller's, in seconds; an argument of the wrong kind raises TypeError or ValueError, never a refusal
 code, which is a certificate's verdict, not its caller's. No module logs."""
 

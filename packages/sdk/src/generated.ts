@@ -23340,7 +23340,7 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify."
  },
  "anchor_missing": {
-  "nextStep": "Give the client the installation's anchor, which verifies the masker's certificates: a profile's by adding the profile again by its whole line, with --anchor <file> --force; an SDK client's in its options."
+  "nextStep": "Give the client the installation's anchor, which verifies the masker's certificates: add the profile again by its whole line, with --anchor <file> --force; an SDK client takes it in its options, with its environment."
  },
  "anchor_not_yet_valid": {
   "nextStep": "Set the client's clock right, then ask again: a certificate holds from its start."
