@@ -25,7 +25,7 @@ const FIELDS = [
 async function slots(t: TestContext) {
     // A code read as a licence where it stands alone, after its field's name or asked by itself, and as nothing in a record; a name read beside its owner's.
     const model = modelBeside([{ surface: 'LB-1042', as: 'driving_licence', where: alone('slot: LB-1042', 'LB-1042') }, { surface: 'Halden', as: 'person', where: beside('Ottoline') },
-        { surface: 'Ottoline', as: 'person' }]);
+        { surface: 'Ottoline', as: 'person' }, { surface: 'self', as: 'username' }]);
     const world = await sealedWorld(t, { ner: model });
     const sql = world.h.scratch.sql;
     const [type] = await sql<Array<{ id: string }>>`INSERT INTO core.record_types (project_id, type_name, version, origin, description, fields, unit_key, succession, subject)
@@ -84,6 +84,15 @@ test('@lesson two writers of a Space key one slot one way, whatever else each re
     assert.deepEqual(second.told[1], { field: 'also', stored: ['Pier 5', person('halden')] });
     const reply = await records(one);
     assert.deepEqual([reply.returned, reply.complete], [4, true], 'the code\'s unit, the name\'s two and the list\'s');
+});
+
+// @lesson -- red with the word `self` hidden in a key as any other (services/masker/src/calls/ingestMask.ts, wordsOf): under one tag, what two
+// writers say of themselves is one unit.
+test('@lesson what two writers say of themselves, the word self in a key, is two units, whatever the model reads of the word', WAITS, async (t) => {
+    const { write, records, one, other } = await slots(t);
+    for (const [by, rate] of [[one, '40'], [other, '41'], [one, '42']] as const) assert.deepEqual((await write(by, [{ slot: 'self', rate }])).keys, [{ slot: 'self' }]);
+    const reply = await records(one);
+    assert.deepEqual([reply.returned, reply.rows.map((row) => row.sources)], [2, [1, 1]], 'a unit a writer');
 });
 
 // @lesson -- red with a filter's value masked as a question of it alone (services/masker/src/calls/toolMask.ts): "LB-1042" asked finds it, but
