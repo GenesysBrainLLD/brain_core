@@ -639,11 +639,20 @@ export const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = Ob
  * to be refused (calls/ingestMask.ts), an identifier of no proved reading, and one a rule's value or a card crosses with a piece of its kind.
  */
 export function withCopies(text: string, spans: readonly FinalSpan[], copies: readonly CopiedSpan[], ctx: ResolveContext): FinalSpan[] {
-    let out = [...spans];
+    // In the text's order and never one over another, so that the spans a copy meets stand together, the first found by halves.
+    const out = [...spans].sort((a, b) => a.start - b.start || a.end - b.end);
     for (const copy of copies) {
         const category = copy.category ?? COPIED_READING[copy.type];
-        const over = out.filter((s) => s.start < copy.end && s.end > copy.start);
         if (category === undefined) continue;
+        let first = 0;
+        for (let past = out.length; first < past;) {
+            const mid = (first + past) >> 1;
+            if (out[mid]!.end <= copy.start) first = mid + 1;
+            else past = mid;
+        }
+        let next = first;
+        while (next < out.length && out[next]!.start < copy.end) next++;
+        const over = out.slice(first, next);
         const one = over.length === 1 && over[0]!.start <= copy.start && over[0]!.end >= copy.end ? over[0]! : undefined;
         if (one !== undefined && ((one as NameCandidate).tagType ?? one.type) === copy.type && (isModelName(one) || (one.start === copy.start && one.end === copy.end))) continue;
         const pieces: FinalSpan[] = [];
@@ -664,7 +673,7 @@ export function withCopies(text: string, spans: readonly FinalSpan[], copies: re
         const span: FinalSpan = (NAME_TYPES as readonly string[]).includes(copy.type)
             ? namedAs(text, { start: copy.start, end: copy.end, type: copy.type as NameType, source: 'ner', score: 1, category }, copy.type as NameType, ctx)
             : { start: copy.start, end: copy.end, type: copy.type as ValueCandidate['type'], source: 'ner', score: 1, category };
-        out = [...out.filter((s) => !over.includes(s)), ...pieces, span].sort((a, b) => a.start - b.start || a.end - b.end);
+        out.splice(first, over.length, ...[...pieces, span].sort((a, b) => a.start - b.start));
     }
     return out;
 }
