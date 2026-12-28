@@ -9,7 +9,7 @@
 // names, the one below then twice, and Node refuses to copy a link to a folder over one that leads to the same. In both a file is a copy, so that
 // a suite which copies one, to write on it, does not write in the newer tree; but for Node's modules, each a link.
 
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { takenOutInto, type Release } from '../../compare/release.ts';
 import { WORKFLOW } from '../made.ts';
@@ -49,25 +49,24 @@ export function mixed(folder: string, { folder: older, sides, samePackages }: Ol
     /** The nearest folder of a side's above this one: whose this one is, but where it is of a side itself. */
     const above = (path: string): string | undefined => all.filter((one) => path.startsWith(`${one}/`)).sort((one, other) => other.length - one.length)[0];
     const theirs = new Set(sides[side]);
-    /** Whether a path is a folder: a link to one is none in the made tree, where it would be written through, and is one in the newer. */
-    const isFolder = (path: string, stat: typeof statSync = lstatSync): boolean => stat(path, { throwIfNoEntry: false })?.isDirectory() === true;
+    const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
     const link = (path: string): void => {
         if (all.includes(path) && !theirs.has(path)) return;
         const [here, there] = [join(folder, path), join(newer, path)];
         const held = all.filter((one) => one.startsWith(`${path}/`));
         /** Whether it is a folder of a side's below another, or in one. */
         const below = all.some((one) => above(one) !== undefined && `${path}/`.startsWith(`${one}/`));
-        if (held.some((one) => !theirs.has(one)) || ((held.length > 0 || below) && isFolder(there, statSync))) {
+        if (held.some((one) => !theirs.has(one)) || ((held.length > 0 || below) && isFolder(there))) {
             if (!isFolder(here)) {
                 rmSync(here, { force: true });
                 mkdirSync(here);
             }
-            for (const name of new Set([here, there].flatMap((of) => (isFolder(of, statSync) ? readdirSync(of) : [])))) link(`${path}/${name}`);
+            for (const name of new Set([here, there].flatMap((of) => (isFolder(of) ? readdirSync(of) : [])))) link(`${path}/${name}`);
             return;
         }
         rmSync(here, { recursive: true, force: true });
         if (!existsSync(there)) return;
-        if (isFolder(there, statSync) || MODULE.test(path)) symlinkSync(there, here);
+        if (isFolder(there) || MODULE.test(path)) symlinkSync(there, here);
         else cpSync(there, here, { dereference: true });
     };
     for (const path of theirs) if (!theirs.has(above(path) ?? '')) link(path);
