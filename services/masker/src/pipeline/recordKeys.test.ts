@@ -151,6 +151,10 @@ test('@lesson of two records\' readings of a key the wider is written in both on
     const whole = nameTag(world, 'PERSON', canonicalName('Ada.Rosmond', 'PERSON'));
     assert.deepEqual(await read('person'), [whole, whole], 'the control: two readings of a name, the wider');
     assert.deepEqual(zones(await write(world, modelBeside([{ surface: 'Rosmond', as: 'person' }]), [{ zone: 'Ada.Rosmond' }], told(handle))), [handle], 'and the tag the rows hold, of any type');
+    // The type is the tag's, which its identity's readings in the text decide, and not that of the reading there: a firm's here, a person's in the notes.
+    const small = modelBeside([{ surface: 'rosmond\nnote: left', as: 'person' }, { surface: 'ada.rosmond\nnote: clerk', as: 'organization' }, { surface: 'note: ada.rosmond', as: 'person' }]);
+    const notes = [{ zone: 'ada.rosmond', note: 'left' }, { zone: 'ada.rosmond', note: 'clerk' }, { zone: 'quay', note: 'ada.rosmond' }, { zone: 'quay', note: 'ada.rosmond' }];
+    assert.deepEqual(zones(await write(world, small, notes, told())), [whole, whole, 'quay', 'quay']);
 });
 
 // @lesson -- red with a counted tag, a card's or a URL's writing taken for every record (recordKeys.ts, steady): its number is the write's own,
@@ -217,6 +221,9 @@ test('@lesson what a key hides is hidden wherever else its write\'s words write 
     const kept = async (stored: string[]) => (await write(world, handles, [{ zone: 'LB-1042', note: 'LB-1042 is out' }], told(...stored), { off: ['username'] })).records;
     assert.deepEqual(await kept([username]), [{ zone: username, note: `${username} is out` }]);
     assert.deepEqual(await kept([]), [{ zone: 'LB-1042', note: 'LB-1042 is out' }], 'the control');
+    // A place that a longer reading hides already stays as it is hidden.
+    const street = modelBeside([{ surface: 'LB-1042 Quay Lane', as: 'street' }]);
+    assert.match(String((await write(world, street, [{ zone: 'LB-1042', note: 'at LB-1042 Quay Lane' }], told(code))).records[0]!.note), /^at \[ADDRESS_[0-9a-f]{16}_1\]$/u);
     // The control: a code that nothing hides, and the key's fields untold.
     for (const key of [told('LB-1042', 'gate LB-1042', 'lb-1042'), undefined]) assert.deepEqual((await write(world, readAlone, records, key)).records, records);
     // A name is carried as in any text: its small letters are a word's, unless its key writes it so.
@@ -241,6 +248,8 @@ test('@lesson a key read again beside what another key hides hides no less than 
     const ner = modelBeside([{ surface: 'Ada Rosmond', as: 'person', where: alone('zone: Ada Rosmond') }, { surface: 'Ada', as: 'person', where: alone('zone: Ada') }]);
     assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond' }, { zone: 'Ada' }], told())), [whole, first]);
     assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond' }, { zone: 'Ada' }], told('Ada Rosmond'))), [`${first} Rosmond`, first], 'the control: the first name is carried into it');
+    const berth = modelBeside([{ surface: 'Ada 77-B', as: 'driving_licence', where: alone('zone: Ada 77-B') }, { surface: 'Ada', as: 'person', where: alone('zone: Ada') }]);
+    assert.deepEqual(zones(await write(world, berth, [{ zone: 'Ada 77-B' }, { zone: 'Ada' }], told())), [valueTag(world, 'driving_licence', 'Ada 77-B'), first], 'a code that holds the name');
 });
 
 // @lesson -- red with a key read alone whatever time is left of the call (ingestMask.ts, spareOf): a write of many new keys outlives its route.
