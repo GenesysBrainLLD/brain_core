@@ -155,6 +155,8 @@ const BO_PHRASES = ['minutes', 'signed the minutes'];
 const BO_ENTRIES = BO_PHRASES.map(entry);
 /** The entry that says that an identity's tag stands as a field of a record's key: its id after the first character (services/masker/src/tags/vocabulary.ts, keyTagEntry). */
 const keyedBy = (id: string) => `2${id}TEST`;
+/** The entry that says that a word stands as a field of a record's key (keyWordEntry). */
+const SHOWN_KEY = '2wordTESTTESTTESTTEST';
 const BO_ID = 'b2'.repeat(8);
 const vector = `[${Array.from({ length: 1536 }, () => 0.25).join(',')}]`;
 /** The namespace of the derived write the records of each document name (tier3_ns), by the prefix of their ids. */
@@ -1922,7 +1924,7 @@ test('the columns a record of a document writes: a record she shares has her tag
             asserts: 'corrects', mark_fields: tx.json({ deposit: WRONG, avery_quill_terms: `TEST as ${BO} signed the minutes` }),
             entity_anchors: [AVERY, BO],
         }))}`;
-        await tx`INSERT INTO core.vocabulary_units ${tx({ project_id: RECORD_COLUMNS, cluster_id: SPACE, memory_id: memoryId('e1'), entries: [...HER_ENTRIES, ...BO_ENTRIES], ids: [],
+        await tx`INSERT INTO core.vocabulary_units ${tx({ project_id: RECORD_COLUMNS, cluster_id: SPACE, memory_id: memoryId('e1'), entries: [...HER_ENTRIES, BO_ENTRIES[0]!, SHOWN_KEY], uncounted: [BO_ENTRIES[1]!], ids: [],
             audience_space: SPACE, audience_owner_kind: 'subject', audience_owner_id: WRITER, audience_published: false })}`;
         await tx`INSERT INTO core.memories ${tx(record('e2', { tags: [BO], content: `${BO} owns the flat.`, extracted_fields: tx.json({ owner: BO }), entity_anchors: [BO] }))}`;
         await tx`INSERT INTO core.memories ${tx(record('e3', {
@@ -1957,7 +1959,8 @@ test('the columns a record of a document writes: a record she shares has her tag
     ]);
     // Her value and those nobody owned named, the mark's among them; the two records she shares rewritten.
     assert.deepEqual([recordColumns.valuesHers, recordColumns.valuesUnowned, recordColumns.rewritten.records], [[HERS], [LOOSE, WRONG].sort(), 2]);
-    // Its unit keeps what its texts still show: Bo's minutes, which its mark alone shows; her phrases gone.
+    // Its unit keeps what its texts still show: Bo's minutes, which its mark alone shows; her phrases gone, and what it said of its key, whose line,
+    // apart until then, is counted.
     const [unit] = await s.sql<{ entries: string[]; uncounted: string[] }[]>`SELECT entries, uncounted FROM core.vocabulary_units
         WHERE project_id = ${RECORD_COLUMNS} AND memory_id = ${memoryId('e1')}`;
     assert.deepEqual([[...unit!.entries].sort(), unit!.uncounted], [[...BO_ENTRIES].sort(), []], 'the unit of the record she shares');

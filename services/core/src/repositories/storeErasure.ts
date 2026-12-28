@@ -568,14 +568,18 @@ function shownBy(read: readonly RewrittenText[], stored: readonly string[]): str
 /**
  * The unit of texts the masker rewrote, by its owner, as they show from now on (`shown`): what it counted and they still show, counted; what
  * else they show -- a phrase its stage kept apart, a word cut out of a longer one -- apart, so that no count rises and the two vouch for the
- * texts whole, within a unit's bound. A type's version's with its rewrite, `renamed`, in one statement, whose end checks the key of its name.
+ * texts whole, within a unit's bound. But of a unit whose entries say that a record's key shows a word, which no text gives and go here, what it
+ * kept apart is counted from then on, the lines of those keys, by which a filter knows that a row may show one (services/masker/src/pipeline/
+ * recordKeys.ts, keyEntries). A type's version's with its rewrite, `renamed`, in one statement, whose end checks the key of its name.
  */
 async function unitRewritten(tx: Transaction, owner: SQL | undefined, shown: readonly string[],
     renamed?: { readonly version: Parameters<Transaction['with']>[0]; readonly to: string }): Promise<void> {
+    const counted = sql`(${vocabularyUnits.entries} || CASE WHEN EXISTS (SELECT FROM pg_catalog.unnest(${vocabularyUnits.entries}) AS e(entry) WHERE e.entry LIKE '2word%')
+        THEN ${vocabularyUnits.uncounted} ELSE '{}' END)`;
     await (renamed === undefined ? tx : tx.with(renamed.version)).update(vocabularyUnits).set({
         ...(renamed === undefined ? {} : { typeName: renamed.to }),
-        entries: sql`ARRAY(SELECT pg_catalog.unnest(${vocabularyUnits.entries}) INTERSECT SELECT pg_catalog.unnest(s.entries))`,
-        uncounted: sql`ARRAY(SELECT pg_catalog.unnest(s.entries) EXCEPT SELECT pg_catalog.unnest(${vocabularyUnits.entries}) LIMIT ${sql.raw(String(UNIT_MOST_ENTRIES))})`,
+        entries: sql`ARRAY(SELECT pg_catalog.unnest(${counted}) INTERSECT SELECT pg_catalog.unnest(s.entries))`,
+        uncounted: sql`ARRAY(SELECT pg_catalog.unnest(s.entries) EXCEPT SELECT pg_catalog.unnest(${counted}) LIMIT ${sql.raw(String(UNIT_MOST_ENTRIES))})`,
     }).from(sql`(SELECT ${sql.param([...shown])}::pg_catalog.text[] AS entries) AS s`).where(owner);
 }
 
