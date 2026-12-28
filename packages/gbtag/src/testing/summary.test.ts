@@ -1,7 +1,7 @@
 // The suites' oracle of the summary the core hands the masker (summary.ts), held on counts written out here to the rule the core's
-// statement is held to through it: every one-word entry first, then the most shown, then UTF-16 order, an entry at zero left out, one
-// state of the counts one summary, each list cut at its bound. The entries are invented strings of the grammar: only the masker makes
-// real ones.
+// statement is held to through it: every one-word entry first, a record's key's last, then the most shown, then UTF-16 order, an entry at
+// zero left out, one state of the counts one summary, each list cut at its bound. The entries are invented strings of the grammar: only
+// the masker makes real ones.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,12 +13,14 @@ const OTHER = '0d1e2f3a4b5c6d7e';
 /** An entry of the grammar: a word count, then 20 base64url characters from a number. */
 const entry = (words: 1 | 2 | 3, n: number) => `${words}${n.toString(36).padStart(20, 'A').replace(/[^A-Za-z0-9]/g, '_')}`;
 
-test('@lesson the summary the core hands the masker: every one-word entry before a longer one, then the most shown, then UTF-16 order; an entry at zero left out; one state, one summary', () => {
+test('@lesson the summary the core hands the masker: every one-word entry before a longer one, a record\'s key\'s after both, then the most shown, then UTF-16 order; an entry at zero left out; one state, one summary', () => {
     const [two9, one1a, one1b, one2, gone, three5] = [entry(2, 1), entry(1, 2), entry(1, 3), entry(1, 4), entry(1, 5), entry(3, 6)];
-    const counts = new Map<string, number>([[two9, 9], [one1a, 1], [one1b, 1], [one2, 2], [gone, 0], [three5, 5]]);
+    // How a key's field is written, a word there or a tag, however many rows write it so.
+    const [word, tag] = [`2word${'A'.repeat(16)}`, `2${ID}AAAA`];
+    const counts = new Map<string, number>([[tag, 70], [word, 80], [two9, 9], [one1a, 1], [one1b, 1], [one2, 2], [gone, 0], [three5, 5]]);
     const ids = new Map<string, number>([[OTHER, 1], [ID, 3], ['ffffffffffffffff', 0]]);
     const summary = summaryOf(counts, ids);
-    assert.deepEqual(summary.entries, [one2, ...[one1a, one1b].sort(), two9, three5]);
+    assert.deepEqual(summary.entries, [one2, ...[one1a, one1b].sort(), two9, three5, word, tag]);
     assert.deepEqual(summary.ids, [ID, OTHER]);
     assert.deepEqual(summaryOf(new Map([...counts].reverse()), new Map([...ids].reverse())), summary, 'the counts\' order changes nothing');
     // At the bound, a one-word entry shown once is kept before a longer one shown many times; the ids at their bound the most shown.

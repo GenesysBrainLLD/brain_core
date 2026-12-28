@@ -1,14 +1,15 @@
 // What a reader's view of a project's clear vocabulary carries to question.mask (packages/masker-wire, VocabularySummary), in one
 // statement on one snapshot: the parts of the counts the view sums that the database holds, with their generations; the entries and the
-// ids their units show, the counts summed over the parts, ranked -- one-word entries first, then the most shown, then by code unit -- and
-// cut at VOCABULARY_MOST_ENTRIES and VOCABULARY_MOST_IDS; and the name identities the registry knows whose ids the view's units name,
+// ids their units show, the counts summed over the parts, ranked -- the entries of one-word phrases first, those of typed records' keys
+// last, so that these push no phrase out; then the most shown, then by code unit -- and cut at VOCABULARY_MOST_ENTRIES and
+// VOCABULARY_MOST_IDS; and the name identities the registry knows whose ids the view's units name,
 // born of parts or whole, the KNOWN_IDENTITIES_BOUND it names most. An entry and an id are ASCII of one length each, so the order of code
 // units is the bytes' (COLLATE "C"). vocabularyStore.test.ts and viewVocabulary.test.ts hold it to the suites' oracle, summaryOf
 // (packages/gbtag/src/testing/summary.ts), over the view's units, each unit decided by the kernel's read rule.
 
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import { VOCABULARY_ENTRY_LENGTH, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS } from '../../../../packages/gbtag/src/index.ts';
 import type { VocabularySummary } from '../../../../packages/masker-wire/src/index.ts';
 import { entityIdentity, vocabularyCounts, vocabularyParts } from '../schema/index.ts';
 import { failureCode } from './postgresError.ts';
@@ -24,6 +25,9 @@ export type ViewIdentity = { readonly id: string; readonly type: 'PERSON' | 'ORG
 
 /** What the statement read for a view: its parts held, its summary, its known identities. */
 export type ViewVocabulary = { readonly parts: readonly HeldPart[]; readonly summary: VocabularySummary; readonly known: readonly ViewIdentity[] };
+
+/** The step between two places of the entries' order: more than any entry's count, int4s summed over a view's parts. */
+const PLACE_STEP = 2 ** 48;
 
 type Row = {
     parts: Array<[VocabularyPart['kind'], string, string, string, string]>;
@@ -51,10 +55,12 @@ export async function readViewVocabulary(db: Executor, projectId: string, parts:
             eq(vocabularyCounts.ownerKind, held.ownerKind), eq(vocabularyCounts.ownerId, held.ownerId)))
         .groupBy(vocabularyCounts.value));
     const isEntry = sql`pg_catalog.length(${summed.value}) = ${VOCABULARY_ENTRY_LENGTH}`;
-    const oneWord = sql<boolean>`pg_catalog.left(${summed.value}, 1) = '1'`;
     const byCodeUnit = sql`${summed.value} COLLATE "C"`;
-    const entries = db.select({ value: summed.value, units: summed.units, one: oneWord.as('one') }).from(summed).where(isEntry)
-        .orderBy(desc(oneWord), desc(summed.units), byCodeUnit).limit(VOCABULARY_MOST_ENTRIES).as('e');
+    // An entry's place and its count in one number, sorted in less time than the two: a one-word phrase's, a longer one's, a key's, each the
+    // most shown first. The key's pattern is asked of what begins with 2 alone.
+    const rank = sql<string>`(CASE WHEN ${byCodeUnit} < '2' THEN 0 WHEN ${byCodeUnit} < '3' AND ${summed.value} ~ ${sql.raw(`'${VOCABULARY_KEY_ENTRY}'`)} THEN 2 ELSE 1 END
+        * ${sql.raw(`${PLACE_STEP}`)} - ${summed.units})`;
+    const entries = db.select({ value: summed.value, rank: rank.as('rank') }).from(summed).where(isEntry).orderBy(rank, byCodeUnit).limit(VOCABULARY_MOST_ENTRIES).as('e');
     const ids = db.select({ value: summed.value, units: summed.units }).from(summed).where(sql`NOT ${isEntry}`)
         .orderBy(desc(summed.units), byCodeUnit).limit(VOCABULARY_MOST_IDS).as('i');
     // Whatever the mark of a name born of its parts, and cut by the view's own counts as its ids are, a tie by id: the mark and the
@@ -69,7 +75,7 @@ export async function readViewVocabulary(db: Executor, projectId: string, parts:
         rows = await db.with(held, summed).select({
             parts: sql<Row['parts']>`(SELECT coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_array(h.kind, h.space_id, h.owner_kind, h.owner_id, h.generation)
                 ORDER BY h.kind, h.space_id, h.owner_kind, h.owner_id), '[]'::pg_catalog.jsonb) FROM held h)`,
-            entries: sql<string[]>`(SELECT coalesce(pg_catalog.array_agg(e.value ORDER BY e.one DESC, e.units DESC, e.value COLLATE "C"), '{}'::pg_catalog.text[]) FROM ${entries})`,
+            entries: sql<string[]>`(SELECT coalesce(pg_catalog.array_agg(e.value ORDER BY e.rank, e.value COLLATE "C"), '{}'::pg_catalog.text[]) FROM ${entries})`,
             ids: sql<string[]>`(SELECT coalesce(pg_catalog.array_agg(i.value ORDER BY i.units DESC, i.value COLLATE "C"), '{}'::pg_catalog.text[]) FROM ${ids})`,
             known: sql<Row['known']>`(SELECT coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_array(k.entity_id, k.entity_type, k.word_keys)
                 ORDER BY k.units DESC, k.entity_id COLLATE "C"), '[]'::pg_catalog.jsonb) FROM ${known})`,
