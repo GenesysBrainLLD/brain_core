@@ -65,8 +65,8 @@ made() {
   exit 1
 }
 
-# How the script is used, said and ended on, 64, where it is given no command, or one that lacks what it is of. By an `exit`: under the trap
-# below a Mac's sh, bash 3.2, ends 0 on a ${2:?} that fails, and whoever called would go on as if the extension were built.
+# Says how the script is used and ends 64: given no command it knows, or one that lacks what it is of. By an `exit`: under the trap below a
+# Mac's sh, bash 3.2, ends 0 on a ${2:?} that fails, and whoever called would go on as if the extension were built.
 usage() {
   echo 'usage: tools/db/textsearch.sh build [<archive>] | container <id> [<folder>] | key <id> | prefix <pg_config>' >&2
   exit 64

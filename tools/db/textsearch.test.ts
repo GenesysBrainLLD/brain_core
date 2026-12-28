@@ -174,8 +174,8 @@ test('however the script ends, what it had fetched goes: where a download or the
     assert.deepEqual(came, ends.map(([command, how, status]) => told(command, how, status, [])));
 });
 
-// @lesson -- red with each command's name read by a ${2:?} (textsearch.sh): under the trap on EXIT the Mac's sh forgets that failure, and whoever
-// called `prefix` with nothing after it, or `container` with a service of no id, was told 0 and went on as if the extension were built.
+// @lesson -- red with what each command is of read by a ${2:?} (textsearch.sh): under the trap on EXIT the Mac's sh forgets that failure, and
+// whoever called `prefix` with nothing after it, or `container` with a service of no id, was told 0 and went on as if the extension were built.
 test('@lesson a command that lacks what it is of says how the script is used and ends 64, as no command does, under each sh it runs on, and asks nothing', async () => {
     const given = [[], ['prefix'], ['container'], ['key'], ['prefix', ''], ['container', ''], ['key', ''], ['container', '', '/a/folder']];
     const usage = /^#   textsearch\.sh (.+?)(?: {2,}.*)?$/gm;
