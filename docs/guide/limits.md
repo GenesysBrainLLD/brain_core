@@ -162,7 +162,7 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   - a record that a document's third stage reads off masked pages: its key is what each page shows;
   - a key of a type whose records hold very many: a write is told the first 2,048 forms of their words, in the order of an index, a tag
     being one form whatever it hides, and the first 2,048 records of those under a tag. Past the first, any key stays as each record reads
-    it; past the second, a key whose tag was not told.
+    it; past the second, or beside a key whose word is `[]` to the letter, one whose tag was not told.
 
   Where the rows that a reply of the records tool shows hold, in one field of their key, a word in some and a tag in others, or a counted
   tag, the reply says so once, by the field's name (`key_note`), never which rows are one thing: two rows whose key reads alike in clear

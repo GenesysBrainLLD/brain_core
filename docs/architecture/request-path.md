@@ -495,7 +495,7 @@ bearer before the body, the `Idempotency-Key`, the envelope's proof (`GB-Envelop
 project in service (one per kid), the wraps of the Space's current epoch, any job already under the operation's key, the known names,
 and, for a typed write, its type's version with the keys the project's rows of that type hold, masked
 (`services/core/src/repositories/writtenKeys.ts`, off the index `memories_unit_words_idx`: `WRITTEN_KEYS_BOUND` forms of their words at
-most, each tag in them one place, as many rows of those that hold a tag, and whether either was cut). The proof and the write gate are
+most, each tag in them one place, as many rows of those that hold a tag, and whether some may be missing). The proof and the write gate are
 decided in memory. Then one call to the masker, and one statement that enqueues: two statements and four round trips
 (`tools/sealed/sealedIngest.test.ts`).
 

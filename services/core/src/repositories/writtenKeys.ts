@@ -20,6 +20,8 @@ export type WrittenKey = Readonly<Record<string, unknown>>;
 export type WrittenKeys = { readonly keys: readonly WrittenKey[]; readonly cut: Exclude<TypedKey['cut'], undefined> | null };
 
 const ANY_TAG = sql.raw(`'${IDENTITY_TAG_ANYWHERE}'`);
+/** A word that writes itself what the index puts in a tag's place: its form is that of keys that hold a tag, and the walk may meet it for them. */
+const A_PLACE = sql.raw(`'lax $.*[*] ? (@ like_regex "\\\\[\\\\]")'`);
 
 /**
  * A key's words with each identity tag in them a place, digested as memories_unit_words_idx holds them, the pattern written as the index
@@ -46,7 +48,8 @@ export function writtenKeys(type: string, bound = WRITTEN_KEYS_BOUND): SQL {
             SELECT next.words, next.key, w.n + 1 FROM w CROSS JOIN LATERAL ${next(sql`> w.words`)} AS next WHERE w.n <= ${most}),
         tagged AS (SELECT held.key FROM w CROSS JOIN LATERAL ${rows(sql`= w.words`)} AS held WHERE ${holdsATag} LIMIT ${most} + 1)
         SELECT pg_catalog.jsonb_build_object('keys', coalesce(pg_catalog.jsonb_agg(DISTINCT k.key), '[]'::pg_catalog.jsonb),
-            'cut', CASE WHEN (SELECT pg_catalog.max(w.n) FROM w) > ${most} THEN 'words' WHEN (SELECT pg_catalog.count(*) FROM tagged) > ${most} THEN 'tags' END)
+            'cut', CASE WHEN (SELECT pg_catalog.max(w.n) FROM w) > ${most} THEN 'words' WHEN (SELECT pg_catalog.count(*) FROM tagged) > ${most}
+                OR EXISTS (SELECT FROM w WHERE pg_catalog.jsonb_path_exists(w.key, ${A_PLACE})) THEN 'tags' END)
         FROM (SELECT w.key FROM w WHERE NOT ${holdsATag} UNION ALL SELECT tagged.key FROM tagged) AS k)`;
 }
 

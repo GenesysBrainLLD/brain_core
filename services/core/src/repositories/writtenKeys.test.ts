@@ -46,7 +46,7 @@ async function write(project: string, space: string, type: string, keys: Readonl
         const handles = [...new Set(JSON.stringify(key ?? {}).match(/\[[A-Z]+_[0-9a-f]{16}\]/gu) ?? [])].sort();
         return { project_id: project, cluster_id: space, memory_id: (last += 1).toString(16).padStart(32, '0'), owner_kind: 'subject', owner_id: WREN, memory_type: type, type_version: 1,
             type_id: typeId, content: `A record, ${last}.`, extracted_fields: s.sql.json({ name: `A record ${last}` }), tier3_ns: nsOf(space), tags: handles, entity_anchors: handles,
-            unit_key: key === null ? null : s.sql.json([type, handles, handles.length === 0 ? key : { ...key, participants: handles }] as never) };
+            unit_key: key === null ? null : s.sql.json([type, handles, key] as never) };
     }));
 }
 
@@ -93,6 +93,19 @@ test('@lesson keys that a bound cut say what may be missing: past the forms of w
     // Five forms of words, two of them in clear alone, and six rows under a tag; and one form of words, its twelve rows each under a tag.
     for (const [type, bound, cut] of [['event', 4, 'words'], ['event', 5, 'tags'], ['event', 6, null], ['measurement', 11, 'tags'], ['measurement', 12, null], ['measurement', 1, 'tags']] as const) {
         assert.equal((await written(s.db, PROJECT, type, bound)).cut, cut, `${type}, ${bound}`);
+    }
+});
+
+// @lesson -- red with the word `[]`, which the index reads as a tag's place, met by the walk for the keys under a tag, and nothing said of these: the
+// masking would take a key whose tag they hold for a new one. Not an empty list, of which no key under a tag has the form.
+test('@lesson a key that writes `[]` to the letter, alone or in a list, where others hold a tag says that some of those may be missing; an empty list says nothing', async () => {
+    for (const [type, keys, told, cut] of [
+        ['product', [{ name: '[]' }, { name: ROSE }], all('[]'), 'tags'], ['person_role', [{ name: ['[]', 'a mill'] }], all(['[]', 'a mill']), 'tags'],
+        ['contact_point', [{ name: [] }, { name: ROSE }], all([], ROSE), null], ['financial_item', [{ name: ROSE }, { name: '[]' }], all('[]', ROSE), null],
+    ] as const) {
+        await write(PROJECT, SPACES[0], type, keys);
+        const read = await written(s.db, PROJECT, type);
+        assert.deepEqual([namesOf(read), read.cut], [told, cut], type);
     }
 });
 
