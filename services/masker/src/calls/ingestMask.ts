@@ -11,7 +11,7 @@
 
 import {
     MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_TEXT_ENTRIES, MAX_URL_WRITINGS, LIST_MOST, RECORD_ISSUES_MOST, contractStretches, escapedOffset, recordLines, renderRecords, renderedParts, selectorOf, unescapedLines, valueHolds,
-    type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type FieldType, type RecordRefusal, type Tier3Mark, type TypedContract, type ValueStretch, type WireIdentity,
+    type ContractStretch, type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type FieldType, type RecordRefusal, type Tier3Mark, type TypedContract, type ValueStretch, type WireIdentity,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { parseTags, tagAt, type ParsedTag } from '../../../../packages/gbtag/src/index.ts';
 import { encodeBase64url } from '../../../../packages/anchor/src/index.ts';
@@ -344,20 +344,34 @@ function madeStretches(made: ReadonlyMap<string, readonly Made[]>, typed: Typed 
     });
 }
 
+/** The word by which a record's writer names itself in its key: the core's own, which reads it there in any case (storeReads.ts, keysSelf). */
+const SELF = 'self';
+
+/**
+ * What a typed write's text writes that is nobody's datum: its contract's words, and `self` in a field of the key. Under a tag, two writers' words
+ * of themselves would be one thing's.
+ */
+const wordsOf = (typed: Typed): ContractStretch[] => [...contractStretches(typed.rendered), ...valuesOf(typed).flatMap(({ part, j, value }): ContractStretch[] => {
+    const written = Array.isArray(value) ? value[j] : value;
+    return typed.contract.key?.some(({ field }) => field === part.field) === true && typeof written === 'string' && written.trim() === SELF
+        ? [{ start: part.start, end: part.end, inValue: true }] : [];
+})];
+
 /** The kinds of field that hold words: a number, a sum, a day and a yes or no hold none, whatever they write. */
 const OF_WORDS: ReadonlySet<FieldType> = new Set<FieldType>(['string', 'entity', 'identifier', 'list']);
 
 /**
  * What a typed write's key is written by (pipeline/recordKeys.ts): each value of its fields once, with its places in the text the masking reads,
- * the type's rows' own, and where the records' values of words stand. Left as its record reads it, a value that a copied tag made, and one whose
- * lines its rendering marks.
+ * the type's rows' own, and where the records' values of words stand. Left as its record reads it, a value that a copied tag made, one whose lines
+ * its rendering marks, and SELF, which in another case may be a surname.
  */
 function keysOf(typed: Typed, copied: ReadonlyArray<{ readonly start: number; readonly end: number }>, spare: () => boolean): KeysToWrite {
     const rows = new Map((typed.contract.key ?? []).map(({ field, stored }) => [field, readRows(stored)]));
     const values = new Map<string, { readonly field: string; readonly value: string; readonly at: number[] }>();
     for (const { part, j, value } of valuesOf(typed)) {
         const written = typed.rendered.text.slice(part.start, part.end);
-        if (!rows.has(part.field) || written !== (Array.isArray(value) ? value[j] : value) || copied.some((c) => c.start < part.end && c.end > part.start)) continue;
+        if (!rows.has(part.field) || written !== (Array.isArray(value) ? value[j] : value) || written.trim().toLowerCase() === SELF
+            || copied.some((c) => c.start < part.end && c.end > part.start)) continue;
         const place = `${part.field}: ${written}`;
         const known = values.get(place) ?? { field: part.field, value: written, at: [] };
         values.set(place, known);
@@ -419,7 +433,7 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
                 return of?.kind === 'tier12' ? [{ start: value.start, end: value.end, type: of.type, id: of.id }] : [];
             });
             const stretched = typed === null && copied.length === 0 ? null
-                : await maskInStretches(write.content, [...fields, ...copied], maskDeps, signal, intervals, typed === null ? [] : contractStretches(typed.rendered),
+                : await maskInStretches(write.content, [...fields, ...copied], maskDeps, signal, intervals, typed === null ? [] : wordsOf(typed),
                     typed === null ? undefined : keysOf(typed, copied, spareOf(deps.time))).catch((error: unknown) => maskRefusal(error, signal));
             const result = stretched?.result ?? await mask(write.content, maskDeps, signal).catch((error: unknown) => maskRefusal(error, signal));
             // A made value the masking does not write as one tag of its type -- an identifier its tag's identity proves no reading of; one a

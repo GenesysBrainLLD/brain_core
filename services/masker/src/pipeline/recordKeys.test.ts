@@ -105,6 +105,22 @@ test('@lesson a key never shows what a record\'s own reading hides: the rows\' t
     assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond', price: '1' }], told(part))), [part], 'the control: as they hold it');
 });
 
+// @lesson -- red with the word `self` read as any other in a key (ingestMask.ts, wordsOf and keysOf): under a tag, which every row then takes, the
+// core reads no writer's own word there (storeReads.ts, keysSelf), and what two writers say of themselves is one thing's.
+test('@lesson the word self in a key is the core\'s own, under no tag, whatever a record, the word alone or the rows read of it; in another case, a surname\'s too, it stays as its record reads it', async () => {
+    const world = await sealedWorld();
+    const handle = valueTag(world, 'username', 'self');
+    const ner = modelBeside([{ surface: 'self', as: 'username' }, { surface: 'Bertil', as: 'person' }]);
+    for (const stored of [[], [handle], ['self', handle]]) {
+        const { records } = await write(world, ner, [{ zone: 'self', stops: ['self', 'Bertil'], note: 'of self' }, { zone: ' self ' }], [...told(...stored), { field: 'stops', stored }]);
+        assert.deepEqual(records, [{ zone: 'self', stops: ['self', nameTag(world, 'PERSON', 'bertil')], note: `of ${handle}` }, { zone: ' self ' }], JSON.stringify(stored));
+    }
+    assert.deepEqual(zones(await write(world, ner, [{ zone: 'self' }], undefined)), [handle], 'the control: in a field that is no key\'s');
+    const surname = nameTag(world, 'PERSON', 'self');
+    const beside7 = modelBeside([{ surface: 'Self\nprice: 7', as: 'person' }, { surface: 'Self', as: 'person', where: alone('zone: Self') }]);
+    for (const [price, zone] of [['7', surname], ['40', 'Self']] as const) assert.deepEqual(zones(await write(world, beside7, [{ zone: 'Self', price }], told(surname))), [zone], `a surname as its record reads it, ${price}`);
+});
+
 // @lesson -- red with a counted tag, a card's or a URL's writing taken for every record (recordKeys.ts, steady): its number is the write's own,
 // so that each write would still be a unit of its own, and an amount would leave under another family's exit; red with a counted reading of the
 // value alone taken: a word of `main`'s hidden under a tag that is another in every write.
