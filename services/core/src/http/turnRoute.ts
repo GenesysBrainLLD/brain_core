@@ -584,7 +584,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                         ...(second === undefined ? {} : { handles: second.handles }), ...(thread === null ? {} : { kept: thread }),
                     }, signal, traceId, budget);
                 } catch (error) {
-                    return withReleased(readFailure(error, now), released);
+                    return withReleased(readFailure(error, now, writtenAlready), released);
                 }
             }
             const reply = read.reply(plaintext);
@@ -599,6 +599,12 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
         },
     });
 }
+
+/**
+ * The masker's absence once the turn stands written: `unavailable`, whose next step is a written turn's, the same key the same turn, since
+ * `masker_unavailable` says that nothing was; the line keeps the cause.
+ */
+const writtenAlready = (refusal: string): RouteAnswer => unavailable({ refusal });
 
 /** A turn's reply's plaintext, as the search composes its own (searchRoute.ts): its conversation and turn, its rows, its answer, what it remembered. */
 function replyText(conversationId: string, message: string, data: readonly unknown[], presentation: unknown, answer: unknown, memory: unknown): string {
@@ -622,7 +628,7 @@ async function replayed({ masker, read, header, again, signal, traceId, timeLeft
     try {
         asked = await masker.turnFingerprint({ envelope: call.envelope, proof: call.proof, context: call.context, roots: call.roots }, signal, traceId, read.budgetMs);
     } catch (error) {
-        return readFailure(error, now);
+        return readFailure(error, now, writtenAlready);
     }
     if (asked.fingerprint !== again.fingerprint) return refused('idempotency_key_reused');
     const decided = read.spacesOf([header.csp!]);
@@ -693,7 +699,7 @@ async function replayed({ masker, read, header, again, signal, traceId, timeLeft
                 envelope: call.envelope, context: call.context, replyKey: read.replyKey, proof: call.proof, operationId: 'sendMessage', result: plaintext, ...rendering,
             }, signal, traceId, budget);
         } catch (error) {
-            return readFailure(error, now);
+            return readFailure(error, now, writtenAlready);
         }
     }
     return {
