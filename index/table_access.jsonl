@@ -329,7 +329,7 @@
 {"table":"memories","module":"services/core/src/repositories/writerRows.ts","mode":"read","file":"services/core/src/repositories/writerRows.ts","line":131}
 {"table":"memories","module":"services/core/src/repositories/writerRows.ts","mode":"read","file":"services/core/src/repositories/writerRows.ts","line":135}
 {"table":"memories","module":"services/core/src/repositories/writerRows.ts","mode":"write","file":"services/core/src/repositories/writerRows.ts","line":136}
-{"table":"memories","module":"services/core/src/repositories/writtenKeys.ts","mode":"read","file":"services/core/src/repositories/writtenKeys.ts","line":38}
+{"table":"memories","module":"services/core/src/repositories/writtenKeys.ts","mode":"read","file":"services/core/src/repositories/writtenKeys.ts","line":40}
 {"table":"memories","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":851}
 {"table":"memory_ids","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":815}
 {"table":"oauth_authorizations","module":"services/core/src/repositories/authorizationServer.ts","mode":"write","file":"services/core/src/repositories/authorizationServer.ts","line":102}

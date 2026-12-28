@@ -707,8 +707,8 @@
 {"path":"services/core/src/repositories/vocabularySummary.ts","service":"core","layer":"data","owner":"core/data","loc":92,"is_test":false}
 {"path":"services/core/src/repositories/writerRows.ts","service":"core","layer":"data","owner":"core/data","loc":231,"is_test":false}
 {"path":"services/core/src/repositories/writerRowsPlan.test.ts","service":"core","layer":"data","owner":"core/data","loc":138,"is_test":true}
-{"path":"services/core/src/repositories/writtenKeys.test.ts","service":"core","layer":"data","owner":"core/data","loc":123,"is_test":true}
-{"path":"services/core/src/repositories/writtenKeys.ts","service":"core","layer":"data","owner":"core/data","loc":69,"is_test":false}
+{"path":"services/core/src/repositories/writtenKeys.test.ts","service":"core","layer":"data","owner":"core/data","loc":136,"is_test":true}
+{"path":"services/core/src/repositories/writtenKeys.ts","service":"core","layer":"data","owner":"core/data","loc":72,"is_test":false}
 {"path":"services/core/src/schema/actorKinds.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":162,"is_test":true}
 {"path":"services/core/src/schema/apiKeyColumns.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":30,"is_test":true}
 {"path":"services/core/src/schema/auditActions.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":78,"is_test":true}
@@ -1044,7 +1044,7 @@
 {"path":"services/masker/src/pipeline/mask.corpus.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":76,"is_test":true}
 {"path":"services/masker/src/pipeline/mask.sheets.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":132,"is_test":true}
 {"path":"services/masker/src/pipeline/mask.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":1091,"is_test":true}
-{"path":"services/masker/src/pipeline/mask.ts","service":"masker","layer":"service","owner":"masker/service","loc":1085,"is_test":false}
+{"path":"services/masker/src/pipeline/mask.ts","service":"masker","layer":"service","owner":"masker/service","loc":1084,"is_test":false}
 {"path":"services/masker/src/pipeline/modelValues.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":861,"is_test":true}
 {"path":"services/masker/src/pipeline/modelValues.ts","service":"masker","layer":"service","owner":"masker/service","loc":580,"is_test":false}
 {"path":"services/masker/src/pipeline/occupancy.ts","service":"masker","layer":"service","owner":"masker/service","loc":85,"is_test":false}
