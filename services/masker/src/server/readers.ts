@@ -13,7 +13,7 @@ import {
     WRITTEN_FORM, isLedgerSummary, isReleasedAnswerMember, isSearchAnswerMember, isVetoes, releasedCited, type LedgerSummary, type ReleasedAnswerMember, type SearchAnswerMember,
     toolMasks,
     toolReadsCatalog, type ClassesOperation, type ExitFamily, type ExitPolicy, type KnownIdentity, type MaskSession, type OpenedToolName, type ResultKind,
-    type CompletionPurpose, type KeptReleased, type SealedRow, type Speaker, type StepInput, type TextInPlace, type Vetoes, FIELD_TYPES, KEY_VALUES_MOST, TYPED_ID, type FieldType, type TypedContract,
+    type CompletionPurpose, type KeptReleased, type SealedRow, type Speaker, type StepInput, type TextInPlace, type Vetoes, FIELD_TYPES, KEY_CUTS, KEY_VALUES_MOST, TYPED_ID, type FieldType, type TypedContract,
     RECORD_MAC, SELECTOR, type RecordBinding,
     isCopiedMaterial, isMaskingProfile, isWordKeys, type MaskingProfile,
 } from '../../../../packages/masker-wire/src/index.ts';
@@ -156,10 +156,11 @@ function contractOf(value: unknown): TypedContract {
         return { name, type: field.type as FieldType, required: field.required as boolean, ...(Object.hasOwn(field, 'default') ? { default: field.default } : {}) };
     });
     const key = Object.hasOwn(contract, 'key') ? listOf(contract.key).map((item) => {
-        const { field, stored } = exactly(item, ['field', 'stored']);
+        const { field, stored, cut } = exactly(item, ['field', 'stored'], ['cut']);
         const values = listOf(stored);
-        if (!fields.some(({ name }) => name === field) || values.length > KEY_VALUES_MOST) malformed();
-        return { field: textOf(field), stored: values.map(textOf) };
+        const known = KEY_CUTS.find((one) => one === cut);
+        if (!fields.some(({ name }) => name === field) || values.length > KEY_VALUES_MOST || known !== cut) malformed();
+        return { field: textOf(field), stored: values.map(textOf), ...(known === undefined ? {} : { cut: known }) };
     }) : undefined;
     return { typeId, version: countOf(contract.version), typeName, fields, ...(key === undefined ? {} : { key }) };
 }

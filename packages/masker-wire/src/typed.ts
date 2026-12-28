@@ -92,8 +92,12 @@ export function valueHolds(type: FieldType, value: unknown): boolean {
 /** A field of a typed write's contract, as the ingest's call carries it to the masker: its name, its kind, whether a record must state it, its default. */
 export type TypedField = { readonly name: string; readonly type: FieldType; readonly required: boolean; readonly default?: unknown };
 
-/** A field of the type's unit key, and its values as the type's rows store them, masked, each once: how a record's key is written already. */
-export type TypedKey = { readonly field: string; readonly stored: readonly string[] };
+/**
+ * A field of the type's unit key, and its values as the type's rows store them, masked, each once: how a record's key is written already. `cut`,
+ * where they are not told to the end: `tags`, of those that hold a tag some may be missing; `words`, of those in clear too.
+ */
+export type TypedKey = { readonly field: string; readonly stored: readonly string[]; readonly cut?: (typeof KEY_CUTS)[number] };
+export const KEY_CUTS = Object.freeze(['tags', 'words'] as const);
 
 /** The most values of a field of the key that a call carries. */
 export const KEY_VALUES_MOST = 8_192;

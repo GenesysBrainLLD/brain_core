@@ -27,7 +27,7 @@ import { copiedColumn, type CopiedColumn } from './copiedMaterial.ts';
 import { gateCandidates, gateOf, type GateCandidate } from './spaceCandidates.ts';
 import { comparable, factParts, factsOf, NO_PROJECT, rowsOrFailure } from './spaceWriteFacts.ts';
 import { contractObject } from './catalogNames.ts';
-import { writtenKeys, type WrittenKey } from './writtenKeys.ts';
+import { writtenKeys, type WrittenKeys } from './writtenKeys.ts';
 
 /** The most name identities a sealed call hands the masker, the newest. Provisional: the statement's size is its cost, and the final benchmark's to move. */
 export const KNOWN_IDENTITIES_BOUND = 2_048;
@@ -160,7 +160,7 @@ export function namedJob(db: Executor, actorKind: 'subject' | 'api_key', actorId
  * A typed write's version as its first statement reads it: its contract whole, as its third stage reads it, its state, and how its type's rows
  * write their key (writtenKeys.ts); none of a selector that names none.
  */
-export type SelectedVersion = TypeContract & { readonly state: string; readonly written: readonly WrittenKey[] };
+export type SelectedVersion = TypeContract & { readonly state: string; readonly written: WrittenKeys };
 
 /**
  * The version a typed write's selector names, a column of its first statement: one probe of record_types_id_uq, read only where no job names the
