@@ -29,8 +29,9 @@ it keeps them, hold it for their days and as far past them as the installation's
 The identities its rows alone named stay sealed in the project's registry until the worker's batch retires them, each once no row of
 the project holds it: the batch falls due a day after the deletion that opened it, and runs later where it waits on the worker's other
 deletion work or is put off after a failure.
-In every thread, of any Space, where an answer rested on it, that answer and every answer after it in the thread are retired, whether a
-later one read it or not, and a note says in the place of each that a source it rested on was deleted.
+In every thread, of any Space, where an answer rested on it, or on a version of the catalog that goes with it or loses its texts, that
+answer and every answer after it in the thread are retired, whether a later one read it or not, and a note says in the place of each that a
+source it rested on was deleted.
 An answer rests on every document whose words its model was shown by the first search or by a tool of its agent, whether its text uses them
 or not: a passage's, a record's, a table's line's, another form of a name's, those of what ended a value or stands against it. A row that a
 tool read and cut from its page for want of room was shown to no model, and the answer rests on none of it. Where several documents say one
@@ -68,11 +69,11 @@ that key is refused and makes nothing.
 ## A conversation and a turn
 
 A conversation is deleted by its author, or by the project's owner or an administrator. With it go its thread and the facts its turns
-remembered, with every row of theirs; and where an answer of another thread, in any Space, rested on those facts, that answer and every
-later answer of its thread are retired.
+remembered, with every row of theirs; and where an answer of another thread, in any Space, rested on those facts, or on a version of the
+catalog that goes with them or loses its texts, that answer and every later answer of its thread are retired.
 A turn is deleted the same way, with its answer and the facts it remembered; every later answer of its thread is retired too, whether it
-read the turn or not, and so is every answer elsewhere that rested on those facts, with the later answers of its thread. Its place in
-the thread is kept, empty.
+read the turn or not, and so is every answer elsewhere that rested on those facts, or on such a version of the catalog, with the later
+answers of its thread. Its place in the thread is kept, empty.
 An administrator's deletion of another's conversation or turn writes its audit line.
 
 ## An end user

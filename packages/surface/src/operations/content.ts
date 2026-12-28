@@ -601,11 +601,11 @@ export const forgetFacts: Operation = {
         + "proposed is deleted where its asker may forget it: its own, or any where she owns or administers the project, whose forgetting of "
         + "another's writes its audit line; else not_permitted. One transaction, the Space's deletion counter moved first where one may be "
         + "forgotten, so that a turn of the Space in flight writes nothing and answers 503: the memories deleted as one set, as documents are, "
-        + "every answer whose completions were shown one or whose thread listed one retired, with every later answer of its thread, its proposing "
-        + "answer among them, which rested on every memory it proposed: a later confirmation of that proposal, of the same ids or of others, "
-        + "answers 410 answer_retired. So a client confirms in one call every id it means to forget, the others then forgotten only by asking "
-        + "again in a new turn. One that forgets nothing keeps no counter moved and answers what it did not, each with why. Once it forgot one, "
-        + "the masker's sessions of the workspace end.",
+        + "every answer whose completions were shown one, whose thread listed one, or that rests on a version of the catalog that goes with them "
+        + "or loses its texts, retired, with every later answer of its thread, its proposing answer among them, which rested on every memory it "
+        + "proposed: a later confirmation of that proposal, of the same ids or of others, answers 410 answer_retired. So a client confirms in one "
+        + "call every id it means to forget, the others then forgotten only by asking again in a new turn. One that forgets nothing keeps no "
+        + "counter moved and answers what it did not, each with why. Once it forgot one, the masker's sessions of the workspace end.",
     security: [{ session: [] }, { apiKey: [] }],
     parameters: [param('ProjectId'), param('SpaceId'), param('ConversationId'), param('MessageId'), param('RequestProof'), param('EndUser')],
     requestBody: { required: true, content: json(ForgettingAsked) },

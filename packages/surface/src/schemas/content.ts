@@ -387,9 +387,9 @@ export const SearchAnswer = component('SearchAnswer', annotate(z.strictObject({
     }).optional(),
     values: annotate(z.array(TagValue), {
         description: 'Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name '
-            + 'by the first row it rests on that holds it, else the question\'s, else as a page, a brief or a record the reader reads wrote it; a Tier 3 '
-            + 'value by the question\'s writing, or by the one that a row the reader reads names as its own; a handle by its result, whole, what it did not '
-            + 'read said, one not defined beside what it read and its branch, where every family its plan read may leave.',
+            + 'by the first row it rests on that holds it, else as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value '
+            + 'by the question\'s writing, or by the one that a row the reader reads names as its own; a handle by its result, whole, what it did not read '
+            + 'said, one not defined beside what it read and its branch, where every family its plan read may leave.',
     }).optional(),
     noAnswer: annotate(z.strictObject({
         cause: annotate(z.enum(NO_ANSWER_CAUSES), {
