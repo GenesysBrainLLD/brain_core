@@ -209,7 +209,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   administrator's link, veto or removal from a class, or an erasure, publishes another: those bounds are the step's own.
 - **A project of more than 2,048 vetoes joins no two names in its maskings**: a partial name then takes no full name's identity.
 - **One identity written two ways is shown in clear one way** (`tools/masking-benchmark/classes/second-writing.json`): a name or an
-  identifier is rendered by the first spelling of it its write holds, else the first its Space holds.
+  identifier is rendered by the first spelling of it its write holds, else the first that another write the reply reads in the same Space
+  holds.
 
 ### Numbers, amounts, dates and identifiers
 

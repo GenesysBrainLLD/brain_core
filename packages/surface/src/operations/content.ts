@@ -226,8 +226,8 @@ export const edgeSearch: Operation = {
         + 'HOST_UNVERIFIED for a host no administrator approved -- and the core reads those levels again as it reads the rows, which only narrow, '
         + 'with the credential and the Spaces its subject reads: one withdrawn meanwhile is 401 unauthorized or 403 not_a_member, nothing in clear; '
         + 'rows in clear are rendered by the masker in its TLS (presentation tls_clear), each row masked as stored and beside each tag of its text '
-        + "and of its brief its value by that row's own writing, or why it stays a tag (values, briefValues); where no family is let out the rows "
-        + "stay masked and the presentation says why. Each request released to be rendered in clear is in the project's audit. Asked for an answer "
+        + "and of its brief its value, or why it stays a tag (values, briefValues); where no family is let out the rows stay masked and the "
+        + "presentation says why. Each request released to be rendered in clear is in the project's audit. Asked for an answer "
         + 'or its reason (want), the answer beside the rows, masked as they are, as the sealed search answers it, and in clear rendered as '
         + 'they are, beside its tags and handles their values (answer.values), read in one statement after its model -- a declared limit: the '
         + "words and numbers its model copied into its text from a row later taken out of the reader's reach are not tracked --: the masker seals for the "

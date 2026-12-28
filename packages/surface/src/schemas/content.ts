@@ -267,6 +267,9 @@ const besideMember = (what: string) => annotate(z.array(z.strictObject({
     writer: annotate(z.string().regex(WRITER_CLASS), { description: "Its writer's class, as `displaced` says it." }),
 })), { description: what }).optional();
 
+/** What renders a name beside a row that the write named does not hold (services/masker/src/edge/render.ts, valuesOf). */
+const ELSE_A_NAME = 'else, a name or an identifier, by the first writing of the same Space, of those the reply reads, that holds it';
+
 export const SearchRow = component('SearchRow', annotate(z.strictObject({
     ...writtenMembers(annotate(z.number().int().min(1), { description: "Its document's version the row is of." })),
     ...dayMembers(),
@@ -299,14 +302,18 @@ export const SearchRow = component('SearchRow', annotate(z.strictObject({
     text: z.string().optional(),
     isTable: z.boolean().optional(),
     brief: annotate(z.looseObject({}).nullable(), { description: "Its document's brief, masked as stored; null before it is written." }).optional(),
-    values: annotate(z.array(TagValue), { description: 'Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page\'s write the text was masked in.' }).optional(),
-    briefValues: annotate(z.array(TagValue), { description: 'Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief\'s own write.' }).optional(),
+    values: annotate(z.array(TagValue), {
+        description: `Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in, ${ELSE_A_NAME}.`,
+    }).optional(),
+    briefValues: annotate(z.array(TagValue), {
+        description: `Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write, ${ELSE_A_NAME}; a Tier 3 value by the write of the row's page too.`,
+    }).optional(),
     nowValues: annotate(z.array(TagValue), {
-        description: 'Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in.',
+        description: `Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in, ${ELSE_A_NAME}.`,
     }).optional(),
     besideValues: annotate(z.array(TagValue), {
         description: 'Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, '
-            + 'in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in.',
+            + `in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in, ${ELSE_A_NAME}; a Tier 3 value by the write of the page its record rests on too.`,
     }).optional(),
 }), { description: 'A passage the search found, masked as stored: its Space, its document and place, its score, its text and its document\'s brief, as `fields` keeps them, and its writing, always; rendered in clear -- at the edge by the masker, on the sealed path by the client from the masker\'s rendering --, the values beside their tags.' }));
 
