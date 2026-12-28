@@ -42,9 +42,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
   guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
 - Four things that the API's document and the refusals say are put right: which documents a turn proposes forgotten, and counts past its
-  bound (`memory.forget`, `memory.forgetLeftOut`); which answers go with a deleted conversation (`deleteConversation`); that a name in clear
-  may come from a brief or a record as well as from a page (`values`); and that the anchor is your installation's, which each client is
-  given, never a release's (`anchor_missing`, `getMaskerCertificates`, `gb profile add`). What the product does is the same.
+  bound (`memory.forget`, `memory.forgetLeftOut`); which answers go with a deleted conversation, or with facts forgotten
+  (`deleteConversation`, `forgetFacts`); that a name in clear may come from a brief or a record as well as from a page, and a value such as
+  an amount from the question too (`values`); and that the anchor is your installation's, which each client is given, never a release's
+  (`anchor_missing`, `getMaskerCertificates`, `gb profile add`). What the product does is the same.
 - On a Mac, `./tools/renew-certificates` says to replace first each copy of the anchor, then to start again the programs that have read the
   one before. It said the two the other way round, and a program that starts on an old copy is refused.
 
