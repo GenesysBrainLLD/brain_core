@@ -261,11 +261,14 @@ of three parts written as an identity's are: `ve1`, `gbtag/1`, the phrase. For `
 entry is 21 characters. A text's entries are each once, in UTF-16 order.
 
 With a typed write's entries go those of its records' key (`services/masker/src/pipeline/recordKeys.ts`, `keyEntries`): how each field of
-the type's key is written, by which a filter of that field asks its value as the rows write it. Each begins with `2`, and its digest is the
+the type's key is written, by which a filter of that field asks its value as the rows write it. Each begins as the entry of a phrase does
+once in 2^24 (`VOCABULARY_KEY_ENTRY`, `packages/gbtag/src/vocabulary.ts`), by which the summary puts it after every phrase, and ends with an
 HMAC-SHA256 under `K_vocab` of five parts, written as an identity's are: `vk1`, `gbtag/1`, the type's name, the field's, and what the row
-holds. A field that shows a word whole holds `word `, then the word read as a phrase is: its entry is `2` and the base64url, unpadded, of
-the first 15 bytes. One that holds one identity's tag whole holds `tag `, then the tag's type: its entry is `2`, the tag's id and the
-base64url of the first 3 bytes. So a row gives the entry of the word or the tag's, never the two, and none ties a word to a tag; a row that
-holds neither whole gives none; and an erasure takes a tag's entries off by the id they hold
-(`services/core/src/repositories/storeErasure.ts`). For `varrin` in the field `owner` of the type `lease`:
-`3:vk17:gbtag/15:lease5:owner11:word varrin`; for the tag of a person there: `3:vk17:gbtag/15:lease5:owner10:tag PERSON`.
+holds. A field that holds one identity's tag whole holds `tag `, the tag's type and its id, then the value it hides, read as a phrase is, a
+space between each: its entry is `2`, the id and the base64url, unpadded, of the first 3 bytes. One that shows a word whole holds `word `,
+then the word read so: its entry is `2word` and the base64url of the first 12 bytes. Where the type's rows, the write's among them, write
+the value another way too, or may, not told to the end, what the row holds begins with `mixed `, and no filter asks by that entry alone:
+which of the two an entry is, and of which value, nobody can tell without the key, so that none ties a word to a tag. An erasure takes a
+tag's entries off by the id they hold (`services/core/src/repositories/storeErasure.ts`). For `varrin` in the field `owner` of the type
+`lease`: `3:vk17:gbtag/15:lease5:owner11:word varrin`, and `3:vk17:gbtag/15:lease5:owner17:mixed word varrin` where a tag stands for it too;
+under the tag of a person: `3:vk17:gbtag/15:lease5:owner34:tag PERSON 613f8968d4aaf415 varrin`.

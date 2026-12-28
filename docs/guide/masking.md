@@ -40,12 +40,12 @@ country's national or tax identifier, or a number labelled in another language, 
 ([Limits](limits.md#numbers-amounts-dates-and-identifiers)).
 Then the project's profile decides what of it is masked, and each name and value is given its tag.
 The model alone reads a text in pieces of it: windows of at most 3,000 units and 2,304 of its tokens, overlapping, and, read again alone,
-stretches of it -- a name's words, those of a link, a label and its number, a container the profile leaves in clear, a value of a typed
-record's key after its field's name --, each within 8,192 of its tokens, a longer one not read again. Everything else reads the text whole,
-a page to its 20,000 units: the rules, a name carried to its other occurrences written with a capital or in a script with no capitals, a
-value's copies, the identities and their partial names, and the tags, so that a page past the model's tokens is masked as any page.
-A typed write's records are read together, each value with the ones beside it, and each value of their key is then written one way in all of
-them ([What holds now](what-holds-now.md#a-records-unit)).
+stretches of it -- a name's words, those of a link, a label and its number, a container the profile leaves in clear --, each within 8,192 of
+its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units: the rules, a name carried to its
+other occurrences written with a capital or in a script with no capitals, a value's copies, the identities and their partial names, and the
+tags, so that a page past the model's tokens is masked as any page.
+A typed write's records are read together, each value with the ones beside it, and a new value of their key is then written one way in all
+of them ([What holds now](what-holds-now.md#a-records-unit)).
 A text that holds a literal looking like a tag is escaped first, so that no writer can forge one.
 A write may carry tags copied from a masked read, of its own Space or another's: a tag written in the form a masked read writes it is a
 copy, not a literal, and the masker puts in its place the value its writer reads in clear, which the Space written in masks as its own.

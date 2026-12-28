@@ -48,10 +48,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
   WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/11' ORDER BY 1, 2, 3, 4;
   ```
-- **A program that reads the `records` tool masked** may find a tag where the key of a new unit would have been a word: a key is one in
-  every record now, and so hidden more often (below). It names the key in clear in `where`, as it did, and finds its unit; but a part of a
-  key, in `contains`, finds none that stands under a tag: write the key whole. A key that the project's records show as a word stays one,
-  until a record's own words make the masker hide it.
+- **The keys of typed records need nothing done**, and none stored changes: two units that 1.0.2 made of one thing stay two. A new key that
+  one record of its write hides is hidden in all of them (below), so that a program that reads the `records` tool masked may find a tag
+  there where it found a word. It names the key in clear in `where`, as it did, and finds its unit; a part of a key, in `contains`, finds
+  none that stands under a tag: write the key whole.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
   one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
   alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
@@ -78,27 +78,27 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
 - The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
   first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
-- One thing that agents write in several typed records makes one unit. The masker read each value of a record's key with the ones beside it,
-  so that `rose`, or a code, stayed a word in one record and stood under a tag in the next, and the memory held two things, each with a
-  value of its own in front. Each value of a key is now written one way in every record and in every Space: by the tag that the type's
-  records hold of it, as a word where they show it so, else as the masker reads it by itself. Of 357 keys of things written in eight records
-  each, 310 make one unit, where 252 did. What can still make two units of one thing is told in
-  [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of the `records` tool may hold such a
-  case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the write's words say it: a note
-  that repeats a lift's code.
+- One thing that agents write in several typed records makes one unit more often. The masker read each value of a record's key with the ones
+  beside it, so that `rose`, or a code, stayed a word in one record and stood under a tag in the next, and the memory held two things, each
+  with a value of its own in front. A new key is now written one way in every record and in every Space: by the tag that the type's records
+  hold of it, else as the record of its write that hides most of it, and as a word where none hides it. One that they show as a word, or
+  hold under two tags, stays as each record reads it, as before, and no filter by it finds fewer. Of 357 keys of things written in eight
+  records each, 296 make one unit, where 252 did; of 206 of persons, 174, where 172 did. What can still make two units of one thing is told
+  in [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of the `records` tool may hold such a
+  case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the write's words say it: a note that
+  repeats a lift's code.
 - The word `self` in a record's key, by which its writer names itself, stays in clear. The masker could take it for a name or a user's
   handle, and then what two writers said of themselves was one unit. Records stored so stay as they are.
-- A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it. It was masked as a question
-  of that value alone, so that a code that every record shows could be read as a driving licence's number, and the filter found none of them.
+- A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one
+  way. It was masked as a question of that value alone, so that a code that every record shows could be read as a driving licence's number,
+  and the filter found none of them.
 - A link is read alike whatever its host is: a name in it is masked as on a public domain, and it comes back in clear as it was written. On
   a host of one's own network -- `https://intranet/staff/jane-doe`, an IP address, `localhost:8080`, a name under `.internal`, `.local` or
   `.example` --, a name in small letters stayed in clear beside the same name hidden, stored so and sent to the model provider; and one with
   capitals could come back as another writing of that name, so that an answer gave a command that did not run.
-- A question that names a percentage finds the pages that show it. The question hid `4.5%` where the pages showed it, and neither the search
-  nor the model that answers could tie the two. A sum in a question stays hidden, as it was.
 - A turn of the chat asked in clear that was written, and that the masker could then not show, answers `503 unavailable`, whose next step is
-  the true one: sent again under the same Idempotency-Key, it is the same turn. It answered `masker_unavailable`, by which nothing was
-  written: whoever asked anew had two turns.
+  the true one: sent again as it was, under the same Idempotency-Key, it is the same turn. It answered `masker_unavailable`, by which
+  nothing was written: whoever asked anew had two turns.
 - The list of a project's identities answers a request signed by a clock a little behind with `401 client_proof_stale` and the server's
   time, by which the CLI and the SDKs sign again by themselves. It could answer `500 internal`.
 - What `not_held` means is told for a key too: one whose read cone its issuer did not give the clear reads any tag of what others wrote as

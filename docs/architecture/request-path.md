@@ -494,9 +494,10 @@ bearer before the body, the `Idempotency-Key`, the envelope's proof (`GB-Envelop
 (`services/core/src/repositories/sealedIngestFacts.ts`) reads the credential with its client keys, the write's facts, every root of the
 project in service (one per kid), the wraps of the Space's current epoch, any job already under the operation's key, the known names,
 and, for a typed write, its type's version with the keys the project's rows of that type hold, masked
-(`services/core/src/repositories/writtenKeys.ts`, off the index `memories_unit_words_idx`: `WRITTEN_KEYS_BOUND` keys at most, and as many
-rows of those that hold a tag). The proof and the write gate are decided in memory. Then one call to the masker, and one statement that
-enqueues: two statements and four round trips (`tools/sealed/sealedIngest.test.ts`).
+(`services/core/src/repositories/writtenKeys.ts`, off the index `memories_unit_words_idx`: `WRITTEN_KEYS_BOUND` forms of their words at
+most, each tag in them one place, as many rows of those that hold a tag, and whether either was cut). The proof and the write gate are
+decided in memory. Then one call to the masker, and one statement that enqueues: two statements and four round trips
+(`tools/sealed/sealedIngest.test.ts`).
 
 Where the operation's key already holds a job, the route calls `ingest.fingerprint` instead: no model, no epoch key, no second
 statement. An envelope of another idempotency key is `idempotency_key_mismatch`; a fingerprint other than the job's,
@@ -691,13 +692,14 @@ registry knows no name (`releasesAll`), no run is read, and the labels alone are
 A typed write's records are masked as one text, and the values of its type's key -- the fields its unit's key names, and its reference, but
 for days -- then take one writing each, in every record (`services/masker/src/pipeline/recordKeys.ts`): the tag that the type's rows hold of
 it, where the value may take that tag; else the widest that a record's own reading hides of it, of readings under one type of tag, whose
-exit in clear is one; else the word, where the rows show it; else what the model hides of the value after its field's name, one text more a
-value. Never less than a record's own reading hides, and never one that no other write could give: a value that its record reads as an
-amount, an address, a date of birth or a card, or inside a link, stays as that record reads it. The word `self`, by which the core reads a
-key as its writer's own ([What holds now](../guide/what-holds-now.md#a-records-unit)), is under no tag. A value is read alone only while
-more than half of the call's time is left (`spareOf`, `services/masker/src/calls/ingestMask.ts`), so that no write is refused for the time
-of these readings. What a key hides is hidden wherever else the write's values of words write it whole (`writtenAgain`), whatever the
-project's profile leaves in clear. What the records then show in each field of the key goes with the write's vocabulary, an entry each
+exit in clear is one; else the word. A value that the rows show as a word, in any case, or hold under two tags or under one that hides less
+than a record's own reading, stays as each record reads it (`staysAsRead`), so that no filter by it loses a record; so does any where a
+bound cut the words told, and, where it cut the rows under a tag, one whose tag was not told. Never less than a record's own reading hides,
+and never one that no other write could give: a value that its record reads as an amount, an address, a date of birth or a card, or inside a
+link, stays as that record reads it. The word `self`, by which the core reads a key as its writer's own ([What holds
+now](../guide/what-holds-now.md#a-records-unit)), is under no tag. What a key hides so is hidden wherever else the write's values of words
+write it whole, but a name in small letters (`writtenAgain`), whatever the project's profile leaves in clear. What the records then show in
+each field of the key, and whether the type's rows write it so alone, goes with the write's vocabulary, an entry each
 ([the entries](formats/tags.md#the-vocabularys-entries)).
 
 ### Turns, tokens and windows
@@ -771,15 +773,18 @@ the request's time (`services/core/src/http/erasureRoutes.ts`).
 `question.mask` masks a search's question (`services/masker/src/pipeline/question.ts`): `mask()`'s first stages under the project's
 profile, the registry read and never written, no session and no cache. Then it reconciles the question with the summary of the reader's
 view of the project's clear vocabulary, which the core hands in. The summary holds the entries the masker answered for the texts that
-view reads, counted by the core: one-word entries first, then the most shown, cut at 65,536 entries and 65,536 ids
+view reads, counted by the core: one-word entries first, a record's key's last, then the most shown, cut at 65,536 entries and 65,536 ids
 (`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in `packages/gbtag/src/testing/summary.ts`;
 `VOCABULARY_MOST_ENTRIES` and `VOCABULARY_MOST_IDS` in `packages/gbtag/src/vocabulary.ts`). So the core never learns which phrase a
 question holds. An entry the cut leaves out keeps its reading masked in the question.
 
 `tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
-takes the writing of that field's rows (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag that an entry of the field
-says its rows hold of it, else the word that one says they show; where no entry of the field tells, as a question of the value alone,
-unless the stores hold no tag of that and show the value.
+takes the writing of that field's rows where their entries say that they write it one way alone (`maskFieldValue`,
+`services/masker/src/pipeline/question.ts`): under the tag they hold, or as it is. Where other entries of it say more ways than one, the tag
+is asked only if the stores show the value on no line of that field, `field: value`; for a part of a value, in `contains`, only if they
+show the part nowhere. Else the value is asked as a question of it alone, unless the stores hold no tag of that question's and show the
+value, or hold a tag of another reading of it. In a summary cut at its bound no missing entry tells anything, and a value is asked in clear
+only where a phrase shows it.
 
 The masker keeps no summary between requests. The core keeps each reader's view's summary in its process, bounded by bytes, the least
 recently used out, and reads it again only where a commit moved one of the view's parts (`services/core/src/search/readerView.ts`).
