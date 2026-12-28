@@ -294,8 +294,8 @@ accepted or not; a lesson that neither way makes, such as one for each thing the
 it from both; the suites it names or counts as not run; the servers a suite starts in processes of their own, whose lessons are counted with
 those that say nothing though a failure of theirs is refused like any other; a double that a suite serves by the service's own module, which
 counts as the service; the releases between 1.0.0 and the last one; a program that calls the API by itself, which [the gate](#the-gate)
-keeps the documents for; and another Python than the gates', on which both releases' SDKs run, from their sources and not from their
-packages.
+keeps the documents for; another Python than the gates', on which both releases' SDKs run, from their sources; and the packages that the
+older release published, with the uv that made its Python one: its lessons that install a package make it, the Python SDK's by this tree's uv.
 
 **The packages** (`tools/release/packages.ts`): the two SDKs as a program installs them, the TypeScript one an npm archive, which the lock's
 compiler makes of the modules, JavaScript with their types, and the Python one a wheel, which uv builds. Each holds the modules that its
