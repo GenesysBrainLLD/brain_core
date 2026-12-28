@@ -23382,7 +23382,7 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Sign in (gb auth login), or give a key with its client key (GB_API_KEY, GB_CLIENT_KEY) or a session's file (GB_CREDENTIALS); an SDK client takes its credential in its options."
  },
  "credential_not_stored": {
-  "nextStep": "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS has another way, a keychain file of the profile's own: give the profile's whole gb profile add line again, its --keychain that file, and --force."
+  "nextStep": "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS can use a keychain file of the profile's own: give its whole gb profile add line again, its --keychain that file, and --force."
  },
  "document_incomplete": {
   "nextStep": "Report it to the operator with its detail: the pages the core admitted are not the document whole."
@@ -23412,7 +23412,7 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Create the profile's keychain, or give its whole gb profile add line again, its --keychain a file that exists, and --force."
  },
  "keychain_unavailable": {
-  "nextStep": "Nothing was changed. Where the keychain's tool did not answer, run the command again once it answers by itself, a keychain that asks a person unlocked before it. Or keep the credential in a file at 0600: a session's by gb auth login --out <path> or a key's by its command's --out, which GB_CREDENTIALS then names, an edge credential's by its own --out. On macOS a keychain file of the profile's own is another way: give the profile's whole gb profile add line again, its --keychain that file, and --force."
+  "nextStep": "Nothing was changed. Where the keychain's tool did not answer, run the command again once it answers by itself, a keychain that asks a person unlocked before it. Or keep the credential in a file at 0600: a session's by gb auth login --out <path> or a key's by its command's --out, which GB_CREDENTIALS then names, an edge credential's by its own --out. On macOS a keychain file of the profile's own is another way: give its whole gb profile add line again, its --keychain that file, and --force."
  },
  "keys_record_torn": {
   "nextStep": "Free the disk the record of this machine's keys is on, and run the command again."

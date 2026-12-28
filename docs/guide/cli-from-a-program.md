@@ -212,7 +212,7 @@ output it reads to no secret's form.
   standard error has no `gb: to recover:` line, and the detail says why. Where the CLI's state folder cannot take the file -- a folder above
   it writable by its group or by others, as a umask of 002 can leave `~/.local`, among the causes the detail names --, `recovery` is null
   and `recoveryTemplate` is the command with `<path>` a parameter, a new file in a folder of the user's alone, printed as such, never as a
-  command to run; filled, it runs under a recovery's condition. A sign-in on macOS has another way, a keychain file of the profile's own:
+  command to run; filled, it runs under a recovery's condition. A sign-in on macOS can use a keychain file of the profile's own:
   the profile's whole `gb profile add` line given again, its `--keychain` that file, and `--force`.
 
 ## The exit statuses
