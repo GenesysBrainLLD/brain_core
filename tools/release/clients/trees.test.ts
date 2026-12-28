@@ -1,7 +1,7 @@
 // The tree made of two releases, in each layout a side's folder may have below another side's or below one of its own: whose each file of it
 // is, by the nearest folder that is a side's; that a suite may copy its folders, each by its name, whatever their order, and a file of one, and
-// write on what it copied; that the workflow it holds, which pins uv, is the newer's; and that the newer release's tree, which the made one's
-// folders lead into, stays as it was.
+// write on that file; that the workflow it holds, which pins uv, is the newer's; and that the newer release's tree, which the made one's folders
+// lead into, stays as it was.
 
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
