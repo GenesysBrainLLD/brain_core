@@ -109,7 +109,7 @@ test('@lesson the command certifies the same keys again for their whole term, be
             assert.deepEqual(run.stdout.trimEnd().split('\n'), [
                 `renew-certificates: the masker's certificates now hold until ${at.slice(0, 10)} at ${at.slice(11, 19)} UTC: its keys are the same, and of the folder the certificates and their anchor alone have changed`,
                 'renew-certificates: now start the product as you always do, from its own clone, on this folder and with its settings\' file',
-                `renew-certificates: their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; `
+                `renew-certificates: the certificates' anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; `
                     + 'once the product is on, replace each copy of the one before with this file, then start again each program that has read the one before',
             ]);
         }

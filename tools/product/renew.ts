@@ -20,7 +20,7 @@ function renew(given: string): void {
         for (const line of [
             `the masker's certificates now hold until ${said(until)}: its keys are the same, and of the folder the certificates and their anchor alone have changed`,
             'now start the product as you always do, from its own clone, on this folder and with its settings\' file',
-            `their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; once the product is on, replace each `
+            `the certificates' anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; once the product is on, replace each `
                 + 'copy of the one before with this file, then start again each program that has read the one before',
         ]) process.stdout.write(`renew-certificates: ${line}\n`);
     } finally {
