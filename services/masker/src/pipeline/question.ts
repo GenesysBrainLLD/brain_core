@@ -19,7 +19,7 @@ import { askedKey } from '../identity/names.ts';
 import { identify, type Identity } from '../tags/identity.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { clearTextVocabulary, entryOf, type KeyField, keyTagEntry, keyWordEntry, surfaceKey, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
+import { entryOf, type KeyField, keyTagEntry, keyWordEntry, surfaceKey, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
 import { holdsANumber } from './derived.ts';
 import { foldText, unfolded } from './fold.ts';
 import { planMask, tagSpans, writeMasked, type MaskDeps, type MaskPlan, type Planned } from './mask.ts';
@@ -105,8 +105,9 @@ export type MaskedText = { readonly masked: string; readonly readings: number; r
 /**
  * A value that a tool asks of a field, whole or in part, as the field's rows write it. Where the rows say how they write it in that field of
  * their key (recordKeys.ts, keyEntries): the tag that they hold, which every later row takes, else the word that they show. Where none says,
- * it is masked as a question of it alone; but where the stores hold no tag of that question's and show the value, whole or on the field's own
- * line, it is asked as it is; and where they show none, by a tag they hold of another reading of it, a name's or a value's.
+ * it is masked as a question of it alone; but where the stores hold no tag of that question's and show the value as a phrase, alone or after
+ * its field's name, as its line writes it, it is asked as it is; and where they show none, by a tag they hold of another reading of it, a
+ * name's or a value's. A phrase ends with a word: a sum's sign after a number that the stores show leaves it masked.
  */
 export async function maskFieldValue(of: KeyField, value: string, deps: MaskDeps, vocabulary: QuestionVocabulary, signal: AbortSignal): Promise<MaskedText> {
     const { masked, anchors, counts } = await maskQuestion(value, deps, { vocabulary }, signal);
@@ -121,7 +122,7 @@ export async function maskFieldValue(of: KeyField, value: string, deps: MaskDeps
     if (held !== undefined) return tagged(held);
     if (entries.has(keyWordEntry(deps.keys, of, value))) return inClear;
     if (ids.size >= VOCABULARY_MOST_IDS || anchors.some((tag) => { const id = tag.slice(tag.lastIndexOf('_') + 1, -1); return ids.has(id) || deps.knownTypes?.has(id) === true; })) return asked;
-    if (shown(vocabulary, deps, value) || clearTextVocabulary(deps.keys, `${of.field}: ${value}`).entries.every((entry) => entries.has(entry))) return inClear;
+    if (shown(vocabulary, deps, value) || shown(vocabulary, deps, `${of.field}: ${value}`)) return inClear;
     const elsewhere = read.find(({ type, id }) => ids.has(id) && (!isName(type) || deps.knownTypes?.get(id) === type));
     return elsewhere === undefined ? asked : tagged(elsewhere);
 }

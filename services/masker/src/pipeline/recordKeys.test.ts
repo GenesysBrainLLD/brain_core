@@ -18,7 +18,7 @@ import { alone, beside, modelBeside } from '../ner/testing/readBeside.ts';
 import { identify } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { entryOf, keyTagEntry, keyWordEntry, maskedTextEntries } from '../tags/vocabulary.ts';
+import { entryOf, keyTagEntry, keyWordEntry, maskedTextEntries, PHRASE_MOST_UNITS } from '../tags/vocabulary.ts';
 import type { MaskDeps } from './mask.ts';
 import { modelValueCanonical } from './modelValues.ts';
 import { productMaskDeps } from './product.ts';
@@ -214,7 +214,10 @@ test('@lesson where no row says how it writes a value, a filter asks what the st
     const world = await sealedWorld();
     const keys = keysOf(world);
     const of = { type: 'zone_price', field: 'zone' };
-    const ner = modelBeside([{ surface: 'LB-1042', as: 'driving_licence' }, { surface: '#435', as: 'username' }, { surface: 'Bertil', as: 'organization' }]);
+    // A sum's sign after a number, letters in circles and a word past its bound: none is a word of the vocabulary's.
+    const circled = [...'bertil'].map((letter) => String.fromCodePoint(letter.charCodeAt(0) - 97 + 0x24d0)).join('');
+    const unread = [{ surface: '435 €', as: 'amount' }, { surface: '435$', as: 'amount' }, { surface: circled, as: 'person' }, { surface: '7'.repeat(PHRASE_MOST_UNITS + 1), as: 'driving_licence' }] as const;
+    const ner = modelBeside([{ surface: 'LB-1042', as: 'driving_licence' }, { surface: '#435', as: 'username' }, { surface: 'Bertil', as: 'organization' }, ...unread]);
     const licence = valueTag(world, 'driving_licence', 'LB-1042');
     const shows = (text: string) => maskedTextEntries(keys, text).vocabulary.entries;
     const ask = async (value: string, vocabulary: QuestionVocabulary, known: ReadonlyArray<readonly [string, NameType]> = []) => (await maskFieldValue(of, value, questionDeps(world, ner, known), vocabulary, signal())).masked;
@@ -225,6 +228,7 @@ test('@lesson where no row says how it writes a value, a filter asks what the st
     assert.match(handle, /^\[IDENTIFIER_[0-9a-f]{16}\]$/u, 'a value that begins with a sign, its number alone shown');
     assert.equal(await ask('#435', vocabularyOf(shows('zone: #435'))), '#435', 'shown on its field\'s line');
     assert.equal(await ask('#435', vocabularyOf(shows('zone: #435'), [idOf(handle)])), handle, 'and its tag held');
+    for (const { surface } of unread) assert.match(await ask(surface, vocabularyOf([...shows('zone: 435'), ...shows(`zone: ${surface}`)])), /^\[(?:[A-Z]+_[0-9a-f]{16}(?:_1)?|REDACTED)\]$/u, surface);
     // Another reading's tag that the stores hold, a name's of the type the registry saved for it.
     const code = valueTag(world, 'username', 'LB-1042');
     assert.equal(await ask('LB-1042', vocabularyOf([], [idOf(code)])), code, 'the tag they hold, of another reading');
