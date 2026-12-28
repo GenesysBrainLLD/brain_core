@@ -83,6 +83,8 @@ const ANSWER: Readonly<Record<MaskerRefusal, RefusalAnswer>> = {
     ner_timeout: { kind: 'deadline' },
     deadline_passed: { kind: 'deadline' },
     client_proof_invalid: { kind: 'defect' },
+    // A list's request whose proof the core took within its window and the masker, a moment later, holds past it: the client signs it again.
+    client_proof_stale: { kind: 'problem', code: 'client_proof_stale' },
     operation_mismatch: { kind: 'defect' },
     scope_mismatch: { kind: 'defect' },
     // On the ingest no core asks for anything the consent would have to give: `clear` is the client's envelope, an ingest's consent taking

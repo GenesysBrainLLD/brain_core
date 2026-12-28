@@ -324,7 +324,9 @@ A session and an API key are bound to a client's key. Two proofs hold a request 
   `Idempotency-Key`, `If-Match` and `GB-End-User`, `EFFECT_HEADERS`).
 
 A proof missing is `client_proof_missing`; malformed or badly signed, `client_proof_invalid`; made for another request or outside its
-window, `client_proof_stale`, with the response's `Date`. The verifier returns the key's thumbprint. A session's statement carries it:
+window, `client_proof_stale`, with the response's `Date`; and so where the masker, which holds the proof of a list of identities to the same
+window on its own clock (`services/masker/src/calls/identityList.ts`), reads one that the core took a moment before the window's end. The
+verifier returns the key's thumbprint. A session's statement carries it:
 under another key's proof it reads nothing and writes nothing (`services/core/src/repositories/authenticationSessions.ts`). An API key is
 read by the bearer's digest alone, and its row's key compared with the thumbprint in memory (`keyRefused`,
 `services/core/src/repositories/apiKeys.ts`), so no client's thumbprint is a statement's parameter. Either case is the uniform 401

@@ -275,6 +275,27 @@ test('@lesson the list through the TypeScript SDK, with the data session and the
     assert.deepEqual([after.unsure, after.unsureOf], [[], 0], 'linked, the pair listed no more');
 });
 
+// @lesson -- red with the window's end at the masker refused as a proof that does not hold (services/masker/src/calls/identityList.ts,
+// identityList), or answered without the core's Date (services/core/src/http/identityListRoute.ts, failed): a client whose clock is a
+// minute behind is told `internal`, signs nothing again, and has its list some of the times it asks.
+test('@lesson the list asked by a client whose clock is a minute behind, its proof within its window at the core and past it when the masker reads it: refused client_proof_stale, signed again by the answer\'s Date, and rendered', async (t) => {
+    const world = await clientsWorld(t, LISTED_WORLD);
+    const { projectId, spaceId } = await personMakesWorkspace(world);
+    const { data } = await seeded(t, world, projectId, spaceId);
+    const listed = await data.listIdentities({ projectId, consent: CLEAR }) as Listed;
+    const { bearer, key } = await world.h.signIn(PERSON, { use: 'data' });
+    const behind = world.sdk({ kind: 'session', bearer, clientKey: key, use: 'data' }, { now: () => world.h.clock.now() - 64_000 });
+    const from = world.h.answered.length;
+    world.hooks.beforeList = () => {
+        world.hooks.beforeList = undefined;
+        world.h.clock.advance(2_000);
+    };
+    assert.deepEqual(await behind.listIdentities({ projectId, consent: CLEAR }), listed, 'the list a client on the core\'s clock has');
+    assert.deepEqual(world.h.answered.slice(from).filter((a) => a.path?.endsWith('/identity-lists')).map((a) => [a.status, a.outcome?.reason]), [[401, 'client_proof_stale'], [200, undefined]]);
+    assert.equal(world.calls.list, 3, 'the masker asked for each: the core took both proofs');
+    assert.equal(Math.round(behind.clockOffsetMs / 1000), 64, 'the clock corrected by the Date');
+});
+
 // @lesson -- red with a parameter's description left out of its input (tools/clients/generate.ts, parameterSchema): `--limit` and
 // `--cursor` helped with no word of what they take.
 test('@lesson the help of `gb identities list`: --consent, --pairs, --limit and --cursor, each with the surface\'s description, alike in --help and gb describe, with no profile', async (t) => {

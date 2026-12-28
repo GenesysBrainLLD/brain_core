@@ -21,7 +21,7 @@ import { AdministrationReadFailure, factsRefusal, readAdministrationCaller } fro
 import { CredentialWithdrawn, materialFor, type ClearRead } from '../repositories/clearMaterial.ts';
 import { IdentityListFailure, readEdgeListCaller, readIdentityList, type IdentityListRead } from '../repositories/identityList.ts';
 import { callerRefused, provenRequest, refusedUnread, type AdministrationRouteOptions } from './administrationRoute.ts';
-import { internal, maskerDeadline, maskerUnavailable, statementFailure, thrown, withdrawn } from './answers.ts';
+import { internal, maskerDeadline, maskerUnavailable, refusedProof, statementFailure, thrown, withdrawn } from './answers.ts';
 import { twice } from './bodyStructure.ts';
 import { callerOf, noCredential, notTheMasker } from './edgeRoutes.ts';
 import { invalidRequest, refused, schemaIssues } from './problem.ts';
@@ -59,7 +59,7 @@ function listedPage(read: IdentityListRead, rendered: boolean, pairs: number, pr
     return { generation: read.generation, data, nextCursor: read.more ? read.page.at(-1)!.identity : null, pairs, presentation };
 }
 
-function failed(error: unknown): RouteAnswer {
+function failed(error: unknown, now: () => number): RouteAnswer {
     if (error instanceof IdentityListFailure || error instanceof AdministrationReadFailure) return statementFailure(error.name, error.code);
     if (error instanceof CredentialWithdrawn) return withdrawn(error);
     if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
@@ -67,6 +67,8 @@ function failed(error: unknown): RouteAnswer {
         const answer = refusalAnswer(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
+        // The proof's window, past by the time the masker read it: as the boundary answers it, with the Date its client signs again by.
+        if (error.refusal === 'client_proof_stale') return refusedProof(error.refusal, now());
         return internal({ maskerRefusal: error.refusal });
     }
     return thrown(error);
@@ -121,7 +123,7 @@ export function createIdentityListRoute(options: AdministrationRouteOptions & { 
                 const rendered = await renderedOf(options.masker, request, projectId, proven.thumbprint, plaintext, read, pairs);
                 return { status: 200, body: { reply, rendered }, outcome: { rows: read.page.length, maskerCalls: 1, released: read.material!.released } };
             } catch (error) {
-                return failed(error);
+                return failed(error, options.now ?? Date.now);
             }
         },
     };
@@ -172,7 +174,7 @@ export function createEdgeIdentityListRoute(options: { readonly database: Pick<D
                 };
                 return { status: 200, body: answer, outcome: { rows: read.page.length, ...(material === null || material.released === null ? {} : { released: material.released }) } };
             } catch (error) {
-                return failed(error);
+                return failed(error, now);
             }
         },
     });

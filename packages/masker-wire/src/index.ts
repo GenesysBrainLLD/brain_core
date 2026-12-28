@@ -1322,7 +1322,7 @@ export type MarkRefusal = typeof MARK_REFUSALS[number];
  */
 export const MASKER_REFUSALS = Object.freeze([
     ...MARK_REFUSALS,
-    'envelope_malformed', 'envelope_alg_unsupported', 'ingress_key_unknown', 'ingress_key_retired', 'client_proof_invalid', 'envelope_unopenable',
+    'envelope_malformed', 'envelope_alg_unsupported', 'ingress_key_unknown', 'ingress_key_retired', 'client_proof_invalid', 'client_proof_stale', 'envelope_unopenable',
     'envelope_ttl_invalid', 'envelope_not_yet_valid', 'envelope_expired', 'operation_mismatch', 'scope_malformed', 'scope_mismatch', 'consent_missing',
     'consent_invalid', 'consent_not_given', 'idempotency_key_missing', 'payload_invalid', 'fields_invalid', 'memory_id_reserved', 'zone_invalid', 'mask_input_refused', 'dictionary_too_large',
     'wrap_malformed', 'wrap_key_unknown', 'wrap_unopenable', 'epoch_retired', 'epoch_not_current', 'epoch_context_missing', 'epoch_rollback',

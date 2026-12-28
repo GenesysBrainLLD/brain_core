@@ -113,9 +113,10 @@ export type ClientsWorld = CliHome & {
     down: boolean;
     /**
      * What a lesson runs at a point inside a request: once the masker answered a question, before the core goes on to the search's
-     * statement; and when the chat model is called, before its double answers -- the points a level, a page or a credential changes at.
+     * statement; when the chat model is called, before its double answers -- the points a level, a page or a credential changes at --; and
+     * before the masker reads a list's call, which the core has read already: where the clock goes on between the two.
      */
-    readonly hooks: { onQuestion?: () => Promise<void>; duringModel?: () => Promise<void> };
+    readonly hooks: { onQuestion?: () => Promise<void>; duringModel?: () => Promise<void>; beforeList?: () => void };
     /** Each masking from the `from`th on waits for `until` before the masker reads it: an event of the suite's, never a timer. */
     holdMasking(from: number, until: Promise<unknown>): void;
     readonly provider: ProviderFront;
@@ -331,7 +332,7 @@ export async function clientsWorld(t: TestContext, options: ClientsWorldOptions 
         identityArchives: (request, signal, traceId, budgetMs) => route().identityArchives(request, signal, traceId, budgetMs),
         identityUnlinked: (request, signal, traceId, budgetMs) => route().identityUnlinked(request, signal, traceId, budgetMs),
         identityRuntime: (request, signal, traceId, budgetMs) => route().identityRuntime(request, signal, traceId, budgetMs),
-        identityList: (request, signal, traceId, budgetMs) => { calls.list += 1; return route().identityList(request, signal, traceId, budgetMs); },
+        identityList: (request, signal, traceId, budgetMs) => { calls.list += 1; hooks.beforeList?.(); return route().identityList(request, signal, traceId, budgetMs); },
         places: () => route().places(),
     };
     const hosts = options.edge === true ? await metadataWorld() : null;
