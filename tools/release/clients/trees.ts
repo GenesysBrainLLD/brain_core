@@ -5,9 +5,10 @@
 // tree pins; so the workflow that says uv's version, which a suite that makes a package holds the uv it finds to, is this tree's too.
 //
 // NOTHING IS TAKEN AWAY THROUGH A LINK, which would take it from the newer tree, whoever's it is: a folder that holds another of a side's is no
-// link itself, but a folder with a link to each folder in it. One below another is folders all the way down: a suite may copy the two by their
-// names, the one below then twice, and Node refuses to copy a link to a folder over one that leads to the same. In both a file is a copy, so that
-// a suite which copies one, to write on it, does not write in the newer tree; but for Node's modules, each a link.
+// link itself, but is made anew, and so is each on the way down to that one; every other folder in it is a link. One below another is folders all
+// the way down: a suite may copy the two by their names, the one below then twice, and Node refuses to copy a link to a folder over one that
+// leads to the same. In both a file is a copy, so that a suite which copies one, to write on it, does not write in the newer tree; but for
+// Node's modules, each a link.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,14 +49,16 @@ export function mixed(folder: string, { folder: older, sides, samePackages }: Ol
     const all = [...sides.clients, ...sides.server, ...sides.shared];
     /** The nearest folder of a side's above this one: whose this one is, but where it is of a side itself. */
     const above = (path: string): string | undefined => all.filter((one) => path.startsWith(`${one}/`)).sort((one, other) => other.length - one.length)[0];
+    /** The folders of a side's that lie below another. */
+    const nested = all.filter((one) => above(one) !== undefined);
     const theirs = new Set(sides[side]);
     const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
     const link = (path: string): void => {
         if (all.includes(path) && !theirs.has(path)) return;
         const [here, there] = [join(folder, path), join(newer, path)];
         const held = all.filter((one) => one.startsWith(`${path}/`));
-        /** Whether it is a folder of a side's below another, or in one. */
-        const below = all.some((one) => above(one) !== undefined && `${path}/`.startsWith(`${one}/`));
+        /** Whether it is one of those, or in one. */
+        const below = nested.some((one) => `${path}/`.startsWith(`${one}/`));
         if (held.some((one) => !theirs.has(one)) || ((held.length > 0 || below) && isFolder(there))) {
             if (!isFolder(here)) {
                 rmSync(here, { force: true });
