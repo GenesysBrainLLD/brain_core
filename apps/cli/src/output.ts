@@ -7,8 +7,9 @@
 // (x-gb-cli-output): the members the view's stdout schema names, held to it before a byte is printed, and of what a later release's holds
 // beside, which may be a secret, how many members alone (printProjection). WHAT THE CLI PRINTS IS REDACTED, BOUNDED AND
 // PRINTABLE: every string redacted of each secret the process knows (packages/sdk/src/secret.ts), and before it is cut, so that no head
-// of a secret survives a cut inside it; a peer's text bounded; every line on the stderr printDiagnostic's, the one way the CLI writes
-// there; a character a terminal acts on written as its escape, as JSON writes its own.
+// of a secret survives a cut inside it; a peer's text bounded, but for a refusal's next step, which may be the core's own words (printRefusal);
+// every line on the stderr printDiagnostic's, the one way the CLI writes there; a character a terminal acts on written as its escape, as
+// JSON writes its own.
 
 import { deref, isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../../packages/surface/src/jsonSchema.ts';
 import { opened } from '../../../packages/surface/src/opened.ts';
@@ -22,9 +23,10 @@ import type { Stored } from './store.ts';
 import { platformCodeOf } from '../../../packages/sdk/src/client.ts';
 
 /**
- * The most characters the CLI prints of one text a peer wrote: each value of a line on the stderr, and each text of a problem past its
- * code and action. The core's titles and details are a sentence and an issue's message 200 characters at most by the declaration: a
- * longer text is a peer's, or a failure's message main.ts hands over whole, which an agent's transcript should not take whole.
+ * The most characters the CLI prints of one text a peer wrote, a refusal's next step aside (printRefusal): each value of a line on the
+ * stderr, and each text of a problem past its code and action. The core's titles and details are a sentence and an issue's message 200
+ * characters at most by the declaration: a longer text is a peer's, or a failure's message main.ts hands over whole, which an agent's
+ * transcript should not take whole.
  */
 export const PRINTED_TEXT_MAX = 500;
 
@@ -98,7 +100,7 @@ function bounded(value: unknown): unknown {
  */
 const PEER_MEMBERS: ReadonlySet<string> = new Set([...Object.keys((SCHEMAS.Problem as { readonly properties: Readonly<Record<string, unknown>> }).properties), 'requestId']);
 
-/** A refusal's problem as the CLI prints it and the MCP tool's result carries it: each member a peer could have written redacted, then bounded. */
+/** A refusal's problem as the CLI prints it and the MCP tool's result carries it, but for its next step, which each puts in whole: each member a peer could have written redacted, then bounded. */
 export function printedProblem(error: GenesysBrainError): Readonly<Record<string, unknown>> {
     return Object.fromEntries(Object.entries(error.toProblem()).map(([name, member]) => [name, PEER_MEMBERS.has(name) ? bounded(member) : member]));
 }
@@ -150,8 +152,8 @@ class Whole {
 }
 
 /**
- * `text` put in a diagnostic whole: an address to sign in at, a command that recovers, a path the person named, the CLI's own words --
- * redacted and printable as every value is, never cut, since a part of it is another address, command or path.
+ * `text` put in a diagnostic whole: an address to sign in at, a command that recovers, a path the person named, a refusal's next step,
+ * whoever wrote it, the CLI's own words -- redacted and printable as every value is, never cut, since a part of it is another one.
  */
 export const whole = (text: string): Whole => new Whole(text);
 
@@ -166,8 +168,8 @@ const UNPRINTABLE_BUT_LINE_END = new RegExp(`(?!\\n)${UNPRINTABLE.source}`, 'gu'
 export function printDiagnostic(streams: Pick<Streams, 'err'>): (words: TemplateStringsArray, ...values: readonly unknown[]) => void {
     return (words, ...values) => {
         // Each value redacted of the secrets the process knows, each character a terminal acts on written as its escape -- a line's end
-        // among them, so that no value makes a line of its own --, and cut at PRINTED_TEXT_MAX, a peer's text unless whole() says it is
-        // not; the words keep their own line breaks, any other character a terminal acts on in them written as its escape too.
+        // among them, so that no value makes a line of its own --, and cut at PRINTED_TEXT_MAX, but for one that whole() hands over; the
+        // words keep their own line breaks, any other character a terminal acts on in them written as its escape too.
         const parts = words.map((word, i) => {
             const value: unknown = values[i];
             const put = i >= values.length ? '' : value instanceof Whole ? printable(value.text) : printable(String(value), PRINTED_TEXT_MAX);
