@@ -411,7 +411,7 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
                 const paths = [...new Set(unmasked.flatMap((value) => (value.path === undefined ? [] : [value.path])))];
                 throw new MaskerRefused('copy_not_masked', null, paths.length === 0 ? null : paths.slice(0, RECORD_ISSUES_MOST).map((path) => ({ path, code: 'copied_tag' as const })));
             }
-            // A datum read over several values that stays in part in clear, a part that no tag stands for alone: the write refused, by each value's path.
+            // What the text's own masking hides and no tag of the write's stands for: the write refused, by the path of each value it runs over.
             const crossed = typed === null ? [] : valuesOf(typed).filter((_, k) => stretched!.crossed[k]).map(({ path }) => path);
             if (crossed.length > 0) throw new MaskerRefused('records_invalid', null, crossed.slice(0, RECORD_ISSUES_MOST).map((path) => ({ path, code: 'crossed' as const })));
             const records = typed === null || stretched === null ? null : maskedRecords(typed.held, typed.contract, typed.rendered.stretches, stretched.masked.slice(0, fields.length));

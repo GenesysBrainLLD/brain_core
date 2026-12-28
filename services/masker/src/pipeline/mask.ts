@@ -463,8 +463,8 @@ export async function mask(clear: string, deps: MaskDeps, signal: AbortSignal): 
  * A text masked once, each of its stretches as the masked text writes it (calls/ingestMask.ts), `copies` its copied values, each one span of
  * its tag's type where the readings over it allow (spans.ts, withCopies), `words` the stretches a contract writes, read and never masked
  * (spans.ts, besideWords). A stretch, [start, end) in clear units, a tag's span crosses is null, no part of the masked text alone;
- * `within`, the tag whose span holds it whole, if one does; `crossed`, whether something the text's own masking hides in it stays in clear,
- * no tag of the write's standing for it (spans.ts, hiddenInValues).
+ * `within`, the tag whose span holds it whole, if one does; `crossed`, whether a span of the text's own masking that reaches it stays in part
+ * in clear, no tag of the write's standing for that part (spans.ts, hiddenInValues).
  */
 export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ readonly start: number; readonly end: number }>, deps: MaskDeps,
     signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = []): Promise<{
