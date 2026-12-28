@@ -461,7 +461,7 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
             const { identities, values } = sealedIdentities(key, epoch, { workspace, space }, result.identities, deps.random);
             const { vocabulary, uncounted } = maskedTextEntries(keys, result.masked);
             // What its rows hold in each field of their key, beside what its text shows; a line that says it in words is counted no more.
-            const { entries, lines } = keyEntries(keys, typed?.contract.typeName ?? '', rows, typed?.held ?? [], records?.records ?? []);
+            const { entries, lines } = keyEntries(keys, typed?.contract.typeName ?? '', rows, typed?.held ?? [], records?.records ?? [], (value) => renderedParts(value)[0]!);
             const [counted, said] = [false, true].map((of) => vocabulary.entries.filter((entry) => lines.has(entry) === of)) as [string[], string[]];
             const answer: IngestMaskAnswer = {
                 masked: result.masked,

@@ -10,7 +10,7 @@
 // vocabulary (keyEntries), and a filter of that field asks it (question.ts, maskFieldValue).
 
 import { parseTags } from '../../../../packages/gbtag/src/index.ts';
-import { renderedParts, type TypedKey } from '../../../../packages/masker-wire/src/index.ts';
+import type { TypedKey } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import { CANONICAL_BYTES } from '../codec/content.ts';
 import { type EntityType, NAME_TYPES, TIER12_TYPES, type NameType, type Tier12Type } from '../entities.ts';
@@ -74,13 +74,14 @@ export function readRows(keys: TagKeys, { stored, cut }: TypedKey): RowsWriting 
 
 /**
  * What a typed write's records, in clear and `masked`, say of each field of their key, a list's item by item: the entry of a word, or of one
- * identity's tag, that stands there whole; and the `lines` that show such a word, which the write counts among its phrases no more (linePhrase),
- * so that a line counted is one of a row that says nothing of its key, as those of a version before. Each says what its own record shows, and
- * of the type's other rows only whether they hold the value under another tag, or may, not told to the end: a filter that asked the one would
- * lose the other. Never that a tag of a word stands in the field: the core would read from it which.
+ * identity's tag, that stands there whole; and the `lines` that show such a word, by its value as the text has it `rendered`, which the write
+ * counts among its phrases no more (linePhrase), so that a line counted is one of a row that says nothing of its key, as those of a version
+ * before. Each says what its own record shows, and of the type's other rows only whether they hold the value under another tag, or may, not
+ * told to the end: a filter that asked the one would lose the other. Never that a tag of a word stands in the field: the core would read from
+ * it which.
  */
 export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string, RowsWriting>, records: ReadonlyArray<Readonly<Record<string, unknown>>>,
-    masked: ReadonlyArray<Readonly<Record<string, unknown>>>): { readonly entries: ReadonlySet<string>; readonly lines: ReadonlySet<string> } {
+    masked: ReadonlyArray<Readonly<Record<string, unknown>>>, rendered: (value: string) => string): { readonly entries: ReadonlySet<string>; readonly lines: ReadonlySet<string> } {
     const entries = new Set<string>(), lines = new Set<string>();
     for (const [field, told] of rows) {
         const written = new Map<string, Set<string>>();
@@ -95,7 +96,7 @@ export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string
             for (const { text, tags: [tag] } of read) {
                 if (tag === undefined) {
                     entries.add(keyWordEntry(keys, { type, field }, value, told.cut === undefined));
-                    const line = linePhrase(field, renderedParts(value)[0]!);
+                    const line = linePhrase(field, rendered(value));
                     if (line !== null) lines.add(entryOf(keys, line));
                 } else if (tag.kind === 'tier12' && tag.start === 0 && tag.end === text.length) entries.add(keyTagEntry(keys, { type, field }, tag, value, told.cut === undefined && held.size === 1));
             }
