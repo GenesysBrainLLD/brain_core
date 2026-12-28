@@ -5874,6 +5874,7 @@
 {"test_file":"tools/tests/shards.test.ts","module":"tools/tests/testing/workflow.ts","kind":"lesson"}
 {"test_file":"tools/tests/summary.test.ts","module":"tools/idp/account.ts","kind":"lesson"}
 {"test_file":"tools/tests/summary.test.ts","module":"tools/idp/scenarios.ts","kind":"lesson"}
+{"test_file":"tools/tests/summary.test.ts","module":"tools/release/made.ts","kind":"lesson"}
 {"test_file":"tools/tests/summary.test.ts","module":"tools/tests/made.ts","kind":"lesson"}
 {"test_file":"tools/tests/summary.test.ts","module":"tools/tests/pythonGuard.ts","kind":"lesson"}
 {"test_file":"tools/tests/summary.test.ts","module":"tools/tests/run.ts","kind":"lesson"}

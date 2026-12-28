@@ -40,7 +40,7 @@
 {"name":"ACCOUNT_ROOTS","kind":"const","module":"services/core/src/repositories/accountErasure.ts","file":"services/core/src/repositories/accountErasure.ts","line":105,"exported":true}
 {"name":"ACCOUNT_SWEEP_LOTS","kind":"const","module":"services/core/src/worker/ingestWorker.ts","file":"services/core/src/worker/ingestWorker.ts","line":110,"exported":true}
 {"name":"ACCOUNT_TRIGGERS","kind":"const","module":"services/masker/src/detectors/identifiers.ts","file":"services/masker/src/detectors/identifiers.ts","line":95,"exported":false}
-{"name":"ACCOUNT_UPLOADS","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":429,"exported":false}
+{"name":"ACCOUNT_UPLOADS","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":430,"exported":false}
 {"name":"ACL_ENTRY","kind":"const","module":"packages/masker-wire/src/settingFiles.ts","file":"packages/masker-wire/src/settingFiles.ts","line":50,"exported":false}
 {"name":"ACME","kind":"const","module":"services/core/src/ingest/document/cut.test.ts","file":"services/core/src/ingest/document/cut.test.ts","line":15,"exported":false}
 {"name":"ACME_SHORT","kind":"const","module":"services/core/src/ingest/document/cut.test.ts","file":"services/core/src/ingest/document/cut.test.ts","line":16,"exported":false}
@@ -487,7 +487,7 @@
 {"name":"AUDIT_LINE","kind":"const","module":"services/masker/src/log/events.ts","file":"services/masker/src/log/events.ts","line":63,"exported":false}
 {"name":"AUDIT_YEAR","kind":"const","module":"services/core/src/repositories/releaseAudits.ts","file":"services/core/src/repositories/releaseAudits.ts","line":10,"exported":false}
 {"name":"AUGMENTING","kind":"const","module":"tools/indexer/testing/usageSandbox.ts","file":"tools/indexer/testing/usageSandbox.ts","line":52,"exported":false}
-{"name":"AUTHENTICATE_ACTIONS","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":121,"exported":false}
+{"name":"AUTHENTICATE_ACTIONS","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":123,"exported":false}
 {"name":"AUTHENTICATION_SESSION_LIFETIME_MAX_SECONDS","kind":"const","module":"services/core/src/schema/identity-access.ts","file":"services/core/src/schema/identity-access.ts","line":186,"exported":true}
 {"name":"AUTHOR","kind":"const","module":"tools/pins/issue.ts","file":"tools/pins/issue.ts","line":19,"exported":true}
 {"name":"AUTHORIZATION_CLAIMS","kind":"const","module":"packages/auth-server/src/providerAgnosticPort.test.ts","file":"packages/auth-server/src/providerAgnosticPort.test.ts","line":44,"exported":false}
@@ -1515,7 +1515,7 @@
 {"name":"CONFIRMED","kind":"const","module":"services/core/src/http/erasureRoutes.test.ts","file":"services/core/src/http/erasureRoutes.test.ts","line":124,"exported":false}
 {"name":"CONFIRMED_MOST","kind":"const","module":"packages/surface/src/schemas/erasures.ts","file":"packages/surface/src/schemas/erasures.ts","line":12,"exported":true}
 {"name":"CONFLICT","kind":"const","module":"services/masker/src/compute/amounts.ts","file":"services/masker/src/compute/amounts.ts","line":180,"exported":true}
-{"name":"CONFLICT_ACTIONS","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":124,"exported":false}
+{"name":"CONFLICT_ACTIONS","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":126,"exported":false}
 {"name":"CONJUNCTIONS","kind":"const","module":"services/masker/src/pipeline/alone.ts","file":"services/masker/src/pipeline/alone.ts","line":23,"exported":false}
 {"name":"CONNECTIONS","kind":"const","module":"services/core/src/http/server.ts","file":"services/core/src/http/server.ts","line":721,"exported":false}
 {"name":"CONNECTIONS_PER_ADDRESS","kind":"const","module":"services/masker/src/edge/server.ts","file":"services/masker/src/edge/server.ts","line":55,"exported":true}
@@ -1854,14 +1854,14 @@
 {"name":"ChatDeleted","kind":"type","module":"services/core/src/repositories/chatDeletions.ts","file":"services/core/src/repositories/chatDeletions.ts","line":32,"exported":true}
 {"name":"ChatDeletionRouteOptions","kind":"type","module":"services/core/src/http/chatDeletionRoutes.ts","file":"services/core/src/http/chatDeletionRoutes.ts","line":27,"exported":true}
 {"name":"ChatMessage","kind":"type","module":"packages/model-client/src/client.ts","file":"packages/model-client/src/client.ts","line":75,"exported":true}
-{"name":"ChatPayload","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":477,"exported":true}
+{"name":"ChatPayload","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":484,"exported":true}
 {"name":"ChatPayload","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":23724,"exported":true}
 {"name":"ChatPayload","kind":"type","module":"services/masker/src/envelope/payload.ts","file":"services/masker/src/envelope/payload.ts","line":154,"exported":true}
 {"name":"ChatPort","kind":"interface","module":"services/masker/src/model/port.ts","file":"services/masker/src/model/port.ts","line":27,"exported":true}
 {"name":"ChatPurpose","kind":"type","module":"packages/model-client/src/settings.ts","file":"packages/model-client/src/settings.ts","line":45,"exported":true}
 {"name":"ChatPurposeOfCompletion","kind":"type","module":"services/masker/src/model/port.ts","file":"services/masker/src/model/port.ts","line":10,"exported":true}
 {"name":"ChatRequest","kind":"type","module":"packages/model-client/src/client.ts","file":"packages/model-client/src/client.ts","line":82,"exported":true}
-{"name":"ChatResult","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":613,"exported":true}
+{"name":"ChatResult","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":622,"exported":true}
 {"name":"ChatResult","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":23730,"exported":true}
 {"name":"ChatSettings","kind":"type","module":"packages/model-client/src/settings.ts","file":"packages/model-client/src/settings.ts","line":154,"exported":true}
 {"name":"ChatSettingsRefused","kind":"class","module":"services/masker/src/model/chat.ts","file":"services/masker/src/model/chat.ts","line":19,"exported":true}
@@ -2123,11 +2123,11 @@
 {"name":"Control","kind":"type","module":"tools/rehearsal/counting.ts","file":"tools/rehearsal/counting.ts","line":103,"exported":true}
 {"name":"ControlOutcome","kind":"type","module":"services/masker/src/testing/gold/gold.ts","file":"services/masker/src/testing/gold/gold.ts","line":44,"exported":true}
 {"name":"Controls","kind":"type","module":"tools/db/oracle-cases.ts","file":"tools/db/oracle-cases.ts","line":1080,"exported":true}
-{"name":"Conversation","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":469,"exported":true}
+{"name":"Conversation","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":476,"exported":true}
 {"name":"Conversation","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":23819,"exported":true}
 {"name":"Conversation","kind":"type","module":"tools/rehearsal/testing/state.ts","file":"tools/rehearsal/testing/state.ts","line":57,"exported":true}
 {"name":"ConversationAnchor","kind":"type","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":231,"exported":true}
-{"name":"ConversationAsked","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":457,"exported":true}
+{"name":"ConversationAsked","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":464,"exported":true}
 {"name":"ConversationAsked","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":23826,"exported":true}
 {"name":"ConversationCaller","kind":"type","module":"services/core/src/http/conversationRoutes.ts","file":"services/core/src/http/conversationRoutes.ts","line":97,"exported":true}
 {"name":"ConversationDeletion","kind":"type","module":"services/core/src/repositories/chatDeletions.ts","file":"services/core/src/repositories/chatDeletions.ts","line":27,"exported":true}
@@ -2907,6 +2907,7 @@
 {"name":"ELSEWHERE","kind":"const","module":"tools/sealed/keyCones.test.ts","file":"tools/sealed/keyCones.test.ts","line":35,"exported":false}
 {"name":"ELSEWHERE","kind":"const","module":"tools/sealed/rowFilters.test.ts","file":"tools/sealed/rowFilters.test.ts","line":22,"exported":false}
 {"name":"ELSEWHERE","kind":"const","module":"tools/sealed/rowWriting.test.ts","file":"tools/sealed/rowWriting.test.ts","line":24,"exported":false}
+{"name":"ELSE_A_NAME","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":271,"exported":false}
 {"name":"EMAIL","kind":"const","module":"tools/final-proof/occurrences.ts","file":"tools/final-proof/occurrences.ts","line":391,"exported":false}
 {"name":"EMAIL_DOMAIN_MAX_LENGTH","kind":"const","module":"services/masker/src/detectors/email.ts","file":"services/masker/src/detectors/email.ts","line":41,"exported":true}
 {"name":"EMAIL_LOCAL_MAX_LENGTH","kind":"const","module":"services/masker/src/detectors/email.ts","file":"services/masker/src/detectors/email.ts","line":40,"exported":true}
@@ -3098,7 +3099,7 @@
 {"name":"EXCHANGE_PROOF_TYP","kind":"const","module":"packages/seal/src/formats.ts","file":"packages/seal/src/formats.ts","line":30,"exported":true}
 {"name":"EXCLUDED_SEGMENTS","kind":"const","module":"tools/indexer/config.ts","file":"tools/indexer/config.ts","line":12,"exported":true}
 {"name":"EXECUTIVES","kind":"const","module":"services/masker/src/identity/step.test.ts","file":"services/masker/src/identity/step.test.ts","line":1074,"exported":false}
-{"name":"EXIT","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":109,"exported":true}
+{"name":"EXIT","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":111,"exported":true}
 {"name":"EXITS_MIDWAY","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":318,"exported":false}
 {"name":"EXITS_MID_TEST","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":460,"exported":false}
 {"name":"EXIT_CODE","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":310,"exported":false}
@@ -3385,7 +3386,7 @@
 {"name":"Expectation","kind":"type","module":"packages/anchor/src/verify.ts","file":"packages/anchor/src/verify.ts","line":170,"exported":true}
 {"name":"Expected","kind":"type","module":"tools/final-proof/questions.ts","file":"tools/final-proof/questions.ts","line":11,"exported":true}
 {"name":"Expected","kind":"type","module":"tools/surface/variants/types.ts","file":"tools/surface/variants/types.ts","line":25,"exported":true}
-{"name":"ExpressionValue","kind":"type","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":613,"exported":false}
+{"name":"ExpressionValue","kind":"type","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":614,"exported":false}
 {"name":"Extra","kind":"type","module":"tools/surface/variants/mutations.ts","file":"tools/surface/variants/mutations.ts","line":28,"exported":false}
 {"name":"Extra","kind":"type","module":"tools/surface/variants/portViews.ts","file":"tools/surface/variants/portViews.ts","line":21,"exported":false}
 {"name":"Extra","kind":"type","module":"tools/surface/variants/series22.ts","file":"tools/surface/variants/series22.ts","line":24,"exported":false}
@@ -3492,7 +3493,7 @@
 {"name":"FILE","kind":"const","module":"tools/surface/variants/variants22.ts","file":"tools/surface/variants/variants22.ts","line":16,"exported":false}
 {"name":"FILES","kind":"const","module":"tools/db/ownPath.test.ts","file":"tools/db/ownPath.test.ts","line":628,"exported":false}
 {"name":"FILES","kind":"const","module":"tools/gold/weights.test.ts","file":"tools/gold/weights.test.ts","line":57,"exported":false}
-{"name":"FILES","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":37,"exported":false}
+{"name":"FILES","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":38,"exported":false}
 {"name":"FILE_BOUND_S","kind":"const","module":"tools/tests/run.ts","file":"tools/tests/run.ts","line":25,"exported":true}
 {"name":"FILE_FLAG","kind":"const","module":"tools/surface/roles.ts","file":"tools/surface/roles.ts","line":59,"exported":true}
 {"name":"FILE_METADATA","kind":"const","module":"tools/clients/children.test.ts","file":"tools/clients/children.test.ts","line":18,"exported":false}
@@ -3594,8 +3595,8 @@
 {"name":"FORGETTING_BODY_LIMIT_BYTES","kind":"const","module":"services/core/src/http/chatDeletionRoutes.ts","file":"services/core/src/http/chatDeletionRoutes.ts","line":46,"exported":true}
 {"name":"FORGETTING_BODY_STRUCTURE","kind":"const","module":"services/core/src/http/chatDeletionRoutes.ts","file":"services/core/src/http/chatDeletionRoutes.ts","line":49,"exported":true}
 {"name":"FORGETTING_DECLARED","kind":"const","module":"tools/sealed/testing/world.ts","file":"tools/sealed/testing/world.ts","line":152,"exported":false}
-{"name":"FORGET_LEFT_OUT_STEP","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":505,"exported":true}
-{"name":"FORGET_MOST","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":502,"exported":true}
+{"name":"FORGET_LEFT_OUT_STEP","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":512,"exported":true}
+{"name":"FORGET_MOST","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":509,"exported":true}
 {"name":"FORGET_QUESTION","kind":"const","module":"tools/sealed/firstContextCases.test.ts","file":"tools/sealed/firstContextCases.test.ts","line":254,"exported":false}
 {"name":"FORGET_STAGES","kind":"const","module":"tools/sealed/firstContextCases.test.ts","file":"tools/sealed/firstContextCases.test.ts","line":266,"exported":false}
 {"name":"FORGET_TO_COME","kind":"const","module":"services/core/src/repositories/identitySteps.ts","file":"services/core/src/repositories/identitySteps.ts","line":41,"exported":false}
@@ -3787,10 +3788,10 @@
 {"name":"Followed","kind":"type","module":"tools/rehearsal/rehearsal.ts","file":"tools/rehearsal/rehearsal.ts","line":52,"exported":true}
 {"name":"ForgetBy","kind":"type","module":"services/core/src/http/turnRoute.ts","file":"services/core/src/http/turnRoute.ts","line":173,"exported":false}
 {"name":"ForgetConfirmed","kind":"type","module":"services/core/src/repositories/chatDeletions.ts","file":"services/core/src/repositories/chatDeletions.ts","line":216,"exported":true}
-{"name":"Forgetting","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":599,"exported":true}
+{"name":"Forgetting","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":608,"exported":true}
 {"name":"Forgetting","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":23974,"exported":true}
 {"name":"Forgetting","kind":"type","module":"services/core/src/repositories/chatDeletions.ts","file":"services/core/src/repositories/chatDeletions.ts","line":210,"exported":true}
-{"name":"ForgettingAsked","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":590,"exported":true}
+{"name":"ForgettingAsked","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":599,"exported":true}
 {"name":"ForgettingAsked","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":23981,"exported":true}
 {"name":"Form","kind":"type","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":129,"exported":true}
 {"name":"Form","kind":"type","module":"services/masker/src/testing/gold/gold.ts","file":"services/masker/src/testing/gold/gold.ts","line":23,"exported":true}
@@ -3800,7 +3801,7 @@
 {"name":"FormContext","kind":"type","module":"services/masker/src/compute/plan.ts","file":"services/masker/src/compute/plan.ts","line":50,"exported":true}
 {"name":"FormKey","kind":"type","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":250,"exported":true}
 {"name":"FormNode","kind":"type","module":"services/masker/src/pipeline/derived.ts","file":"services/masker/src/pipeline/derived.ts","line":266,"exported":false}
-{"name":"Format","kind":"type","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":106,"exported":true}
+{"name":"Format","kind":"type","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":108,"exported":true}
 {"name":"Format","kind":"type","module":"tools/clients/cliClear.test.ts","file":"tools/clients/cliClear.test.ts","line":24,"exported":false}
 {"name":"Formed","kind":"type","module":"services/masker/src/compute/plan.ts","file":"services/masker/src/compute/plan.ts","line":37,"exported":true}
 {"name":"FormedAt","kind":"type","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":1745,"exported":false}
@@ -3956,7 +3957,7 @@
 {"name":"GRAPH_CAP","kind":"const","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":37,"exported":true}
 {"name":"GRAPH_DEPTH_MOST","kind":"const","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":38,"exported":true}
 {"name":"GREEN","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":246,"exported":false}
-{"name":"GREEN","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":57,"exported":false}
+{"name":"GREEN","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":58,"exported":false}
 {"name":"GREETINGS","kind":"const","module":"services/masker/src/testing/corpus/kinds.ts","file":"services/masker/src/testing/corpus/kinds.ts","line":246,"exported":false}
 {"name":"GRIN","kind":"const","module":"packages/client/src/testing/vectors.ts","file":"packages/client/src/testing/vectors.ts","line":527,"exported":false}
 {"name":"GROUP","kind":"const","module":"services/masker/src/calls/said.ts","file":"services/masker/src/calls/said.ts","line":20,"exported":false}
@@ -4411,7 +4412,7 @@
 {"name":"HistoryMessageRendering","kind":"type","module":"packages/masker-wire/src/edge.ts","file":"packages/masker-wire/src/edge.ts","line":427,"exported":true}
 {"name":"HistoryOver","kind":"type","module":"tools/sealed/testing/world.ts","file":"tools/sealed/testing/world.ts","line":377,"exported":true}
 {"name":"HistoryPage","kind":"type","module":"tools/sealed/testing/world.ts","file":"tools/sealed/testing/world.ts","line":380,"exported":true}
-{"name":"HistoryPayload","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":660,"exported":true}
+{"name":"HistoryPayload","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":669,"exported":true}
 {"name":"HistoryPayload","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24008,"exported":true}
 {"name":"HistoryPlace","kind":"type","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":3014,"exported":true}
 {"name":"HistoryRead","kind":"type","module":"services/core/src/repositories/conversationTurns.ts","file":"services/core/src/repositories/conversationTurns.ts","line":345,"exported":true}
@@ -4419,7 +4420,7 @@
 {"name":"HistoryRenderRequest","kind":"type","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":1021,"exported":true}
 {"name":"HistoryRendering","kind":"type","module":"packages/masker-wire/src/edge.ts","file":"packages/masker-wire/src/edge.ts","line":441,"exported":true}
 {"name":"HistoryReply","kind":"type","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":160,"exported":true}
-{"name":"HistoryResult","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":654,"exported":true}
+{"name":"HistoryResult","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":663,"exported":true}
 {"name":"HistoryResult","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24009,"exported":true}
 {"name":"HistoryRouteOptions","kind":"type","module":"services/core/src/http/historyRoutes.ts","file":"services/core/src/http/historyRoutes.ts","line":31,"exported":true}
 {"name":"HistoryRouteOptions","kind":"type","module":"services/core/src/http/turnRoute.ts","file":"services/core/src/http/turnRoute.ts","line":822,"exported":true}
@@ -4892,7 +4893,7 @@
 {"name":"JOB","kind":"function","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":324,"exported":false}
 {"name":"JOBS","kind":"const","module":"services/core/src/repositories/ingestJobsPlan.test.ts","file":"services/core/src/repositories/ingestJobsPlan.test.ts","line":17,"exported":false}
 {"name":"JOBS","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":55,"exported":false}
-{"name":"JOBS","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":254,"exported":false}
+{"name":"JOBS","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":255,"exported":false}
 {"name":"JOBS_CLAIM","kind":"const","module":"tools/sealed/testing/heldWorlds.ts","file":"tools/sealed/testing/heldWorlds.ts","line":23,"exported":false}
 {"name":"JOBS_REARM","kind":"const","module":"tools/sealed/testing/heldWorlds.ts","file":"tools/sealed/testing/heldWorlds.ts","line":24,"exported":false}
 {"name":"JOB_ACCOUNTS","kind":"const","module":"tools/tests/summary.ts","file":"tools/tests/summary.ts","line":118,"exported":true}
@@ -5359,7 +5360,7 @@
 {"name":"LATE_EXITS","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":491,"exported":false}
 {"name":"LAYER_RULES","kind":"const","module":"tools/indexer/config.ts","file":"tools/indexer/config.ts","line":38,"exported":true}
 {"name":"LAYOUTS","kind":"const","module":"tools/masking-benchmark/cases.ts","file":"tools/masking-benchmark/cases.ts","line":31,"exported":true}
-{"name":"LAYOUTS","kind":"const","module":"tools/release/clients/trees.test.ts","file":"tools/release/clients/trees.test.ts","line":23,"exported":false}
+{"name":"LAYOUTS","kind":"const","module":"tools/release/clients/trees.test.ts","file":"tools/release/clients/trees.test.ts","line":24,"exported":false}
 {"name":"LEADING","kind":"const","module":"services/masker/src/pipeline/modelValues.ts","file":"services/masker/src/pipeline/modelValues.ts","line":25,"exported":false}
 {"name":"LEADING","kind":"const","module":"services/masker/src/tags/normalize.ts","file":"services/masker/src/tags/normalize.ts","line":65,"exported":false}
 {"name":"LEADING_TITLE","kind":"const","module":"services/masker/src/tags/normalize.ts","file":"services/masker/src/tags/normalize.ts","line":69,"exported":false}
@@ -5790,7 +5791,7 @@
 {"name":"MADE","kind":"const","module":"tools/rehearsal/steps/replies.test.ts","file":"tools/rehearsal/steps/replies.test.ts","line":147,"exported":false}
 {"name":"MADE","kind":"const","module":"tools/release/installation/readings.test.ts","file":"tools/release/installation/readings.test.ts","line":12,"exported":false}
 {"name":"MADE","kind":"const","module":"tools/release/server/manifests.test.ts","file":"tools/release/server/manifests.test.ts","line":42,"exported":false}
-{"name":"MADE","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":44,"exported":false}
+{"name":"MADE","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":45,"exported":false}
 {"name":"MADE_PINNED","kind":"const","module":"services/masker/src/testing/gold/gold.test.ts","file":"services/masker/src/testing/gold/gold.test.ts","line":268,"exported":false}
 {"name":"MADE_PROJECT","kind":"const","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":249,"exported":false}
 {"name":"MADE_SINCE","kind":"const","module":"tools/rehearsal/steps/rights.test.ts","file":"tools/rehearsal/steps/rights.test.ts","line":29,"exported":false}
@@ -6231,9 +6232,9 @@
 {"name":"MaskedEnqueue","kind":"type","module":"services/core/src/repositories/maskedIngest.ts","file":"services/core/src/repositories/maskedIngest.ts","line":40,"exported":true}
 {"name":"MaskedEnqueueFailure","kind":"class","module":"services/core/src/repositories/maskedIngest.ts","file":"services/core/src/repositories/maskedIngest.ts","line":125,"exported":true}
 {"name":"MaskedEnqueued","kind":"type","module":"services/core/src/repositories/maskedIngest.ts","file":"services/core/src/repositories/maskedIngest.ts","line":109,"exported":true}
-{"name":"MaskedMessage","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":627,"exported":true}
+{"name":"MaskedMessage","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":636,"exported":true}
 {"name":"MaskedMessage","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24165,"exported":true}
-{"name":"MaskedMessagePage","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":650,"exported":true}
+{"name":"MaskedMessagePage","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":659,"exported":true}
 {"name":"MaskedMessagePage","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24174,"exported":true}
 {"name":"MaskedPage","kind":"type","module":"services/core/src/ingest/document/cut.ts","file":"services/core/src/ingest/document/cut.ts","line":25,"exported":true}
 {"name":"MaskedPresentation","kind":"const","module":"packages/surface/src/schemas/common.ts","file":"packages/surface/src/schemas/common.ts","line":166,"exported":true}
@@ -6578,7 +6579,7 @@
 {"name":"NODE","kind":"const","module":"tools/db/oracle.test.ts","file":"tools/db/oracle.test.ts","line":724,"exported":false}
 {"name":"NODE","kind":"const","module":"tools/pins/issue.test.ts","file":"tools/pins/issue.test.ts","line":32,"exported":false}
 {"name":"NODE","kind":"const","module":"tools/tests/testing/confinedStarts.ts","file":"tools/tests/testing/confinedStarts.ts","line":19,"exported":false}
-{"name":"NODE_24_FROM","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":560,"exported":false}
+{"name":"NODE_24_FROM","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":561,"exported":false}
 {"name":"NODE_INDEX","kind":"const","module":"tools/pins/sources.ts","file":"tools/pins/sources.ts","line":156,"exported":false}
 {"name":"NODE_SCHEDULE","kind":"const","module":"tools/pins/sources.ts","file":"tools/pins/sources.ts","line":163,"exported":false}
 {"name":"NODE_TEST_NAMES","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":459,"exported":false}
@@ -6958,7 +6959,7 @@
 {"name":"OF_THE_SPACE_SAID","kind":"const","module":"apps/cli/src/context.ts","file":"apps/cli/src/context.ts","line":631,"exported":false}
 {"name":"OF_THE_THREAD","kind":"const","module":"tools/rehearsal/testing/faults/clear.ts","file":"tools/rehearsal/testing/faults/clear.ts","line":34,"exported":false}
 {"name":"OF_THE_VERSION","kind":"const","module":"services/core/src/repositories/documentStages.ts","file":"services/core/src/repositories/documentStages.ts","line":591,"exported":false}
-{"name":"OF_WHAT_WAS_GIVEN","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":321,"exported":false}
+{"name":"OF_WHAT_WAS_GIVEN","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":323,"exported":false}
 {"name":"OLDER","kind":"const","module":"tools/deploy/nodePorts.test.ts","file":"tools/deploy/nodePorts.test.ts","line":81,"exported":false}
 {"name":"OLDER","kind":"const","module":"tools/release/clients/check.test.ts","file":"tools/release/clients/check.test.ts","line":32,"exported":false}
 {"name":"OLD_CLI","kind":"const","module":"tools/compare/rules.ts","file":"tools/compare/rules.ts","line":36,"exported":false}
@@ -7131,7 +7132,7 @@
 {"name":"OTHERS","kind":"const","module":"services/core/src/repositories/replacementsPlan.test.ts","file":"services/core/src/repositories/replacementsPlan.test.ts","line":25,"exported":false}
 {"name":"OTHERS","kind":"const","module":"services/core/src/repositories/writerRowsPlan.test.ts","file":"services/core/src/repositories/writerRowsPlan.test.ts","line":26,"exported":false}
 {"name":"OTHERS","kind":"const","module":"services/masker/src/server/readers.test.ts","file":"services/masker/src/server/readers.test.ts","line":422,"exported":false}
-{"name":"OTHERS","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":284,"exported":false}
+{"name":"OTHERS","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":285,"exported":false}
 {"name":"OTHERWISE","kind":"const","module":"tools/release/server/outside.ts","file":"tools/release/server/outside.ts","line":13,"exported":false}
 {"name":"OTHER_APP","kind":"const","module":"packages/kernel-authorization/src/memoryRead.test.ts","file":"packages/kernel-authorization/src/memoryRead.test.ts","line":15,"exported":false}
 {"name":"OTHER_APP","kind":"const","module":"services/core/src/repositories/storeReadRuleFilters.test.ts","file":"services/core/src/repositories/storeReadRuleFilters.test.ts","line":21,"exported":false}
@@ -7277,7 +7278,7 @@
 {"name":"OidcVerifierConfigurationInput","kind":"type","module":"packages/auth-server/src/configuration.ts","file":"packages/auth-server/src/configuration.ts","line":73,"exported":true}
 {"name":"Old","kind":"type","module":"packages/client/src/testing/renderedVectors.ts","file":"packages/client/src/testing/renderedVectors.ts","line":959,"exported":false}
 {"name":"Old","kind":"type","module":"packages/client/src/testing/vectors.ts","file":"packages/client/src/testing/vectors.ts","line":94,"exported":false}
-{"name":"Older","kind":"type","module":"tools/release/clients/trees.ts","file":"tools/release/clients/trees.ts","line":19,"exported":true}
+{"name":"Older","kind":"type","module":"tools/release/clients/trees.ts","file":"tools/release/clients/trees.ts","line":20,"exported":true}
 {"name":"OnLines","kind":"type","module":"services/core/src/answer/private.ts","file":"services/core/src/answer/private.ts","line":329,"exported":true}
 {"name":"Open.has","kind":"method","module":"tools/boundaries/policyObjects.test.ts","file":"tools/boundaries/policyObjects.test.ts","line":231,"exported":false}
 {"name":"Opened","kind":"type","module":"tools/identity-bench/g3.ts","file":"tools/identity-bench/g3.ts","line":24,"exported":true}
@@ -7539,7 +7540,7 @@
 {"name":"PDF","kind":"const","module":"tools/sealed/pageRule.test.ts","file":"tools/sealed/pageRule.test.ts","line":15,"exported":false}
 {"name":"PDF_DOCUMENT_ID","kind":"const","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":206,"exported":true}
 {"name":"PEER","kind":"const","module":"tools/clients/keysStore.test.ts","file":"tools/clients/keysStore.test.ts","line":549,"exported":false}
-{"name":"PEER_MEMBERS","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":99,"exported":false}
+{"name":"PEER_MEMBERS","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":101,"exported":false}
 {"name":"PEM_BLOCK","kind":"const","module":"services/masker/src/custody/resealBackup.ts","file":"services/masker/src/custody/resealBackup.ts","line":17,"exported":false}
 {"name":"PENDING_LIMIT","kind":"const","module":"packages/anchor/src/replyKeys.ts","file":"packages/anchor/src/replyKeys.ts","line":31,"exported":true}
 {"name":"PENDING_PERSON_TAG","kind":"const","module":"services/core/src/ingest/contract.ts","file":"services/core/src/ingest/contract.ts","line":42,"exported":false}
@@ -7784,9 +7785,9 @@
 {"name":"PRERELEASE","kind":"const","module":"tools/pins/places.ts","file":"tools/pins/places.ts","line":61,"exported":false}
 {"name":"PRIMARY","kind":"const","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":362,"exported":false}
 {"name":"PRINTED","kind":"const","module":"tools/tests/confinementRun.test.ts","file":"tools/tests/confinementRun.test.ts","line":247,"exported":false}
-{"name":"PRINTED_DEPTH_MAX","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":42,"exported":true}
-{"name":"PRINTED_ITEMS_MAX","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":36,"exported":true}
-{"name":"PRINTED_TEXT_MAX","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":29,"exported":true}
+{"name":"PRINTED_DEPTH_MAX","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":44,"exported":true}
+{"name":"PRINTED_ITEMS_MAX","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":38,"exported":true}
+{"name":"PRINTED_TEXT_MAX","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":31,"exported":true}
 {"name":"PRINTERS","kind":"const","module":"tools/clients/growths.test.ts","file":"tools/clients/growths.test.ts","line":191,"exported":false}
 {"name":"PRINTERS","kind":"const","module":"tools/clients/sdkVectors.test.ts","file":"tools/clients/sdkVectors.test.ts","line":242,"exported":false}
 {"name":"PRIORITY","kind":"const","module":"tools/release/server/names.ts","file":"tools/release/server/names.ts","line":33,"exported":true}
@@ -8090,7 +8091,7 @@
 {"name":"PartLeft","kind":"type","module":"tools/masking-benchmark/inkwell.ts","file":"tools/masking-benchmark/inkwell.ts","line":251,"exported":true}
 {"name":"PartPage","kind":"type","module":"tools/masking-benchmark/parts.ts","file":"tools/masking-benchmark/parts.ts","line":19,"exported":true}
 {"name":"Parted","kind":"type","module":"services/core/src/search/tools.test.ts","file":"services/core/src/search/tools.test.ts","line":1274,"exported":false}
-{"name":"PartialRead","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":327,"exported":true}
+{"name":"PartialRead","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":334,"exported":true}
 {"name":"PartialRead","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24212,"exported":true}
 {"name":"PartialRead","kind":"type","module":"services/core/src/answer/reads.ts","file":"services/core/src/answer/reads.ts","line":345,"exported":true}
 {"name":"PartialWhy","kind":"type","module":"services/core/src/answer/reads.ts","file":"services/core/src/answer/reads.ts","line":346,"exported":false}
@@ -9468,7 +9469,7 @@
 {"name":"Released","kind":"type","module":"services/core/src/answer/agent.ts","file":"services/core/src/answer/agent.ts","line":99,"exported":true}
 {"name":"Released","kind":"type","module":"tools/rehearsal/rehearsal.ts","file":"tools/rehearsal/rehearsal.ts","line":49,"exported":true}
 {"name":"ReleasedAnswerMember","kind":"type","module":"packages/masker-wire/src/answer.ts","file":"packages/masker-wire/src/answer.ts","line":167,"exported":true}
-{"name":"ReleasedCandidates","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":427,"exported":true}
+{"name":"ReleasedCandidates","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":434,"exported":true}
 {"name":"ReleasedCandidates","kind":"type","module":"packages/masker-wire/src/answer.ts","file":"packages/masker-wire/src/answer.ts","line":155,"exported":true}
 {"name":"ReleasedCandidates","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24565,"exported":true}
 {"name":"ReleasedContext","kind":"type","module":"services/masker/src/codec/gbc1.ts","file":"services/masker/src/codec/gbc1.ts","line":95,"exported":true}
@@ -9476,7 +9477,7 @@
 {"name":"ReleasedKept","kind":"type","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":1108,"exported":true}
 {"name":"ReleasedPart","kind":"type","module":"packages/seal/src/frame.ts","file":"packages/seal/src/frame.ts","line":67,"exported":true}
 {"name":"ReleasedPicks","kind":"type","module":"packages/seal/src/frame.ts","file":"packages/seal/src/frame.ts","line":56,"exported":true}
-{"name":"ReleasedSearchAnswer","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":435,"exported":true}
+{"name":"ReleasedSearchAnswer","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":442,"exported":true}
 {"name":"ReleasedSearchAnswer","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24572,"exported":true}
 {"name":"ReleasedTail","kind":"type","module":"packages/seal/src/frame.ts","file":"packages/seal/src/frame.ts","line":62,"exported":true}
 {"name":"Releases","kind":"type","module":"tools/pins/sources.ts","file":"tools/pins/sources.ts","line":43,"exported":true}
@@ -9610,7 +9611,7 @@
 {"name":"Rested","kind":"type","module":"tools/sealed/sealedRender.test.ts","file":"tools/sealed/sealedRender.test.ts","line":151,"exported":false}
 {"name":"RestedOn","kind":"type","module":"services/core/src/answer/reads.ts","file":"services/core/src/answer/reads.ts","line":23,"exported":true}
 {"name":"Resting","kind":"type","module":"packages/masker-wire/src/ledger.ts","file":"packages/masker-wire/src/ledger.ts","line":108,"exported":true}
-{"name":"RestingRow","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":313,"exported":true}
+{"name":"RestingRow","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":320,"exported":true}
 {"name":"RestingRow","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24599,"exported":true}
 {"name":"RestingRow","kind":"type","module":"services/core/src/answer/contract.ts","file":"services/core/src/answer/contract.ts","line":17,"exported":true}
 {"name":"RestorePaths","kind":"type","module":"services/masker/src/custody/restoreDocument.ts","file":"services/masker/src/custody/restoreDocument.ts","line":50,"exported":true}
@@ -9755,7 +9756,7 @@
 {"name":"Run","kind":"type","module":"tools/clients/pythonSdk.test.ts","file":"tools/clients/pythonSdk.test.ts","line":44,"exported":false}
 {"name":"Run","kind":"type","module":"tools/identity-bench/breaks.ts","file":"tools/identity-bench/breaks.ts","line":17,"exported":true}
 {"name":"Run","kind":"type","module":"tools/model-calls/cli.ts","file":"tools/model-calls/cli.ts","line":25,"exported":true}
-{"name":"RunContext","kind":"type","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":612,"exported":false}
+{"name":"RunContext","kind":"type","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":613,"exported":false}
 {"name":"RunCounter","kind":"class","module":"tools/rehearsal/counting.ts","file":"tools/rehearsal/counting.ts","line":119,"exported":true}
 {"name":"RunCounter.#read","kind":"method","module":"tools/rehearsal/counting.ts","file":"tools/rehearsal/counting.ts","line":158,"exported":true}
 {"name":"RunCounter.#watched","kind":"method","module":"tools/rehearsal/counting.ts","file":"tools/rehearsal/counting.ts","line":190,"exported":true}
@@ -10568,7 +10569,7 @@
 {"name":"SYMBOL_CORPUS","kind":"const","module":"tools/indexer/testing/symbolCorpus.ts","file":"tools/indexer/testing/symbolCorpus.ts","line":34,"exported":true}
 {"name":"SYMBOL_KINDS","kind":"const","module":"tools/indexer/modules.ts","file":"tools/indexer/modules.ts","line":119,"exported":false}
 {"name":"SYMMETRIC_KEY_BYTES","kind":"const","module":"services/masker/src/custody/keyring.ts","file":"services/masker/src/custody/keyring.ts","line":15,"exported":true}
-{"name":"SYSTEM_CALL","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":297,"exported":false}
+{"name":"SYSTEM_CALL","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":299,"exported":false}
 {"name":"SYSTEM_CLOCK","kind":"const","module":"tools/copies/restore.ts","file":"tools/copies/restore.ts","line":470,"exported":false}
 {"name":"SYSTEM_CONNECTOR","kind":"function","module":"services/core/src/oauth/clientMetadata.ts","file":"services/core/src/oauth/clientMetadata.ts","line":50,"exported":true}
 {"name":"SYSTEM_FIELD_NAMES","kind":"const","module":"packages/kernel-authorization/src/groundingBody.ts","file":"packages/kernel-authorization/src/groundingBody.ts","line":10,"exported":false}
@@ -10686,7 +10687,7 @@
 {"name":"SealedWorld","kind":"type","module":"tools/sealed/testing/world.ts","file":"tools/sealed/testing/world.ts","line":236,"exported":true}
 {"name":"SealingFreshness","kind":"type","module":"packages/client/src/envelope.ts","file":"packages/client/src/envelope.ts","line":63,"exported":true}
 {"name":"Search","kind":"type","module":"tools/masking-benchmark/inkwell.ts","file":"tools/masking-benchmark/inkwell.ts","line":88,"exported":true}
-{"name":"SearchAnswer","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":357,"exported":true}
+{"name":"SearchAnswer","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":364,"exported":true}
 {"name":"SearchAnswer","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24629,"exported":true}
 {"name":"SearchAnswerMember","kind":"type","module":"packages/masker-wire/src/answer.ts","file":"packages/masker-wire/src/answer.ts","line":110,"exported":true}
 {"name":"SearchCarry","kind":"type","module":"services/core/src/repositories/spaceReadFacts.ts","file":"services/core/src/repositories/spaceReadFacts.ts","line":105,"exported":true}
@@ -10697,10 +10698,10 @@
 {"name":"SearchInClear","kind":"type","module":"services/core/src/repositories/passageSearch.ts","file":"services/core/src/repositories/passageSearch.ts","line":561,"exported":true}
 {"name":"SearchPayload","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":192,"exported":true}
 {"name":"SearchPayload","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24657,"exported":true}
-{"name":"SearchResult","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":447,"exported":true}
+{"name":"SearchResult","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":454,"exported":true}
 {"name":"SearchResult","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24668,"exported":true}
 {"name":"SearchRouteOptions","kind":"type","module":"services/core/src/http/searchRoute.ts","file":"services/core/src/http/searchRoute.ts","line":38,"exported":true}
-{"name":"SearchRow","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":270,"exported":true}
+{"name":"SearchRow","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":273,"exported":true}
 {"name":"SearchRow","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24675,"exported":true}
 {"name":"SearchRowField","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24962,"exported":true}
 {"name":"SearchRowOf","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24964,"exported":true}
@@ -11091,7 +11092,7 @@
 {"name":"StateSet","kind":"type","module":"services/core/src/repositories/typeDeclarations.ts","file":"services/core/src/repositories/typeDeclarations.ts","line":137,"exported":true}
 {"name":"Stated","kind":"type","module":"tools/masking-benchmark/latency.ts","file":"tools/masking-benchmark/latency.ts","line":195,"exported":true}
 {"name":"Stated","kind":"type","module":"tools/rehearsal/steps/documents.ts","file":"tools/rehearsal/steps/documents.ts","line":124,"exported":false}
-{"name":"StatedLine","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":341,"exported":true}
+{"name":"StatedLine","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":348,"exported":true}
 {"name":"StatedLine","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24772,"exported":true}
 {"name":"StatedLine","kind":"type","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":994,"exported":true}
 {"name":"StatedLineSaid","kind":"type","module":"services/core/src/answer/private.ts","file":"services/core/src/answer/private.ts","line":267,"exported":true}
@@ -11181,7 +11182,7 @@
 {"name":"StoredSpans","kind":"type","module":"tools/masking-benchmark/score.ts","file":"tools/masking-benchmark/score.ts","line":128,"exported":true}
 {"name":"StoredVersion","kind":"type","module":"services/core/src/repositories/typeDeclarations.ts","file":"services/core/src/repositories/typeDeclarations.ts","line":47,"exported":true}
 {"name":"StoresHoldHer","kind":"class","module":"services/core/src/repositories/identityClasses.ts","file":"services/core/src/repositories/identityClasses.ts","line":157,"exported":true}
-{"name":"Streams","kind":"type","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":141,"exported":true}
+{"name":"Streams","kind":"type","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":143,"exported":true}
 {"name":"Stretch","kind":"type","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":381,"exported":false}
 {"name":"Stretch","kind":"type","module":"services/masker/src/pipeline/bodies.ts","file":"services/masker/src/pipeline/bodies.ts","line":17,"exported":true}
 {"name":"Stretch","kind":"type","module":"services/masker/src/pipeline/clearNames.ts","file":"services/masker/src/pipeline/clearNames.ts","line":143,"exported":false}
@@ -11514,7 +11515,7 @@
 {"name":"TOO_OFTEN","kind":"const","module":"tools/release/server/outside.ts","file":"tools/release/server/outside.ts","line":32,"exported":false}
 {"name":"TOP_MEMBERS","kind":"const","module":"services/masker/src/custody/secretStore.ts","file":"services/masker/src/custody/secretStore.ts","line":90,"exported":false}
 {"name":"TOWN","kind":"const","module":"services/core/src/repositories/pageRelations.test.ts","file":"services/core/src/repositories/pageRelations.test.ts","line":38,"exported":false}
-{"name":"TO_ITS_RELEASE","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":425,"exported":true}
+{"name":"TO_ITS_RELEASE","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":427,"exported":true}
 {"name":"TO_THE_MINUTE","kind":"const","module":"packages/surface/src/schemas/keys.ts","file":"packages/surface/src/schemas/keys.ts","line":18,"exported":false}
 {"name":"TO_THE_SECOND","kind":"const","module":"packages/surface/src/schemas/keys.ts","file":"packages/surface/src/schemas/keys.ts","line":17,"exported":false}
 {"name":"TRACE","kind":"const","module":"packages/line-writer/src/writer.test.ts","file":"packages/line-writer/src/writer.test.ts","line":27,"exported":false}
@@ -11807,7 +11808,7 @@
 {"name":"TurnMaskCall","kind":"type","module":"services/masker/src/calls/turnMask.ts","file":"services/masker/src/calls/turnMask.ts","line":34,"exported":true}
 {"name":"TurnMaskCounts","kind":"type","module":"services/masker/src/calls/turnMask.ts","file":"services/masker/src/calls/turnMask.ts","line":42,"exported":true}
 {"name":"TurnMaskRequest","kind":"type","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":821,"exported":true}
-{"name":"TurnMemory","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":509,"exported":true}
+{"name":"TurnMemory","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":516,"exported":true}
 {"name":"TurnMemory","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24833,"exported":true}
 {"name":"TurnOver","kind":"type","module":"tools/sealed/testing/world.ts","file":"tools/sealed/testing/world.ts","line":367,"exported":true}
 {"name":"TurnRead","kind":"type","module":"services/core/src/repositories/conversationTurns.ts","file":"services/core/src/repositories/conversationTurns.ts","line":233,"exported":true}
@@ -11934,10 +11935,10 @@
 {"name":"UNMUTATED","kind":"const","module":"tools/db/oracle-cases.ts","file":"tools/db/oracle-cases.ts","line":1039,"exported":true}
 {"name":"UNNESTED","kind":"const","module":"tools/sealed/testing/twoWorlds.ts","file":"tools/sealed/testing/twoWorlds.ts","line":771,"exported":false}
 {"name":"UNPREPARED","kind":"const","module":"tools/db/check.ts","file":"tools/db/check.ts","line":581,"exported":false}
-{"name":"UNPRINTABLE","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":55,"exported":false}
+{"name":"UNPRINTABLE","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":57,"exported":false}
 {"name":"UNPRINTABLE","kind":"const","module":"tools/clients/printed.test.ts","file":"tools/clients/printed.test.ts","line":47,"exported":false}
 {"name":"UNPRINTABLE","kind":"const","module":"tools/clients/problems.test.ts","file":"tools/clients/problems.test.ts","line":326,"exported":false}
-{"name":"UNPRINTABLE_BUT_LINE_END","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":159,"exported":false}
+{"name":"UNPRINTABLE_BUT_LINE_END","kind":"const","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":161,"exported":false}
 {"name":"UNREACHABLE","kind":"const","module":"services/core/src/session/testing/identityProvider.ts","file":"services/core/src/session/testing/identityProvider.ts","line":39,"exported":false}
 {"name":"UNREACHED","kind":"const","module":"tools/copies/main.ts","file":"tools/copies/main.ts","line":69,"exported":false}
 {"name":"UNREAD","kind":"const","module":"services/core/src/repositories/maskedIngest.test.ts","file":"services/core/src/repositories/maskedIngest.test.ts","line":659,"exported":false}
@@ -12011,7 +12012,7 @@
 {"name":"USES","kind":"const","module":"packages/anchor/src/gbkey.ts","file":"packages/anchor/src/gbkey.ts","line":25,"exported":true}
 {"name":"USES","kind":"const","module":"services/core/src/http/sessionUse.test.ts","file":"services/core/src/http/sessionUse.test.ts","line":176,"exported":false}
 {"name":"USES","kind":"const","module":"tools/pins/places.ts","file":"tools/pins/places.ts","line":84,"exported":false}
-{"name":"USES","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":564,"exported":false}
+{"name":"USES","kind":"const","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":565,"exported":false}
 {"name":"USES_CONTRACT","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":388,"exported":false}
 {"name":"US_AREA_CODES","kind":"const","module":"services/masker/src/testing/corpus/values.ts","file":"services/masker/src/testing/corpus/values.ts","line":30,"exported":false}
 {"name":"US_STREET_TYPES","kind":"const","module":"services/masker/src/testing/corpus/places.ts","file":"services/masker/src/testing/corpus/places.ts","line":75,"exported":true}
@@ -12053,7 +12054,7 @@
 {"name":"UnitOf","kind":"type","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":1751,"exported":true}
 {"name":"UnitRow","kind":"type","module":"services/core/src/repositories/documentStages.ts","file":"services/core/src/repositories/documentStages.ts","line":1311,"exported":false}
 {"name":"UnitRow","kind":"type","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":94,"exported":true}
-{"name":"UnitStatedTwice","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":347,"exported":true}
+{"name":"UnitStatedTwice","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":354,"exported":true}
 {"name":"UnitStatedTwice","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":24947,"exported":true}
 {"name":"UnitStatedTwice","kind":"type","module":"services/core/src/answer/private.ts","file":"services/core/src/answer/private.ts","line":269,"exported":true}
 {"name":"UnitStored","kind":"type","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":2883,"exported":true}
@@ -12699,7 +12700,7 @@
 {"name":"Way","kind":"type","module":"tools/release/clients/verdict.ts","file":"tools/release/clients/verdict.ts","line":40,"exported":true}
 {"name":"Weights","kind":"type","module":"tools/gold/weights.ts","file":"tools/gold/weights.ts","line":26,"exported":true}
 {"name":"WeightsFile","kind":"type","module":"tools/gold/weights.ts","file":"tools/gold/weights.ts","line":24,"exported":true}
-{"name":"Whole","kind":"class","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":144,"exported":false}
+{"name":"Whole","kind":"class","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":146,"exported":false}
 {"name":"Whole","kind":"type","module":"tools/copies/copies.ts","file":"tools/copies/copies.ts","line":611,"exported":true}
 {"name":"WholeDone","kind":"type","module":"tools/copies/copies.ts","file":"tools/copies/copies.ts","line":159,"exported":true}
 {"name":"WholeObjects","kind":"type","module":"tools/copies/copies.ts","file":"tools/copies/copies.ts","line":620,"exported":false}
@@ -13087,9 +13088,9 @@
 {"name":"accessRows","kind":"function","module":"tools/indexer/tables.ts","file":"tools/indexer/tables.ts","line":228,"exported":true}
 {"name":"account","kind":"function","module":"services/core/src/repositories/accountSweep.test.ts","file":"services/core/src/repositories/accountSweep.test.ts","line":51,"exported":false}
 {"name":"account","kind":"function","module":"tools/tests/run.ts","file":"tools/tests/run.ts","line":165,"exported":true}
-{"name":"account","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":47,"exported":false}
+{"name":"account","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":48,"exported":false}
 {"name":"accountClosed","kind":"function","module":"tools/rehearsal/testing/erasures.ts","file":"tools/rehearsal/testing/erasures.ts","line":87,"exported":false}
-{"name":"accountDownloads","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":432,"exported":false}
+{"name":"accountDownloads","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":433,"exported":false}
 {"name":"accountEnded","kind":"function","module":"services/core/src/repositories/accountErasure.ts","file":"services/core/src/repositories/accountErasure.ts","line":22,"exported":false}
 {"name":"accountErasure","kind":"function","module":"tools/sealed/testing/erasures.ts","file":"tools/sealed/testing/erasures.ts","line":21,"exported":true}
 {"name":"accountForErrors","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":118,"exported":true}
@@ -13108,7 +13109,7 @@
 {"name":"aclProblem","kind":"function","module":"apps/cli/src/store.ts","file":"apps/cli/src/store.ts","line":620,"exported":false}
 {"name":"across","kind":"function","module":"services/core/src/http/secondDoorsHttp.test.ts","file":"services/core/src/http/secondDoorsHttp.test.ts","line":100,"exported":false}
 {"name":"acting","kind":"function","module":"tools/rehearsal/testing/acting.ts","file":"tools/rehearsal/testing/acting.ts","line":15,"exported":true}
-{"name":"actionFindings","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":572,"exported":false}
+{"name":"actionFindings","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":573,"exported":false}
 {"name":"actionReleases","kind":"function","module":"tools/pins/sources.ts","file":"tools/pins/sources.ts","line":232,"exported":true}
 {"name":"actions","kind":"function","module":"tools/pins/places.ts","file":"tools/pins/places.ts","line":87,"exported":false}
 {"name":"active","kind":"function","module":"packages/auth-server/src/admission.test.ts","file":"packages/auth-server/src/admission.test.ts","line":56,"exported":false}
@@ -13283,7 +13284,7 @@
 {"name":"all","kind":"function","module":"services/core/src/repositories/storeReadRuleRows.test.ts","file":"services/core/src/repositories/storeReadRuleRows.test.ts","line":323,"exported":true}
 {"name":"all","kind":"function","module":"tools/release/clients/trees.test.ts","file":"tools/release/clients/trees.test.ts","line":17,"exported":false}
 {"name":"allOf","kind":"function","module":"tools/rehearsal/hosts.ts","file":"tools/rehearsal/hosts.ts","line":67,"exported":false}
-{"name":"allOrNone","kind":"function","module":"tools/release/made.ts","file":"tools/release/made.ts","line":42,"exported":true}
+{"name":"allOrNone","kind":"function","module":"tools/release/made.ts","file":"tools/release/made.ts","line":45,"exported":true}
 {"name":"allPages","kind":"function","module":"apps/cli/src/main.ts","file":"apps/cli/src/main.ts","line":149,"exported":false}
 {"name":"allPages","kind":"function","module":"services/core/src/repositories/storeReadRuleRows.test.ts","file":"services/core/src/repositories/storeReadRuleRows.test.ts","line":311,"exported":true}
 {"name":"allPassages","kind":"function","module":"tools/identity-bench/drive.ts","file":"tools/identity-bench/drive.ts","line":208,"exported":false}
@@ -13842,7 +13843,7 @@
 {"name":"attempt","kind":"function","module":"tools/tests/confinement.test.ts","file":"tools/tests/confinement.test.ts","line":73,"exported":false}
 {"name":"attemptAt","kind":"function","module":"services/core/src/repositories/deletionCounts.test.ts","file":"services/core/src/repositories/deletionCounts.test.ts","line":440,"exported":false}
 {"name":"attemptMeeting","kind":"function","module":"services/core/src/repositories/documentStageChunks.test.ts","file":"services/core/src/repositories/documentStageChunks.test.ts","line":354,"exported":false}
-{"name":"attemptVerdict","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":260,"exported":false}
+{"name":"attemptVerdict","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":261,"exported":false}
 {"name":"attempted","kind":"function","module":"tools/rehearsal/testing/erasures.ts","file":"tools/rehearsal/testing/erasures.ts","line":99,"exported":true}
 {"name":"attemptsIn","kind":"function","module":"tools/final-proof/stages.ts","file":"tools/final-proof/stages.ts","line":6,"exported":true}
 {"name":"attemptsOver","kind":"function","module":"services/core/src/repositories/accountErasure.ts","file":"services/core/src/repositories/accountErasure.ts","line":79,"exported":true}
@@ -14020,7 +14021,7 @@
 {"name":"besideOf","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":124,"exported":false}
 {"name":"besidePart","kind":"function","module":"services/core/src/repositories/erasureMaterial.ts","file":"services/core/src/repositories/erasureMaterial.ts","line":136,"exported":true}
 {"name":"besideRecords","kind":"function","module":"services/core/src/answer/tools.ts","file":"services/core/src/answer/tools.ts","line":56,"exported":true}
-{"name":"besideRendered","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":261,"exported":false}
+{"name":"besideRendered","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":262,"exported":false}
 {"name":"besideSays","kind":"function","module":"services/core/src/http/turnRoute.ts","file":"services/core/src/http/turnRoute.ts","line":191,"exported":false}
 {"name":"besideShownAgain","kind":"function","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":2827,"exported":true}
 {"name":"besideValuesOf","kind":"function","module":"packages/masker-wire/src/edge.ts","file":"packages/masker-wire/src/edge.ts","line":68,"exported":true}
@@ -14116,7 +14117,7 @@
 {"name":"boundValue","kind":"function","module":"tools/db/oracle-cases.ts","file":"tools/db/oracle-cases.ts","line":32,"exported":false}
 {"name":"boundaryProblem","kind":"function","module":"packages/surface/src/operations/shared.ts","file":"packages/surface/src/operations/shared.ts","line":26,"exported":true}
 {"name":"boundaryResponse","kind":"function","module":"tools/surface/variants/portViews.ts","file":"tools/surface/variants/portViews.ts","line":418,"exported":false}
-{"name":"bounded","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":80,"exported":false}
+{"name":"bounded","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":82,"exported":false}
 {"name":"bounded","kind":"function","module":"services/core/src/answer/private.ts","file":"services/core/src/answer/private.ts","line":311,"exported":false}
 {"name":"bounded","kind":"function","module":"services/core/src/http/endedRequest.test.ts","file":"services/core/src/http/endedRequest.test.ts","line":94,"exported":false}
 {"name":"bounded","kind":"function","module":"services/core/src/http/server.test.ts","file":"services/core/src/http/server.test.ts","line":215,"exported":false}
@@ -15035,8 +15036,8 @@
 {"name":"concluding","kind":"function","module":"tools/sealed/turnRemember.test.ts","file":"tools/sealed/turnRemember.test.ts","line":971,"exported":false}
 {"name":"concrete","kind":"function","module":"services/core/src/http/listeners.test.ts","file":"services/core/src/http/listeners.test.ts","line":42,"exported":false}
 {"name":"concrete","kind":"function","module":"services/core/src/http/servedBoundary.test.ts","file":"services/core/src/http/servedBoundary.test.ts","line":34,"exported":false}
-{"name":"concurrencyBlock","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":616,"exported":false}
-{"name":"concurrencyFindings","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":705,"exported":false}
+{"name":"concurrencyBlock","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":617,"exported":false}
+{"name":"concurrencyFindings","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":706,"exported":false}
 {"name":"condition","kind":"function","module":"tools/surface/variants/portConditions.ts","file":"tools/surface/variants/portConditions.ts","line":27,"exported":false}
 {"name":"conditionOnEmission","kind":"function","module":"tools/surface/variants/portConditions.ts","file":"tools/surface/variants/portConditions.ts","line":32,"exported":false}
 {"name":"coned","kind":"const","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":370,"exported":false}
@@ -15313,7 +15314,7 @@
 {"name":"counts","kind":"function","module":"services/core/src/repositories/maskedIngest.test.ts","file":"services/core/src/repositories/maskedIngest.test.ts","line":1251,"exported":false}
 {"name":"counts","kind":"function","module":"tools/release/clients/verdict.ts","file":"tools/release/clients/verdict.ts","line":139,"exported":false}
 {"name":"counts","kind":"function","module":"tools/tests/run.ts","file":"tools/tests/run.ts","line":123,"exported":false}
-{"name":"counts","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":39,"exported":false}
+{"name":"counts","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":40,"exported":false}
 {"name":"countsBeside","kind":"function","module":"tools/sealed/testing/twoWorlds.ts","file":"tools/sealed/testing/twoWorlds.ts","line":801,"exported":false}
 {"name":"countsHold","kind":"function","module":"services/core/src/repositories/vocabularyStore.test.ts","file":"services/core/src/repositories/vocabularyStore.test.ts","line":93,"exported":false}
 {"name":"countsIn","kind":"function","module":"tools/sealed/testing/twoWorlds.ts","file":"tools/sealed/testing/twoWorlds.ts","line":784,"exported":false}
@@ -15510,7 +15511,7 @@
 {"name":"custody","kind":"const","module":"services/masker/src/calls/identityClasses.test.ts","file":"services/masker/src/calls/identityClasses.test.ts","line":34,"exported":false}
 {"name":"custody","kind":"const","module":"services/masker/src/calls/identityUnlinked.test.ts","file":"services/masker/src/calls/identityUnlinked.test.ts","line":16,"exported":false}
 {"name":"custodyOfTwoKeys","kind":"function","module":"tools/custody/comparison.test.ts","file":"tools/custody/comparison.test.ts","line":32,"exported":false}
-{"name":"cut","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":61,"exported":false}
+{"name":"cut","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":63,"exported":false}
 {"name":"cut","kind":"function","module":"services/core/src/http/problem.ts","file":"services/core/src/http/problem.ts","line":105,"exported":false}
 {"name":"cut","kind":"function","module":"services/masker/src/calls/release.ts","file":"services/masker/src/calls/release.ts","line":24,"exported":false}
 {"name":"cut","kind":"function","module":"services/masker/src/codec/content.ts","file":"services/masker/src/codec/content.ts","line":569,"exported":true}
@@ -15520,7 +15521,7 @@
 {"name":"cutAt","kind":"function","module":"services/core/src/embedding/factEmbedder.ts","file":"services/core/src/embedding/factEmbedder.ts","line":148,"exported":true}
 {"name":"cutAtTop","kind":"function","module":"services/core/src/repositories/maskedIngest.test.ts","file":"services/core/src/repositories/maskedIngest.test.ts","line":755,"exported":false}
 {"name":"cutAtWord","kind":"function","module":"services/core/src/ingest/document/derived.ts","file":"services/core/src/ingest/document/derived.ts","line":149,"exported":true}
-{"name":"cutMark","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":73,"exported":false}
+{"name":"cutMark","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":75,"exported":false}
 {"name":"cutOccurrence","kind":"function","module":"tools/final-proof/count.ts","file":"tools/final-proof/count.ts","line":216,"exported":false}
 {"name":"cutPages","kind":"function","module":"services/core/src/ingest/document/cut.ts","file":"services/core/src/ingest/document/cut.ts","line":207,"exported":true}
 {"name":"cutShort","kind":"function","module":"tools/rehearsal/run.ts","file":"tools/rehearsal/run.ts","line":107,"exported":false}
@@ -16428,7 +16429,7 @@
 {"name":"escapeAt","kind":"function","module":"packages/gbtag/src/escape.ts","file":"packages/gbtag/src/escape.ts","line":39,"exported":true}
 {"name":"escapeFailures","kind":"function","module":"tools/ddl/escapes.ts","file":"tools/ddl/escapes.ts","line":206,"exported":true}
 {"name":"escapeLiterals","kind":"function","module":"packages/gbtag/src/escape.ts","file":"packages/gbtag/src/escape.ts","line":125,"exported":true}
-{"name":"escapeOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":58,"exported":false}
+{"name":"escapeOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":60,"exported":false}
 {"name":"escapeOf","kind":"function","module":"tools/ddl/escapes.test.ts","file":"tools/ddl/escapes.test.ts","line":115,"exported":false}
 {"name":"escapePositions","kind":"function","module":"services/masker/src/pipeline/spans.ts","file":"services/masker/src/pipeline/spans.ts","line":110,"exported":true}
 {"name":"escapeRegExp","kind":"function","module":"services/masker/src/pipeline/propagation.ts","file":"services/masker/src/pipeline/propagation.ts","line":54,"exported":false}
@@ -16447,7 +16448,7 @@
 {"name":"etag","kind":"function","module":"packages/surface/src/operations/shared.ts","file":"packages/surface/src/operations/shared.ts","line":49,"exported":true}
 {"name":"evaluate","kind":"function","module":"services/masker/src/compute/evaluate.ts","file":"services/masker/src/compute/evaluate.ts","line":348,"exported":true}
 {"name":"evaluate","kind":"function","module":"tools/watch/states.ts","file":"tools/watch/states.ts","line":103,"exported":true}
-{"name":"evaluateExpression","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":637,"exported":false}
+{"name":"evaluateExpression","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":638,"exported":false}
 {"name":"event","kind":"function","module":"services/core/src/repositories/documentStageChunks.test.ts","file":"services/core/src/repositories/documentStageChunks.test.ts","line":127,"exported":false}
 {"name":"event","kind":"function","module":"services/core/src/repositories/documentStageKeys.test.ts","file":"services/core/src/repositories/documentStageKeys.test.ts","line":62,"exported":false}
 {"name":"event","kind":"function","module":"tools/product/up.ts","file":"tools/product/up.ts","line":221,"exported":false}
@@ -16506,7 +16507,7 @@
 {"name":"executable","kind":"function","module":"tools/rehearsal/environment.ts","file":"tools/rehearsal/environment.ts","line":82,"exported":false}
 {"name":"executed","kind":"function","module":"services/core/src/repositories/maskedIngest.ts","file":"services/core/src/repositories/maskedIngest.ts","line":993,"exported":false}
 {"name":"exitOf","kind":"function","module":"tools/pins/current.ts","file":"tools/pins/current.ts","line":228,"exported":true}
-{"name":"exitStatusOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":130,"exported":true}
+{"name":"exitStatusOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":132,"exported":true}
 {"name":"exitSwitches","kind":"const","module":"services/core/src/schema/policy.ts","file":"services/core/src/schema/policy.ts","line":27,"exported":true}
 {"name":"exitSwitchesColumn","kind":"function","module":"services/core/src/repositories/exitSwitches.ts","file":"services/core/src/repositories/exitSwitches.ts","line":16,"exported":true}
 {"name":"exitSwitchesOf","kind":"function","module":"services/core/src/repositories/exitSwitches.ts","file":"services/core/src/repositories/exitSwitches.ts","line":22,"exported":true}
@@ -16533,7 +16534,7 @@
 {"name":"exposes","kind":"function","module":"services/masker/src/pipeline/question.ts","file":"services/masker/src/pipeline/question.ts","line":437,"exported":false}
 {"name":"expressionOf","kind":"function","module":"services/core/src/repositories/stringRules.test.ts","file":"services/core/src/repositories/stringRules.test.ts","line":95,"exported":false}
 {"name":"expressionText","kind":"function","module":"tools/db/oracle-declared.ts","file":"tools/db/oracle-declared.ts","line":110,"exported":true}
-{"name":"expressionText","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":630,"exported":false}
+{"name":"expressionText","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":631,"exported":false}
 {"name":"expressionsOf","kind":"function","module":"tools/whiteRuns.test.ts","file":"tools/whiteRuns.test.ts","line":52,"exported":false}
 {"name":"extendHash","kind":"function","module":"services/masker/src/identity/documents.ts","file":"services/masker/src/identity/documents.ts","line":132,"exported":false}
 {"name":"extendNameSpanOfPinned","kind":"function","module":"services/masker/src/tags/extend.ts","file":"services/masker/src/tags/extend.ts","line":94,"exported":true}
@@ -16612,7 +16613,7 @@
 {"name":"failureFields","kind":"function","module":"services/core/src/log/fields.ts","file":"services/core/src/log/fields.ts","line":32,"exported":true}
 {"name":"failureLine","kind":"function","module":"services/core/src/process/own.ts","file":"services/core/src/process/own.ts","line":34,"exported":true}
 {"name":"failureLine","kind":"function","module":"services/core/src/worker/ingestWorker.ts","file":"services/core/src/worker/ingestWorker.ts","line":237,"exported":false}
-{"name":"failureOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":304,"exported":true}
+{"name":"failureOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":306,"exported":true}
 {"name":"failureOf","kind":"function","module":"services/core/src/repositories/deletions.ts","file":"services/core/src/repositories/deletions.ts","line":142,"exported":true}
 {"name":"failureOf","kind":"function","module":"services/core/src/repositories/testing/failedStatementChild.ts","file":"services/core/src/repositories/testing/failedStatementChild.ts","line":66,"exported":false}
 {"name":"failureOf","kind":"function","module":"services/core/src/worker/erasureRunner.ts","file":"services/core/src/worker/erasureRunner.ts","line":183,"exported":false}
@@ -16622,7 +16623,7 @@
 {"name":"failureOf","kind":"function","module":"tools/model-calls/cli.ts","file":"tools/model-calls/cli.ts","line":64,"exported":false}
 {"name":"failureOf","kind":"function","module":"tools/watch/probes.ts","file":"tools/watch/probes.ts","line":57,"exported":true}
 {"name":"failureOfAnswer","kind":"function","module":"packages/model-client/src/outcomes.ts","file":"packages/model-client/src/outcomes.ts","line":182,"exported":true}
-{"name":"failureSaid","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":318,"exported":true}
+{"name":"failureSaid","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":320,"exported":true}
 {"name":"failures","kind":"function","module":"services/masker/src/ner/cut.test.ts","file":"services/masker/src/ner/cut.test.ts","line":71,"exported":false}
 {"name":"failuresOf","kind":"function","module":"tools/ddl/check.test.ts","file":"tools/ddl/check.test.ts","line":54,"exported":false}
 {"name":"failuresOf","kind":"function","module":"tools/ddl/escapes.test.ts","file":"tools/ddl/escapes.test.ts","line":95,"exported":false}
@@ -16955,7 +16956,7 @@
 {"name":"forms","kind":"function","module":"tools/identity-bench/g3.ts","file":"tools/identity-bench/g3.ts","line":57,"exported":false}
 {"name":"formsBytes","kind":"function","module":"services/masker/src/codec/gbc1.test.ts","file":"services/masker/src/codec/gbc1.test.ts","line":114,"exported":false}
 {"name":"formsHead","kind":"function","module":"services/masker/src/codec/testing/raw.ts","file":"services/masker/src/codec/testing/raw.ts","line":84,"exported":true}
-{"name":"formsOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":373,"exported":false}
+{"name":"formsOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":375,"exported":false}
 {"name":"formsOf","kind":"function","module":"packages/client/src/rendering.ts","file":"packages/client/src/rendering.ts","line":112,"exported":false}
 {"name":"formsOf","kind":"function","module":"services/core/src/repositories/storeReadRuleRows.test.ts","file":"services/core/src/repositories/storeReadRuleRows.test.ts","line":443,"exported":false}
 {"name":"formsOf","kind":"function","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":913,"exported":false}
@@ -17205,7 +17206,7 @@
 {"name":"graph","kind":"function","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":1094,"exported":true}
 {"name":"greedy","kind":"function","module":"services/masker/src/pipeline/readings.ts","file":"services/masker/src/pipeline/readings.ts","line":106,"exported":false}
 {"name":"groundsOf","kind":"function","module":"tools/rehearsal/steps/readings.ts","file":"tools/rehearsal/steps/readings.ts","line":173,"exported":true}
-{"name":"groupOf","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":690,"exported":false}
+{"name":"groupOf","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":691,"exported":false}
 {"name":"grouped","kind":"function","module":"services/masker/src/compute/amounts.ts","file":"services/masker/src/compute/amounts.ts","line":130,"exported":false}
 {"name":"grouped","kind":"function","module":"services/masker/src/pipeline/phoneKey.test.ts","file":"services/masker/src/pipeline/phoneKey.test.ts","line":73,"exported":false}
 {"name":"grouped","kind":"function","module":"services/masker/src/testing/corpus/values.ts","file":"services/masker/src/testing/corpus/values.ts","line":237,"exported":false}
@@ -17485,7 +17486,7 @@
 {"name":"heldToItsMaking","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":193,"exported":false}
 {"name":"heldToItsShape","kind":"function","module":"services/core/src/http/certificatesRoute.ts","file":"services/core/src/http/certificatesRoute.ts","line":29,"exported":false}
 {"name":"heldToNames","kind":"function","module":"tools/clients/identities.test.ts","file":"tools/clients/identities.test.ts","line":129,"exported":false}
-{"name":"heldToPrintedDepth","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":45,"exported":true}
+{"name":"heldToPrintedDepth","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":47,"exported":true}
 {"name":"heldToSchema","kind":"function","module":"packages/sdk/src/client.ts","file":"packages/sdk/src/client.ts","line":1593,"exported":false}
 {"name":"heldToTheHandshake","kind":"function","module":"packages/masker-wire/src/settingFiles.test.ts","file":"packages/masker-wire/src/settingFiles.test.ts","line":97,"exported":false}
 {"name":"heldToTheKey","kind":"function","module":"tools/model-calls/withheld.ts","file":"tools/model-calls/withheld.ts","line":13,"exported":true}
@@ -17592,7 +17593,7 @@
 {"name":"historyNames","kind":"function","module":"services/core/src/http/turnRoute.ts","file":"services/core/src/http/turnRoute.ts","line":825,"exported":false}
 {"name":"historyOf","kind":"function","module":"services/core/src/repositories/conversationTurns.ts","file":"services/core/src/repositories/conversationTurns.ts","line":348,"exported":true}
 {"name":"historyOf","kind":"function","module":"tools/rehearsal/steps/readings.ts","file":"tools/rehearsal/steps/readings.ts","line":140,"exported":true}
-{"name":"historyPage","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":645,"exported":false}
+{"name":"historyPage","kind":"const","module":"packages/surface/src/schemas/content.ts","file":"packages/surface/src/schemas/content.ts","line":654,"exported":false}
 {"name":"historyPlaces","kind":"function","module":"packages/client/src/rendering.ts","file":"packages/client/src/rendering.ts","line":95,"exported":false}
 {"name":"historyRead","kind":"function","module":"services/core/src/repositories/spaceReadFacts.ts","file":"services/core/src/repositories/spaceReadFacts.ts","line":171,"exported":false}
 {"name":"historyRelease","kind":"function","module":"tools/clients/testing/historyTurns.ts","file":"tools/clients/testing/historyTurns.ts","line":33,"exported":true}
@@ -17926,7 +17927,7 @@
 {"name":"identityUp","kind":"const","module":"tools/product/testing/doubles.ts","file":"tools/product/testing/doubles.ts","line":88,"exported":false}
 {"name":"identityVetoes","kind":"const","module":"services/core/src/schema/masking-registry.ts","file":"services/core/src/schema/masking-registry.ts","line":165,"exported":true}
 {"name":"ideographProse","kind":"function","module":"services/masker/src/ner/cut.test.ts","file":"services/masker/src/ner/cut.test.ts","line":261,"exported":false}
-{"name":"idpAccount","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":29,"exported":false}
+{"name":"idpAccount","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":30,"exported":false}
 {"name":"idpClosure","kind":"function","module":"tools/idp/scope.ts","file":"tools/idp/scope.ts","line":62,"exported":true}
 {"name":"idpManifests","kind":"function","module":"tools/idp/scope.ts","file":"tools/idp/scope.ts","line":38,"exported":true}
 {"name":"idpScopeOf","kind":"function","module":"tools/idp/scope.ts","file":"tools/idp/scope.ts","line":95,"exported":true}
@@ -18018,7 +18019,7 @@
 {"name":"inPageList","kind":"function","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":382,"exported":true}
 {"name":"inParts","kind":"function","module":"services/core/src/worker/identityRunner.test.ts","file":"services/core/src/worker/identityRunner.test.ts","line":238,"exported":false}
 {"name":"inPeriod","kind":"function","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":3236,"exported":false}
-{"name":"inPlace","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":251,"exported":true}
+{"name":"inPlace","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":253,"exported":true}
 {"name":"inRanges","kind":"function","module":"packages/gbtag/src/unicode.ts","file":"packages/gbtag/src/unicode.ts","line":47,"exported":false}
 {"name":"inReservedForm","kind":"function","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":334,"exported":true}
 {"name":"inRolledBack","kind":"function","module":"services/core/src/repositories/spaceReadFacts.test.ts","file":"services/core/src/repositories/spaceReadFacts.test.ts","line":47,"exported":false}
@@ -18797,7 +18798,7 @@
 {"name":"jsonPointer","kind":"function","module":"packages/surface/src/problems.ts","file":"packages/surface/src/problems.ts","line":530,"exported":true}
 {"name":"jsonRefusal","kind":"function","module":"tools/copies/configuration.ts","file":"tools/copies/configuration.ts","line":170,"exported":false}
 {"name":"jsonString","kind":"function","module":"tools/db/oracle-cases.ts","file":"tools/db/oracle-cases.ts","line":54,"exported":false}
-{"name":"jsonText","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":234,"exported":true}
+{"name":"jsonText","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":236,"exported":true}
 {"name":"jsonText","kind":"function","module":"packages/sdk/src/client.ts","file":"packages/sdk/src/client.ts","line":1556,"exported":false}
 {"name":"jsonText","kind":"function","module":"tools/ddl/render.test.ts","file":"tools/ddl/render.test.ts","line":161,"exported":false}
 {"name":"jsonTextOf","kind":"function","module":"services/core/src/schema/emit.ts","file":"services/core/src/schema/emit.ts","line":535,"exported":false}
@@ -19112,7 +19113,7 @@
 {"name":"known","kind":"const","module":"packages/sdk/src/secret.ts","file":"packages/sdk/src/secret.ts","line":24,"exported":false}
 {"name":"known","kind":"const","module":"tools/indexer/routes.test.ts","file":"tools/indexer/routes.test.ts","line":17,"exported":false}
 {"name":"known","kind":"const","module":"tools/rehearsal/checks.test.ts","file":"tools/rehearsal/checks.test.ts","line":88,"exported":false}
-{"name":"known","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":381,"exported":false}
+{"name":"known","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":383,"exported":false}
 {"name":"known","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":185,"exported":false}
 {"name":"knownAs","kind":"const","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":178,"exported":false}
 {"name":"knownAtTheDoors","kind":"function","module":"services/core/src/repositories/partsOnlyIdentities.test.ts","file":"services/core/src/repositories/partsOnlyIdentities.test.ts","line":120,"exported":false}
@@ -19336,7 +19337,7 @@
 {"name":"lineAt","kind":"function","module":"tools/pins/places.ts","file":"tools/pins/places.ts","line":63,"exported":false}
 {"name":"lineEnd","kind":"function","module":"tools/db/ownPath.test.ts","file":"tools/db/ownPath.test.ts","line":130,"exported":false}
 {"name":"lineFilterOf","kind":"function","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":788,"exported":true}
-{"name":"lineGiven","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":340,"exported":false}
+{"name":"lineGiven","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":342,"exported":false}
 {"name":"lineIn","kind":"function","module":"tools/census/columnReaders.ts","file":"tools/census/columnReaders.ts","line":327,"exported":false}
 {"name":"lineKeeper","kind":"function","module":"tools/rehearsal/rehearsal.test.ts","file":"tools/rehearsal/rehearsal.test.ts","line":21,"exported":false}
 {"name":"lineKey","kind":"function","module":"services/core/src/repositories/storeReadRuleRows.test.ts","file":"services/core/src/repositories/storeReadRuleRows.test.ts","line":80,"exported":true}
@@ -20157,7 +20158,7 @@
 {"name":"missing","kind":"function","module":"apps/cli/src/store.ts","file":"apps/cli/src/store.ts","line":229,"exported":false}
 {"name":"missing","kind":"function","module":"tools/copies/place.ts","file":"tools/copies/place.ts","line":43,"exported":false}
 {"name":"missingCredential","kind":"function","module":"packages/sdk/src/client.ts","file":"packages/sdk/src/client.ts","line":1386,"exported":false}
-{"name":"mixed","kind":"function","module":"tools/release/clients/trees.ts","file":"tools/release/clients/trees.ts","line":44,"exported":true}
+{"name":"mixed","kind":"function","module":"tools/release/clients/trees.ts","file":"tools/release/clients/trees.ts","line":45,"exported":true}
 {"name":"mixedCase","kind":"function","module":"tools/db/ownPath.test.ts","file":"tools/db/ownPath.test.ts","line":690,"exported":false}
 {"name":"mod","kind":"function","module":"packages/anchor/src/testing/vectors.ts","file":"packages/anchor/src/testing/vectors.ts","line":69,"exported":false}
 {"name":"mod97","kind":"function","module":"services/masker/src/testing/corpus/values.ts","file":"services/masker/src/testing/corpus/values.ts","line":104,"exported":false}
@@ -20358,7 +20359,7 @@
 {"name":"namesOf","kind":"function","module":"tools/sealed/testing/twoWorlds.ts","file":"tools/sealed/testing/twoWorlds.ts","line":68,"exported":true}
 {"name":"namesOnlyAPlace","kind":"function","module":"services/masker/src/detectors/tableLabels.ts","file":"services/masker/src/detectors/tableLabels.ts","line":132,"exported":true}
 {"name":"namesPage","kind":"function","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":456,"exported":true}
-{"name":"namesRedacted","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":224,"exported":false}
+{"name":"namesRedacted","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":226,"exported":false}
 {"name":"namesRevision","kind":"function","module":"packages/surface/src/mcp.ts","file":"packages/surface/src/mcp.ts","line":83,"exported":true}
 {"name":"namesSpace","kind":"function","module":"packages/sdk/src/client.ts","file":"packages/sdk/src/client.ts","line":1513,"exported":false}
 {"name":"namesTheCatalog","kind":"function","module":"services/masker/src/calls/toolMask.test.ts","file":"services/masker/src/calls/toolMask.test.ts","line":32,"exported":false}
@@ -20464,7 +20465,7 @@
 {"name":"newOperation","kind":"function","module":"services/core/src/http/servedQuery.test.ts","file":"services/core/src/http/servedQuery.test.ts","line":40,"exported":false}
 {"name":"newOperation","kind":"function","module":"services/core/src/http/sessionUse.test.ts","file":"services/core/src/http/sessionUse.test.ts","line":52,"exported":false}
 {"name":"newOperation","kind":"function","module":"services/core/src/http/statementUnavailable.test.ts","file":"services/core/src/http/statementUnavailable.test.ts","line":50,"exported":false}
-{"name":"newOrEmpty","kind":"function","module":"tools/release/made.ts","file":"tools/release/made.ts","line":37,"exported":true}
+{"name":"newOrEmpty","kind":"function","module":"tools/release/made.ts","file":"tools/release/made.ts","line":40,"exported":true}
 {"name":"newRecoveryKey","kind":"function","module":"services/masker/src/custody/resealBackup.test.ts","file":"services/masker/src/custody/resealBackup.test.ts","line":55,"exported":false}
 {"name":"newSpace","kind":"function","module":"services/core/src/http/deletionRoutes.test.ts","file":"services/core/src/http/deletionRoutes.test.ts","line":212,"exported":false}
 {"name":"newTestKey","kind":"function","module":"packages/seal/src/testing/signers.ts","file":"packages/seal/src/testing/signers.ts","line":13,"exported":true}
@@ -20608,7 +20609,7 @@
 {"name":"now","kind":"function","module":"services/core/src/repositories/testing/stageWorld.ts","file":"services/core/src/repositories/testing/stageWorld.ts","line":53,"exported":true}
 {"name":"now","kind":"function","module":"tools/product/renew.test.ts","file":"tools/product/renew.test.ts","line":27,"exported":false}
 {"name":"nowIn","kind":"function","module":"tools/sealed/movedValues.test.ts","file":"tools/sealed/movedValues.test.ts","line":120,"exported":false}
-{"name":"nowOf","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":252,"exported":true}
+{"name":"nowOf","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":253,"exported":true}
 {"name":"nowWriting","kind":"function","module":"services/core/src/http/clearRendering.ts","file":"services/core/src/http/clearRendering.ts","line":18,"exported":false}
 {"name":"ns","kind":"function","module":"packages/masker-wire/src/computeBounds.test.ts","file":"packages/masker-wire/src/computeBounds.test.ts","line":20,"exported":false}
 {"name":"ns","kind":"function","module":"services/core/src/answer/source.test.ts","file":"services/core/src/answer/source.test.ts","line":13,"exported":false}
@@ -21112,7 +21113,7 @@
 {"name":"packageRules","kind":"const","module":"tools/boundaries.test.ts","file":"tools/boundaries.test.ts","line":104,"exported":false}
 {"name":"packageSources","kind":"function","module":"packages/auth-server/src/providerAgnosticPort.test.ts","file":"packages/auth-server/src/providerAgnosticPort.test.ts","line":142,"exported":false}
 {"name":"packagesIn","kind":"function","module":"tools/release/bills.ts","file":"tools/release/bills.ts","line":67,"exported":true}
-{"name":"packagesOf","kind":"function","module":"tools/release/clients/trees.ts","file":"tools/release/clients/trees.ts","line":29,"exported":false}
+{"name":"packagesOf","kind":"function","module":"tools/release/clients/trees.ts","file":"tools/release/clients/trees.ts","line":30,"exported":false}
 {"name":"padOf","kind":"function","module":"services/masker/src/calls/mark.test.ts","file":"services/masker/src/calls/mark.test.ts","line":10,"exported":false}
 {"name":"padded","kind":"function","module":"packages/sdk/src/client.ts","file":"packages/sdk/src/client.ts","line":1540,"exported":false}
 {"name":"padded","kind":"function","module":"tools/client/joseInterop.test.ts","file":"tools/client/joseInterop.test.ts","line":48,"exported":false}
@@ -21558,7 +21559,7 @@
 {"name":"pinned","kind":"function","module":"packages/gbtag/src/unicode.ts","file":"packages/gbtag/src/unicode.ts","line":80,"exported":true}
 {"name":"pinned","kind":"function","module":"tools/pins/places.ts","file":"tools/pins/places.ts","line":165,"exported":true}
 {"name":"pinnedText","kind":"function","module":"services/masker/src/testing/gold/runner.ts","file":"services/masker/src/testing/gold/runner.ts","line":150,"exported":true}
-{"name":"pinnedUv","kind":"function","module":"tools/release/made.ts","file":"tools/release/made.ts","line":29,"exported":true}
+{"name":"pinnedUv","kind":"function","module":"tools/release/made.ts","file":"tools/release/made.ts","line":32,"exported":true}
 {"name":"pinsOf","kind":"function","module":"services/masker/src/ner/runtimeLocks.test.ts","file":"services/masker/src/ner/runtimeLocks.test.ts","line":14,"exported":false}
 {"name":"pinsOf","kind":"function","module":"tools/pins/places.ts","file":"tools/pins/places.ts","line":135,"exported":true}
 {"name":"piped","kind":"const","module":"apps/cli/src/gb.ts","file":"apps/cli/src/gb.ts","line":24,"exported":false}
@@ -21780,17 +21781,17 @@
 {"name":"primaryKeyName","kind":"function","module":"tools/db/oracle-declared.ts","file":"tools/db/oracle-declared.ts","line":221,"exported":true}
 {"name":"primaryKeyOf","kind":"function","module":"services/core/src/schema/emit.ts","file":"services/core/src/schema/emit.ts","line":823,"exported":false}
 {"name":"printAnswer","kind":"function","module":"apps/cli/src/commands/search.ts","file":"apps/cli/src/commands/search.ts","line":74,"exported":false}
-{"name":"printBanner","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":215,"exported":true}
+{"name":"printBanner","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":217,"exported":true}
 {"name":"printBannerOf","kind":"function","module":"apps/cli/src/main.ts","file":"apps/cli/src/main.ts","line":378,"exported":false}
-{"name":"printClearSteps","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":186,"exported":true}
-{"name":"printDiagnostic","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":166,"exported":true}
-{"name":"printMaskedStep","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":210,"exported":true}
-{"name":"printProjection","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":428,"exported":true}
-{"name":"printRefusal","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":348,"exported":true}
+{"name":"printClearSteps","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":188,"exported":true}
+{"name":"printDiagnostic","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":168,"exported":true}
+{"name":"printMaskedStep","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":212,"exported":true}
+{"name":"printProjection","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":430,"exported":true}
+{"name":"printRefusal","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":350,"exported":true}
 {"name":"printReply","kind":"function","module":"apps/cli/src/commands/search.ts","file":"apps/cli/src/commands/search.ts","line":100,"exported":true}
-{"name":"printResult","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":285,"exported":true}
-{"name":"printStepOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":335,"exported":true}
-{"name":"printable","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":67,"exported":true}
+{"name":"printResult","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":287,"exported":true}
+{"name":"printStepOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":337,"exported":true}
+{"name":"printable","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":69,"exported":true}
 {"name":"printed","kind":"function","module":"tools/clients/edgeToken.test.ts","file":"tools/clients/edgeToken.test.ts","line":29,"exported":false}
 {"name":"printed","kind":"function","module":"tools/clients/nextSteps.test.ts","file":"tools/clients/nextSteps.test.ts","line":219,"exported":false}
 {"name":"printed","kind":"function","module":"tools/clients/printed.test.ts","file":"tools/clients/printed.test.ts","line":468,"exported":false}
@@ -21798,7 +21799,7 @@
 {"name":"printed","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":792,"exported":true}
 {"name":"printedForms","kind":"function","module":"tools/clients/problems.test.ts","file":"tools/clients/problems.test.ts","line":85,"exported":false}
 {"name":"printedIn","kind":"function","module":"tools/clients/laterRelease.test.ts","file":"tools/clients/laterRelease.test.ts","line":53,"exported":false}
-{"name":"printedProblem","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":102,"exported":true}
+{"name":"printedProblem","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":104,"exported":true}
 {"name":"prints","kind":"function","module":"tools/compare/compare.test.ts","file":"tools/compare/compare.test.ts","line":53,"exported":false}
 {"name":"privateOf","kind":"function","module":"packages/client/src/testing/renderedVectors.ts","file":"packages/client/src/testing/renderedVectors.ts","line":21,"exported":false}
 {"name":"privateOf","kind":"function","module":"packages/client/src/testing/vectors.ts","file":"packages/client/src/testing/vectors.ts","line":41,"exported":false}
@@ -21930,7 +21931,7 @@
 {"name":"projectWithRuns","kind":"function","module":"packages/model-client/src/json.test.ts","file":"packages/model-client/src/json.test.ts","line":439,"exported":false}
 {"name":"projection","kind":"function","module":"packages/surface/src/operations/shared.ts","file":"packages/surface/src/operations/shared.ts","line":57,"exported":true}
 {"name":"projection","kind":"function","module":"tools/surface/variants/portRules.ts","file":"tools/surface/variants/portRules.ts","line":49,"exported":false}
-{"name":"projectionOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":408,"exported":true}
+{"name":"projectionOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":410,"exported":true}
 {"name":"projects","kind":"const","module":"services/core/src/repositories/auditSweep.test.ts","file":"services/core/src/repositories/auditSweep.test.ts","line":16,"exported":false}
 {"name":"projects","kind":"const","module":"services/core/src/repositories/identitySteps.test.ts","file":"services/core/src/repositories/identitySteps.test.ts","line":33,"exported":false}
 {"name":"projects","kind":"const","module":"services/core/src/repositories/releaseAudits.test.ts","file":"services/core/src/repositories/releaseAudits.test.ts","line":18,"exported":false}
@@ -23010,7 +23011,7 @@
 {"name":"refused","kind":"function","module":"tools/release/installation/readings.test.ts","file":"tools/release/installation/readings.test.ts","line":23,"exported":false}
 {"name":"refused","kind":"function","module":"tools/release/packages.test.ts","file":"tools/release/packages.test.ts","line":29,"exported":false}
 {"name":"refused","kind":"function","module":"tools/release/packagesPython.test.ts","file":"tools/release/packagesPython.test.ts","line":35,"exported":false}
-{"name":"refused","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":282,"exported":false}
+{"name":"refused","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":283,"exported":false}
 {"name":"refused","kind":"function","module":"tools/watch/settings.test.ts","file":"tools/watch/settings.test.ts","line":18,"exported":false}
 {"name":"refused2","kind":"function","module":"tools/tests/confinement.test.ts","file":"tools/tests/confinement.test.ts","line":121,"exported":false}
 {"name":"refusedAddress","kind":"function","module":"services/core/src/oauth/addresses.ts","file":"services/core/src/oauth/addresses.ts","line":113,"exported":true}
@@ -23198,11 +23199,11 @@
 {"name":"renamedIn","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":1211,"exported":false}
 {"name":"render","kind":"function","module":"packages/client/src/rendering.ts","file":"packages/client/src/rendering.ts","line":354,"exported":true}
 {"name":"render","kind":"function","module":"tools/indexer/cli.ts","file":"tools/indexer/cli.ts","line":55,"exported":false}
-{"name":"renderAnswer","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":198,"exported":true}
+{"name":"renderAnswer","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":199,"exported":true}
 {"name":"renderExample","kind":"function","module":"tools/indexer/db.ts","file":"tools/indexer/db.ts","line":78,"exported":true}
 {"name":"renderRecords","kind":"function","module":"packages/masker-wire/src/typed.ts","file":"packages/masker-wire/src/typed.ts","line":193,"exported":true}
 {"name":"renderResult","kind":"function","module":"services/masker/src/compute/testing/render.ts","file":"services/masker/src/compute/testing/render.ts","line":10,"exported":true}
-{"name":"renderRows","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":277,"exported":true}
+{"name":"renderRows","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":279,"exported":true}
 {"name":"rendered","kind":"function","module":"packages/client/src/rendering.ts","file":"packages/client/src/rendering.ts","line":232,"exported":true}
 {"name":"rendered","kind":"function","module":"packages/surface/src/schemas/common.ts","file":"packages/surface/src/schemas/common.ts","line":164,"exported":false}
 {"name":"renderedAs","kind":"function","module":"tools/edge/hostedMcp.test.ts","file":"tools/edge/hostedMcp.test.ts","line":44,"exported":false}
@@ -24526,8 +24527,8 @@
 {"name":"settledWithin","kind":"function","module":"packages/db/src/index.ts","file":"packages/db/src/index.ts","line":714,"exported":false}
 {"name":"settledWork","kind":"function","module":"packages/identity-classes/src/operation.ts","file":"packages/identity-classes/src/operation.ts","line":32,"exported":true}
 {"name":"settledWorld","kind":"function","module":"tools/sealed/identityErasureStages.test.ts","file":"tools/sealed/identityErasureStages.test.ts","line":120,"exported":false}
-{"name":"setupNodeFindings","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":534,"exported":false}
-{"name":"setupNodeVersions","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":512,"exported":false}
+{"name":"setupNodeFindings","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":535,"exported":false}
+{"name":"setupNodeVersions","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":513,"exported":false}
 {"name":"sevenWorld","kind":"function","module":"tools/sealed/sealedIngest.test.ts","file":"tools/sealed/sealedIngest.test.ts","line":822,"exported":false}
 {"name":"sha","kind":"function","module":"packages/client/src/testing/renderedVectors.ts","file":"packages/client/src/testing/renderedVectors.ts","line":17,"exported":false}
 {"name":"sha","kind":"function","module":"packages/client/src/testing/vectors.ts","file":"packages/client/src/testing/vectors.ts","line":29,"exported":false}
@@ -25183,7 +25184,7 @@
 {"name":"stepListsOf","kind":"function","module":"services/masker/src/server/readers.ts","file":"services/masker/src/server/readers.ts","line":956,"exported":false}
 {"name":"stepMember","kind":"function","module":"services/masker/src/calls/toolMembers.ts","file":"services/masker/src/calls/toolMembers.ts","line":81,"exported":true}
 {"name":"stepNames","kind":"function","module":"services/core/src/catalog/contractWords.test.ts","file":"services/core/src/catalog/contractWords.test.ts","line":23,"exported":false}
-{"name":"stepOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":327,"exported":true}
+{"name":"stepOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":329,"exported":true}
 {"name":"stepOf","kind":"function","module":"services/core/src/http/edgeSearchRoutes.test.ts","file":"services/core/src/http/edgeSearchRoutes.test.ts","line":111,"exported":false}
 {"name":"stepOf","kind":"function","module":"services/core/src/worker/identityRunner.test.ts","file":"services/core/src/worker/identityRunner.test.ts","line":43,"exported":false}
 {"name":"stepOf","kind":"function","module":"services/masker/src/edge/mcp/server.ts","file":"services/masker/src/edge/mcp/server.ts","line":116,"exported":false}
@@ -25511,7 +25512,7 @@
 {"name":"takenBack","kind":"function","module":"services/core/src/repositories/testing/stageWorld.ts","file":"services/core/src/repositories/testing/stageWorld.ts","line":301,"exported":true}
 {"name":"takenBy","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":444,"exported":false}
 {"name":"takenOf","kind":"function","module":"tools/clients/cliFlags.test.ts","file":"tools/clients/cliFlags.test.ts","line":49,"exported":false}
-{"name":"takenOlder","kind":"function","module":"tools/release/clients/trees.ts","file":"tools/release/clients/trees.ts","line":36,"exported":true}
+{"name":"takenOlder","kind":"function","module":"tools/release/clients/trees.ts","file":"tools/release/clients/trees.ts","line":37,"exported":true}
 {"name":"takenOut","kind":"function","module":"tools/compare/release.ts","file":"tools/compare/release.ts","line":127,"exported":true}
 {"name":"takenOutInto","kind":"function","module":"tools/compare/release.ts","file":"tools/compare/release.ts","line":105,"exported":true}
 {"name":"takenValue","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":438,"exported":false}
@@ -25583,7 +25584,7 @@
 {"name":"textKeys","kind":"function","module":"services/masker/src/pipeline/spans.ts","file":"services/masker/src/pipeline/spans.ts","line":233,"exported":false}
 {"name":"textLines","kind":"function","module":"tools/indexer/modules.ts","file":"tools/indexer/modules.ts","line":98,"exported":true}
 {"name":"textList","kind":"function","module":"services/core/src/repositories/registryWrite.ts","file":"services/core/src/repositories/registryWrite.ts","line":17,"exported":true}
-{"name":"textOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":240,"exported":false}
+{"name":"textOf","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":242,"exported":false}
 {"name":"textOf","kind":"function","module":"apps/cli/src/text.ts","file":"apps/cli/src/text.ts","line":17,"exported":true}
 {"name":"textOf","kind":"function","module":"packages/masker-wire/src/settingFiles.ts","file":"packages/masker-wire/src/settingFiles.ts","line":145,"exported":false}
 {"name":"textOf","kind":"function","module":"packages/model-client/src/json.ts","file":"packages/model-client/src/json.ts","line":185,"exported":false}
@@ -25872,7 +25873,7 @@
 {"name":"triedDeletes","kind":"function","module":"services/core/src/repositories/storeErasure.test.ts","file":"services/core/src/repositories/storeErasure.test.ts","line":2340,"exported":false}
 {"name":"triesARunFromEveryPlace","kind":"function","module":"tools/whiteRuns.test.ts","file":"tools/whiteRuns.test.ts","line":45,"exported":true}
 {"name":"triggerFaults","kind":"function","module":"services/core/src/schema/emit.ts","file":"services/core/src/schema/emit.ts","line":949,"exported":true}
-{"name":"triggerFindings","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":695,"exported":false}
+{"name":"triggerFindings","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":696,"exported":false}
 {"name":"triggeredBy","kind":"function","module":"services/masker/src/detectors/identifiers.ts","file":"services/masker/src/detectors/identifiers.ts","line":40,"exported":false}
 {"name":"triggers","kind":"const","module":"services/core/src/repositories/testing/held.ts","file":"services/core/src/repositories/testing/held.ts","line":33,"exported":false}
 {"name":"trim","kind":"function","module":"tools/pointers/check.ts","file":"tools/pointers/check.ts","line":48,"exported":false}
@@ -26323,7 +26324,7 @@
 {"name":"userAgentOf","kind":"function","module":"packages/surface/src/userAgent.ts","file":"packages/surface/src/userAgent.ts","line":18,"exported":true}
 {"name":"userText","kind":"function","module":"services/masker/src/identity/nodes.ts","file":"services/masker/src/identity/nodes.ts","line":205,"exported":false}
 {"name":"users","kind":"const","module":"services/core/src/schema/core-hierarchy.ts","file":"services/core/src/schema/core-hierarchy.ts","line":89,"exported":true}
-{"name":"usesKeys","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":568,"exported":false}
+{"name":"usesKeys","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":569,"exported":false}
 {"name":"usual","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":68,"exported":false}
 {"name":"utc","kind":"function","module":"packages/masker-wire/src/testing/certificates.ts","file":"packages/masker-wire/src/testing/certificates.ts","line":41,"exported":false}
 {"name":"utcDay","kind":"function","module":"services/core/src/answer/private.test.ts","file":"services/core/src/answer/private.test.ts","line":205,"exported":false}
@@ -26335,6 +26336,7 @@
 {"name":"utf8Length","kind":"function","module":"services/masker/src/pipeline/largeValue.ts","file":"services/masker/src/pipeline/largeValue.ts","line":9,"exported":true}
 {"name":"uuidOf","kind":"function","module":"services/masker/src/edge/work.ts","file":"services/masker/src/edge/work.ts","line":361,"exported":false}
 {"name":"uv","kind":"function","module":"tools/pins/issue.test.ts","file":"tools/pins/issue.test.ts","line":36,"exported":false}
+{"name":"uvIn","kind":"function","module":"tools/release/made.ts","file":"tools/release/made.ts","line":29,"exported":true}
 {"name":"v","kind":"function","module":"services/core/src/embedding/factEmbedder.test.ts","file":"services/core/src/embedding/factEmbedder.test.ts","line":23,"exported":false}
 {"name":"v","kind":"function","module":"tools/pins/current.test.ts","file":"tools/pins/current.test.ts","line":52,"exported":false}
 {"name":"vacuumsOf","kind":"function","module":"services/core/src/repositories/spaceLexicons.test.ts","file":"services/core/src/repositories/spaceLexicons.test.ts","line":88,"exported":false}
@@ -26656,7 +26658,7 @@
 {"name":"wheelIn","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":181,"exported":true}
 {"name":"whoOf","kind":"function","module":"tools/sealed/rowWriters.test.ts","file":"tools/sealed/rowWriters.test.ts","line":61,"exported":false}
 {"name":"whole","kind":"const","module":"tools/rehearsal/report.test.ts","file":"tools/rehearsal/report.test.ts","line":18,"exported":false}
-{"name":"whole","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":156,"exported":true}
+{"name":"whole","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":158,"exported":true}
 {"name":"whole","kind":"function","module":"packages/identity-classes/src/classes.test.ts","file":"packages/identity-classes/src/classes.test.ts","line":459,"exported":false}
 {"name":"whole","kind":"function","module":"packages/identity-classes/src/testing/whole.ts","file":"packages/identity-classes/src/testing/whole.ts","line":10,"exported":true}
 {"name":"whole","kind":"function","module":"packages/masker-wire/src/plan.ts","file":"packages/masker-wire/src/plan.ts","line":91,"exported":false}
@@ -26791,7 +26793,7 @@
 {"name":"withTheTable","kind":"function","module":"tools/sealed/turnRoute.test.ts","file":"tools/sealed/turnRoute.test.ts","line":507,"exported":false}
 {"name":"withTimeLeft","kind":"function","module":"packages/db/src/index.ts","file":"packages/db/src/index.ts","line":739,"exported":false}
 {"name":"withTool","kind":"function","module":"tools/clients/keysStore.test.ts","file":"tools/clients/keysStore.test.ts","line":108,"exported":false}
-{"name":"withTwoFiles","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":271,"exported":false}
+{"name":"withTwoFiles","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":272,"exported":false}
 {"name":"withValue","kind":"function","module":"services/core/src/process/settings.test.ts","file":"services/core/src/process/settings.test.ts","line":70,"exported":false}
 {"name":"withValue","kind":"function","module":"services/masker/src/server/settingFiles.test.ts","file":"services/masker/src/server/settingFiles.test.ts","line":107,"exported":false}
 {"name":"withWords","kind":"function","module":"services/core/src/repositories/testing/stageWorld.ts","file":"services/core/src/repositories/testing/stageWorld.ts","line":247,"exported":false}

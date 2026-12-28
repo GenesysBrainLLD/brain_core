@@ -16,7 +16,7 @@
 {"path":"apps/cli/src/keysHere.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":68,"is_test":false}
 {"path":"apps/cli/src/main.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":488,"is_test":false}
 {"path":"apps/cli/src/mcp/server.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":356,"is_test":false}
-{"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":435,"is_test":false}
+{"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":437,"is_test":false}
 {"path":"apps/cli/src/profile.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":442,"is_test":false}
 {"path":"apps/cli/src/store.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":793,"is_test":false}
 {"path":"apps/cli/src/text.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":76,"is_test":false}
@@ -224,7 +224,7 @@
 {"path":"packages/surface/src/release.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":17,"is_test":false}
 {"path":"packages/surface/src/schemas/changes.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":63,"is_test":false}
 {"path":"packages/surface/src/schemas/common.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":302,"is_test":false}
-{"path":"packages/surface/src/schemas/content.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":662,"is_test":false}
+{"path":"packages/surface/src/schemas/content.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":671,"is_test":false}
 {"path":"packages/surface/src/schemas/endUsers.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":10,"is_test":false}
 {"path":"packages/surface/src/schemas/erasures.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":125,"is_test":false}
 {"path":"packages/surface/src/schemas/identities.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":176,"is_test":false}
@@ -942,7 +942,7 @@
 {"path":"services/masker/src/edge/limits.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":131,"is_test":true}
 {"path":"services/masker/src/edge/limits.ts","service":"masker","layer":"service","owner":"masker/service","loc":115,"is_test":false}
 {"path":"services/masker/src/edge/mcp/server.ts","service":"masker","layer":"service","owner":"masker/service","loc":331,"is_test":false}
-{"path":"services/masker/src/edge/render.ts","service":"masker","layer":"service","owner":"masker/service","loc":298,"is_test":false}
+{"path":"services/masker/src/edge/render.ts","service":"masker","layer":"service","owner":"masker/service","loc":300,"is_test":false}
 {"path":"services/masker/src/edge/request.ts","service":"masker","layer":"service","owner":"masker/service","loc":221,"is_test":false}
 {"path":"services/masker/src/edge/searchQuestion.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":238,"is_test":true}
 {"path":"services/masker/src/edge/server.ts","service":"masker","layer":"service","owner":"masker/service","loc":503,"is_test":false}
@@ -1674,8 +1674,8 @@
 {"path":"tools/release/clients/sides.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":223,"is_test":false}
 {"path":"tools/release/clients/testing/cluster.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":73,"is_test":true}
 {"path":"tools/release/clients/testing/cluster.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":58,"is_test":false}
-{"path":"tools/release/clients/trees.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":82,"is_test":true}
-{"path":"tools/release/clients/trees.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":73,"is_test":false}
+{"path":"tools/release/clients/trees.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":86,"is_test":true}
+{"path":"tools/release/clients/trees.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":76,"is_test":false}
 {"path":"tools/release/clients/verdict.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":301,"is_test":true}
 {"path":"tools/release/clients/verdict.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":283,"is_test":false}
 {"path":"tools/release/clients/way.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":54,"is_test":false}
@@ -1700,7 +1700,7 @@
 {"path":"tools/release/installation/testing/world.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":209,"is_test":false}
 {"path":"tools/release/installation/write.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":60,"is_test":true}
 {"path":"tools/release/installation/write.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":398,"is_test":false}
-{"path":"tools/release/made.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":53,"is_test":false}
+{"path":"tools/release/made.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":56,"is_test":false}
 {"path":"tools/release/onInstalled.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":22,"is_test":false}
 {"path":"tools/release/packages.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":278,"is_test":true}
 {"path":"tools/release/packages.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":314,"is_test":false}
@@ -1858,7 +1858,7 @@
 {"path":"tools/tests/run.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":529,"is_test":false}
 {"path":"tools/tests/shards.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":573,"is_test":true}
 {"path":"tools/tests/shards.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":116,"is_test":false}
-{"path":"tools/tests/summary.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":902,"is_test":true}
+{"path":"tools/tests/summary.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":903,"is_test":true}
 {"path":"tools/tests/summary.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":319,"is_test":false}
 {"path":"tools/tests/table.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":482,"is_test":false}
 {"path":"tools/tests/testing/confinedStarts.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":87,"is_test":false}
