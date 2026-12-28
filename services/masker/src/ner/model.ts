@@ -119,7 +119,7 @@ function askedBy(label: string): string[] {
 /** Words as a label writes them: letters alone, blanks between two, or one underscore, hyphen or apostrophe ("passport_number", "E-mail", "Driver's license number"). */
 const AS_WORDS = /^\p{L}+(?:(?:\s+|[_'\u2019\u2010-])\p{L}+)*$/u;
 
-/** The letters of words, folded: what parts them and their case make no difference. */
+/** The letters of words alone: what parts them makes no difference, nor does their case, which those who ask fold. */
 const lettersOf = (words: string): string => words.replace(/\P{L}/gu, '');
 
 /** Of each reading of a value, the words its labels ask for it by, one or many of the thing: their letters alone. */

@@ -21,12 +21,13 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - For that rebuild no document has to be sent again, and no model is called: it reads the words that the database holds of each passage,
   and nothing is masked or embedded again. No setting is new, required or renamed.
 - **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before
-  stays as it was masked, and stays a source: nothing reads it again by itself. To have one read again, its writer sends it again, as a
+  stays as it was masked, and stays a source: nothing masks it again by itself. To have one read again, its writer sends it again, as a
   new version of the same document and with an Idempotency-Key of its own, which the CLI and the SDKs make by themselves; under the first
   one's key the first job is answered, and nothing is read. The query below names each document by its `source_doc`:
   - `pdf_…`, a document of pages: all of them, under that id, which is the `sourceDoc` of the CLI's document file and of the SDKs'
     `ingestDocument`. Sent without it, they make a second document beside the first;
-  - `mem_…`, a memory: under its own id, what follows `mem_`. A fact the chat remembered, and a turn of the chat, can only be deleted.
+  - `mem_…`, a memory: under its own id, what follows `mem_`. Where that id begins with a digit from `8` to `f`, it is a fact the chat
+    remembered: such a fact, as a turn of the chat, can only be deleted.
 
   This query lists the documents and the turns masked by an earlier release. It only reads, and cannot say what was hidden or left wrongly
   in them. Give it to the product's database with the `psql` line by which the guide rebuilds the indexes, [on a
@@ -64,7 +65,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A type an administrator declared takes its records whatever its name and its fields' names are. Where one of them read as a person, a
   place or a sum -- a type `cad`, a field `skipper` --, the write could be refused, `400 records_invalid`, with nothing said of which
   value or why. Those words are nobody's data, and stay as they are. A write that splits a datum between two values, a card's number say,
-  is refused still, `crossed`, by the path of each.
+  may be refused still, `crossed`, by the path of each: where no tag can stand for a part of it.
 - An answer that names a document, a type, a Space or a record by its id gives the id whole. In about one document in 3,700 the digits of the
   id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
 - The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
