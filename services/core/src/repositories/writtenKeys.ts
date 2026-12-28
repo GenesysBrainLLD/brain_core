@@ -58,15 +58,17 @@ const textsOf = (value: unknown): readonly string[] => (typeof value === 'string
 /**
  * The fields of a type's key that a write's masking writes one way, each with the values its rows store: those its unit's key names and its
  * reference, but for a day's and its period's words, which a key holds as the days they name. Of a field past KEY_VALUES_MOST values, a list's
- * items, the first of them, any other not told.
+ * items, the first of them, any other not told; nor is what a row states and its unit's key leaves out (records.ts, unitKeyOf): beside its
+ * reference, each field but its subject's, and of a subject of several groups, those of the others.
  */
 export function keyOf(type: TypeContract, { keys, cut }: WrittenKeys): readonly TypedKey[] {
     const within = type.period !== null && 'within' in type.period ? type.period.within : null;
+    const leftOut = (field: string) => keys.some((key) => key[field] === undefined && (type.subject.flat().includes(field) || (type.reference !== null && key[type.reference] !== undefined)));
     const dayless = new Set(type.fields.filter((field) => field.type !== 'date' && field.name !== within).map((field) => field.name));
     return [...new Set([...type.unitKey, ...(type.reference === null ? [] : [type.reference])])].filter((name) => dayless.has(name))
         .map((field): TypedKey => {
             const values = [...new Set(keys.flatMap((key) => textsOf(key[field])))];
-            const untold = values.length > KEY_VALUES_MOST ? 'words' : cut;
+            const untold = values.length > KEY_VALUES_MOST || leftOut(field) ? 'words' : cut;
             return { field, stored: values.slice(0, KEY_VALUES_MOST), ...(untold === null ? {} : { cut: untold }) };
         });
 }

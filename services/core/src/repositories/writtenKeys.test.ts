@@ -113,10 +113,10 @@ test('@lesson a key that writes `[]` to the letter, alone or in a list, where ot
 // word would be told as no row writes it; red with the reference left out, by which an occurrence of its own identifier is keyed.
 test('@lesson the fields of a key the masking writes one way are its unit\'s and its reference, but a date\'s and the period\'s words; each with its values in the rows, a list\'s item by item, each once', () => {
     const type = {
-        typeName: 'visit', unitKey: ['place', 'guests', 'day', 'season'], reference: 'ticket', period: { within: 'season' },
+        typeName: 'visit', unitKey: ['place', 'guests', 'day', 'season'], subject: [['place']], reference: 'ticket', period: { within: 'season' },
         fields: [['place', 'string'], ['guests', 'list'], ['day', 'date'], ['season', 'string'], ['ticket', 'identifier'], ['note', 'string']].map(([name, type]) => ({ name, type, description: 'A field.', required: false })),
     } as unknown as TypeContract;
-    const rows = [{ place: 'rose', guests: ['ada', ROSE], day: '2027-01-01', season: '[2027-01-01,2027-04-01)', participants: [ROSE] }, { place: ROSE, ticket: 'TK-7' }, { place: 'rose', guests: ['ada'], note: 'kept out' }];
+    const rows = [{ place: 'rose', guests: ['ada', ROSE], day: '2027-01-01', season: '[2027-01-01,2027-04-01)', participants: [ROSE] }, { place: ROSE, guests: [], ticket: 'TK-7' }, { place: 'rose', guests: ['ada'], note: 'kept out' }];
     const told = [{ field: 'place', stored: ['rose', ROSE] }, { field: 'guests', stored: ['ada', ROSE] }, { field: 'ticket', stored: ['TK-7'] }];
     assert.deepEqual(keyOf(type, { keys: rows, cut: null }), told);
     for (const cut of ['tags', 'words'] as const) assert.deepEqual(keyOf(type, { keys: rows, cut }), told.map((key) => ({ ...key, cut })));
@@ -126,11 +126,23 @@ test('@lesson the fields of a key the masking writes one way are its unit\'s and
 // @lesson -- red with a field's values cut at their bound told as all of them (writtenKeys.ts, keyOf): a value past it would be written as one that
 // no row holds.
 test('@lesson a field of a key with more values than are told says that any may be missing, whatever the rows\' own bounds; and its neighbour does not', () => {
-    const type = { typeName: 'visit', unitKey: ['place', 'guest'], reference: null, period: null,
+    const type = { typeName: 'visit', unitKey: ['place', 'guest'], subject: [['place']], reference: null, period: null,
         fields: ['place', 'guest'].map((name) => ({ name, type: 'string', description: 'A field.', required: false })) } as unknown as TypeContract;
     const berths = (n: number) => Array.from({ length: n }, (_, i) => ({ place: `berth ${i}`, guest: 'ada' }));
     for (const [n, cut, place, guest] of [[KEY_VALUES_MOST, null, undefined, undefined], [KEY_VALUES_MOST + 1, null, 'words', undefined], [KEY_VALUES_MOST + 1, 'tags', 'words', 'tags']] as const) {
         const [berth, by] = keyOf(type, { keys: berths(n), cut });
         assert.deepEqual([berth!.stored.length, berth!.cut, by!.stored, by!.cut], [KEY_VALUES_MOST, place, ['ada'], guest], `${n}, ${cut}`);
     }
+});
+
+// @lesson -- red with what a row states and its unit's key leaves out not told (writtenKeys.ts, keyOf): a value that the rows show would be written
+// as one that none does, and a filter by it lose them.
+test('@lesson a field that some row\'s unit\'s key leaves out, though the row may state it, says that any value may be missing: beside a reference, all but its subject\'s; of a subject of several groups, those of the others', () => {
+    const type = { typeName: 'order', unitKey: ['buyer', 'item'], subject: [['buyer']], reference: 'number', period: null,
+        fields: ['buyer', 'item', 'number'].map((name) => ({ name, type: 'string', description: 'A field.', required: false })) } as unknown as TypeContract;
+    const cuts = (of: TypeContract, ...keys: WrittenKey[]) => Object.fromEntries(keyOf(of, { keys, cut: null }).map(({ field, cut }) => [field, cut]));
+    const [whole, alone] = [{ buyer: 'quay', item: 'rose' }, { buyer: 'quay' }];
+    assert.deepEqual(cuts(type, whole, alone), { buyer: undefined, item: undefined, number: undefined }, 'no reference: a row of no item states none');
+    assert.deepEqual(cuts(type, whole, { buyer: 'quay', number: 'N-1' }), { buyer: undefined, item: 'words', number: undefined });
+    assert.deepEqual(cuts({ ...type, reference: null, subject: [['buyer'], ['item']] }, whole, alone), { buyer: undefined, item: 'words' });
 });
