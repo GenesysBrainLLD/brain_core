@@ -89,13 +89,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 80 connections at once, and no search was refused for
   want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
   guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
-- Four things that the API's document and the refusals say are put right: which documents a turn proposes forgotten, and counts past its
-  bound (`memory.forget`, `memory.forgetLeftOut`); which answers go with a deleted conversation, or with facts forgotten
-  (`deleteConversation`, `forgetFacts`); that a name in clear may come from a brief or a record as well as from a page, and a value such as
-  an amount from the question too (`values`); and that the anchor is your installation's, which each client is given, never a release's
-  (`anchor_missing`, `getMaskerCertificates`, `gb profile add`). What the product does is the same.
-- On a Mac, `./tools/renew-certificates` says to replace first each copy of the anchor, then to start again the programs that have read the
-  one before. It said the two the other way round, and a program that starts on an old copy is refused.
+- Four things that the API's document and the refusals say are put right. With a row, a turn proposes forgotten the copies of its words that
+  the search found, not every one that its writer wrote; it may propose a document that states what holds now in the place of a row's value,
+  and a document of pages too, which `forgetFacts` answers `not_found` (`memory.forget`, `memory.forgetLeftOut`). With a deleted
+  conversation, or with facts forgotten, go the answers whose model was shown something of them, and those that rest on a version of the
+  catalog that goes with them or loses its texts (`deleteConversation`, `forgetFacts`). A name in clear that a row's own write does not hold
+  comes from another write of the same Space; in an answer, from a brief or a record as well as from a page, and an amount from the question
+  too (`values`, `briefValues`, `nowValues`, `besideValues`). And the anchor is your installation's, which each client is given, never a
+  release's (`getMaskerCertificates`, `gb profile add`): the next step of `anchor_missing` is now a line that the CLI takes. Only the words
+  change: what the API takes, does and answers there is the same.
+- On a Mac, `./tools/renew-certificates` says what to do next in the order that works: start the product, replace each copy of the anchor,
+  then start again each program that has read the one before. It had the programs started again first, while the product was off and on
+  copies not yet replaced: a program that starts on an old copy is refused.
 
 ### Security
 
