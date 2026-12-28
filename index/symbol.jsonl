@@ -10533,7 +10533,7 @@
 {"name":"SUMMARY_TARGETS","kind":"const","module":"tools/sealed/testing/twoWorlds.ts","file":"tools/sealed/testing/twoWorlds.ts","line":710,"exported":false}
 {"name":"SUMMARY_TEXT","kind":"const","module":"services/core/src/ingest/document/brief.ts","file":"services/core/src/ingest/document/brief.ts","line":45,"exported":false}
 {"name":"SUMS_IN_TWO_SCRIPTS","kind":"const","module":"services/masker/src/pipeline/counters.test.ts","file":"services/masker/src/pipeline/counters.test.ts","line":137,"exported":false}
-{"name":"SUPERSCRIPTS","kind":"const","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":77,"exported":false}
+{"name":"SUPERSCRIPTS","kind":"const","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":94,"exported":false}
 {"name":"SUPERSCRIPT_DIGITS","kind":"const","module":"services/masker/src/detectors/separators.test.ts","file":"services/masker/src/detectors/separators.test.ts","line":543,"exported":false}
 {"name":"SUPERSCRIPT_DIGITS","kind":"const","module":"services/masker/src/detectors/table.ts","file":"services/masker/src/detectors/table.ts","line":160,"exported":false}
 {"name":"SUPERSEDED_COLUMN","kind":"const","module":"tools/files.test.ts","file":"tools/files.test.ts","line":116,"exported":false}
@@ -14085,7 +14085,7 @@
 {"name":"bodySettled","kind":"function","module":"services/core/src/http/server.ts","file":"services/core/src/http/server.ts","line":793,"exported":false}
 {"name":"bodyText","kind":"function","module":"packages/model-client/src/client.ts","file":"packages/model-client/src/client.ts","line":209,"exported":false}
 {"name":"bold","kind":"function","module":"services/masker/src/pipeline/mask.test.ts","file":"services/masker/src/pipeline/mask.test.ts","line":551,"exported":false}
-{"name":"bold","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":193,"exported":false}
+{"name":"bold","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":210,"exported":false}
 {"name":"bold","kind":"function","module":"services/masker/src/pipeline/urls.test.ts","file":"services/masker/src/pipeline/urls.test.ts","line":736,"exported":false}
 {"name":"bookPage","kind":"function","module":"tools/erasure/clearNames.test.ts","file":"tools/erasure/clearNames.test.ts","line":558,"exported":false}
 {"name":"bordersOf","kind":"function","module":"tools/sealed/testing/heldWorlds.ts","file":"tools/sealed/testing/heldWorlds.ts","line":39,"exported":true}
@@ -14273,7 +14273,7 @@
 {"name":"c","kind":"function","module":"services/masker/src/pipeline/clearNames.test.ts","file":"services/masker/src/pipeline/clearNames.test.ts","line":205,"exported":false}
 {"name":"c","kind":"function","module":"services/masker/src/pipeline/derivedContracts.test.ts","file":"services/masker/src/pipeline/derivedContracts.test.ts","line":28,"exported":false}
 {"name":"c","kind":"function","module":"services/masker/src/pipeline/gates.test.ts","file":"services/masker/src/pipeline/gates.test.ts","line":6,"exported":false}
-{"name":"c","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":76,"exported":false}
+{"name":"c","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":93,"exported":false}
 {"name":"cacheFields","kind":"function","module":"packages/model-client/src/json.test.ts","file":"packages/model-client/src/json.test.ts","line":38,"exported":false}
 {"name":"cacheKey","kind":"function","module":"tools/gold/weights.ts","file":"tools/gold/weights.ts","line":49,"exported":true}
 {"name":"cacheKeyOf","kind":"function","module":"packages/model-client/src/client.ts","file":"packages/model-client/src/client.ts","line":42,"exported":true}
@@ -14631,7 +14631,7 @@
 {"name":"chunkNonce","kind":"function","module":"tools/copies/age.ts","file":"tools/copies/age.ts","line":83,"exported":false}
 {"name":"circled","kind":"function","module":"services/masker/src/pipeline/gates.test.ts","file":"services/masker/src/pipeline/gates.test.ts","line":8,"exported":false}
 {"name":"circled","kind":"function","module":"services/masker/src/pipeline/scan.test.ts","file":"services/masker/src/pipeline/scan.test.ts","line":360,"exported":false}
-{"name":"circled","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":80,"exported":false}
+{"name":"circled","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":97,"exported":false}
 {"name":"circledLetters","kind":"function","module":"services/masker/src/pipeline/derived.test.ts","file":"services/masker/src/pipeline/derived.test.ts","line":1241,"exported":false}
 {"name":"citedIn","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":753,"exported":true}
 {"name":"citingOf","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":1009,"exported":false}
@@ -20412,7 +20412,7 @@
 {"name":"ner","kind":"const","module":"tools/masking-benchmark/latency.real.ts","file":"tools/masking-benchmark/latency.real.ts","line":41,"exported":false}
 {"name":"ner","kind":"const","module":"tools/masking-benchmark/lotGroups.real.ts","file":"tools/masking-benchmark/lotGroups.real.ts","line":29,"exported":false}
 {"name":"ner","kind":"function","module":"services/masker/src/pipeline/cost.test.ts","file":"services/masker/src/pipeline/cost.test.ts","line":73,"exported":false}
-{"name":"ner","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":11,"exported":false}
+{"name":"ner","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":12,"exported":false}
 {"name":"ner","kind":"function","module":"tools/product/up.test.ts","file":"tools/product/up.test.ts","line":56,"exported":false}
 {"name":"ner","kind":"function","module":"tools/sealed/chatDeletion.test.ts","file":"tools/sealed/chatDeletion.test.ts","line":27,"exported":false}
 {"name":"ner","kind":"function","module":"tools/sealed/chatMaintenance.test.ts","file":"tools/sealed/chatMaintenance.test.ts","line":18,"exported":false}
@@ -24095,7 +24095,7 @@
 {"name":"scoreOf","kind":"function","module":"tools/masking-benchmark/run.ts","file":"tools/masking-benchmark/run.ts","line":360,"exported":true}
 {"name":"scoreSet","kind":"function","module":"tools/masking-benchmark/score.ts","file":"tools/masking-benchmark/score.ts","line":117,"exported":true}
 {"name":"scoreTables","kind":"function","module":"tools/masking-benchmark/tables.ts","file":"tools/masking-benchmark/tables.ts","line":120,"exported":true}
-{"name":"scored","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":81,"exported":false}
+{"name":"scored","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":98,"exported":false}
 {"name":"scoredMasked","kind":"function","module":"tools/masking-benchmark/run.ts","file":"tools/masking-benchmark/run.ts","line":306,"exported":true}
 {"name":"scramVerifier","kind":"function","module":"packages/db/src/installer.ts","file":"packages/db/src/installer.ts","line":33,"exported":true}
 {"name":"scratch","kind":"const","module":"tools/product/database.test.ts","file":"tools/product/database.test.ts","line":29,"exported":false}
@@ -24612,7 +24612,7 @@
 {"name":"shown","kind":"function","module":"services/masker/src/identity/growth.test.ts","file":"services/masker/src/identity/growth.test.ts","line":19,"exported":false}
 {"name":"shown","kind":"function","module":"services/masker/src/pipeline/question.ts","file":"services/masker/src/pipeline/question.ts","line":521,"exported":false}
 {"name":"shown","kind":"function","module":"services/masker/src/pipeline/readings.test.ts","file":"services/masker/src/pipeline/readings.test.ts","line":22,"exported":false}
-{"name":"shown","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":16,"exported":false}
+{"name":"shown","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":17,"exported":false}
 {"name":"shown","kind":"function","module":"tools/clients/printed.test.ts","file":"tools/clients/printed.test.ts","line":56,"exported":false}
 {"name":"shown","kind":"function","module":"tools/compare/answers.ts","file":"tools/compare/answers.ts","line":38,"exported":false}
 {"name":"shown","kind":"function","module":"tools/copies/tar.test.ts","file":"tools/copies/tar.test.ts","line":57,"exported":false}
@@ -25349,7 +25349,7 @@
 {"name":"summedByTheAgent","kind":"function","module":"tools/sealed/computeBound.test.ts","file":"tools/sealed/computeBound.test.ts","line":85,"exported":false}
 {"name":"sums","kind":"function","module":"tools/pins/places.ts","file":"tools/pins/places.ts","line":128,"exported":false}
 {"name":"sumsAsCells","kind":"function","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":216,"exported":false}
-{"name":"superscript","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":78,"exported":false}
+{"name":"superscript","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":95,"exported":false}
 {"name":"supersededReads","kind":"function","module":"tools/additive/check.ts","file":"tools/additive/check.ts","line":314,"exported":true}
 {"name":"supplier","kind":"function","module":"services/core/src/search/tools.test.ts","file":"services/core/src/search/tools.test.ts","line":63,"exported":false}
 {"name":"supportOfFound","kind":"function","module":"services/core/src/answer/tools.ts","file":"services/core/src/answer/tools.ts","line":30,"exported":true}
@@ -25716,7 +25716,7 @@
 {"name":"titleOf","kind":"function","module":"tools/pins/current.ts","file":"tools/pins/current.ts","line":160,"exported":true}
 {"name":"titlePrefix","kind":"function","module":"services/masker/src/tags/normalize.ts","file":"services/masker/src/tags/normalize.ts","line":105,"exported":false}
 {"name":"titleText","kind":"function","module":"services/masker/src/testing/corpus/scene.ts","file":"services/masker/src/testing/corpus/scene.ts","line":497,"exported":false}
-{"name":"titled","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":196,"exported":false}
+{"name":"titled","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":213,"exported":false}
 {"name":"titledWorld","kind":"function","module":"tools/sealed/firstContext.test.ts","file":"tools/sealed/firstContext.test.ts","line":93,"exported":false}
 {"name":"tlsIdentity","kind":"function","module":"packages/masker-wire/src/settingFiles.ts","file":"packages/masker-wire/src/settingFiles.ts","line":492,"exported":true}
 {"name":"tlsIdentity","kind":"function","module":"packages/masker-wire/src/settingFiles.ts","file":"packages/masker-wire/src/settingFiles.ts","line":493,"exported":true}
@@ -26698,7 +26698,7 @@
 {"name":"whyOf","kind":"function","module":"tools/ddl/render.test.ts","file":"tools/ddl/render.test.ts","line":423,"exported":false}
 {"name":"whyOf","kind":"function","module":"tools/rehearsal/counter.ts","file":"tools/rehearsal/counter.ts","line":109,"exported":false}
 {"name":"wide","kind":"function","module":"services/masker/src/pipeline/propagation.test.ts","file":"services/masker/src/pipeline/propagation.test.ts","line":517,"exported":false}
-{"name":"wide","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":79,"exported":false}
+{"name":"wide","kind":"function","module":"services/masker/src/pipeline/spans.test.ts","file":"services/masker/src/pipeline/spans.test.ts","line":96,"exported":false}
 {"name":"wideTables","kind":"function","module":"tools/sealed/answerSources.test.ts","file":"tools/sealed/answerSources.test.ts","line":397,"exported":false}
 {"name":"widened","kind":"function","module":"services/masker/src/pipeline/alone.ts","file":"services/masker/src/pipeline/alone.ts","line":330,"exported":false}
 {"name":"widened","kind":"function","module":"tools/ddl/homonyms.test.ts","file":"tools/ddl/homonyms.test.ts","line":276,"exported":false}

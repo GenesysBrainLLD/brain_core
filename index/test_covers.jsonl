@@ -3362,6 +3362,7 @@
 {"test_file":"services/masker/src/pipeline/spans.test.ts","module":"services/masker/src/detectors/index.ts","kind":"lesson"}
 {"test_file":"services/masker/src/pipeline/spans.test.ts","module":"services/masker/src/detectors/types.ts","kind":"lesson"}
 {"test_file":"services/masker/src/pipeline/spans.test.ts","module":"services/masker/src/ner/port.ts","kind":"lesson"}
+{"test_file":"services/masker/src/pipeline/spans.test.ts","module":"services/masker/src/pipeline/occupancy.ts","kind":"lesson"}
 {"test_file":"services/masker/src/pipeline/spans.test.ts","module":"services/masker/src/pipeline/spans.ts","kind":"lesson"}
 {"test_file":"services/masker/src/pipeline/spans.test.ts","module":"services/masker/src/tags/normalize.ts","kind":"lesson"}
 {"test_file":"services/masker/src/pipeline/spans.test.ts","module":"services/masker/src/testing/cost.ts","kind":"lesson"}
