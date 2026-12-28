@@ -37,7 +37,7 @@ import { clearNameKeys, releasedNames } from './clearNames.ts';
 import { askedAlone, namesAlone, READ_ALONE, type AlsoAsked } from './alone.ts';
 import type { SecondaryCache } from './secondaryCache.ts';
 import { Occupancy } from './occupancy.ts';
-import { keyWriting, rowsOf, tagTypeOf, type KeysToWrite, type Writing, writingAt, writtenAgain } from './recordKeys.ts';
+import { keyWriting, staysAsRead, tagTypeOf, type KeysToWrite, type Writing, writingAt, writtenAgain } from './recordKeys.ts';
 import { categoryOf, type CopiedSpan, escapePositions, type FinalSpan, knownNameOf, type OffContainer, type ResolveContext, resolveSpans, type ResolvedSpans, withCopies } from './spans.ts';
 import { urlWritingCanonical } from './urls.ts';
 
@@ -799,62 +799,54 @@ export function writeOfPlan(planned_: WholePlan, deps: MaskDeps) {
 }
 
 /**
- * What hides of a key's value read alone, after its field's name, a contract's word: what the model reads of it whatever stands beside it where
- * a record writes it (recordKeys.ts); nothing of a value that the escape writes otherwise.
+ * The spans of a typed write with each value of its key in its one writing (recordKeys.ts), in every record of it. The text is resolved `again`
+ * with what these hide past the records' readings, so that no word stands in clear beside its tag: a name, a reading as any other, carried to its
+ * other occurrences; and what a key hides wherever else the values write it (writtenAgain), as a copied value is. But a value that stays as its
+ * records read it (staysAsRead) does so in every field of the key that the write has it in, whatever another key hides.
  */
-async function readAlone(field: string, value: string, deps: MaskDeps, signal: AbortSignal): Promise<Writing> {
-    const head = `${field}: `;
-    const { escaped, resolved } = await plan(`${head}${value}`, deps, signal, [], [{ start: 0, end: head.length }]);
-    return (escaped === `${head}${value}` ? writingAt(resolved.spans, head.length, escaped.length) : null) ?? [];
-}
-
-/**
- * The spans of a typed write with each value of its key in its one writing (recordKeys.ts), in every record of it, a value read alone once and
- * only while the call's time holds it. The text is resolved `again` with what these hide past the records' readings, so that no word stands in
- * clear beside its tag: a name, a reading as any other, carried to its other occurrences; and what a key hides wherever else the values write it
- * (writtenAgain), as a copied value is.
- */
-async function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, at: (clear: number) => number,
-    again: (named: readonly NerSpan[], copies: readonly CopiedSpan[]) => ResolvedSpans, deps: MaskDeps, signal: AbortSignal): Promise<ResolvedSpans> {
-    const alone = new Map<string, Writing>();
-    const before = new Map<string, Writing>();
-    const values = keys.values.map((key) => ({ ...key, at: key.at.map(at).filter((start) => escaped.startsWith(key.value, start)) }));
-    type Place = { readonly field: string; readonly start: number; readonly end: number; readonly own: Writing; readonly writing: Writing };
-    const written = async (spans: readonly FinalSpan[]) => {
-        const out: Place[] = [];
-        for (const { field, value, at: starts } of values) {
-            const own = starts.map((start) => writingAt(spans, start, start + value.length));
-            if (!own.every((writing) => writing !== null)) continue;
-            const place = `${field}: ${value}`;
-            const writing = await keyWriting(deps.keys, value, own, rowsOf(keys, field), async () => {
-                if (!alone.has(place) && keys.spare()) alone.set(place, await readAlone(field, value, deps, signal));
-                return alone.get(place) ?? [];
-            }, before.get(place));
+function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, at: (clear: number) => number,
+    again: (named: readonly NerSpan[], copies: readonly CopiedSpan[]) => ResolvedSpans, deps: MaskDeps): ResolvedSpans {
+    type Value = { readonly field: string; readonly value: string; readonly at: readonly number[] };
+    type Place = { readonly start: number; readonly end: number; readonly own: Writing; readonly writing: Writing };
+    const values = keys.values.map((key): Value => ({ ...key, at: key.at.map(at).filter((start) => escaped.startsWith(key.value, start)) }));
+    const read = (spans: readonly FinalSpan[], { value, at: starts }: Value) => starts.map((start) => ({ start, end: start + value.length, own: writingAt(spans, start, start + value.length) }));
+    const stays = staysAsRead(values, keys.rows, (key) => read(first.spans, key).flatMap(({ own }) => (own === null ? [] : [own])));
+    const asRead = values.filter(({ value }) => stays(value)).flatMap((key) => read(first.spans, key).flatMap(({ own, ...place }): Place[] => (own === null ? [] : [{ ...place, own, writing: own }])));
+    const written = (spans: readonly FinalSpan[], before: ReadonlyMap<Value, Writing>) => {
+        const places: Place[] = [], writings = new Map<Value, Writing>();
+        for (const key of values.filter(({ value }) => !stays(value))) {
+            const of = read(spans, key), own = of.map((place) => place.own);
+            const writing = own.every((one) => one !== null) ? keyWriting(key.value, own, keys.rows.get(key.field)!, before.get(key)) : null;
             if (writing === null) continue;
-            before.set(place, writing);
-            starts.forEach((start, i) => out.push({ field, start, end: start + value.length, own: own[i]!, writing }));
+            writings.set(key, writing);
+            places.push(...of.map((place) => ({ ...place, own: place.own!, writing })));
         }
-        return out;
+        return { places, writings };
     };
-    const placed = (of: readonly Place[]) => {
+    const spansOf = (places: readonly Place[]) => places.flatMap(({ start, writing }) => writing.map((s): FinalSpan => ({ ...s, start: start + s.start, end: start + s.end })));
+    const takenBy = (places: readonly Place[]) => {
         const taken = new Occupancy(escaped.length);
-        for (const place of of) taken.add(place);
-        return { taken, spans: of.flatMap(({ field, start, writing }) => writing.map((s): FinalSpan => ({ ...s, start: start + s.start, end: start + s.end, key: rowsOf(keys, field).ids }))) };
+        for (const place of places) taken.add(place);
+        return taken;
     };
+    const kept = takenBy(asRead);
     let resolved = first;
-    let places = await written(resolved.spans);
+    let { places, writings } = written(resolved.spans, new Map());
     const named = places.flatMap(({ start, own, writing }) => writing.flatMap((s): NerSpan[] => (isName(s.type) && !own.some((o) => o.start === s.start && o.end === s.end)
         ? [{ start: start + s.start, end: start + s.end, type: s.type, category: KNOWN_READING[s.type], score: 1 }] : [])));
-    const keyed = placed(places);
-    const words = keys.words.map((s) => ({ ...s, start: at(s.start), end: at(s.end) })).filter((s) => !keyed.taken.overlaps(s));
-    const copies = writtenAgain(escaped, keyed.spans, resolved.spans, words)
+    const keyed = takenBy(places);
+    const others = keys.words.map((s) => ({ ...s, start: at(s.start), end: at(s.end) })).filter((s) => !keyed.overlaps(s));
+    const copies = writtenAgain(escaped, spansOf(places), resolved.spans, others)
         .map((s): CopiedSpan => ({ start: s.start, end: s.end, type: tagTypeOf(s), category: isName(s.type) ? undefined : categoryOf(s) }));
     if (named.length + copies.length > 0) {
         resolved = again(named, copies);
-        places = await written(resolved.spans);
+        places = written(resolved.spans, writings).places;
     }
-    const { taken, spans } = placed(places);
-    return { ...resolved, spans: [...resolved.spans.filter((s) => !taken.overlaps(s)), ...spans].sort((a, b) => a.start - b.start || a.end - b.end) };
+    const taken = takenBy(places);
+    return {
+        ...resolved, hidden: [...resolved.hidden.filter((line) => !kept.overlaps(line)), ...first.hidden.filter((line) => kept.overlaps(line))],
+        spans: [...resolved.spans.filter((s) => !taken.overlaps(s) && !kept.overlaps(s)), ...spansOf([...asRead, ...places])].sort((a, b) => a.start - b.start || a.end - b.end),
+    };
 }
 
 /**
@@ -945,8 +937,8 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     resolved = copied(resolved, []);
     if (keys !== undefined && keys.values.length > 0) {
         // What the keys hide is hidden whatever the profile leaves in clear, as a copied value is.
-        resolved = await keysWritten(escaped, resolved, keys, (at) => escapedAt[at]!,
-            (named, more) => copied(resolveSpans(escaped, detectorSpans, [...readings, ...named].sort((a, b) => a.start - b.start || a.end - b.end), resolving), more), deps, signal);
+        resolved = keysWritten(escaped, resolved, keys, (at) => escapedAt[at]!,
+            (named, more) => copied(resolveSpans(escaped, detectorSpans, [...readings, ...named].sort((a, b) => a.start - b.start || a.end - b.end), resolving), more), deps);
         lap('stages');
     }
     const spans = resolved.spans;
@@ -1039,14 +1031,9 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
         && (p.span as { readonly foundInUrl?: true }).foundInUrl !== true && (p.span as { readonly fromUrl?: true }).fromUrl !== true);
     const vetoed = vetoGuard(deps.keys, deps.vetoes);
     const coreference = corefer(persons.map((p) => p.canonical!), vetoed.names);
-    // A record's key keeps its own identity, which every record writes (recordKeys.ts): linked to a name of one, it would be another there. But
-    // where the type's rows hold the linked one and not its own, written before the keys had one writing, it is linked as they are.
-    const heldIn = (rows: ReadonlySet<string>, canonical: string) => rows.has(identify(deps.keys, 'PERSON', canonical).id);
     persons.forEach((p, i) => {
-        const linked = coreference.canonicals[i]!, rows = (p.span as { readonly key?: ReadonlySet<string> }).key;
-        if (rows !== undefined && (heldIn(rows, p.canonical!) || !heldIn(rows, linked))) return;
-        if (linked !== p.canonical) p.linked = true;
-        p.canonical = linked;
+        if (coreference.canonicals[i] !== p.canonical) p.linked = true;
+        p.canonical = coreference.canonicals[i];
     });
     // A partial name the text holds no full name of: the one person of the conversation its part names (MaskDeps.anchors), if one alone.
     const anchors = new Map<string, Set<string>>();

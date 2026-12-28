@@ -1,21 +1,23 @@
-// A TYPED RECORD'S KEY, WRITTEN ONE WAY. The masking reads a value with what stands beside it, so that a key would be a word in one record and
-// a tag in the next, and one thing two units. Each value of a field of the key takes one writing in every record of its write (mask.ts, plan):
-// the tag that the type's rows hold of it; else the widest its records' own readings hide of it; else the word, where the rows show it so; else
-// what the model hides of it read alone, after its field's name. Never less than a record's own reading hides, and never a tag of another type
-// than it reads, whose exit in clear is another's, but for one that the rows hold already. A value that its own record reads as a counted tag's,
-// a card's or a URL's stays as each record reads it: no such tag is one in every write. What a key hides is hidden wherever else the write's
-// values write it (writtenAgain): no record shows the word beside its tag. What the rows then hold in each field of the key, the word or the
-// tag, goes with the write's vocabulary, an entry each (keyEntries), and a filter of that field asks it (question.ts, maskFieldValue). Pure: the
-// reading alone is the caller's.
+// A TYPED RECORD'S KEY, WRITTEN ONE WAY. The masking reads a value with what stands beside it, so that a key would be a word in one record
+// and a tag in the next, and one thing two units. A value of a field of the key takes one writing in every record of its write (mask.ts,
+// plan): the tag that the type's rows hold of it, else the widest that its records' own readings hide of it. Never less than a record's own
+// reading hides, and never a tag of another type than it reads, whose exit in clear is another's, but for one that the rows hold already. A
+// value that the rows show as a word, or hold under two tags or under one that hides less than a record does, or may show where they were
+// not told to the end (staysAsRead), stays as each record reads it: whichever way it were written, a part of its rows would leave its unit,
+// and a filter by it lose them. So does one that a record reads as a counted tag's, a card's or a URL's: no such tag is one in every write.
+// What a key hides is hidden wherever else the write's values write it (writtenAgain): no record shows the word beside its tag. What the
+// rows then hold in each field of the key goes with the write's vocabulary (keyEntries), and a filter of that field asks it (question.ts,
+// maskFieldValue).
 
-import { REDACTED, parseTags, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
+import { parseTags } from '../../../../packages/gbtag/src/index.ts';
+import type { TypedKey } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import { CANONICAL_BYTES } from '../codec/content.ts';
 import { type EntityType, NAME_TYPES, TIER12_TYPES, type NameType, type Tier12Type } from '../entities.ts';
 import { identify } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { keyTagEntry, keyWordEntry } from '../tags/vocabulary.ts';
+import { keyTagEntry, keyWordEntry, vocabularyForm } from '../tags/vocabulary.ts';
 import { Dictionary, type Edges, marked } from './dictionary.ts';
 import { foldText, holdsAsFolded, unfolded } from './fold.ts';
 import { utf8Length } from './largeValue.ts';
@@ -28,55 +30,71 @@ export type Writing = readonly FinalSpan[];
 /** A value of a field of the key in a write's clear text: its field, itself, and where each record writes it. */
 export type KeyValue = { readonly field: string; readonly value: string; readonly at: readonly number[] };
 
-/** How a type's rows write a field's values: the words, the identities their tags name, and the tags by what stands in clear around them, the first tag's identity first. */
-export type RowsWriting = {
-    readonly words: ReadonlySet<string>;
-    readonly ids: ReadonlySet<string>;
-    readonly tagged: ReadonlyArray<{ readonly clear: readonly string[]; readonly rows: ReadonlyMap<string, ReadonlyArray<readonly HeldTag[]>> }>;
-};
+/** A value as a row stores it under tags, each one that its piece of the value may take, and what that hides of it. */
+type Held = { readonly stored: string; readonly writing: Writing };
+/**
+ * How a type's rows write a field's values: each as it is stored, by the form in which a filter compares it, case aside; each writing of a value
+ * that they hold under tags; and what of them was not told to the end (TypedKey).
+ */
+export type RowsWriting = { readonly words: ReadonlySet<string>; readonly held: (value: string) => readonly Held[]; readonly cut?: TypedKey['cut'] };
 type HeldTag = { readonly type: Tier12Type; readonly id: string };
+/** The rows' values that hold tags, by what stands in clear around these, each with its tags, under the first one's identity. */
+type Tagged = { readonly clear: readonly string[]; readonly rows: Map<string, Array<{ readonly stored: string; readonly tags: readonly HeldTag[] }>> };
 
 type Stretch = { readonly start: number; readonly end: number };
 /** Where a value of words stands in a write's clear text -- none of a number, a sum, a day, a yes or no --, and whether its field is the key's. */
 export type WordsStretch = Stretch & { readonly key: boolean };
 
-/** What a write's keys are written by: their values, how the type's rows write each field, whether the call's time holds a reading more, and its values of words. */
-export type KeysToWrite = {
-    readonly values: readonly KeyValue[]; readonly rows: ReadonlyMap<string, RowsWriting>; readonly spare: () => boolean; readonly words: readonly WordsStretch[];
-};
-
-const NO_ROWS: RowsWriting = { words: new Set(), ids: new Set(), tagged: [] };
-/** How the rows write the field of a key's value. */
-export const rowsOf = (keys: KeysToWrite, field: string): RowsWriting => keys.rows.get(field) ?? NO_ROWS;
+/** What a write's keys are written by: their values, how the type's rows write each field of the key, by its name, and its values of words. */
+export type KeysToWrite = { readonly values: readonly KeyValue[]; readonly rows: ReadonlyMap<string, RowsWriting>; readonly words: readonly WordsStretch[] };
 
 /** A field's values as the type's rows store them, read once for a write; one that holds a tag of no identity tells nothing. */
-export function readRows(stored: readonly string[]): RowsWriting {
+export function readRows(keys: TagKeys, { stored, cut }: TypedKey): RowsWriting {
     const words = new Set<string>();
-    const ids = new Set<string>();
-    const tagged = new Map<string, { readonly clear: readonly string[]; readonly rows: Map<string, HeldTag[][]> }>();
+    const tagged = new Map<string, Tagged>();
     for (const text of stored) {
+        words.add(vocabularyForm(text));
         const tags = parseTags(text);
         const held = tags.flatMap((tag): HeldTag[] => (tag.kind === 'tier12' ? [{ type: tag.type, id: tag.id }] : []));
-        if (tags.length === 0) words.add(text);
-        for (const { id } of held) ids.add(id);
         if (held.length === 0 || held.length < tags.length) continue;
         const clear = [...tags.map((tag, i) => text.slice(i === 0 ? 0 : tags[i - 1]!.end, tag.start)), text.slice(tags.at(-1)!.end)];
         const place = JSON.stringify(clear);
-        const known = tagged.get(place) ?? { clear, rows: new Map<string, HeldTag[][]>() };
+        const known = tagged.get(place) ?? { clear, rows: new Map() };
         tagged.set(place, known);
-        known.rows.set(held[0]!.id, [...known.rows.get(held[0]!.id) ?? [], held]);
+        known.rows.set(held[0]!.id, [...known.rows.get(held[0]!.id) ?? [], { stored: text, tags: held }]);
     }
-    return { words, ids, tagged: [...tagged.values()] };
+    const read = new Map<string, readonly Held[]>();
+    const held = (value: string) => {
+        const writings = read.get(value) ?? [...tagged.values()].flatMap((rows) => heldWritings(keys, value, rows));
+        read.set(value, writings);
+        return writings;
+    };
+    return { words, held, ...(cut === undefined ? {} : { cut }) };
 }
 
-/** The entries of what a typed write's records, masked, hold whole in each field of their key, a list's item by item: a word in clear, or one identity's tag. */
-export function keyEntries(keys: TagKeys, type: string, fields: readonly string[], records: ReadonlyArray<Readonly<Record<string, unknown>>>): string[] {
+/**
+ * The entries of what a typed write's records, in clear and `masked`, hold whole in each field of their key, a list's item by item: one
+ * identity's tag, or a word; each with whether the type's rows, these among them and told to the end, write the value so `alone`, which a filter
+ * asks by: where they do not, one writing asked would lose the rows of the other. Each of what its own record shows, and of no other's.
+ */
+export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string, RowsWriting>, records: ReadonlyArray<Readonly<Record<string, unknown>>>,
+    masked: ReadonlyArray<Readonly<Record<string, unknown>>>): string[] {
     const out = new Set<string>();
-    for (const record of records) for (const field of fields) for (const text of [record[field]].flat()) {
-        if (typeof text !== 'string') continue;
-        const [tag] = parseTags(text);
-        if (tag === undefined && !text.includes(REDACTED)) out.add(keyWordEntry(keys, { type, field }, unescapeLiterals(text)));
-        else if (tag?.kind === 'tier12' && tag.start === 0 && tag.end === text.length) out.add(keyTagEntry(keys, { type, field }, tag));
+    for (const [field, told] of rows) {
+        const written = new Map<string, Set<string>>();
+        masked.forEach((record, i) => [record[field]].flat().forEach((text, j) => {
+            const value = String([records[i]![field]].flat()[j]);
+            if (typeof text === 'string') written.set(value, (written.get(value) ?? new Set()).add(text));
+        }));
+        for (const [value, texts] of written) {
+            const read = [...texts].map((text) => ({ text, tags: parseTags(text) }));
+            const word = read.some(({ tags }) => tags.length === 0);
+            const tagged = read.filter(({ tags }) => tags.some(({ kind }) => kind === 'tier12'));
+            const ways = new Set([...told.held(value).map(({ stored }) => stored), ...tagged.map(({ text }) => text)]).size + Number(word || told.words.has(vocabularyForm(value)));
+            const alone = told.cut === undefined && ways === 1;
+            if (word) out.add(keyWordEntry(keys, { type, field }, value, alone));
+            for (const { text, tags: [tag] } of tagged) if (tag?.kind === 'tier12' && tag.start === 0 && tag.end === text.length) out.add(keyTagEntry(keys, { type, field }, tag, value, alone));
+        }
     }
     return [...out];
 }
@@ -160,22 +178,19 @@ function piecesOf(value: string, clear: readonly string[]): Array<{ readonly sta
     return out;
 }
 
-/** The writing with which the rows hold a value: each tag one that its piece of the value may take, all else as they show it. */
-function heldWriting(keys: TagKeys, value: string, rows: RowsWriting): Writing | null {
-    for (const { clear, rows: tagged } of rows.tagged) {
-        const pieces = piecesOf(value, clear);
-        if (pieces === null) continue;
-        const read = pieces.map((piece) => identitiesOf(keys, value.slice(piece.start, piece.end)));
-        const held = [...read[0]!.keys()].flatMap((id) => tagged.get(id) ?? []).find((tags) => tags.every((tag, i) => read[i]!.has(tag.id)));
-        if (held === undefined) continue;
-        return held.map((tag, i): FinalSpan => {
+/** The writings of a value among the rows that show the same around their tags: each tag one that its piece of the value may take. */
+function heldWritings(keys: TagKeys, value: string, { clear, rows }: Tagged): Held[] {
+    const pieces = piecesOf(value, clear);
+    if (pieces === null) return [];
+    const read = pieces.map((piece) => identitiesOf(keys, value.slice(piece.start, piece.end)));
+    return [...read[0]!.keys()].flatMap((id) => rows.get(id) ?? []).filter(({ tags }) => tags.every((tag, i) => read[i]!.has(tag.id))).map(({ stored, tags }) => ({
+        stored, writing: tags.map((tag, i): FinalSpan => {
             const { canonical, category } = read[i]!.get(tag.id)!;
             const place = { ...pieces[i]!, source: 'ner' as const, score: 1 };
             return category === undefined ? { ...place, type: tag.type as NameType, category: COPIED_READING[tag.type]!, canonical }
                 : { ...place, type: tag.type as Exclude<Tier12Type, NameType>, category };
-        });
-    }
-    return null;
+        }),
+    }));
 }
 
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
@@ -195,17 +210,29 @@ function covers(value: string, writing: Writing, other: Writing, alike: boolean)
 }
 
 /**
- * The one writing of a key's value, `own` what each of its records' own reading hides of it, `alone` what is hidden of it read alone, asked only
- * where no record's reading hides it and no row tells; null where each record keeps its own. Read again beside what other keys hide, never less
- * than `before`, its writing until then.
+ * Whether a key's value stays as each record reads it, `own` what the records' readings hide of it: the rows show it as a word, or may where they
+ * were not told to the end, or hold it under two tags, or under one that hides less than a record does; in any field of the key that the write
+ * has it in.
  */
-export async function keyWriting(keys: TagKeys, value: string, own: readonly Writing[], rows: RowsWriting, alone: () => Promise<Writing>, before: Writing | null = null): Promise<Writing | null> {
-    if (!own.every(steady)) return before;
+export function staysAsRead<Value extends KeyValue>(values: readonly Value[], rows: KeysToWrite['rows'], own: (key: Value) => readonly Writing[]): (value: string) => boolean {
+    const stay = new Set(values.flatMap((key) => {
+        const told = rows.get(key.field)!, word = vocabularyForm(key.value);
+        const [held, ...others] = told.held(key.value);
+        const less = held !== undefined && !own(key).every((writing) => covers(key.value, held.writing, writing, false));
+        return told.cut === 'words' || told.words.has(word) || others.length > 0 || less ? [word] : [];
+    }));
+    return (value) => stay.has(vocabularyForm(value));
+}
+
+/**
+ * The one writing of any other value of a key, `own` what each of its records' own reading hides of it; null where each record keeps its own.
+ * Read again beside what other keys hide, never less than `before`, its writing until then.
+ */
+export function keyWriting(value: string, own: readonly Writing[], rows: RowsWriting, before: Writing | null = null): Writing | null {
+    if (!own.every(steady)) return null;
+    const [held] = rows.held(value);
+    if (held !== undefined) return held.writing;
+    if (rows.cut !== undefined) return before;
     const hidden = (before === null ? own : [before, ...own]).filter((writing) => writing.length > 0);
-    const held = heldWriting(keys, value, rows);
-    if (held !== null && hidden.every((other) => covers(value, held, other, false))) return held;
-    for (const writing of hidden) if (hidden.every((other) => covers(value, writing, other, true))) return writing;
-    if (hidden.length > 0 || rows.words.has(value)) return before;
-    const read = await alone();
-    return read.length > 0 && steady(read) ? read : null;
+    return hidden.find((writing) => hidden.every((other) => covers(value, writing, other, true))) ?? before;
 }

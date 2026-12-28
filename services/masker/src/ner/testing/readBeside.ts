@@ -24,7 +24,5 @@ export function modelBeside(reads: readonly ReadBeside[]): NerPort & { readonly 
     };
 }
 
-/** Where a text is one of these whole, as a value is read alone after its field's name. */
-export const alone = (...lines: readonly string[]) => (text: string): boolean => lines.includes(text);
 /** Where a text holds `word`. */
 export const beside = (word: string) => (text: string): boolean => text.includes(word);
