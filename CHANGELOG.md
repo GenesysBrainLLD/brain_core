@@ -80,11 +80,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
 - One thing that agents write in several typed records makes one unit more often. The masker read each value of a record's key with the ones
   beside it, so that `rose`, or a code, stayed a word in one record and stood under a tag in the next, and the memory held two things, each
-  with a value of its own in front. A new key is now written one way in every record and in every Space: by the tag that the type's records
-  hold of it, else as the record of its write that hides most of it, and as a word where none hides it. One that they show as a word, or
-  hold under two tags, stays as each record reads it, as before, and a filter by it finds no fewer of the records that agents write. Of 357
-  keys of things written in eight records each, 296 make one unit, where 252 did; of 206 of persons, 174, where 172 did. What can still make
-  two units of one thing is told in [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of the
+  with a value of its own in front. A new key is now written one way in every record and in every Space: under the tag that the type's
+  records hold of it, else under the one by which a record of its write hides the whole of it, and as a word where none does. One that they
+  show as a word stays as each record reads it, as before, and a filter by it finds no fewer of the records that agents write. Of 357 keys
+  of things written in eight records each, 296 make one unit, where 252 did; of 206 of persons, 174, where 172 did. What can still make two
+  units of one thing is told in [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of the
   `records` tool may hold such a case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the
   write's words say it: a note that repeats a lift's code.
 - The word `self` in a record's key, by which its writer names itself, stays in clear. The masker could take it for a name or a user's
