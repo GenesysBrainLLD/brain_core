@@ -38,7 +38,7 @@ An occurrence dated by one time alone -- a day, a month, a year, or a time relat
 time, and so is one that lasts and is dated by its start alone; a state whose two bounds are one time holds from it, its end open.
 A record whose type dates it by one field (`at`) holds from that day on, its end open: the period its document covers does not end it.
 What a writer says of itself -- a record whose key names `self`, a preference for one -- is a unit of its writer's and its speaker's
-alone, so that a person's and their agent's, written on one credential, are two units.
+alone, so that a person's and their agent's, written on one credential, are two units. The masker leaves the word in clear there.
 Of any other unit, a person and their agent writing on one credential are one writer, and their statements said are two sources.
 
 ## The rule

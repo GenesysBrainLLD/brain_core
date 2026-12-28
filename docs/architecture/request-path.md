@@ -494,9 +494,9 @@ bearer before the body, the `Idempotency-Key`, the envelope's proof (`GB-Envelop
 (`services/core/src/repositories/sealedIngestFacts.ts`) reads the credential with its client keys, the write's facts, every root of the
 project in service (one per kid), the wraps of the Space's current epoch, any job already under the operation's key, the known names,
 and, for a typed write, its type's version with the keys the project's rows of that type hold, masked
-(`services/core/src/repositories/writtenKeys.ts`, `WRITTEN_KEYS_BOUND` of them at most, off the index `memories_unit_words_idx`). The
-proof and the write gate are decided in memory. Then one call to the masker, and one statement that enqueues: two statements and four
-round trips (`tools/sealed/sealedIngest.test.ts`).
+(`services/core/src/repositories/writtenKeys.ts`, off the index `memories_unit_words_idx`: `WRITTEN_KEYS_BOUND` keys at most, and as many
+rows of those that hold a tag). The proof and the write gate are decided in memory. Then one call to the masker, and one statement that
+enqueues: two statements and four round trips (`tools/sealed/sealedIngest.test.ts`).
 
 Where the operation's key already holds a job, the route calls `ingest.fingerprint` instead: no model, no epoch key, no second
 statement. An envelope of another idempotency key is `idempotency_key_mismatch`; a fingerprint other than the job's,
@@ -690,12 +690,15 @@ registry knows no name (`releasesAll`), no run is read, and the labels alone are
 
 A typed write's records are masked as one text, and the values of its type's key -- the fields its unit's key names, and its reference, but
 for days -- then take one writing each, in every record (`services/masker/src/pipeline/recordKeys.ts`): the tag that the type's rows hold of
-it, where the value may take that tag; else the widest that a record's own reading hides of it; else the word, where the rows show it; else
-what the model hides of the value after its field's name, one text more a value. Never less than a record's own reading hides, and never
-one that no other write could give: a value that its record reads as an amount, an address, a date of birth or a card, or inside a link,
-stays as that record reads it. A value is read alone only while more than half of the call's time is left (`spareOf`,
-`services/masker/src/calls/ingestMask.ts`), so that no write is refused for the time of these readings. What the records then show in each
-field of the key goes with the write's vocabulary, an entry each ([the entries](formats/tags.md#the-vocabularys-entries)).
+it, where the value may take that tag; else the widest that a record's own reading hides of it, of readings under one type of tag, whose
+exit in clear is one; else the word, where the rows show it; else what the model hides of the value after its field's name, one text more a
+value. Never less than a record's own reading hides, and never one that no other write could give: a value that its record reads as an
+amount, an address, a date of birth or a card, or inside a link, stays as that record reads it. The word `self`, by which the core reads a
+key as its writer's own ([What holds now](../guide/what-holds-now.md#a-records-unit)), is under no tag. A value is read alone only while
+more than half of the call's time is left (`spareOf`, `services/masker/src/calls/ingestMask.ts`), so that no write is refused for the time
+of these readings. What a key hides is hidden wherever else the write's values of words write it whole (`writtenAgain`), whatever the
+project's profile leaves in clear. What the records then show in each field of the key goes with the write's vocabulary, an entry each
+([the entries](formats/tags.md#the-vocabularys-entries)).
 
 ### Turns, tokens and windows
 

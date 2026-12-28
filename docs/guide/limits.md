@@ -107,7 +107,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   percentage is asked in clear where the stores show its number, and finds a page that masks it by its other words alone.
 - **A value of a record's key stands as a tag in every record of its write once one record's words make the masker hide it, or once the
   masker hides it read by itself**, so that the key is one ([What holds now](what-holds-now.md#a-records-unit)): a code, a zone, `rose`
-  is hidden so more often than in a page's text. Its tag is the same in every record; in clear it reads as it was written.
+  is hidden so more often than in a page's text. Its tag is the same in every record; in clear it reads as it was written. Each other
+  place where the write's words write such a value whole, in any case, is hidden with it: a note that repeats a lift's code. A number, an
+  amount or a date in a field of its own kind stays, and so do a longer word that holds the value, another writing of it (`LB1042` for
+  `LB-1042`) and a part of another value of the key.
 - **A first name that is also an everyday word is masked wherever a text that names the person writes it with a capital**: "May" of "May
   Chen" masks "in May", and the month of "11 May 2025", in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person.
   In a question, a word of a person's name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048
@@ -152,10 +155,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
     one record's own words hide it, and the other's do not, one holds a tag and the other a word;
   - a key read as an amount, an address or a date of birth, as a code of five digits can be: its counted tag is another in each write, so
     that each write makes a unit of it;
-  - a key that is a link with a person's name in it, which each record writes as its own words name that person;
+  - a key that is a link with a person's name in it, or that has more than one line or ends with a space: each record writes it as its own
+    words make it read;
+  - a key that one record of a write reads as a name and another as a code, say: each kind of tag has its own rule of who reads it in
+    clear, so that each record keeps its own, until the type's records hold one;
   - a record that a document's third stage reads off masked pages: its key is what each page shows;
-  - a key past the first 2,048 of its type in the project, by the order of an index: a write reads no more of them, and writes any other as
-    a new one's;
+  - a key that a write is not told of, and writes as a new one's: of the keys that the type's records hold in the project it reads the
+    first 2,048, by the order of an index, and of those under a tag their first 2,048 records;
   - a new key that a write of some hundreds of them has no time to have read by itself: its records' own words alone write it.
 
   Where the rows that a reply of the records tool shows hold, in one field of their key, a word in some and a tag in others, or a counted
@@ -702,7 +708,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   says a text holds the person, the name in small letters or a first name that is an everyday word.
 - **A part of a person's name that is a typed record's key has an identity of its own**, whatever full name the record writes beside it, so
   that the key is one in every record: a surname alone, say. An erasure takes it only where its proposal lists it and its confirmation
-  names it.
+  names it. But where the type's records hold it under the full name's tag and not under its own, as 1.0.2 and before wrote it beside the
+  full name, a record that writes the full name before it goes on with that tag, and a filter by the surname alone finds none of these, as
+  it did not: ask the full name.
 - **An erasure reads no MCP host's client id and no sign-in flow's client name**: the first, a URL, stays; the second, for its ten
   minutes.
 - **A name an administrator writes after an erasure's last reading stays**: a Space's, an app's or a key's name.

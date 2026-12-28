@@ -84,7 +84,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   records hold of it, as a word where they show it so, else as the masker reads it by itself. Of 357 keys of things written in eight records
   each, 310 make one unit, where 252 did. What can still make two units of one thing is told in
   [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of the `records` tool may hold such a
-  case, the reply says so once, by the field's name.
+  case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the write's words say it: a note
+  that repeats a lift's code.
+- The word `self` in a record's key, by which its writer names itself, stays in clear. The masker could take it for a name or a user's
+  handle, and then what two writers said of themselves was one unit. Records stored so stay as they are.
 - A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it. It was masked as a question
   of that value alone, so that a code that every record shows could be read as a driving licence's number, and the filter found none of them.
 - A link is read alike whatever its host is: a name in it is masked as on a public domain, and it comes back in clear as it was written. On
