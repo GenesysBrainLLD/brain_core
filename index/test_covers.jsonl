@@ -2831,7 +2831,6 @@
 {"test_file":"services/masker/src/detectors/amount.test.ts","module":"services/masker/src/compute/amounts.ts","kind":"lesson"}
 {"test_file":"services/masker/src/detectors/amount.test.ts","module":"services/masker/src/detectors/amount.ts","kind":"lesson"}
 {"test_file":"services/masker/src/detectors/amount.test.ts","module":"services/masker/src/detectors/cldrTables.ts","kind":"lesson"}
-{"test_file":"services/masker/src/detectors/amount.test.ts","module":"services/masker/src/detectors/separators.ts","kind":"lesson"}
 {"test_file":"services/masker/src/detectors/amount.test.ts","module":"services/masker/src/testing/cost.ts","kind":"lesson"}
 {"test_file":"services/masker/src/detectors/card.test.ts","module":"services/masker/src/detectors/card.ts","kind":"lesson"}
 {"test_file":"services/masker/src/detectors/card.test.ts","module":"services/masker/src/detectors/checksums.ts","kind":"lesson"}
