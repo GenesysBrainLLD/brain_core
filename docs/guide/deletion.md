@@ -69,7 +69,7 @@ that key is refused and makes nothing.
 
 A conversation is deleted by its author, or by the project's owner or an administrator. With it go its thread and the facts its turns
 remembered, each as a document's deletion takes it (A document, above): by the same rule, the answers of other threads that rested on one
-are retired.
+of those facts are retired.
 A turn is deleted the same way, with its answer and the facts it remembered. Its place in the thread is kept, empty, and every later answer
 of its thread is retired too, whether it read the turn or not.
 An administrator's deletion of another's conversation or turn writes its audit line.
