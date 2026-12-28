@@ -935,7 +935,8 @@ its field's name for want of room (`no_longer_holds_more`) with its row, since t
   is read off those standings alone, asked of the statements that may challenge one (`contested`): a plain claim does not.
 - **How many there are is nobody's words**: a list's `total`, a unit's `count` and `said_by_total` tie an answer to no document, and
   neither does a document named beside a count alone: where an identity stands (`places`), or a table no record holds the lines of
-  (`table_lines_no_record_holds`). A computation is made of its lines, and tells the document of each it read for its result (`onMadeOf` in
+  (`table_lines_no_record_holds`). Nor does what a page of records says of its rows' keys (`key_note`, `keyNoteOf`), read off the rows it
+  shows. A computation is made of its lines, and tells the document of each it read for its result (`onMadeOf` in
   `answer/contract.ts`): of each it took, with a value or none, of one that repeats a unit, with the line taken in its place, of one of a
   later day, and of each value of a unit stated twice; those of an earlier result it computes on were told with that one's reply. A line
   that a later value of its unit superseded is counted among those that repeat the unit, where the unit holds one value, and so ties the

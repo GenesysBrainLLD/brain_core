@@ -9,6 +9,7 @@
 // set a reader would have to cut. A period's open end reads to the caller's today. A read that names no complete set says so.
 import { createHash } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
+import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { LINES_TYPE, LINE_FILTERS, TYPE_ID, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
 import { atPlace } from '../../../../packages/surface/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
@@ -109,6 +110,7 @@ export type RecordsReply = {
     readonly mentioned_only?: number; readonly mention_note?: string;
     readonly roles_written?: Array<{ readonly role: string; readonly records: number }>; readonly roles_total?: number; readonly roles_note?: string;
     readonly table_lines_no_record_holds?: Array<{ readonly document: string; readonly lines: number; readonly held: number }>; readonly lines_note?: string;
+    readonly key_note?: string;
     readonly empty?: string; readonly rows: UnitRow[]; readonly part?: RowPart; readonly part_note?: string; readonly part_gone?: Cursor; readonly gone_note?: string;
 };
 export type TableLinesReply = {
@@ -644,6 +646,34 @@ function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => 
 }
 
 /**
+ * What in the rows' keys can still list one thing twice, said once, by the fields' names: a field that some of them hold as a word and others
+ * under a tag, as the masking read it beside other words; one under a tag that counts its own write's values, which no other write gives. Said
+ * of the rows shown alone, and of no two of them that they are one.
+ */
+function keyNoteOf(rows: readonly UnitRow[]): string | undefined {
+    const held = new Map<string, { rows: number; word: boolean; tag: boolean; counted: boolean }>();
+    for (const { unit } of rows) {
+        for (const [field, value] of Object.entries(isObject(unit) ? unit : {})) {
+            const seen = held.get(field) ?? { rows: 0, word: false, tag: false, counted: false };
+            held.set(field, seen);
+            seen.rows += 1;
+            for (const text of [value].flat()) {
+                const tags = parseTags(String(text));
+                if (tags.length === 0) seen.word = true; else seen.tag = true;
+                if (tags.some((tag) => tag.kind === 'tier3')) seen.counted = true;
+            }
+        }
+    }
+    const named = (of: (seen: { rows: number; word: boolean; tag: boolean; counted: boolean }) => boolean) => [...held].flatMap(([field, seen]) => (of(seen) ? [`"${field}"`] : [])).join(', ');
+    const mixed = named((seen) => seen.rows > 1 && seen.word && seen.tag);
+    const counted = named((seen) => seen.counted);
+    const said = [...(mixed === '' ? [] : [`in the key, ${mixed} is a word in some of these rows and a tag in others`]),
+        ...(counted === '' ? [] : [`${mixed === '' ? 'in the key, ' : ''}${counted} is an amount, an address or a date of birth, under a tag of its own write`])];
+    return said.length === 0 ? undefined : `${said.join('; ')}: one thing may stand in two rows, each with a front of its own. Read together the rows whose key reads the `
+        + 'same in clear, and by their days what holds; where the key reads masked, tell them by their other fields';
+}
+
+/**
  * The records of a type of the catalog that pass the filters a call declares, a page at a time in their key's order -- or, of the type
  * `table_line`, the lines of every table (tableLines).
  */
@@ -751,6 +781,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
             written: ReadonlyArray<{ role: string; records: number }>): RecordsReply => {
             const notHeld = [...new Set(some.flatMap((row) => unitDocuments.get(row) ?? []))]
                 .flatMap((document) => { const c = coverage.get(document); return c !== undefined && c.held < c.lines ? [{ document, ...c }] : []; });
+            const keyNote = keyNoteOf(some);
             return {
             type, ...(counts.total === null ? {} : { total: counts.total }), returned: some.length, complete: !left, ...(cursor === undefined ? {} : { next_cursor: cursor }),
             day: today, ...(heldIn === undefined ? {} : { held_in: heldIn }),
@@ -764,6 +795,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
                 roles_note: 'a role is matched as written, case aside: these are the roles the records write, the most written first; another spelling is another role' }),
             ...(notHeld.length > 0 ? { table_lines_no_record_holds: notHeld,
                 lines_note: 'the records hold a part of these documents\' table lines: the type "table_line" reads every line' } : {}),
+            ...(keyNote === undefined ? {} : { key_note: keyNote }),
             ...(some.length === 0 && !left ? { empty: counts.anyOfType ? 'no unit of this type matches' : 'the memory holds no record of this type' } : {}),
             rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
         };
