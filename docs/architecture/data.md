@@ -708,7 +708,8 @@ beside those born of its documents (`createdBy` in `createdTypes.ts`). Under tha
 names whose creator's document is gone (`withdrawUnnamed`), and keeps for its contract one another document's record names, without the
 text the taken documents gave it. A version an administrator declared is never locked or withdrawn.
 
-`core.vocabulary_units` holds the phrases the catalogue counts. A unit leaves the counts only when its row is deleted: the deferred trigger
+`core.vocabulary_units` holds the phrases the catalogue counts, and with a typed write's the entries of its records' keys
+([the entries](formats/tags.md#the-vocabularys-entries)). A unit leaves the counts only when its row is deleted: the deferred trigger
 `core.vocabulary_counted` counts it out at the commit, and a record's delete takes its unit through `vocabulary_units_record_fk`. A writer
 that tombstones a record instead of deleting it removes the record's unit in the same commit, as a profile change's withholding does
 (`withholdingParts` in `documentStages.ts`): a unit left behind keeps phrases in a reader's view that no row the reader may read shows.

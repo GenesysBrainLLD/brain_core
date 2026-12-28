@@ -1,7 +1,7 @@
 // The fixed vectors of gbtag/1 (services/masker/src/tags/vectors.json, its format in docs/architecture/formats/tags.md),
 // checked against this implementation -- the masker's, and for the grammar, the escape, the decoding and the Unicode
 // reading its tags' package's (packages/gbtag) -- in both directions where a direction exists: the Unicode
-// version and the hash of its reading; the keys of the test root; the message, commitment, id and tag of each identity,
+// version and the hash of its reading; the keys of the test root; the vocabulary's entries; the message, commitment, id and tag of each identity,
 // the tag parsed back; the canonical of each surface, as computed apart; the
 // span's extension; the ml1_ pairs; the ek1_ and ec1_ keys and their messages, computed apart from docs/architecture/formats/tags.md in Python's standard
 // library; each tag parsed and built again, and the forms that are no tag; the escape and its inverse; the decoding; the namespace
@@ -14,7 +14,7 @@ import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-    READING_SHA256, UNICODE_VERSION, cardTag, decodeMasked, escapeLiterals, parseTags, pinned, tier12Tag, tier3Tag, unescapeLiterals,
+    READING_SHA256, UNICODE_VERSION, cardTag, decodeMasked, escapeLiterals, isVocabularyEntry, parseTags, pinned, tier12Tag, tier3Tag, unescapeLiterals,
     type ParsedTag,
 } from '../../../../packages/gbtag/src/index.ts';
 import type { NameType, Tier12Type } from '../entities.ts';
@@ -26,7 +26,7 @@ import { mentionLookupPairs } from './mentionLookup.ts';
 import { mintNamespace } from './namespace.ts';
 import { canonicalName } from './normalize.ts';
 import { TEST_KEYS, TEST_ROOT } from './testing/testKeys.ts';
-import { entryOf } from './vocabulary.ts';
+import { entryOf, keyTagEntry, keyWordEntry, vocabularyForm } from './vocabulary.ts';
 
 type Vectors = {
     readonly format: string;
@@ -42,6 +42,7 @@ type Vectors = {
     readonly mentionLookup: readonly { type: Tier12Type; canonical: string; id: string; pairs: { component: string; message: string; key: string }[] }[];
     readonly erasureKeys: readonly { canonical: string; message: string; key: string }[];
     readonly vocabularyEntries: readonly { phrase: string; message: string; entry: string }[];
+    readonly keyEntries: readonly { type: string; field: string; word?: string; tag?: string; message: string; entry: string }[];
     readonly pieceKeys: readonly { piece: string; message: string; key: string }[];
     readonly paddingKeys: readonly { canonical: string; id: string; place: number; message: string; key: string }[];
     readonly tags: readonly { text: string; parsed: ParsedTag }[];
@@ -92,6 +93,20 @@ test('each vocabulary entry, and the message its digest is the keyed hash of', (
     for (const v of VECTORS.vocabularyEntries) {
         assert.equal(entryOf(TEST_KEYS, v.phrase), v.entry, v.phrase);
         assert.equal(Buffer.from(v.message, 'hex').toString('utf8'), parts('ve1', 'gbtag/1', v.phrase));
+    }
+});
+
+// @lesson -- red with the entry of a record's key made another way than the rows of a release before hold it (vocabulary.ts): a filter of that
+// field would find how none of them is written.
+test('@lesson each entry of a record\'s key, of a word and of a tag, and the message its digest is the keyed hash of', () => {
+    const parts = (...texts: string[]) => texts.map((t) => `${Buffer.byteLength(t, 'utf8')}:${t}`).join('');
+    assert.ok(VECTORS.keyEntries.some((v) => v.word !== undefined) && VECTORS.keyEntries.some((v) => v.tag !== undefined));
+    for (const { type, field, word, tag, message, entry } of VECTORS.keyEntries) {
+        const [held] = tag === undefined ? [] : parseTags(tag);
+        assert.ok(word !== undefined || held?.kind === 'tier12', entry);
+        assert.equal(word === undefined ? keyTagEntry(TEST_KEYS, { type, field }, held as Extract<ParsedTag, { kind: 'tier12' }>) : keyWordEntry(TEST_KEYS, { type, field }, word), entry);
+        assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, word === undefined ? `tag ${(held as Extract<ParsedTag, { kind: 'tier12' }>).type}` : `word ${vocabularyForm(word)}`));
+        assert.ok(isVocabularyEntry(entry), entry);
     }
 });
 

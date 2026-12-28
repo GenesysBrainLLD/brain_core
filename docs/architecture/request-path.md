@@ -490,9 +490,11 @@ A sealed read -- a search, an opened tool, a turn of the chat -- enters through 
 A sealed write (`ingestMemory`, `services/core/src/http/sealedIngestRoute.ts`) runs first every refusal that costs no statement: the
 bearer before the body, the `Idempotency-Key`, the envelope's proof (`GB-Envelope-Proof`), the envelope's header. Then one statement
 (`services/core/src/repositories/sealedIngestFacts.ts`) reads the credential with its client keys, the write's facts, every root of the
-project in service (one per kid), the wraps of the Space's current epoch, any job already under the operation's key, and the known
-names. The proof and the write gate are decided in memory. Then one call to the masker, and one statement that enqueues: two
-statements and four round trips (`tools/sealed/sealedIngest.test.ts`).
+project in service (one per kid), the wraps of the Space's current epoch, any job already under the operation's key, the known names,
+and, for a typed write, its type's version with the keys the project's rows of that type hold, masked
+(`services/core/src/repositories/writtenKeys.ts`, `WRITTEN_KEYS_BOUND` of them at most, off the index `memories_unit_words_idx`). The
+proof and the write gate are decided in memory. Then one call to the masker, and one statement that enqueues: two statements and four
+round trips (`tools/sealed/sealedIngest.test.ts`).
 
 Where the operation's key already holds a job, the route calls `ingest.fingerprint` instead: no model, no epoch key, no second
 statement. An envelope of another idempotency key is `idempotency_key_mismatch`; a fingerprint other than the job's,
@@ -642,7 +644,7 @@ registration as part 0, parts of at most 1 MiB (`STEP_PART_BYTES`), and a last c
 | `server/` | the internal listener (`server.ts`), the channel's strict readers (`readers.ts`), the timers (`scheduler.ts`), the process (`compose.ts`, `main.ts`) |
 | `calls/` | a module for each call of `MASKER_PATHS`; the model's turns (`turns.ts`); a document's session (`sessions.ts`); the one wrap the masker opens (`wraps.ts`); each family's exit (`exit.ts`) |
 | `envelope/` | `gbenv/1`'s opening: the order of admission (`admission.ts`), the opening (`open.ts`), the payloads' strict readers (`payload.ts`), the idempotency fingerprint (`fingerprint.ts`) |
-| `pipeline/` | `mask()` and its stages (`mask.ts`, `spans.ts`), the names read alone (`alone.ts`), the masking of a question (`question.ts`) and of a derived text (`derived.ts`) |
+| `pipeline/` | `mask()` and its stages (`mask.ts`, `spans.ts`), the names read alone (`alone.ts`), a typed record's key (`recordKeys.ts`), the masking of a question (`question.ts`) and of a derived text (`derived.ts`) |
 | `detectors/` | the deterministic rules, run on the whole text |
 | `ner/` | the NER's client (`adapter.ts`), its pinned model (`model.ts`), the token count (`tokens.ts`), the windows (`windows.ts`), the double the suites run on (`testing/nerDouble.ts`) |
 | `judge/` | the identity judge's client (`adapter.ts`) and its double (`testing/judgeDouble.ts`) |
@@ -683,6 +685,15 @@ After the windows, one call more reads names alone (`services/masker/src/pipelin
 organization's or a place's reading, read alone, and each free label of a table, asked whether it names money. Each text is read once,
 a document session's cache answering what its earlier pages read. Where the profile leaves organizations and places in clear and the
 registry knows no name (`releasesAll`), no run is read, and the labels alone are asked (`askedAlone`); otherwise `namesAlone` runs.
+
+A typed write's records are masked as one text, and the values of its type's key -- the fields its unit's key names, and its reference, but
+for days -- then take one writing each, in every record (`services/masker/src/pipeline/recordKeys.ts`): the tag that the type's rows hold of
+it, where the value may take that tag; else the widest that a record's own reading hides of it; else the word, where the rows show it; else
+what the model hides of the value after its field's name, one text more a value. Never less than a record's own reading hides, and never
+one that no other write could give: a value that its record reads as an amount, an address, a date of birth or a card, or inside a link,
+stays as that record reads it. A value is read alone only while more than half of the call's time is left (`spareOf`,
+`services/masker/src/calls/ingestMask.ts`), so that no write is refused for the time of these readings. What the records then show in each
+field of the key goes with the write's vocabulary, an entry each ([the entries](formats/tags.md#the-vocabularys-entries)).
 
 ### Turns, tokens and windows
 

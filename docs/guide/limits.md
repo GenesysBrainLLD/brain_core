@@ -142,10 +142,25 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   legal form written in lower case (`Acme ltd`) joins the name only where the model read it as part of it. Each is a tag of its own,
   and a model takes two tags for two things: a reasoned answer's agent reads them as one only where the identity step joined them into
   a class, or an administrator linked them.
-- **A unit's key read as a name in one record and not in another makes two units of one thing**, and nothing says so. The masker reads
-  a value with the words around it, so a key that is also a name -- `rose`, say -- can stay a word beside some values and become a
-  `[PERSON_…]` tag beside others; and a key is compared as masked ([What holds now](what-holds-now.md#a-records-unit)). The records tool
-  lists a unit a row, by its key's values: one thing listed twice, once by its word and once by a tag, is this case.
+- **One thing can still make two units, where its key is written two ways.** A key is compared as masked, and a typed write writes each
+  value of it one way in every record ([What holds now](what-holds-now.md#a-records-unit)); these cases are left:
+  - records written by 1.0.2 or before, which nothing masks again: where some hold a key as a word and others under its tag, both stay, and
+    what is written later takes the tag;
+  - a key that the type's records show as a word -- `rose`, say -- and that a later record's own words make the masker hide: it is a tag
+    from that record on;
+  - a new key in two writes, the second sent before the first one's job has succeeded: neither is told how the other writes it, so that where
+    one record's own words hide it, and the other's do not, one holds a tag and the other a word;
+  - a key read as an amount, an address or a date of birth, as a code of five digits can be: its counted tag is another in each write, so
+    that each write makes a unit of it;
+  - a key that is a link with a person's name in it, which each record writes as its own words name that person;
+  - a record that a document's third stage reads off masked pages: its key is what each page shows;
+  - a key past the first 2,048 of its type in the project, by the order of an index: a write reads no more of them, and writes any other as
+    a new one's;
+  - a new key that a write of some hundreds of them has no time to have read by itself: its records' own words alone write it.
+
+  Where the rows that a reply of the records tool shows hold, in one field of their key, a word in some and a tag in others, or a counted
+  tag, the reply says so once, by the field's name (`key_note`), never which rows are one thing: read together the rows whose key reads the
+  same in clear, and by their days what holds.
 - **A person named in full on one page and by a title or an initial alone on another**
   (`tools/masking-benchmark/classes/identity-forms.json`) can hold an identity for each form, until the identity step joins them; in one
   text, a partial name takes the identity of a full name written before it only where one full name alone has that part, so that a surname
@@ -681,6 +696,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   provider names whoever created it, and a digest of the creation's Idempotency-Key.
 - **An erasure leaves the forms of a person's name no masking read**: a part of the name alone, another spelling, and, where nothing
   says a text holds the person, the name in small letters or a first name that is an everyday word.
+- **A part of a person's name that is a typed record's key has an identity of its own**, whatever full name the record writes beside it, so
+  that the key is one in every record: a surname alone, say. An erasure takes it only where its proposal lists it and its confirmation
+  names it.
 - **An erasure reads no MCP host's client id and no sign-in flow's client name**: the first, a URL, stays; the second, for its ten
   minutes.
 - **A name an administrator writes after an erasure's last reading stays**: a Space's, an app's or a key's name.

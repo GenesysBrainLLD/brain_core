@@ -69,6 +69,8 @@ export type FinalSpan = Candidate & {
     readonly foundInUrl?: true;
     /** A reading of the URLs' own text (THE URLS' OWN TEXT): its writing's identity always, read by no coreference (mask.ts). */
     readonly fromUrl?: true;
+    /** A typed record's key as every record writes it (recordKeys.ts): its identity its own, whatever name the text links it to (mask.ts). */
+    readonly key?: true;
 };
 
 /** A reading and its decision, for the measures (maskDetailed): where, as what, masked or not. */
@@ -627,7 +629,7 @@ function trimmedPiece(text: string, from: number, to: number): { readonly start:
 export type CopiedSpan = { readonly start: number; readonly end: number; readonly type: EntityType; readonly category?: Reading | undefined };
 
 /** The reading a copied value is taken as, by its tag's type, one whose canonical its type decides; an identifier's its proved one alone. */
-const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = {
+export const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = {
     PERSON: 'person', ORGANIZATION: 'organization', LOCATION: 'city', EMAIL: 'email', PHONE: 'phone', DOMAIN: 'domain', AMOUNT: 'amount', ADDRESS: 'address', DOB: 'dob',
 };
 

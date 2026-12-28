@@ -10,7 +10,7 @@
 // published generation the core read, which a name saved does not move, and the stamp carries it (maskedBy.ts); ingestMask.test.ts holds each rule.
 
 import {
-    MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_URL_WRITINGS, LIST_MOST, RECORD_ISSUES_MOST, contractStretches, escapedOffset, recordLines, renderRecords, renderedParts, selectorOf, unescapedLines, valueHolds,
+    MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_TEXT_ENTRIES, MAX_URL_WRITINGS, LIST_MOST, RECORD_ISSUES_MOST, contractStretches, escapedOffset, recordLines, renderRecords, renderedParts, selectorOf, unescapedLines, valueHolds,
     type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type RecordRefusal, type Tier3Mark, type TypedContract, type ValueStretch, type WireIdentity,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { parseTags, tagAt, type ParsedTag } from '../../../../packages/gbtag/src/index.ts';
@@ -27,6 +27,7 @@ import { NerRefused, NerTimedOut, NerUnavailable, type NerPort } from '../ner/po
 import { contentTokens, MAX_MODEL_TOKENS } from '../ner/tokens.ts';
 import { type CopiedValue, mask, maskInStretches, MaskInputRefused, type MaskResult } from '../pipeline/mask.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
+import { keyEntries, type KeysToWrite, readRows } from '../pipeline/recordKeys.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
 import { maskedTextEntries, recordMacOf } from '../tags/vocabulary.ts';
 import { openEpochKeyToSeal, openRootHeld } from './wraps.ts';
@@ -343,6 +344,24 @@ function madeStretches(made: ReadonlyMap<string, readonly Made[]>, typed: Typed 
     });
 }
 
+/**
+ * What a typed write's key is written by (pipeline/recordKeys.ts): each value of its fields once, with its places in the text the masking reads,
+ * and the type's rows' own. Left as its record reads it, a value that a copied tag made, and one whose lines its rendering marks.
+ */
+function keysOf(typed: Typed, copied: ReadonlyArray<{ readonly start: number; readonly end: number }>, spare: () => boolean): KeysToWrite {
+    const rows = new Map((typed.contract.key ?? []).map(({ field, stored }) => [field, readRows(stored)]));
+    const values = new Map<string, { readonly field: string; readonly value: string; readonly at: number[] }>();
+    for (const { part, j, value } of valuesOf(typed)) {
+        const written = typed.rendered.text.slice(part.start, part.end);
+        if (!rows.has(part.field) || written !== (Array.isArray(value) ? value[j] : value) || copied.some((c) => c.start < part.end && c.end > part.start)) continue;
+        const place = `${part.field}: ${written}`;
+        const known = values.get(place) ?? { field: part.field, value: written, at: [] };
+        values.set(place, known);
+        known.at.push(part.start);
+    }
+    return { values: [...values.values()], rows, spare };
+}
+
 /** A tag's type, of a name or of a value; none of a card's or of a person pending. */
 const typeOf = (tag: ParsedTag): string | null => (tag.kind === 'tier12' || tag.kind === 'tier3' ? tag.type : null);
 
@@ -357,6 +376,12 @@ function maskedAgain(value: Made, masked: string | null, within: string | null):
     const holding = within === null ? null : tagAt(within, 0);
     return of.kind === 'tier12' && holding !== null && typeOf(holding) === typeOf(of);
 }
+
+/**
+ * Whether a call's time holds a key's value read alone (pipeline/recordKeys.ts): while more than half of what its route gives it is left, the
+ * masking's own readings having gone first, so that no write is refused for the time of these; past it a key stays as its record reads it.
+ */
+const spareOf = (time: CallTime | undefined) => (): boolean => time === undefined || time.endsAt - time.now() > time.fullMs / 2;
 
 /** A typed write's records held to their contract, and the text they render with each value's stretch. */
 type Typed = { readonly held: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly rendered: ReturnType<typeof renderRecords>; readonly contract: TypedContract };
@@ -388,7 +413,8 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
                 return of?.kind === 'tier12' ? [{ start: value.start, end: value.end, type: of.type, id: of.id }] : [];
             });
             const stretched = typed === null && copied.length === 0 ? null
-                : await maskInStretches(write.content, [...fields, ...copied], maskDeps, signal, intervals, typed === null ? [] : contractStretches(typed.rendered)).catch((error: unknown) => maskRefusal(error, signal));
+                : await maskInStretches(write.content, [...fields, ...copied], maskDeps, signal, intervals, typed === null ? [] : contractStretches(typed.rendered),
+                    typed === null ? undefined : keysOf(typed, copied, spareOf(deps.time))).catch((error: unknown) => maskRefusal(error, signal));
             const result = stretched?.result ?? await mask(write.content, maskDeps, signal).catch((error: unknown) => maskRefusal(error, signal));
             // A made value the masking does not write as one tag of its type -- an identifier its tag's identity proves no reading of; one a
             // rule's value crosses -- would stand in clear in a Space whose readers may not read it so, its lineage lost; two copied tags it
@@ -420,9 +446,12 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
             const pieces = sealDictionary(result, key, epoch, { workspace, space, family: payload.memoryId }, deps.random);
             const { identities, values } = sealedIdentities(key, epoch, { workspace, space }, result.identities, deps.random);
             const { vocabulary, uncounted } = maskedTextEntries(keys, result.masked);
+            // What its rows hold in each field of their key, beside what its text shows: as many entries in all as a text holds at most.
+            const held = typed === null || records === null ? [] : keyEntries(keys, typed.contract.typeName, (typed.contract.key ?? []).map(({ field }) => field), records.records)
+                .slice(0, MAX_TEXT_ENTRIES - vocabulary.entries.length - uncounted.length);
             const answer: IngestMaskAnswer = {
                 masked: result.masked,
-                vocabulary,
+                vocabulary: held.length === 0 ? vocabulary : { ...vocabulary, entries: [...vocabulary.entries, ...held].sort() },
                 uncountedEntries: uncounted,
                 namespace: result.namespace,
                 anchors: result.anchors,

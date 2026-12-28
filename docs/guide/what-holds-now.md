@@ -10,8 +10,12 @@ document's third stage: extracted from its text, or, for an agent's typed write,
 A record states one fact of a type of the project's catalog. Its unit is what the fact is about: the record's type and the values of
 the fields its type names as its key, each identity those values name read as its class at the reader's generation; the record's other
 participants do not make it another unit. Two records of one key, in one document or in two, state facts of one unit.
-A key is compared as the masker wrote it: a value read as a name in one record, a tag there, and left a word in another makes two
-units, and nothing says so. The records tool, which lists a unit a row by its key's values, shows them ([Limits](limits.md)).
+A key is compared as the masker wrote it, and the masker writes each value of a typed record's key one way, whatever stands beside it, so
+that one thing is one unit whoever writes it: by the tag that the type's records in the project hold of it already, in any Space; else by
+the tag that a record of the same write gives it; else as a word, where those records show it so; else as the masker reads it after its
+field's name alone. A filter of the records tool by that field asks it as the records write it.
+[Limits](limits.md#identities-one-for-two-and-two-for-one) says what can still make two units of one thing; where the rows that the tool
+lists may hold such a case, its reply says so.
 A type whose key names no field makes each record a unit of its own, and so does a record whose key's fields are not stated, or are
 stated by a date no day reads or by a value masked as no one thing -- `[REDACTED]`, a card's last four digits.
 

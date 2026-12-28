@@ -27,6 +27,7 @@ import { copiedColumn, type CopiedColumn } from './copiedMaterial.ts';
 import { gateCandidates, gateOf, type GateCandidate } from './spaceCandidates.ts';
 import { comparable, factParts, factsOf, NO_PROJECT, rowsOrFailure } from './spaceWriteFacts.ts';
 import { contractObject } from './catalogNames.ts';
+import { writtenKeys, type WrittenKey } from './writtenKeys.ts';
 
 /** The most name identities a sealed call hands the masker, the newest. Provisional: the statement's size is its cost, and the final benchmark's to move. */
 export const KNOWN_IDENTITIES_BOUND = 2_048;
@@ -155,15 +156,18 @@ export function namedJob(db: Executor, actorKind: 'subject' | 'api_key', actorId
     return { row, job };
 }
 
-/** A typed write's version as its first statement reads it: its contract whole, as its third stage reads it, and its state; none of a selector that names none. */
-export type SelectedVersion = TypeContract & { readonly state: string };
+/**
+ * A typed write's version as its first statement reads it: its contract whole, as its third stage reads it, its state, and how its type's rows
+ * write their key (writtenKeys.ts); none of a selector that names none.
+ */
+export type SelectedVersion = TypeContract & { readonly state: string; readonly written: readonly WrittenKey[] };
 
 /**
  * The version a typed write's selector names, a column of its first statement: one probe of record_types_id_uq, read only where no job names the
  * operation, which a retry matches by its fingerprint whatever the version's state since; NULL with no selector.
  */
 export const selectedColumn = (projectId: SQLWrapper | string | null, selected: TypedSelector | null, job: SQL): SQL<SelectedVersion | null> => (selected === null ? sql`NULL::pg_catalog.jsonb`
-    : sql<SelectedVersion | null>`(SELECT ${contractObject('t', [['state', 'state']])}
+    : sql<SelectedVersion | null>`(SELECT ${contractObject('t', [['state', 'state']])} || pg_catalog.jsonb_build_object('written', ${writtenKeys('t')})
         FROM core.record_types t WHERE t.project_id = ${projectId}::pg_catalog.text AND t.type_id = ${selected.id} AND t.version = ${selected.version}::pg_catalog.int4
         AND NOT EXISTS (${job}))`);
 

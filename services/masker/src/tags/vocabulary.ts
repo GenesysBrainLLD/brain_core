@@ -4,13 +4,14 @@
 // masker made under its project's root. A phrase reads as a surface's key does: each stretch unescaped, lower case, white space one space,
 // from a word's first character to a word's last, of 1 to PHRASE_MOST_WORDS words, a word a run of letters, marks and numbers; never
 // across a tag. So a surface's key is a phrase of a text if and only if the surface stands in clear in it, case and white space aside.
-// A word past PHRASE_MOST_UNITS alone is no phrase: its entry, apart and counted by none, vouches for it in a later call's source.
+// A word past PHRASE_MOST_UNITS alone is no phrase: its entry, apart and counted by none, vouches for it in a later call's source. Beside the
+// phrases, how a typed record writes each field of its key: the word it shows there, or the tag, an entry of its own kind, never the two.
 // The grammar is the masker's alone: no code of the core reads a phrase.
 
 import { Buffer } from 'node:buffer';
 import { createHmac, type Hmac } from 'node:crypto';
 import { REDACTED, VOCABULARY_WORD_CLASS, parseTags, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
-import { TAG_SCHEMA } from '../entities.ts';
+import { TAG_SCHEMA, type Tier12Type } from '../entities.ts';
 import type { TagKeys } from './keys.ts';
 
 /** The most words a phrase holds: a reading of more stays masked. Provisional, as the summary's bounds: the final benchmark sizes them. */
@@ -86,6 +87,28 @@ export function entryOf(keys: TagKeys, phrase: string): string {
     part(mac, phrase);
     return `${phraseWords(phrase)}${mac.digest().subarray(0, ENTRY_DIGEST_BYTES).toString('base64url')}`;
 }
+
+/** What a field of a type's key holds: the type's name, and the field's. */
+export type KeyField = { readonly type: string; readonly field: string };
+
+/** The count that a key's entry begins with: after the words', which a question needs first, where the core cuts a reader's view of the entries. */
+const KEY_COUNT = '2';
+
+function keyDigest(keys: TagKeys, of: KeyField, held: string, bytes: number): string {
+    const mac = createHmac('sha256', keys.vocab);
+    for (const text of ['vk1', TAG_SCHEMA, of.type, of.field, held]) part(mac, text);
+    return mac.digest().subarray(0, bytes).toString('base64url');
+}
+
+/** The entry of a word that a row shows whole in a field of its key: by it a filter of the field asks the word, whatever tag another text gives it. */
+export const keyWordEntry = (keys: TagKeys, of: KeyField, clear: string): string => `${KEY_COUNT}${keyDigest(keys, of, `word ${vocabularyForm(clear)}`, ENTRY_DIGEST_BYTES)}`;
+
+/**
+ * The entry of an identity's tag that a row holds whole in a field of its key: by it a filter of the field asks that tag, whatever text shows
+ * its word. The id as the row writes it, by which an erasure takes the entry with it (services/core/src/repositories/storeErasure.ts), then a
+ * digest of the field and of the tag's type: nothing of what the tag hides, so that no entry of a row ties a tag to a word.
+ */
+export const keyTagEntry = (keys: TagKeys, of: KeyField, tag: { readonly type: Tier12Type; readonly id: string }): string => `${KEY_COUNT}${tag.id}${keyDigest(keys, of, `tag ${tag.type}`, 3)}`;
 
 /** What one text shows in clear: its phrases' entries and its Tier 1 and 2 tags' ids, each once, in UTF-16 order. */
 export type TextVocabulary = { readonly entries: string[]; readonly ids: string[] };

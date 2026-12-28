@@ -271,7 +271,7 @@ test('@lesson a declaration\'s masker call is given the request\'s time left, le
 
 // @lesson -- red with a type's words masked as a text's (ingestMask.ts, contractStretches; pipeline/spans.ts, besideWords), or a list past its
 // bound read for its copies first (maskWithoutEnvelope): a name read across a field's name has the write refused, and a list of a hundred items
-// loses its path past item 99; red with a card's last digits, read in the next value, written as they are (spans.ts, lostParts).
+// loses its path past item 99; red with a card's last digits, read in the next value, written as they are (spans.ts, hiddenInValues).
 test('@lesson a name read across two fields\' lines is masked in each value it stands in, 202, no part of it in clear in the core; a card so read is refused by the path of each value, 400 records_invalid, crossed; a list past 64 items is refused by its field\'s path, before any copy in it is read; a member the type does not hold by its place at both', WAITS, async (t) => {
     const world = await sealedWorld(t, { double: { names: [{ surface: 'Amber\nprice: Holmes', category: 'person' as const }, { surface: '4111 1111 1111 1\nberths: 111', category: 'card' as const }] } });
     const session = await world.signIn();

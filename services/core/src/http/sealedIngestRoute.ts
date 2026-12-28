@@ -33,6 +33,7 @@ import type { GateCandidate } from '../repositories/spaceCandidates.ts';
 import { copiedOf, type CopiedColumn, type CopyLevels } from '../repositories/copiedMaterial.ts';
 import { readFactsOfWrite, replacedSpaces } from '../search/readerView.ts';
 import { SpaceWriteFactsFailure } from '../repositories/spaceWriteFacts.ts';
+import { keyOf } from '../repositories/writtenKeys.ts';
 import type { SessionProof } from '../session/ports.ts';
 import type { SessionReader } from '../session/sessions.ts';
 import {
@@ -346,6 +347,8 @@ export function createSealedIngestRoute(options: SealedIngestRouteOptions): Hand
                     typeId: first.selected.id, version: first.selected.version, typeName: read.typed.typeName,
                     // What the masker holds a record to: each field's name, kind, whether it is required and its default; its description is the catalog's.
                     fields: read.typed.fields.map((f) => ({ name: f.name, type: f.type, required: f.required, ...(f.default === undefined ? {} : { default: f.default }) })),
+                    // The fields of its unit's key, and how the type's rows write them: each value one writing in every record.
+                    key: keyOf(read.typed, read.typed.written),
                 };
             }
             const context: CallContext = {

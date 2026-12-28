@@ -92,11 +92,19 @@ export function valueHolds(type: FieldType, value: unknown): boolean {
 /** A field of a typed write's contract, as the ingest's call carries it to the masker: its name, its kind, whether a record must state it, its default. */
 export type TypedField = { readonly name: string; readonly type: FieldType; readonly required: boolean; readonly default?: unknown };
 
+/** A field of the type's unit key, and its values as the type's rows store them, masked, each once: how a record's key is written already. */
+export type TypedKey = { readonly field: string; readonly stored: readonly string[] };
+
+/** The most values of a field of the key that a call carries. */
+export const KEY_VALUES_MOST = 8_192;
+
 /**
  * The contract a typed write is held to, as the core read its version in the write's first statement and the ingest's call carries it: the
- * type's id, version and name, and its fields in their order.
+ * type's id, version and name, its fields in their order, and those of its unit's key whose value the masking writes one way in every record.
  */
-export type TypedContract = { readonly typeId: string; readonly version: number; readonly typeName: string; readonly fields: readonly TypedField[] };
+export type TypedContract = {
+    readonly typeId: string; readonly version: number; readonly typeName: string; readonly fields: readonly TypedField[]; readonly key?: readonly TypedKey[];
+};
 
 /** A typed write's selector as its payload restates it. */
 export type TypedSelector = { readonly id: string; readonly version: number };
