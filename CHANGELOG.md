@@ -101,8 +101,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   nothing was written: whoever asked anew had two turns.
 - The list of a project's identities answers a request signed by a clock a little behind with `401 client_proof_stale` and the server's
   time, by which the CLI and the SDKs sign again by themselves. It could answer `500 internal`.
-- What `not_held` means is told for a key too: one whose read cone its issuer did not give the clear reads any tag of what others wrote as
-  `not_held`, held or not, so that it does not learn which. The key reads its own level in `gb auth status`, `readClear`.
+- What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its
+  Space's. And a key whose read cone its issuer did not give the clear reads any tag of what others wrote as `not_held`, held or not, so
+  that it does not learn which; it reads its own level in `gb auth status`, `readClear`.
+- On a Mac, where the keychain refuses a credential, the next step is a line that the CLI takes: the profile's whole `gb profile add` line
+  again, its `--keychain` that file, and `--force`. It had a second `--keychain` added to a line that has one, which the CLI refuses.
 - A fact whose statements correct and replace one another in a ring is read. Three ordinary writes could make one: a document that sets a
   value right, a later memory that sets it right again, calling the first value wrong, and one dated before both that replaces that memory
   as wrong. Every read of the fact was then refused, `503`, after 20 seconds: a list of its type's records, its history, and any search or
