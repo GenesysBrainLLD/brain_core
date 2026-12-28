@@ -3,18 +3,21 @@
 // the tag that the type's rows hold of it; else the widest its records' own readings hide of it; else the word, where the rows show it so; else
 // what the model hides of it read alone, after its field's name. Never less than a record's own reading hides, and never a tag of another type
 // than it reads, whose exit in clear is another's, but for one that the rows hold already. A value that its own record reads as a counted tag's,
-// a card's or a URL's stays as each record reads it: no such tag is one in every write. What the rows then hold in each field of the key, the
-// word or the tag, goes with the write's vocabulary, an entry each (keyEntries), and a filter of that field asks it (question.ts,
-// maskFieldValue). Pure: the reading alone is the caller's.
+// a card's or a URL's stays as each record reads it: no such tag is one in every write. What a key hides is hidden wherever else the write's
+// values write it (writtenAgain): no record shows the word beside its tag. What the rows then hold in each field of the key, the word or the
+// tag, goes with the write's vocabulary, an entry each (keyEntries), and a filter of that field asks it (question.ts, maskFieldValue). Pure: the
+// reading alone is the caller's.
 
 import { REDACTED, parseTags, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import { CANONICAL_BYTES } from '../codec/content.ts';
-import { NAME_TYPES, TIER12_TYPES, type NameType, type Tier12Type } from '../entities.ts';
+import { type EntityType, NAME_TYPES, TIER12_TYPES, type NameType, type Tier12Type } from '../entities.ts';
 import { identify } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { keyTagEntry, keyWordEntry } from '../tags/vocabulary.ts';
+import { Dictionary, type Edges, marked } from './dictionary.ts';
+import { foldText, unfolded } from './fold.ts';
 import { utf8Length } from './largeValue.ts';
 import { modelValueCanonical } from './modelValues.ts';
 import { COPIED_READING, type FinalSpan } from './spans.ts';
@@ -32,8 +35,14 @@ export type RowsWriting = {
 };
 type HeldTag = { readonly type: Tier12Type; readonly id: string };
 
-/** What a write's keys are written by: their values, how the type's rows write each field, and whether the call's time holds a reading more. */
-export type KeysToWrite = { readonly values: readonly KeyValue[]; readonly rows: ReadonlyMap<string, RowsWriting>; readonly spare: () => boolean };
+type Stretch = { readonly start: number; readonly end: number };
+/** Where a value of words stands in a write's clear text -- none of a number, a sum, a day, a yes or no --, and whether its field is the key's. */
+export type WordsStretch = Stretch & { readonly key: boolean };
+
+/** What a write's keys are written by: their values, how the type's rows write each field, whether the call's time holds a reading more, and its values of words. */
+export type KeysToWrite = {
+    readonly values: readonly KeyValue[]; readonly rows: ReadonlyMap<string, RowsWriting>; readonly spare: () => boolean; readonly words: readonly WordsStretch[];
+};
 
 const NO_ROWS: RowsWriting = { words: new Set(), tagged: [] };
 /** How the rows write the field of a key's value. */
@@ -75,11 +84,50 @@ export function writingAt(spans: readonly FinalSpan[], start: number, end: numbe
     return over.some((s) => s.start < start || s.end > end) ? null : over.map((s) => ({ ...s, start: s.start - start, end: s.end - start }));
 }
 
+/** Where what a key hides may stand whole again: after no letter, mark or digit, and before none. */
+const WHOLE: Edges = Object.freeze({ startsAfterNo: /[\p{L}\p{M}\p{N}]/u, endsBeforeNo: /[\p{L}\p{M}\p{N}]/u });
+const CAPITAL = /[\p{Lu}\p{Lt}]/u;
+
+/**
+ * Where the write's values of words write again, whole, what its keys hide, in any case and compatibility writing (fold.ts): each place with the
+ * span that hides it in its key. In a value of the key alone the whole of it, never a part, which another write would leave in clear. Left out,
+ * a place that the text's spans hide already; and the small letters of a name that no key writes so, a word's as the propagation has it
+ * (propagation.ts): "may" is not May.
+ */
+export function writtenAgain(text: string, hidden: readonly FinalSpan[], spans: readonly FinalSpan[], words: readonly WordsStretch[]): FinalSpan[] {
+    if (hidden.length === 0) return [];
+    const view = foldText(text, true);
+    const capital = (at: Stretch) => CAPITAL.test(text.slice(at.start, at.end));
+    const hides = new Map<string, FinalSpan>();
+    for (const span of hidden) {
+        const written = view.text.slice(view.folded[span.start]!, view.folded[span.end]!);
+        const held = hides.get(written);
+        if (LETTER_OR_DIGIT.test(written) && (held === undefined || (capital(held) && !capital(span)))) hides.set(written, span);
+    }
+    const masked = new Uint8Array(text.length);
+    for (const { start, end } of spans) masked.fill(1, start, end);
+    const sources = [...hides.values()];
+    const dictionary = new Dictionary([...hides.keys()], WHOLE);
+    const read = marked(view.text, WHOLE);
+    const found: FinalSpan[] = [];
+    for (const stretch of words) {
+        dictionary.find(read, view.folded[stretch.start]!, view.folded[stretch.end]!, (start, end, index) => {
+            const of = sources[index]!, at = unfolded(view, start, end);
+            if (stretch.key && (at.start !== stretch.start || at.end !== stretch.end)) return true;
+            if (NAMES.has(of.type) && capital(of) && !capital(at)) return true;
+            if (masked.subarray(at.start, at.end).includes(0)) found.push({ ...of, ...at });
+            return false;
+        });
+    }
+    return found;
+}
+
+const NAMES: ReadonlySet<string> = new Set(NAME_TYPES);
 const IDENTIFIED: ReadonlySet<string> = new Set(TIER12_TYPES);
 /** Whether a writing may stand in every record: its tags an identity's, and none in a URL, which gives back its own writing of a name where the text writes the name too. */
 export const steady = (writing: Writing): boolean => writing.every((s) => IDENTIFIED.has(s.type) && s.inUrl !== true && s.foundInUrl !== true && s.fromUrl !== true);
 
-const VALUE_READINGS = (Object.keys(TAG_TYPE) as Reading[]).filter((r) => IDENTIFIED.has(TAG_TYPE[r]) && !(NAME_TYPES as readonly string[]).includes(TAG_TYPE[r]));
+const VALUE_READINGS = (Object.keys(TAG_TYPE) as Reading[]).filter((r) => IDENTIFIED.has(TAG_TYPE[r]) && !NAMES.has(TAG_TYPE[r]));
 
 /** The identities a value may take, by their ids, each with what keys it: a name's canonical, a value's reading. */
 export function identitiesOf(keys: TagKeys, value: string): ReadonlyMap<string, { readonly canonical: string; readonly category?: Reading }> {
@@ -129,6 +177,8 @@ function heldWriting(keys: TagKeys, value: string, rows: RowsWriting): Writing |
 
 /** A letter or a digit, or half of one past the first plane. */
 const LETTER_OR_DIGIT = /[\p{L}\p{N}\p{Cs}]/u;
+/** The type of a span's tag: a name's is its identity's. */
+export const tagTypeOf = (span: FinalSpan): EntityType => (span as { readonly tagType?: NameType }).tagType ?? span.type;
 
 /** Whether a writing hides every letter and digit of the value that another hides. */
 function covers(value: string, writing: Writing, other: Writing): boolean {
@@ -139,14 +189,15 @@ function covers(value: string, writing: Writing, other: Writing): boolean {
 
 /**
  * The one writing of a key's value, `own` what each of its records' own reading hides of it, `alone` what is hidden of it read alone, asked only
- * where no record's reading hides it and no row tells; null where each record keeps its own.
+ * where no record's reading hides it and no row tells; null where each record keeps its own. Read again beside what other keys hide, never less
+ * than `before`, its writing until then.
  */
-export async function keyWriting(keys: TagKeys, value: string, own: readonly Writing[], rows: RowsWriting, alone: () => Promise<Writing>): Promise<Writing | null> {
-    if (!own.every(steady)) return null;
-    const hidden = own.filter((writing) => writing.length > 0);
+export async function keyWriting(keys: TagKeys, value: string, own: readonly Writing[], rows: RowsWriting, alone: () => Promise<Writing>, before: Writing | null = null): Promise<Writing | null> {
+    if (!own.every(steady)) return before;
+    const hidden = (before === null ? own : [before, ...own]).filter((writing) => writing.length > 0);
     const held = heldWriting(keys, value, rows);
     for (const writing of held === null ? hidden : [held, ...hidden]) if (hidden.every((other) => covers(value, writing, other))) return writing;
-    if (hidden.length > 0 || rows.words.has(value)) return null;
+    if (hidden.length > 0 || rows.words.has(value)) return before;
     const read = await alone();
     return read.length > 0 && steady(read) ? read : null;
 }

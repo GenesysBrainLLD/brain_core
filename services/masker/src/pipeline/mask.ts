@@ -37,7 +37,7 @@ import { clearNameKeys, releasedNames } from './clearNames.ts';
 import { askedAlone, namesAlone, READ_ALONE, type AlsoAsked } from './alone.ts';
 import type { SecondaryCache } from './secondaryCache.ts';
 import { Occupancy } from './occupancy.ts';
-import { keyWriting, rowsOf, type KeysToWrite, type Writing, writingAt } from './recordKeys.ts';
+import { keyWriting, rowsOf, tagTypeOf, type KeysToWrite, type Writing, writingAt, writtenAgain } from './recordKeys.ts';
 import { categoryOf, type CopiedSpan, escapePositions, type FinalSpan, knownNameOf, type OffContainer, type ResolveContext, resolveSpans, type ResolvedSpans, withCopies } from './spans.ts';
 import { urlWritingCanonical } from './urls.ts';
 
@@ -810,38 +810,50 @@ async function readAlone(field: string, value: string, deps: MaskDeps, signal: A
 
 /**
  * The spans of a typed write with each value of its key in its one writing (recordKeys.ts), in every record of it, a value read alone once and
- * only while the call's time holds it. A name that a writing hides where the record's reading did not is a reading of the text as any other,
- * `again`: carried to its other occurrences, so that no word stands in clear beside its tag.
+ * only while the call's time holds it. The text is resolved `again` with what these hide past the records' readings, so that no word stands in
+ * clear beside its tag: a name, a reading as any other, carried to its other occurrences; and what a key hides wherever else the values write it
+ * (writtenAgain), as a copied value is.
  */
-async function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, at: (clear: number) => number, again: (named: readonly NerSpan[]) => ResolvedSpans,
-    deps: MaskDeps, signal: AbortSignal): Promise<ResolvedSpans> {
+async function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, at: (clear: number) => number,
+    again: (named: readonly NerSpan[], copies: readonly CopiedSpan[]) => ResolvedSpans, deps: MaskDeps, signal: AbortSignal): Promise<ResolvedSpans> {
     const alone = new Map<string, Writing>();
+    const before = new Map<string, Writing>();
     const values = keys.values.map((key) => ({ ...key, at: key.at.map(at).filter((start) => escaped.startsWith(key.value, start)) }));
+    type Place = { readonly start: number; readonly end: number; readonly own: Writing; readonly writing: Writing };
     const written = async (spans: readonly FinalSpan[]) => {
-        const out: Array<{ readonly start: number; readonly end: number; readonly own: Writing; readonly writing: Writing }> = [];
+        const out: Place[] = [];
         for (const { field, value, at: starts } of values) {
             const own = starts.map((start) => writingAt(spans, start, start + value.length));
             if (!own.every((writing) => writing !== null)) continue;
+            const place = `${field}: ${value}`;
             const writing = await keyWriting(deps.keys, value, own, rowsOf(keys, field), async () => {
-                const place = `${field}: ${value}`;
                 if (!alone.has(place) && keys.spare()) alone.set(place, await readAlone(field, value, deps, signal));
                 return alone.get(place) ?? [];
-            });
-            if (writing !== null) starts.forEach((start, i) => out.push({ start, end: start + value.length, own: own[i]!, writing }));
+            }, before.get(place));
+            if (writing === null) continue;
+            before.set(place, writing);
+            starts.forEach((start, i) => out.push({ start, end: start + value.length, own: own[i]!, writing }));
         }
         return out;
+    };
+    const placed = (of: readonly Place[]) => {
+        const taken = new Occupancy(escaped.length);
+        for (const place of of) taken.add(place);
+        return { taken, spans: of.flatMap(({ start, writing }) => writing.map((s): FinalSpan => ({ ...s, start: start + s.start, end: start + s.end, key: true }))) };
     };
     let resolved = first;
     let places = await written(resolved.spans);
     const named = places.flatMap(({ start, own, writing }) => writing.flatMap((s): NerSpan[] => (isName(s.type) && !own.some((o) => o.start === s.start && o.end === s.end)
         ? [{ start: start + s.start, end: start + s.end, type: s.type, category: KNOWN_READING[s.type], score: 1 }] : [])));
-    if (named.length > 0) {
-        resolved = again(named);
+    const keyed = placed(places);
+    const words = keys.words.map((s) => ({ ...s, start: at(s.start), end: at(s.end) })).filter((s) => !keyed.taken.overlaps(s));
+    const copies = writtenAgain(escaped, keyed.spans, resolved.spans, words)
+        .map((s): CopiedSpan => ({ start: s.start, end: s.end, type: tagTypeOf(s), category: isName(s.type) ? undefined : categoryOf(s) }));
+    if (named.length + copies.length > 0) {
+        resolved = again(named, copies);
         places = await written(resolved.spans);
     }
-    const taken = new Occupancy(escaped.length);
-    for (const place of places) taken.add(place);
-    const spans = places.flatMap(({ start, writing }) => writing.map((s): FinalSpan => ({ ...s, start: start + s.start, end: start + s.end, key: true })));
+    const { taken, spans } = placed(places);
     return { ...resolved, spans: [...resolved.spans.filter((s) => !taken.overlaps(s)), ...spans].sort((a, b) => a.start - b.start || a.end - b.end) };
 }
 
@@ -928,11 +940,14 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     // Each copied value as the masker made it, its interval one span of its tag's type, whatever the words glued to it read as.
     const copiedSpans = copies.map((c): CopiedSpan => ({ ...inEscaped(c), type: c.type,
         category: c.type === 'IDENTIFIER' && c.id !== undefined ? provedReading(deps.keys, clear.slice(c.start, c.end), c.id) : undefined }));
-    const copied = (of: ResolvedSpans): ResolvedSpans => (copies.length === 0 ? of : { ...of, spans: withCopies(escaped, of.spans, copiedSpans, context) });
-    resolved = copied(resolved);
+    const copied = (of: ResolvedSpans, more: readonly CopiedSpan[]): ResolvedSpans => (copies.length + more.length === 0 ? of
+        : { ...of, spans: withCopies(escaped, of.spans, [...copiedSpans, ...more], context) });
+    resolved = copied(resolved, []);
     if (keys !== undefined && keys.values.length > 0) {
-        resolved = await keysWritten(escaped, resolved, keys, (at) => escapedAt[at]!,
-            (named) => copied(resolveSpans(escaped, detectorSpans, [...readings, ...named].sort((a, b) => a.start - b.start || a.end - b.end), resolving)), deps, signal);
+        // What the keys hide is hidden whatever the profile leaves in clear, as a copied value is.
+        const before = resolved;
+        resolved = await keysWritten(escaped, before, keys, (at) => escapedAt[at]!, (named, more) => copied(named.length === 0 ? before
+            : resolveSpans(escaped, detectorSpans, [...readings, ...named].sort((a, b) => a.start - b.start || a.end - b.end), resolving), more), deps, signal);
         lap('stages');
     }
     const spans = resolved.spans;

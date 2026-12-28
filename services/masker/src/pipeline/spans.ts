@@ -629,9 +629,9 @@ function trimmedPiece(text: string, from: number, to: number): { readonly start:
 export type CopiedSpan = { readonly start: number; readonly end: number; readonly type: EntityType; readonly category?: Reading | undefined };
 
 /** The reading a copied value is taken as, by its tag's type, one whose canonical its type decides; an identifier's its proved one alone. */
-export const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = {
+export const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = Object.freeze({
     PERSON: 'person', ORGANIZATION: 'organization', LOCATION: 'city', EMAIL: 'email', PHONE: 'phone', DOMAIN: 'domain', AMOUNT: 'amount', ADDRESS: 'address', DOB: 'dob',
-};
+});
 
 /**
  * The final spans with each copied value's interval (calls/copies.ts) one span of its tag's type, a span inside it its own, one across or over

@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VOCABULARY_MOST_IDS, escapeLiterals, parseTags } from '../../../../packages/gbtag/src/index.ts';
-import { UNSET_PROFILE, type TypedContract, type TypedField, type TypedKey } from '../../../../packages/masker-wire/src/index.ts';
+import { UNSET_PROFILE, type MaskingCategory, type TypedContract, type TypedField, type TypedKey } from '../../../../packages/masker-wire/src/index.ts';
 import { maskWithoutEnvelope, type IngestCallDeps } from '../calls/ingestMask.ts';
 import { createSessions } from '../calls/sessions.ts';
 import { IDEMPOTENCY_KEY, MEMORY_ID, SPACE, WORKSPACE, random, sealedWorld, type World } from '../calls/testing/world.ts';
@@ -25,16 +25,17 @@ import { productMaskDeps } from './product.ts';
 import { maskFieldValue, type QuestionVocabulary } from './question.ts';
 
 const signal = () => new AbortController().signal;
+const NO_NAMES = nerDouble();
 
 const FIELDS: readonly TypedField[] = [
     { name: 'zone', type: 'string', required: true }, { name: 'price', type: 'string', required: false }, { name: 'note', type: 'string', required: false },
-    { name: 'stops', type: 'list', required: false },
+    { name: 'stops', type: 'list', required: false }, { name: 'count', type: 'number', required: false },
 ];
 
 type Written = { readonly records: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly entries: readonly string[]; readonly masked: string };
 
 /** Records written in one call, as the edge writes them: their key's fields told with what the type's rows store. */
-async function write(world: World, ner: NerPort, records: ReadonlyArray<Readonly<Record<string, unknown>>>, key: readonly TypedKey[] | undefined, over: { readonly time?: CallTime } = {}): Promise<Written> {
+async function write(world: World, ner: NerPort, records: ReadonlyArray<Readonly<Record<string, unknown>>>, key: readonly TypedKey[] | undefined, over: { readonly time?: CallTime; readonly off?: readonly MaskingCategory[] } = {}): Promise<Written> {
     const type = { id: `typ_${'0'.repeat(24)}`, version: 1 };
     const contract: TypedContract = { typeId: type.id, version: 1, typeName: 'zone_price', fields: FIELDS, ...(key === undefined ? {} : { key }) };
     const deps: IngestCallDeps = {
@@ -42,7 +43,8 @@ async function write(world: World, ner: NerPort, records: ReadonlyArray<Readonly
     };
     const { answer } = await maskWithoutEnvelope({
         workspace: WORKSPACE, space: SPACE, idempotencyKey: IDEMPOTENCY_KEY, operation: 'memory.write', payload: { memoryId: MEMORY_ID, content: '', typed: { type, records } }, copies: [],
-        roots: [world.root], epochKeys: [world.epoch], currentEpoch: world.epoch.counter, knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: UNSET_PROFILE, contract,
+        roots: [world.root], epochKeys: [world.epoch], currentEpoch: world.epoch.counter, knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0,
+        profile: over.off === undefined ? UNSET_PROFILE : { version: 1, off: over.off }, contract,
     }, deps, signal());
     return { records: answer.request.typed!.records, entries: answer.vocabulary.entries, masked: answer.masked };
 }
@@ -144,6 +146,55 @@ test('@lesson each item of a key\'s list takes its one writing, each field by it
     assert.deepEqual((await write(world, ner, [{ zone: 'harbour', note: 'Bertil' }], told())).records[0]!.note, 'Bertil', 'no field of the key: as it is read');
 });
 
+// @lesson -- red with what a key hides left where the write writes it again (recordKeys.ts, writtenAgain; mask.ts, keysWritten): a record whose
+// key is a tag and whose note says the word tells whose tag it is, and unmasks it wherever else it stands.
+test('@lesson what a key hides is hidden wherever else its write\'s words write it, whole and in any case: in another field, in a list, in another record; a longer word, a number, a part of another key and a hidden name\'s small letters stay', async () => {
+    const world = await sealedWorld();
+    const code = valueTag(world, 'driving_licence', 'LB-1042');
+    const records = [
+        { zone: 'LB-1042', note: 'Lift LB-1042 is out: (lb-1042), not LB-10421 nor XLB-1042', stops: ['quay', 'LB-1042', 'gate LB-1042'] },
+        { zone: 'gate LB-1042', price: 'LB-1042', count: 1042 }, { zone: 'lb-1042', note: 'harbour' },
+    ];
+    const hidden = [
+        { zone: code, note: `Lift ${code} is out: (${code}), not LB-10421 nor XLB-1042`, stops: ['quay', code, `gate ${code}`] },
+        { zone: 'gate LB-1042', price: code, count: 1042 }, { zone: code, note: 'harbour' },
+    ];
+    const readAlone = modelBeside([{ surface: 'LB-1042', as: 'driving_licence', where: alone('zone: LB-1042') }]);
+    for (const [ner, stored, how] of [[readAlone, [], 'read alone'], [NO_NAMES, [code], 'as the rows hold it']] as const) {
+        assert.deepEqual((await write(world, ner, records, told(...stored))).records, hidden, how);
+    }
+    // Whatever the project leaves in clear: its rows hold the tag from before.
+    const username = valueTag(world, 'username', 'LB-1042');
+    const handles = modelBeside([{ surface: 'LB-1042', as: 'username' }]);
+    const kept = async (stored: string[]) => (await write(world, handles, [{ zone: 'LB-1042', note: 'LB-1042 is out' }], told(...stored), { off: ['username'] })).records;
+    assert.deepEqual(await kept([username]), [{ zone: username, note: `${username} is out` }]);
+    assert.deepEqual(await kept([]), [{ zone: 'LB-1042', note: 'LB-1042 is out' }], 'the control');
+    // The control: a code that nothing hides, and the key's fields untold.
+    for (const key of [told('LB-1042', 'gate LB-1042', 'lb-1042'), undefined]) assert.deepEqual((await write(world, readAlone, records, key)).records, records);
+    // A name is carried as in any text: its small letters are a word's, unless its key writes it so.
+    const person = nameTag(world, 'PERSON', 'bertil');
+    const notes = async (...zones: string[]) => (await write(world, NO_NAMES, zones.map((zone) => ({ zone, note: 'Bertil, bertil' })), told(person))).records.map((r) => r.note);
+    assert.deepEqual(await notes('Bertil'), [`${person}, bertil`]);
+    for (const zones of [['bertil'], ['Bertil', 'bertil'], ['bertil', 'Bertil']]) assert.deepEqual(await notes(...zones), zones.map(() => `${person}, ${person}`), zones.join(' '));
+    // A copy is no reading that carries the name: its small letters, first in the text, would be all the places it is looked for in.
+    const city = nameTag(world, 'LOCATION', canonicalName('\u0130zmir', 'LOCATION')), small = 'i\u0307zmir';
+    const cities = modelBeside(['\u0130zmir', small].map((surface) => ({ surface, as: 'city' as const, where: alone(`zone: ${surface}`) })));
+    assert.deepEqual(zones(await write(world, cities, [{ zone: 'gate \u0130zmir', note: small }, { zone: '\u0130zmir' }, { zone: small }], told())), [`gate ${city}`, city, city]);
+    // A number that a key hides: its digits in words, and none of a field of numbers.
+    const number = valueTag(world, 'driving_licence', '1042');
+    assert.deepEqual((await write(world, NO_NAMES, [{ zone: '1042', note: 'Bay 1042', count: 1042 }], told(number))).records, [{ zone: number, note: `Bay ${number}`, count: 1042 }]);
+});
+
+// @lesson -- red with a key's second reading, beside what the write's other keys hide, taken for its first (recordKeys.ts, keyWriting): the first
+// name that another key hides, carried into the whole name, leaves its surname in clear.
+test('@lesson a key read again beside what another key hides hides no less than before', async () => {
+    const world = await sealedWorld();
+    const whole = nameTag(world, 'PERSON', 'ada rosmond'), first = nameTag(world, 'PERSON', 'ada');
+    const ner = modelBeside([{ surface: 'Ada Rosmond', as: 'person', where: alone('zone: Ada Rosmond') }, { surface: 'Ada', as: 'person', where: alone('zone: Ada') }]);
+    assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond' }, { zone: 'Ada' }], told())), [whole, first]);
+    assert.deepEqual(zones(await write(world, ner, [{ zone: 'Ada Rosmond' }, { zone: 'Ada' }], told('Ada Rosmond'))), [`${first} Rosmond`, first], 'the control: the first name is carried into it');
+});
+
 // @lesson -- red with a key read alone whatever time is left of the call (ingestMask.ts, spareOf): a write of many new keys outlives its route.
 test('@lesson a key is read alone only while more than half of its call\'s time is left: past it, it stays as its record reads it', async () => {
     const world = await sealedWorld();
@@ -176,7 +227,6 @@ test('@lesson a typed write\'s vocabulary says how its rows write each field of 
     assert.equal(new Set(names.flatMap((name) => [keyWordEntry(keys, name, 'quay'), keyTagEntry(keys, name, { type: 'PERSON', id: person }), keyTagEntry(keys, name, { type: 'LOCATION', id: person })])).size, 9, 'each type\'s and field\'s own');
 });
 
-const NO_NAMES = nerDouble();
 /** The masker's dependencies of a question, as a tool's call reads it. */
 function questionDeps(world: World, ner: NerPort = NO_NAMES, known: ReadonlyArray<readonly [string, NameType]> = []): MaskDeps {
     return productMaskDeps({ ner, keys: keysOf(world), rootGeneration: 0, random, knownTypes: new Map(known), vetoes: { pairs: [], past: false }, profile: UNSET_PROFILE, registryGeneration: 0 });

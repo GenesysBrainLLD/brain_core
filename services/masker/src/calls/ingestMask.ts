@@ -11,7 +11,7 @@
 
 import {
     MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_TEXT_ENTRIES, MAX_URL_WRITINGS, LIST_MOST, RECORD_ISSUES_MOST, contractStretches, escapedOffset, recordLines, renderRecords, renderedParts, selectorOf, unescapedLines, valueHolds,
-    type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type RecordRefusal, type Tier3Mark, type TypedContract, type ValueStretch, type WireIdentity,
+    type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type FieldType, type RecordRefusal, type Tier3Mark, type TypedContract, type ValueStretch, type WireIdentity,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { parseTags, tagAt, type ParsedTag } from '../../../../packages/gbtag/src/index.ts';
 import { encodeBase64url } from '../../../../packages/anchor/src/index.ts';
@@ -344,9 +344,13 @@ function madeStretches(made: ReadonlyMap<string, readonly Made[]>, typed: Typed 
     });
 }
 
+/** The kinds of field that hold words: a number, a sum, a day and a yes or no hold none, whatever they write. */
+const OF_WORDS: ReadonlySet<FieldType> = new Set<FieldType>(['string', 'entity', 'identifier', 'list']);
+
 /**
  * What a typed write's key is written by (pipeline/recordKeys.ts): each value of its fields once, with its places in the text the masking reads,
- * and the type's rows' own. Left as its record reads it, a value that a copied tag made, and one whose lines its rendering marks.
+ * the type's rows' own, and where the records' values of words stand. Left as its record reads it, a value that a copied tag made, and one whose
+ * lines its rendering marks.
  */
 function keysOf(typed: Typed, copied: ReadonlyArray<{ readonly start: number; readonly end: number }>, spare: () => boolean): KeysToWrite {
     const rows = new Map((typed.contract.key ?? []).map(({ field, stored }) => [field, readRows(stored)]));
@@ -359,7 +363,9 @@ function keysOf(typed: Typed, copied: ReadonlyArray<{ readonly start: number; re
         values.set(place, known);
         known.at.push(part.start);
     }
-    return { values: [...values.values()], rows, spare };
+    const kinds = new Map(typed.contract.fields.map((field) => [field.name, field.type]));
+    const words = valuesOf(typed).flatMap(({ part }) => (OF_WORDS.has(kinds.get(part.field)!) ? [{ start: part.start, end: part.end, key: rows.has(part.field) }] : []));
+    return { values: [...values.values()], rows, spare, words };
 }
 
 /** A tag's type, of a name or of a value; none of a card's or of a person pending. */
