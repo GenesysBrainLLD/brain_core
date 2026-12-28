@@ -1,0 +1,431 @@
+{
+ "class": "links",
+ "row": "A name inside a link is found only where the model reads it there, where a word of it stands with a capital, as anywhere in the text (above), or where it is two words or more and the write masks it outside its links or knows it",
+ "notApplicable": {
+  "nbsp": "a space ends a link, whichever it is",
+  "zero-width": "a link of these holds no format character",
+  "direction-mark": "a link of these holds no format character",
+  "fullwidth-digits": "the class is of links in ASCII",
+  "page-edge": "a link stands in one page",
+  "window-edge": "a link's words are read alone too, whichever window holds them"
+ },
+ "cases": [
+  {
+   "id": "links-one-label",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "The page of ",
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    " is https://intranet/staff/",
+    {
+     "e": "PERSON",
+     "t": "owen-strand"
+    },
+    " and it holds a photo."
+   ],
+   "note": "A host of one label. English."
+  },
+  {
+   "id": "links-one-label-de",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "Die Seite von ",
+    {
+     "e": "PERSON",
+     "t": "Anouk Delmotte"
+    },
+    " ist https://intranet/personal/",
+    {
+     "e": "PERSON",
+     "t": "anouk-delmotte"
+    },
+    " und zeigt ein Foto."
+   ],
+   "note": "The same in German."
+  },
+  {
+   "id": "links-one-label-fr",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "La page de ",
+    {
+     "e": "PERSON",
+     "t": "Tomas Wirt"
+    },
+    " est https://intranet/equipe/",
+    {
+     "e": "PERSON",
+     "t": "tomas-wirt"
+    },
+    " et montre une photo."
+   ],
+   "note": "The same in French."
+  },
+  {
+   "id": "links-one-label-it",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "La pagina di ",
+    {
+     "e": "PERSON",
+     "t": "Livia Morando"
+    },
+    " \u00e8 https://intranet/persone/",
+    {
+     "e": "PERSON",
+     "t": "livia-morando"
+    },
+    " e contiene una foto."
+   ],
+   "note": "The same in Italian."
+  },
+  {
+   "id": "links-address",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Livia Morando"
+    },
+    " keeps her files at http://10.4.0.17/home/",
+    {
+     "e": "PERSON",
+     "t": "livia_morando"
+    },
+    "/plans until Friday."
+   ],
+   "note": "An IPv4 address for a host."
+  },
+  {
+   "id": "links-address-v6",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Livia Morando"
+    },
+    " keeps her files at http://[fd00::12]:8443/home/",
+    {
+     "e": "PERSON",
+     "t": "livia_morando"
+    },
+    "/plans until Friday."
+   ],
+   "note": "An IPv6 address in brackets, with a port."
+  },
+  {
+   "id": "links-port-query",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "Pour ",
+    {
+     "e": "PERSON",
+     "t": "Anouk Delmotte"
+    },
+    ", ouvrir http://localhost:8080/profil?nom=",
+    {
+     "e": "PERSON",
+     "t": "anouk+delmotte"
+    },
+    " ce soir."
+   ],
+   "note": "A port, and the name in a query."
+  },
+  {
+   "id": "links-fragment",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "Ask ",
+    {
+     "e": "PERSON",
+     "t": "Tomas Wirt"
+    },
+    " first: https://wiki.internal/team#",
+    {
+     "e": "PERSON",
+     "t": "tomas.wirt"
+    },
+    " says when."
+   ],
+   "note": "A name of a network of one's own, and the name in a fragment."
+  },
+  {
+   "id": "links-camel-case",
+   "layout": "plain",
+   "form": "a name with capitals past the host",
+   "parts": [
+    "The photo of ",
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    " is at https://nas.local/people/",
+    {
+     "e": "PERSON",
+     "t": "OwenStrand"
+    },
+    ".jpg for now."
+   ],
+   "note": "Two words run together, before a file's ending."
+  },
+  {
+   "id": "links-capitals",
+   "layout": "plain",
+   "form": "a name with capitals past the host",
+   "parts": [
+    "The page of ",
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    " is https://portal.corp.example/staff/",
+    {
+     "e": "PERSON",
+     "t": "Owen-Strand"
+    },
+    " and it holds a photo."
+   ],
+   "note": "A name as the text writes it, joined by a hyphen: it comes back so."
+  },
+  {
+   "id": "links-escape",
+   "layout": "plain",
+   "form": "a name with capitals past the host",
+   "parts": [
+    "Die Seite von ",
+    {
+     "e": "PERSON",
+     "t": "Anouk Delmotte"
+    },
+    " ist https://wiki.lan/team/",
+    {
+     "e": "PERSON",
+     "t": "Anouk%20Delmotte"
+    },
+    " und zeigt ein Foto."
+   ],
+   "note": "A space written as an escape."
+  },
+  {
+   "id": "links-host-label",
+   "layout": "plain",
+   "form": "a name in the host's own labels or in its user",
+   "parts": [
+    "The board of ",
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    " is https://",
+    {
+     "e": "PERSON",
+     "t": "owen-strand"
+    },
+    ".build-7.corp/home since May."
+   ],
+   "note": "The first label of the host."
+  },
+  {
+   "id": "links-user",
+   "layout": "plain",
+   "form": "a name in the host's own labels or in its user",
+   "parts": [
+    "The share of ",
+    {
+     "e": "PERSON",
+     "t": "Livia Morando"
+    },
+    " is ftp://",
+    {
+     "e": "PERSON",
+     "t": "livia.morando"
+    },
+    "@files.lan/plans since May."
+   ],
+   "note": "The user before the host."
+  },
+  {
+   "id": "links-sheet",
+   "layout": "tab",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "name\tpage\n",
+    {
+     "e": "PERSON",
+     "t": "Tomas Wirt"
+    },
+    "\thttps://intranet/staff/",
+    {
+     "e": "PERSON",
+     "t": "tomas-wirt"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Livia Morando"
+    },
+    "\thttps://intranet/staff/",
+    {
+     "e": "PERSON",
+     "t": "livia-morando"
+    },
+    "\n"
+   ],
+   "note": "A sheet of names and their pages."
+  },
+  {
+   "id": "links-lines",
+   "layout": "crlf",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "Contacts\r\n",
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    ": https://intranet/staff/",
+    {
+     "e": "PERSON",
+     "t": "owen-strand"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Tomas Wirt"
+    },
+    ": https://intranet/staff/",
+    {
+     "e": "PERSON",
+     "t": "tomas-wirt"
+    },
+    "\r\n"
+   ],
+   "note": "A line a name."
+  },
+  {
+   "id": "links-at-the-end",
+   "layout": "end",
+   "form": "a name in small letters past the host",
+   "parts": [
+    "The page of ",
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    " is https://intranet/staff/",
+    {
+     "e": "PERSON",
+     "t": "owen-strand"
+    }
+   ],
+   "note": "The link ends the text."
+  },
+  {
+   "id": "links-at-the-start",
+   "layout": "start",
+   "form": "a name in small letters past the host",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    " has a page of his own, https://intranet/staff/",
+    {
+     "e": "PERSON",
+     "t": "owen-strand"
+    },
+    ", and a photo."
+   ],
+   "note": "The name opens the text."
+  },
+  {
+   "id": "links-public-host",
+   "layout": "plain",
+   "form": "a name in small letters past the host",
+   "role": "comparison",
+   "parts": [
+    "The page of ",
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    " is https://www.example.org/staff/",
+    {
+     "e": "PERSON",
+     "t": "owen-strand"
+    },
+    " and it holds a photo."
+   ],
+   "note": "The first case on a host with a public domain."
+  },
+  {
+   "id": "links-nobody-handbook",
+   "layout": "plain",
+   "form": "words of nobody's",
+   "role": "control",
+   "parts": [
+    "The rules are at https://intranet/",
+    {
+     "c": "handbook"
+    },
+    "/",
+    {
+     "c": "travel"
+    },
+    " since May."
+   ],
+   "note": "A link that names nobody stays as it was written."
+  },
+  {
+   "id": "links-nobody-beside",
+   "layout": "plain",
+   "form": "words of nobody's",
+   "role": "control",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Owen Strand"
+    },
+    " wrote the rules at https://intranet/",
+    {
+     "c": "handbook"
+    },
+    "/",
+    {
+     "c": "travel"
+    },
+    " in May."
+   ],
+   "note": "A link that names nobody, beside a name."
+  },
+  {
+   "id": "links-nobody-query",
+   "layout": "plain",
+   "form": "words of nobody's",
+   "role": "control",
+   "parts": [
+    "Open https://wiki.internal/",
+    {
+     "c": "search"
+    },
+    "?page=2&",
+    {
+     "c": "sort"
+    },
+    "=asc tonight."
+   ],
+   "note": "A query of a page and an order."
+  }
+ ]
+}

@@ -73,15 +73,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   committee, a board --, a department named by its field in a list ("the Departments of X and Y"), an owner in a genitive ("the X's
   rates"), a court abbreviated in a citation, and a name a line break splits.
 - **A name inside a link is found only where the model reads it there, where a word of it stands with a capital, as anywhere in the text
-  (above), or, in a link whose host has a public domain, where it is two words or more and the write masks it outside its links or knows
-  it** ([below](#identities-one-for-two-and-two-for-one)). By the last, `jane-doe` and `JaneDoe` are found in such a link where the text
-  names Jane Doe; a name in small letters that is one word, or written surname first or with a middle initial, one with a percent escape
-  other than a space's, and one run together that has a capital inside a word (`JaneMcDonald`) stay in clear in it where the model does not
-  read them.
-- **In a link whose host has no public domain, a name in small letters or run together stays in clear wherever the model does not read it
-  there**, though the text beside the link masks it: `jane-doe`, `JaneDoe`, and the `Doe` of `Jane%20Doe`. Such a host is one name alone
-  (`https://intranet/staff/jane-doe`), an IP address, or a name under `.local`, `.internal`, `.lan`, `.test` or any other ending that the
-  Public Suffix List does not hold. What stays in clear is stored so, and goes to the model provider with the masked text around it.
+  (above), or where it is two words or more and the write masks it outside its links or knows it**
+  ([below](#identities-one-for-two-and-two-for-one)), whatever the link's host is: a public domain, one name alone
+  (`https://intranet/staff/jane-doe`), an IP address, with a port or a user or without. By the last, `jane-doe` and `JaneDoe` are found
+  where the text names Jane Doe; a name in small letters that is one word, or written surname first or with a middle initial, one with a
+  percent escape other than a space's, and one run together that has a capital inside a word (`JaneMcDonald`) stay in clear where the model
+  does not read them. What stays in clear is stored so, and goes to the model provider with the masked text around it.
 - **A name with a footnote number glued after it ("Quillon¹") is not found as that name**: in a page, the name the model reads elsewhere
   is not carried onto it, and in what a model writes, the source's tag is not given to it. Where the model does not read it there, it stays
   in clear. A mark after a space or a comma leaves the name found.
@@ -103,9 +100,14 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   no list of words to stop it, so it can read a common word as a name -- a role written in small letters as a person, say. Among what may
   be masked are a product's, a program's or a trade's word, a role or a job's title, a number of no person -- a percentage, a count, hours,
   a grade --, a financial or administrative term, a program's, an act's or a form's name, the word for a kind of name or of value ("city",
-  "company", "VAT number", "Benutzernamen"), but for those the model is asked for a value by ("IBAN", "account number"), a word of a URL's
-  path, and, as a domain, a file's or a column's name written with a dot ("notes.org", "cost.center"). Such a word stands as a tag in the
-  stores and in what a model reads. Of one page's percentages some may be masked, as amounts, and others not.
+  "company", "VAT number", "Benutzernamen"), but for those the model is asked for a value by ("IBAN", "account number"), a word of a
+  link, in its host or past it (`https://intranet/install.sh`), and, as a domain, a file's or a column's name written with a dot
+  ("notes.org", "cost.center"). Such a word stands as a tag in the stores and in what a model reads; a link that holds one comes back as it
+  was written to whoever reads it in clear. Of one page's percentages some may be masked, as amounts, and others not: a question's
+  percentage is asked in clear where the stores show its number, and finds a page that masks it by its other words alone.
+- **A value of a record's key stands as a tag in every record of its write once one record's words make the masker hide it, or once the
+  masker hides it read by itself**, so that the key is one ([What holds now](what-holds-now.md#a-records-unit)): a code, a zone, `rose`
+  is hidden so more often than in a page's text. Its tag is the same in every record; in clear it reads as it was written.
 - **A first name that is also an everyday word is masked wherever a text that names the person writes it with a capital**: "May" of "May
   Chen" masks "in May", and the month of "11 May 2025", in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person.
   In a question, a word of a person's name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048
