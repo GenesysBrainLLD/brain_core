@@ -586,9 +586,15 @@ given, `$CHECK/last` for the last release's. It says on its first line whose the
 clients from the other's. It keeps what it wrote in a folder of its own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the
 rehearsal's, but for the counter's, the caps', Python's and the report's. `program.env` gives them all. What is wrong is a line, with its
 operation and its place, and an exit status of 1: a command that writes then keeps nothing, and the state before it stands, so that the next
-one says it again. Alone, it lists its commands. **The query** that `./tools/installation tables` writes is run by `psql` in the database,
-`psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a table, with its rows and their digest, all read at one instant, and what
-is under way.
+one says it again. Alone, it lists its commands.
+
+**Its two queries** are run by `psql` in the database, `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`. The one that
+`./tools/installation tables` writes, which the turns below call the query, answers a line a table, with its rows and their digest, all read
+at one instant, and what is under way. The one that `./tools/installation large` writes is run once, in the second turn, and makes a Space of
+a customer's size: what depends on a size is not met by the program's own writing, some 25 passages by the public doors. In some seconds it
+writes 21,000 invented passages, a few of them with a vector, in a project apart that no reading asks for; and it ends with a line that says
+how large the table of their words is, and from which size on Postgres makes an index with more than one process
+(`min_parallel_table_scan_size`), which that table must be well past.
 
 **In order.** The guide's commands are typed as they stand, from `$SOURCE` but for `./tools/rehearse`, each timed and logged: one that has to
 be typed otherwise, or added, is a fault of the page or of an image, corrected before the release. The guide is the last release's for the
@@ -597,12 +603,15 @@ first turn, `$CHECK/last/deploy/README.md`, and the new one's, `$CHECK/next/depl
 | Turn | What is done | What must hold |
 | --- | --- | --- |
 | 1. The last release | Sections 1 to 4, as above; 5, 9 with copies to a folder, 11 | Every pod ready; and once the folder is copied and the first whole copy is there, ten minutes after the start, the watch's `main.ts once`: each check within its bound |
-| 2. Filled | The audits' reader's role made, by section 8's command on `deploy/example/rehearsal/audits-role.sql`: the program requires it; `write` by the last release's clients, `read` by both; the query | No difference; no table `EMPTY`, and nothing `under way` |
+| 2. Filled | The audits' reader's role made, by section 8's command on `deploy/example/rehearsal/audits-role.sql`: the program requires it; `write` by the last release's clients; the large Space; `read` by both; the query | The large Space's line, as above; no difference; no table `EMPTY`, and nothing `under way` |
 | 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
 | 4. Read | `read` and `add` by both releases' clients; the query; the folder copied (section 9), then `main.ts once`; `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
 | 5. The rehearsal | Section 8, on the stand-in, `./tools/rehearse` itself typed in `$CHECK/next`, whose packages are those of the clients it runs; a new folder in `GENESYSBRAIN_REHEARSAL_OUT` at each run. The audits' role is there, and its command, which refuses to make it twice, is left out; what takes the counter off takes the role too, and it is made once more for the turns after | Every step passed, and nothing left |
 | 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; then one release further back, as is said below; then the upgrade again, from there | No difference, what was written after the upgrade read too: `Way back:` names the oldest release seen so, and no other |
-| 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy -- where nothing was put back, what the first `take` took away is a difference --, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
+| 7. Back, from the copy | `take`, and the query until nothing is `under way`; "Going back" by the block that puts the database back, from the copy of turn 3, the large Space in it; `read --state <n> --restored`, the number `ask` gave its state; `take`, and the query as before; the upgrade again | No difference from the day of the copy -- where nothing was put back, what the first `take` took away is a difference --, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
+
+**After a `take`** the core is stopped only once the query says that nothing is `under way`: a step of the identities may still be to come, and
+the next reading would tell differences that are none.
 
 **Told to wait**, the stand-in takes 20 s before each answer about a document, so that one is still under way when the core is stopped; the
 second line lets it go:
@@ -636,7 +645,9 @@ corrected:
 
 A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
 <installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again: the step runs as the core's pods start, and the worker
-would change rows besides. A table it changes has another digest, and must have the rows the step says.
+would change rows besides. A table it changes has another digest, and must have the rows the step says. And it has no sixth turn: the older
+core refuses the data as it stays (`schema_refused`), its notes say `Way back: a copy alone`, and what the sixth times is timed in the
+seventh.
 
 **What it does not see**: the mail of an alert, an erasure stopped between two of its steps, and a document half sent. What no reading shows
 is seen by the query alone, and only while the two releases have one schema: the tables `UNSEEN` names, in
