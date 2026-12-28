@@ -10,9 +10,9 @@
 
 import { ESCAPE, escapeAt, pinned, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { type Category, DEFAULT_PROFILE, type DecidingContainer, isCategory, masks, NESTED_BY_NATURE, type Profile, type Reading, TAG_TYPE } from '../categories.ts';
-import { isARate, numbersWhole, percentagesWritten } from '../detectors/amount.ts';
+import { numbersWhole } from '../detectors/amount.ts';
 import { writtenAsABic } from '../detectors/identifiers.ts';
-import { isMark, readDigits } from '../detectors/separators.ts';
+import { isMark } from '../detectors/separators.ts';
 import { DETECTOR_CATEGORY, type DetectorSpan } from '../detectors/types.ts';
 import { type EntityType, NAME_TYPES, type NameType, TIER3_TYPES } from '../entities.ts';
 import type { NerSpan } from '../ner/port.ts';
@@ -276,23 +276,6 @@ const HELD_LEAST = 3;
 const HELD_CHARACTER = /[\p{L}\p{N}]/gu;
 /** A letter or a digit a model's value holds beyond a rule's number: another cell's, or a name's. */
 const ANOTHER_CHARACTER = /[\p{L}\p{N}]/u;
-/**
- * The sums the model read that are the text's percentages, and are left as written: each can only be a percentage (detectors/amount.ts, isARate),
- * and nothing else is read over it, by the model or by a rule -- an age or a login that a percent sign follows stays what is read there. A text's
- * percentages go together: where any it writes is under another reading, or may be a sum, none is left, and no tag stands for one beside another
- * in clear.
- */
-function percentagesOf(text: string, sums: readonly Candidate[], read: readonly NerSpan[], rules: readonly DetectorSpan[]): ReadonlySet<Candidate> {
-    if (sums.length === 0) return new Set();
-    const view = readDigits(text);
-    const masked = new Occupancy(text.length);
-    for (const span of read) if (span.category !== 'amount') masked.add(span);
-    for (const span of rules) masked.add(span);
-    const left = new Set(sums.filter((sum) => isARate(view, sum.start, sum.end) && !masked.overlaps(sum)));
-    for (const sum of sums) if (!left.has(sum)) masked.add(sum);
-    return percentagesWritten(view).some((at) => masked.covers(at)) ? new Set() : left;
-}
-
 /** The most rounds of the decision: each masks more than the one before, so they end long before. */
 const ROUNDS = 8;
 
@@ -306,13 +289,11 @@ export function resolveSpans(text: string, detected: readonly DetectorSpan[], mo
     const sums: Array<{ start: number; end: number }> = [];
     // The URLs' own text's readings stand apart until the precedence has spoken (THE URLS' OWN TEXT).
     const fromModel = nerSpans.filter((s) => s.fromUrl !== true).map(fromNer);
-    // The model's values: each kept where it holds a character of its kind and is no percentage read as a sum, the others dropped and counted.
+    // The model's values: each kept where it holds a character of its kind, the others dropped and counted.
     const modelValues: ValueCandidate[] = [];
     let valueless = 0;
-    const valuesRead = whole(fromModel.filter((c) => !isModelName(c)), sums);
-    const percentages = percentagesOf(text, valuesRead.filter((c) => categoryOf(c) === 'amount'), nerSpans, detectorSpans);
-    for (const c of valuesRead) {
-        if (holdsItsKind(c.category, text, c) && !percentages.has(c)) modelValues.push(c as ValueCandidate);
+    for (const c of whole(fromModel.filter((c) => !isModelName(c)), sums)) {
+        if (holdsItsKind(c.category, text, c)) modelValues.push(c as ValueCandidate);
         else valueless++;
     }
     // A sum a column reads by where a bare number stands is none where the model reads the number as a value of another family (detectors/

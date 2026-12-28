@@ -43,9 +43,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
   WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/10' ORDER BY 1, 2, 3, 4;
   ```
-
-  In those texts a percentage may stand as an amount's tag. A question that writes one with its sign ("4.5%") finds it as before: the masker
-  compares the two.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
   one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
   alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
@@ -60,11 +57,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
-- A page's percentages are not hidden as amounts where each can be read as nothing else. Of one page's percentages some were and some were
-  not. A number with `%` glued to it, or with `%` or the word for it at the end of its phrase, in any language the runtime writes numbers
-  in ("12,5 Prozent"), is left as written, in a page, in a question and in what a model answers. Where one of a page's may be a sum, an
-  age or another number of somebody's, they are masked as before: [the limits](docs/guide/limits.md#numbers-amounts-dates-and-identifiers)
-  say where.
 - A bank's or a company's name at the head of a statement or a letter, which could be read as an IBAN or an account number, takes an
   organization's tag, the one it has in the rest of the text. It had two.
 - The words the model is asked for a value by -- IBAN, account number, username and the like --, in a question or in an empty form, are not

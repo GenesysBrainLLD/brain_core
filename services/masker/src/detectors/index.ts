@@ -16,7 +16,7 @@ import { headedCells, type HeadedCell, type Header } from './table.ts';
 import { Overlapping, type OverlapWork } from './overlaps.ts';
 import { PUBLIC_SUFFIX_LIST } from './publicSuffix.ts';
 import { COMMON_FIRST_NAMES, COMMON_WORDS, FUNCTION_WORDS, NAME_HOMOGRAPHS } from './words.ts';
-import { COMPACT_SCALES, PERCENT_WORDS } from './cldrTables.ts';
+import { COMPACT_SCALES } from './cldrTables.ts';
 
 export type { DetectorSpan, DetectorName } from './types.ts';
 
@@ -362,9 +362,8 @@ export const JURISDICTIONS = Object.freeze(['US', 'GB'] as const);
 
 /**
  * What the detectors read, as data: the Public Suffix List's revision and digest, the jurisdictions, and a digest of the word lists they and
- * the pipeline read -- words.ts's, the legal forms, the runtime's compact scales and its words for a percentage, the IBAN lengths: two
- * maskers whose detectors read different data are two maskers. A list held in a detector's own code (street types, currency words, triggers)
- * is code, versioned by the pipeline's version in masked_by.
+ * the pipeline read -- words.ts's, the legal forms, the IBAN lengths: two maskers whose detectors read different data are two maskers. A list
+ * held in a detector's own code (street types, currency words, triggers) is code, versioned by the pipeline's version in masked_by.
  */
 export type DetectorsData = { readonly publicSuffixList: string; readonly jurisdictions: string; readonly lists: string };
 
@@ -378,7 +377,6 @@ export const DETECTORS_DATA: DetectorsData = Object.freeze({
         nameHomographs: [...NAME_HOMOGRAPHS].sort(),
         legalForms: LEGAL_FORMS.map((f) => [f.code, ...f.words].join('|')).sort(),
         compactScales: [...COMPACT_SCALES],
-        percentWords: [...PERCENT_WORDS],
         ibanLengths: Object.entries(IBAN_LENGTHS).sort(),
     })).digest('hex'),
 });

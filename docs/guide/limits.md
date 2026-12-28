@@ -101,11 +101,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 
 - **The masking also masks some words that name nobody**: the model reads each word in its context, with a threshold for each category and
   no list of words to stop it, so it can read a common word as a name -- a role written in small letters as a person, say. Among what may
-  be masked are a product's, a program's or a trade's word, a role or a job's title, a number of no person -- a count, hours, a grade --, a
-  financial or administrative term, a program's, an act's or a form's name, the word for a kind of name or of value ("city", "company", "VAT
-  number", "Benutzernamen"), but for those the model is asked for a value by ("IBAN", "account number"), a word of a URL's path, and, as a
-  domain, a file's or a column's name written with a dot ("notes.org", "cost.center"). Such a word stands as a tag in the stores and in what
-  a model reads.
+  be masked are a product's, a program's or a trade's word, a role or a job's title, a number of no person -- a percentage, a count, hours,
+  a grade --, a financial or administrative term, a program's, an act's or a form's name, the word for a kind of name or of value ("city",
+  "company", "VAT number", "Benutzernamen"), but for those the model is asked for a value by ("IBAN", "account number"), a word of a URL's
+  path, and, as a domain, a file's or a column's name written with a dot ("notes.org", "cost.center"). Such a word stands as a tag in the
+  stores and in what a model reads. Of one page's percentages some may be masked, as amounts, and others not.
 - **A first name that is also an everyday word is masked wherever a text that names the person writes it with a capital**: "May" of "May
   Chen" masks "in May", and the month of "11 May 2025", in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person.
   In a question, a word of a person's name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048
@@ -243,13 +243,6 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   way.
 - **An id of the product's can hold a card's digits by chance**, as about one document's id in 3,700 does. An answer gives whole an id
   that its sources show; in a question, a page or a memory, such an id is written with a card's tag inside it, and names nothing.
-- **A page's percentages may still be masked, as amounts most often, all of them where one can be read as something else**: one whose
-  phrase goes on after a sign or a word that stands a space away ("18 % over the summer"), that another number follows in its phrase ("18%
-  and 6.5%"), that stands after a money word ("Bonus: 5%"), that holds a comma and opens a line, a cell or a sentence ("12,5%"), that is
-  no plain number of three digits at most before its decimals ("1250%", "3-4%"), or that the model reads as an age or a tax number ("The
-  tax is 6%"). One written in another way may be masked by itself ("%25", "five percent", "5 pct").
-- **Any other percentage stays in clear, whatever it says**: a sum or an age that the text itself writes so is read as one ("up to 850%"),
-  and a percentage can say something of somebody, a share of body fat or a degree of disability, which is no category of the masker's.
 - **A count after a money word is masked as an amount**: a number with a thousands separator or two decimals after a word such as "Total",
   "Balance" or "Price", and any one number under a column or after a key such a word names -- "Total items", `"total": 3` --, is read as a
   sum, in the safe direction.
@@ -486,12 +479,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **An agent's first context lists the reader's first 40 documents**, the first in their ids' order: where the reader may read more, an
   answer resting on that list is partial, the documents past it named unread, and one resting on two of its entries or more is first sent
   back once to read past the list.
-- **A question's amount is set against the rows' amounts only where the question's masking reads it as an amount**, or where it is a
-  percentage written with its sign: any other it leaves in clear -- "fee of 250" -- is compared with none, and the answer's model cannot
-  tell which row holds it.
-- **Where a question masks an amount, or writes such a percentage, the masker tells the answer's model which rows' amounts equal it**, a
-  line the core never reads. What the model then does -- the rows its answer rests on, the tools it calls -- can show the core which rows
-  hold an amount equal to the question's, by their tags: never a value, but for a percentage the question itself writes in clear.
+- **A question's amount is set against the rows' amounts only where the question's masking reads it as an amount**: one it leaves in
+  clear -- "fee of 250" -- is compared with none, and the answer's model cannot tell which row holds it.
+- **Where a question masks an amount, the masker tells the answer's model which rows' amounts equal it**, a line the core never reads.
+  What the model then does -- the rows its answer rests on, the tools it calls -- can show the core which rows hold an amount equal to the
+  question's, by their tags, never a value.
 - **A computation reads a value only through a row its reader may read that was written with it**: a passage, a brief or a record whose
   own write holds the value. An amount's tag that a readable record copied from a page its reader cannot read is refused as standing in
   nothing the reader may read, and so is a table's cell whose write is sealed in a Space the read does not name.

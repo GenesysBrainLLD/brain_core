@@ -207,7 +207,7 @@ test('@lesson both prompts tell a document\'s day once, before its first row, an
 
 // @lesson -- red with the amounts' place left whatever the question (prompts.ts, directPrompt, writesAmount): a question of no amount pays
 // the masker's comparison, or one that writes an amount reads none; or with the core writing a value there.
-test('@lesson where the question writes an amount, or a percentage in clear, the direct answer\'s prompt leaves its place after QUESTION_AMOUNTS_HEAD, the core writing nothing there; a question of no amount, a date of birth\'s tag among them, leaves none, the prompts the same but for the head\'s line', async () => {
+test('@lesson where the question writes an amount, the direct answer\'s prompt leaves its place after QUESTION_AMOUNTS_HEAD, the core writing nothing there; a question of no amount, a date of birth\'s tag among them, leaves none, the prompts the same but for the head\'s line', async () => {
     const amount = '[AMOUNT_0c1d2e3f4a5b6c7d_1]';
     const withAmount = answering(said(`${PERSON} rented the mill.`));
     await ask(withAmount, `Who paid ${amount} for the mill?`);
@@ -217,10 +217,6 @@ test('@lesson where the question writes an amount, or a percentage in clear, the
     const without = answering(said(`${PERSON} rented the mill.`));
     await ask(without, 'Who paid TEST for the mill?');
     assert.ok(without.calls[0]!.amountsAt === undefined && !without.calls[0]!.prompt.includes(QUESTION_AMOUNTS_HEAD), 'none');
-    // A percentage in clear: a page masked by an earlier version may hold it under an amount's tag.
-    const rate = answering(said(`${PERSON} rented the mill.`));
-    await ask(rate, 'Who paid 4.5% for the mill?');
-    assert.ok(rate.calls[0]!.amountsAt !== undefined && rate.calls[0]!.prompt === prompt.replace(amount, '4.5%'), 'a percentage in clear, as an amount\'s tag');
     const born = answering(said(`${PERSON} rented the mill.`));
     await ask(born, 'Who was born on [DOB_0c1d2e3f4a5b6c7d_1]?');
     assert.ok(born.calls[0]!.amountsAt === undefined, 'a date of birth is no amount: none');

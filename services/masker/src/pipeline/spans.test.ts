@@ -176,54 +176,6 @@ test('@lesson a bank\'s name read as an IBAN too, and more surely, is the bank\'
     assert.deepEqual(shown(letterhead, inClear.spans), [[bank, 'IDENTIFIER']]);
 });
 
-test('@lesson a percentage that the model reads as a sum alone is none; where it reads anything else over it, an age, a tax\'s number, a login, a name of no letter, the sum stays as it is read', () => {
-    // On the real runtime a page's "18%" was read an amount at 0.03, and a form's "Age 47%" an amount and, less surely, an age.
-    const text = 'It rose by 18% over the year';
-    const sum = scored(ner(text, '18%', 'amount'), 0.4);
-    const alone = resolveSpans(text, [], [sum]);
-    assert.deepEqual([shown(text, alone.spans), alone.counts.valueless], [[], 1]);
-    for (const other of ['age', 'tax_id', 'username', 'street', 'person', 'organization'] as const) for (const over of ['18%', '18', 'by 18% over'])
-        assert.ok(shown(text, resolveSpans(text, [], [sum, scored(ner(text, over, other), 0.1)]).spans).some(([surface]) => surface.includes('18')), `${over} as ${other}`);
-    const part = 'It rose by 4.5% over the year';
-    assert.deepEqual(shown(part, resolveSpans(part, [], [scored(ner(part, '4.5%', 'amount'), 0.4), scored(ner(part, '4', 'age'), 0.1)]).spans), [['4.5%', 'AMOUNT']], 'a part of it as an age');
-    const arabic = 'It rose by \u0661\u0668\u066a over the year';
-    assert.deepEqual(shown(arabic, resolveSpans(arabic, [], [scored(ner(arabic, '\u0661\u0668\u066a', 'amount'), 0.4)]).spans), [], 'in the digits of any script');
-    // A reading beside it is not over it, and a second sum's is no other reading.
-    assert.deepEqual(shown(text, resolveSpans(text, [], [sum, scored(ner(text, 'year', 'age'), 0.1), scored(ner(text, '18', 'amount'), 0.1)]).spans), [['year', 'AMOUNT']]);
-    // Read by anything but a sum it is what it is read, and a sum that a rule reads stays the rule's.
-    assert.deepEqual(shown(text, resolveSpans(text, [], [scored(ner(text, '18%', 'age'), 0.4)]).spans), [['18%', 'AMOUNT']]);
-    const paid = 'He paid 18.50% on it';
-    assert.deepEqual(shown(paid, resolveSpans(paid, detectAll(paid), [scored(ner(paid, '18.50%', 'amount'), 0.4)]).spans), [['18.50', 'AMOUNT']]);
-});
-
-// @lesson -- red with each percentage left or masked by itself (pipeline/spans.ts, percentagesOf): one page wrote "18% over the year" beside a tag. Red
-// with the page's others left beside one that a rule, another family or a wider sum holds; and red with none left on a page that holds any sum.
-test('@lesson a text\'s percentages go together: where one it writes may be a sum or is read as anything else, each stays as it is read, in any order; one that nothing reads, and a sum that is none, change nothing', () => {
-    const said = 'Costs rose by 4.5%.';
-    const outcome = (other: string, read: ReadonlyArray<readonly [surface: string, category: NerSpan['category']]>) => [`${said} ${other}`, `${other} ${said}`].map((text) => {
-        const spans = [scored(ner(text, '4.5%', 'amount'), 0.4), ...read.map(([surface, category]) => scored(ner(text, surface, category), 0.4))];
-        return shown(text, resolveSpans(text, detectAll(text), spans).spans).map(([surface]) => surface).sort();
-    });
-    const both = (surfaces: readonly string[]) => [surfaces, surfaces].map((x) => [...x].sort());
-    for (const [other, read, masked] of [
-        // It may be a sum: its phrase goes on, or a rule reads one after a money word; and it stands in a wider sum, at its end or its middle.
-        ['Fees fell by 18 % over the year.', [['18 %', 'amount']], ['18 %']],
-        ['Fees fell by 18 percent over the year.', [['18 percent', 'amount']], ['18 percent']],
-        ['He paid 18.50% on it.', [], ['18.50']],
-        ['It moved from 0 to 1/4 percent.', [['0 to 1/4 percent', 'amount']], ['0 to 1/4 percent']],
-        ['It took 7% of 1200 crates.', [['7% of 1200', 'amount']], ['7% of 1200']],
-        // Another family's reading, a value's or a name's.
-        ['She is 27%.', [['27%', 'age']], ['27%']],
-        ['They met Quill 27% there.', [['Quill 27%', 'organization']], ['Quill 27%']],
-    ] as const) assert.deepEqual(outcome(other, read), both(['4.5%', ...masked]), other);
-    for (const [other, read, masked] of [
-        ['Fees fell by 6.5%.', [['6.5%', 'amount']], []],
-        ['Fees fell by 18 % over the year.', [], []],
-        ['They came to 40 crates.', [['40', 'amount']], ['40']],
-        ['She is 40.', [['40', 'age']], ['40']],
-    ] as const) assert.deepEqual(outcome(other, read), both(masked), other);
-});
-
 test('@lesson a piece of a reading of the URLs\' own text is trimmed as the fold reads each unit: the rest of a name in circled letters it read, beside a span, is masked as its NFKC spelling', () => {
     // Trimmed as written, the circled letters of the piece go as punctuation and stand in clear beside the name the registry knows.
     const persons = { profile: profileOf(['person']), knownName: (canonical: string) => (canonical === 'quist' ? 'PERSON' as const : undefined) };

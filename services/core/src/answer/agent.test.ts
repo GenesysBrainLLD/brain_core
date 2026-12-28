@@ -1445,7 +1445,7 @@ test('@lesson the agent\'s first context holds the direct answer that leaves par
 
 // @lesson -- red with the amounts' place left on no step, before a break or a step, or written by the core (agent.ts, runAgent; prompts.ts,
 // agentPrompt): the model reads no row's amount equal to the question's, or what the masker writes there moves the cache's breaks.
-test('@lesson where the question writes an amount, or a percentage in clear, every step leaves the amounts\' place, its last and its release\'s too, past every break and step, after QUESTION_AMOUNTS_HEAD, the core writing nothing there; a question of no amount leaves none', async () => {
+test('@lesson where the question writes an amount, every step leaves the amounts\' place, its last and its release\'s too, past every break and step, after QUESTION_AMOUNTS_HEAD, the core writing nothing there; a question of no amount leaves none', async () => {
     const context = { ...CONTEXT, question: `Who paid ${AMOUNT_ASKED} for the boathouse?` };
     const model = scripted((_call, n) => (n < 3 ? recordsCall : n === 3 ? { kind: 'values' } : answer(`${PERSON} paid ${AMOUNT}.`, [1])));
     const { release, asked } = releasing('none');
@@ -1458,9 +1458,6 @@ test('@lesson where the question writes an amount, or a percentage in clear, eve
         assert.ok(call.prompt.includes(`${QUESTION_AMOUNTS_HEAD}${AMOUNTS_PLACED}\n`), 'the model reads what the masker wrote there');
     }
     assert.ok(asked.length === 1 && placed(asked[0]!.prompt, asked[0]!.amountsAt), 'the release\'s prompt too');
-    const rate = scripted(() => answer(`${PERSON} paid ${AMOUNT}.`, [1]));
-    await runAgent(input({ model: rate, tools: tools(), context: { ...CONTEXT, question: 'Who paid 4.5% for the boathouse?' } }));
-    assert.ok(rate.calls.length > 0 && rate.calls.every((call) => placed(call.composed, call.amountsAt)), 'a percentage in clear, as an amount\'s tag');
     // The control: a question of no amount leaves none.
     const plain = scripted(() => answer(`${PERSON} paid ${AMOUNT}.`, [1]));
     await runAgent(input({ model: plain, tools: tools() }));
