@@ -485,7 +485,8 @@ side       = id:ASCII[16] type:u8 code:u8 n:u16 value:UTF-8[n] zero[128 - n]
 
 Integers are big-endian, and `f64` an IEEE 754 binary64, big-endian. `code` is 0 `value`, 1 `not_output` (its family's exit off), 2
 `not_held` (not available in this search: no writing the search may read holds it, a value only another Space of the reader holds
-among them), 3 `undefined` (a result not defined), 4 `too_long` (a value past its slot's width): a
+among them; and to a key whose read cone its issuer did not give the clear, `readClear` in `gb auth status`, each tag of what others wrote,
+held or not), 3 `undefined` (a result not defined), 4 `too_long` (a value past its slot's width): a
 tag's any but 3, a handle's any but 4. With 0 a tag's `n` is 1 or more, with any other 0. A tag's family is its type, a card's `CARD`,
 and its slot is as wide as its family's cap. A handle's `kind` is 1 a number, 2 a yes or no, 3 rows, or 0 for a handle no result stands
 behind -- its `of` 0, its code 2 --, and `of` the size of its public input. A handle's `result` is its computed value in typed fields,
