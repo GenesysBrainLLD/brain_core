@@ -925,11 +925,11 @@ in its place. The first time, the one it sets aside is the one the upgrade left,
 aside what it had put back itself, whole or cut short, with whatever the core has written in it since, as `genesysbrain_restored_<that
 moment>`, and puts the copy back anew.
 
-`PGOPTIONS` has one process make each index of the copy, in at most 1 GB of memory of its own, which an installation that sets a memory
-limit on the database's container counts in. Left to itself, Postgres makes the indexes of a large Space, whose table of words is of 8 MB or
-more, with several processes, which meet in the container's shared memory: up to 1.0.2 that is 64 MB, the index of the vectors asks nearly
-all of it, and the copy never comes back whole. On a Mac of fifteen cores, a Space of 100,000 passages, each with a vector, was back in
-70 s:
+`PGOPTIONS` has one process make each index of the copy, in at most 1 GB of memory of its own. Where the installation sets a memory limit on
+the database's container, raise it by as much first, in its kustomization, and apply all but the core as above. Left to itself, Postgres
+makes the indexes of a large Space, whose table of words is of 8 MB or more, with several processes, which meet in the container's shared
+memory: up to 1.0.2 that is 64 MB, the index of the vectors asks nearly all of it, and the copy never comes back whole. On a Mac of fifteen
+cores, a Space of 100,000 passages, each with a vector, was back in 70 s.
 
 ```sh
 kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0 &&
@@ -975,8 +975,8 @@ after all, run the block that follows. Either stops again at the same place unti
 - **`could not resize shared memory segment`**, said by `pg_restore`: its line ends in `No space left on device`, as a full disk's does, but
   what is full is the shared memory of the database's container, and no room made on the disk changes it. Where the block was typed as an
   older release's guide has it, with no `PGOPTIONS`, type this one. Where it was this one, the database holds more Spaces than that memory
-  has room for: 4,000 of them asked 24 MB of it. Give the container more, by the patch of section 7 ("The database's shared memory"), which
-  does so in the older release's folder too; apply all but the core as above, and run this block again.
+  has room for: 4,000 of them asked 24 MB of it. Give the container more, by the patch of section 7 ("The database's shared memory"), in the
+  kustomization of `<installation>` itself, whichever release's tags it names; apply all but the core as above, and run this block again.
 - **`No space left on device`** on any other line: the disk is full. The copy is put back in part, and each run would leave one part more. Run
   the block that gives up, which sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run
   on, which holds nothing that the copy does not; make room for one more, and run this block again. Where the database itself no longer
@@ -1161,9 +1161,9 @@ nothing of them changed (`schema_refused`).
 
   An installation that finds `could not resize shared memory segment` in the database's log has used it all: a search was refused, `503
   unavailable`, or the database ended every connection and started again; or a copy was being put back (section 6, "The database, put back").
-  This patch in its kustomization gives more, by the volume's size alone, since a larger limit would fill it sooner; and in the folder of a
-  release up to 1.0.2, whose container has no such volume, it gives one. Then `kubectl apply -k <installation>`, which starts the database's
-  pod anew:
+  This patch in its kustomization gives more, by the volume's size alone, since a larger limit would fill it sooner; and on the base of a
+  release up to 1.0.2, whose container has no such volume, it gives one. Then `kubectl apply -k <installation>`, or, while a copy is being
+  put back, all but the core as section 6 applies it, which starts the database's pod anew:
 
   ```yaml
   patches:
