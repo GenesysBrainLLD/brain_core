@@ -522,7 +522,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   beside it.
 - **A filter by a field asks its value one way**, by its tag where rows hold it under one in that field. So where some rows show a key as a
   word and others hold its tag, a filter by it finds those of the tag alone; and a part of a key, in `contains`, finds no row whose key
-  stands as a tag: name the key whole.
+  stands as a tag: name the key whole. A field that is not the key's is asked as a question's words are: where its value is the word that
+  its record's key hides, as `rose` can be, the row holds a tag there and the filter may miss it.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where
