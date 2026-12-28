@@ -24,9 +24,8 @@ import { markRefusal } from './mark.ts';
 import { stampText } from '../maskedBy.ts';
 import type { NerPort, NerSpan } from '../ner/port.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
-import { maskFieldValue, maskQuestion, questionDeps, type MaskedText, type QuestionResult, type QuestionVocabulary } from '../pipeline/question.ts';
+import { maskFieldValue, maskQuestion, questionDeps, type AskedField, type MaskedText, type QuestionResult, type QuestionVocabulary } from '../pipeline/question.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
-import type { KeyField } from '../tags/vocabulary.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import { maskRefusal, withinModelBounds } from './ingestMask.ts';
 import { refused } from './refusal.ts';
@@ -142,7 +141,7 @@ function together(port: NerPort): NerPort {
 }
 
 /** A clear text of a tool's call, and the field of a type that a filter asks it of, where one does. */
-export type ToolText = { readonly text: string; readonly of?: KeyField };
+export type ToolText = { readonly text: string; readonly of?: AskedField };
 
 /**
  * Texts masked each as a question is, one asked of a field as the field's rows write it, in one interactive turn and under one opening of the

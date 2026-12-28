@@ -8,7 +8,7 @@
 // the classes a generation publishes them for (identity/names.ts); it logs nothing.
 
 import { createHash } from 'node:crypto';
-import { VOCABULARY_MOST_IDS, escapeLiterals, parseTags, tier12Tag, tier3Tag, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, escapeLiterals, parseTags, tier12Tag, tier3Tag, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { DEFAULT_PROFILE, FLOOR, isCategory, isNameReading, TAG_TYPE } from '../categories.ts';
 import type { DisplayForm, NameType, Tier12Type, Tier3Value } from '../entities.ts';
 import { NAME_TYPES } from '../entities.ts';
@@ -18,7 +18,7 @@ import { askedKey } from '../identity/names.ts';
 import { identify, type Identity } from '../tags/identity.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { entryOf, type KeyField, keyTagEntry, keyWordEntry, surfaceKey, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
+import { entryOf, firstPhrase, type KeyField, keyTagEntry, keyWordEntry, surfaceKey, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
 import { holdsANumber } from './derived.ts';
 import { foldText, unfolded } from './fold.ts';
 import { planMask, tagSpans, writeMasked, type MaskDeps, type MaskPlan, type Planned } from './mask.ts';
@@ -101,28 +101,40 @@ export async function maskQuestion(clear: string, deps: MaskDeps, input: Questio
 /** What a text of a tool's call became, its readings and those of them masked, counted. */
 export type MaskedText = { readonly masked: string; readonly readings: number; readonly tagged: number };
 
+/** What a filter asks its value of: a field of a type, or a table's column; and whether of a part of what it holds. */
+export type AskedField = KeyField & { readonly part?: true };
+
 /**
- * A value that a tool asks of a field, whole or in part, as the field's rows write it. Where the rows say how they write it in that field of
- * their key (recordKeys.ts, keyEntries): the tag that they hold, which every later row takes, else the word that they show. Where none says,
- * it is masked as a question of it alone; but where the stores hold no tag of that question's and show the value as a phrase, alone or after
- * its field's name, as its line writes it, it is asked as it is; and where they show none, by a tag they hold of another reading of it, a
- * name's or a value's. A phrase ends with a word: a sum's sign after a number that the stores show leaves it masked.
+ * A value that a filter asks of a field, as the field's rows write it: where their entries (recordKeys.ts, keyEntries) say that they write it one way
+ * alone, under the tag they hold or as it is where they show the word. A tag that some entries say alone is asked so too beside others that say more
+ * than one way, and for a part of a value, but only where the stores show the value nowhere: on the field's line, `field: value`; for a part, anywhere.
+ * Else, as of the rows of a version before, which give no entry, a question of it alone; but where the stores hold no tag of that question's and show
+ * the value as a phrase, alone or on its line, as it is; and where they show none, by a tag they hold of another reading of it, a name's or a value's.
+ * A phrase ends with a word: a sum's sign after a number that the stores show leaves it masked. In a summary cut at its bound an entry missing says
+ * nothing: what it shows alone is asked as it is, and the rest as a question.
  */
-export async function maskFieldValue(of: KeyField, value: string, deps: MaskDeps, vocabulary: QuestionVocabulary, signal: AbortSignal): Promise<MaskedText> {
+export async function maskFieldValue(of: AskedField, value: string, deps: MaskDeps, vocabulary: QuestionVocabulary, signal: AbortSignal): Promise<MaskedText> {
     const { masked, anchors, counts } = await maskQuestion(value, deps, { vocabulary }, signal);
     const asked = { masked, readings: counts.readings, tagged: counts.masked };
     const { entries, ids } = vocabulary;
     const tagged = (tag: { readonly type: Tier12Type; readonly id: string }): MaskedText => ({ masked: tier12Tag(tag.type, tag.id), readings: Math.max(1, asked.readings), tagged: 1 });
     const inClear = { ...asked, masked: escapeLiterals(value), tagged: 0 };
-    const [whole] = parseTags(masked);
+    const [own] = parseTags(masked);
     const read = [...identitiesOf(deps.keys, value)].flatMap(([id, { category }]) => (category === undefined ? NAME_TYPES : [TAG_TYPE[category] as Tier12Type]).map((type) => ({ type, id })));
-    const candidates = whole?.kind === 'tier12' && whole.end - whole.start === masked.length ? [{ type: whole.type, id: whole.id }, ...read] : read;
-    const held = candidates.find((tag) => entries.has(keyTagEntry(deps.keys, of, tag)));
-    if (held !== undefined) return tagged(held);
-    if (entries.has(keyWordEntry(deps.keys, of, value))) return inClear;
+    const candidates = own?.kind === 'tier12' && own.end - own.start === masked.length ? [own, ...read] : read;
+    const told = entries.size < VOCABULARY_MOST_ENTRIES;
+    const word = (alone: boolean) => entries.has(keyWordEntry(deps.keys, of, value, alone));
+    const held = (alone: boolean) => candidates.find((tag) => entries.has(keyTagEntry(deps.keys, of, tag, value, alone)));
+    if (told && !word(false)) {
+        const tag = held(true), mixed = held(false) !== undefined;
+        const beginning = firstPhrase(of.part === true ? value : `${of.field}: ${renderedParts(value)[0]!}`);
+        const nowhere = beginning !== null && !entries.has(entryOf(deps.keys, beginning));
+        if (tag === undefined && !mixed && word(true)) return inClear;
+        if (tag !== undefined && !word(true) && (nowhere || (!mixed && of.part !== true))) return tagged(tag);
+    }
     if (ids.size >= VOCABULARY_MOST_IDS || anchors.some((tag) => { const id = tag.slice(tag.lastIndexOf('_') + 1, -1); return ids.has(id) || deps.knownTypes?.has(id) === true; })) return asked;
     if (shown(vocabulary, deps, value) || shown(vocabulary, deps, `${of.field}: ${value}`)) return inClear;
-    const elsewhere = read.find(({ type, id }) => ids.has(id) && (!isName(type) || deps.knownTypes?.get(id) === type));
+    const elsewhere = told ? read.find(({ type, id }) => ids.has(id) && (!isName(type) || deps.knownTypes?.get(id) === type)) : undefined;
     return elsewhere === undefined ? asked : tagged(elsewhere);
 }
 

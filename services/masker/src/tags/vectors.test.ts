@@ -42,7 +42,7 @@ type Vectors = {
     readonly mentionLookup: readonly { type: Tier12Type; canonical: string; id: string; pairs: { component: string; message: string; key: string }[] }[];
     readonly erasureKeys: readonly { canonical: string; message: string; key: string }[];
     readonly vocabularyEntries: readonly { phrase: string; message: string; entry: string }[];
-    readonly keyEntries: readonly { type: string; field: string; word?: string; tag?: string; message: string; entry: string }[];
+    readonly keyEntries: readonly { type: string; field: string; word: string; tag?: string; alone: boolean; message: string; entry: string }[];
     readonly pieceKeys: readonly { piece: string; message: string; key: string }[];
     readonly paddingKeys: readonly { canonical: string; id: string; place: number; message: string; key: string }[];
     readonly tags: readonly { text: string; parsed: ParsedTag }[];
@@ -98,14 +98,14 @@ test('each vocabulary entry, and the message its digest is the keyed hash of', (
 
 // @lesson -- red with the entry of a record's key made another way than the rows of a release before hold it (vocabulary.ts): a filter of that
 // field would find how none of them is written.
-test('@lesson each entry of a record\'s key, of a word and of a tag, and the message its digest is the keyed hash of', () => {
+test('@lesson each entry of a record\'s key, of a word and of a tag, alone or beside another writing, and the message its digest is the keyed hash of', () => {
     const parts = (...texts: string[]) => texts.map((t) => `${Buffer.byteLength(t, 'utf8')}:${t}`).join('');
-    assert.ok(VECTORS.keyEntries.some((v) => v.word !== undefined) && VECTORS.keyEntries.some((v) => v.tag !== undefined));
-    for (const { type, field, word, tag, message, entry } of VECTORS.keyEntries) {
+    assert.equal(new Set(VECTORS.keyEntries.map((v) => `${v.tag === undefined} ${v.alone}`)).size, 4);
+    for (const { type, field, word, tag, alone, message, entry } of VECTORS.keyEntries) {
         const [held] = tag === undefined ? [] : parseTags(tag);
-        assert.ok(word !== undefined || held?.kind === 'tier12', entry);
-        assert.equal(word === undefined ? keyTagEntry(TEST_KEYS, { type, field }, held as Extract<ParsedTag, { kind: 'tier12' }>) : keyWordEntry(TEST_KEYS, { type, field }, word), entry);
-        assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, word === undefined ? `tag ${(held as Extract<ParsedTag, { kind: 'tier12' }>).type}` : `word ${vocabularyForm(word)}`));
+        assert.ok(tag === undefined || held?.kind === 'tier12', entry);
+        assert.equal(tag === undefined ? keyWordEntry(TEST_KEYS, { type, field }, word, alone) : keyTagEntry(TEST_KEYS, { type, field }, held as Extract<ParsedTag, { kind: 'tier12' }>, word, alone), entry);
+        assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, `${alone ? '' : 'mixed '}${tag === undefined ? 'word' : `tag ${tag.slice(1, -1).replace('_', ' ')}`} ${vocabularyForm(word)}`));
         assert.ok(isVocabularyEntry(entry), entry);
     }
 });

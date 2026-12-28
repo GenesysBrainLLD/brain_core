@@ -11,7 +11,9 @@ import { EXIT_FAMILIES, OPENED_TOOLS, OPENED_TOOL_NAMES, TOOL_MOST_TEXTS, isTool
 import { spaceIdOf } from '../../../../packages/seal/src/testing/ids.ts';
 import { nameOf, nerDouble, type NerDoubleCall } from '../ner/testing/nerDouble.ts';
 import { readToolMask } from '../server/readers.ts';
-import { keyWordEntry, maskedTextEntries } from '../tags/vocabulary.ts';
+import { identify } from '../tags/identity.ts';
+import { canonicalName } from '../tags/normalize.ts';
+import { keyTagEntry, keyWordEntry, maskedTextEntries } from '../tags/vocabulary.ts';
 import type { QuestionCallDeps } from './questionMask.ts';
 import { MalformedCall, MaskerRefused } from './refusal.ts';
 import { random, sealedWorld, SPACE, SUBJECT, wireWrap, WORKSPACE, type World } from './testing/world.ts';
@@ -108,7 +110,7 @@ test('@lesson a filter\'s value is masked as the rows of the field that asks it 
     const keys = world.custody.openRoot(WORKSPACE, world.root);
     const code = 'LB-1042';
     const read: QuestionCallDeps = { ...deps(world), ner: nerDouble({ names: [{ surface: code, category: 'driving_licence' }] }) };
-    const vocabulary = { entries: new Set([keyWordEntry(keys, { type: 'agreement', field: 'terms' }, code), ...maskedTextEntries(keys, 'Code: #435').vocabulary.entries]), ids: new Set<string>() };
+    const vocabulary = { entries: new Set([keyWordEntry(keys, { type: 'agreement', field: 'terms' }, code, true), ...maskedTextEntries(keys, 'Code: #435').vocabulary.entries]), ids: new Set<string>() };
     const ask = async (type: string, where: unknown) => (await toolMask({ ...toolCall(world, 'records', { spaces: [SPACE], type, where }), vocabulary }, read, new AbortController().signal)).answer.call.where;
     const tag = (await ask('agreement', { role: code }) as { role: string }).role;
     assert.match(tag, /^\[IDENTIFIER_[0-9a-f]{16}\]$/u, 'as a question');
@@ -120,6 +122,20 @@ test('@lesson a filter\'s value is masked as the rows of the field that asks it 
     const { cell, contains } = cells.answer.call.where as { cell: { Code: unknown; Part: string }; contains: string };
     assert.deepEqual(cell.Code, ['#435', '7'], 'shown on its column\'s line');
     assert.deepEqual([cell.Part, contains].map((text) => /^\[IDENTIFIER_[0-9a-f]{16}\]$/u.test(text)), [true, true]);
+});
+
+// @lesson -- red with "contains" asked as a whole value is, or "field" as a part (toolMembers.ts, walk): a row whose key shows the name within
+// a longer value is lost to the first, and every row under the name's tag to the second.
+test('@lesson a name that a key\'s rows hold under a tag, and other texts show, is asked under the tag in "field" and in a filter a field names; in "contains", which asks a part of a value, as a question', async () => {
+    const world = await sealedWorld();
+    const keys = world.custody.openRoot(WORKSPACE, world.root);
+    const name = 'Corvina', id = identify(keys, 'LOCATION', canonicalName(name, 'LOCATION')).id;
+    const entries = new Set([keyTagEntry(keys, { type: 'agreement', field: 'terms' }, { type: 'LOCATION', id }, name, true), ...maskedTextEntries(keys, 'Corvina is out').vocabulary.entries]);
+    const read: QuestionCallDeps = { ...deps(world), ner: nerDouble({ names: [{ surface: name, category: 'person' }] }) };
+    const where = { field: { terms: name }, terms: name, contains: { terms: name } };
+    const { answer } = await toolMask({ ...toolCall(world, 'records', { spaces: [SPACE], type: 'agreement', where }), vocabulary: { entries, ids: new Set() } }, read, new AbortController().signal);
+    const tag = `[LOCATION_${id}]`;
+    assert.deepEqual(answer.call.where, { field: { terms: tag }, terms: tag, contains: { terms: name } });
 });
 
 // @lesson -- red with tool.mask walking a clear call's families more than once for its presentation (toolMask.ts, exit.ts).
