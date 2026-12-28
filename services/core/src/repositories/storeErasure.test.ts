@@ -153,7 +153,7 @@ const HER_ENTRIES = HER_PHRASES.map(entry);
 const HER_ID = 'a1'.repeat(8);
 const BO_PHRASES = ['minutes', 'signed the minutes'];
 const BO_ENTRIES = BO_PHRASES.map(entry);
-/** The entry that says that an identity's tag stands as a field of a record's key: its id after its count (services/masker/src/tags/vocabulary.ts, keyTagEntry). */
+/** The entry that says that an identity's tag stands as a field of a record's key: its id after the first character (services/masker/src/tags/vocabulary.ts, keyTagEntry). */
 const keyedBy = (id: string) => `2${id}TEST`;
 const BO_ID = 'b2'.repeat(8);
 const vector = `[${Array.from({ length: 1536 }, () => 0.25).join(',')}]`;
