@@ -506,6 +506,28 @@ test('@lesson a name the write masks is masked in a link\'s user and in its host
     }
 });
 
+// @lesson -- red with the brackets of an address the run's end in a URL that another writes (urls.ts, URL_RUN): past them the name was read as the
+// prose's, and the link came back "…/staff/Marlow-Marlow Quennick".
+test('@lesson a link that a link writes in its query is of it whatever its host, an address in brackets too: a name past it is masked and comes back as written; another bracket ends the link', async () => {
+    for (const [written] of AUTHORITIES) {
+        const url = `https://intranet/go?to=https://${written}/staff/Marlow-Quennick&or=https://${written}/a`;
+        const text = `[Marlow Quennick](${url}) wrote.`;
+        assert.deepEqual(urlsOf(text).map((u) => text.slice(u.start, u.end)), [url]);
+        const result = await mask(text, deps([PERSON, { surface: 'Marlow-Quennick', category: 'person' }, { surface: 'Quennick', category: 'person' }]), signal());
+        assert.ok(!/quennick/iu.test(result.masked), `${written}: ${result.masked}`);
+        assert.equal(decodeWith(result), text);
+    }
+    for (const [text, url] of [['https://intranet/a[2001:db8::7]/b', 'https://intranet/a'], ['https://intranet/?a://b[7]', 'https://intranet/?a://b'], ['https://intranet/?a=://[7]/b', 'https://intranet/?a=://']] as const) {
+        assert.deepEqual(urlsOf(text).map((u) => text.slice(u.start, u.end)), [url], text);
+    }
+    // Its cost is that of its length: each bracket looks back to the one before it alone.
+    const long = `https://intranet/?${'to=https://ada@[2001:db8::7]'.repeat(20_000)}`;
+    const from = performance.now();
+    assert.equal(urlsOf(long)[0]!.end, long.length);
+    const took = performance.now() - from;
+    assert.ok(took < 2_000, `${took} ms`);
+});
+
 test('@lesson a link on any host has its words read by the model, as a public one\'s: a name no prose writes and no registry knows is masked there, and the link comes back as written', async () => {
     const names: DoubleName[] = [{ surface: 'marlow quennick', category: 'person' }];
     for (const [written] of AUTHORITIES) {

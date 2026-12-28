@@ -46,11 +46,14 @@ export type Url = {
 /** A word of a URL, where it stands in the text, and the stretch of the URL it belongs to. */
 export type UrlWord = { readonly start: number; readonly end: number; readonly word: string; readonly stretch: number };
 
+/** An IPv6 address in its brackets, its zone with it. */
+const ADDRESS = String.raw`\[[0-9A-Fa-f.]*:[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*(?:%[\w.~%-]*)?\]`;
 /**
- * A scheme and its slashes, with the IPv6 address in brackets of its host where it has one, or "www." in any case ("WWW.EXAMPLE.ORG/…"), then
- * the run of the URL.
+ * A scheme and its slashes, or "www." in any case ("WWW.EXAMPLE.ORG/…"), then the run of the URL, up to a space, a quote or a bracket: but for
+ * those of an address after a scheme or its user, its host's or that of a URL it writes ("https://intranet/go?to=https://[2001:db8::7]/a").
  */
-const URL_RUN = /(?:(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]{0,15}:\/\/(?:(?:[^\s<>"'()[\]{}/?#]*@)?\[[0-9A-Fa-f.]*:[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*(?:%[\w.~%-]*)?\])?|(?<![A-Za-z0-9.-])[Ww][Ww][Ww]\.)[^\s<>"'()[\]{}]+/gu;
+const URL_RUN = new RegExp(String.raw`(?:(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]{0,15}:\/\/(?:${ADDRESS})?|(?<![A-Za-z0-9.-])[Ww][Ww][Ww]\.)`
+    + String.raw`[^\s<>"'()[\]{}](?:[^\s<>"'()[\]{}]|(?<=:\/\/(?:[^\s<>"'()[\]{}/?#]*@)?)${ADDRESS})*`, 'gu');
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]{0,15}:\/\//u;
 const SEPARATOR = /%20|[-_./+=&?#:~]/giu;
 /** What parts a URL's pieces: a name is never looked for across one. */
