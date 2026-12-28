@@ -482,9 +482,25 @@
         "changelog": "Four things that the API's document and the refusals say are put right"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/keysStore.test.ts:362: @lesson gb auth login whose store fails once the session is minted is said -- --out's file holding none of it, the session live and held by nothing once the command ends, its use and expiry --, its recovery a sign-in into a new file the CLI chose in its state folder, which run as printed stores the session there; no secret; its destination reserved before the exchange",
+        "says": [
+            "both other ways named, a file in the detail and the profile's keychain file, its whole line given again, in the step",
+            "[1]: true -> false"
+        ],
+        "changelog": "On a Mac, where the keychain refuses a credential, the next step is a line that the CLI takes"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:418: @lesson the hosted MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it, each code the core answers its own, never the operation's",
+        "says": [
+            "rate_limited",
+            "'...sent again as it was, under the same Idempotency-Key,...' -> '...under the same Idempotency-Key...'"
+        ],
+        "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
+    },
+    {
         "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
-            "components.schemas.TagValue.oneOf[1].properties.reason: description: '...' -> '...or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); ...'"
+            "components.schemas.TagValue.oneOf[1].properties.reason: description: '...the search may read holds it, a value only another Space of the reader holds among them...' -> \"...its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
         ],
         "changelog": "What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its Space's."
     },
@@ -496,23 +512,53 @@
         "changelog": "A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one way."
     },
     {
+        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/providerRefused.test.ts:127: @lesson at each route that needs a question's vector, the search, the records' and a turn's: a rate, an overload, a call unanswered, a quota and an answer with no vector are a wait; the key, the scope, the address and the account refused are model_provider_refused, whoever runs the installation the next step; another lasting refusal and a model not served keep the wait's code, their detail saying so; each cause on the core's line alone; and the operations that declare the refusal are those, at the core and at the edge",
+        "says": [
+            "search, a rate limit: its code's step",
+            "'...under the same Idempotency-Key...' -> '...sent again as it was, under the same Idempotency-Key,...'"
+        ],
+        "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
+    },
+    {
+        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/providerRefused.test.ts:210: @lesson the provider's refusal is the same at every door: the REST edge, the hosted MCP's tool and the local one's, `gb search`, its exit status an administrator's to be asked; a lasting refusal's detail with it, and a wait still a wait, exit 7",
+        "says": [
+            "…gb: next step: Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.…"
+        ],
+        "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.2: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
         "says": [
-            "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...' -> '...or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); ...'"
+            "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...the search may read holds it, a value only another Space of the reader holds among them...' -> \"...its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
         ],
         "changelog": "What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its Space's."
     },
     {
         "lesson": "this tree's clients on the server of v1.0.2: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
         "says": [
-            "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...' -> '...or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); ...'"
+            "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...the search may read holds it, a value only another Space of the reader holds among them...' -> \"...its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
         ],
         "changelog": "What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its Space's."
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/keysStore.test.ts:362: @lesson gb auth login whose store fails once the session is minted is said -- --out's file holding none of it, the session live and held by nothing once the command ends, its use and expiry --, its recovery a sign-in into a new file the CLI chose in its state folder, which run as printed stores the session there; no secret; its destination reserved before the exchange",
+        "says": [
+            "both other ways named, a file in the detail and the profile's keychain file, its whole line given again, in the step",
+            "[1]: true -> false"
+        ],
+        "changelog": "On a Mac, where the keychain refuses a credential, the next step is a line that the CLI takes"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/nextSteps.test.ts:391: @lesson the table's step of a request the core stopped or failed in -- its deadline passed, a failure of its own, what it needs down -- says of a write that under the same Idempotency-Key it is the same write; any other code whose action is retry is one the clients take for a request that wrote nothing",
+        "says": [
+            "- 'unavailable'"
+        ],
+        "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
+    },
+    {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
-            "components.schemas.TagValue.oneOf[1].properties.reason: description: '...' -> '...or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); ...'"
+            "components.schemas.TagValue.oneOf[1].properties.reason: description: '...the search may read holds it, a value only another Space of the reader holds among them...' -> \"...its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
         ],
         "changelog": "What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its Space's."
     },

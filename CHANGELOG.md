@@ -98,7 +98,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   capitals could come back as another writing of that name, so that an answer gave a command that did not run.
 - A turn of the chat asked in clear that was written, and that the masker could then not show, answers `503 unavailable`, whose next step is
   the true one: sent again as it was, under the same Idempotency-Key, it is the same turn. It answered `masker_unavailable`, by which
-  nothing was written: whoever asked anew had two turns.
+  nothing was written: whoever asked anew had two turns. The next step of every `unavailable` says "as it was", where it named the key alone:
+  a turn has its message's id too.
 - The list of a project's identities answers a request signed by a clock a little behind with `401 client_proof_stale` and the server's
   time, by which the CLI and the SDKs sign again by themselves. It could answer `500 internal`.
 - What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its
