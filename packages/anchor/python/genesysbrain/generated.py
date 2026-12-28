@@ -18416,7 +18416,7 @@ SCHEMAS: dict[str, Any] = {
                 "additionalProperties": False,
                 "properties": {
                     "reason": {
-                        "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+                        "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
                         "enum": [
                             "not_output",
                             "not_held",
@@ -23037,7 +23037,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "unavailable": {
         "action": "retry",
-        "nextStep": "Ask again after Retry-After: a write under the same Idempotency-Key is the same write.",
+        "nextStep": "Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.",
         "retryable": True,
         "status": 503,
     },
@@ -23136,7 +23136,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Sign in (gb auth login), or give a key with its client key (GB_API_KEY, GB_CLIENT_KEY) or a session's file (GB_CREDENTIALS); an SDK client takes its credential in its options.",
     },
     "credential_not_stored": {
-        "nextStep": "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS has another way, a keychain file of the profile's own: add the profile again by its whole line, with --keychain <file> --force.",
+        "nextStep": "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS has another way, a keychain file of the profile's own: give the profile's whole gb profile add line again, its --keychain that file, and --force.",
     },
     "document_incomplete": {
         "nextStep": "Report it to the operator with its detail: the pages the core admitted are not the document whole.",
@@ -23163,10 +23163,10 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Rotate the key the keychain holds (--replaces <keyId>), or store the new one in a file (--out <path>).",
     },
     "keychain_missing": {
-        "nextStep": "Create the profile's keychain, or add the profile again by its whole line, naming one that exists with --keychain <file> --force.",
+        "nextStep": "Create the profile's keychain, or give its whole gb profile add line again, its --keychain a file that exists, and --force.",
     },
     "keychain_unavailable": {
-        "nextStep": "Nothing was changed. Where the keychain's tool did not answer, run the command again once it answers by itself, a keychain that asks a person unlocked before it. Or keep the credential in a file at 0600: a session's by gb auth login --out <path> or a key's by its command's --out, which GB_CREDENTIALS then names, an edge credential's by its own --out. On macOS a keychain file of the profile's own is another way: add the profile again by its whole line, with --keychain <file> --force.",
+        "nextStep": "Nothing was changed. Where the keychain's tool did not answer, run the command again once it answers by itself, a keychain that asks a person unlocked before it. Or keep the credential in a file at 0600: a session's by gb auth login --out <path> or a key's by its command's --out, which GB_CREDENTIALS then names, an edge credential's by its own --out. On macOS a keychain file of the profile's own is another way: give the profile's whole gb profile add line again, its --keychain that file, and --force.",
     },
     "keys_record_torn": {
         "nextStep": "Free the disk the record of this machine's keys is on, and run the command again.",

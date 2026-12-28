@@ -257,7 +257,8 @@ export const nowOf = (row: Readonly<Record<string, unknown>>): string | undefine
 
 /**
  * The values beside a row's statement rendered: each distinct tag once, in the order it first stands, by the first value that holds it, by
- * its record's writes -- its own, or the page's it rests on (ClearRowWritings' `beside`, in besideValuesOf's order) --; one the clear does not take, held.
+ * its record's writes -- its own, or the page's it rests on (ClearRowWritings' `beside`, in besideValuesOf's order) --, and a name that neither
+ * holds by the first of its Space that does (valuesOf); one the clear does not take, held.
  */
 function besideRendered(values: readonly (string | null)[], writings: ClearRowWritings, scope: RenderScope, material: Material): TagValue[] {
     const rendered = new Map<string, TagValue>();

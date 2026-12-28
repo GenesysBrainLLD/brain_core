@@ -78,10 +78,10 @@ holds, this one only if it ends as the refusal says, and `gb auth logout` ends t
 folder, with `GB_CREDENTIALS`, `GB_API_KEY` and `GB_CLIENT_KEY` unset --, and where the keychain does not hold it, its recovery signs in
 again into a new file the CLI chose in its state folder, which `GB_CREDENTIALS` then names -- where a folder above it is writable by its
 group or by others, as a umask of 002 can leave `~/.local`, the refusal gives that command with `<path>` to fill and none to run --; on
-macOS a keychain file of the profile's own is another way, the profile added again by its whole line with `--keychain <file> --force`. A
-rotation of the session's key whose store of the new key fails or is not confirmed names a new sign-in; an edge credential whose store fails
-or is not confirmed, another mint into a new file the CLI chose, never the command that failed. [Calling the CLI from a
-program](cli-from-a-program.md#a-refusal) says what such a refusal holds, and when its recovery is run.
+macOS a keychain file of the profile's own is another way, the profile's whole `gb profile add` line given again, its `--keychain` that
+file, and `--force`. A rotation of the session's key whose store of the new key fails or is not confirmed names a new sign-in; an edge
+credential whose store fails or is not confirmed, another mint into a new file the CLI chose, never the command that failed. [Calling the
+CLI from a program](cli-from-a-program.md#a-refusal) says what such a refusal holds, and when its recovery is run.
 
 `gb auth login --close-compromise` signs the person in under a new key and closes a compromise of their credentials. It first asks the
 identity provider to end the person's sessions there. Then, in the transaction that mints the new session, it revokes every session of

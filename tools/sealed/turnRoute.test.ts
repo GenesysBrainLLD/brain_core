@@ -436,7 +436,7 @@ test('@lesson a turn of rows asked in clear whose masker is gone once its write 
     const gone = () => { throw new MaskerUnavailable(); };
     const refusedAs = ({ status, body, headers, outcome }: Awaited<ReturnType<typeof world.chatted>>['answer']) =>
         [status, body.code, body.action, body.nextStep, headers.get('retry-after') !== null, (outcome as Record<string, unknown>).refusal];
-    const written = [503, 'unavailable', 'retry', 'Ask again after Retry-After: a write under the same Idempotency-Key is the same write.', true, 'masker_unavailable'];
+    const written = [503, 'unavailable', 'retry', 'Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.', true, 'masker_unavailable'];
     // The control: a masker gone before the write, of which nothing is written, as its own code says.
     world.hooks.beforeTurn = gone;
     const before = await world.chatted(session, conversationId, { text: QUESTION }, { want: 'rows', consent: 'clear' });

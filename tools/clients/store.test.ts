@@ -163,7 +163,7 @@ test('@lesson every call of a keychain -- macOS\'s security and the Secret Servi
     // The step printed after each detail is its code's, the same on every system and true of every command it meets before a change: nothing
     // changed, a run again where the tool did not answer, a file the way every system takes, a keychain file of the profile's macOS's alone.
     assert.match(String(((outcomes as unknown[])[4] as GenesysBrainError).nextStep),
-        /^Nothing was changed\. Where the keychain's tool did not answer, .* On macOS a keychain file of the profile's own is another way: add the profile again by its whole line, with --keychain <file> --force\.$/u,
+        /^Nothing was changed\. Where the keychain's tool did not answer, .* On macOS a keychain file of the profile's own is another way: give the profile's whole gb profile add line again, its --keychain that file, and --force\.$/u,
         'the Secret Service\'s refusal names a keychain file as macOS\'s');
     await sleep(10);
     assert.deepEqual(stopped.sort(), ['/usr/bin/security -i: SIGKILL', '/usr/bin/security -i: SIGKILL', '/usr/bin/security delete-generic-password: SIGKILL',

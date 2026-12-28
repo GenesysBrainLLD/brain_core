@@ -65,8 +65,8 @@ output it reads to no secret's form.
   `--clear on_request`; an app's, `gb --admin apps update <app> --clear on_request`; an MCP host's, `--approval approved`.
 - Rendered, each value stands beside its tag: `values`, `briefValues`, `nowValues` beside what displaces a row, `besideValues` beside the
   values that stand beside its statement, an answer's `values`, a plan's handles' in `data.values`. In what `gb search`, `gb chat send` and
-  `gb tools` print, `--format text` writes each in its tag's place, and a tag no writing the search may read holds -- a value only another
-  Space of the reader holds among them, `not_held` -- as `<tag> (not available in this search)`.
+  `gb tools` print, `--format text` writes each in its tag's place, and a tag whose value no writing it can come from holds, `not_held`, as
+  `<tag> (not available in this search)`.
 - Every value the CLI and the local MCP print is held to 64 lists and objects deep, its own the first (`PRINTED_DEPTH_MAX` in
   `apps/cli/src/output.ts`), as deep as the SDK reads an answer of the core's: an answer past that is `response_invalid` already, and a
   value handed the printers deeper is `output_too_deep`, exit 1, nothing of it printed -- the MCP's tool result `isError` --, never
@@ -213,7 +213,7 @@ output it reads to no secret's form.
   it writable by its group or by others, as a umask of 002 can leave `~/.local`, among the causes the detail names --, `recovery` is null
   and `recoveryTemplate` is the command with `<path>` a parameter, a new file in a folder of the user's alone, printed as such, never as a
   command to run; filled, it runs under a recovery's condition. A sign-in on macOS has another way, a keychain file of the profile's own:
-  the profile added again by its whole line, with `--keychain <file> --force`.
+  the profile's whole `gb profile add` line given again, its `--keychain` that file, and `--force`.
 
 ## The exit statuses
 
