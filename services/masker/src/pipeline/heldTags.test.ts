@@ -253,12 +253,15 @@ test('@lesson what took a tag is counted: words that no reading covered as a rea
 });
 
 // @lesson -- red with as many tags taken as a text holds (heldTags.ts, byHeldTags): a question of the length that a client may send, refused for its identities
-// where it was answered; red with a text's work growing as the square of its length, or past its budget.
+// where it was answered; red with one that it took already refused past the bound: the word in clear beside its tag; red with a text's work growing as the
+// square of its length, or past its budget.
 test('@lesson a question takes no more tags than its anchors\' bound, in work linear in its length, and none once its budget ends', async () => {
     const words = Array.from({ length: MAX_ENTITY_ANCHORS + 88 }, (_, i) => `q7${i.toString(36)}z`);
     const all = stores([], words.map((word) => codeId(word)));
     const { anchors, masked } = await maskQuestion(words.join(' '), deps(), { vocabulary: all }, signal());
     assert.deepEqual([anchors.length, masked.split(' ').filter((word) => !word.startsWith('[')).length], [MAX_ENTITY_ANCHORS, 88]);
+    const again = await maskQuestion([...words, words[0]].join(' '), deps(), { vocabulary: all }, signal());
+    assert.deepEqual([again.anchors.length, again.masked.split(' ').at(-1)], [MAX_ENTITY_ANCHORS, code(words[0]!)], 'one taken before the bound takes its tag after it');
     const textOf = (length: number) => { let text = ''; for (let i = 0; text.length < length; i++) text += `q7${(i % 1_500).toString(36)}z-${i} `; return text.slice(0, length); };
     const plans = new Map(await Promise.all([5_000, 20_000].map(async (length) => [length, await planMask(textOf(length), deps(), signal())] as const)));
     await assertLinearAwaited('a question by the tags held', (plan: MaskPlan) => byHeldTags(plan, plan.planned, deps(), all, signal()), (length) => plans.get(length)!, 20_000, 2_000);
