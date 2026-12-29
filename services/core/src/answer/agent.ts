@@ -265,7 +265,7 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
             // where it answers; where no name ties, or it could not answer, the next step is the last, asked as any.
             const shown = keptSteps(history);
             const final = agentPrompt({
-                context, steps: shown.lines, whole: true, notes: [], last: true, amounts, released: true, remembers: input.remember === true, threadLength: threadLength(input.context.thread ?? []),
+                context: contextText(input.context, true), steps: shown.lines, whole: true, notes: [], last: true, amounts, released: true, remembers: input.remember === true, threadLength: threadLength(input.context.thread ?? []),
                 directLength: directLength(input.context),
             });
             const released = await input.release!({

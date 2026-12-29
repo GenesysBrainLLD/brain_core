@@ -1424,6 +1424,23 @@ test('@lesson the agent\'s release says where its thread stands in its prompt, w
     }
 });
 
+// @lesson -- red with the first context handed to a release whole (agent.ts, runAgent; prompts.ts, contextText): beside the marked name in clear, the
+// provider read which other tag of the memory is a writing of it.
+test('@lesson a release\'s prompt holds none of the question\'s entities, whose summaries say which tags are other writings of a name it shows in clear; each step\'s prompt does, and of the rest they hold the same', async () => {
+    const other = '[PERSON_9f8e7d6c5b4a3928]';
+    const model = scripted(() => ({ kind: 'values' }));
+    const { release, asked } = releasing('released');
+    await runAgent(input({ model, tools: tools(), values: true, release, context: { ...CONTEXT, entities: [{ tag: PERSON, summary: { tag: PERSON, written_as_one_with: [{ tag: other, records: 1 }] }, set: null }] } }));
+    const [step, last] = [model.calls[0]!.prompt.split('\n'), asked[0]!.prompt.split('\n')];
+    const listed = ['The entities of the question, each tag with where the memory holds it:', `${PERSON}: {"tag":"${PERSON}","written_as_one_with":[{"tag":"${other}","records":1}]}`, ''];
+    const at = step.indexOf(listed[0]!);
+    assert.deepEqual(step.slice(at, at + 3), listed, 'the control: a step\'s lists them');
+    assert.ok(!last.includes(listed[0]!) && !asked[0]!.prompt.includes(other), 'the release\'s none');
+    const [from, to] = [step.indexOf(`The question: ${CONTEXT.question}`), step.indexOf('The tools, each called as {"tool": its name, "call": its keys as one JSON object written as a text, "answer": null}:')];
+    assert.ok(from > 0 && to > at, 'the fixture: where the first context stands');
+    assert.deepEqual(last.slice(last.indexOf(step[from]!), last.indexOf('The steps so far:')), [...step.slice(from, at), ...step.slice(at + 3, to)], 'all the rest of it');
+});
+
 // @lesson -- red with the agent ending where its release ties no name, or offering it again (agent.ts, runAgent): the request answers no
 // answer where its model could still answer, masked, or asks for the names twice.
 test('@lesson where no marked name ties, the release answers none and the agent\'s next step is its last, asked as any and offering no release; its answer stands', async () => {

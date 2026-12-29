@@ -552,8 +552,11 @@ export type FirstContext = {
 export const LEFT_NOTE = 'Read the memory for what it does not give, then answer the whole question: what this answer gives, with its rows, '
     + 'and what you find of the rest.';
 
-/** The first context as the agent's prompt writes it. */
-export function contextText(context: FirstContext): string {
+/**
+ * The first context as the agent's prompt writes it: at its release (`released`), whose marked names stand in clear, without the question's entities,
+ * whose summaries say which tags are other writings of them.
+ */
+export function contextText(context: FirstContext, released = false): string {
     const documents = context.documents.map((d) => `${d.documentId} | ${d.title ?? '(no title)'} | ${d.kind ?? '(no kind)'} | ${d.period ?? '(no period)'} | `
         + `${d.day ?? '(no day)'} | ${d.lastPage === null ? 'no page' : `pages 1 to ${d.lastPage}`}`);
     const more = context.documentsTotal - context.documents.length;
@@ -580,9 +583,11 @@ export function contextText(context: FirstContext): string {
                 + `${v.creator ?? 'no one'} | ${v.state}`)),
             '',
         ]),
-        'The entities of the question, each tag with where the memory holds it:',
-        ...(context.entities.length === 0 ? ['(none)'] : context.entities.map((e) => `${e.tag}: ${JSON.stringify(e.summary)}`)),
-        '',
+        ...(released ? [] : [
+            'The entities of the question, each tag with where the memory holds it:',
+            ...(context.entities.length === 0 ? ['(none)'] : context.entities.map((e) => `${e.tag}: ${JSON.stringify(e.summary)}`)),
+            '',
+        ]),
         'The first search, its rows numbered:',
         numberedRows(context.rows),
         ...(written(context).length === 0 ? [] : ['', ...written(context)]),
