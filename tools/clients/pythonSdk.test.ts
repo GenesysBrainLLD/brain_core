@@ -317,7 +317,7 @@ test('@lesson the Python SDK calls the opened tools sealed: an identity by a nam
     const apiKey = (issued.apiKey as unknown as Secret).reveal();
     const worker = await world.worker(t);
     await world.sdk({ kind: 'apiKey', bearer: apiKey, clientKey: agentKey }).ingestMemory({ projectId, spaceId, content: CONTENT });
-    await worker.ended(1);
+    await worker.ended(3); // The write's three stages: the last writes the catalog's types, and the script asks for one.
     const clientKey = await exportClientKey(agentKey);
     const settings = {
         endpoint: ORIGIN, connect: world.h.server.url, environment: 'dev', anchor: world.anchor.spec, nowMs: world.h.clock.now(), apiKey, clientKey, projectId, spaceId,
