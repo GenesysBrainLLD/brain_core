@@ -17,6 +17,7 @@ import { IDEMPOTENCY_KEY, SPACE, SUBJECT, WORKSPACE, random, sealedWorld, type W
 import { turnFingerprint } from './turnFingerprint.ts';
 import { turnMask } from './turnMask.ts';
 import { openRootHeld } from './wraps.ts';
+import { modelValueCanonical } from '../pipeline/modelValues.ts';
 import { identify } from '../tags/identity.ts';
 import { nameWordKeys } from '../tags/mentionLookup.ts';
 import { canonicalName } from '../tags/normalize.ts';
@@ -55,7 +56,7 @@ test('@lesson a turn sealed again past its envelope\'s life gives the same F, wh
     const sealed = turnEnvelope(world);
     const masked = await turnMask({
         envelope: sealed, proof: proofOf(sealed, world.client), context: context(world), roots: [world.root], epochKeys: [world.epoch], knownIdentities: [], vetoes: NO_VETOES,
-        registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: new Set(), ids: new Set() }, anchors: [],
+        registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: new Set(), keys: new Set(), ids: new Set() }, anchors: [],
     }, { custody: world.custody, clock: world.clock, ner, random, turns: createTurns(1, 8) }, new AbortController().signal);
     assert.equal(masked.answer.fingerprint, first.fingerprint, 'turn.mask\'s F, of one input');
     const detections = ner.calls.length;
@@ -80,13 +81,36 @@ test('@lesson a turn is a question: its word a known person\'s name writes is ma
         const sealed = turnEnvelope(world, {}, { text: 'Did Konni pay the invoice?' });
         return (await turnMask({
             envelope: sealed, proof: proofOf(sealed, world.client), context: context(world), roots: [world.root], epochKeys: [world.epoch], knownIdentities: known,
-            vetoes: NO_VETOES, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: new Set(), ids: new Set() }, anchors: [],
+            vetoes: NO_VETOES, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: new Set(), keys: new Set(), ids: new Set() }, anchors: [],
         }, { custody: world.custody, clock: world.clock, ner: nerDouble(), random, turns: createTurns(1, 8) }, new AbortController().signal)).answer.question.masked;
     };
     const own = `Did [PERSON_${identify(keys, 'PERSON', canonicalName('Konni', 'PERSON')).id}] pay the invoice?`;
     assert.equal(await asked([person('Konni Bauer')]), own);
     assert.equal(await asked([person('Konni Bauer'), person('Konni Weiss')]), own, 'two persons write it');
     assert.equal(await asked([]), 'Did Konni pay the invoice?', 'the control: no known person');
+});
+
+// @lesson -- red with the tag that the stores hold of a turn's word taken by its question alone (turnMask.ts): the thread keeps in clear what it asked
+// under a tag, or two tags of one word, and an erasure of the one it names never reaches the turn.
+test('@lesson a turn\'s word that the stores hold under a tag is that tag in the turn\'s write and in its question, an identity of the write, its writing in its dictionary', async () => {
+    const world = await sealedWorld();
+    const { keys } = openRootHeld(world.custody, WORKSPACE, [world.root]);
+    const { id } = identify(keys, 'IDENTIFIER', modelValueCanonical('driving_licence', 'zhf-52'));
+    const turn = async (ids: readonly string[]) => {
+        const sealed = turnEnvelope(world, {}, { text: 'Who paid for zhf-52 in Paris?' });
+        const { write, question } = (await turnMask({
+            envelope: sealed, proof: proofOf(sealed, world.client), context: context(world), roots: [world.root], epochKeys: [world.epoch], knownIdentities: [],
+            vetoes: NO_VETOES, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: new Set(), keys: new Set(), ids: new Set(ids) }, anchors: [],
+        }, { custody: world.custody, clock: world.clock, ner: nerDouble({ names: [nameOf('Paris', 'LOCATION')] }), random, turns: createTurns(1, 8) }, new AbortController().signal)).answer;
+        return { write, question };
+    };
+    const held = await turn([id]), alone = await turn([]);
+    const [asked] = held.question.masked.match(/^Who paid for \[IDENTIFIER_[0-9a-f]{16}\] in \[LOCATION_[0-9a-f]{16}\]\?$/u) ?? [];
+    assert.ok(asked?.includes(`[IDENTIFIER_${id}]`), held.question.masked);
+    assert.deepEqual([held.write.masked, held.write.anchors, held.question.counts.takenHeld], [asked, held.question.anchors, 1]);
+    assert.deepEqual(held.write.identities.map((i) => i.id).filter((one) => !alone.write.identities.some((i) => i.id === one)), [id]);
+    assert.ok(held.write.vocabulary.ids.includes(id));
+    assert.match(alone.write.masked, /^Who paid for zhf-52 in /u, 'the control: held nowhere');
 });
 
 test('@lesson what a turn asks beside its text is in its F, another each: its text, its speaker, its mark, what it wants, its consent, its gesture, its key; its conversation and its id are its row\'s, not F\'s', async () => {

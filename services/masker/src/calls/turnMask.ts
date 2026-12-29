@@ -18,10 +18,10 @@ import { idempotencyFingerprint, turnFingerprintInput } from '../envelope/finger
 import { stampText } from '../maskedBy.ts';
 import { planWhole, writeOfPlan, type MaskDeps } from '../pipeline/mask.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
-import { questionDeps, questionOfPlan, type QuestionVocabulary, type WrittenTags } from '../pipeline/question.ts';
+import { askedPlan, questionDeps, questionOfPlan, type WrittenTags } from '../pipeline/question.ts';
 import type { Identity } from '../tags/identity.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
-import { maskedTextEntries } from '../tags/vocabulary.ts';
+import { maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { boundConsent, exitsOf } from './exit.ts';
 import { factSourceOf, sourceHeld } from './completion.ts';
 import { factOf } from './facts.ts';
@@ -52,7 +52,7 @@ export async function turnMask(call: TurnMaskCall, deps: QuestionCallDeps, signa
     if (current === undefined || !Number.isInteger(current) || current < 0 || current > MAX_EPOCH) refused('epoch_context_missing');
     const knownTypes = new Map(call.knownIdentities.map((k) => [k.id, k.type]));
     const turn = await deps.turns.take(signal);
-    let done: Omit<TurnMaskAnswer, 'question' | 'presentation' | 'marks' | 'fingerprint'> & { readonly question: Awaited<ReturnType<typeof questionOfPlan>> };
+    let done: Omit<TurnMaskAnswer, 'question' | 'presentation' | 'marks' | 'fingerprint'> & { readonly question: ReturnType<typeof questionOfPlan> };
     let fingerprint: string;
     let counts: TurnMaskCounts;
     try {
@@ -66,18 +66,20 @@ export async function turnMask(call: TurnMaskCall, deps: QuestionCallDeps, signa
                     keys, ner: deps.ner, random: deps.random, rootGeneration: generation, knownTypes, vetoes: call.vetoes, registryGeneration: call.registryGeneration,
                     profile: call.profile, anchors: call.anchors,
                 }), call.knownIdentities, call.vocabulary);
-                const plan = await planWhole(payload.text, maskDeps, signal).catch((error: unknown) => maskRefusal(error, signal));
-                const { result, tagged, tier3 } = writeOfPlan(plan, maskDeps);
+                // One plan, as the question asks it, for the write too: a word that takes the tag the stores hold is that tag in both.
+                const asked = await planWhole(payload.text, maskDeps, signal).then((plan) => askedPlan(plan, maskDeps, { vocabulary: call.vocabulary }, signal))
+                    .catch((error: unknown) => maskRefusal(error, signal));
+                const { result, tagged, tier3 } = writeOfPlan(asked.plan, maskDeps);
                 if (pastWriteBounds(result)) refused('too_many_identities');
                 const pieces = sealDictionary(result, key, epoch, { workspace, space, family: header.msg }, deps.random);
                 const { identities, values } = sealedIdentities(key, epoch, { workspace, space }, result.identities, deps.random);
                 const { vocabulary, uncounted } = maskedTextEntries(keys, result.masked);
                 // The question holds the write's tags: each span the plan masked by the tag the write gave it, its values the write's numbers.
                 const written: WrittenTags = {
-                    namespace: result.namespace, tagOf: new Map(plan.planned.map((p, at) => [p, tagged[at]!.tag])),
+                    namespace: result.namespace, tagOf: new Map(asked.plan.planned.map((p, at) => [p, tagged[at]!.tag])),
                     identities: new Map(result.identities.map((i): [string, Identity] => [i.id, i])), tier3,
                 };
-                const question = await questionOfPlan(plan, maskDeps, { vocabulary: call.vocabulary }, signal, written).catch((error: unknown) => maskRefusal(error, signal));
+                const question = questionOfPlan(asked, maskDeps, { vocabulary: call.vocabulary }, written);
                 if (question.anchors.length > MAX_ENTITY_ANCHORS || question.nameKeys.length > NAME_KEYS_MOST) refused('too_many_identities');
                 // The fact its asker's gesture names, and no other: its dictionary opened, its text masked again under a family of its own.
                 const published = call.publish === undefined ? undefined : await (async () => {

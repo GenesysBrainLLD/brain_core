@@ -13,11 +13,11 @@ import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import type { TypedKey } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import { CANONICAL_BYTES } from '../codec/content.ts';
-import { type EntityType, NAME_TYPES, TIER12_TYPES, type NameType, type Tier12Type } from '../entities.ts';
+import { classOf, type EntityType, NAME_TYPES, TIER12_TYPES, type NameType, type Tier12Type } from '../entities.ts';
 import { identify } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { entryOf, keyTagEntry, keyWordEntry, linePhrase, vocabularyForm } from '../tags/vocabulary.ts';
+import { entryOf, keyFieldEntry, keyTagEntry, keyWordEntry, linePhrase, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
 import { Dictionary, type Edges, marked } from './dictionary.ts';
 import { foldText, unfolded } from './fold.ts';
 import { utf8Length } from './largeValue.ts';
@@ -74,11 +74,11 @@ export function readRows(keys: TagKeys, { stored, cut }: TypedKey): RowsWriting 
 
 /**
  * What a typed write's records, in clear and `masked`, say of each field of their key, a list's item by item: the entry of a word, or of one
- * identity's tag, that stands there whole; and the `lines` that show such a word, by its value as the text has it `rendered`, which the write
- * counts among its phrases no more (linePhrase), so that a line counted is one of a row that says nothing of its key, as those of a version
- * before. Each says what its own record shows, and of the type's other rows only whether they hold the value under another tag, or may, not
- * told to the end: a filter that asked the one would lose the other. Never that a tag of a word stands in the field: the core would read from
- * it which.
+ * identity's tag, that stands there whole, of the value; that the field holds the tag, whole or beside signs alone, of no value; and the `lines`
+ * that show such a word, by its value as the text has it `rendered`, which the write counts among its phrases no more (linePhrase), so that a line
+ * counted is one of a row that says nothing of its key, as those of a version before. Each says what its own record shows, and of the type's
+ * other rows only whether they hold the value under another tag, or may, not told to the end: a filter that asked the one would lose the other.
+ * Beside a word, never that the rows hold a tag of it: the core would read from it which. A field's tag the core reads in the row itself.
  */
 export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string, RowsWriting>, records: ReadonlyArray<Readonly<Record<string, unknown>>>,
     masked: ReadonlyArray<Readonly<Record<string, unknown>>>, rendered: (value: string) => string): { readonly entries: ReadonlySet<string>; readonly lines: ReadonlySet<string> } {
@@ -98,7 +98,10 @@ export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string
                     entries.add(keyWordEntry(keys, { type, field }, value, told.cut === undefined));
                     const line = linePhrase(field, rendered(value));
                     if (line !== null) lines.add(entryOf(keys, line));
-                } else if (tag.kind === 'tier12' && tag.start === 0 && tag.end === text.length) entries.add(keyTagEntry(keys, { type, field }, tag, value, told.cut === undefined && held.size === 1));
+                } else if (tag.kind === 'tier12' && vocabularyWords(`${text.slice(0, tag.start)} ${text.slice(tag.end)}`).length === 0) {
+                    if (tag.start === 0 && tag.end === text.length) entries.add(keyTagEntry(keys, { type, field }, tag, value, told.cut === undefined && held.size === 1));
+                    entries.add(keyFieldEntry(keys, { type, field }, tag));
+                }
             }
         }
     }
@@ -159,8 +162,12 @@ const VALUE_READINGS = (Object.keys(TAG_TYPE) as Reading[]).filter((r) => IDENTI
 /** The identities a value may take, by their ids, each with what keys it: a name's canonical, a value's reading. */
 export function identitiesOf(keys: TagKeys, value: string): ReadonlyMap<string, { readonly canonical: string; readonly category?: Reading }> {
     const out = new Map<string, { readonly canonical: string; readonly category?: Reading }>();
+    // Each canonical of a class made an id once: the readings of an identifier give two or three canonicals between them.
+    const made = new Set<string>();
     const add = (type: Tier12Type, canonical: string, category?: Reading) => {
-        if (canonical === '' || utf8Length(canonical) > CANONICAL_BYTES) return;
+        const key = `${classOf(type)}|${canonical}`;
+        if (canonical === '' || made.has(key) || utf8Length(canonical) > CANONICAL_BYTES) return;
+        made.add(key);
         const { id } = identify(keys, type, canonical);
         if (!out.has(id)) out.set(id, { canonical, ...(category === undefined ? {} : { category }) });
     };

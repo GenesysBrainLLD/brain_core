@@ -26,7 +26,7 @@ import { mentionLookupPairs } from './mentionLookup.ts';
 import { mintNamespace } from './namespace.ts';
 import { canonicalName } from './normalize.ts';
 import { TEST_KEYS, TEST_ROOT } from './testing/testKeys.ts';
-import { entryOf, keyTagEntry, keyWordEntry, vocabularyForm } from './vocabulary.ts';
+import { entryOf, keyFieldEntry, keyTagEntry, keyWordEntry, vocabularyForm } from './vocabulary.ts';
 
 type Vectors = {
     readonly format: string;
@@ -43,6 +43,7 @@ type Vectors = {
     readonly erasureKeys: readonly { canonical: string; message: string; key: string }[];
     readonly vocabularyEntries: readonly { phrase: string; message: string; entry: string }[];
     readonly keyEntries: readonly { type: string; field: string; word: string; tag?: string; alone: boolean; message: string; entry: string }[];
+    readonly keyFieldEntries: readonly { type: string; field: string; tag: string; message: string; entry: string }[];
     readonly pieceKeys: readonly { piece: string; message: string; key: string }[];
     readonly paddingKeys: readonly { canonical: string; id: string; place: number; message: string; key: string }[];
     readonly tags: readonly { text: string; parsed: ParsedTag }[];
@@ -98,7 +99,7 @@ test('each vocabulary entry, and the message its digest is the keyed hash of', (
 
 // @lesson -- red with the entry of a record's key made another way than the rows of a release before hold it (vocabulary.ts): a filter of that
 // field would find how none of them is written.
-test('@lesson each entry of a record\'s key, of a word and of a tag, each in its two forms, and the message its digest is the keyed hash of', () => {
+test('@lesson each entry of a record\'s key, of a word and of a tag, each in its two forms, and of a tag\'s field, and the message its digest is the keyed hash of', () => {
     const parts = (...texts: string[]) => texts.map((t) => `${Buffer.byteLength(t, 'utf8')}:${t}`).join('');
     assert.equal(new Set(VECTORS.keyEntries.map((v) => `${v.tag === undefined} ${v.alone}`)).size, 4);
     for (const { type, field, word, tag, alone, message, entry } of VECTORS.keyEntries) {
@@ -106,6 +107,14 @@ test('@lesson each entry of a record\'s key, of a word and of a tag, each in its
         assert.ok(tag === undefined || held?.kind === 'tier12', entry);
         assert.equal(tag === undefined ? keyWordEntry(TEST_KEYS, { type, field }, word, alone) : keyTagEntry(TEST_KEYS, { type, field }, held as Extract<ParsedTag, { kind: 'tier12' }>, word, alone), entry);
         assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, `${alone ? '' : 'mixed '}${tag === undefined ? 'word' : `tag ${tag.slice(1, -1).replace('_', ' ')}`} ${vocabularyForm(word)}`));
+        assert.ok(isVocabularyEntry(entry), entry);
+    }
+    // Of a tag and its field alone, no word of it.
+    assert.ok(VECTORS.keyFieldEntries.length >= 2);
+    for (const { type, field, tag, message, entry } of VECTORS.keyFieldEntries) {
+        const [held] = parseTags(tag);
+        assert.equal(keyFieldEntry(TEST_KEYS, { type, field }, held as Extract<ParsedTag, { kind: 'tier12' }>), entry);
+        assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, `field ${tag.slice(1, -1).replace('_', ' ')}`));
         assert.ok(isVocabularyEntry(entry), entry);
     }
 });

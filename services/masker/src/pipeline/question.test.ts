@@ -23,9 +23,9 @@ import { deriveTagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
 import { nameKey, ownText } from '../identity/names.ts';
-import { entryOf, maskedTextEntries } from '../tags/vocabulary.ts';
+import { entryOf, keyWordEntry, maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { mask, type MaskDeps } from './mask.ts';
-import { maskQuestion, questionDeps, type QuestionResult, type QuestionVocabulary } from './question.ts';
+import { maskQuestion, questionDeps, type QuestionResult } from './question.ts';
 
 const signal = () => new AbortController().signal;
 const deps = (names: readonly DoubleName[], knownTypes: ReadonlyMap<string, NameType> = new Map(), extra: Partial<MaskDeps> = {}): MaskDeps => ({
@@ -41,7 +41,7 @@ function vocabularyFrom(masked: readonly string[]): QuestionVocabulary {
         v.entries.forEach((e) => entries.add(e));
         v.ids.forEach((i) => ids.add(i));
     }
-    return { entries, ids };
+    return { entries, keys: new Set(), ids };
 }
 /** The entries of phrases written by hand, as the masker makes them under the suites' root. */
 const entriesOf = (phrases: Iterable<string>): Set<string> => new Set([...phrases].map((p) => entryOf(TEST_KEYS, p)));
@@ -125,7 +125,7 @@ test('@lesson rule 2: a reading is dropped where the stores show its whole surfa
 test('@lesson rule 2 reads entries the masker made under the project\'s root alone: summaries the core makes itself, or another root\'s entries, drop nothing; rule 1 too', async () => {
     const names: readonly DoubleName[] = [nameOf('Velma Ardquist', 'PERSON'), { surface: 'donations', category: 'amount' }];
     const asked = 'Which file names Velma Ardquist, and the donations?';
-    const ask = async (entries: Iterable<string>) => (await maskQuestion(asked, deps(names), { vocabulary: { entries: new Set(entries), ids: new Set() } }, signal())).masked;
+    const ask = async (entries: Iterable<string>) => (await maskQuestion(asked, deps(names), { vocabulary: { entries: new Set(entries), keys: new Set(), ids: new Set() } }, signal())).masked;
     const coreEntry = (phrase: string) => `${phrase.split(' ').length}${createHash('sha256').update(phrase).digest().subarray(0, 15).toString('base64url')}`;
     const other = deriveTagKeys(Uint8Array.from({ length: 32 }, (_, i) => 200 - i));
     const summaries: ReadonlyArray<readonly [string, readonly string[]]> = [['none', []], ['the core\'s guess', [coreEntry('riven quenfeld')]],
@@ -216,13 +216,14 @@ test('@lesson the stamp says the registry\'s generation and the profile the ques
     assert.equal(r.masked, 'Did Odalys Quenfeld sign?', 'persons off: the name in clear, as at the ingest under that profile');
     assert.equal(r.maskedBy.registryGeneration, 41);
     assert.deepEqual(r.maskedBy.profile, { version: 0, off: ['person'] });
-    assert.deepEqual(r.maskedBy.question, { rules: 'question/2', summary: 'none' });
+    assert.deepEqual(r.maskedBy.question, { rules: 'question/3', summary: 'none' });
     // The summary the core handed is named by its digest: the same summary, the same digest; another, another (the summary is the core's word).
     const digest = async (vocabulary: QuestionVocabulary) => (await maskQuestion('Did Odalys Quenfeld sign?', deps(NAMES), { vocabulary }, signal())).maskedBy.question!.summary;
     const one = vocabularyFrom(['Odalys Quenfeld signed.']);
-    const [a, b, c] = [await digest(one), await digest(vocabularyFrom(['Odalys Quenfeld signed.'])), await digest(vocabularyFrom(['Odalys Quenfeld wrote.']))];
+    const key = keyWordEntry(TEST_KEYS, { type: 'lease', field: 'tenant' }, 'Odalys Quenfeld', true);
+    const [a, b, c, d] = [await digest(one), await digest(vocabularyFrom(['Odalys Quenfeld signed.'])), await digest(vocabularyFrom(['Odalys Quenfeld wrote.'])), await digest({ ...one, keys: new Set([key]) })];
     assert.match(a, /^sha256:[0-9a-f]{64}$/u);
-    assert.deepEqual([a === b, a === c], [true, false]);
+    assert.deepEqual([a === b, a === c, a === d], [true, false, false]);
 });
 
 test('@lesson a name read in pieces, each dropped by its rule, stays whole and masked: side by side in clear, the pieces would show the name the project holds', async () => {
@@ -247,12 +248,12 @@ test('@lesson a name the registry knows is held, and where the summary\'s ids st
     const id = identify(TEST_KEYS, 'PERSON', canonicalName('Velt Arrowmere', 'PERSON')).id;
     const asked = 'Did Velt Arrowmere sign the lease?';
     // The summary's ids cut at their bound, the name's among those cut, the registry silent on it: held all the same.
-    const cut = { entries: shown.entries, ids: new Set(Array.from({ length: VOCABULARY_MOST_IDS }, (_, i) => `a${i.toString(16).padStart(15, '0')}`)) };
+    const cut = { ...shown, ids: new Set(Array.from({ length: VOCABULARY_MOST_IDS }, (_, i) => `a${i.toString(16).padStart(15, '0')}`)) };
     const r1 = await maskQuestion(asked, deps([nameOf('Velt Arrowmere', 'PERSON')]), { vocabulary: cut }, signal());
     assert.equal(r1.masked, `Did ${whole} sign the lease?`);
     assert.deepEqual(ruled(r1), { ...NONE, readings: 1, masked: 1, keptHeld: 1 });
     // Below the bound, no id of the name in the summary: the registry decides. Known, held; unknown, dropped where its surface is shown.
-    const below = { entries: shown.entries, ids: new Set<string>() };
+    const below = { ...shown, ids: new Set<string>() };
     const known = await maskQuestion(asked, deps([nameOf('Velt Arrowmere', 'PERSON')], new Map([[id, 'PERSON']])), { vocabulary: below }, signal());
     assert.equal(known.masked, `Did ${whole} sign the lease?`);
     const unknown = await maskQuestion(asked, deps([nameOf('Velt Arrowmere', 'PERSON')]), { vocabulary: below }, signal());
@@ -335,17 +336,18 @@ test('@lesson a question\'s first person stays as written, whoever asks: "Where 
         const r = await maskQuestion('Where is my lease?', deps(NAMES, known), { vocabulary: stores, ...handed } as never, signal());
         assert.deepEqual([r.masked, r.anchors, r.nameKeys, r.dictionary.forms], ['Where is my lease?', [], [], []], JSON.stringify(handed));
         assert.deepEqual(Object.keys(r.counts).sort(), ['droppedSurface', 'droppedValueWords', 'keptHeld', 'keptNested', 'keptSplit', 'masked', 'readings',
-            'vocabularyEntries', 'vocabularyIds'], 'the reconciliation\'s counts and the summary\'s, none of an asker');
+            'takenHeld', 'vocabularyEntries', 'vocabularyIds', 'vocabularyKeys'], 'the reconciliation\'s counts and the summary\'s, none of an asker');
     }
     // The control: the same person named in the question takes her tag, as every name does.
     const named = await maskQuestion('Where is the lease of Odalys Quenfeld?', deps(NAMES, known), { vocabulary: stores }, signal());
     assert.equal(named.masked, `Where is the lease of ${personTag('Odalys Quenfeld')}?`);
 });
 
-test('the summary\'s counts are the summary\'s as handed in: its entries and its ids, counted', async () => {
-    const stores = { entries: entriesOf(['a note']), ids: new Set(['0123456789abcdef']) };
+test('the summary\'s counts are the summary\'s as handed in: its phrases\' entries, its keys\' and its ids, counted', async () => {
+    const keys = new Set([keyWordEntry(TEST_KEYS, { type: 'lease', field: 'tenant' }, 'lb 7', true), keyWordEntry(TEST_KEYS, { type: 'lease', field: 'tenant' }, 'lb 8', true)]);
+    const stores = { entries: entriesOf(['a note', 'note', 'a']), keys, ids: new Set(['0123456789abcdef']) };
     const r = await maskQuestion('What did I sign?', deps([]), { vocabulary: stores }, signal());
-    assert.deepEqual([r.counts.vocabularyEntries, r.counts.vocabularyIds], [1, 1]);
+    assert.deepEqual([r.counts.vocabularyEntries, r.counts.vocabularyKeys, r.counts.vocabularyIds], [3, 2, 1]);
 });
 
 test('@lesson the floor and the card are never dropped, their whole surfaces shown in the stores or not', async () => {
@@ -386,7 +388,7 @@ test('@lesson a chain of readings, each kept by the one before, is reconciled in
         let calls = 0;
         const has = ids.has.bind(ids);
         ids.has = (id: string) => { calls += 1; return has(id); };
-        const r = await maskQuestion(question, deps([], new Map(), { ner: streets }), { vocabulary: { entries: entriesOf(phrases), ids } }, signal());
+        const r = await maskQuestion(question, deps([], new Map(), { ner: streets }), { vocabulary: { entries: entriesOf(phrases), keys: new Set(), ids } }, signal());
         assert.equal(r.counts.keptNested, n, 'every street kept by the one before');
         assert.doesNotMatch(r.masked, /Z[a-z]{3} Z[a-z]{3}/u);
         return calls;
@@ -402,7 +404,7 @@ test('@lesson a question whose budget ends while it is reconciled is refused: th
     const lookShort = shortEntries.has.bind(shortEntries);
     shortEntries.has = (entry: string) => { now.abort(); return lookShort(entry); };
     await assert.rejects(maskQuestion('Did Velt Arrowmere sign the lease?', deps([nameOf('Velt Arrowmere', 'PERSON')]),
-        { vocabulary: { entries: shortEntries, ids: new Set() } }, now.signal), { name: 'AbortError' });
+        { vocabulary: { entries: shortEntries, keys: new Set(), ids: new Set() } }, now.signal), { name: 'AbortError' });
     // The budget's timer fires while a long reconciliation runs: it yields to the timer, reads the budget, and stops there, well before
     // the work the whole reconciliation does.
     const counted = () => {
@@ -413,7 +415,7 @@ test('@lesson a question whose budget ends while it is reconciled is refused: th
         return box;
     };
     const whole = counted();
-    await maskQuestion(chain(48).question, deps([], new Map(), { ner: streets }), { vocabulary: { entries: entriesOf(chain(48).phrases), ids: whole.ids } }, signal());
+    await maskQuestion(chain(48).question, deps([], new Map(), { ner: streets }), { vocabulary: { entries: entriesOf(chain(48).phrases), keys: new Set(), ids: whole.ids } }, signal());
     const timer = new AbortController();
     const { question, phrases } = chain(48);
     const entries = entriesOf(phrases);
@@ -427,7 +429,7 @@ test('@lesson a question whose budget ends while it is reconciled is refused: th
         return look(entry);
     };
     const stopped = counted();
-    await assert.rejects(maskQuestion(question, deps([], new Map(), { ner: streets }), { vocabulary: { entries, ids: stopped.ids } }, timer.signal), { name: 'AbortError' });
+    await assert.rejects(maskQuestion(question, deps([], new Map(), { ner: streets }), { vocabulary: { entries, keys: new Set(), ids: stopped.ids } }, timer.signal), { name: 'AbortError' });
     assert.ok(stopped.calls < whole.calls / 2, `${stopped.calls} lookups before the stop, ${whole.calls} for the whole reconciliation`);
 });
 
@@ -477,7 +479,7 @@ test('@lesson a clear run\'s words are cut at the tags\' edges: a value read ins
 
 test('@lesson the reader takes a summary of entries in their own form and refuses another: a phrase in an entry\'s place, in either case, or a member more; and the vetoes of their form alone', () => {
     const body = (entries: readonly string[], more: Readonly<Record<string, unknown>> = {}, vetoes: unknown = { pairs: [], past: false }) => ({
-        envelope: 'TEST envelope', proof: 'TEST proof', roots: [], knownIdentities: [], vetoes, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: { entries, ids: [], ...more },
+        envelope: 'TEST envelope', proof: 'TEST proof', roots: [], knownIdentities: [], vetoes, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: { entries, keys: [], ids: [], ...more },
         context: { subject: 'TEST-subject', workspace: 'TEST-workspace', spaces: ['TEST-space'], operation: 'search', phase: 'create', sid: '1'.repeat(64),
             clientKey: { kty: 'EC', crv: 'P-256', x: 'TEST', y: 'TEST' }, policy: { locale: 'en', forbidden: [], released: [], key: null, app: null, host: null }, currentEpoch: 1 },
     });
@@ -485,6 +487,9 @@ test('@lesson the reader takes a summary of entries in their own form and refuse
     assert.deepEqual([...readQuestionMask(body([entry])).vocabulary.entries], [entry], 'an entry in its own form');
     for (const phrase of ['quenfeld depot', 'Quenfeld Depot']) assert.throws(() => readQuestionMask(body([phrase])), { name: 'MalformedCall' }, phrase);
     assert.throws(() => readQuestionMask(body([entry], { phrases: [] })), { name: 'MalformedCall' }, 'a member more');
+    const key = keyWordEntry(TEST_KEYS, { type: 'lease', field: 'tenant' }, 'quenfeld depot', true);
+    assert.deepEqual([...readQuestionMask(body([entry], { keys: [key] })).vocabulary.keys], [key], 'the keys\' entries in their own list');
+    for (const keys of [[key, key], ['tenant: quenfeld'], undefined]) assert.throws(() => readQuestionMask(body([entry], { keys })), { name: 'MalformedCall' }, JSON.stringify(keys));
     const [low, high] = ['0'.repeat(16), 'f'.repeat(16)];
     assert.deepEqual(readQuestionMask(body([entry], {}, { pairs: [[low, high]], past: false })).vetoes, { pairs: [[low, high]], past: false });
     for (const vetoes of [{ pairs: [[high, low]], past: false }, { pairs: [[low, high]], past: true }, { pairs: [] }]) {

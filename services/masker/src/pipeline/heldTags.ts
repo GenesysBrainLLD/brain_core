@@ -1,0 +1,179 @@
+// A QUESTION BY THE TAGS THAT THE STORES HOLD. What a text writes as a tag another reading leaves a word, or tags as another kind of thing: a code read in a
+// record beside its field's name, a name read as a person here and as a login there. So a question, once reconciled (question.ts), is read again by
+// the memory: a writing of one to three words that the stores show nowhere in clear takes the tag they hold of it, whether no span covers it or
+// spans of the model's do whose own tags the stores do not hold; a rule's span, a name the coreference linked and a URL's text stay. Words
+// become tags and one tag another, never a tag words: what the masking hides stays hidden. An identity is written one way in the text, else it
+// stays as it was: read in clear, a tag gives back the first writing its text has of it (docs/architecture/formats/codec.md), so that a
+// turn, which is stored as its question reads it, comes back as it was written. Where the summary was cut before what it would tell, or the
+// ids stand at their bound, nothing is read by it.
+
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
+import { MAX_ENTITY_ANCHORS } from '../../../../packages/masker-wire/src/index.ts';
+import { type Reading, TAG_TYPE } from '../categories.ts';
+import { NAME_TYPES, type NameType, TIER12_TYPES, type Tier12Type } from '../entities.ts';
+import { identify } from '../tags/identity.ts';
+import type { TagKeys } from '../tags/keys.ts';
+import { entryOf, PHRASE_MOST_UNITS, PHRASE_MOST_WORDS, type QuestionVocabulary, vocabularyForm, vocabularyWords, wordRuns } from '../tags/vocabulary.ts';
+import type { MaskDeps, MaskPlan, Planned } from './mask.ts';
+import { identitiesOf } from './recordKeys.ts';
+import { COPIED_READING, type FinalSpan } from './spans.ts';
+import { urlsOf } from './urls.ts';
+
+/** A tag that the stores hold, as a writing may take it: its type, the canonical of the writing that mints it, and the reading that gives it. */
+type HeldTag = { readonly type: Tier12Type; readonly id: string; readonly canonical: string; readonly category: Reading };
+
+/** The stores as one question reads them: each phrase and each writing looked up once. */
+export type Stores = {
+    /**
+     * Whether the stores show a phrase in clear: `untold` where the summary was cut before it. The entries of one word come first, so that every one of
+     * them is told where one of more words is, and a phrase is shown nowhere where one of its words is not.
+     */
+    readonly shows: (phrase: string) => 'shown' | 'nowhere' | 'untold';
+    /** The tag they hold of a writing, by any reading of it, a name's under the type the registry saved: of two, the one most texts show; none where they hold none, or may. */
+    readonly holds: (writing: string) => HeldTag | undefined;
+};
+
+export function storesOf(keys: TagKeys, { entries, keys: ofKeys, ids }: QuestionVocabulary, knownTypes: ReadonlyMap<string, NameType> | undefined): Stores {
+    const shown = new Map<string, boolean>();
+    // The entry of a phrase of two words stands among the keys' once in 2^24, by how it begins (packages/gbtag, VOCABULARY_KEY_ENTRY).
+    const has = (phrase: string) => {
+        const entry = shown.has(phrase) ? '' : entryOf(keys, phrase);
+        const known = shown.get(phrase) ?? (entries.has(entry) || ofKeys.has(entry));
+        shown.set(phrase, known);
+        return known;
+    };
+    let words: boolean | undefined;
+    const everyWord = () => {
+        if (words === undefined) { words = false; for (const entry of entries) if (!entry.startsWith('1')) { words = true; break; } }
+        return words;
+    };
+    const held = new Map<string, HeldTag | undefined>();
+    // Each id's place in the summary, the most shown first, read once a question that has to choose.
+    let places: ReadonlyMap<string, number> | undefined;
+    const read = (writing: string): HeldTag | undefined => {
+        const tags = [...identitiesOf(keys, writing)].flatMap(([id, { canonical, category }]): HeldTag[] => {
+            const type = !ids.has(id) ? undefined : category === undefined ? knownTypes?.get(id) : TAG_TYPE[category] as Tier12Type;
+            return type === undefined ? [] : [{ type, id, canonical, category: category ?? COPIED_READING[type]! }];
+        });
+        if (tags.length < 2) return tags[0];
+        const place = places ??= new Map([...ids].map((id, at) => [id, at]));
+        return tags.reduce((first, tag) => (place.get(tag.id)! < place.get(first.id)! ? tag : first));
+    };
+    return {
+        shows(phrase) {
+            if (has(phrase)) return 'shown';
+            if (entries.size < VOCABULARY_MOST_ENTRIES) return 'nowhere';
+            const said = vocabularyWords(phrase);
+            return everyWord() && (said.length < 2 || !said.every(has)) ? 'nowhere' : 'untold';
+        },
+        holds(writing) {
+            if (ids.size === 0 || ids.size >= VOCABULARY_MOST_IDS) return undefined;
+            if (!held.has(writing)) held.set(writing, read(writing));
+            return held.get(writing);
+        },
+    };
+}
+
+/** A plan read by the tags the stores hold: itself, its spans kept in the question, what each reading that lost its tag gave it to, and how many words took one. */
+export type HeldPlan<P> = { readonly plan: P; readonly kept: readonly Planned[]; readonly inPlace: ReadonlyMap<Planned, string>; readonly taken: number; readonly words: number };
+
+const isName = (type: string): type is NameType => (NAME_TYPES as readonly string[]).includes(type);
+const isTier12 = (type: string): type is Tier12Type => (TIER12_TYPES as readonly string[]).includes(type);
+/** The characters of a run no white space parts. */
+const BLANK = /\s/u;
+/** The steps between two yields to the budget's timer: a few milliseconds of the masker's thread. */
+const YIELD_STEPS = 128;
+
+/** The id of the identity a span would be tagged by; none of a value whose tag is its text's own. */
+const idOf = (keys: TagKeys, p: Planned): string | undefined =>
+    (p.anchoredTo ?? (p.redact === true || p.canonical === undefined || !isTier12(p.span.type) ? undefined : identify(keys, p.span.type, p.canonical).id));
+
+/**
+ * `plan` with the writings that take a tag the stores hold (the header), `kept` the spans its question tags. The longest writing from each word,
+ * its words alone, then with the signs glued to them; a span under it goes with it whole, or the writing stays: one that the question shows in
+ * clear too, which a turn's write tags.
+ */
+export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Planned[], deps: Pick<MaskDeps, 'keys' | 'knownTypes'>,
+    vocabulary: QuestionVocabulary | null, signal: AbortSignal): Promise<HeldPlan<P>> {
+    const { escaped } = plan;
+    const none = { plan, kept, inPlace: new Map<Planned, string>(), taken: 0, words: 0 };
+    if (vocabulary === null || vocabulary.ids.size === 0 || vocabulary.ids.size >= VOCABULARY_MOST_IDS) return none;
+    const { ids } = vocabulary;
+    const stores = storesOf(deps.keys, vocabulary, deps.knownTypes);
+    const known = (id: string) => ids.has(id) || deps.knownTypes?.has(id) === true;
+    // What covers each character: nothing, a span that stays, or, by its number, one that a held tag may replace.
+    const under = new Int32Array(escaped.length);
+    const idsOf = new Map(plan.planned.map((p) => [p, idOf(deps.keys, p)]));
+    plan.planned.forEach((p, i) => {
+        const { source, inUrl, foundInUrl, fromUrl } = p.span as FinalSpan;
+        const id = idsOf.get(p);
+        const stays = source === 'detector' || p.redact === true || p.linked === true || inUrl === true || foundInUrl === true || fromUrl === true || (id !== undefined && known(id));
+        under.fill(stays ? -1 : i + 1, p.span.start, p.span.end);
+    });
+    for (const url of urlsOf(escaped)) under.fill(-1, url.start, url.end);
+    const runs = wordRuns(escaped);
+    const written = (start: number, end: number) => unescapeLiterals(escaped.slice(start, end));
+
+    type Found = { readonly start: number; readonly end: number; readonly tag: HeldTag; readonly over: readonly Planned[] };
+    const found: Found[] = [];
+    /** The writing of the words from `first` to `last` with the spans over it whole; none where one of them stays, or holds a word more. */
+    const placeOf = (first: number, last: number): Omit<Found, 'tag'> | undefined => {
+        let { start } = runs[first]!, { end } = runs[last]!;
+        const over = new Set<Planned>();
+        for (let at = start; at < end; at++) {
+            if (under[at] === -1) return undefined;
+            if (under[at]! > 0) over.add(plan.planned[under[at]! - 1]!);
+        }
+        for (const { span } of over) [start, end] = [Math.min(start, span.start), Math.max(end, span.end)];
+        return (first > 0 && runs[first - 1]!.end > start) || (last + 1 < runs.length && runs[last + 1]!.start < end) ? undefined : { start, end, over: [...over] };
+    };
+    /** A place with the signs glued to it, up to a blank, another word or another span. */
+    const glued = (first: number, last: number, { start, end, over }: Omit<Found, 'tag'>): Omit<Found, 'tag'> => {
+        const [least, most] = [first > 0 ? runs[first - 1]!.end : 0, last + 1 < runs.length ? runs[last + 1]!.start : escaped.length];
+        while (start > least && under[start - 1] === 0 && !BLANK.test(escaped[start - 1]!)) start--;
+        while (end < most && under[end] === 0 && !BLANK.test(escaped[end]!)) end++;
+        return { start, end, over };
+    };
+    let steps = 0;
+    for (let first = 0; first < runs.length;) {
+        let next = first + 1;
+        for (let last = Math.min(first + PHRASE_MOST_WORDS, runs.length) - 1; last >= first; last--) {
+            if (++steps % YIELD_STEPS === 0) {
+                await new Promise((resolve) => setImmediate(resolve));
+                signal.throwIfAborted();
+            }
+            const place = placeOf(first, last);
+            if (place === undefined) continue;
+            const phrase = vocabularyForm(written(runs[first]!.start, runs[last]!.end));
+            if (phrase.length > PHRASE_MOST_UNITS || stores.shows(phrase) !== 'nowhere') continue;
+            const taken = [place, glued(first, last, place)].flatMap((at): Found[] => { const tag = stores.holds(written(at.start, at.end)); return tag === undefined ? [] : [{ ...at, tag }]; })[0];
+            if (taken === undefined) continue;
+            found.push(taken);
+            next = last + 1;
+            break;
+        }
+        first = next;
+    }
+
+    // An identity written two ways in the text stays as it was; and the text's identities stay within what a question and a write hold.
+    const writings = new Map<string, Set<string>>();
+    const write = (id: string, writing: string) => writings.set(id, (writings.get(id) ?? new Set()).add(writing));
+    for (const p of plan.planned) { const id = idsOf.get(p); if (id !== undefined) write(id, p.value); }
+    for (const { tag, start, end } of found) write(tag.id, written(start, end));
+    const held = new Set([...idsOf.values()].filter((id) => id !== undefined));
+    const taken = found.filter(({ tag }) => {
+        if (writings.get(tag.id)!.size > 1 || (!held.has(tag.id) && held.size >= MAX_ENTITY_ANCHORS)) return false;
+        held.add(tag.id);
+        return true;
+    });
+    if (taken.length === 0) return none;
+    const gone = new Map(taken.flatMap(({ over, tag }) => over.map((p): [Planned, string] => [p, tag.id])));
+    const inPlace = new Map(kept.flatMap((p): Array<[Planned, string]> => { const id = gone.get(p); return id === undefined ? [] : [[p, id]]; }));
+    const added = taken.map(({ start, end, tag }): Planned => {
+        const place = { start, end, source: 'ner' as const, score: 1, category: tag.category };
+        return { span: isName(tag.type) ? { ...place, type: tag.type, canonical: tag.canonical, tagType: tag.type } : { ...place, type: tag.type as Exclude<Tier12Type, NameType> }, value: written(start, end), canonical: tag.canonical };
+    });
+    const read = (spans: readonly Planned[]) => [...spans.filter((p) => !gone.has(p)), ...added].sort((a, b) => a.span.start - b.span.start);
+    const savedTypes = new Map([...plan.savedTypes, ...taken.flatMap(({ tag }): Array<[string, NameType]> => (isName(tag.type) ? [[tag.canonical, tag.type]] : []))]);
+    return { plan: { ...plan, planned: read(plan.planned), savedTypes }, kept: read(kept), inPlace, taken: added.length, words: taken.filter(({ over }) => !over.some((p) => inPlace.has(p))).length };
+}

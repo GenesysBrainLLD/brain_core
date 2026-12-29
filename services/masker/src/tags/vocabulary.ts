@@ -40,6 +40,11 @@ export function vocabularyWords(clear: string): string[] {
     return [...vocabularyForm(clear).matchAll(WORD_RUN)].map((m) => m[0]);
 }
 
+/** Where each word of a text stands in it, in their order: a run of letters, marks and numbers, as a phrase reads one. */
+export function wordRuns(text: string): Array<{ readonly start: number; readonly end: number }> {
+    return [...text.matchAll(WORD_RUN)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+}
+
 /** How many words a phrase holds. */
 export function phraseWords(phrase: string): number {
     return phrase.match(WORD_RUN)?.length ?? 0;
@@ -127,6 +132,19 @@ export const keyWordEntry = (keys: TagKeys, of: KeyField, clear: string, told: b
  */
 export const keyTagEntry = (keys: TagKeys, of: KeyField, { type, id }: { readonly type: Tier12Type; readonly id: string }, clear: string, alone: boolean): string =>
     `2${id}${keyDigest(keys, of, alone, `tag ${type} ${id} ${vocabularyForm(clear)}`, 3)}`;
+
+/**
+ * The entry of an identity's tag that a row holds whole in a field of its key, whatever value it hides: what the core reads in the row itself. By it a filter
+ * of the field knows that the rows hold the tag of another spelling of its value.
+ */
+export const keyFieldEntry = (keys: TagKeys, of: KeyField, { type, id }: { readonly type: Tier12Type; readonly id: string }): string =>
+    `2${id}${keyDigest(keys, of, true, `field ${type} ${id}`, 3)}`;
+
+/**
+ * What a project's stores show in clear and hold, as the core's summary hands it with a question: the entries of their phrases, those of their
+ * typed records' keys, and the ids of their tags, each list the most shown first and cut at its bound (packages/gbtag, vocabulary.ts).
+ */
+export type QuestionVocabulary = { readonly entries: ReadonlySet<string>; readonly keys: ReadonlySet<string>; readonly ids: ReadonlySet<string> };
 
 /** What one text shows in clear: its phrases' entries and its Tier 1 and 2 tags' ids, each once, in UTF-16 order. */
 export type TextVocabulary = { readonly entries: string[]; readonly ids: string[] };
