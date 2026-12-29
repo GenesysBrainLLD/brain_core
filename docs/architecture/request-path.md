@@ -772,26 +772,30 @@ the request's time (`services/core/src/http/erasureRoutes.ts`).
 
 ### A question, a derived text and a completion
 
-`question.mask` masks a search's question (`services/masker/src/pipeline/question.ts`): `mask()`'s first stages under the project's profile,
-the registry read and never written, no session and no cache. Then it reads the question by the summary of the reader's view of the
-project's clear vocabulary, which the core hands in: the entries that the masker answered for the texts of that view, counted by the core,
-the most shown first, in three lists of their own bounds -- the phrases', 65,536, one-word entries first; the records' keys', 32,768; and
-the ids of the tags, 65,536 (`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in
-`packages/gbtag/src/testing/summary.ts`; the bounds in `packages/gbtag/src/vocabulary.ts`). A reading, but one of the floor, whose words the
-stores show and whose tag they do not hold leaves the question. Then a writing of one to three words that the stores hold and show nowhere
-in clear takes its tag there, whether nothing covers it or a reading of the model's does whose own tag they do not hold
-(`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag words. A name of one word takes it only beside a word
-that they show: in another language it may be a common one. So the core never learns which phrase a question holds.
-Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing where every word is told; an entry
-left out keeps its reading masked.
+`question.mask` masks a search's question (`services/masker/src/pipeline/question.ts`): `mask()`'s first stages under the project's
+profile, the registry read and never written, no session and no cache. Then it reads the question by the summary of the reader's view of
+the project's clear vocabulary, which the core hands in: the entries that the masker answered for the texts of that view, counted by the
+core, the most shown first, in three lists of their own bounds -- the phrases', 65,536, one-word entries first; the records' keys', 32,768
+and what the phrases leave of theirs, those that say how a value is written first; and the ids of the tags, 65,536
+(`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in `packages/gbtag/src/testing/summary.ts`; the bounds in
+`packages/gbtag/src/vocabulary.ts`). A reading, but one of the floor, whose words the stores show and whose tag they do not hold leaves the
+question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers
+it or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a
+tag words. Words that nothing covers stay as written where they may be the question's own: a number alone; words that a space parts, of a
+value's tag, as `in 2026` beside a code `IN-2026`; a word of letters among words that the stores do not show, another language's. An
+identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what it hides. The core is not told
+which phrase a question holds; what one that changes the summary may learn is in [the security model](../guide/security-model.md). Of a
+list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing where every word is told; an entry left
+out keeps its reading masked.
 
 `tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
 takes the writing of that field's rows where their entries say one (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag,
-where none says the word; the word, where none says a tag, of that spelling or another; and one of two tags, or another spelling's, where
-the stores hold not all of the question's own. A line of that field, `field: value`, among the stores' phrases is a row's that says nothing
-of its key, as those of 1.0.2 and before are: beside one, where the entries say both, or where they are of rows not told to the end, the
-value is asked as a question of it alone, unless the stores hold no tag of that question's and show the value, or hold a tag of the whole of
-it and show not even the words it begins with. So is a part of a value, in `contains`, that the stores show anywhere.
+where none says the word; the word, where none says a tag of it, or holds the very text that a question of it alone would ask; and one of
+two tags, or another spelling's, where the stores hold not all of that question's. A line of that field, `field: value`, among the stores'
+phrases is a row's that says nothing of its key, as those of 1.0.2 and before are: beside one, where the entries say both, or where they
+are of rows not told to the end, the value is asked as a question of it alone, unless the stores hold no tag of that question's and show
+the value, or hold a tag of the whole of it and show not even the words it begins with. So is a part of a value, in `contains`, that the
+stores show anywhere.
 
 The masker keeps no summary between requests. The core keeps each reader's view's summary in its process, bounded by bytes, the least
 recently used out, and reads it again only where a commit moved one of the view's parts (`services/core/src/search/readerView.ts`).

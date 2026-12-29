@@ -727,7 +727,8 @@ export type DerivedMaskAnswer = {
  * A project's clear vocabulary as the core hands it whole with each question: the entries and ids its stored texts' answers carried, each
  * once, the entries of their typed records' keys in a list apart, ranked and cut by the core (at most VOCABULARY_MOST_ENTRIES,
  * vocabularyKeysRoom and VOCABULARY_MOST_IDS, so at most vocabularyBytes of them). The masker drops a reading only on an entry it made
- * under the project's root; the core never learns which entry a question looks up.
+ * under the project's root, and never tells the core which entry a question looks up; what a core that leaves entries out may learn is told in
+ * docs/guide/security-model.md.
  */
 export type VocabularySummary = VocabularyEntries & { readonly keys: readonly string[] };
 

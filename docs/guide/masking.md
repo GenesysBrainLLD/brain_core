@@ -87,7 +87,8 @@ carries, gets no new generation from the step while they do; an administrator's 
 publish one.
 The step never makes one person of two persons' full names that share no word: it reads them as apart without asking the judge, and only
 an administrator's link joins them ([Limits](limits.md#identities-one-for-two-and-two-for-one)).
-A search for a name reads every identity of its class, and a model that writes an answer is told which of the tags it is shown are one.
+A search for a name reads every identity of its class, and a model that writes an answer is told which of the tags it is shown are one,
+but in a request that marks a name to be shown to it in clear.
 An administrator may say that two identities are one, a link that holds against the judge; that two are not, a veto no class crosses; or
 take identities out of a class. Past 2,048 vetoes in a project, a masking carries none and keeps every two names apart instead: a partial
 name then takes no full name's identity.

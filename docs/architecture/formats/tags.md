@@ -266,15 +266,15 @@ the entry of a phrase does once in 2^24 (`VOCABULARY_KEY_ENTRY`, `packages/gbtag
 from the phrases, and ends with an HMAC-SHA256 under `K_vocab` of five parts, written as an identity's are: `vk1`, `gbtag/1`, the type's
 name, the field's, and what the row holds. A field that holds one identity's tag whole holds `tag `, the tag's type and its id, then the
 value it hides, read as a phrase is, a space between each: its entry is `2`, the id and the base64url, unpadded, of the first 3 bytes. A
-second entry, written the same way, says of `field `, the type and the id alone that the field holds the tag, whole or beside signs, whatever
-value it hides: by it a filter knows a tag of another spelling. A field that shows a word whole holds `word `, then the word read so: its
-entry is `2word` and the base64url of the first 12 bytes. What the row holds begins with `mixed ` where the type's rows were not told to the
-end, and, of a tag, where they, the write's among them, hold the value under another tag too: no filter asks by that entry alone. Of a word
-that they show, a tag's entry says nothing, nor a word's of a tag: one that changed as the other came
-into its field would tell the core which tag hides the word. The line on which a record shows its key's word goes with the entries that no
-count counts, by the last word of the field's name and the first two of the value's (`linePhrase`): one that is counted is of a row that has
-no such entry. An erasure takes a tag's entries off by the id they hold (`services/core/src/repositories/storeErasure.ts`), and from a text
-that it rewrites all of them, whose lines it counts. For `varrin` in the field `owner` of the type `lease`:
-`3:vk17:gbtag/15:lease5:owner11:word varrin`, and `3:vk17:gbtag/15:lease5:owner17:mixed word varrin` beside rows not told to the end; under
-the tag of a person: `3:vk17:gbtag/15:lease5:owner34:tag PERSON 613f8968d4aaf415 varrin` and
-`3:vk17:gbtag/15:lease5:owner29:field PERSON 613f8968d4aaf415`.
+field that shows a word whole holds `word `, then the word read so: its entry is `2word` and the base64url of the first 12 bytes. What the
+row holds begins with `mixed ` where the type's rows were not told to the end, and, of a tag, where they, the write's among them, hold the
+value under another tag too: no filter asks by that entry alone. A field that holds one tag, whole or beside what it shows in clear, has an
+entry of no value: `3`, the id and the first 3 bytes over `field `, the tag's type and its id, then, two parts more, what stands before the
+tag and after it, its escapes undone: by it a filter knows that a row holds what it would ask, another spelling's tag or a part's. Of a
+word that they show, a tag's entry says nothing, nor a word's of a tag: one that changed as the other came into its field would tell the
+core which tag hides the word. The line on which a record shows its key's word goes with the entries that no count counts, by the last word
+of the field's name and the first two of the value's (`linePhrase`): one that is counted is of a row that has no such entry. An erasure
+takes a tag's entries off by the id they hold (`services/core/src/repositories/storeErasure.ts`), and from a text that it rewrites all of
+them, whose lines it counts. For `varrin` in the field `owner` of the type `lease`: `3:vk17:gbtag/15:lease5:owner11:word varrin`, and
+`3:vk17:gbtag/15:lease5:owner17:mixed word varrin` beside rows not told to the end; under the tag of a person:
+`3:vk17:gbtag/15:lease5:owner34:tag PERSON 613f8968d4aaf415 varrin` and `3:vk17:gbtag/15:lease5:owner29:field PERSON 613f8968d4aaf4150:0:`.

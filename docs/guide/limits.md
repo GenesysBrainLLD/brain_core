@@ -483,11 +483,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   ([Agents working together](agents-together.md)), in every step's prompt: past them, an answer resting on the list is partial, and no tool
   reads the catalog further.
 - **A question asks a value as the project's stores have it**: where they show its whole writing in clear and do not hold its tag -- a
-  postcode another document leaves unmasked, say --, as written, but for the floor; and a writing of one to three words that they hold under
-  a tag and show nowhere in clear, by that tag, a name of one word only beside a word that they show. So one text can be masked in one place
-  and in clear in another, and a common word of a language that the stores hardly use, `to` in English beside Italian addresses that end in
-  `(TO)`, may now and then be asked as the name it spells. A name past the 2,048 that the reader's Spaces name most, and any word where the
-  stores hold 65,536 tags or show as many different words, is asked as the masker reads it.
+  postcode another document leaves unmasked, say --, as written, but for the floor; and a writing of one to three words that they hold
+  under a tag and show nowhere in clear, by that tag, but for words that the masker reads as nothing and that may be the question's own: a
+  number alone, a code written with a space, a word no neighbour of which they show. So one text can be masked in one place and in clear in
+  another, and a common word of a language that the stores hardly use, `to` in English beside Italian addresses that end in `(TO)`, may now
+  and then be asked as the name it spells. A name past the 2,048 that the reader's Spaces name most, and any word where the stores hold
+  65,536 tags or show as many different words, is asked as the masker reads it.
 - **A question's "I", "me" and "my" name no one the memory holds**: no account is tied to an identity the memory holds, so the masker
   leaves them as written, and every answer's prompt tells its model they are the asker's words, never a person, an organization or a party
   the memory holds. The search ranks no passage higher for naming the asker: a question about the asker's own facts has to name them.
@@ -533,17 +534,19 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   over a class's lines reads the lines of the tags it names alone. The `entity` tool reads the whole class: the records and the passages
   that it lists show the tags to name beside it.
 - **A filter by a field asks its value one way**: by its tag where the rows hold it under one in that field and none shows it, as it is
-  where they show it and hold no spelling of it under one, and else as a question of it alone, which finds the ones or the others. The rows
-  here are those of typed writes: where these show a key as a word, a filter by it misses the records of a document whose page hides it, and
-  where they hide it, those of one whose page shows it. Where records of 1.0.2 or before of another type show the value in a field of the
-  same name, it is asked as a question of it alone too, which may find none of those that a tag hides. Name the key whole, and spelled as
-  its records spell it: `bell crest` misses the `bell_crest` that they show, and a part of a key, in `contains`, finds no row whose key
-  stands as a tag, or, where it is itself such a key, as `LB-10`, finds that one and not `LB-101`. A field that is not the key's is asked as
-  a question's words are: where its value is the word that its record's key hides, as `rose` can be, the row holds a tag there, and the
-  filter misses it where the stores show that word elsewhere.
-- **A question that writes a key whose rows hold a tag may not find them by it**: where the stores show the word in clear elsewhere too, or
-  where the model reads it, alone, as a number of the floor, as a code can be, it meets them by their other words alone. Ask the records
-  tool, by the field.
+  where they show it and none holds what a question of it alone would ask, and else as that question, which finds the ones or the others.
+  So is a key past the 32,768 that they write most, a bound raised by what the stores' phrases leave of their own 65,536. The rows here are
+  those of typed writes: where these show a key as a word, a filter by it misses the records of a document whose page hides it, and where
+  they hide it, those of one whose page shows it. Where records of 1.0.2 or before of another type show the value in a field of the same
+  name, it is asked as a question of it alone too, which may find none of those that a tag hides. Name the key whole, and spelled as its
+  records spell it: `bell crest` misses the `bell_crest` that they show, and where they hide one of its two spellings, either may find the
+  rows of that one alone. A part of a key, in `contains`, finds no row whose key stands as a tag, or, where it is itself such a key, as
+  `LB-10`, finds that one and not `LB-101`. A field that is not the key's is asked as a question's words are: where its value is the word
+  that its record's key hides, as `rose` can be, the row holds a tag there, and the filter misses it where the stores show that word
+  elsewhere.
+- **A question that writes a key whose rows hold a tag may not find them by it**: where the stores show the word in clear elsewhere too,
+  where it may be the question's own, or where the model reads it, alone, as a number of the floor, as a code can be, it meets them by
+  their other words alone. Ask the records tool, by the field.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where
