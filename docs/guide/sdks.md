@@ -85,7 +85,7 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
   gh release verify-asset "v$RELEASE" "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
   ```
 
-  Where and from which commit a package was made is signed too, by the run on GitHub that made it:
+  From 1.1.0 on, where and from which commit a package was made is signed too, by the run on GitHub that made it:
 
   ```sh
   gh attestation verify "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
