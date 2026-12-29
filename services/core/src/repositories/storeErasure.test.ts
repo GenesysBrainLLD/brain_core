@@ -154,7 +154,7 @@ const HER_ID = 'a1'.repeat(8);
 const BO_PHRASES = ['minutes', 'signed the minutes'];
 const BO_ENTRIES = BO_PHRASES.map(entry);
 /** The entries that say that an identity's tag stands as a field of a record's key, of its value and of none: its id after the first character (services/masker/src/tags/vocabulary.ts, keyTagEntry, keyFieldEntry). */
-const keyedBy = (id: string) => [`2${id}TEST`, `2${id}TESU`];
+const keyedBy = (id: string) => [`2${id}TEST`, `3${id}TEST`];
 /** The entry that says that a word stands as a field of a record's key (keyWordEntry). */
 const SHOWN_KEY = '2wordTESTTESTTESTTEST';
 const BO_ID = 'b2'.repeat(8);

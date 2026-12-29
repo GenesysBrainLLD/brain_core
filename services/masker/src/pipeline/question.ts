@@ -18,7 +18,7 @@ import { askedKey } from '../identity/names.ts';
 import { identify, type Identity } from '../tags/identity.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { entryOf, keyFieldEntry, linePhrase, phraseAt, type KeyField, keyTagEntry, keyWordEntry, type QuestionVocabulary, surfaceKey, vocabularyForm, vocabularyWords, wordRuns } from '../tags/vocabulary.ts';
+import { type Around, entryOf, keyFieldEntry, linePhrase, phraseAt, type KeyField, keyTagEntry, keyWordEntry, type QuestionVocabulary, surfaceKey, vocabularyForm, vocabularyWords, wordRuns } from '../tags/vocabulary.ts';
 import { holdsANumber } from './derived.ts';
 import { foldText, unfolded } from './fold.ts';
 import { byHeldTags, type HeldPlan, storesOf } from './heldTags.ts';
@@ -107,10 +107,11 @@ export type AskedField = KeyField & { readonly part?: true };
 
 /**
  * A value that a filter asks of a field, as the field's rows write it: where their entries (recordKeys.ts, keyEntries) say one tag of it, or the
- * word and no tag, so; and under one of two tags, or of another spelling's, the value's outer signs beside it, where the stores hold not all of the
- * question's own. But not where a phrase of the stores shows the value beside: on the field's line, `field: value`, which the rows that say their
- * key count no more, or, for a part of a value under a tag, anywhere; nor the word where the rows hold a tag that the value may take, of another
- * spelling of it. Then, as of rows that say nothing, those of a version before: where the stores hold a tag of the question's own, as a question
+ * word and no tag, so; and, where the stores hold not all of the question's own, under one of two tags, or under one that the field holds of another
+ * spelling: of the value's words, its outer signs around it, or of the whole of it. But not where a phrase of the stores shows the value beside: on
+ * the field's line, `field: value`, which the rows that say their key count no more, or, for a part of a value under a tag, anywhere; nor the word
+ * where a row of the field holds, around its one tag too, the very text that the question would ask by itself, another spelling's or a part's.
+ * Then, as of rows that say nothing, those of a version before: where the stores hold a tag of the question's own, as a question
  * (heldTags.ts); else as it is where they show it as a phrase, alone or on its line; else, where they show neither it nor the words it begins
  * with, by a tag they hold of the whole of it, a name's or a value's; else as a question. A phrase ends with a word: a sum's sign after a number
  * that the stores show leaves it masked. Beside rows that were not told to the end an entry missing says nothing: what the stores show alone is
@@ -126,11 +127,12 @@ export async function maskFieldValue(of: AskedField, value: string, deps: MaskDe
     const stores = storesOf(deps.keys, vocabulary, deps.knownTypes);
     type Tag = { readonly type: Tier12Type; readonly id: string };
     const words = wordRuns(value), [from, to] = [words[0]?.start ?? 0, words.at(-1)?.end ?? value.length];
-    const tagged = (tag: Tag, [before, after] = ['', '']): MaskedText => ({ masked: `${escapeLiterals(before)}${tier12Tag(tag.type, tag.id)}${escapeLiterals(after)}`, readings: Math.max(1, asked.readings), tagged: 1 });
+    const tagged = (tag: Tag, [before, after]: Around = ['', '']): MaskedText => ({ masked: `${escapeLiterals(before)}${tier12Tag(tag.type, tag.id)}${escapeLiterals(after)}`, readings: Math.max(1, asked.readings), tagged: 1 });
     const inClear = { ...asked, masked: escapeLiterals(value), tagged: 0 };
     const tagsOf = (text: string) => [...identitiesOf(deps.keys, text)].flatMap(([id, { category }]) => (category === undefined ? NAME_TYPES : [TAG_TYPE[category] as Tier12Type]).map((type): Tag => ({ type, id })));
-    const [own] = parseTags(asked.masked);
-    const candidates = [...(own?.kind === 'tier12' && own.end - own.start === asked.masked.length ? [own] : []), ...tagsOf(value)];
+    // The first tag that it takes by itself, and what stands around it: where nothing does, the whole value's.
+    const [own] = parseTags(asked.masked), aroundOwn: Around = [unescapeLiterals(asked.masked.slice(0, own?.start)), unescapeLiterals(asked.masked.slice(own?.end ?? 0))];
+    const candidates = [...(own?.kind === 'tier12' && aroundOwn.join('') === '' ? [own] : []), ...tagsOf(value)];
     const among = (tag: string) => { const id = tag.slice(tag.lastIndexOf('_') + 1, -1); return ids.has(id) || deps.knownTypes?.has(id) === true; };
     const untoldIds = ids.size >= VOCABULARY_MOST_IDS;
     // One tag held keeps the value from standing in clear; all of them held are a writing that a row may have.
@@ -141,12 +143,16 @@ export async function maskFieldValue(of: AskedField, value: string, deps: MaskDe
     if (!untold) {
         const [alone, beside] = [true, false].map((one) => candidates.filter((tag) => keys.has(keyTagEntry(deps.keys, of, tag, value, one)))) as [Tag[], Tag[]];
         const [tag] = [...alone, ...beside];
-        // The tag that the field holds of the value's words, whatever stands around it there: another spelling's, or its own with its signs beside it.
-        const inField = tag !== undefined ? undefined : [...candidates, ...(from === 0 && to === value.length ? [] : tagsOf(value.slice(from, to)))].find((other) => keys.has(keyFieldEntry(deps.keys, of, other)));
-        if (word && tag === undefined && inField === undefined && line === 'nowhere') return inClear;
+        // A tag and what stands around it, as a row of the field holds them, of whichever value.
+        const inField = (other: Tag, around?: Around) => keys.has(keyFieldEntry(deps.keys, of, other, around));
+        if (word && tag === undefined && line === 'nowhere' && !(own?.kind === 'tier12' && inField(own, aroundOwn))) return inClear;
         if (!word && (of.part === true ? shows(phraseAt(value)) === 'nowhere' : line !== 'shown')) {
             if (tag !== undefined && (alone.length === 1 || !writing)) return tagged(tag);
-            if (inField !== undefined && !writing) return tagged(inField, [value.slice(0, from), value.slice(to)]);
+            // Of another spelling: the value's words under a tag with the value's own signs, which show no letter, or all of it under one.
+            const signs: Around = [value.slice(0, from), value.slice(to)];
+            const signed = holdsAnUnreadWord(signs.join(' ')) ? undefined : tagsOf(value.slice(from, to)).find((other) => inField(other, signs));
+            const other = tag === undefined && !writing ? signed ?? candidates.find((whole) => inField(whole)) : undefined;
+            if (other !== undefined) return tagged(other, other === signed ? signs : undefined);
         }
     }
     if (!held) {

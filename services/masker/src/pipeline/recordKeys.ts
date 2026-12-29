@@ -9,7 +9,7 @@
 // (writtenAgain): no record shows the word beside its tag. What each record then holds in each field of the key goes with the write's
 // vocabulary (keyEntries), and a filter of that field asks it (question.ts, maskFieldValue).
 
-import { parseTags } from '../../../../packages/gbtag/src/index.ts';
+import { parseTags, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import type { TypedKey } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import { CANONICAL_BYTES } from '../codec/content.ts';
@@ -17,7 +17,7 @@ import { classOf, type EntityType, NAME_TYPES, TIER12_TYPES, type NameType, type
 import { identify } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { entryOf, keyFieldEntry, keyTagEntry, keyWordEntry, linePhrase, vocabularyForm, vocabularyWords } from '../tags/vocabulary.ts';
+import { entryOf, keyFieldEntry, keyTagEntry, keyWordEntry, linePhrase, vocabularyForm } from '../tags/vocabulary.ts';
 import { Dictionary, type Edges, marked } from './dictionary.ts';
 import { foldText, unfolded } from './fold.ts';
 import { utf8Length } from './largeValue.ts';
@@ -74,11 +74,12 @@ export function readRows(keys: TagKeys, { stored, cut }: TypedKey): RowsWriting 
 
 /**
  * What a typed write's records, in clear and `masked`, say of each field of their key, a list's item by item: the entry of a word, or of one
- * identity's tag, that stands there whole, of the value; that the field holds the tag, whole or beside signs alone, of no value; and the `lines`
- * that show such a word, by its value as the text has it `rendered`, which the write counts among its phrases no more (linePhrase), so that a line
- * counted is one of a row that says nothing of its key, as those of a version before. Each says what its own record shows, and of the type's
- * other rows only whether they hold the value under another tag, or may, not told to the end: a filter that asked the one would lose the other.
- * Beside a word, never that the rows hold a tag of it: the core would read from it which. A field's tag the core reads in the row itself.
+ * identity's tag, that stands there whole, of the value; that the field holds that tag, alone there of its kind, with what stands around it in clear,
+ * of no value; and the `lines` that show such a word, by its value as the text has it `rendered`, which the write counts among its phrases no more
+ * (linePhrase), so that a line counted is one of a row that says nothing of its key, as those of a version before. Each says what its own record
+ * shows, and of the type's other rows only whether they hold the value under another tag, or may, not told to the end: a filter that asked the one
+ * would lose the other. Beside a word, never that the rows hold a tag of it: the core would read from it which. A field's tag, and what stands
+ * around it, the core reads in the row itself; of two tags none, since an erasure takes an entry by the one id that it holds.
  */
 export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string, RowsWriting>, records: ReadonlyArray<Readonly<Record<string, unknown>>>,
     masked: ReadonlyArray<Readonly<Record<string, unknown>>>, rendered: (value: string) => string): { readonly entries: ReadonlySet<string>; readonly lines: ReadonlySet<string> } {
@@ -93,14 +94,14 @@ export function keyEntries(keys: TagKeys, type: string, rows: ReadonlyMap<string
             const held = new Set(told.held(value).map(({ stored }) => stored));
             const read = [...texts].map((text) => ({ text, tags: parseTags(text) }));
             for (const { text, tags } of read) if (tags.some(({ kind }) => kind === 'tier12')) held.add(text);
-            for (const { text, tags: [tag] } of read) {
+            for (const { text, tags: [tag, another] } of read) {
                 if (tag === undefined) {
                     entries.add(keyWordEntry(keys, { type, field }, value, told.cut === undefined));
                     const line = linePhrase(field, rendered(value));
                     if (line !== null) lines.add(entryOf(keys, line));
-                } else if (tag.kind === 'tier12' && vocabularyWords(`${text.slice(0, tag.start)} ${text.slice(tag.end)}`).length === 0) {
+                } else if (tag.kind === 'tier12' && another === undefined) {
                     if (tag.start === 0 && tag.end === text.length) entries.add(keyTagEntry(keys, { type, field }, tag, value, told.cut === undefined && held.size === 1));
-                    entries.add(keyFieldEntry(keys, { type, field }, tag));
+                    entries.add(keyFieldEntry(keys, { type, field }, tag, [unescapeLiterals(text.slice(0, tag.start)), unescapeLiterals(text.slice(tag.end))]));
                 }
             }
         }

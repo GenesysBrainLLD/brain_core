@@ -43,7 +43,7 @@ type Vectors = {
     readonly erasureKeys: readonly { canonical: string; message: string; key: string }[];
     readonly vocabularyEntries: readonly { phrase: string; message: string; entry: string }[];
     readonly keyEntries: readonly { type: string; field: string; word: string; tag?: string; alone: boolean; message: string; entry: string }[];
-    readonly keyFieldEntries: readonly { type: string; field: string; tag: string; message: string; entry: string }[];
+    readonly keyFieldEntries: readonly { type: string; field: string; tag: string; signs: readonly string[]; message: string; entry: string }[];
     readonly pieceKeys: readonly { piece: string; message: string; key: string }[];
     readonly paddingKeys: readonly { canonical: string; id: string; place: number; message: string; key: string }[];
     readonly tags: readonly { text: string; parsed: ParsedTag }[];
@@ -109,12 +109,12 @@ test('@lesson each entry of a record\'s key, of a word and of a tag, each in its
         assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, `${alone ? '' : 'mixed '}${tag === undefined ? 'word' : `tag ${tag.slice(1, -1).replace('_', ' ')}`} ${vocabularyForm(word)}`));
         assert.ok(isVocabularyEntry(entry), entry);
     }
-    // Of a tag and its field alone, no word of it.
+    // Of a tag, its field and the signs around it alone, no word of it.
     assert.ok(VECTORS.keyFieldEntries.length >= 2);
-    for (const { type, field, tag, message, entry } of VECTORS.keyFieldEntries) {
+    for (const { type, field, tag, signs: [before, after], message, entry } of VECTORS.keyFieldEntries) {
         const [held] = parseTags(tag);
-        assert.equal(keyFieldEntry(TEST_KEYS, { type, field }, held as Extract<ParsedTag, { kind: 'tier12' }>), entry);
-        assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, `field ${tag.slice(1, -1).replace('_', ' ')}`));
+        assert.equal(keyFieldEntry(TEST_KEYS, { type, field }, held as Extract<ParsedTag, { kind: 'tier12' }>, [before!, after!]), entry);
+        assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, `field ${tag.slice(1, -1).replace('_', ' ')}`, before!, after!));
         assert.ok(isVocabularyEntry(entry), entry);
     }
 });
