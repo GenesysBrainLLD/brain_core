@@ -146,7 +146,7 @@ test('what is behind on the day the pages were read, each thing asked of its own
         ['ubuntu', '24.04', '2029-05-01', 'May 2029', 'https://ubuntu.com/about/release-cycle'],
     ], 'an end told by its month or its quarter alone is taken for its first day');
     assert.deepEqual([...all.values()].filter((of) => of.apart).map((of) => of.key), ['judge:mlx', 'judge:mlx-lm', 'judge:tokenizers', 'judge:transformers', 'judge:weights', 'ner:gliner2', 'ner:torch', 'ner:transformers', 'ner:weights']);
-    assert.deepEqual(['actions/checkout', 'ner:torch', 'ner:weights', 'judge:mlx', 'judge:weights'].map((key) => all.get(key)!.use), ['a step of the CI, pinned by its major', 'what the masker\'s first model, which finds names, runs on',
+    assert.deepEqual(['actions/checkout', 'ner:torch', 'ner:weights', 'judge:mlx', 'judge:weights'].map((key) => all.get(key)!.use), ['a step of the workflows, pinned by its major', 'what the masker\'s first model, which finds names, runs on',
         'what the masker\'s first model, which finds names, is', 'what the masker\'s second model, which judges them, runs on', 'what the masker\'s second model, which judges them, is']);
     const keycloak = all.get('keycloak')!;
     assert.deepEqual(['node', 'k3s'].map((key) => all.get(key)!.places.map((place) => `${place.path}:${place.line}`)), [['images/Dockerfile:1', 'images/Dockerfile:1'], ['guide.md:1', 'cluster/README.md:1', 'cluster/README.md:3']],

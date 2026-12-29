@@ -66,7 +66,7 @@ function subjects(tree: Tree): Subject[] {
         ...rest.map((key): Subject => {
             const [, which, name] = /^(ner|judge):(.+)$/.exec(key) ?? [];
             const about = { key, name: nameOf(key), line: null, ours: pinned(places, key)!.replace(/^v(?=\d)/, ''), places: whole(key), images: [] };
-            if (which === undefined) return { ...about, use: 'a step of the CI, pinned by its major', releases: actionReleases(key), apart: false };
+            if (which === undefined) return { ...about, use: 'a step of the workflows, pinned by its major', releases: actionReleases(key), apart: false };
             const use = `what the masker's ${which === 'ner' ? 'first model, which finds names,' : 'second model, which judges them,'} ${name === 'weights' ? 'is' : 'runs on'}`;
             if (name !== 'weights') return { ...about, use, releases: pypiReleases(name!), apart: true };
             const model = /"model": *"([^"]+)"/.exec(tree.get(`services/masker/${which}-runtime/model.json`) ?? '')?.[1] ?? '';
