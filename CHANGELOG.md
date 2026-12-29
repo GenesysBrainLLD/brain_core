@@ -46,7 +46,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
       UNION ALL SELECT 'turn', project_id, conversation_id || ' ' || position, tier3_ns FROM core.conversation_messages
   ) t ON t.project_id = w.project_id AND t.ns = w.ns
   LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
-  WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/11' ORDER BY 1, 2, 3, 4;
+  WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/12' ORDER BY 1, 2, 3, 4;
   ```
 - **The keys of typed records need nothing done**, and none stored changes: two units that 1.0.2 made of one thing stay two. A new key that
   one record of its write hides is hidden in all of them (below), so that a program that reads the `records` tool masked may find a tag

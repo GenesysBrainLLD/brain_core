@@ -867,8 +867,9 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     const detected = deps.detect === undefined ? detectAll(pinned(escaped), undefined, true) : deps.detect(pinned(escaped));
     lap('detectors');
     const read = escaped === '' ? [] : await deps.findNames(deps.ner, escaped, signal);
-    // The names read alone (pipeline/alone.ts): a name's longer run read whole; not where the profile leaves every name they add in clear and
-    // the registry knows no name, which would keep one masked. The sums a free label may name asked in the same call (askedSums).
+    // The names read alone (pipeline/alone.ts): a name's longer run read whole, and the words the model took for a card; neither where the profile
+    // leaves every name it adds in clear and the registry knows no name, which would keep one masked. The sums a free label may name asked in
+    // the same call (askedSums).
     const alone = { texts: 0, sent: 0 };
     // A sum the model read in its context is one, unasked; one it read as another value, or as none, is asked (askedSums).
     const amountAt = new Uint8Array(escaped.length + 1);
@@ -877,11 +878,11 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     // Each within the tokens of one text, as every text the model reads: a label past them, on a page past them, is not asked.
     const labels = [...new Set(detected.flatMap((s) => (s.ask === undefined || readAsASum(s) ? [] : [modelView(s.ask.text)])))].filter((t) => modelTokens(t) <= MAX_MODEL_TOKENS);
     const sums: AlsoAsked = { texts: labels.slice(0, LABELS_ASKED_MOST), answers: new Map() };
-    const releasesAll = READ_ALONE.every((c) => (deps.profile ?? DEFAULT_PROFILE).off.has(c as Category)) && (deps.knownTypes === undefined || deps.knownTypes.size === 0);
+    const releases = (names: readonly Reading[]) => names.every((c) => (deps.profile ?? DEFAULT_PROFILE).off.has(c as Category)) && (deps.knownTypes === undefined || deps.knownTypes.size === 0);
     let aloneSpans: readonly NerSpan[] = read;
-    if (deps.identifiersAsWords === true || releasesAll) {
+    if (deps.identifiersAsWords === true || releases([...READ_ALONE, 'person'])) {
         for (const [text, spans] of await askedAlone(deps.ner, sums.texts, signal, deps.secondary, alone)) sums.answers.set(text, spans);
-    } else aloneSpans = await namesAlone(deps.ner, escaped, read, signal, deps.secondary, alone, sums);
+    } else aloneSpans = await namesAlone(deps.ner, escaped, read, signal, deps.secondary, alone, sums, !releases(READ_ALONE));
     const detectorSpans = askedSums(detected, sums.answers, readAsASum);
     const escapedAt = copies.length === 0 && words.length === 0 ? [] : escapedOffsets(clear, escaped);
     const inEscaped = (s: { readonly start: number; readonly end: number }) => ({ start: escapedAt[s.start]!, end: escapedAt[s.end]! });
@@ -898,7 +899,7 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     // A value's reading of letters alone -- a handle, a code the model guessed --, of a name the registry knows, is that name: its identity and
     // its saved type, as a name's reading of it would take them, so that one person is one identity whichever way the model reads the name;
     // and one a person the model read in this text writes -- the name, a word of it, its initials --, that person (personForms).
-    const ofPersons = personForms(escaped, aloneSpans, deps.profile ?? DEFAULT_PROFILE);
+    const ofPersons = personForms(escaped, read, deps.profile ?? DEFAULT_PROFILE);
     const mapped = aloneSpans.map((s) => {
         if (isNameReading(s.category) || s.category === 'address') return s;
         const written = unescapeLiterals(escaped.slice(s.start, s.end));

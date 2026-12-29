@@ -685,9 +685,9 @@ The stages are synchronous code on the masker's one thread; only the model's req
 request, not the stages, and a call that arrives meanwhile waits for them whole.
 
 After the windows, one call more reads names alone (`services/masker/src/pipeline/alone.ts`): each run of capitalized words around an
-organization's or a place's reading, read alone, and each free label of a table, asked whether it names money. Each text is read once,
-a document session's cache answering what its earlier pages read. Where the profile leaves organizations and places in clear and the
-registry knows no name (`releasesAll`), no run is read, and the labels alone are asked (`askedAlone`); otherwise `namesAlone` runs.
+organization's or a place's reading, each stretch read as a card with no card's number in it, and each free label of a table, asked
+whether it names money. Each text is read once, a document session's cache answering what its earlier pages read. Where the registry
+knows no name, a profile that leaves organizations and places in clear has no run read, and one that leaves persons in clear too no card.
 
 A typed write's records are masked as one text, and the values of its type's key -- the fields its unit's key names, and its reference, but
 for days -- then take one writing each, in every record (`services/masker/src/pipeline/recordKeys.ts`, `keyWritings`): the tag of the whole

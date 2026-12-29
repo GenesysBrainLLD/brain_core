@@ -96,7 +96,7 @@ So what a change does to what is stored depends on what it touches.
 
 The changelog says three things of such a change: what holds for new texts alone; how to list the texts done before it, by a query that only
 reads, and that cannot say what was missed in them; and what is done again by itself. For a masking, the query reads the stamp `masked_by`
-([the stamp](formats.md#the-stamp-masked_by)) of the write each text names, here for every pipeline but `pipeline/11`:
+([the stamp](formats.md#the-stamp-masked_by)) of the write each text names, here for every pipeline but `pipeline/12`:
 
 ```sql
 SELECT DISTINCT t.kind, w.project_id, w.cluster_id, t.id, d.source_doc
@@ -107,7 +107,7 @@ FROM core.tier3_namespaces w JOIN (
     UNION ALL SELECT 'turn', project_id, conversation_id || ' ' || position, tier3_ns FROM core.conversation_messages
 ) t ON t.project_id = w.project_id AND t.ns = w.ns
 LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
-WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/11' ORDER BY 1, 2, 3, 4;
+WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/12' ORDER BY 1, 2, 3, 4;
 ```
 
 A memory is stored as a document. `source_doc` is the id its writer gave it: `pdf_…` for a document, `mem_` and its `memoryId` for a memory.
