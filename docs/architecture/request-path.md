@@ -772,21 +772,22 @@ the request's time (`services/core/src/http/erasureRoutes.ts`).
 
 ### A question, a derived text and a completion
 
-`question.mask` masks a search's question (`services/masker/src/pipeline/question.ts`): `mask()`'s first stages under the project's
-profile, the registry read and never written, no session and no cache. Then it reads the question by the summary of the reader's view of
-the project's clear vocabulary, which the core hands in: the entries that the masker answered for the texts of that view, counted by the
-core, the most shown first, in three lists of their own bounds -- the phrases', 65,536, one-word entries first; the records' keys', 32,768
-and what the phrases leave of theirs, those that say how a value is written first; and the ids of the tags, 65,536
+`question.mask` masks a search's question (`services/masker/src/pipeline/question.ts`): `mask()`'s first stages under the project's profile,
+the registry read and never written, no session and no cache. Then it reads the question by the summary of the reader's view of the
+project's clear vocabulary, which the core hands in: the entries that the masker answered for the texts of that view, counted by the core,
+the most shown first, in three lists of their own bounds -- the phrases', 65,536, one-word entries first; the records' keys', 32,768 and
+what the phrases leave of theirs, those that say how a value is written first; and the ids of the tags, 65,536
 (`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in `packages/gbtag/src/testing/summary.ts`; the bounds in
 `packages/gbtag/src/vocabulary.ts`). A reading, but one of the floor, whose words the stores show and whose tag they do not hold leaves the
-question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers
-it or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a
-tag words. Words that nothing covers stay as written where they may be the question's own: a number alone; words that a space parts, of a
-value's tag, as `in 2026` beside a code `IN-2026`; a word of letters among words that the stores do not show, another language's. An
-identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what it hides. The core is not told
-which phrase a question holds; what one that changes the summary may learn is in [the security model](../guide/security-model.md). Of a
-list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing where every word is told; an entry left
-out keeps its reading masked.
+question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
+or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag
+words. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a day, but for one that a
+record's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers them,
+words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do not
+show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what it
+hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in [the security
+model](../guide/security-model.md). Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing
+where every word is told; an entry left out keeps its reading masked.
 
 `tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
 takes the writing of that field's rows where their entries say one (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag,

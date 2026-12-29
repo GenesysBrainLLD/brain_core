@@ -21,7 +21,7 @@ import { canonicalName } from '../tags/normalize.ts';
 import { type Around, entryOf, keyFieldEntry, linePhrase, phraseAt, type KeyField, keyTagEntry, keyWordEntry, type QuestionVocabulary, surfaceKey, vocabularyForm, vocabularyWords, wordRuns } from '../tags/vocabulary.ts';
 import { holdsANumber } from './derived.ts';
 import { foldText, unfolded } from './fold.ts';
-import { byHeldTags, type HeldPlan, storesOf } from './heldTags.ts';
+import { byHeldTags, type HeldPlan, storesOf, VALUE_TYPES } from './heldTags.ts';
 import { planMask, tagSpans, writeMasked, type MaskDeps, type MaskPlan, type Planned } from './mask.ts';
 import { identitiesOf } from './recordKeys.ts';
 
@@ -81,7 +81,6 @@ export type QuestionInput = {
 /** A tag's spans decided together: a name's identity, a Tier 3 value of a type, a card. */
 type Group = { readonly key: string; readonly members: Planned[]; readonly id?: string };
 
-const VALUE_TYPES: ReadonlySet<string> = new Set(['AMOUNT', 'DOB']);
 const isName = (type: string): type is NameType => (NAME_TYPES as readonly string[]).includes(type);
 
 /**

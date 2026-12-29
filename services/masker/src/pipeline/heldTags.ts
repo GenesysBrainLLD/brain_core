@@ -2,17 +2,20 @@
 // in a record beside its field's name, a name read as a person here and as a login there. So a question, once reconciled (question.ts), is read
 // again by the memory: a writing of one to three words that the stores show nowhere in clear takes the tag they hold of it, whether no span
 // covers it or spans of the model's do whose own tags the stores do not hold; a rule's span, a name the coreference linked and a URL's text stay.
-// Words that no span covers may be the question's own, and stay as written where the stores cannot tell: a number alone, a count or a year; a
-// value's words that a space parts, which its canonical joins: `in 2026` beside a code IN-2026; a word of letters with no word beside it that
-// the stores show, a common word of another language: `to` beside a province's sign. Words become tags and one tag another, never a tag words:
-// what the masking hides stays hidden. An identity takes its tag at every place that writes it, and in one writing, else it stays as it was
-// everywhere: beside its tag the word would tell which one the tag hides; and read in clear, a tag gives back the first writing its text has of
-// it (docs/architecture/formats/codec.md), so that a turn, which is stored as its question reads it, comes back as it was written. Where the
-// summary was cut before what it would tell, or the ids stand at their bound, nothing is read by it.
+// Words may be the question's own, and stay as it reads them where the stores cannot tell. A number that it reads as nothing, or as a sum or a
+// day, is a count or a year as well as a key, but for one that a record's key writes with a sign, which the tag hides too and which makes no
+// quantity of it: `#78938`. Of words that no span covers, so are a value's that a space parts, which its canonical joins: `in 2026` beside a
+// code IN-2026; and one of letters with no word beside it that the stores show, a common word of another language: `to` beside a province's
+// sign. Words become tags and one tag another, never a tag words: what the masking hides stays hidden. An identity takes its tag at every place
+// that writes it, and in one writing, else it stays as it was everywhere: beside its tag the word would tell which one the tag hides; and read
+// in clear, a tag gives back the first writing its text has of it (docs/architecture/formats/codec.md), so that a turn, which is stored as its
+// question reads it, comes back as it was written. Where the summary was cut before what it would tell, or the ids stand at their bound,
+// nothing is read by it.
 
 import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_ENTITY_ANCHORS } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
+import { readAmount } from '../compute/amounts.ts';
 import { NAME_TYPES, type NameType, TIER12_TYPES, type Tier12Type } from '../entities.ts';
 import { identify } from '../tags/identity.ts';
 import type { TagKeys } from '../tags/keys.ts';
@@ -38,6 +41,8 @@ export type Stores = {
     readonly shows: (phrase: string) => 'shown' | 'nowhere' | 'untold';
     /** The tags they hold of a writing, by any reading of it, a name's under the type the registry saved, the one most texts show first; none where they hold none, or may. */
     readonly holds: (writing: string) => readonly HeldTag[];
+    /** Whether a record's key is an identity's tag and nothing beside it, as the keys' entries say (tags/vocabulary.ts, keyTagEntry). */
+    readonly keyed: (id: string) => boolean;
 };
 
 export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys' | 'knownTypes' | 'shownTypes'>, { entries, keys: ofKeys, ids }: QuestionVocabulary): Stores {
@@ -58,6 +63,7 @@ export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys'
     const held = new Map<string, readonly HeldTag[]>();
     // Each id's place in the summary, the most shown first, read once a question that has to choose.
     let places: ReadonlyMap<string, number> | undefined;
+    let keyedIds: ReadonlySet<string> | undefined;
     const read = (writing: string): readonly HeldTag[] => {
         const tags = [...identitiesOf(keys, writing)].flatMap(([id, { canonical, category }]): HeldTag[] => {
             const known = knownTypes?.get(id);
@@ -81,6 +87,7 @@ export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys'
             if (!held.has(writing)) held.set(writing, read(writing));
             return held.get(writing)!;
         },
+        keyed: (id) => (keyedIds ??= new Set([...ofKeys].flatMap((entry) => (entry.startsWith('2') ? [entry.slice(1, 17)] : [])))).has(id),
     };
 }
 
@@ -89,6 +96,8 @@ export type HeldPlan<P> = { readonly plan: P; readonly kept: readonly Planned[];
 
 const isName = (type: string): type is NameType => (NAME_TYPES as readonly string[]).includes(type);
 const isTier12 = (type: string): type is Tier12Type => (TIER12_TYPES as readonly string[]).includes(type);
+/** The types of a value that is nobody's name or number: a sum, a day. */
+export const VALUE_TYPES: ReadonlySet<string> = new Set(['AMOUNT', 'DOB']);
 /** The characters of a run no white space parts. */
 const BLANK = /\s/u;
 /** The steps between two yields to the budget's timer: a few milliseconds of the masker's thread. */
@@ -153,14 +162,20 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
         const beside = [at - 1, at + 1].filter((i) => runs[i] !== undefined);
         return beside.length === 0 || beside.some((i) => stores.shows(vocabularyForm(wordsOf(i, i))) === 'shown');
     };
-    /** Whether the words hold one more, at an end, than the tag's identity: its canonical leaves it out, as a phone's the `in` of `in 2026`, and it is the text's own. */
-    const holdsAWordMore = (first: number, last: number, id: string): boolean =>
-        first < last && [wordsOf(first + 1, last), wordsOf(first, last - 1)].some((shorter) => stores.holds(shorter).some((tag) => tag.id === id));
-    /** Whether words that no span covers may be the question's own, and not what the tag of `type` hides (the header). */
-    const mayBeItsOwn = (first: number, last: number, type: Tier12Type): boolean => {
+    /** Whether the words hold more, at an end, than the tag's identity: its canonical leaves them out, as a phone's the `in` of `in 2026`, and they are the text's own. */
+    const holdsAWordMore = (first: number, last: number, { start, end }: Place, id: string): boolean =>
+        runs.slice(first, last).some((run, i) => [written(run.end, end), written(start, runs[first + i + 1]!.start)].some((shorter) => stores.holds(shorter).some((tag) => tag.id === id)));
+    /** Whether a number is written as a quantity: a sign beside it makes a sum, a negative or a percentage of it (compute/amounts.ts), or is a symbol, a currency's, a unit's or of mathematics. */
+    const isQuantity = (first: number, last: number, { start, end }: Place): boolean => {
+        const [before, after] = [runs[first]!.start - 1, runs[last]!.end].map((at) => (escaped[at] ?? '').normalize('NFKC').trim()) as [string, string];
         const words = wordsOf(first, last);
-        if (!/\p{L}/u.test(words)) return true;
-        return first < last ? !isName(type) && BLANK.test(words) : !/\p{N}/u.test(words) && !amongShown(first);
+        return /\p{S}/u.test(before + after) || [before + words, words + after, written(start, end)].some((writing) => writing !== words && readAmount(writing).read);
+    };
+    /** Whether the words may be the question's own, and not what a tag held of their writing at `place` hides (the header). */
+    const mayBeItsOwn = (first: number, last: number, place: Place, { id, type }: HeldTag): boolean => {
+        const words = wordsOf(first, last);
+        if (!/\p{L}/u.test(words)) return place.over.every(({ span }) => VALUE_TYPES.has(span.type)) && (!stores.keyed(id) || stores.holds(words).some((tag) => tag.id === id) || isQuantity(first, last, place));
+        return place.over.length === 0 && (first < last ? !isName(type) && BLANK.test(words) : !/\p{N}/u.test(words) && !amongShown(first));
     };
     let steps = 0;
     const step = async () => {
@@ -176,8 +191,8 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
             if (place === undefined) continue;
             const phrase = vocabularyForm(wordsOf(first, last));
             if (phrase.length > PHRASE_MOST_UNITS || stores.shows(phrase) !== 'nowhere') continue;
-            const hides = ({ id, type }: HeldTag) => !holdsAWordMore(first, last, id) && (place.over.length > 0 || !mayBeItsOwn(first, last, type));
-            const [taken] = [place, glued(first, last, place)].flatMap((at) => stores.holds(written(at.start, at.end)).filter(hides).map((tag): Found => ({ ...at, tag })));
+            const hides = (at: Place, tag: HeldTag) => !holdsAWordMore(first, last, at, tag.id) && !mayBeItsOwn(first, last, at, tag);
+            const [taken] = [place, glued(first, last, place)].flatMap((at) => stores.holds(written(at.start, at.end)).filter((tag) => hides(at, tag)).map((tag): Found => ({ ...at, tag })));
             if (taken === undefined) continue;
             found.push(taken);
             next = last + 1;
