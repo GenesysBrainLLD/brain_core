@@ -382,6 +382,12 @@ function wholeOf(spans: ReadonlyArray<{ readonly start: number; readonly end: nu
     return spans.length === 1 && spans[0]!.start === 0 && spans[0]!.end === length ? spans[0]!.canonical : undefined;
 }
 
+/** The readings of a number by which numberKey asks a rule of their own. */
+const OF_A_RULE: ReadonlySet<Reading> = new Set(['national_id', 'tax_id', 'bank_code', 'bank_account']);
+/** Which reading keys a value as this one does, whatever the value: one of all those of a number that no rule of its own keys, an invoice's as a passport's. */
+export const keyedAs = (reading: Reading): Reading =>
+    (TAG_TYPE[reading] !== 'IDENTIFIER' || reading === 'username' || reading === 'ip_address' || OF_A_RULE.has(reading) ? reading : 'other_reference');
+
 /** A number of the floor under its rule's key, where the rule's shape and check hold; else its letters and digits under "id:". */
 function numberKey(reading: Reading, read: string): string {
     const compact = read.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();

@@ -39,8 +39,11 @@ export type Stores = {
      * them is told where one of more words is, and a phrase is shown nowhere where one of its words is not.
      */
     readonly shows: (phrase: string) => 'shown' | 'nowhere' | 'untold';
-    /** The tags they hold of a writing, by any reading of it, a name's under the type the registry saved, the one most texts show first; none where they hold none, or may. */
-    readonly holds: (writing: string) => readonly HeldTag[];
+    /**
+     * The tags they hold of a writing, by any reading of it or, `named`, by a name's alone, a name's under the type the registry saved, the one most
+     * texts show first; none where they hold none, or may.
+     */
+    readonly holds: (writing: string, named?: true) => readonly HeldTag[];
     /** Whether a record's key is an identity's tag and nothing beside it, as the keys' entries say (tags/vocabulary.ts, keyTagEntry). */
     readonly keyed: (id: string) => boolean;
 };
@@ -64,8 +67,8 @@ export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys'
     // Each id's place in the summary, the most shown first, read once a question that has to choose.
     let places: ReadonlyMap<string, number> | undefined;
     let keyedIds: ReadonlySet<string> | undefined;
-    const read = (writing: string): readonly HeldTag[] => {
-        const tags = [...identitiesOf(keys, writing)].flatMap(([id, { canonical, category }]): HeldTag[] => {
+    const read = (writing: string, named?: true): readonly HeldTag[] => {
+        const tags = [...identitiesOf(keys, writing, named)].flatMap(([id, { canonical, category }]): HeldTag[] => {
             const known = knownTypes?.get(id);
             const type = !ids.has(id) ? undefined : category === undefined ? known ?? shownTypes?.get(id) : TAG_TYPE[category] as Tier12Type;
             return type === undefined ? [] : [{ type, id, canonical, category: category ?? COPIED_READING[type]!, ...(category === undefined && known === undefined ? { unsettled: true } : {}) }];
@@ -82,10 +85,11 @@ export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys'
             const said = vocabularyWords(phrase);
             return everyWord() && (said.length < 2 || !said.every(has)) ? 'nowhere' : 'untold';
         },
-        holds(writing) {
+        holds(writing, named) {
             if (!told) return [];
-            if (!held.has(writing)) held.set(writing, read(writing));
-            return held.get(writing)!;
+            const asked = named === true ? `n${writing}` : `a${writing}`;
+            if (!held.has(asked)) held.set(asked, read(writing, named));
+            return held.get(asked)!;
         },
         keyed: (id) => (keyedIds ??= new Set([...ofKeys].flatMap((entry) => (entry.startsWith('2') ? [entry.slice(1, 17)] : [])))).has(id),
     };
@@ -154,7 +158,7 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
         let { start, end } = place;
         while (start > 0 && start !== before && sign(start - 1)) start--;
         while (end < escaped.length && end !== after && sign(end)) end++;
-        return start === before || end === after ? place : { start, end, over: place.over };
+        return start === before || end === after || (start === place.start && end === place.end) ? place : { start, end, over: place.over };
     };
     const wordsOf = (first: number, last: number) => written(runs[first]!.start, runs[last]!.end);
     /** Whether the stores show a word that stands beside this one; true of a word alone. */
@@ -171,11 +175,16 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
         const words = wordsOf(first, last);
         return /\p{S}/u.test(before + after) || [before + words, words + after, written(start, end)].some((writing) => writing !== words && readAmount(writing).read);
     };
-    /** Whether the words may be the question's own, and not what a tag held of their writing at `place` hides (the header). */
-    const mayBeItsOwn = (first: number, last: number, place: Place, { id, type }: HeldTag): boolean => {
-        const words = wordsOf(first, last);
-        if (!/\p{L}/u.test(words)) return place.over.every(({ span }) => VALUE_TYPES.has(span.type)) && (!stores.keyed(id) || stores.holds(words).some((tag) => tag.id === id) || isQuantity(first, last, place));
-        return place.over.length === 0 && (first < last ? !isName(type) && BLANK.test(words) : !/\p{N}/u.test(words) && !amongShown(first));
+    /** The tags held of the writing at `place` that its words may take: none where they may be the question's own, and not what the tag hides (the header). */
+    const heldAt = (first: number, last: number, place: Place): readonly HeldTag[] => {
+        const [words, writing] = [wordsOf(first, last), written(place.start, place.end)];
+        if (!/\p{L}/u.test(words) && place.over.every(({ span }) => VALUE_TYPES.has(span.type))) {
+            if (writing === words || isQuantity(first, last, place)) return [];
+            return stores.holds(writing).filter(({ id }) => stores.keyed(id) && !stores.holds(words).some((tag) => tag.id === id));
+        }
+        if (place.over.length > 0) return stores.holds(writing);
+        if (first < last) return stores.holds(writing, BLANK.test(words) || undefined);
+        return /\p{N}/u.test(words) || amongShown(first) ? stores.holds(writing) : [];
     };
     let steps = 0;
     const step = async () => {
@@ -191,8 +200,8 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
             if (place === undefined) continue;
             const phrase = vocabularyForm(wordsOf(first, last));
             if (phrase.length > PHRASE_MOST_UNITS || stores.shows(phrase) !== 'nowhere') continue;
-            const hides = (at: Place, tag: HeldTag) => !holdsAWordMore(first, last, at, tag.id) && !mayBeItsOwn(first, last, at, tag);
-            const [taken] = [place, glued(first, last, place)].flatMap((at) => stores.holds(written(at.start, at.end)).filter((tag) => hides(at, tag)).map((tag): Found => ({ ...at, tag })));
+            const [taken] = [...new Set([place, glued(first, last, place)])].flatMap((at) =>
+                heldAt(first, last, at).filter(({ id }) => !holdsAWordMore(first, last, at, id)).map((tag): Found => ({ ...at, tag })));
             if (taken === undefined) continue;
             found.push(taken);
             next = last + 1;
@@ -214,12 +223,16 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
     for (const { tag, start, end } of found) write(tag.id, written(start, end));
     const hidden = new Uint8Array(escaped.length);
     for (const { start, end } of [...kept.map(({ span }) => span), ...found]) hidden.fill(1, start, end);
-    const sharing = new Map<string, HeldTag[]>();
-    for (const { tag, start, end } of found) for (const key of sharedBy(written(start, end))) sharing.set(key, [...sharing.get(key) ?? [], tag]);
+    // Each identity once, in its order.
+    const sharing = new Map<string, Map<string, HeldTag>>();
+    for (const { tag, start, end } of found) for (const key of sharedBy(written(start, end))) {
+        const tags = sharing.get(key) ?? new Map<string, HeldTag>();
+        if (!tags.has(tag.id)) sharing.set(key, tags.set(tag.id, tag));
+    }
     for (let first = 0; first < runs.length; first++) for (let last = first; last < Math.min(first + PHRASE_MOST_WORDS, runs.length); last++) {
         if (hidden.subarray(runs[first]!.start, runs[last]!.end).includes(1)) break;
         await step();
-        const tags = sharedBy(wordsOf(first, last)).flatMap((key) => sharing.get(key) ?? []);
+        const tags = sharedBy(wordsOf(first, last)).flatMap((key) => [...sharing.get(key)?.values() ?? []]);
         if (tags.length === 0) continue;
         const place = placeOf(first, last);
         const [taken] = place === undefined ? [] : [place, glued(first, last, place)].flatMap((at) =>
@@ -232,7 +245,7 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
     // Where one stays as it was, so does another that its words write too.
     for (let size = -1; size !== twice.size;) {
         size = twice.size;
-        for (const tags of sharing.values()) if (tags.some(({ id }) => twice.has(id))) for (const { id } of tags) twice.add(id);
+        for (const tags of sharing.values()) if ([...tags.keys()].some((id) => twice.has(id))) for (const id of tags.keys()) twice.add(id);
     }
     const held = new Set([...idsOf.values()].filter((id) => id !== undefined));
     const taken = found.filter(({ tag }) => {

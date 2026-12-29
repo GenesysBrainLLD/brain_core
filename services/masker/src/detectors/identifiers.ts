@@ -188,12 +188,13 @@ export function detectNinos(text: string): DetectorSpan[] {
     return spans;
 }
 
+const UK_VAT = new RegExp(String.raw`(?<![A-Za-z0-9])(GB${SPACE}?)?(?:(GD|HA)${SPACE}?(\d{3})|(\d{3})${SPACE}?(\d{4})(${SPACE}?)(\d{2})(?:\6(\d{3})(?!${NEXT_NUMBER}))?)(?![A-Za-z0-9])`, 'gi');
+
 /** A VAT number; its branch is never a group another value took, an amount's ("84 500.00 GBP"). */
 export function detectUkVat(text: string, taken: Taken = []): DetectorSpan[] {
     const spans: DetectorSpan[] = [];
     const takenIn = coverageOf(text.length, taken);
-    const pattern = new RegExp(String.raw`(?<![A-Za-z0-9])(GB${SPACE}?)?(?:(GD|HA)${SPACE}?(\d{3})|(\d{3})${SPACE}?(\d{4})(${SPACE}?)(\d{2})(?:\6(\d{3})(?!${NEXT_NUMBER}))?)(?![A-Za-z0-9])`, 'gi');
-    for (const m of text.matchAll(pattern)) {
+    for (const m of text.matchAll(UK_VAT)) {
         const gb = m[1] !== undefined;
         const triggered = triggeredBy(text, m.index, VAT_TRIGGERS);
         let digits: string;

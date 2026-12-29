@@ -21,7 +21,7 @@ import { entryOf, keyFieldEntry, keyTagEntry, keyWordEntry, linePhrase, vocabula
 import { Dictionary, type Edges, marked } from './dictionary.ts';
 import { foldText, unfolded } from './fold.ts';
 import { utf8Length } from './largeValue.ts';
-import { modelValueCanonical } from './modelValues.ts';
+import { keyedAs, modelValueCanonical } from './modelValues.ts';
 import { COPIED_READING, type FinalSpan } from './spans.ts';
 
 /** What hides of a value, each span from the value's start: none, the word as it is. */
@@ -158,10 +158,11 @@ const IDENTIFIED: ReadonlySet<string> = new Set(TIER12_TYPES);
 /** Whether a writing may stand in every record: its tags an identity's, and none in a URL, which gives back its own writing of a name where the text writes the name too. */
 export const steady = (writing: Writing): boolean => writing.every((s) => IDENTIFIED.has(s.type) && s.inUrl !== true && s.foundInUrl !== true && s.fromUrl !== true);
 
-const VALUE_READINGS = (Object.keys(TAG_TYPE) as Reading[]).filter((r) => IDENTIFIED.has(TAG_TYPE[r]) && !NAMES.has(TAG_TYPE[r]));
+/** The readings that give a value an identity: of those that key each value alike, the first alone. */
+const VALUE_READINGS = (Object.keys(TAG_TYPE) as Reading[]).filter((r) => IDENTIFIED.has(TAG_TYPE[r]) && !NAMES.has(TAG_TYPE[r])).filter((r, i, all) => all.findIndex((one) => keyedAs(one) === keyedAs(r)) === i);
 
-/** The identities a value may take, by their ids, each with what keys it: a name's canonical, a value's reading. */
-export function identitiesOf(keys: TagKeys, value: string): ReadonlyMap<string, { readonly canonical: string; readonly category?: Reading }> {
+/** The identities a value may take, a name's alone where `named`, by their ids, each with what keys it: a name's canonical, a value's reading. */
+export function identitiesOf(keys: TagKeys, value: string, named?: true): ReadonlyMap<string, { readonly canonical: string; readonly category?: Reading }> {
     const out = new Map<string, { readonly canonical: string; readonly category?: Reading }>();
     // Each canonical of a class made an id once: the readings of an identifier give two or three canonicals between them.
     const made = new Set<string>();
@@ -173,7 +174,7 @@ export function identitiesOf(keys: TagKeys, value: string): ReadonlyMap<string, 
         if (!out.has(id)) out.set(id, { canonical, ...(category === undefined ? {} : { category }) });
     };
     for (const type of NAME_TYPES) add(type, canonicalName(value, type));
-    for (const category of VALUE_READINGS) add(TAG_TYPE[category] as Tier12Type, modelValueCanonical(category, value), category);
+    if (named !== true) for (const category of VALUE_READINGS) add(TAG_TYPE[category] as Tier12Type, modelValueCanonical(category, value), category);
     return out;
 }
 
