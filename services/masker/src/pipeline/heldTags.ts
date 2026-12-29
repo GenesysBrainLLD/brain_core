@@ -1,8 +1,9 @@
 // A QUESTION BY THE TAGS THAT THE STORES HOLD. What a text writes as a tag another reading leaves a word, or tags as another kind of thing: a code read in a
 // record beside its field's name, a name read as a person here and as a login there. So a question, once reconciled (question.ts), is read again by
 // the memory: a writing of one to three words that the stores show nowhere in clear takes the tag they hold of it, whether no span covers it or
-// spans of the model's do whose own tags the stores do not hold; a rule's span, a name the coreference linked and a URL's text stay. Words
-// become tags and one tag another, never a tag words: what the masking hides stays hidden. An identity is written one way in the text, else it
+// spans of the model's do whose own tags the stores do not hold; a rule's span, a name the coreference linked and a URL's text stay, and so does a
+// name of one word that no reading covers, among words that the stores never show: it may be a word of the question's own language, `to` beside the
+// sign of a province. Words become tags and one tag another, never a tag words: what the masking hides stays hidden. An identity is written one way in the text, else it
 // stays as it was: read in clear, a tag gives back the first writing its text has of it (docs/architecture/formats/codec.md), so that a
 // turn, which is stored as its question reads it, comes back as it was written. Where the summary was cut before what it would tell, or the
 // ids stand at their bound, nothing is read by it.
@@ -134,6 +135,11 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
         while (end < most && under[end] === 0 && !BLANK.test(escaped[end]!)) end++;
         return { start, end, over };
     };
+    /** Whether the stores show a word that stands beside this one; true of a word alone. */
+    const amongShown = (at: number): boolean => {
+        const beside = [runs[at - 1], runs[at + 1]].filter((run) => run !== undefined);
+        return beside.length === 0 || beside.some(({ start, end }) => stores.shows(vocabularyForm(written(start, end))) === 'shown');
+    };
     let steps = 0;
     for (let first = 0; first < runs.length;) {
         let next = first + 1;
@@ -147,7 +153,7 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
             const phrase = vocabularyForm(written(runs[first]!.start, runs[last]!.end));
             if (phrase.length > PHRASE_MOST_UNITS || stores.shows(phrase) !== 'nowhere') continue;
             const taken = [place, glued(first, last, place)].flatMap((at): Found[] => { const tag = stores.holds(written(at.start, at.end)); return tag === undefined ? [] : [{ ...at, tag }]; })[0];
-            if (taken === undefined) continue;
+            if (taken === undefined || (first === last && taken.over.length === 0 && isName(taken.tag.type) && !amongShown(first))) continue;
             found.push(taken);
             next = last + 1;
             break;

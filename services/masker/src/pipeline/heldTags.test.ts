@@ -94,6 +94,18 @@ test('@lesson a name takes the type that the registry saved, and no tag where th
     }
 });
 
+// @lesson -- red with a name of one word taken wherever the stores show it nowhere (heldTags.ts, amongShown): in a project whose texts are all in one
+// language, `is` and `to` of a question in another would be asked as the provinces of its addresses, IS and TO.
+test('@lesson a name of one word that nothing covers is taken beside a word that the stores show, or alone; among words they never show, which may be another language\'s, it stays; a reading of the model\'s, a code and a name of two words take their tags there too', async () => {
+    const known: Known = [[nameId('TO', 'LOCATION'), 'LOCATION'], [nameId('Rose Quay', 'LOCATION'), 'LOCATION']];
+    const held = stores(['La fattura di marzo resta da pagare'], [...known.map(([id]) => id), codeId('sud')]);
+    const [to, both] = [name('TO', 'LOCATION'), name('Rose Quay', 'LOCATION')];
+    for (const [text, asked, reads] of [
+        ['What is the total to pay?', 'What is the total to pay?', []], ['What is the total to pay?', `What is the total ${to} pay?`, [{ surface: 'to', as: 'person' }]],
+        ['La fattura TO?', `La fattura ${to}?`, []], ['TO', to, []], ['What goes sud of Rose Quay?', `What goes ${code('sud')} of ${both}?`, []],
+    ] as const) assert.equal(await ask(text, held, reads, known), asked, `${text}, ${reads.length} read`);
+});
+
 // @lesson -- red with a value that a sign begins or ends passed by, since it is no phrase (heldTags.ts, byHeldTags): `#644` is asked in clear while its rows
 // hold a tag of it; red with a sign past a blank, or another word's, taken into the tag.
 test('@lesson a writing between signs takes the tag that the stores hold of its words, the signs beside it as written, else of the whole with its signs, up to a blank or the next word', async () => {
