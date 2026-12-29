@@ -151,7 +151,7 @@ export async function maskFieldValue(of: AskedField, value: string, deps: MaskDe
     }
     if (!held) {
         if (word || untold || [surfaceKey(value), surfaceKey(`${of.field}: ${value}`)].some((phrase) => phrase !== null && stores.shows(phrase) === 'shown')) return inClear;
-        const whole = shows(phraseAt(value)) === 'nowhere' ? stores.holds(value) : undefined;
+        const [whole] = shows(phraseAt(value)) === 'nowhere' ? stores.holds(value) : [];
         if (whole !== undefined) return tagged(whole);
     }
     return textOf(questionOfPlan(await heldPlan(plan, deps, input, signal), deps, input)).text;
