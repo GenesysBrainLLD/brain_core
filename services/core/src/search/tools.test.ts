@@ -2111,7 +2111,7 @@ test('@lesson each tool rendered in clear tells the rows its reply shows, each o
 });
 
 // @lesson -- red with a client's read, told of by its rows and their versions (services/core/src/http/toolRoute.ts), asked where the words it gives are written
-// (tools.ts, saidFor): each unit's front formed twice over for nothing; or with the version of a first line that a model's reply shows beside its lines told
+// (tools.ts, saidFor), which no client's reply tells; or with the version of a first line that a model's reply shows beside its lines told
 // as one of theirs: an answer's thread would read it again by it, where the answer only goes with it (services/core/src/answer/serve.ts, sentOf).
 test('@lesson a client\'s reply told of by its rows and their versions is read by the statements of one told of nothing; the first line of a table of no such column is told by its version to a client, by its fragment to a model', async () => {
     const [record] = await s.sql<Array<{ id: string }>>`SELECT memory_id AS id FROM core.memories WHERE project_id = ${PROJECT} AND type_id IS NOT NULL ORDER BY memory_id LIMIT 1`;
