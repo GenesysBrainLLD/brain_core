@@ -19,10 +19,7 @@ export const VOCABULARY_KEY_ENTRY = '^(2word|[23][0-9a-f]{16})';
 /** The most phrases' entries a summary carries to the masker: a project's past it hands the first of its ranking. Provisional. */
 export const VOCABULARY_MOST_ENTRIES = 65_536;
 
-/**
- * The room of the entries of typed records' keys in a summary: however many phrases a project's pages show, they push no key's entry out of it,
- * nor it a phrase. Provisional.
- */
+/** The room that the entries of typed records' keys have of their own in a summary, which no phrase takes, however many a project's pages show. Provisional. */
 export const VOCABULARY_MOST_KEYS = 32_768;
 
 /**

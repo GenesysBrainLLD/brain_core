@@ -114,8 +114,8 @@ export type AskedField = KeyField & { readonly part?: true };
  * (heldTags.ts); else as it is where they show it as a phrase, alone or on its line; else, where they show neither it nor the words it begins
  * with, by a tag they hold of the whole of it, a name's or a value's; else as a question. A phrase ends with a word: a sum's sign after a number
  * that the stores show leaves it masked. Beside rows that were not told to the end an entry missing says nothing: what the stores show alone is
- * asked as it is, and the rest as a question. Of a summary cut before a line, the word is asked as a question and a tag as the entries say: a
- * line that more rows show is told first.
+ * asked as it is, and the rest as a question. Of a summary cut before a line, the word is asked as a question and a tag as the entries say: of
+ * lines of as many words, one that more of the stores' texts show is told first.
  */
 export async function maskFieldValue(of: AskedField, value: string, deps: MaskDeps, vocabulary: QuestionVocabulary, signal: AbortSignal): Promise<MaskedText> {
     const input = { vocabulary };

@@ -81,10 +81,10 @@ Across pages, the identity step joins the forms of one entity into a class: a ju
 the passages they stand in and says how likely they are one, and the step publishes the project's classes as a generation. Where the
 judge does not take two names for one and only their writing parts them (`S.r.l.` and `SRL`), or, between two organizations, words that
 one of them leaves out at an end (`Ltd`), it is asked again, told what parts them and that a writing, an article or a legal form alone
-makes no other thing; it still decides by the passages, and is told nothing of two names that one of them shows side by side. A project
-whose inputs to the step pass 256 MiB, name more than 20,000 identities of names, or hold an item longer than one call to the masker
-carries, gets no new generation from the step while they do; an administrator's link, veto or removal from a class, and an erasure, still
-publish one.
+makes no other thing; it still decides by the passages, and is told nothing of two names that one of them shows side by side, nor of two
+persons' that a space between words alone parts, who may be two. A project whose inputs to the step pass 256 MiB, name more than 20,000
+identities of names, or hold an item longer than one call to the masker carries, gets no new generation from the step while they do; an
+administrator's link, veto or removal from a class, and an erasure, still publish one.
 The step never makes one person of two persons' full names that share no word: it reads them as apart without asking the judge, and only
 an administrator's link joins them ([Limits](limits.md#identities-one-for-two-and-two-for-one)).
 A search for a name reads every identity of its class, and a model that writes an answer is told which of the tags it is shown are one,
