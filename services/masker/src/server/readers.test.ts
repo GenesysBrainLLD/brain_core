@@ -616,3 +616,11 @@ test('@lesson a known name\'s word keys are read as a person\'s alone, eight of 
         assert.throws(() => known(other), MalformedCall, JSON.stringify(other).slice(0, 60));
     }
 });
+
+// @lesson -- red with the names of a turn's asker's view read loosely, or left out (readers.ts, readTurnMask): the masker would be told of none, or of a value.
+test('@lesson a turn\'s names of its asker\'s view are read where they stand, as the known ones are, and nothing where they do not', () => {
+    const TURN = { ...QUESTION, epochKeys: [], anchors: [], context: { ...QUESTION.context, operation: 'chat' } };
+    const shownIdentities = [{ id: 'a'.repeat(16), type: 'LOCATION' }];
+    assert.deepEqual([readTurnMask({ ...TURN, shownIdentities }).shownIdentities, 'shownIdentities' in readTurnMask(TURN)], [shownIdentities, false]);
+    for (const odd of [null, [{ id: 'a'.repeat(16), type: 'EMAIL' }], [{ id: 'a', type: 'PERSON' }], [{ id: 'a'.repeat(16) }]]) assert.throws(() => readTurnMask({ ...TURN, shownIdentities: odd }), MalformedCall, JSON.stringify(odd));
+});

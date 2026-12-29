@@ -398,19 +398,21 @@ test('@lesson the judge is told of two names by their canonicals: that their wri
 // @lesson -- red with two persons said to differ in their writing alone where a space parts them (nodes.ts, spacedApart): Yun Seo and Yunseo may be two, and
 // a bare signature does not say; red with a firm's, a place's, or a name's parted by any other sign, or of a script that writes no space, told of no more.
 test('@lesson the judge is told nothing of two persons where one writes a space and the other nothing, whatever else parts them; of a full stop, a hyphen, an apostrophe, capitals and accents, of a script that writes no space, and of firms and places, that their writing alone does', () => {
-    const told = (type: 'PERSON' | 'ORGANIZATION' | 'LOCATION', a: string, b: string) => {
-        const canonicals = new Map([[A, canonicalName(a, type)], [B, canonicalName(b, type)]]);
-        const [x, y] = [viewOf(A, type, a), viewOf(B, type, b)];
+    const told = (type: 'PERSON' | 'ORGANIZATION' | 'LOCATION', a: string, b: string, other = type) => {
+        const canonicals = new Map([[A, canonicalName(a, type)], [B, canonicalName(b, other)]]);
+        const [x, y] = [viewOf(A, type, a), viewOf(B, other, b)];
         const both = [toldOf(x, [], y, [], canonicals), toldOf(y, [], x, [], canonicals)];
         assert.equal(both[0], both[1], `${a} | ${b}`);
         return both[0] !== null;
     };
     const spaced = [['Yun Seo Nolvessa', 'Yunseo Nolvessa'], ['Min Ah Dunverra', 'Mina H Dunverra'], ['YUN SEO NOLVESSA', 'Yunseo Nólvessa'], ['Yun\u00A0Seo Nolvessa', 'Yunseo Nolvessa'], ['J. T. De Lorme', 'JT Delorme'],
-        ['Анна Мария Орлова', 'Аннамария Орлова']] as const;
+        ['Анна Мария Орлова', 'Аннамария Орлова'], ['Yun Seo Nolvessa', 'Yun\u00ADseo Nolvessa']] as const;
     const signed = [['J.T. Penrose', 'JT Penrose'], ['J. T. Penrose', 'JT Penrose'], ['Yun-Seo Nolvessa', 'Yunseo Nolvessa'], ['Yun-Seo Nolvessa', 'Yun Seo Nolvessa'], ['D. Amory', "D'Amory"], ['D Amory', "D'Amory"],
-        ['Yun-Seo NOLVESSA', 'yunseo Nólvessa'], ['星宮 恵菜', '星宮恵菜'], ['김 민수', '김민수'], ['สมชาย ใจดี', 'สมชายใจดี'], ['ณัฐวุฒิ แสงดาว', 'ณัฐวุฒิแสงดาว'], ['Dara O\u00B4Velline', 'Dara OVelline']] as const;
+        ['Yun-Seo NOLVESSA', 'yunseo Nólvessa'], ['星宮 恵菜', '星宮恵菜'], ['김 민수', '김민수'], ['สมชาย ใจดี', 'สมชายใจดี'], ['ณัฐวุฒิ แสงดาว', 'ณัฐวุฒิแสงดาว'], ['Dara O\u00B4Velline', 'Dara OVelline'],
+        ['Ra\uFB01 Nolvessa', 'Rafi-Nolvessa']] as const;
     assert.deepEqual([spaced.filter(([a, b]) => told('PERSON', a, b)), signed.filter(([a, b]) => !told('PERSON', a, b))], [[], []]);
     for (const type of ['ORGANIZATION', 'LOCATION'] as const) assert.deepEqual([...spaced, ...signed].filter(([a, b]) => canonicalName(a, type) !== canonicalName(b, type) && !told(type, a, b)), [], type);
+    assert.deepEqual(spaced.filter(([a, b]) => !told('PERSON', a, b, 'ORGANIZATION')), [], 'a person and a firm');
 });
 
 // @lesson -- red with the judge told so of two names that one text writes side by side (nodes.ts, toldOf): of `Present: D. Amory, D'Amory and the
