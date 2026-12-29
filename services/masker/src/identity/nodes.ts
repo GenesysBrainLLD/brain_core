@@ -14,6 +14,7 @@ import { FUNCTION_WORDS } from '../detectors/words.ts';
 import type { NameType } from '../entities.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { Units, type Work } from '../../../../packages/identity-classes/src/paced.ts';
+import { joinedUnspaced } from '../../../../packages/masker-wire/src/erasureText.ts';
 import { PACE_MENTIONS, PACE_PLACED, pacedSort } from './pace.ts';
 import type { Mention, RebuiltPage } from './pages.ts';
 
@@ -216,16 +217,36 @@ const shows = (e: Evidence, id: string): boolean => e.page.mentions.some((m) => 
 /** Whether two names, as the judge is shown them, are the same letters and numbers: with the title of a person's, which its canonical drops, and Mr is no Mrs. */
 const sameLetters = (x: NodeView, y: NodeView): boolean => asOneWord(canonicalName(x.shown, 'LOCATION')) === asOneWord(canonicalName(y.shown, 'LOCATION'));
 
+/** Where a name as it is shown is cut in words, by the letters before each cut, and whether white space alone cuts it there; none of a script that writes no space between words. */
+function cutsOf(shown: string): ReadonlyMap<number, boolean> {
+    const cuts = new Map<number, boolean>();
+    let letters = 0;
+    // Any other sign as a full stop, before a compatibility form of one opens with a space.
+    const signed = shown.replace(/\p{Cf}/gu, '').replace(/[^\p{L}\p{N}\p{M}\s]/gu, '.');
+    for (const [run] of joinedUnspaced(signed.normalize('NFKD').replace(/\p{M}/gu, '')).matchAll(/[\s.]+|[^\s.]+/gu)) {
+        if (/^[\s.]/u.test(run)) cuts.set(letters, run.trim() === '');
+        else letters += run.length;
+    }
+    return cuts;
+}
+
+/** Whether white space alone parts two names of the same letters: one writes it where the other writes nothing. */
+function spacedApart(x: NodeView, y: NodeView): boolean {
+    const [a, b] = [cutsOf(x.shown), cutsOf(y.shown)];
+    return [[a, b], [b, a]].some(([own, other]) => [...own!].some(([at, space]) => space && !other!.has(at)));
+}
+
 /**
  * What the judge is told of two names besides their passages, `px` and `py`, by their canonicals: of two whose letters and numbers are the same,
  * and as they are shown too, that their writing alone parts them; of two organizations one of which is the other with words more at an end, which
- * words, and that a legal form alone says nothing of what they name. Of any other two, nothing; nor where one passage shows both: a text that
- * writes two names side by side lists two things, or says by itself that they are one. It joins none: the judge reads the passages, and decides.
+ * words, and that a legal form alone says nothing of what they name. Of any other two, nothing: nor of two persons whom a space parts, since `Yun Seo`
+ * and `Yunseo` may be two; nor where one passage shows both: a text that writes two names side by side lists two things, or says by itself that they
+ * are one. It joins none: the judge reads the passages, and decides.
  */
 export function toldOf(x: NodeView, px: readonly Evidence[], y: NodeView, py: readonly Evidence[], canonicals: ReadonlyMap<string, string>): string | null {
     const [a, b] = [canonicals.get(x.id), canonicals.get(y.id)];
     if (a === undefined || b === undefined) return null;
-    const writing = asOneWord(a) === asOneWord(b) && sameLetters(x, y);
+    const writing = asOneWord(a) === asOneWord(b) && sameLetters(x, y) && !(x.type === 'PERSON' && y.type === 'PERSON' && spacedApart(x, y));
     const [short, long] = a.length < b.length ? [a, b] : [b, a];
     const words = long.startsWith(`${short} `) ? long.slice(short.length + 1) : long.endsWith(` ${short}`) ? long.slice(0, -short.length - 1) : null;
     if (!writing && (words === null || x.type !== 'ORGANIZATION' || y.type !== 'ORGANIZATION')) return null;
