@@ -1,11 +1,11 @@
-// The masking of a question: read as its project's documents are read -- the masking's stages
-// 1 to 10 (pipeline/mask.ts, planMask), the registry read and never written, no session, no cache --, then two steps before any tag is
-// minted. THE RECONCILIATION: each tag decided once over its spans, dropped only where every span is dropped by its rule on the entries
-// the masker made for the project -- rule 1, an amount with no number every word of which the stores show; rule 2, any other reading
-// whose tag the stores do not hold and whose whole surface they show --, never the floor, never where the drop would show a writing kept
-// masked (exposes). THE WRITE, once, from what stays. Its first person stays as written: no name of the asker's is read. A question
-// proposes nothing, gives no canonical, and leaves nothing behind; of its names it gives the keys of what they write alone, which reach
-// the classes a generation publishes them for (identity/names.ts); it logs nothing.
+// The masking of a question: read as its project's documents are read -- the masking's stages 1 to 10 (pipeline/mask.ts, planMask), the
+// registry read and never written, no session, no cache --, then two steps before any tag is minted. THE RECONCILIATION: each tag decided
+// once over its spans, dropped only where every span is dropped by its rule on the entries the masker made for the project -- rule 1, an
+// amount with no number every word of which the stores show; rule 2, any other reading whose tag the stores do not hold and whose whole
+// surface they show --, never the floor, never where the drop would show a writing kept masked (exposes). THE TAGS THAT THE STORES HOLD, in
+// the place of the words that they hide (heldTags.ts). THE WRITE, once, from what stays. Its first person stays as written: no name of the
+// asker's is read. A question proposes nothing, gives no canonical, and leaves nothing behind; of its names it gives the keys of what they
+// write alone, which reach the classes a generation publishes them for (identity/names.ts); it logs nothing.
 
 import { createHash } from 'node:crypto';
 import { VOCABULARY_MOST_IDS, escapeLiterals, parseTags, tier12Tag, tier3Tag, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
@@ -252,11 +252,16 @@ export function questionOfPlan(asked: AskedPlan, deps: MaskDeps, input: Question
         readings: asked.readings, masked: tagged.length, ...counted, takenHeld: asked.taken,
         vocabularyEntries: input.vocabulary?.entries.size ?? 0, vocabularyKeys: input.vocabulary?.keys.size ?? 0, vocabularyIds: input.vocabulary?.ids.size ?? 0,
     };
-    const stamp: MaskedBy = {
-        ...maskedBy(deps.ner.identity, null, deps.windowPlan, deps.rootGeneration, deps.registryGeneration ?? null, deps.profile ?? DEFAULT_PROFILE),
-        question: { rules: QUESTION_RULES, summary: summaryDigest(input.vocabulary) },
+    return {
+        masked, namespace, anchors, nameKeys, dictionary: { tier3, forms: [...forms] }, counts,
+        // Made where it is read: a tool's words and a filter's value are stamped nowhere, and the digest of a summary at its bounds takes milliseconds.
+        get maskedBy(): MaskedBy {
+            return {
+                ...maskedBy(deps.ner.identity, null, deps.windowPlan, deps.rootGeneration, deps.registryGeneration ?? null, deps.profile ?? DEFAULT_PROFILE),
+                question: { rules: QUESTION_RULES, summary: summaryDigest(input.vocabulary) },
+            };
+        },
     };
-    return { masked, namespace, anchors, nameKeys, dictionary: { tier3, forms: [...forms] }, counts, maskedBy: stamp };
 }
 
 /** What the reconciliation decided: the readings kept, every span's outcome, and the counts of its rules. */

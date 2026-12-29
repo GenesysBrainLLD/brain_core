@@ -25,7 +25,7 @@ import { TEST_KEYS } from '../tags/testing/testKeys.ts';
 import { nameKey, ownText } from '../identity/names.ts';
 import { entryOf, keyWordEntry, maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { mask, type MaskDeps } from './mask.ts';
-import { maskQuestion, questionDeps, type QuestionResult } from './question.ts';
+import { maskFieldValue, maskQuestion, questionDeps, type QuestionResult } from './question.ts';
 
 const signal = () => new AbortController().signal;
 const deps = (names: readonly DoubleName[], knownTypes: ReadonlyMap<string, NameType> = new Map(), extra: Partial<MaskDeps> = {}): MaskDeps => ({
@@ -341,6 +341,19 @@ test('@lesson a question\'s first person stays as written, whoever asks: "Where 
     // The control: the same person named in the question takes her tag, as every name does.
     const named = await maskQuestion('Where is the lease of Odalys Quenfeld?', deps(NAMES, known), { vocabulary: stores }, signal());
     assert.equal(named.masked, `Where is the lease of ${personTag('Odalys Quenfeld')}?`);
+});
+
+// @lesson -- red with the stamp made with each question (question.ts, questionOfPlan): each word of a tool's call goes through the whole summary, a
+// hundred and sixty thousand values at its bounds, for a digest that nobody reads.
+test('@lesson the stamp of a question is made where it is read: no word of a tool\'s call and no filter\'s value goes through the summary\'s lists', async () => {
+    let gone = 0;
+    const counted = (values: Iterable<string>) => { const set = new Set(values); return Object.assign(set, { [Symbol.iterator]: () => { gone++; return set.values(); } }); };
+    const vocabulary: QuestionVocabulary = { entries: counted(entriesOf(['ledger'])), keys: counted([]), ids: counted([personTag('Odalys Quenfeld').slice(8, -1)]) };
+    const asked = await maskQuestion('Did Odalys Quenfeld sign the ledger?', deps(NAMES), { vocabulary }, signal());
+    await maskFieldValue({ type: 'lease', field: 'holder' }, 'Odalys Quenfeld', deps(NAMES), vocabulary, signal());
+    assert.equal(gone, 0);
+    assert.match(asked.maskedBy.question!.summary, /^sha256:[0-9a-f]{64}$/u);
+    assert.equal(gone, 3, 'each list, once, for the stamp that is read');
 });
 
 test('the summary\'s counts are the summary\'s as handed in: its phrases\' entries, its keys\' and its ids, counted', async () => {
