@@ -28,7 +28,7 @@ test('@lesson a question the masking refuses as input is named as the search\'s 
     const core = {
         admitSearch: async () => ({ ok: true, value: {
             subject: 'subject_alice', limits: null, host: null, ticket: 'TEST-ticket', ticketExpiresAt: 2_000_000_000, roots: [wireWrap(world.root)],
-            knownIdentities: [], registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], ids: [] },
+            knownIdentities: [], registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], keys: [], ids: [] },
         } }),
         search: async () => ({ ok: true, value: { data: [], partial: false } }),
     };
@@ -83,7 +83,7 @@ test('@lesson the edge\'s search decides a clear request\'s exits once: rows and
     const core = {
         admitSearch: async () => ({ ok: true, value: {
             subject: 'subject_alice', limits: null, host: null, ticket: 'TEST-ticket', ticketExpiresAt: 2_000_000_000, roots: [wireWrap(world.root)],
-            knownIdentities: [], registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], ids: [] }, currentEpoch: 0, policy,
+            knownIdentities: [], registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], keys: [], ids: [] }, currentEpoch: 0, policy,
         } }),
         search: async ({ body }: { body: { want: 'rows' | 'answer'; continuation: string | null; clear: unknown } }) => {
             continuations.push(body.continuation);
@@ -128,7 +128,7 @@ test('@lesson the edge\'s search sends the core its masked question\'s keys, one
     const core = {
         admitSearch: async () => ({ ok: true, value: {
             subject: 'subject_alice', limits: null, host: null, ticket: 'TEST-ticket', ticketExpiresAt: 2_000_000_000, roots: [wireWrap(world.root)],
-            knownIdentities: [], registryGeneration: 1, profile: UNSET_PROFILE, vocabulary: { entries: [], ids: [] }, currentEpoch: 0, policy: { forbidden: [], released: [], key: null, app: null, host: null },
+            knownIdentities: [], registryGeneration: 1, profile: UNSET_PROFILE, vocabulary: { entries: [], keys: [], ids: [] }, currentEpoch: 0, policy: { forbidden: [], released: [], key: null, app: null, host: null },
         } }),
         search: async ({ body }: { body: { nameKeys: unknown } }) => {
             sent.push(body.nameKeys);
@@ -164,7 +164,7 @@ test('@lesson the edge\'s search masks its question under the masking profile it
     const admitted = (profile: unknown) => ({
         admitSearch: async () => ({ ok: true, value: {
             subject: 'subject_alice', limits: null, host: null, ticket: 'TEST-ticket', ticketExpiresAt: 2_000_000_000, roots: [wireWrap(world.root)],
-            knownIdentities: [], registryGeneration: 0, profile, vocabulary: { entries: [], ids: [] }, currentEpoch: 0, policy: { forbidden: [], released: [], key: null, app: null, host: null },
+            knownIdentities: [], registryGeneration: 0, profile, vocabulary: { entries: [], keys: [], ids: [] }, currentEpoch: 0, policy: { forbidden: [], released: [], key: null, app: null, host: null },
         } }),
         search: async ({ body }: { body: { question: unknown } }) => {
             questions.push(body.question);
@@ -194,7 +194,7 @@ test('@lesson a mark at the edge: read on TLS with no pad, sealed in the answer\
     const world = await sealedWorld();
     const searched: unknown[] = [];
     const admitted = { subject: 'subject_alice', limits: null, host: null, ticket: 'TEST-ticket', ticketExpiresAt: 2_000_000_000, roots: [wireWrap(world.root)],
-        knownIdentities: [], registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], ids: [] }, policy: { forbidden: [], released: ['PERSON', 'ORGANIZATION', 'LOCATION'], key: null, app: null, host: null }, currentEpoch: 0, vetoes: { pairs: [], past: false } };
+        knownIdentities: [], registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], keys: [], ids: [] }, policy: { forbidden: [], released: ['PERSON', 'ORGANIZATION', 'LOCATION'], key: null, app: null, host: null }, currentEpoch: 0, vetoes: { pairs: [], past: false } };
     let admissions = 0;
     const core = {
         admitSearch: async () => { admissions += 1; return { ok: true, value: admitted }; },

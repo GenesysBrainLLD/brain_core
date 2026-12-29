@@ -725,10 +725,11 @@ export type DerivedMaskAnswer = {
 
 /**
  * A project's clear vocabulary as the core hands it whole with each question: the entries and ids its stored texts' answers carried, each
- * once, ranked and cut by the core (at most VOCABULARY_MOST_ENTRIES and VOCABULARY_MOST_IDS, so at most vocabularyBytes of them). The
- * masker drops a reading only on an entry it made under the project's root; the core never learns which entry a question looks up.
+ * once, the entries of their typed records' keys in a list apart, ranked and cut by the core (at most VOCABULARY_MOST_ENTRIES,
+ * VOCABULARY_MOST_KEYS and VOCABULARY_MOST_IDS, so at most vocabularyBytes of them). The masker drops a reading only on an entry it made
+ * under the project's root; the core never learns which entry a question looks up.
  */
-export type VocabularySummary = VocabularyEntries;
+export type VocabularySummary = VocabularyEntries & { readonly keys: readonly string[] };
 
 export type QuestionMaskRequest = {
     readonly envelope: string;
@@ -763,8 +764,11 @@ export type QuestionMaskCounts = {
     readonly keptHeld: number;
     readonly keptSplit: number;
     readonly keptNested: number;
-    /** The vocabulary as handed in: its entries and its ids. */
+    /** The writings that took the tag the stores hold of them: words no reading covered, counted as readings, and readings whose own tag no store holds. */
+    readonly takenHeld: number;
+    /** The vocabulary as handed in: its phrases' entries, its keys' and its ids. */
     readonly vocabularyEntries: number;
+    readonly vocabularyKeys: number;
     readonly vocabularyIds: number;
 };
 
@@ -1487,7 +1491,7 @@ export function isQuestionSearchOptions(value: unknown): value is QuestionSearch
         && (limit === null || (Number.isSafeInteger(limit) && (limit as number) >= 1 && (limit as number) <= SEARCH_MOST_ROWS))
         && (fields === null || fieldsOf(fields, SEARCH_FIELDS, SEARCH_MOST_FIELDS)) && (writers === null || isWriters(writers)) && (source === null || isSource(source));
 }
-const QUESTION_COUNT_MEMBERS = ['readings', 'masked', 'droppedValueWords', 'droppedSurface', 'keptHeld', 'keptSplit', 'keptNested', 'vocabularyEntries', 'vocabularyIds'];
+const QUESTION_COUNT_MEMBERS = ['readings', 'masked', 'droppedValueWords', 'droppedSurface', 'keptHeld', 'keptSplit', 'keptNested', 'takenHeld', 'vocabularyEntries', 'vocabularyKeys', 'vocabularyIds'];
 /** A Tier 1 or 2 tag of the strict grammar (packages/gbtag/src/grammar.ts): what an anchor is. */
 const ANCHOR = /^\[(?:PERSON|ORGANIZATION|LOCATION|EMAIL|PHONE|IDENTIFIER|DOMAIN)_[0-9a-f]{16}\]$/;
 export function isQuestionMaskAnswer(body: unknown): body is QuestionMaskAnswer {

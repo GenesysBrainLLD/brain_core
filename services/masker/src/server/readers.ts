@@ -19,7 +19,7 @@ import {
 } from '../../../../packages/masker-wire/src/index.ts';
 import { ecPublicKey } from '../../../../packages/anchor/src/index.ts';
 import { holdsRendered } from '../../../../packages/seal/src/index.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, tagAt } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, isVocabularyEntry, isVocabularyId, tagAt } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_EPOCH } from '../codec/gbc1.ts';
 import { wrapOf } from '../calls/material.ts';
 import type { CompletionCall } from '../calls/completion.ts';
@@ -46,7 +46,7 @@ import type { TurnMaskCall } from '../calls/turnMask.ts';
 import type { HistoryMessage, HistoryRenderCall, ReleaseCall, RenderedResult, ReplyRenderCall } from '../calls/replyRenderCall.ts';
 import { canonicalJson } from '../canonicalJson.ts';
 import type { ToolMaskCall } from '../calls/toolMask.ts';
-import type { QuestionVocabulary } from '../pipeline/question.ts';
+import type { QuestionVocabulary } from '../tags/vocabulary.ts';
 import { MalformedCall, refused } from '../calls/refusal.ts';
 import { SCOPE_ID } from '../custody/gbwrap.ts';
 import type { SelfWrap, WrapPurpose } from '../custody/types.ts';
@@ -803,27 +803,22 @@ function questionContextOf(value: unknown): QuestionMaskCall['context'] {
 }
 
 /**
- * The project's clear vocabulary as the core hands it: entries and ids of gbtag's grammar, each once, within their counts' bounds. Each of
- * one length, the counts bound its bytes too (gbtag's vocabularyBytes). Anything else is the core's defect, a MalformedCall.
+ * The project's clear vocabulary as the core hands it: entries and ids of gbtag's grammar, each once in its list, within their counts' bounds.
+ * Each of one length, the counts bound its bytes too (gbtag's vocabularyBytes). Anything else is the core's defect, a MalformedCall.
  */
 export function vocabularyOfCall(value: unknown): QuestionVocabulary {
-    const summary = exactly(value, ['entries', 'ids']);
-    const entryList = listOf(summary.entries);
-    const idList = listOf(summary.ids);
-    if (entryList.length > VOCABULARY_MOST_ENTRIES || idList.length > VOCABULARY_MOST_IDS) malformed();
-    const entries = new Set<string>();
-    for (const item of entryList) {
-        const entry = isVocabularyEntry(item) ? item : malformed();
-        if (entries.has(entry)) malformed();
-        entries.add(entry);
-    }
-    const ids = new Set<string>();
-    for (const item of idList) {
-        const id = isVocabularyId(item) ? item : malformed();
-        if (ids.has(id)) malformed();
-        ids.add(id);
-    }
-    return { entries, ids };
+    const summary = exactly(value, ['entries', 'keys', 'ids']);
+    const setOf = (list: unknown, most: number, isOne: (item: unknown) => item is string): ReadonlySet<string> => {
+        const items = listOf(list);
+        if (items.length > most) malformed();
+        const set = new Set<string>();
+        for (const item of items) set.add(isOne(item) ? item : malformed());
+        return set.size === items.length ? set : malformed();
+    };
+    return {
+        entries: setOf(summary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry), keys: setOf(summary.keys, VOCABULARY_MOST_KEYS, isVocabularyEntry),
+        ids: setOf(summary.ids, VOCABULARY_MOST_IDS, isVocabularyId),
+    };
 }
 
 /** A question's body: an ingest's envelope, proof and context, the roots, the registry read and its generation, the masking profile and the vocabulary. */

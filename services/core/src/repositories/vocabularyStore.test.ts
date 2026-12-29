@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { REDACTED, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS } from '../../../../packages/gbtag/src/index.ts';
+import { REDACTED, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS } from '../../../../packages/gbtag/src/index.ts';
 import { summaryOf } from '../../../../packages/gbtag/src/testing/summary.ts';
 import { inClientForm } from '../../../../packages/masker-wire/src/index.ts';
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
@@ -570,10 +570,10 @@ test('@lesson an erasure that rewrites a version of the catalog whose text held 
     assert.deepEqual(await answersOf(threads), [[RETIRED_NOTES.erased, RETIRED_NOTES.erased], ['TEST A plain ledger.', 'TEST A later answer.']]);
 });
 
-// @lesson -- red with the summary ranked by its counts alone, its one-word entries not first, or a record's key's before its phrases; with
-// the least shown first; with the code-unit order of the server's collation; and with no bound: the summary is summaryOf's, read in one
-// statement.
-test('@lesson the summary is summaryOf over the counts, read in one statement: one-word entries first, a record\'s key\'s last, then the most shown, then by code unit, each list cut at its bound', WAITS, async () => {
+// @lesson -- red with the summary ranked by its counts alone, its one-word entries not first, or the records' keys' in the phrases' room, which a
+// project's pages fill; with the least shown first; with the code-unit order of the server's collation; and with no bound: the summary is
+// summaryOf's, read in one statement.
+test('@lesson the summary is summaryOf over the counts, read in one statement: one-word entries first, the records\' keys\' in a room of their own, then the most shown, then by code unit, each list cut at its bound', WAITS, async () => {
     const w = await stageWorld(s);
     const document = (n: number) => ({ documentId: `doc_${hex(16)}`, sourceDoc: `mem_${inClientForm(hex(16))}`, n });
     const docs = [document(1), document(2), document(3)];
@@ -599,12 +599,19 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     const idCounts = new Map([...counted].filter(([v]) => v.length === 16));
     assert.deepEqual(summary, summaryOf(entries, idCounts));
     assert.ok(summary.entries.indexOf(words(1)) < summary.entries.indexOf(words(2)), 'the control: one word before two');
-    assert.deepEqual(summary.entries.slice(-keys.length), keys.toSorted(), 'the control: the keys\' last, though every unit shows them');
-    // Past each bound: more one-word entries than a summary carries, and more ids, the least shown cut.
+    assert.deepEqual(summary.keys, keys.toSorted(), 'the control: the keys\' apart, by code unit where every unit shows them');
+    // Past each bound: more one-word entries than a summary carries, more keys' and more ids, the least shown cut.
     const many = Array.from({ length: VOCABULARY_MOST_ENTRIES + 1 }, (_, i) => of(i + 1000, 1));
     for (let at = 0; at < many.length; at += 30_000) {
         await s.sql`INSERT INTO core.vocabulary_units (project_id, document_id, page, entries, audience_space, audience_owner_kind, audience_owner_id, audience_published)
             VALUES (${w.projectId}, ${docs[0]!.documentId}, ${2 + at / 30_000}, ${many.slice(at, at + 30_000)}::text[], ${w.clusterId}, 'subject', ${w.writer}, false)`;
+    }
+    const pushed = await writerSummary(w);
+    assert.deepEqual([pushed.entries.length, pushed.keys], [VOCABULARY_MOST_ENTRIES, keys.toSorted()], 'the pages\' words push no key\'s entry out');
+    const keysMany = Array.from({ length: VOCABULARY_MOST_KEYS }, (_, i) => `2${(2 ** 40 + i).toString(16).padStart(16, 'a')}Ab-_`);
+    for (let at = 0; at < keysMany.length; at += 30_000) {
+        await s.sql`INSERT INTO core.vocabulary_units (project_id, document_id, page, entries, audience_space, audience_owner_kind, audience_owner_id, audience_published)
+            VALUES (${w.projectId}, ${docs[2]!.documentId}, ${2 + at / 30_000}, ${keysMany.slice(at, at + 30_000)}::text[], ${w.clusterId}, 'subject', ${w.writer}, false)`;
     }
     const idsMany = Array.from({ length: VOCABULARY_MOST_IDS + 1 }, (_, i) => i.toString(16).padStart(16, '0'));
     for (let at = 0; at < idsMany.length; at += 512) {
@@ -613,7 +620,7 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     }
     const full = await countsHold(w.projectId, 'past the bounds');
     const cut = await writerSummary(w);
-    assert.ok(!cut.entries.some((entry) => keys.includes(entry)), 'the keys\' cut before any phrase');
+    assert.deepEqual([cut.keys.length, cut.keys.slice(0, keys.length)], [VOCABULARY_MOST_KEYS, keys.toSorted()], 'nor do other keys\' the most shown');
     assert.deepEqual(cut, summaryOf(new Map([...full].filter(([v]) => v.length === 21)), new Map([...full].filter(([v]) => v.length === 16))));
     assert.deepEqual([cut.entries.length, cut.ids.length], [VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS], 'each list at its bound');
 });

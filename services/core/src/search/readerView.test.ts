@@ -129,14 +129,15 @@ test('@lesson the view is kept under the project, its incarnation and its parts 
 });
 
 /** A read double: each call a summary of its own, the parts held as asked at generation `at`, counted. */
-function reading(sizes: { entries?: number; ids?: number } = {}) {
+function reading(sizes: { entries?: number; keys?: number; ids?: number } = {}) {
     const calls: string[] = [];
     let at = 0;
     const read = async (_db: Executor, projectId: string, parts: ViewVocabulary['parts']): Promise<ViewVocabulary> => {
         calls.push(projectId);
         at += 1;
-        const entries = Array.from({ length: sizes.entries ?? 1 }, (_, i) => `1${String(at).padStart(10, '0')}${String(i).padStart(10, '0')}`);
-        return { parts: parts.map((p) => ({ ...p, generation: '1' })), summary: { entries, ids: Array.from({ length: sizes.ids ?? 0 }, (_, i) => i.toString(16).padStart(16, '0')) }, known: [] };
+        const entriesOf = (length: number, words: number) => Array.from({ length }, (_, i) => `${words}${String(at).padStart(10, '0')}${String(i).padStart(10, '0')}`);
+        const summary = { entries: entriesOf(sizes.entries ?? 1, 1), keys: entriesOf(sizes.keys ?? 0, 2), ids: Array.from({ length: sizes.ids ?? 0 }, (_, i) => i.toString(16).padStart(16, '0')) };
+        return { parts: parts.map((p) => ({ ...p, generation: '1' })), summary, known: [] };
     };
     return { calls, read };
 }
@@ -165,8 +166,8 @@ test('@lesson an entry kept for a view is served to that view alone and only at 
 });
 
 test('@lesson the entries kept stay within their bound in bytes, the least recently served out first; a summary past the bound alone is served and never kept', async () => {
-    const { calls, read } = reading({ entries: 10 });
-    const one = vocabularyBytes(10, 0) + Buffer.byteLength('[]') + 'view-1'.length + KEPT_ENTRY_BYTES;
+    const { calls, read } = reading({ entries: 10, keys: 7, ids: 3 });
+    const one = vocabularyBytes(10, 7, 3) + Buffer.byteLength('[]') + 'view-1'.length + KEPT_ENTRY_BYTES;
     const cache = createViewVocabularyCache({ bytes: one * 2, read: read as never });
     await cache.of(DB, viewOf('view-1', held));
     await cache.of(DB, viewOf('view-2', held));

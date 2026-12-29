@@ -2,9 +2,9 @@
 // only the masker holds (services/masker/src/tags/vocabulary.ts), and the ids of the write's Tier 1 and 2 tags. An entry is of a phrase
 // that the write shows in clear, its word count then 20 characters of base64url; or of how a typed record writes a field of its key
 // (VOCABULARY_KEY_ENTRY). An id is 16 lowercase hex. The core counts each per stored text, lowers the counts when a text is removed or
-// rewritten, and hands the masker, with each question, those above zero, ranked and cut to the bounds below
-// (services/core/src/repositories/vocabularySummary.ts). Every entry and every id of one length, a summary's bytes follow from its counts
-// (vocabularyBytes): its readers bound the counts.
+// rewritten, and hands the masker, with each question, those above zero, ranked and cut to the bounds below, the keys' entries in a list
+// apart (services/core/src/repositories/vocabularySummary.ts). Every entry and every id of one length, a summary's bytes follow from its
+// counts (vocabularyBytes): its readers bound the counts.
 
 /** The characters of an entry, each ASCII: the first 1 to 3, the others base64url's. */
 export const VOCABULARY_ENTRY_LENGTH = 21;
@@ -15,8 +15,14 @@ export const VOCABULARY_ENTRY_LENGTH = 21;
  */
 export const VOCABULARY_KEY_ENTRY = '^2([0-9a-f]{16}|word)';
 
-/** The most entries a summary carries to the masker: a project's past it hands the first of its ranking. Provisional. */
+/** The most phrases' entries a summary carries to the masker: a project's past it hands the first of its ranking. Provisional. */
 export const VOCABULARY_MOST_ENTRIES = 65_536;
+
+/**
+ * The most entries of typed records' keys a summary carries, in a room of their own: however many phrases a project's pages show, they push no
+ * key's entry out, nor it a phrase. Past it the most shown are kept. Provisional.
+ */
+export const VOCABULARY_MOST_KEYS = 32_768;
 
 /** The most identity ids a summary carries: the project's tags past it are cut, the most shown kept. Provisional. */
 export const VOCABULARY_MOST_IDS = 65_536;
@@ -48,8 +54,8 @@ export function isVocabularyId(value: unknown): value is string {
     return typeof value === 'string' && ID.test(value);
 }
 
-/** The bytes of a summary's two lists as JSON in UTF-8, for so many entries and ids: each entry its length and three, each id 19, two brackets each. */
-export function vocabularyBytes(entries: number, ids: number): number {
+/** The bytes of a summary's three lists as JSON in UTF-8, for so many phrases' entries, keys' and ids: each entry its length and three, each id 19, two brackets each. */
+export function vocabularyBytes(entries: number, keys: number, ids: number): number {
     const list = (n: number, width: number) => (n === 0 ? 2 : n * (width + 3) + 1);
-    return list(entries, VOCABULARY_ENTRY_LENGTH) + list(ids, 16);
+    return list(entries, VOCABULARY_ENTRY_LENGTH) + list(keys, VOCABULARY_ENTRY_LENGTH) + list(ids, 16);
 }

@@ -90,7 +90,7 @@ export async function sealedWorld(options: MaterialOptions & { readonly clock?: 
             return {
                 envelope: sealed, proof: proofOf(sealed, client),
                 context: { ...context({ operation: 'search' }), subject: SUBJECT, policy: { forbidden: [], released: [...RELEASE_FAMILIES], key: null, app: null, host: null } },
-                roots: [root], knownIdentities: [], vetoes: NO_VETOES, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: new Set(), ids: new Set() }, ...over,
+                roots: [root], knownIdentities: [], vetoes: NO_VETOES, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: new Set(), keys: new Set(), ids: new Set() }, ...over,
             };
         },
     };
