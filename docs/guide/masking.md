@@ -40,10 +40,12 @@ country's national or tax identifier, or a number labelled in another language, 
 ([Limits](limits.md#numbers-amounts-dates-and-identifiers)).
 Then the project's profile decides what of it is masked, and each name and value is given its tag.
 The model alone reads a text in pieces of it: windows of at most 3,000 units and 2,304 of its tokens, overlapping, and, read again alone,
-stretches of it -- a name's words, those of a link whose host has a public domain, a label and its number, a container the profile leaves in
-clear --, each within 8,192 of its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units: the
-rules, a name carried to its other occurrences written with a capital or in a script with no capitals, a value's copies, the identities and
-their partial names, and the tags, so that a page past the model's tokens is masked as any page.
+stretches of it -- a name's words, those of a link, a label and its number, a container the profile leaves in clear --, each within 8,192 of
+its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units: the rules, a name carried to its
+other occurrences written with a capital or in a script with no capitals, a value's copies, the identities and their partial names, and the
+tags, so that a page past the model's tokens is masked as any page.
+A typed write's records are read together, each value with the ones beside it, and a new value of their key is then written one way in all
+of them ([What holds now](what-holds-now.md#a-records-unit)).
 A text that holds a literal looking like a tag is escaped first, so that no writer can forge one.
 A write may carry tags copied from a masked read, of its own Space or another's: a tag written in the form a masked read writes it is a
 copy, not a literal, and the masker puts in its place the value its writer reads in clear, which the Space written in masks as its own.
@@ -127,7 +129,9 @@ Asked in clear, each family of tags leaves in clear only where every level allow
 issuer, the key's app, and, for an MCP host, the administrators' approval of that host; any one of them forbidding it keeps the family
 masked, and the reply says why. Every level allows it unless an administrator forbids it, but two that start closed: a key's read
 cone, and an MCP host no administrator approved.
-A key reads the rows others published in its read cone in clear only where its issuer gave that cone the clear.
+A key reads the rows others published in its read cone in clear only where its issuer gave that cone the clear. Without it each tag of
+theirs stays a tag, `not_held`, whether or not a value stands behind it, so that the key does not learn which; `gb auth status` tells a key
+its cone's level, `readClear`.
 The levels are read again by the statement that reads the rows: a key revoked meanwhile is answered nothing in clear, and so is a person who
 is no longer a member of one of the request's Spaces and does not administer the project ([Limits](limits.md#access)).
 An answer asked in clear is rendered from what its reader still reads once its model has answered. A row out of the reader's reach by

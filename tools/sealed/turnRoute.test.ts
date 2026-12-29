@@ -20,7 +20,7 @@ import { ANSWER_K } from '../../services/core/src/repositories/passageSearch.ts'
 import { todayOf } from '../../services/core/src/search/tools.ts';
 import { THREAD_TEXT_MOST } from '../../services/core/src/schema/conversations.ts';
 import { rows } from '../../services/core/src/http/testing/harness.ts';
-import { MaskerUnavailable } from '../../services/core/src/masker/channel.ts';
+import { MaskerRefused, MaskerUnavailable } from '../../services/core/src/masker/channel.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { PROJECT, SPACE, SUBJECT, newMemoryId, sealedWorld, turnTarget, type SealedWorld, type TurnOver } from './testing/world.ts';
 import { BERTH_TYPE, FEE_WRITTEN, berthFeePage, berthModels, berthPage, feesBeside, type FeeRow } from './testing/worker.ts';
@@ -427,6 +427,39 @@ test('@lesson a turn\'s key and id asked again with another request -- another t
     assert.deepEqual([taken.answer.status, taken.answer.body.code], [409, 'memory_id_taken']);
     assert.deepEqual(moved(world, calls), [], 'both refused before any call');
     assert.deepEqual((await messages(world)).map((r) => r.position), [1, 2]);
+});
+
+// @lesson -- red with the masker's absence after a turn's write answered `masker_unavailable` (turnRoute.ts, writtenAlready), at its rendering or
+// at any call of the turn asked again: its next step says that nothing was written, and whoever asks anew has two turns.
+test('@lesson a turn of rows asked in clear whose masker is gone once its write committed is refused unavailable, its next step the same key the same turn, its cause on the line; asked again under its key, refused so while the masker is gone, then answered: one turn in its history', WAITS, async (t) => {
+    const { world, session, conversationId } = await withThePage(t);
+    const gone = () => { throw new MaskerUnavailable(); };
+    const refusedAs = ({ status, body, headers, outcome }: Awaited<ReturnType<typeof world.chatted>>['answer']) =>
+        [status, body.code, body.action, body.nextStep, headers.get('retry-after') !== null, (outcome as Record<string, unknown>).refusal];
+    const written = [503, 'unavailable', 'retry', 'Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.', true, 'masker_unavailable'];
+    // The control: a masker gone before the write, of which nothing is written, as its own code says.
+    world.hooks.beforeTurn = gone;
+    const before = await world.chatted(session, conversationId, { text: QUESTION }, { want: 'rows', consent: 'clear' });
+    assert.deepEqual(refusedAs(before.answer), [503, 'masker_unavailable', 'retry', 'Ask again after Retry-After: nothing was written.', true, 'masker_unavailable']);
+    assert.deepEqual(await messages(world), []);
+    world.hooks.beforeTurn = undefined;
+    world.hooks.beforeRender = gone;
+    const first = await world.chatted(session, conversationId, { text: QUESTION }, { want: 'rows', consent: 'clear' });
+    assert.deepEqual(refusedAs(first.answer), written, 'at its rendering');
+    assert.deepEqual((await messages(world)).map((r) => [r.position, r.family_id]), [[1, first.message]], 'the control: the turn is written');
+    const again = () => world.chatted(session, conversationId, { text: QUESTION }, { want: 'rows', consent: 'clear', message: first.message, idempotencyKey: first.idempotencyKey });
+    assert.deepEqual(refusedAs((await again()).answer), written, 'at the rendering of the turn asked again');
+    world.hooks.beforeRender = () => { throw new MaskerRefused('masker_busy'); };
+    assert.deepEqual(refusedAs((await again()).answer), [...written.slice(0, -1), 'masker_busy'], 'by a masker that answers that it is busy');
+    world.hooks.beforeRender = gone;
+    world.hooks.beforeTurnFingerprint = gone;
+    assert.deepEqual(refusedAs((await again()).answer), written, 'at its fingerprint');
+    world.hooks.beforeTurnFingerprint = undefined;
+    world.hooks.beforeRender = undefined;
+    const answered = await again();
+    assert.equal(answered.answer.status, 200, JSON.stringify(answered.answer.body));
+    assert.equal((answered.result!.presentation as { effective: string }).effective, 'app_encrypted.v1');
+    assert.deepEqual((await world.history(session, conversationId)).page!.data.map((m) => [m.position, m.role]), [[1, 'turn']], 'one turn in its history');
 });
 
 // @lesson -- red with a turn asked again answered masked whatever its consent (turnRoute.ts, replayed): a retry after its rendering failed,

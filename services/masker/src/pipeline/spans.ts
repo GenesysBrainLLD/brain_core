@@ -627,9 +627,9 @@ function trimmedPiece(text: string, from: number, to: number): { readonly start:
 export type CopiedSpan = { readonly start: number; readonly end: number; readonly type: EntityType; readonly category?: Reading | undefined };
 
 /** The reading a copied value is taken as, by its tag's type, one whose canonical its type decides; an identifier's its proved one alone. */
-const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = {
+export const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = Object.freeze({
     PERSON: 'person', ORGANIZATION: 'organization', LOCATION: 'city', EMAIL: 'email', PHONE: 'phone', DOMAIN: 'domain', AMOUNT: 'amount', ADDRESS: 'address', DOB: 'dob',
-};
+});
 
 /**
  * The final spans with each copied value's interval (calls/copies.ts) one span of its tag's type, a span inside it its own, one across or over
@@ -637,13 +637,21 @@ const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = {
  * to be refused (calls/ingestMask.ts), an identifier of no proved reading, and one a rule's value or a card crosses with a piece of its kind.
  */
 export function withCopies(text: string, spans: readonly FinalSpan[], copies: readonly CopiedSpan[], ctx: ResolveContext): FinalSpan[] {
-    let out = [...spans];
+    // The spans stand by start, never one over another (readings.ts, Chosen): those before the copy, and those after it, the nearest last, so
+    // that copies in the text's order are placed in one walk of it.
+    const before: FinalSpan[] = [], after = [...spans].reverse();
     for (const copy of copies) {
         const category = copy.category ?? COPIED_READING[copy.type];
-        const over = out.filter((s) => s.start < copy.end && s.end > copy.start);
         if (category === undefined) continue;
+        while (before.length > 0 && before.at(-1)!.end > copy.start) after.push(before.pop()!);
+        while (after.length > 0 && after.at(-1)!.end <= copy.start) before.push(after.pop()!);
+        const over: FinalSpan[] = [];
+        while (after.length > 0 && after.at(-1)!.start < copy.end) over.push(after.pop()!);
         const one = over.length === 1 && over[0]!.start <= copy.start && over[0]!.end >= copy.end ? over[0]! : undefined;
-        if (one !== undefined && ((one as NameCandidate).tagType ?? one.type) === copy.type && (isModelName(one) || (one.start === copy.start && one.end === copy.end))) continue;
+        if (one !== undefined && ((one as NameCandidate).tagType ?? one.type) === copy.type && (isModelName(one) || (one.start === copy.start && one.end === copy.end))) {
+            after.push(one);
+            continue;
+        }
         const pieces: FinalSpan[] = [];
         let crossed = false;
         for (const s of over) {
@@ -658,13 +666,16 @@ export function withCopies(text: string, spans: readonly FinalSpan[], copies: re
                 }
             }
         }
-        if (crossed) continue;
+        if (crossed) {
+            after.push(...over.reverse());
+            continue;
+        }
         const span: FinalSpan = (NAME_TYPES as readonly string[]).includes(copy.type)
             ? namedAs(text, { start: copy.start, end: copy.end, type: copy.type as NameType, source: 'ner', score: 1, category }, copy.type as NameType, ctx)
             : { start: copy.start, end: copy.end, type: copy.type as ValueCandidate['type'], source: 'ner', score: 1, category };
-        out = [...out.filter((s) => !over.includes(s)), ...pieces, span].sort((a, b) => a.start - b.start || a.end - b.end);
+        after.push(...[...pieces, span].sort((a, b) => b.start - a.start));
     }
-    return out;
+    return [...before, ...after.reverse()];
 }
 
 /** No model value a rule read: what a copy's pieces are judged beside (keepsPiece), the rule's own spans being kept or crossed whole. */

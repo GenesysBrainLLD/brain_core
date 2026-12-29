@@ -484,14 +484,15 @@ side       = id:ASCII[16] type:u8 code:u8 n:u16 value:UTF-8[n] zero[128 - n]
 ```
 
 Integers are big-endian, and `f64` an IEEE 754 binary64, big-endian. `code` is 0 `value`, 1 `not_output` (its family's exit off), 2
-`not_held` (not available in this search: no writing the search may read holds it, a value only another Space of the reader holds
-among them), 3 `undefined` (a result not defined), 4 `too_long` (a value past its slot's width): a
-tag's any but 3, a handle's any but 4. With 0 a tag's `n` is 1 or more, with any other 0. A tag's family is its type, a card's `CARD`,
-and its slot is as wide as its family's cap. A handle's `kind` is 1 a number, 2 a yes or no, 3 rows, or 0 for a handle no result stands
-behind -- its `of` 0, its code 2 --, and `of` the size of its public input. A handle's `result` is its computed value in typed fields,
-of its kind's layout, where its code is 0; where it is 3, a result not defined, its counts and its branch, the fields between them
-zeros; zeros with any other. So a frame's length is fixed by the masked result and its handles' kinds and sizes, which the core knows
-before a value opens: no value moves it, and a tag's value past its width stays a tag, `too_long`.
+`not_held` (not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's;
+and to a key whose read cone its issuer did not give the clear, `readClear` in `gb auth status`, each tag of what others wrote, held or
+not), 3 `undefined` (a result not defined), 4 `too_long` (a value past its slot's width): a tag's any but 3, a handle's any but 4. With 0 a
+tag's `n` is 1 or more, with any other 0. A tag's family is its type, a card's `CARD`, and its slot is as wide as its family's cap. A
+handle's `kind` is 1 a number, 2 a yes or no, 3 rows, or 0 for a handle no result stands behind -- its `of` 0, its code 2 --, and `of` the
+size of its public input. A handle's `result` is its computed value in typed fields, of its kind's layout, where its code is 0; where it is
+3, a result not defined, its counts and its branch, the fields between them zeros; zeros with any other. So a frame's length is fixed by the
+masked result and its handles' kinds and sizes, which the core knows before a value opens: no value moves it, and a tag's value past its
+width stays a tag, `too_long`.
 
 | Family | Cap, in bytes |   | Family | Cap, in bytes |
 |---|---:|---|---|---:|

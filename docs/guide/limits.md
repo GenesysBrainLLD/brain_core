@@ -73,15 +73,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   committee, a board --, a department named by its field in a list ("the Departments of X and Y"), an owner in a genitive ("the X's
   rates"), a court abbreviated in a citation, and a name a line break splits.
 - **A name inside a link is found only where the model reads it there, where a word of it stands with a capital, as anywhere in the text
-  (above), or, in a link whose host has a public domain, where it is two words or more and the write masks it outside its links or knows
-  it** ([below](#identities-one-for-two-and-two-for-one)). By the last, `jane-doe` and `JaneDoe` are found in such a link where the text
-  names Jane Doe; a name in small letters that is one word, or written surname first or with a middle initial, one with a percent escape
-  other than a space's, and one run together that has a capital inside a word (`JaneMcDonald`) stay in clear in it where the model does not
-  read them.
-- **In a link whose host has no public domain, a name in small letters or run together stays in clear wherever the model does not read it
-  there**, though the text beside the link masks it: `jane-doe`, `JaneDoe`, and the `Doe` of `Jane%20Doe`. Such a host is one name alone
-  (`https://intranet/staff/jane-doe`), an IP address, or a name under `.local`, `.internal`, `.lan`, `.test` or any other ending that the
-  Public Suffix List does not hold. What stays in clear is stored so, and goes to the model provider with the masked text around it.
+  (above), or where it is two words or more and the write masks it outside its links or knows it**
+  ([below](#identities-one-for-two-and-two-for-one)), whatever the link's host is: a public domain, one name alone
+  (`https://intranet/staff/jane-doe`), an IP address, with a port or a user or without. By the last, `jane-doe` and `JaneDoe` are found
+  where the text names Jane Doe; a name in small letters that is one word, or written surname first or with a middle initial, one with a
+  percent escape other than a space's, and one run together that has a capital inside a word (`JaneMcDonald`) stay in clear where the model
+  does not read them. What stays in clear is stored so, and goes to the model provider with the masked text around it.
 - **A name with a footnote number glued after it ("Quillon¹") is not found as that name**: in a page, the name the model reads elsewhere
   is not carried onto it, and in what a model writes, the source's tag is not given to it. Where the model does not read it there, it stays
   in clear. A mark after a space or a comma leaves the name found.
@@ -103,9 +100,19 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   no list of words to stop it, so it can read a common word as a name -- a role written in small letters as a person, say. Among what may
   be masked are a product's, a program's or a trade's word, a role or a job's title, a number of no person -- a percentage, a count, hours,
   a grade --, a financial or administrative term, a program's, an act's or a form's name, the word for a kind of name or of value ("city",
-  "company", "VAT number", "Benutzernamen"), but for those the model is asked for a value by ("IBAN", "account number"), a word of a URL's
-  path, and, as a domain, a file's or a column's name written with a dot ("notes.org", "cost.center"). Such a word stands as a tag in the
-  stores and in what a model reads. Of one page's percentages some may be masked, as amounts, and others not.
+  "company", "VAT number", "Benutzernamen"), but for those the model is asked for a value by ("IBAN", "account number"), a word of a
+  link, in its host or past it (`https://intranet/install.sh`), and, as a domain, a file's or a column's name written with a dot
+  ("notes.org", "cost.center"). Such a word stands as a tag in the stores and in what a model reads; a link that holds one comes back as it
+  was written to whoever reads it in clear, and is no link to open, nor a command to run, until then. Of one page's percentages some may be
+  masked, as amounts, and others not.
+- **A new value of a record's key stands as a tag in every record of its write once one record's words make the masker hide it**, whole and
+  not a part, so that the key is one ([What holds now](what-holds-now.md#a-records-unit)): a code, a zone, `rose` is hidden so more often
+  than in a page's text. Its tag is the same in every record; in clear it reads as it was written. Each other place where the write's words
+  write such a value whole, in any case, is hidden with it, but a name in small letters: a note that repeats a lift's code. A number, an
+  amount or a date in a field of its own kind stays, and so do a longer word that holds the value, another writing of it (`LB1042` for
+  `LB-1042`) and a part of another value of the key.
+- **The tag that a key takes is the project's**: whoever writes a key that their own record would leave in clear, and reads a tag there, may
+  learn that some Space holds it, one they cannot read among them, as of a name.
 - **A first name that is also an everyday word is masked wherever a text that names the person writes it with a capital**: "May" of "May
   Chen" masks "in May", and the month of "11 May 2025", in that text, and "Mark the date" after "Mark Sharrow" is tagged as that person.
   In a question, a word of a person's name among the 2,048 names the reader's Spaces name most -- in a turn, among the project's 2,048
@@ -140,10 +147,33 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   legal form written in lower case (`Acme ltd`) joins the name only where the model read it as part of it. Each is a tag of its own,
   and a model takes two tags for two things: a reasoned answer's agent reads them as one only where the identity step joined them into
   a class, or an administrator linked them.
-- **A unit's key read as a name in one record and not in another makes two units of one thing**, and nothing says so. The masker reads
-  a value with the words around it, so a key that is also a name -- `rose`, say -- can stay a word beside some values and become a
-  `[PERSON_…]` tag beside others; and a key is compared as masked ([What holds now](what-holds-now.md#a-records-unit)). The records tool
-  lists a unit a row, by its key's values: one thing listed twice, once by its word and once by a tag, is this case.
+- **One thing can still make two units, where its key is written two ways.** A key is compared as masked, and a typed write writes a new
+  value of it one way in every record ([What holds now](what-holds-now.md#a-records-unit)); these cases are left:
+  - a key that the type's records show as a word -- `rose`, say --, whether or not others hold a tag of it, or hold under two tags, as those
+    of 1.0.2 and before may, which nothing masks again: it stays as each record reads it, a tag where that record's own words make the
+    masker hide it and, where the records show it, a word in the next;
+  - a key of which a record hides a part alone, as the name in `dock Marlow`: each keeps its own reading, since a filter by the whole may
+    read no name there;
+  - a new key in two writes, the second sent before the first one's job has succeeded: neither is told how the other writes it;
+  - a key read as an amount, an address or a date of birth, as a code of five digits can be: its counted tag is another in each write, so
+    that each write makes a unit of it;
+  - a key that is a link with a person's name in it, or that has more than one line or ends with a space: each record writes it as its own
+    words make it read;
+  - a key that one record of a write reads as a name and another as a code, say: each kind of tag has its own rule of who reads it in clear,
+    so that each record keeps its own, until the type's records hold one;
+  - a record that a document's third stage reads off masked pages: its key is what each page shows;
+  - a key of a type whose records hold very many: a write is told the first 2,048 forms of their words, in the order of an index, a tag
+    being one form whatever it hides, and the first 2,048 records of those under a tag. Past the first, any key stays as each record reads
+    it; past the second, or beside a key whose word is `[]` to the letter, one whose tag was not told. A field that a record states and its
+    unit's key leaves out, beside a reference or a second subject, stays as each record reads it too; of a record of no unit, a write is
+    told nothing.
+
+  Where the rows that a reply of the records tool shows hold, in one field of their key, a word in some and a tag in others, or a counted
+  tag, the reply says so once, by the field's name (`key_note`), never which rows are one thing: two rows whose key reads alike in clear
+  are, and, but of occurrences, what the later one holds is what holds now.
+- **Two things whose keys differ by their signs alone may be one unit**: `C` and `C++`, `1.12` and `11.2`. A tag's identity is a value's
+  letters and digits, so that two such keys that the masker hides are one, and so is one it would show, once the type's records hold the
+  other under a tag. Write a word of difference in the key.
 - **A person named in full on one page and by a title or an initial alone on another**
   (`tools/masking-benchmark/classes/identity-forms.json`) can hold an identity for each form, until the identity step joins them; in one
   text, a partial name takes the identity of a full name written before it only where one full name alone has that part, so that a surname
@@ -497,6 +527,17 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A filter on table lines or on a record's fields, and `private`'s rows, match a tag as written, never its class**: after a link, a sum
   over a class's lines reads the lines of the tags it names alone. The `entity` tool lists the class's other identities and forms, to name
   beside it.
+- **A filter by a field asks its value one way**: by its tag where the rows hold it under one in that field and none shows it, as it is
+  where they show it, and as a question of it alone where they do both, which finds the ones or the others. The rows here are those of typed
+  writes: where these show a key as a word, a filter by it misses the records of a document whose page hides it, and where they hide it,
+  those of one whose page shows it. Where records of 1.0.2 or before of another type show the value in a field of the same name, it is asked
+  as a question of it alone too, which may find none of those that a tag hides. Name the key whole, and spelled as its records spell it:
+  `bell crest` may miss what `bell_crest` keys, and a part of a key, in `contains`, finds no row whose key stands as a tag, or, where it is
+  itself such a key, as `LB-10`, finds that one and not `LB-101`. A field that is not the key's is asked as a question's words are, or by a
+  tag that the stores hold of the value elsewhere: where its value is the word that its record's key hides, as `rose` can be, the row holds
+  a tag there and the filter may miss it.
+- **A question that writes such a key in clear finds its rows by the key only where the masker reads a name or a value in it there**: else
+  it meets them by their other words alone. Ask the records tool, by the field.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where

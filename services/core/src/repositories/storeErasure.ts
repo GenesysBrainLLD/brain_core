@@ -568,14 +568,18 @@ function shownBy(read: readonly RewrittenText[], stored: readonly string[]): str
 /**
  * The unit of texts the masker rewrote, by its owner, as they show from now on (`shown`): what it counted and they still show, counted; what
  * else they show -- a phrase its stage kept apart, a word cut out of a longer one -- apart, so that no count rises and the two vouch for the
- * texts whole, within a unit's bound. A type's version's with its rewrite, `renamed`, in one statement, whose end checks the key of its name.
+ * texts whole, within a unit's bound. But of a unit whose entries say that a record's key shows a word, which no text gives and go here, what it
+ * kept apart is counted from then on, the lines of those keys, by which a filter knows that a row may show one (services/masker/src/pipeline/
+ * recordKeys.ts, keyEntries). A type's version's with its rewrite, `renamed`, in one statement, whose end checks the key of its name.
  */
 async function unitRewritten(tx: Transaction, owner: SQL | undefined, shown: readonly string[],
     renamed?: { readonly version: Parameters<Transaction['with']>[0]; readonly to: string }): Promise<void> {
+    const counted = sql`(${vocabularyUnits.entries} || CASE WHEN EXISTS (SELECT FROM pg_catalog.unnest(${vocabularyUnits.entries}) AS e(entry) WHERE e.entry LIKE '2word%')
+        THEN ${vocabularyUnits.uncounted} ELSE '{}' END)`;
     await (renamed === undefined ? tx : tx.with(renamed.version)).update(vocabularyUnits).set({
         ...(renamed === undefined ? {} : { typeName: renamed.to }),
-        entries: sql`ARRAY(SELECT pg_catalog.unnest(${vocabularyUnits.entries}) INTERSECT SELECT pg_catalog.unnest(s.entries))`,
-        uncounted: sql`ARRAY(SELECT pg_catalog.unnest(s.entries) EXCEPT SELECT pg_catalog.unnest(${vocabularyUnits.entries}) LIMIT ${sql.raw(String(UNIT_MOST_ENTRIES))})`,
+        entries: sql`ARRAY(SELECT pg_catalog.unnest(${counted}) INTERSECT SELECT pg_catalog.unnest(s.entries))`,
+        uncounted: sql`ARRAY(SELECT pg_catalog.unnest(s.entries) EXCEPT SELECT pg_catalog.unnest(${counted}) LIMIT ${sql.raw(String(UNIT_MOST_ENTRIES))})`,
     }).from(sql`(SELECT ${sql.param([...shown])}::pg_catalog.text[] AS entries) AS s`).where(owner);
 }
 
@@ -2431,12 +2435,17 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 // The vectors of the records it rewrote, in their Spaces' partitions, in one statement that names those Spaces' keys alone.
                 const vectorSpaces = new Set<string>([...spacesTouched, ...alone.map((r) => r.clusterId)]);
                 for (const space of await clearRecordVectors(tx, erasure.projectId, rewrittenVectors)) vectorSpaces.add(space);
-                // The units of the texts it rewrote lose the ids of her tags.
+                // The units of the texts it rewrote lose the ids of her tags, and the entries that say where such a tag stands as a record's key
+                // (services/masker/src/tags/vocabulary.ts, keyTagEntry): each holds the id after its first character.
                 const goneIds = idsOf(erasure.tags);
                 if (goneIds.length > 0) {
                     const ofDocuments = [...pages.values(), ...docs.map((d) => ({ documentId: d.documentId, page: 0 }))];
-                    await tx.update(vocabularyUnits).set({ ids: sql`ARRAY(SELECT x.id FROM pg_catalog.unnest(${vocabularyUnits.ids}) WITH ORDINALITY AS x(id, n)
-                        WHERE x.id <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)` }).where(unitsOf(and(overlaps(vocabularyUnits.ids, goneIds), or(
+                    await tx.update(vocabularyUnits).set({
+                        ids: sql`ARRAY(SELECT x.id FROM pg_catalog.unnest(${vocabularyUnits.ids}) WITH ORDINALITY AS x(id, n)
+                            WHERE x.id <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)`,
+                        entries: sql`ARRAY(SELECT x.entry FROM pg_catalog.unnest(${vocabularyUnits.entries}) WITH ORDINALITY AS x(entry, n)
+                            WHERE pg_catalog.substr(x.entry, 2, 16) <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)`,
+                    }).where(unitsOf(and(overlaps(vocabularyUnits.ids, goneIds), or(
                         pairIn(vocabularyUnits.documentId, vocabularyUnits.page, 'int4', ofDocuments.map((u) => [u.documentId, u.page])),
                         pairIn(vocabularyUnits.clusterId, vocabularyUnits.memoryId, 'text', kept.map((r) => [r.clusterId, r.memoryId]))))));
                 }

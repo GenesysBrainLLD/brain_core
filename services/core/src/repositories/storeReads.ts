@@ -37,6 +37,7 @@ import { instantOf } from './instants.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf } from './listParameter.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, ruleNames, type ReadFactColumns, type ReadFilters } from './readRule.ts';
+import { unitWords } from './writtenKeys.ts';
 import { recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
 
 /** A record's facts, core.memories' own columns: its own id, the one its publication names; its tombstones. */
@@ -1807,12 +1808,6 @@ function itemsOf(items: string, order: SQL, name: typeof FRONT_ITEMS[number]): S
     return sql`pg_catalog.array_agg(${FRONT_GRANTS.has(name) ? sql`pg_catalog.array_to_string(${column}, ' ')` : column}
         ORDER BY ${order})`;
 }
-
-/**
- * A key's words with each identity tag in them a place, digested as memories_unit_words_idx holds them, the pattern written as the index
- * writes it: what finds the statements of a key that names no identity, whose form (unitFormOf) has these words.
- */
-const unitWords = (key: SQL) => sql<string>`pg_catalog.md5(pg_catalog.regexp_replace(((${key}) -> 2)::pg_catalog.text, ${sql.raw(`'${IDENTITY_TAG_ANYWHERE}'`)}, '[]', 'g'))`;
 
 /** The identities a text of a key's words names, in their order, each its class's root at the generation or its own: the places' fillers. */
 const placesOf = (text: SQL, read: StoreRead & FormedAt) => sql`(SELECT COALESCE((SELECT r.root_id FROM core.identity_roots r

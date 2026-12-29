@@ -29,8 +29,7 @@ output it reads to no secret's form.
   `gb describe` with no command prints the document the core serves. A command's next step (`nextStep`) is its operation's.
 - A refusal says the next step of its cause, in JSON and in text: a core's code, the step the core's answer carries, else the one the CLI's
   table holds for it, and of a write that one of its tries may have made, after that step or in its place, that it may have been made and how
-  it is sent again ([The two SDKs](sdks.md#what-a-call-does)), but not of a chat's turn asked in clear and refused `masker_unavailable` ([A
-  503 to be sent again](promises.md#a-503-to-be-sent-again)); no profile, the `gb profile add` line that adds one; a line it does not read or
+  it is sent again ([The two SDKs](sdks.md#what-a-call-does)); no profile, the `gb profile add` line that adds one; a line it does not read or
   an argument off its form, the command's `--help`. A file a command names that does not open or read is `file_unreadable`, exit 2, named by its flag
   and the system's code, never by its path. A file of the CLI's own it cannot write -- its configuration, the working folder's manifest, a
   state file -- is `file_unwritable`, exit 1, named by its place and the system's code, its step to make its folder writable. A sign-in that
@@ -66,8 +65,8 @@ output it reads to no secret's form.
   `--clear on_request`; an app's, `gb --admin apps update <app> --clear on_request`; an MCP host's, `--approval approved`.
 - Rendered, each value stands beside its tag: `values`, `briefValues`, `nowValues` beside what displaces a row, `besideValues` beside the
   values that stand beside its statement, an answer's `values`, a plan's handles' in `data.values`. In what `gb search`, `gb chat send` and
-  `gb tools` print, `--format text` writes each in its tag's place, and a tag no writing the search may read holds -- a value only another
-  Space of the reader holds among them, `not_held` -- as `<tag> (not available in this search)`.
+  `gb tools` print, `--format text` writes each in its tag's place, and a tag whose value no writing it can come from holds, `not_held`, as
+  `<tag> (not available in this search)`.
 - Every value the CLI and the local MCP print is held to 64 lists and objects deep, its own the first (`PRINTED_DEPTH_MAX` in
   `apps/cli/src/output.ts`), as deep as the SDK reads an answer of the core's: an answer past that is `response_invalid` already, and a
   value handed the printers deeper is `output_too_deep`, exit 1, nothing of it printed -- the MCP's tool result `isError` --, never
@@ -213,8 +212,8 @@ output it reads to no secret's form.
   standard error has no `gb: to recover:` line, and the detail says why. Where the CLI's state folder cannot take the file -- a folder above
   it writable by its group or by others, as a umask of 002 can leave `~/.local`, among the causes the detail names --, `recovery` is null
   and `recoveryTemplate` is the command with `<path>` a parameter, a new file in a folder of the user's alone, printed as such, never as a
-  command to run; filled, it runs under a recovery's condition. A sign-in on macOS has another way, a keychain file of the profile's own:
-  the profile added again by its whole line, with `--keychain <file> --force`.
+  command to run; filled, it runs under a recovery's condition. A sign-in on macOS can use a keychain file of the profile's own:
+  the profile's whole `gb profile add` line given again, its `--keychain` that file, and `--force`.
 
 ## The exit statuses
 

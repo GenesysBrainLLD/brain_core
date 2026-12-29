@@ -327,7 +327,8 @@ an object of that version's fields; a typed write carries no text of its own.
 It is refused where the catalog does not hold the version, where no administrator declared it, and where it is closed.
 The masker holds each record to its version's contract -- every required field stated, each value of its field's kind, a list of 64
 texts at the most, no field the type does not hold -- and gives an optional field left out its default; it refuses a record by the path
-of what is wrong, never by its value, and one that states nothing, naming 16 such paths at the most; then it masks the values.
+of what is wrong, never by its value, and one that states nothing, naming 16 such paths at the most; then it masks the values, a new
+value of a unit's key one way in every record ([What holds now](what-holds-now.md#a-records-unit)).
 A datum that runs on from one value into the next, a card's number written half in each, may leave a part that no tag can stand for: the
 write is refused then, `crossed`, by the path of each value it runs over. Write it whole in one value.
 Its stages write the records with no call to the chat model, each record still given its vector; their document's day is the write's

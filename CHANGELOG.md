@@ -46,8 +46,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
       UNION ALL SELECT 'turn', project_id, conversation_id || ' ' || position, tier3_ns FROM core.conversation_messages
   ) t ON t.project_id = w.project_id AND t.ns = w.ns
   LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
-  WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/10' ORDER BY 1, 2, 3, 4;
+  WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/11' ORDER BY 1, 2, 3, 4;
   ```
+- **The keys of typed records need nothing done**, and none stored changes: two units that 1.0.2 made of one thing stay two. A new key that
+  one record of its write hides is hidden in all of them (below), so that a program that reads the `records` tool masked may find a tag
+  there where it found a word. It names the key in clear in `where`, as it did, and finds its unit; a part of a key, in `contains`, finds
+  none that stands under a tag: write the key whole.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
   one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
   alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
@@ -74,6 +78,35 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
 - The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
   first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
+- One thing that agents write in several typed records makes one unit more often. The masker read each value of a record's key with the ones
+  beside it, so that `rose`, or a code, stayed a word in one record and stood under a tag in the next, and the memory held two things, each
+  with a value of its own in front. A new key is now written one way in every record and in every Space: under the tag that the type's
+  records hold of it, else under the one by which a record of its write hides the whole of it, and as a word where none does. One that they
+  show as a word stays as each record reads it, as before, and a filter by it finds no fewer of the records in which agents spell it so. Of
+  357 keys of things written in eight records each, 296 make one unit, where 252 did; of 206 of persons, 174, where 172 did. What can still
+  make two units of one thing is told in [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of
+  the `records` tool may hold such a case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the
+  write's words say it: a note that repeats a lift's code.
+- The word `self` in a record's key, by which its writer names itself, stays in clear. The masker could take it for a name or a user's
+  handle, and then what two writers said of themselves was one unit. Records stored so stay as they are.
+- A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one
+  way. It was masked as a question of that value alone, so that a code that every record shows could be read as a driving licence's number,
+  and the filter found none of them.
+- A link is read alike whatever its host is: a name in it is masked as on a public domain, and it comes back in clear as it was written. On
+  a host of one's own network -- `https://intranet/staff/jane-doe`, an IP address, `localhost:8080`, a name under `.internal`, `.local` or
+  `.example` --, a name in small letters stayed in clear beside the same name hidden, stored so and sent to the model provider; and one with
+  capitals could come back as another writing of that name, so that an answer gave a command that did not run.
+- A turn of the chat asked in clear that was written, and that the masker could then not show, answers `503 unavailable`, whose next step is
+  the true one: sent again as it was, under the same Idempotency-Key, it is the same turn. It answered `masker_unavailable`, by which
+  nothing was written: whoever asked anew had two turns. The next step of every `unavailable` says "as it was", where it named the key alone:
+  a turn has its message's id too.
+- The list of a project's identities answers a request signed by a clock a little behind with `401 client_proof_stale` and the server's
+  time, by which the CLI and the SDKs sign again by themselves. It could answer `500 internal`.
+- What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its
+  Space's. And a key whose read cone its issuer did not give the clear reads any tag of what others wrote as `not_held`, held or not, so
+  that it does not learn which; it reads its own level in `gb auth status`, `readClear`.
+- On a Mac, where the keychain refuses a credential, the next step is a line that the CLI takes: the profile's whole `gb profile add` line
+  again, its `--keychain` that file, and `--force`. It had a second `--keychain` added to a line that has one, which the CLI refuses.
 - A fact whose statements correct and replace one another in a ring is read. Three ordinary writes could make one: a document that sets a
   value right, a later memory that sets it right again, calling the first value wrong, and one dated before both that replaces that memory
   as wrong. Every read of the fact was then refused, `503`, after 20 seconds: a list of its type's records, its history, and any search or

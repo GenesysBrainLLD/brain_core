@@ -613,6 +613,35 @@ test('@lesson records: a read of an extracted type says how many lines of its do
         [{ document: D1, lines: 6, held: 2 }, { document: D2, lines: 3, held: 0 }]);
 });
 
+// @lesson -- red with a records reply that says nothing of its key (tools.ts, keyNoteOf), with one that says it of a key written one way, or of
+// a word and a tag that one row alone holds; or that the later of two occurrences holds, where each does.
+test('@lesson records: a key\'s field that is a word in some rows and a tag in others, or under a tag of its own write, is said once by its name; one written one way is not', async () => {
+    const row = (topic: unknown, more: Record<string, unknown> = {}, type = 'finding') => ({ type, statement: 'A finding.', fields: { topic: 'said in its key', finding: 'short' },
+        participants: [[PERSON(0xb01), 'claimant']] as const, unit: { topic, ...more } });
+    const said = async (rows: ReadonlyArray<ReturnType<typeof row>>) => {
+        const ids = await writeAlone(PROJECT, rows);
+        try {
+            const reply = await answered<RecordsReply>(records(s.db, AS_QUILL, { type: rows[0]!.type, where: { participant: PERSON(0xb01) } }));
+            assert.equal(reply.returned, rows.length, 'a unit a record');
+            return reply.key_note;
+        } finally {
+            await deleteRecords(ids);
+        }
+    };
+    const [rose, lilac] = [PERSON(0xb02), PERSON(0xb03)];
+    for (const [what, rows, fields] of [
+        ['a word and a tag', [row('rose'), row(rose)], '"topic"'],
+        ['a word beside a tag in one value', [row('lamp four'), row(`lamp ${rose}`)], '"topic"'],
+        ['a list\'s item', [row(['rose', 'violet']), row(['rose', lilac])], '"topic"'],
+        ['an amount, in one row alone', [row(AMOUNT(7))], '"topic"'],
+        ['both, of two fields', [row('rose', { site: '[ADDRESS_' + 'b'.repeat(16) + '_1]' }), row(rose, { site: '[ADDRESS_' + 'c'.repeat(16) + '_1]' })], '"site", "topic"'],
+    ] as const) assert.equal(await said(rows), `${fields}: rows whose key reads alike in clear are one thing`, what);
+    // Of a type whose unit holds one value at a time, the later's.
+    assert.equal(await said([row('rose', {}, 'requirement'), row(rose, {}, 'requirement')]), '"topic": rows whose key reads alike in clear are one thing; the later holds');
+    for (const [what, rows] of [['words alone', [row('rose'), row('lilac')]], ['tags alone', [row(rose), row(lilac)]], ['a word and a tag in one row', [row([rose, 'violet'])]],
+        ['a word in one field, a tag in another', [row('rose', { site: lilac }), row('lilac', { site: rose })]]] as const) assert.equal(await said(rows), undefined, what);
+});
+
 test('@lesson records: "participant" reads the participants alone, the records that only name it counted apart; "mentions" reads them all', async () => {
     // A record that names the buyer in its statement without listing it as a participant.
     const [named] = await writeAlone(PROJECT, [{ type: 'agreement', statement: `${supplier(1)} quoted ${BUYER} a price.`, fields: { object: 'a quote' }, participants: [[supplier(1), 'supplier']] }]);

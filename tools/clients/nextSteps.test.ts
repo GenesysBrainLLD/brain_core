@@ -389,7 +389,7 @@ test('@lesson the table\'s step of a request the core stopped or failed in -- it
     assert.deepEqual([...NOTHING_WRITTEN].filter((code) => !asked.includes(code)), []);
     const open = [...asked.filter((code) => !NOTHING_WRITTEN.has(code)), 'internal'].sort();
     assert.deepEqual(open, ['deadline_exceeded', 'internal', 'unavailable']);
-    assert.deepEqual(Object.keys(PROBLEMS).filter((code) => /\ba write under the same Idempotency-Key\b[^.]*\bthe same write\b/.test(PROBLEMS[code]!.nextStep)).sort(), open);
+    assert.deepEqual(Object.keys(PROBLEMS).filter((code) => /\ba write\b[^.]*\bunder the same Idempotency-Key\b[^.]*\bthe same write\b/.test(PROBLEMS[code]!.nextStep)).sort(), open);
 });
 
 /** A call of each of two local tools, one that reads and the one that writes. */

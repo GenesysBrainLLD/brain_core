@@ -14,7 +14,7 @@ import { TEST_KEYS } from '../tags/testing/testKeys.ts';
 import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, vocabularyBytes } from '../../../../packages/gbtag/src/index.ts';
 import {
     AGENT_MOST_STEPS, CONTEXT_DOCUMENTS, LISTED_SET, LIST_BODY_MOST_BYTES, LIST_PAIRS_MOST, MASKED_ALWAYS, MASKING_CATEGORIES, MAX_ERASURE_IDENTITIES, NAME_ERASURE_KEYS,
-    PROFILE_VERSION_MOST, SWITCHABLE_CATEGORIES, alone, MAX_TEXT_ENTRIES, shownKey,
+    KEY_VALUES_MOST, PROFILE_VERSION_MOST, SWITCHABLE_CATEGORIES, alone, MAX_TEXT_ENTRIES, shownKey,
 } from '../../../../packages/masker-wire/src/index.ts';
 import type { IdentityStepRequest } from '../../../../packages/masker-wire/src/identity.ts';
 import {
@@ -47,6 +47,17 @@ test('@lesson a session is read where it stands, and nothing where it does not; 
     assert.deepEqual(readIngestMask({ ...INGEST, session: { ...SESSION, last: true } }).session, { ...SESSION, last: true });
     assert.equal(readDerivedMask({ ...DERIVED, registryGeneration: Number.MAX_SAFE_INTEGER }).registryGeneration, Number.MAX_SAFE_INTEGER);
     assert.equal(readDerivedMask(DERIVED).registryGeneration, 0);
+});
+
+// @lesson -- red with what the core says of a key's rows read loosely (readers.ts, contractOf): values that a bound cut taken for all of them,
+// or more than the wire carries of a field the type has none of.
+test('@lesson a contract\'s key is read exactly: fields of its type, their values as told and within their bound, and what was cut of them, tags or words; any other a malformed call', () => {
+    const contract = { typeId: `typ_${'0'.repeat(24)}`, version: 1, typeName: 'lease_note', fields: [{ name: 'tenant', type: 'string', required: true }] };
+    const read = (key: unknown) => readIngestMask({ ...INGEST, contract: { ...contract, key } }).contract!.key;
+    const told = { field: 'tenant', stored: ['Ada', 'Bertil'] };
+    for (const key of [[], [told], [{ ...told, cut: 'tags' }], [{ ...told, cut: 'words' }], [{ ...told, stored: Array.from({ length: KEY_VALUES_MOST }, String) }]]) assert.deepEqual(read(key), key);
+    for (const key of [{ ...told, cut: 'all' }, { ...told, cut: null }, { ...told, more: true }, { ...told, field: 'rent' }, { ...told, stored: [1] },
+        { ...told, stored: Array.from({ length: KEY_VALUES_MOST + 1 }, String) }]) assert.throws(() => read([key]), MalformedCall, JSON.stringify(key).slice(0, 80));
 });
 
 test('@lesson a masking call that names no registry\'s generation is a malformed call, as one missing any other member: ingest.mask\'s, derived.mask\'s and question.mask\'s', () => {

@@ -24,7 +24,7 @@ import { markRefusal } from './mark.ts';
 import { stampText } from '../maskedBy.ts';
 import type { NerPort, NerSpan } from '../ner/port.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
-import { maskQuestion, questionDeps, type QuestionResult, type QuestionVocabulary } from '../pipeline/question.ts';
+import { maskFieldValue, maskQuestion, questionDeps, type AskedField, type MaskedText, type QuestionResult, type QuestionVocabulary } from '../pipeline/question.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import { maskRefusal, withinModelBounds } from './ingestMask.ts';
@@ -140,27 +140,33 @@ function together(port: NerPort): NerPort {
     };
 }
 
+/** A clear text of a tool's call, and the field of a type that a filter asks it of, where one does. */
+export type ToolText = { readonly text: string; readonly of?: AskedField };
+
 /**
- * Texts masked each as a question is, in one interactive turn and under one opening of the root, the model read once for all of them:
- * an opened tool's clear words (calls/toolMask.ts), whose bound, every text's together, is one question's. What each became, in order,
- * and the readings counted.
+ * Texts masked each as a question is, one asked of a field as the field's rows write it, in one interactive turn and under one opening of the
+ * root, the model's readings of all of them asked together: an opened tool's clear words (calls/toolMask.ts), whose bound, every text's
+ * together, is one question's. What each became, in order, and the readings counted.
  */
-export async function maskQuestionTexts(texts: readonly string[], input: Omit<QuestionMasking, 'question'>, deps: QuestionCallDeps, signal: AbortSignal): Promise<{
+export async function maskQuestionTexts(texts: readonly ToolText[], input: Omit<QuestionMasking, 'question'>, deps: QuestionCallDeps, signal: AbortSignal): Promise<{
     readonly masked: readonly string[]; readonly readings: number; readonly tagged: number;
 }> {
-    boundQuestion(texts.join('\n'));
+    boundQuestion(texts.map(({ text }) => text).join('\n'));
     const turn = await deps.turns.take(signal);
     try {
         const { keys, generation } = openRootHeld(deps.custody, input.workspace, input.roots);
         try {
             const knownTypes = new Map(input.knownIdentities.map((k) => [k.id, k.type]));
             const ner = together(deps.ner);
-            const results = await Promise.all(texts.map((text) => maskQuestion(text, questionDeps(productMaskDeps({
+            const maskDeps = questionDeps(productMaskDeps({
                 keys, ner, random: deps.random, rootGeneration: generation, knownTypes, vetoes: input.vetoes, registryGeneration: input.registryGeneration, profile: input.profile,
-            }), input.knownIdentities, input.vocabulary), { vocabulary: input.vocabulary }, signal).catch((error: unknown) => maskRefusal(error, signal))));
+            }), input.knownIdentities, input.vocabulary);
+            const results = await Promise.all(texts.map(({ text, of }): Promise<MaskedText> => (of === undefined
+                ? maskQuestion(text, maskDeps, { vocabulary: input.vocabulary }, signal).then(({ masked, counts }) => ({ masked, readings: counts.readings, tagged: counts.masked }))
+                : maskFieldValue(of, text, maskDeps, input.vocabulary, signal)).catch((error: unknown) => maskRefusal(error, signal))));
             return {
                 masked: results.map((result) => result.masked),
-                readings: results.reduce((n, result) => n + result.counts.readings, 0), tagged: results.reduce((n, result) => n + result.counts.masked, 0),
+                readings: results.reduce((n, result) => n + result.readings, 0), tagged: results.reduce((n, result) => n + result.tagged, 0),
             };
         } finally {
             forgetTagKeys(keys);

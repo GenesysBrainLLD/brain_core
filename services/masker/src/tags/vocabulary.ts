@@ -4,13 +4,15 @@
 // masker made under its project's root. A phrase reads as a surface's key does: each stretch unescaped, lower case, white space one space,
 // from a word's first character to a word's last, of 1 to PHRASE_MOST_WORDS words, a word a run of letters, marks and numbers; never
 // across a tag. So a surface's key is a phrase of a text if and only if the surface stands in clear in it, case and white space aside.
-// A word past PHRASE_MOST_UNITS alone is no phrase: its entry, apart and counted by none, vouches for it in a later call's source.
-// The grammar is the masker's alone: no code of the core reads a phrase.
+// A word past PHRASE_MOST_UNITS alone is no phrase: its entry, apart and counted by none, vouches for it in a later call's source. Beside the
+// phrases, how a typed record writes each field of its key: the word it shows there, or the tag, an entry of its own kind, never the two,
+// told from a phrase's by how it begins (packages/gbtag, VOCABULARY_KEY_ENTRY). The grammar of a phrase is the masker's alone: no code of
+// the core reads one.
 
 import { Buffer } from 'node:buffer';
 import { createHmac, type Hmac } from 'node:crypto';
 import { REDACTED, VOCABULARY_WORD_CLASS, parseTags, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
-import { TAG_SCHEMA } from '../entities.ts';
+import { TAG_SCHEMA, type Tier12Type } from '../entities.ts';
 import type { TagKeys } from './keys.ts';
 
 /** The most words a phrase holds: a reading of more stays masked. Provisional, as the summary's bounds: the final benchmark sizes them. */
@@ -52,6 +54,19 @@ export function surfaceKey(clear: string): string | null {
     return words >= 1 && words <= PHRASE_MOST_WORDS ? form : null;
 }
 
+/** The phrase of a clear text from its word `first`, from 0, to its third, or to its last of fewer; null for one of no word, or past PHRASE_MOST_UNITS. */
+export function phraseAt(clear: string, first = 0): string | null {
+    const form = vocabularyForm(clear);
+    const words = [...form.matchAll(WORD_RUN)].slice(first, first + PHRASE_MOST_WORDS);
+    if (words.length === 0) return null;
+    const phrase = form.slice(words[0]!.index, words.at(-1)!.index + words.at(-1)![0].length);
+    return phrase.length > PHRASE_MOST_UNITS ? null : phrase;
+}
+
+/** The phrase that a record's line, `field: value`, shows of the two together: the name's last word and the value's first two at the most; null for a value of no word. */
+export const linePhrase = (field: string, value: string): string | null =>
+    (phraseWords(vocabularyForm(value)) === 0 ? null : phraseAt(`${field}: ${value}`, phraseWords(vocabularyForm(field)) - 1));
+
 /** One part of the HMAC's message: its length in UTF-8 bytes, a colon, its bytes (tags/identity.ts). */
 function part(mac: Hmac, text: string): void {
     const bytes = Buffer.from(text, 'utf8');
@@ -86,6 +101,32 @@ export function entryOf(keys: TagKeys, phrase: string): string {
     part(mac, phrase);
     return `${phraseWords(phrase)}${mac.digest().subarray(0, ENTRY_DIGEST_BYTES).toString('base64url')}`;
 }
+
+/** What a field of a type's key holds: the type's name, and the field's. */
+export type KeyField = { readonly type: string; readonly field: string };
+
+function keyDigest(keys: TagKeys, of: KeyField, plain: boolean, held: string, bytes: number): string {
+    const mac = createHmac('sha256', keys.vocab);
+    for (const text of ['vk1', TAG_SCHEMA, of.type, of.field, plain ? held : `mixed ${held}`]) part(mac, text);
+    return mac.digest().subarray(0, bytes).toString('base64url');
+}
+
+/**
+ * The entry of a word that a row shows whole in a field of its key: by it a filter of the field asks the word, whatever tag another text gives it.
+ * Another one where the type's rows were not `told` to the end, and that alone: an entry that changed where a tag of the word comes into the
+ * field would tell the core, which stores them beside the rows, which tag hides the word.
+ */
+export const keyWordEntry = (keys: TagKeys, of: KeyField, clear: string, told: boolean): string => `2word${keyDigest(keys, of, told, `word ${vocabularyForm(clear)}`, 12)}`;
+
+/**
+ * The entry of an identity's tag that a row holds whole in a field of its key for a value: by it a filter of the field by that value asks the tag,
+ * whatever text shows the word, and one by another spelling of the name, which other rows may show, does not. Another one where this is not the
+ * `alone` tag of the value that the type's rows hold, or may not be; of a word that they show it says nothing (keyWordEntry). The id as the row
+ * writes it, by which an erasure takes the entry with it (services/core/src/repositories/storeErasure.ts), then a digest of the field, the tag
+ * and the value, which nobody without the key can hold beside a word's: no entry of a row ties a tag to a word.
+ */
+export const keyTagEntry = (keys: TagKeys, of: KeyField, { type, id }: { readonly type: Tier12Type; readonly id: string }, clear: string, alone: boolean): string =>
+    `2${id}${keyDigest(keys, of, alone, `tag ${type} ${id} ${vocabularyForm(clear)}`, 3)}`;
 
 /** What one text shows in clear: its phrases' entries and its Tier 1 and 2 tags' ids, each once, in UTF-16 order. */
 export type TextVocabulary = { readonly entries: string[]; readonly ids: string[] };

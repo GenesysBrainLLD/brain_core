@@ -44,12 +44,12 @@ export type SearchRouteOptions = SealedReadOptions & {
     readonly embeddingModel: string;
 };
 
-/** A refusal of the masker's, or its absence, as the route answers it, as the ingest's does (sealedIngestRoute.ts). */
-function maskerFailure(error: unknown, now: () => number): RouteAnswer {
-    if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
+/** A refusal of the masker's, or its absence, which `away` answers, as the route answers it, as the ingest's does (sealedIngestRoute.ts). */
+function maskerFailure(error: unknown, now: () => number, away: (refusal: string) => RouteAnswer = maskerUnavailable): RouteAnswer {
+    if (error instanceof MaskerUnavailable) return away('masker_unavailable');
     if (error instanceof MaskerRefused) {
         const answer = refusalAnswer(error.refusal, '/question');
-        if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
+        if (answer.kind === 'unavailable') return away(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'defect') return internal({ maskerRefusal: error.refusal });
         if (answer.code === 'envelope_not_yet_valid' || answer.code === 'envelope_expired') {
@@ -66,11 +66,11 @@ export const withReleased = (answer: RouteAnswer, released: string | undefined):
 
 /**
  * A failure of a path that reads, a search's answer or an opened tool's, as the route answers it: the masker's as the question's are; a
- * statement's by its code; anything else by its name.
+ * statement's by its code; anything else by its name. `away`, how the masker's absence is answered where a write came before it.
  */
-export function readFailure(error: unknown, now: () => number): RouteAnswer {
+export function readFailure(error: unknown, now: () => number, away?: (refusal: string) => RouteAnswer): RouteAnswer {
     if (error instanceof CredentialWithdrawn) return withdrawn(error);
-    if (error instanceof MaskerUnavailable || error instanceof MaskerRefused) return maskerFailure(error, now);
+    if (error instanceof MaskerUnavailable || error instanceof MaskerRefused) return maskerFailure(error, now, away);
     if (error instanceof PassageSearchFailure) return statementFailure(error.name, error.code);
     const code = failureCode(error);
     return code !== null && /^[0-9A-Z]{5}$|^[A-Z_]+$/.test(code) ? statementFailure('AnswerReadFailure', code) : thrown(error);

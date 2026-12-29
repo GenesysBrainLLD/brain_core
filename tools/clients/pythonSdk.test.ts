@@ -811,6 +811,15 @@ test('@lesson the Python SDK lists the identities as the TypeScript SDK does, on
     await worker.settled();
     const [after] = await outcome('once the pair is linked', [['listIdentities', { consent: CLEAR, pairs: 3 }]]);
     assert.deepEqual([after!.unsure, after!.unsureOf], [[], 0], 'the pair listed no more');
+    // A clock a minute behind the core's: the proof within its window at the core, past it when the masker reads it, signed again by the Date.
+    const from = world.h.answered.length;
+    world.hooks.beforeList = () => {
+        world.hooks.beforeList = undefined;
+        world.h.clock.advance(2_000);
+    };
+    const run = await script(t, { ...settings, nowMs: world.h.clock.now() - 64_000, step: 'call', calls: [['listIdentities', { consent: CLEAR, pairs: 3 }]] });
+    assert.deepEqual((JSON.parse(run.stdout) as { results?: unknown[] }).results, [after], run.stdout + run.stderr);
+    assert.deepEqual(world.h.answered.slice(from).filter((a) => a.path?.endsWith('/identity-lists')).map((a) => [a.status, a.outcome?.reason]), [[401, 'client_proof_stale'], [200, undefined]]);
 });
 
 // @lesson -- red with a list's masked page taken by the Python SDK whatever it holds (packages/anchor/python/genesysbrain_client/

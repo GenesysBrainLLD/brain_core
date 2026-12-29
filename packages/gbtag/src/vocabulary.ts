@@ -1,13 +1,19 @@
-// A project's clear vocabulary as the core keeps and hands it: the entries the masker answers with each write it masks, each an entry
-// of a phrase the write shows in clear under a key only the masker holds (services/masker/src/tags/vocabulary.ts), and the ids of the
-// write's Tier 1 and 2 tags. The core counts each per stored text that shows it, lowers the counts when a text is removed or rewritten,
-// and hands the masker, with each question, those above zero, ranked and cut to the bounds below
-// (services/core/src/repositories/vocabularySummary.ts). An entry is VOCABULARY_ENTRY_LENGTH ASCII characters, its phrase's word count
-// then 20 of base64url; an id 16 lowercase hex. Every entry and every id of one length, a summary's bytes follow from its counts
+// A project's clear vocabulary as the core keeps and hands it: the entries the masker answers with each write it masks, made under a key
+// only the masker holds (services/masker/src/tags/vocabulary.ts), and the ids of the write's Tier 1 and 2 tags. An entry is of a phrase
+// that the write shows in clear, its word count then 20 characters of base64url; or of how a typed record writes a field of its key
+// (VOCABULARY_KEY_ENTRY). An id is 16 lowercase hex. The core counts each per stored text, lowers the counts when a text is removed or
+// rewritten, and hands the masker, with each question, those above zero, ranked and cut to the bounds below
+// (services/core/src/repositories/vocabularySummary.ts). Every entry and every id of one length, a summary's bytes follow from its counts
 // (vocabularyBytes): its readers bound the counts.
 
-/** The characters of an entry: one for its phrase's word count, 1 to 3, then the base64url of 15 bytes. */
+/** The characters of an entry, each ASCII: the first 1 to 3, the others base64url's. */
 export const VOCABULARY_ENTRY_LENGTH = 21;
+
+/**
+ * How the entry of a field of a typed record's key begins, as the text of a pattern: `2` and an identity's id, where the row holds its tag
+ * there, or `2word`, where it shows a word, each before a digest. The entry of a phrase of two words begins so once in 2^24.
+ */
+export const VOCABULARY_KEY_ENTRY = '^2([0-9a-f]{16}|word)';
 
 /** The most entries a summary carries to the masker: a project's past it hands the first of its ranking. Provisional. */
 export const VOCABULARY_MOST_ENTRIES = 65_536;

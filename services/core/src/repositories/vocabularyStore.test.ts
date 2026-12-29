@@ -570,9 +570,10 @@ test('@lesson an erasure that rewrites a version of the catalog whose text held 
     assert.deepEqual(await answersOf(threads), [[RETIRED_NOTES.erased, RETIRED_NOTES.erased], ['TEST A plain ledger.', 'TEST A later answer.']]);
 });
 
-// @lesson -- red with the summary ranked by its counts alone, its one-word entries not first; with the least shown first; with the
-// code-unit order of the server's collation; and with no bound: the summary is summaryOf's, read in one statement.
-test('@lesson the summary is summaryOf over the counts, read in one statement: one-word entries first, then the most shown, then by code unit, each list cut at its bound', WAITS, async () => {
+// @lesson -- red with the summary ranked by its counts alone, its one-word entries not first, or a record's key's before its phrases; with
+// the least shown first; with the code-unit order of the server's collation; and with no bound: the summary is summaryOf's, read in one
+// statement.
+test('@lesson the summary is summaryOf over the counts, read in one statement: one-word entries first, a record\'s key\'s last, then the most shown, then by code unit, each list cut at its bound', WAITS, async () => {
     const w = await stageWorld(s);
     const document = (n: number) => ({ documentId: `doc_${hex(16)}`, sourceDoc: `mem_${inClientForm(hex(16))}`, n });
     const docs = [document(1), document(2), document(3)];
@@ -584,7 +585,9 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     // default collation would order otherwise; ids by one to three.
     const words = (k: number) => `${k}AbZz-_${String(k).padStart(14, '0')}`.slice(0, 21);
     const of = (n: number, k: number) => `${k}${createHash('sha256').update(`${n}`).digest('base64url').slice(0, 20)}`;
-    const unit = (k: number) => Array.from({ length: 40 }, (_, i) => of(i, ((i % 3) + 1))).slice(0, 40 - k * 5).concat(words(1), words(2), words(3));
+    // And of records' keys, words and tags, each shown by every unit.
+    const keys = ['2wordAbZz-_0000000001', '2word_bZz-A0000000002', '20123456789abcdefAb-_', '2fedcba9876543210-_Zz'];
+    const unit = (k: number) => Array.from({ length: 40 }, (_, i) => of(i, ((i % 3) + 1))).slice(0, 40 - k * 5).concat(words(1), words(2), words(3), keys);
     const ids = (k: number) => ['0123456789abcdef', 'fedcba9876543210', `${'0'.repeat(15)}${k}`].slice(0, 4 - k);
     for (const [k, d] of docs.entries()) {
         await s.sql`INSERT INTO core.vocabulary_units (project_id, document_id, page, entries, ids, audience_space, audience_owner_kind, audience_owner_id, audience_published)
@@ -596,6 +599,7 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     const idCounts = new Map([...counted].filter(([v]) => v.length === 16));
     assert.deepEqual(summary, summaryOf(entries, idCounts));
     assert.ok(summary.entries.indexOf(words(1)) < summary.entries.indexOf(words(2)), 'the control: one word before two');
+    assert.deepEqual(summary.entries.slice(-keys.length), keys.toSorted(), 'the control: the keys\' last, though every unit shows them');
     // Past each bound: more one-word entries than a summary carries, and more ids, the least shown cut.
     const many = Array.from({ length: VOCABULARY_MOST_ENTRIES + 1 }, (_, i) => of(i + 1000, 1));
     for (let at = 0; at < many.length; at += 30_000) {
@@ -609,6 +613,7 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     }
     const full = await countsHold(w.projectId, 'past the bounds');
     const cut = await writerSummary(w);
+    assert.ok(!cut.entries.some((entry) => keys.includes(entry)), 'the keys\' cut before any phrase');
     assert.deepEqual(cut, summaryOf(new Map([...full].filter(([v]) => v.length === 21)), new Map([...full].filter(([v]) => v.length === 16))));
     assert.deepEqual([cut.entries.length, cut.ids.length], [VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS], 'each list at its bound');
 });

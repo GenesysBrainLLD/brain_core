@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveSpans } from './spans.ts';
+import { type CopiedSpan, type FinalSpan, resolveSpans, withCopies } from './spans.ts';
 import { DEFAULT_PROFILE, profileOf, TAG_TYPE, type Reading } from '../categories.ts';
 import { detectAll } from '../detectors/index.ts';
 import type { DetectorSpan } from '../detectors/types.ts';
@@ -310,4 +310,37 @@ test('@lesson a money column\'s guesses ask the model\'s values by halves: a she
         return { text, detected: detectAll(text), readings };
     };
     assertLinear('guesses', ({ text, detected, readings }: ReturnType<typeof sheet>) => resolveSpans(text, detected, readings), sheet, 60_000, 4_000);
+});
+
+const COPIES_CONTEXT = { profile: DEFAULT_PROFILE, knownName: () => undefined };
+
+// @lesson -- red with a span that only touches a copied value taken as one across it, or with one alone of the spans it holds replaced
+// (spans.ts, withCopies): an address glued before the value would leave it in clear, and a name inside it would stand beside its tag; red with
+// a value read past once a later one is placed, or with the spans of one that a rule's value crosses lost or out of the text's order.
+test('@lesson a copied value is one span over every reading it holds, whatever the order the values come in, and the spans that touch it at either side stay as they were read', () => {
+    const text = 'ann@acme.exampleRosa Vela, Ulm12.50 EUR, Bo Chan';
+    const at = (surface: string) => ({ start: text.indexOf(surface), end: text.indexOf(surface) + surface.length });
+    const name = (surface: string, type: 'PERSON' | 'LOCATION', category: Reading) => ({ ...at(surface), type, source: 'ner', score: 0.9, category }) as FinalSpan;
+    const spans: FinalSpan[] = [{ ...at('ann@acme.example'), type: 'EMAIL', source: 'detector', detector: 'email' }, name('Rosa Vela', 'PERSON', 'person'), name('Ulm', 'LOCATION', 'city'),
+        { ...at('12.50 EUR'), type: 'AMOUNT', source: 'detector', detector: 'amount' }, name('Bo Chan', 'PERSON', 'person')];
+    const copied = (...values: string[]) => shown(text, withCopies(text, spans, values.map((value) => ({ ...at(value), type: 'ORGANIZATION' as const })), COPIES_CONTEXT));
+    assert.deepEqual(copied('Rosa Vela, Ulm'), [['ann@acme.example', 'EMAIL'], ['Rosa Vela, Ulm', 'ORGANIZATION'], ['12.50 EUR', 'AMOUNT'], ['Bo Chan', 'PERSON']]);
+    const both = [['ann@acme.example', 'EMAIL'], ['Rosa Vela, Ulm', 'ORGANIZATION'], ['12.50 EUR', 'AMOUNT'], ['Bo Chan', 'ORGANIZATION']];
+    assert.deepEqual([copied('Rosa Vela, Ulm', 'Bo Chan'), copied('Bo Chan', 'Rosa Vela, Ulm')], [both, both]);
+    assert.deepEqual(copied('Rosa Vela, Ulm12'), shown(text, spans), 'the sum goes on past the value: no copy, and every span as it was');
+});
+
+// @lesson -- red with each copied value asking every span of the text (spans.ts, withCopies): a write whose records repeat a value of their
+// key, as many copies as it has words, holds the masking's one thread for half a second and more.
+test('@lesson the copied values of a text are placed among its spans in one walk of it, a time linear in the text', () => {
+    const write = (length: number) => {
+        const text = 'Rosa LB-7 '.repeat(length / 10);
+        const spans: FinalSpan[] = [], copies: CopiedSpan[] = [];
+        for (let i = 0; i < text.length; i += 10) {
+            spans.push({ start: i, end: i + 4, type: 'PERSON', source: 'ner', score: 0.9, category: 'person' } as FinalSpan);
+            copies.push({ start: i + 5, end: i + 9, type: 'IDENTIFIER', category: 'other_reference' });
+        }
+        return { text, spans, copies };
+    };
+    assertLinear('copies', ({ text, spans, copies }: ReturnType<typeof write>) => withCopies(text, spans, copies, COPIES_CONTEXT), write, 60_000, 1_000);
 });

@@ -341,9 +341,9 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   next steps ask to report it.
 - **After an answer the client refuses, or none**, the core may have done what the call asked, and the refusal's next step says how to go
   on: a write's says so whichever of its tries it was, whatever the last one was refused with, and so it does where a try before the last
-  met the core's `deadline_exceeded` or `unavailable`, which do not say whether the write was made. It does not after `masker_unavailable`,
-  which a turn of the chat asked in clear may meet once it is written ([A 503 to be sent again](promises.md#a-503-to-be-sent-again)). A read
-  is asked again where the step says so; some say to report the refusal, or to take a client of the core's release. A write that takes an
+  met the core's `deadline_exceeded` or `unavailable`, which do not say whether the write was made: `unavailable` is what a turn of the chat
+  asked in clear may meet once it is written ([A 503 to be sent again](promises.md#a-503-to-be-sent-again)). A read is asked again where
+  the step says so; some say to report the refusal, or to take a client of the core's release. A write that takes an
   Idempotency-Key is sent again under the one it had, with the id it had, a memory's or a message's: it is then the same write ([A request
   sent twice](promises.md#a-request-sent-twice)). Where the call gave none, the client minted them, and no refusal carries them but a
   document's, in its stop: look first at what is there, since the same call made again is another write. No search finds a memory that still

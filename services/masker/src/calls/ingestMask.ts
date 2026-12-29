@@ -11,7 +11,7 @@
 
 import {
     MAX_CONTENT_UNITS, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_URL_WRITINGS, LIST_MOST, RECORD_ISSUES_MOST, contractStretches, escapedOffset, recordLines, renderRecords, renderedParts, selectorOf, unescapedLines, valueHolds,
-    type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type RecordRefusal, type Tier3Mark, type TypedContract, type ValueStretch, type WireIdentity,
+    type ContractStretch, type CopiedMaterial, type IngestMaskAnswer, type IngestMaskRequest, type MaskSession, type RecordIssue, type FieldType, type RecordRefusal, type Tier3Mark, type TypedContract, type ValueStretch, type WireIdentity,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { parseTags, tagAt, type ParsedTag } from '../../../../packages/gbtag/src/index.ts';
 import { encodeBase64url } from '../../../../packages/anchor/src/index.ts';
@@ -27,6 +27,7 @@ import { NerRefused, NerTimedOut, NerUnavailable, type NerPort } from '../ner/po
 import { contentTokens, MAX_MODEL_TOKENS } from '../ner/tokens.ts';
 import { type CopiedValue, mask, maskInStretches, MaskInputRefused, type MaskResult } from '../pipeline/mask.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
+import { keyEntries, type KeysToWrite, readRows } from '../pipeline/recordKeys.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
 import { maskedTextEntries, recordMacOf } from '../tags/vocabulary.ts';
 import { openEpochKeyToSeal, openRootHeld } from './wraps.ts';
@@ -343,6 +344,43 @@ function madeStretches(made: ReadonlyMap<string, readonly Made[]>, typed: Typed 
     });
 }
 
+/** The word by which a record's writer names itself in its key: the core's own, which reads it there in any case (storeReads.ts, keysSelf). */
+const SELF = 'self';
+
+/**
+ * What a typed write's text writes that is nobody's datum: its contract's words, and `self` in a field of the key. Under a tag, two writers' words
+ * of themselves would be one thing's.
+ */
+const wordsOf = (typed: Typed): ContractStretch[] => [...contractStretches(typed.rendered), ...valuesOf(typed).flatMap(({ part, j, value }): ContractStretch[] => {
+    const written = Array.isArray(value) ? value[j] : value;
+    return typed.contract.key?.some(({ field }) => field === part.field) === true && typeof written === 'string' && written.trim() === SELF
+        ? [{ start: part.start, end: part.end, inValue: true }] : [];
+})];
+
+/** The kinds of field that hold words: a number, a sum, a day and a yes or no hold none, whatever they write. */
+const OF_WORDS: ReadonlySet<FieldType> = new Set<FieldType>(['string', 'entity', 'identifier', 'list']);
+
+/**
+ * What a typed write's key is written by (pipeline/recordKeys.ts): each value of its fields once, with its places in the text the masking reads,
+ * the type's rows' own, and where the records' values of words stand. Left as its record reads it, a value that a copied tag made, one whose lines
+ * its rendering marks, and SELF, which in another case may be a surname.
+ */
+function keysOf(typed: Typed, copied: ReadonlyArray<{ readonly start: number; readonly end: number }>, rows: KeysToWrite['rows']): KeysToWrite {
+    const values = new Map<string, { readonly field: string; readonly value: string; readonly at: number[] }>();
+    for (const { part, j, value } of valuesOf(typed)) {
+        const written = typed.rendered.text.slice(part.start, part.end);
+        if (!rows.has(part.field) || written !== (Array.isArray(value) ? value[j] : value) || written.trim().toLowerCase() === SELF
+            || copied.some((c) => c.start < part.end && c.end > part.start)) continue;
+        const place = `${part.field}: ${written}`;
+        const known = values.get(place) ?? { field: part.field, value: written, at: [] };
+        values.set(place, known);
+        known.at.push(part.start);
+    }
+    const kinds = new Map(typed.contract.fields.map((field) => [field.name, field.type]));
+    const words = valuesOf(typed).flatMap(({ part }) => (OF_WORDS.has(kinds.get(part.field)!) ? [{ start: part.start, end: part.end, key: rows.has(part.field) }] : []));
+    return { values: [...values.values()], rows, words };
+}
+
 /** A tag's type, of a name or of a value; none of a card's or of a person pending. */
 const typeOf = (tag: ParsedTag): string | null => (tag.kind === 'tier12' || tag.kind === 'tier3' ? tag.type : null);
 
@@ -387,8 +425,10 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
                 if (of?.kind === 'tier3') return [{ start: value.start, end: value.end, type: of.type }];
                 return of?.kind === 'tier12' ? [{ start: value.start, end: value.end, type: of.type, id: of.id }] : [];
             });
+            const rows = new Map((typed?.contract.key ?? []).map((key) => [key.field, readRows(keys, key)]));
             const stretched = typed === null && copied.length === 0 ? null
-                : await maskInStretches(write.content, [...fields, ...copied], maskDeps, signal, intervals, typed === null ? [] : contractStretches(typed.rendered)).catch((error: unknown) => maskRefusal(error, signal));
+                : await maskInStretches(write.content, [...fields, ...copied], maskDeps, signal, intervals, typed === null ? [] : wordsOf(typed),
+                    typed === null ? undefined : keysOf(typed, copied, rows)).catch((error: unknown) => maskRefusal(error, signal));
             const result = stretched?.result ?? await mask(write.content, maskDeps, signal).catch((error: unknown) => maskRefusal(error, signal));
             // A made value the masking does not write as one tag of its type -- an identifier its tag's identity proves no reading of; one a
             // rule's value crosses -- would stand in clear in a Space whose readers may not read it so, its lineage lost; two copied tags it
@@ -420,10 +460,13 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
             const pieces = sealDictionary(result, key, epoch, { workspace, space, family: payload.memoryId }, deps.random);
             const { identities, values } = sealedIdentities(key, epoch, { workspace, space }, result.identities, deps.random);
             const { vocabulary, uncounted } = maskedTextEntries(keys, result.masked);
+            // What its rows hold in each field of their key, beside what its text shows; a line that says it in words is counted no more.
+            const { entries, lines } = keyEntries(keys, typed?.contract.typeName ?? '', rows, typed?.held ?? [], records?.records ?? [], (value) => renderedParts(value)[0]!);
+            const [counted, said] = [false, true].map((of) => vocabulary.entries.filter((entry) => lines.has(entry) === of)) as [string[], string[]];
             const answer: IngestMaskAnswer = {
                 masked: result.masked,
-                vocabulary,
-                uncountedEntries: uncounted,
+                vocabulary: { ...vocabulary, entries: [...counted, ...entries].sort() },
+                uncountedEntries: [...uncounted, ...said].sort(),
                 namespace: result.namespace,
                 anchors: result.anchors,
                 mentionLookup: result.mentionLookup,

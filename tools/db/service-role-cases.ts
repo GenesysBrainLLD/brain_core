@@ -70,8 +70,8 @@ export const STEP = {
     delegation: "the delegation's statements behind the subject's lock: a key issued from the administrator's session and its operation asked again, the read after zero rows, a rotation that locks and reads the key it replaces first, an adoption that revokes it, the keys listed and read, a key revoked, and the killers -- the common statement on a second administrator's keys in the project, and the revocation of every key a subject holds; and the operator's bar's account of a subject read again (SELECT pg_advisory_xact_lock, INSERT ... SELECT ... ON CONFLICT DO NOTHING, SELECT ... FOR NO KEY UPDATE, UPDATE ... FROM, INSERT ... SELECT DISTINCT)",
     creations: "a project made by the administrator's session with its owner's account and its root's wrap, and a Space of it with its epoch key's wrap, each in a transaction of its own; the operation taken again writing nothing, another key's proof writing nothing; each read again by its operation, its wrap with it (WITH INSERT ... SELECT ... ON CONFLICT DO NOTHING, INSERT, SELECT)",
     apiKeyRead: "the key read on its own finds the key holding: its digest, its client's thumbprint, its holder's grant and barrier, its app; and with another client's thumbprint says so (SELECT)",
-    sealedFacts: "the sealed route's first statement: the live session with its keys, the write facts, the roots in service, the wraps of the current epoch, the job of (subject, key) and the known names (SELECT)",
-    sealedFactsUnderKey: "the sealed route's first statement under a key: the key holding with its client's key, the Space's write facts with no subject's, the roots, the wraps of the current epoch, the job of (lineage, key) and the known names; naming an end user, her row of the key's app with it, and for an id no row holds, none; under another client's key, says so (SELECT, LEFT JOIN)",
+    sealedFacts: "the sealed route's first statement: the live session with its keys, the write facts, the roots in service, the wraps of the current epoch, the job of (subject, key), the known names and, of a typed write, its version with the keys its type's records write (SELECT)",
+    sealedFactsUnderKey: "the sealed route's first statement under a key: the key holding with its client's key, the Space's write facts with no subject's, the roots, the wraps of the current epoch, the job of (lineage, key), the known names and, of a typed write, its version with the keys its type's records write; naming an end user, her row of the key's app with it, and for an id no row holds, none; under another client's key, says so (SELECT, LEFT JOIN)",
     sessionLogout: 'a logout revokes the session, and the read finds it no more (UPDATE)',
     sessionRevokeSubject: "the revocation of every session of the subject not revoked yet, behind the subject's exclusive lock (SELECT pg_advisory_xact_lock, UPDATE)",
     sessionBar: "the subject barred with its sessions revoked, and a mint after it reads the barrier and inserts nothing (INSERT ... ON CONFLICT DO NOTHING, UPDATE, SELECT)",
@@ -203,7 +203,8 @@ const REFUSALS: readonly string[] = [STEP.dropTable, STEP.createTable, STEP.alte
 /**
  * The steps that read the memories, and what follows from the first refused: a statement is refused when it starts. A first stage reads the
  * namespaces of the records of the version it replaces, even of none: refused there, its later stages are never enqueued, their steps and the
- * feed's, reading no change, red by their reading. A Space's purge reads whether it holds a record, its records' types; a search, what displaces its rows.
+ * feed's, reading no change, red by their reading. A Space's purge reads whether it holds a record, its records' types; a search, what displaces its rows;
+ * a typed write, the keys that its type's records write.
  */
 const READS_MEMORIES: Readonly<Record<string, string | null>> = {
     [STEP.storeReads]: '42501', [STEP.toolReads]: '42501', [STEP.agentReads]: '42501', [STEP.answerInClear]: '42501', [STEP.computeReads]: '42501', [STEP.storeErasure]: '42501',
@@ -212,6 +213,7 @@ const READS_MEMORIES: Readonly<Record<string, string | null>> = {
     [STEP.chatDeletions]: '42501',
     [STEP.stageOne]: '42501', [STEP.stageTwo]: null, [STEP.stageThree]: null, [STEP.stageReplaced]: '42501', [STEP.feed]: null,
     [STEP.spaceTypes]: '42501', [STEP.deletions]: '42501', [STEP.cleanup]: '42501', [STEP.projectSettings]: '42501',
+    [STEP.sealedFacts]: '42501', [STEP.sealedFactsUnderKey]: '42501',
 };
 
 /** A control that takes one table privilege from the role, and gives it back. */

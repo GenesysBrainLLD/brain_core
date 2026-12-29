@@ -92,7 +92,7 @@ export type ClearMode = typeof TLS_CLEAR | typeof SEALED_CLEAR;
 
 /**
  * Why a tag of a rendered reply stays a tag, the code beside it where its value would stand: its family's exit off by a level (not_output);
- * no writing the reader reads in clear holds it, a key's read cone under its forbidden level among them (not_held); a computed value that
+ * no writing its value can come from holds it, or the reader's key does not read what others wrote in clear (not_held); a computed value that
  * is not defined (undefined); on the sealed path, a value past its family's cap (too_long).
  */
 export const HELD_REASONS = Object.freeze(['not_output', 'not_held', 'undefined', 'too_long'] as const);

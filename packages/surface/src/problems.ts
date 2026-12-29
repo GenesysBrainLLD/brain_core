@@ -231,7 +231,7 @@ export const PROBLEMS = Object.freeze({
         "Name a request by the requestId its asking gave: its asker's own, or one the project's open requests list (listPersonRequests)."),
     person_request_closed: spec(409, 'fix_request', false, 'The request is closed already',
         'Read its state (getPersonRequest): a new request asks again (askErasure, askVeto).'),
-    unavailable: spec(503, 'retry', true, 'Unavailable', 'Ask again after Retry-After: a write under the same Idempotency-Key is the same write.'),
+    unavailable: spec(503, 'retry', true, 'Unavailable', 'Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.'),
 } satisfies Record<string, ProblemSpec>);
 
 export type ProblemCode = keyof typeof PROBLEMS;
@@ -329,13 +329,13 @@ export const CLIENT_PROBLEMS = Object.freeze({
         'Give the credential again as it was issued, its bearer with no white space around it and a client key that loads, or sign in again (gb auth login).'),
     credential_file_exposed: client("Make the file it names the user's alone, at 0600, with no ACL that lets another read it."),
     credential_not_stored: client(
-        "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS has another way, a keychain file of the profile's own: add the profile again by its whole line, with --keychain <file> --force."),
+        "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS can use a keychain file of the profile's own: give its whole gb profile add line again, its --keychain that file, and --force."),
     another_credential_named: client("Run it naming no other credential in the environment, or for gb auth logout a session's own file (GB_CREDENTIALS)."),
     keychain_failed: client('Unlock the keychain and run the command again, or store the secret in a file (--out <path>).'),
     keychain_item_exists: client('Rotate the key the keychain holds (--replaces <keyId>), or store the new one in a file (--out <path>).'),
-    keychain_missing: client("Create the profile's keychain, or add the profile again by its whole line, naming one that exists with --keychain <file> --force."),
+    keychain_missing: client("Create the profile's keychain, or give its whole gb profile add line again, its --keychain a file that exists, and --force."),
     keychain_unavailable: client(
-        "Nothing was changed. Where the keychain's tool did not answer, run the command again once it answers by itself, a keychain that asks a person unlocked before it. Or keep the credential in a file at 0600: a session's by gb auth login --out <path> or a key's by its command's --out, which GB_CREDENTIALS then names, an edge credential's by its own --out. On macOS a keychain file of the profile's own is another way: add the profile again by its whole line, with --keychain <file> --force."),
+        "Nothing was changed. Where the keychain's tool did not answer, run the command again once it answers by itself, a keychain that asks a person unlocked before it. Or keep the credential in a file at 0600: a session's by gb auth login --out <path> or a key's by its command's --out, which GB_CREDENTIALS then names, an edge credential's by its own --out. On macOS a keychain file of the profile's own is another way: give its whole gb profile add line again, its --keychain that file, and --force."),
     keys_record_torn: client("Free the disk the record of this machine's keys is on, and run the command again."),
     keys_record_unreadable: client('Make the record of the keys this machine issued, the file it names, readable, then run the command again.'),
     local_secret_invalid: client(

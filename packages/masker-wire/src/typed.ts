@@ -93,10 +93,22 @@ export function valueHolds(type: FieldType, value: unknown): boolean {
 export type TypedField = { readonly name: string; readonly type: FieldType; readonly required: boolean; readonly default?: unknown };
 
 /**
- * The contract a typed write is held to, as the core read its version in the write's first statement and the ingest's call carries it: the
- * type's id, version and name, and its fields in their order.
+ * A field of the type's unit key, and its values as the type's rows store them, masked, each once: how a record's key is written already. `cut`,
+ * where they are not told to the end: `tags`, of those that hold a tag some may be missing; `words`, of those in clear too.
  */
-export type TypedContract = { readonly typeId: string; readonly version: number; readonly typeName: string; readonly fields: readonly TypedField[] };
+export type TypedKey = { readonly field: string; readonly stored: readonly string[]; readonly cut?: (typeof KEY_CUTS)[number] };
+export const KEY_CUTS = Object.freeze(['tags', 'words'] as const);
+
+/** The most values of a field of the key that a call carries. */
+export const KEY_VALUES_MOST = 8_192;
+
+/**
+ * The contract a typed write is held to, as the core read its version in the write's first statement and the ingest's call carries it: the
+ * type's id, version and name, its fields in their order, and those of its unit's key whose value the masking writes one way in every record.
+ */
+export type TypedContract = {
+    readonly typeId: string; readonly version: number; readonly typeName: string; readonly fields: readonly TypedField[]; readonly key?: readonly TypedKey[];
+};
 
 /** A typed write's selector as its payload restates it. */
 export type TypedSelector = { readonly id: string; readonly version: number };

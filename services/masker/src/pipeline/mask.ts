@@ -37,7 +37,8 @@ import { clearNameKeys, releasedNames } from './clearNames.ts';
 import { askedAlone, namesAlone, READ_ALONE, type AlsoAsked } from './alone.ts';
 import type { SecondaryCache } from './secondaryCache.ts';
 import { Occupancy } from './occupancy.ts';
-import { categoryOf, type CopiedSpan, escapePositions, knownNameOf, type OffContainer, resolveSpans, type ResolvedSpans, withCopies } from './spans.ts';
+import { keyWritings, staysAsRead, tagTypeOf, type KeysToWrite, type Writing, writingAt, writtenAgain } from './recordKeys.ts';
+import { categoryOf, type CopiedSpan, escapePositions, type FinalSpan, knownNameOf, type OffContainer, type ResolveContext, resolveSpans, type ResolvedSpans, withCopies } from './spans.ts';
 import { urlWritingCanonical } from './urls.ts';
 
 /** A username's reading of letters alone, its words one space apart: a name's writing, which the registry may know. */
@@ -462,15 +463,15 @@ export async function mask(clear: string, deps: MaskDeps, signal: AbortSignal): 
 /**
  * A text masked once, each of its stretches as the masked text writes it (calls/ingestMask.ts), `copies` its copied values, each one span of
  * its tag's type where the readings over it allow (spans.ts, withCopies), `words` the stretches a contract writes, read and never masked
- * (spans.ts, besideWords). A stretch, [start, end) in clear units, a tag's span crosses is null, no part of the masked text alone;
- * `within`, the tag whose span holds it whole, if one does; `crossed`, whether a span of the text's own masking that reaches it stays in part
- * in clear, no tag of the write's standing for that part (spans.ts, hiddenInValues).
+ * (spans.ts, besideWords), `keys` its records' keys (recordKeys.ts). A stretch, [start, end) in clear units, a tag's span crosses is null, no
+ * part of the masked text alone; `within`, the tag whose span holds it whole, if one does; `crossed`, whether a span of the text's own masking
+ * that reaches it stays in part in clear, no tag of the write's standing for that part (spans.ts, hiddenInValues).
  */
 export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ readonly start: number; readonly end: number }>, deps: MaskDeps,
-    signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = []): Promise<{
+    signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = [], keys?: KeysToWrite): Promise<{
     readonly result: MaskResult; readonly masked: ReadonlyArray<string | null>; readonly within: ReadonlyArray<string | null>; readonly crossed: readonly boolean[];
 }> {
-    const { result, tagged, escaped, resolved } = await masking(clear, deps, signal, copies, words);
+    const { result, tagged, escaped, resolved } = await masking(clear, deps, signal, copies, words, keys);
     const escapedAt = escapedOffsets(clear, escaped);
     const masked = stretches.map(({ start, end }) => {
         const from = escapedAt[start]!;
@@ -736,8 +737,8 @@ function escapedOffsets(clear: string, escaped: string): number[] {
 }
 
 /** The whole composition: the result, and what mask() leaves behind and maskDetailed() reads. */
-async function masking(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = []) {
-    return writeOfPlan(await plan(clear, deps, signal, copies, words), deps);
+async function masking(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = [], keys?: KeysToWrite) {
+    return writeOfPlan(await plan(clear, deps, signal, copies, words, keys), deps);
 }
 
 /** Stages 1 to 10 whole, as a write's tags are minted from them: a turn's (calls/turnMask.ts) reads one plan for its write and its question. */
@@ -797,10 +798,61 @@ export function writeOfPlan(planned_: WholePlan, deps: MaskDeps) {
 }
 
 /**
- * Stages 1 to 10, and their clock: what masking() and planMask() share; a write's copied values' intervals (maskInStretches) taken after the
- * precedence, a contract's words out of every reading before it.
+ * The spans of a typed write with each value of its key in its one writing (recordKeys.ts), in every record of it. The text is resolved `again`
+ * with what these hide past the records' readings, so that no word stands in clear beside its tag: a name, a reading as any other, carried to its
+ * other occurrences; and what a key hides wherever else the values write it (writtenAgain), as a copied value is. But a value that stays as its
+ * records read it (staysAsRead) does so in every field of the key that the write has it in, whatever another key hides.
  */
-async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = []) {
+function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, at: (clear: number) => number,
+    again: (named: readonly NerSpan[], copies: readonly CopiedSpan[]) => ResolvedSpans, deps: MaskDeps): ResolvedSpans {
+    type Value = { readonly field: string; readonly value: string; readonly at: readonly number[] };
+    type Place = { readonly start: number; readonly end: number; readonly own: Writing; readonly writing: Writing };
+    const values = keys.values.map((key): Value => ({ ...key, at: key.at.map(at).filter((start) => escaped.startsWith(key.value, start)) }));
+    const read = (spans: readonly FinalSpan[], { value, at: starts }: Value) => starts.map((start) => ({ start, end: start + value.length, own: writingAt(spans, start, start + value.length) }));
+    const stays = staysAsRead(values, keys.rows);
+    const asRead = values.filter(({ value }) => stays(value)).flatMap((key) => read(first.spans, key).flatMap(({ own, ...place }): Place[] => (own === null ? [] : [{ ...place, own, writing: own }])));
+    const written = (spans: readonly FinalSpan[], before: ReadonlyMap<Value, Writing>) => {
+        const places: Place[] = [], writings = new Map<Value, Writing>();
+        for (const key of values.filter(({ value }) => !stays(value))) {
+            const of = read(spans, key), own = of.map((place) => place.own);
+            const taken = own.every((one) => one !== null) ? keyWritings(key.value, own, keys.rows.get(key.field)!, before.get(key)) : null;
+            if (taken?.[0] === undefined) continue;
+            writings.set(key, taken[0]);
+            places.push(...of.map((place, i) => ({ ...place, own: place.own!, writing: taken[i]! })));
+        }
+        return { places, writings };
+    };
+    const spansOf = (places: readonly Place[]) => places.flatMap(({ start, writing }) => writing.map((s): FinalSpan => ({ ...s, start: start + s.start, end: start + s.end })));
+    const takenBy = (places: readonly Place[]) => {
+        const taken = new Occupancy(escaped.length);
+        for (const place of places) taken.add(place);
+        return taken;
+    };
+    const kept = takenBy(asRead);
+    let resolved = first;
+    let { places, writings } = written(resolved.spans, new Map());
+    const named = places.flatMap(({ start, own, writing }) => writing.flatMap((s): NerSpan[] => (isName(s.type) && !own.some((o) => o.start === s.start && o.end === s.end)
+        ? [{ start: start + s.start, end: start + s.end, type: s.type, category: KNOWN_READING[s.type], score: 1 }] : [])));
+    const keyed = takenBy(places);
+    const others = keys.words.map((s) => ({ ...s, start: at(s.start), end: at(s.end) })).filter((s) => !keyed.overlaps(s));
+    const copies = writtenAgain(escaped, spansOf(places), resolved.spans, others)
+        .map((s): CopiedSpan => ({ start: s.start, end: s.end, type: tagTypeOf(s), category: isName(s.type) ? undefined : categoryOf(s) }));
+    if (named.length + copies.length > 0) {
+        resolved = again(named, copies);
+        places = written(resolved.spans, writings).places;
+    }
+    const taken = takenBy(places);
+    return {
+        ...resolved, hidden: [...resolved.hidden.filter((line) => !kept.overlaps(line)), ...first.hidden.filter((line) => kept.overlaps(line))],
+        spans: [...resolved.spans.filter((s) => !taken.overlaps(s) && !kept.overlaps(s)), ...spansOf([...asRead, ...places])].sort((a, b) => a.start - b.start || a.end - b.end),
+    };
+}
+
+/**
+ * Stages 1 to 10, and their clock: what masking() and planMask() share; a write's copied values' intervals (maskInStretches) taken after the
+ * precedence, a contract's words out of every reading before it, and its records' keys written after both.
+ */
+async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = [], keys?: KeysToWrite) {
     signal.throwIfAborted();
     if (LONE_SURROGATE.test(clear)) throw new MaskInputRefused('ill_formed_utf16');
     const now = deps.clock ?? (() => 0);
@@ -860,22 +912,33 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     // A registry that holds names: a name is looked up inside a released reading over the scan's whole bound (pipeline/spans.ts).
     const context = { profile: deps.profile ?? DEFAULT_PROFILE, knownName, knowsNames: deps.knownTypes !== undefined && deps.knownTypes.size > 0,
         ...(contract === undefined ? {} : { words: contract }) };
-    let resolved: ResolvedSpans = resolveSpans(escaped, detectorSpans, nerSpans, context);
+    let readings: readonly NerSpan[] = nerSpans;
+    let resolving: ResolveContext = context;
+    let resolved: ResolvedSpans = resolveSpans(escaped, detectorSpans, readings, resolving);
     lap('stages');
     const second = { texts: 0, sent: 0 };
     if (resolved.offContainers.length > 0) {
         // The URLs' own text's readings are no reading of a container's text (pipeline/spans.ts, THE URLS' OWN TEXT).
         const read = await secondReading(deps.ner, escaped, resolved.offContainers, nerSpans.filter((s) => s.fromUrl !== true), signal, deps.secondary, second);
         lap('ner');
-        const keys = new Set(read.map((s) => `${s.start}:${s.end}:${s.category}`));
-        if (read.length > 0) resolved = resolveSpans(escaped, detectorSpans, [...nerSpans, ...read].sort((a, b) => a.start - b.start || a.end - b.end), { ...context, second: keys });
+        if (read.length > 0) {
+            readings = [...nerSpans, ...read].sort((a, b) => a.start - b.start || a.end - b.end);
+            resolving = { ...context, second: new Set(read.map((s) => `${s.start}:${s.end}:${s.category}`)) };
+            resolved = resolveSpans(escaped, detectorSpans, readings, resolving);
+        }
         lap('stages');
     }
     // Each copied value as the masker made it, its interval one span of its tag's type, whatever the words glued to it read as.
-    if (copies.length > 0) {
-        const read = copies.map((c): CopiedSpan => ({ ...inEscaped(c), type: c.type,
-            category: c.type === 'IDENTIFIER' && c.id !== undefined ? provedReading(deps.keys, clear.slice(c.start, c.end), c.id) : undefined }));
-        resolved = { ...resolved, spans: withCopies(escaped, resolved.spans, read, context) };
+    const copiedSpans = copies.map((c): CopiedSpan => ({ ...inEscaped(c), type: c.type,
+        category: c.type === 'IDENTIFIER' && c.id !== undefined ? provedReading(deps.keys, clear.slice(c.start, c.end), c.id) : undefined }));
+    const copied = (of: ResolvedSpans, more: readonly CopiedSpan[]): ResolvedSpans => (copies.length + more.length === 0 ? of
+        : { ...of, spans: withCopies(escaped, of.spans, [...copiedSpans, ...more], context) });
+    resolved = copied(resolved, []);
+    if (keys !== undefined && keys.values.length > 0) {
+        // What the keys hide is hidden whatever the profile leaves in clear, as a copied value is.
+        resolved = keysWritten(escaped, resolved, keys, (at) => escapedAt[at]!,
+            (named, more) => copied(resolveSpans(escaped, detectorSpans, [...readings, ...named].sort((a, b) => a.start - b.start || a.end - b.end), resolving), more), deps);
+        lap('stages');
     }
     const spans = resolved.spans;
 

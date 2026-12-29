@@ -21,9 +21,9 @@ import { boundConsent, exitsOf, type Exits } from './exit.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import type { QuestionVocabulary } from '../pipeline/question.ts';
 import type { SelfWrap } from '../custody/types.ts';
-import { maskQuestionTexts, type QuestionCallDeps, type QuestionMaskCall } from './questionMask.ts';
+import { maskQuestionTexts, type QuestionCallDeps, type QuestionMaskCall, type ToolText } from './questionMask.ts';
 import { refused } from './refusal.ts';
-import { fieldsOf, walk, type Names } from './toolMembers.ts';
+import { fieldsOf, walk, type Names, type Take } from './toolMembers.ts';
 
 /** What the server's reader made of the wire's request: a question's, its vocabulary none for a tool whose call masks nothing. */
 export type ToolMaskCall = Omit<QuestionMaskCall, 'vocabulary' | 'context'> & {
@@ -69,10 +69,10 @@ export async function toolMask(call: ToolMaskCall, deps: QuestionCallDeps, signa
     if (toolReadsCatalog(admitted.tool) && call.catalog === null) throw new Error('a tool\'s call names the catalog and its masking was handed none');
     const typed = call.catalog === null ? null : fieldsOf(admitted.payload.call, entry, call.catalog);
     const names: Names = { fields: typed?.fields ?? new Set(), unknown: new Set(typed !== null && typed.fields === null ? [typed.member] : []) };
-    const texts: string[] = [];
+    const texts: ToolText[] = [];
     let masked: readonly string[] = [];
-    const take = (text: string) => {
-        const at = texts.push(text) - 1;
+    const take: Take = (text, of) => {
+        const at = texts.push({ text, ...(of === undefined ? {} : { of: { type: admitted.payload.call[typed!.member] as string, ...of } }) }) - 1;
         return () => masked[at]!;
     };
     const built = names.unknown.size > 0 ? [] : Object.entries(admitted.payload.call).map(([name, value]) => [name, walk(value, entry[name]!, take, names, name)] as const);
