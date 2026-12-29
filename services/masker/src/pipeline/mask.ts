@@ -28,7 +28,7 @@ import { mintNamespace } from '../tags/namespace.ts';
 import { canonicalName, softHyphensApart } from '../tags/normalize.ts';
 import { CANONICAL_BYTES, capOf } from '../codec/content.ts';
 import { maskedBy, type MaskedBy, type WindowPlan } from '../maskedBy.ts';
-import type { Candidate, ValueCandidate } from './candidate.ts';
+import type { Candidate, NameCandidate, ValueCandidate } from './candidate.ts';
 import { corefer, lookupParts } from './coreference.ts';
 import type { GateName } from './gates.ts';
 import { utf8Length } from './largeValue.ts';
@@ -179,6 +179,11 @@ export type MaskDeps = {
      * carry two tags.
      */
     readonly knownTypes?: ReadonlyMap<string, NameType>;
+    /**
+     * A turn's (calls/turnMask.ts): the types that the stores' tags stand under of the names its asker's view shows and `knownTypes` lacks, those
+     * whose type no context gave among them: what a word that takes such a tag is written as (heldTags.ts), and no name's type anywhere else.
+     */
+    readonly shownTypes?: ReadonlyMap<string, NameType>;
     /** The project's vetoes the core read beside the generation: no join of two names this masking makes crosses one (tags/vetoes.ts). None, every join. */
     readonly vetoes?: Vetoes;
     /**
@@ -228,6 +233,8 @@ export type IdentityProposal = {
     readonly commitment: string;
     readonly canonical: string;
     readonly words?: readonly string[];
+    /** A name whose type no reading in a context gives (pipeline/candidate.ts): the registry keeps it as one read in part. */
+    readonly unsettled?: true;
 };
 
 export type MaskCounts = {
@@ -491,10 +498,12 @@ export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ 
 
 /**
  * A page's registry (docs/architecture/formats/codec.md, "A page's registry"), from its spans and their tags in their order: each Tier 1 and 2 tag's occurrences,
- * each the place of the surface that stood there among its identity's surfaces, whether the coreference linked it and a name's span's own type;
- * and each identity given a writing inside a URL in place of another, with that one's id under its span's type. None where the write names no entity.
+ * each the place of the surface that stood there among its identity's surfaces, whether the coreference linked it and a name's span's own type,
+ * none where no context gave it (`unsettled`, the canonicals whose type none did); and each identity given a writing inside a URL in place of
+ * another, with that one's id under its span's type. None where the write names no entity.
  */
-export function registryOf(planned: readonly Planned[], tagged: ReadonlyArray<{ readonly tag: string }>, forms: readonly DisplayForm[], keys: TagKeys): Pick<FamilyDictionary, 'occurrences' | 'urlWritings'> {
+export function registryOf(planned: readonly Planned[], tagged: ReadonlyArray<{ readonly tag: string }>, forms: readonly DisplayForm[], keys: TagKeys,
+    unsettled: ReadonlySet<string> = new Set()): Pick<FamilyDictionary, 'occurrences' | 'urlWritings'> {
     const places = new Map<string, Map<string, number>>();
     for (const f of forms) {
         const surfaces = places.get(f.id) ?? new Map<string, number>();
@@ -507,7 +516,8 @@ export function registryOf(planned: readonly Planned[], tagged: ReadonlyArray<{ 
         const read = tagAt(tag, 0);
         if (read === null || read.kind !== 'tier12') return;
         const p = planned[i] as Planned;
-        occurrences.push({ id: read.id, place: places.get(read.id)!.get(p.value)!, linked: p.linked === true, detected: isName(p.span.type) ? p.span.type : null });
+        const guessed = (p.span as NameCandidate).ofCard === true || unsettled.has(p.canonical!);
+        occurrences.push({ id: read.id, place: places.get(read.id)!.get(p.value)!, linked: p.linked === true, detected: isName(p.span.type) && !guessed ? p.span.type : null });
         if (p.inPlaceOf === undefined) return;
         const inPlaceOf = identify(keys, p.inPlaceOf.type, p.inPlaceOf.canonical).id;
         pairs.set(`${read.id}${inPlaceOf}`, { writing: read.id, inPlaceOf });
@@ -751,11 +761,15 @@ export function planWhole(clear: string, deps: MaskDeps, signal: AbortSignal): P
 
 /** A write of a plan read: its namespace minted, its tags, its masked text, its registry, its lookup pairs and its keys; what mask() answers. */
 export function writeOfPlan(planned_: WholePlan, deps: MaskDeps) {
-    const { escaped, planned, savedTypes, resolved, coreference, emptyCanonical, proposed, second, alone, timings, lap } = planned_;
+    const { escaped, planned, savedTypes, known, resolved, coreference, emptyCanonical, proposed, second, alone, timings, lap } = planned_;
     const namespace = mintNamespace(deps.random);
     const { tagged, identities, tier3, forms, anchors, cards, redactedLarge } = tagSpans(planned, savedTypes, deps.keys, namespace);
     const masked = writeMasked(escaped, tagged);
-    const registry = registryOf(planned, tagged, forms, deps.keys);
+    // The names whose type no context gives, in no place of the text and in none before it that the registry learned one from.
+    const names = planned.filter((p) => p.redact !== true && isName(p.span.type));
+    const settled = new Set([...known.keys(), ...names.filter((p) => (p.span as NameCandidate).unsettled !== true).map((p) => p.canonical!)]);
+    const unsettled = new Set(names.map((p) => p.canonical!).filter((canonical) => !settled.has(canonical)));
+    const registry = registryOf(planned, tagged, forms, deps.keys, unsettled);
     lap('tags');
 
     const all = [...identities.values()];
@@ -780,7 +794,7 @@ export function writeOfPlan(planned_: WholePlan, deps: MaskDeps) {
         namespace,
         anchors,
         identities: all.map((i) => ({ id: i.id, class: i.class, type: i.type, commitment: i.commitment, canonical: i.canonical,
-            ...(i.class === 'name' && i.type === 'PERSON' ? { words: nameWordKeys(deps.keys, i) } : {}) })),
+            ...(i.class === 'name' && i.type === 'PERSON' ? { words: nameWordKeys(deps.keys, i) } : {}), ...(i.class === 'name' && unsettled.has(i.canonical) ? { unsettled: true as const } : {}) })),
         mentionLookup,
         urlWritings,
         dictionary: { tier3, forms: heldForms(forms, all), ...registry },
@@ -832,7 +846,7 @@ function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, a
     let resolved = first;
     let { places, writings } = written(resolved.spans, new Map());
     const named = places.flatMap(({ start, own, writing }) => writing.flatMap((s): NerSpan[] => (isName(s.type) && !own.some((o) => o.start === s.start && o.end === s.end)
-        ? [{ start: start + s.start, end: start + s.end, type: s.type, category: KNOWN_READING[s.type], score: 1 }] : [])));
+        ? [{ start: start + s.start, end: start + s.end, type: s.type, category: KNOWN_READING[s.type], score: 1, ...((s as NameCandidate).unsettled === true ? { ofCard: true as const } : {}) }] : [])));
     const keyed = takenBy(places);
     const others = keys.words.map((s) => ({ ...s, start: at(s.start), end: at(s.end) })).filter((s) => !keyed.overlaps(s));
     const copies = writtenAgain(escaped, spansOf(places), resolved.spans, others)
@@ -1002,7 +1016,7 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     }
     lap('canonicals');
     // The registry's saved type of each name's canonical it knows: the identity is one under any name's type, its class `name`
-    // (tags/identity.ts), and it keeps the first type the project gave it.
+    // (tags/identity.ts), and it keeps the first type that a reading in a context gave it in the project.
     const known = new Map<string, NameType>();
     const nameCanonicals = [...new Set(planned.filter((p) => !p.redact && isName(p.span.type)).map((p) => p.canonical!))].filter((canonical) => {
         const saved = deps.knownTypes === undefined ? undefined : deps.knownTypes.get(identify(deps.keys, 'PERSON', canonical).id);
@@ -1074,6 +1088,7 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
                 if (isName(p.span.type) && !savedTypes.has(writing)) {
                     const saved = deps.knownTypes === undefined ? undefined : deps.knownTypes.get(identify(deps.keys, 'PERSON', writing).id);
                     savedTypes.set(writing, saved ?? savedTypes.get(p.canonical)!);
+                    if (saved !== undefined) known.set(writing, saved);
                 }
                 p.inPlaceOf = { type: p.span.type as Tier12Type, canonical: p.canonical };
                 p.canonical = writing;
@@ -1081,5 +1096,5 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
         }
     }
     lap('coreference');
-    return { escaped, planned, savedTypes, resolved, coreference: coreference.counts, emptyCanonical, proposed: nameCanonicals.length, second, alone, timings, lap };
+    return { escaped, planned, savedTypes, known, resolved, coreference: coreference.counts, emptyCanonical, proposed: nameCanonicals.length, second, alone, timings, lap };
 }

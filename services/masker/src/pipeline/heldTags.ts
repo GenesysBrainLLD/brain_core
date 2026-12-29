@@ -24,8 +24,8 @@ import { identitiesOf } from './recordKeys.ts';
 import { COPIED_READING, type FinalSpan } from './spans.ts';
 import { urlsOf } from './urls.ts';
 
-/** A tag that the stores hold, as a writing may take it: its type, the canonical of the writing that mints it, and the reading that gives it. */
-type HeldTag = { readonly type: Tier12Type; readonly id: string; readonly canonical: string; readonly category: Reading };
+/** A tag that the stores hold, as a writing may take it: its type, the canonical of the writing that mints it, the reading that gives it, and whether no context gave a name's type. */
+type HeldTag = { readonly type: Tier12Type; readonly id: string; readonly canonical: string; readonly category: Reading; readonly unsettled?: true };
 
 /** The stores as one question reads them: each phrase and each writing looked up once. */
 export type Stores = {
@@ -40,7 +40,7 @@ export type Stores = {
     readonly holds: (writing: string) => readonly HeldTag[];
 };
 
-export function storesOf(keys: TagKeys, { entries, keys: ofKeys, ids }: QuestionVocabulary, knownTypes: ReadonlyMap<string, NameType> | undefined): Stores {
+export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys' | 'knownTypes' | 'shownTypes'>, { entries, keys: ofKeys, ids }: QuestionVocabulary): Stores {
     const shown = new Map<string, boolean>();
     // The entry of a phrase of two words stands among the keys' once in 2^24, by how it begins (packages/gbtag, VOCABULARY_KEY_ENTRY).
     const has = (phrase: string) => {
@@ -60,8 +60,9 @@ export function storesOf(keys: TagKeys, { entries, keys: ofKeys, ids }: Question
     let places: ReadonlyMap<string, number> | undefined;
     const read = (writing: string): readonly HeldTag[] => {
         const tags = [...identitiesOf(keys, writing)].flatMap(([id, { canonical, category }]): HeldTag[] => {
-            const type = !ids.has(id) ? undefined : category === undefined ? knownTypes?.get(id) : TAG_TYPE[category] as Tier12Type;
-            return type === undefined ? [] : [{ type, id, canonical, category: category ?? COPIED_READING[type]! }];
+            const known = knownTypes?.get(id);
+            const type = !ids.has(id) ? undefined : category === undefined ? known ?? shownTypes?.get(id) : TAG_TYPE[category] as Tier12Type;
+            return type === undefined ? [] : [{ type, id, canonical, category: category ?? COPIED_READING[type]!, ...(category === undefined && known === undefined ? { unsettled: true } : {}) }];
         });
         if (tags.length < 2) return tags;
         const place = places ??= new Map([...ids].map((id, at) => [id, at]));
@@ -102,13 +103,13 @@ const idOf = (keys: TagKeys, p: Planned): string | undefined =>
  * its words alone, then with the signs glued to them; a span under it goes with it whole, or the writing stays: one that the question shows in
  * clear too, which a turn's write tags.
  */
-export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Planned[], deps: Pick<MaskDeps, 'keys' | 'knownTypes'>,
+export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Planned[], deps: Pick<MaskDeps, 'keys' | 'knownTypes' | 'shownTypes'>,
     vocabulary: QuestionVocabulary | null, signal: AbortSignal): Promise<HeldPlan<P>> {
     const { escaped } = plan;
     const none = { plan, kept, inPlace: new Map<Planned, string>(), taken: 0, words: 0 };
     if (vocabulary === null) return none;
     const { ids } = vocabulary;
-    const stores = storesOf(deps.keys, vocabulary, deps.knownTypes);
+    const stores = storesOf(deps, vocabulary);
     if (!stores.told) return none;
     // What covers each character: nothing, a span that stays, or, by its number, one that a held tag may replace.
     const under = new Int32Array(escaped.length);
@@ -229,7 +230,7 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
     const inPlace = new Map(kept.flatMap((p): Array<[Planned, string]> => { const id = gone.get(p); return id === undefined ? [] : [[p, id]]; }));
     const added = taken.map(({ start, end, tag }): Planned => {
         const place = { start, end, source: 'ner' as const, score: 1, category: tag.category };
-        return { span: isName(tag.type) ? { ...place, type: tag.type, canonical: tag.canonical, tagType: tag.type } : { ...place, type: tag.type as Exclude<Tier12Type, NameType> }, value: written(start, end), canonical: tag.canonical };
+        return { span: isName(tag.type) ? { ...place, type: tag.type, canonical: tag.canonical, tagType: tag.type, ...(tag.unsettled === true ? { unsettled: true as const } : {}) } : { ...place, type: tag.type as Exclude<Tier12Type, NameType> }, value: written(start, end), canonical: tag.canonical };
     });
     const read = (spans: readonly Planned[]) => [...spans.filter((p) => !gone.has(p)), ...added].sort((a, b) => a.span.start - b.span.start);
     const savedTypes = new Map([...plan.savedTypes, ...taken.flatMap(({ tag }): Array<[string, NameType]> => (isName(tag.type) ? [[tag.canonical, tag.type]] : []))]);

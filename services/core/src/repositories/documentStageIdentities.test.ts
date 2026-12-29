@@ -41,9 +41,9 @@ const SUM = '1,200 euros';
 const noMasker: ClearFormsRewrite = async () => { throw new Error('the masker is asked nothing: she is erased by her tag'); };
 
 /** The registry holding an identity as `type`, as a write before this one claimed it: its id, its class, its commitment. */
-async function held(w: StageWorld, id: string, type: 'PERSON' | 'ORGANIZATION'): Promise<void> {
-    await s.sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment)
-        VALUES (${w.projectId}, ${id}, 'name', ${type}, ${commitmentOf(id)})`;
+async function held(w: StageWorld, id: string, type: 'PERSON' | 'ORGANIZATION', inPart = false): Promise<void> {
+    await s.sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment, parts_only)
+        VALUES (${w.projectId}, ${id}, 'name', ${type}, ${commitmentOf(id)}, ${inPart})`;
 }
 
 /** The registry's type of an identity, and whether its canonical is in the Space: what a claim leaves of it. */
@@ -59,7 +59,7 @@ async function registryOf(w: StageWorld, id: string): Promise<{ readonly type: s
  * name in clear written as the identity's tag of `type`, proposed under `type` with its canonical among the write's values, and the sum as
  * a value of the call's own write. Every other text and call as the world's double answers it (testing/stageWorld.ts, derivedMasker).
  */
-function minting(script: { readonly caller: string; readonly id: string; readonly type: 'PERSON' | 'ORGANIZATION'; readonly name?: string }): LaterDoubles['masker'] {
+function minting(script: { readonly caller: string; readonly id: string; readonly type: 'PERSON' | 'ORGANIZATION'; readonly name?: string; readonly inPart?: boolean }): LaterDoubles['masker'] {
     const base = derivedMasker();
     return {
         ...base,
@@ -73,7 +73,7 @@ function minting(script: { readonly caller: string; readonly id: string; readonl
             const blob = Buffer.from(blobUnder(request.currentEpoch)).toString('base64url');
             return {
                 ...answer, derived,
-                identities: names ? [{ id: script.id, class: 'name', type: script.type, commitment: commitmentOf(script.id), partsOnly: false }] : [],
+                identities: names ? [{ id: script.id, class: 'name', type: script.type, commitment: commitmentOf(script.id), partsOnly: script.inPart === true }] : [],
                 values: names ? [{ id: script.id, blob }] : [],
             };
         },
@@ -160,6 +160,24 @@ test('stage 2: a name the masker proposes a person and the registry holds an org
     assert.equal(row.summary, `TEST The board thanked ${AS_A_FIRM}, who paid the fee of ${amountIn(row.brief_ns)}.`, 'the brief names the name as the registry holds it');
     assert.deepEqual([row.tags, row.value_subjects], [[AS_A_FIRM], null], 'its tags the registry\'s type\'s, and no attribution: the brief names no person');
     assert.deepEqual(await registryOf(w, id), { type: 'ORGANIZATION', values: 1 }, 'the registry\'s type kept, the canonical written');
+});
+
+// @lesson -- red with a type that a card's words alone gave read as the registry's (ingestJobs.ts, readTypeMap's `whole`; derivedWrite.ts): the
+// brief, which reads the name in a context, is written by that type, its claim promotes the name under it, and the stage never says what it read.
+test('@lesson stage 2: a name that the registry holds in part, a card\'s, is stored by the type that the brief\'s context gives it, which the registry takes; one that the brief too reads in part, as the registry holds it', WAITS, async () => {
+    for (const inPart of [false, true]) {
+        const w = await stageWorld(s);
+        const doubles = laterDoubles([]);
+        const written = await receive(s, w, { content: 'TEST Minutes of the meeting of the board.' });
+        const two = await throughStages(s, w, written, 2, doubles);
+        const id = '6d'.repeat(8);
+        await held(w, id, 'PERSON', true);
+        const model = answering({ brief: brief(`TEST The board paid ${NAME}.`) });
+        const masker = minting({ caller: BRIEF_CALLER, name: NAME, id, type: 'ORGANIZATION', inPart });
+        assert.deepEqual(await settled(runStageTwo({ ...laterPorts(w, s.db, doubles), model: model.model, masker }, two)), { kind: 'committed', written: 1 });
+        const type = inPart ? 'PERSON' : 'ORGANIZATION', row = await briefOf(written);
+        assert.deepEqual([row.summary, row.tags, await registryOf(w, id)], [`TEST The board paid [${type}_${id}].`, [`[${type}_${id}]`], { type, values: 1 }], `read in part: ${inPart}`);
+    }
 });
 
 // The other face: derived.mask types the name an organization, and the registry holds it a person, beside the person the page shows.

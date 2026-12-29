@@ -22,7 +22,7 @@ import { canonicalName } from '../tags/normalize.ts';
 import { CANONICAL_BYTES, shapeOf, type WriteShape } from '../codec/content.ts';
 import { isMark } from '../detectors/separators.ts';
 import { DEFAULT_PROFILE, isNameReading, nameTypeOf, type Reading as Category } from '../categories.ts';
-import { codePointAt, codePointBefore, type Candidate } from './candidate.ts';
+import { codePointAt, codePointBefore, type Candidate, type NameCandidate } from './candidate.ts';
 import { asFolded, foldText, holdsAsFolded, pointView } from './fold.ts';
 import { personalOver, planMask, tagSpans, tier3Marks, toClearOffsets, writeMasked, type IdentityProposal, type MaskDeps, type MaskPlan, type Planned, type Tier3Mark } from './mask.ts';
 import { clearNameKeys, type ClearKeys, type ClearReading } from './clearNames.ts';
@@ -124,8 +124,8 @@ export type DerivedWork = { steps: number };
 export type DerivedKeys = { readonly erasureKeys: readonly string[]; readonly pieceKeys: readonly string[] };
 
 /**
- * An identity the derived write proposes, and of a name whether no whole reading made it -- only a reading's parts (THE PARTS) or a form two
- * identities share --: the core decides whether its registry learns it. A value is never so marked: only a name is read of its parts.
+ * An identity the derived write proposes, and of a name whether no whole reading in a context made it -- only a reading's parts (THE PARTS), a
+ * form two identities share, or a card's words alone (`unsettled`) --: the core decides whether its registry learns it. A value is never so marked.
  */
 export type DerivedIdentity = IdentityProposal & { readonly partsOnly: boolean };
 
@@ -1799,8 +1799,9 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
     mint.sort((a, b) => a.at - b.at);
     const minted = tagSpans(mint.map((m) => m.planned), savedTypes, deps.keys, namespace);
     const tagOf = new Map<Reading | PartDecision | Kept, string>();
-    // The identities a whole reading made: any other the write proposes, only parts made.
+    // The identities a whole reading made: any other the write proposes, only parts made; and those of them whose type a context gave.
     const ofReadings = new Set<string>();
+    const settled = new Set<string>();
     // Every writing the write gives an identity, by where it stands in its texts: a tag gives back the first (formsOfWrite).
     const writings: Array<{ readonly at: number; readonly tag: string; readonly form: string }> = [];
     // A model's value of rule 3 (RequestMasking) that is no data of the user's: no tag in its place and no identity of the write's.
@@ -1865,7 +1866,10 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
             tag = users;
         }
         tagOf.set(m.key, tag);
-        if (!m.part && TIER12_TAG.test(tag)) ofReadings.add(idOfTag(tag));
+        if (!m.part && TIER12_TAG.test(tag)) {
+            ofReadings.add(idOfTag(tag));
+            if ((m.planned.span as NameCandidate).unsettled !== true) settled.add(idOfTag(tag));
+        }
         if (TIER12_TAG.test(tag)) writings.push({ at: m.at, tag, form: m.planned.value });
     });
     counts.redactedLarge = minted.redactedLarge;
@@ -2080,7 +2084,8 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
         namespace,
         anchors,
         // A whole person's name with its words' keys, as a page's is proposed (mask.ts, writeOfPlan); one born of its parts, none.
-        identities: identities.map((i) => ({ id: i.id, class: i.class, type: i.type, commitment: i.commitment, canonical: i.canonical, partsOnly: i.class === 'name' && !ofReadings.has(i.id),
+        identities: identities.map((i) => ({ id: i.id, class: i.class, type: i.type, commitment: i.commitment, canonical: i.canonical, partsOnly: i.class === 'name' && !settled.has(i.id),
+            ...(i.class === 'name' && ofReadings.has(i.id) && !settled.has(i.id) ? { unsettled: true as const } : {}),
             ...(i.class === 'name' && i.type === 'PERSON' && ofReadings.has(i.id) ? { words: nameWordKeys(deps.keys, i) } : {}) })),
         dictionary: { tier3: minted.tier3, forms: formsOfWrite(anchors.map(idOfTag), own, src, shape) },
         shape,

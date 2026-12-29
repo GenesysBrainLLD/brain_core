@@ -1,6 +1,6 @@
 // The step's nodes and what the judge reads of each, functions of the documents present alone and never of their order:
 // a node is a name's identity, the tag of its written form; its type the majority of the types its mentions were detected as, at a tie
-// the type's name first, never the type the registry saved, which is the first one saved; its shown name the surface the most pages give
+// the type's name first, one no context gave counted only where none did, never the type the registry saved; its shown name the surface the most pages give
 // it, at a tie the string; its evidence, a window of each of its mentions, 160 code points of the rebuilt page on each side and the
 // mention between « and ». A pair's passages are chosen for the pair: of a node's windows, the one holding the most of the other name's
 // words, at a tie the one of the most words, then the smallest SHA-256; beside it the one adding the most words that one lacks, none where
@@ -139,7 +139,8 @@ export async function nodeViews(pages: readonly RebuiltPage[], pace: () => Promi
     let read = 0;
     for (const [id, all] of await pacedSort([...mentions], ([a], [b]) => (a < b ? -1 : 1), pace)) {
         const types = new Map<NameType, number>();
-        for (const { m } of all) types.set(m.detected, (types.get(m.detected) ?? 0) + 1);
+        const settled = all.some(({ m }) => m.unsettled !== true);
+        for (const { m } of all) if (!settled || m.unsettled !== true) types.set(m.detected, (types.get(m.detected) ?? 0) + 1);
         const type = [...types].sort(([s, n], [t, k]) => k - n || (s < t ? -1 : s > t ? 1 : 0))[0]![0];
         // The surface written most, the first by its code points of those written as often: one pass over the node's surfaces.
         let [shown, most] = ['', -1];

@@ -346,7 +346,7 @@ export async function namesAlone(port: NerPort, escaped: string, spans: readonly
     // Read with no context, such a name weighs nothing where the text's readings vote its type: any of them settles it (pipeline/spans.ts).
     for (const card of cards) {
         for (const r of byText.get(card.text) ?? []) {
-            if (NAMES.has(r.category)) add({ ...r, start: r.start + card.start, end: r.end + card.start, score: 0 });
+            if (NAMES.has(r.category)) add({ ...r, start: r.start + card.start, end: r.end + card.start, score: 0, ofCard: true });
         }
     }
     return out.sort((a, b) => a.start - b.start || a.end - b.end);

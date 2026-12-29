@@ -24,6 +24,10 @@ export type NameCandidate = {
     readonly canonical?: string;
     /** The type its tag is written under, which the resolution gives a final name span: the registry's, else its identity's vote. */
     readonly tagType?: NameType;
+    /** Read of a card's words by themselves (ner/port.ts, NerSpan.ofCard), or another occurrence of such a reading. */
+    readonly ofCard?: true;
+    /** Whether `tagType` is what cards' words alone read, or a tag's that is so: a type no context gave, the registry's none either. */
+    readonly unsettled?: true;
     /** Read in the URLs' own text (ner/port.ts, NerSpan.fromUrl). */
     readonly fromUrl?: true;
 };
@@ -46,7 +50,8 @@ export const fromDetector = (span: DetectorSpan): Candidate => ({ ...span, sourc
 export const fromNer = (span: NerSpan): NameCandidate | ValueCandidate => {
     const mark = span.fromUrl === true ? { fromUrl: true as const } : {};
     return isNameReading(span.category)
-        ? { start: span.start, end: span.end, type: nameTypeOf(span.category), source: 'ner', score: span.score, category: span.category, ...mark }
+        ? { start: span.start, end: span.end, type: nameTypeOf(span.category), source: 'ner', score: span.score, category: span.category, ...mark,
+            ...(span.ofCard === true ? { ofCard: true as const } : {}) }
         : { start: span.start, end: span.end, type: span.type as Exclude<EntityType, NameType>, source: 'ner', score: span.score, category: span.category, ...mark };
 };
 

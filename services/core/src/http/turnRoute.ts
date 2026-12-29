@@ -319,10 +319,13 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                 if (extendDeadline?.() !== true) return internal({ failure: 'deadline_exceeded' });
             }
             let masked: TurnMaskAnswer;
+            // The names its asker's view shows that the project's newest leave out, one whose type no context gave among them (registryWrite.ts, promotion).
+            const known = new Set(turn.read.carried.known.map((k) => k.id));
+            const viewed = call.knownIdentities.filter((k) => !known.has(k.id)).map(({ id, type }) => ({ id, type }));
             try {
                 masked = await masker.turnMask({
                     envelope: call.envelope, proof: call.proof, context: call.context, roots: call.roots, epochKeys: turn.read.carried.epochKeys.map(wireOf),
-                    knownIdentities: turn.read.carried.known, vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile, vocabulary: read.vocabulary as VocabularySummary,
+                    knownIdentities: turn.read.carried.known, ...(viewed.length === 0 ? {} : { shownIdentities: viewed }), vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile, vocabulary: read.vocabulary as VocabularySummary,
                     anchors: anchorsOf(want, turn.read, presented),
                     ...(gesture === null ? {} : {
                         publish: { memoryId: header.pub!, namespace: gesture.namespace!, text: gesture.text!, dictionary: gesture.pieces.map((hex) => Buffer.from(hex, 'hex').toString('base64url')) },

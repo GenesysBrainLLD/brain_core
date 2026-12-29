@@ -36,6 +36,7 @@ import { catalogColumn, catalogOf } from './catalogNames.ts';
 import { instantOf } from './instants.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf } from './listParameter.ts';
+import { asRowsWrite, tagsOfRow, tagsOfTag } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, ruleNames, type ReadFactColumns, type ReadFilters } from './readRule.ts';
 import { unitWords } from './writtenKeys.ts';
 import { recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
@@ -371,20 +372,25 @@ const statedWithin = (day: Column, stated: Column, period: Period): SQL => sql`(
 const statedOutside = (day: Column, stated: Column, period: Period): SQL => sql`(CASE WHEN ${stated}
     THEN NOT pg_catalog.daterange(${period.from}::pg_catalog.date, ${period.to}::pg_catalog.date, '[]') OPERATOR(pg_catalog.@>) ${day}
     ELSE ${day} < ${period.from}::pg_catalog.date END)`;
-/** A text column equal to a value, letters' case aside. */
-const sameText = (column: Column, value: string): SQL => sql`(pg_catalog.lower(${column}) = pg_catalog.lower(${value}::pg_catalog.text))`;
+// A text a filter asks, or one of several, is asked as the rows may write it: a name's tag in it under every type (nameTags.ts, asRowsWrite).
 /** A text column one of a list of values, letters' case aside: both sides lowered by Postgres, as sameText lowers them. */
 const lowerIn = (column: Column, values: readonly string[]): SQL =>
     sql`(pg_catalog.lower(${column}) = ANY(ARRAY(SELECT pg_catalog.lower(asked.text) FROM pg_catalog.unnest(${sql.param([...values])}::pg_catalog.text[]) AS asked(text))))`;
-/** A text column holding a text, letters' case aside. */
-const holdsText = (column: Column, text: string): SQL => sql`(pg_catalog.strpos(pg_catalog.lower(${column}), pg_catalog.lower(${text}::pg_catalog.text)) > 0)`;
-/** A list of texts one of which holds a text, letters' case aside. */
-const someHolds = (texts: Column, text: string): SQL =>
-    sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text) WHERE pg_catalog.strpos(pg_catalog.lower(held.text), pg_catalog.lower(${text}::pg_catalog.text)) > 0)`;
+/** A text column equal to a value, letters' case aside. */
+const sameText = (column: Column, value: string): SQL => {
+    const written = asRowsWrite(value);
+    return written.length > 1 ? lowerIn(column, written) : sql`(pg_catalog.lower(${column}) = pg_catalog.lower(${value}::pg_catalog.text))`;
+};
 /** A list of texts one of which holds one of the texts asked, letters' case aside. */
-const someHoldsOne = (texts: Column, asked: readonly string[]): SQL =>
-    sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text), pg_catalog.unnest(${sql.param([...asked])}::pg_catalog.text[]) AS asked(text)
+const someHoldsOne = (texts: Column | SQL, asked: readonly string[]): SQL =>
+    sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text), pg_catalog.unnest(${sql.param(asked.flatMap(asRowsWrite))}::pg_catalog.text[]) AS asked(text)
         WHERE pg_catalog.strpos(pg_catalog.lower(held.text), pg_catalog.lower(asked.text)) > 0)`;
+/** A text column holding a text, letters' case aside. */
+const holdsText = (column: Column, text: string): SQL => (asRowsWrite(text).length > 1 ? someHoldsOne(sql`ARRAY[${column}]`, [text])
+    : sql`(pg_catalog.strpos(pg_catalog.lower(${column}), pg_catalog.lower(${text}::pg_catalog.text)) > 0)`);
+/** A list of texts one of which holds a text, letters' case aside. */
+const someHolds = (texts: Column, text: string): SQL => (asRowsWrite(text).length > 1 ? someHoldsOne(texts, [text])
+    : sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text) WHERE pg_catalog.strpos(pg_catalog.lower(held.text), pg_catalog.lower(${text}::pg_catalog.text)) > 0)`);
 /** A list of handles holding one, through the list's GIN index, whose predicate the first term states. */
 const holdsTag = (tags: Column, tag: string | Column): SQL =>
     sql`(pg_catalog.cardinality(${tags}) > 0 AND ${tags} OPERATOR(pg_catalog.@>) ARRAY[${typeof tag === 'string' ? sql`${tag}::pg_catalog.text` : tag}])`;
@@ -398,29 +404,29 @@ const IDENTITY = new RegExp(IDENTITY_TAG.pattern, 'u');
 
 /**
  * The classes of the tags a statement names, at its read's generation, the CTE `asked_class` it reads once: each tag as it is written,
- * then, where its id was saved under its type, each other identity of its class, as its saved type writes its tag, by index; GB013 where
- * the generation is gone, which `held`, read at the statement's top, raises whether its scans find a row or none.
+ * then, where the registry holds its id in its class, every other tag of its identity's and of each other identity's of its class
+ * (nameTags.ts), by index; GB013 where the generation is gone, which `held`, read at the statement's top, raises whether its scans find a row or none.
  */
 function askedClassCte(db: Executor, projectId: string, generation: number, tags: readonly string[]) {
     const ids = tags.map((tag) => (IDENTITY.test(tag) ? tag.slice(-17, -1) : ''));
-    const types = tags.map((tag) => (IDENTITY.test(tag) ? tag.slice(1, -18) : ''));
     const g = sql`${generation}::pg_catalog.int8`;
     return db.$with('asked_class', { asked: sql<string>`asked`.as('asked'), tags: sql<string[]>`tags`.as('tags') }).as(sql`SELECT a.asked, CASE
         WHEN f.gone THEN ARRAY[core.raise_gb('GB013', NULL)::pg_catalog.text]
-        ELSE pg_catalog.array_prepend(a.asked, ARRAY(SELECT '[' || e.entity_type || '_' || e.entity_id || ']'
+        ELSE pg_catalog.array_prepend(a.asked, ARRAY(SELECT t.tag
             FROM (SELECT COALESCE((SELECT r.root_id FROM core.identity_roots r WHERE r.project_id = ${projectId} AND r.generation = ${g} AND r.entity_id = a.id), a.id) AS root) AS k
             CROSS JOIN LATERAL (SELECT k.root AS member UNION ALL SELECT m.entity_id FROM core.identity_roots m
                 WHERE m.project_id = ${projectId} AND m.generation = ${g} AND m.root_id = k.root) AS w
             JOIN core.entity_identity e ON e.project_id = ${projectId} AND e.entity_id = w.member
-            WHERE w.member <> a.id AND EXISTS (SELECT 1 FROM core.entity_identity s WHERE s.project_id = ${projectId} AND s.entity_id = a.id AND s.entity_type = a.type)
-            ORDER BY e.entity_id)) END AS tags
+            CROSS JOIN LATERAL pg_catalog.unnest(${tagsOfRow(sql`e.entity_type`, sql`e.entity_id`)}) AS t(tag)
+            WHERE t.tag <> a.asked AND EXISTS (SELECT 1 FROM core.entity_identity s WHERE s.project_id = ${projectId} AND s.entity_id = a.id
+                AND a.asked = ANY(${tagsOfRow(sql`s.entity_type`, sql`s.entity_id`)}))
+            ORDER BY e.entity_id, t.tag)) END AS tags
         FROM (SELECT NOT EXISTS (SELECT 1 FROM core.identity_generations o WHERE o.project_id = ${projectId} AND o.generation = ${g}) AS gone) AS f,
-            ROWS FROM (pg_catalog.unnest(${sql.param([...tags])}::pg_catalog.text[]), pg_catalog.unnest(${sql.param(ids)}::pg_catalog.text[]),
-                pg_catalog.unnest(${sql.param(types)}::pg_catalog.text[])) AS a(asked, id, type)`);
+            ROWS FROM (pg_catalog.unnest(${sql.param([...tags])}::pg_catalog.text[]), pg_catalog.unnest(${sql.param(ids)}::pg_catalog.text[])) AS a(asked, id)`);
 }
 
-/** A statement's classes: the CTE, the tags of a tag's class, and the guard of its top. */
-type AskedClass = { readonly cte: ReturnType<typeof askedClassCte>; readonly of: (tag: string) => SQL; readonly held: SQL };
+/** A statement's classes: the CTE, the tags of a tag's class, and the guard of its top; at generation 0 no CTE and no guard, each name its own class. */
+type AskedClass = { readonly cte: ReturnType<typeof askedClassCte> | null; readonly of: (tag: string) => SQL; readonly held?: SQL };
 
 /**
  * A statement's guard where it forms units at a generation and asks no class: GB013 where the one it forms them at is gone, the read's or
@@ -431,10 +437,16 @@ const generationHeld = (read: StoreRead & { readonly generation: number }, chose
     : sql`(CASE WHEN EXISTS (SELECT 1 FROM core.identity_generations o WHERE o.project_id = ${read.scope.projectId}::pg_catalog.text
         AND o.generation = ${chosen}::pg_catalog.int8) THEN true ELSE core.raise_gb('GB013', NULL) IS NULL END)`);
 
-/** The classes of `tags` a statement reads at the read's generation; none at generation 0, or with no tag named, the statement's text as it is. */
+/**
+ * The classes of `tags` a statement reads at the read's generation, at 0 a name's tags alone (nameTags.ts); none there of tags that name none, or
+ * with no tag named, the statement's text as it is.
+ */
 function askedClass(db: Executor, read: StoreRead & ClassRead, tags: ReadonlyArray<string | undefined>): AskedClass | null {
     const named = [...new Set(tags.filter((tag): tag is string => tag !== undefined))];
-    if ((read.generation ?? 0) === 0 || named.length === 0) return null;
+    if (named.length === 0) return null;
+    if ((read.generation ?? 0) === 0) {
+        return named.every((tag) => tagsOfTag(tag).length === 1) ? null : { cte: null, of: (tag) => sql`${sql.param([...tagsOfTag(tag)])}::pg_catalog.text[]` };
+    }
     const cte = askedClassCte(db, read.scope.projectId, read.generation!, named);
     return {
         cte, of: (tag) => sql`(SELECT c.tags FROM ${cte} AS c WHERE c.asked = ${tag}::pg_catalog.text)::pg_catalog.text[]`,
@@ -447,7 +459,7 @@ const isTagOf = (column: AnyPgColumn, tag: string, classes: AskedClass | null): 
 /** A list of handles holding a tag, or one of its class's. */
 const holdsTagOf = (tags: Column, tag: string, classes: AskedClass | null): SQL => (classes === null ? holdsTag(tags, tag) : holdsOne(tags, classes.of(tag)));
 /** The CTEs of a statement, its classes' first. */
-const withClasses = (classes: AskedClass | null, ...ctes: WithSubquery[]): WithSubquery[] => (classes === null ? ctes : [classes.cte, ...ctes]);
+const withClasses = (classes: AskedClass | null, ...ctes: WithSubquery[]): WithSubquery[] => (classes === null || classes.cte === null ? ctes : [classes.cte, ...ctes]);
 /** An integer column one of a list. */
 const intIn = (column: Column, values: readonly number[]): SQL => sql`(${column} = ANY(${sql.param([...values])}::pg_catalog.int4[]))`;
 /** A field of a record's fields, as text. */
@@ -618,7 +630,7 @@ const namedIn = (head: Column, column: string): SQL => sql`EXISTS (SELECT 1 FROM
     WHERE pg_catalog.lower(pg_catalog.btrim(h.name)) = pg_catalog.lower(pg_catalog.btrim(${column}::pg_catalog.text)))`;
 /** A line's cell under a column its table's first line names, holding one of the texts; where two columns share the name, either. */
 const cellHolds = (head: Column, cells: Column, condition: CellCondition): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${head})
-    WITH ORDINALITY AS h(name, at), pg_catalog.unnest(${sql.param([...condition.texts])}::pg_catalog.text[]) AS asked(text)
+    WITH ORDINALITY AS h(name, at), pg_catalog.unnest(${sql.param(condition.texts.flatMap(asRowsWrite))}::pg_catalog.text[]) AS asked(text)
     WHERE pg_catalog.lower(pg_catalog.btrim(h.name)) = pg_catalog.lower(pg_catalog.btrim(${condition.column}::pg_catalog.text))
       AND pg_catalog.strpos(pg_catalog.lower((${cells})[h.at::pg_catalog.int4]), pg_catalog.lower(asked.text)) > 0)`;
 /** A line of as many cells as its table's first line, which a column's name reaches. */
@@ -1919,8 +1931,8 @@ const handleTags = (handles: SQL) => sql`(SELECT h.v FROM pg_catalog.jsonb_array
 /** A root's class at a generation: the identities whose root it is, and itself. */
 const classOf = (project: SQL, generation: number | SQL, root: SQL) => sql`(ARRAY(SELECT m.entity_id FROM core.identity_roots AS m WHERE m.project_id = ${project}
     AND m.generation = ${generation}::pg_catalog.int8 AND m.root_id = ${root}) || ${root})`;
-/** The tag of the registry's row `e`. */
-const IDENTITY_TAG_OF_E = sql.raw(`'[' || e.entity_type || '_' || e.entity_id || ']'`);
+/** The tags of the registry's row `e` (nameTags.ts), a row each, as `n`. */
+const TAGS_OF_E = sql`CROSS JOIN LATERAL pg_catalog.unnest(${tagsOfRow(sql`e.entity_type`, sql`e.entity_id`)}) AS n(tag)`;
 /** Whether the record `r` names one of `list` by a tag or by a name it holds in clear: what a unit's front finds its statements by. */
 const foundBy = (r: 'r' | 'x', list: SQL) => sql`(${holdsOne(sql.raw(`${r}.tags`), list)} OR ${holdsOne(sql.raw(`${r}.erasure_keys`), list)})`;
 
@@ -2193,7 +2205,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     return sql`(WITH RECURSIVE unit_members AS MATERIALIZED (
         SELECT CASE WHEN ${u('roots')} = '' THEN NULL ELSE ARRAY(
             SELECT DISTINCT h.v FROM ${handleTags(u('unit_handles'))} AS h(v)
-            UNION SELECT ${IDENTITY_TAG_OF_E} FROM core.entity_identity AS e
+            UNION SELECT n.tag FROM core.entity_identity AS e ${TAGS_OF_E}
             WHERE e.project_id = ${project} AND e.entity_id IN (
                 SELECT w.member FROM pg_catalog.unnest(pg_catalog.string_to_array(${u('roots')}, ' ')) AS k(root)
                 CROSS JOIN LATERAL pg_catalog.unnest(${classOf(project, read.generation, sql`k.root`)}) AS w(member))) END AS members,
@@ -2949,8 +2961,8 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
     const found = db.$with('found', { digest: sql<string>`key_digest`.as('key_digest'), records: sql<number>`records`.as('records') })
         .as(sql`WITH unit_roots AS MATERIALIZED (SELECT r.key_digest, k.root FROM ${reach} AS r
                 CROSS JOIN LATERAL pg_catalog.unnest(pg_catalog.string_to_array(r.roots, ' ')) AS k(root) WHERE ${tagged}),
-            unit_tags AS MATERIALIZED (SELECT u.key_digest, ${IDENTITY_TAG_OF_E} AS tag FROM unit_roots AS u
-                JOIN core.entity_identity AS e ON e.project_id = ${project} AND e.entity_id = ANY(${classOf(project, read.generation, sql`u.root`)})
+            unit_tags AS MATERIALIZED (SELECT u.key_digest, n.tag FROM unit_roots AS u
+                JOIN core.entity_identity AS e ON e.project_id = ${project} AND e.entity_id = ANY(${classOf(project, read.generation, sql`u.root`)}) ${TAGS_OF_E}
                 UNION SELECT r.key_digest, h.v FROM ${reach} AS r CROSS JOIN LATERAL ${handleTags(sql`r.unit_handles`)} AS h(v) WHERE ${tagged}),
             tag_records AS (SELECT d.tag, (SELECT pg_catalog.count(*) FROM (${readableRecords(db, read)}) AS x WHERE ${foundBy('x', sql`ARRAY[d.tag]`)}) AS records
                 FROM (SELECT DISTINCT t.tag FROM unit_tags AS t) AS d)
@@ -3096,15 +3108,17 @@ export async function readUnitHistory(db: Executor, read: StoreRead & HoldsAt & 
 
 /**
  * A list of tags as rows, `tag` and the tags it is read as, `held`: what the places of several identities are read against, each once;
- * with a class, `classOf`'s are its class's, every other tag its own.
+ * with a class, `classOf`'s are its class's, every other tag its identity's own.
  */
 function askedTags(db: Executor, tags: readonly string[], classOf: string | undefined, classes: AskedClass | null) {
-    const held = classes === null ? sql`ARRAY[a.tag]` : sql`CASE WHEN a.tag = ${classOf!}::pg_catalog.text THEN ${classes.of(classOf!)} ELSE ARRAY[a.tag] END`;
+    const own = sql`CASE WHEN a.tag OPERATOR(pg_catalog.~) ${IDENTITY_TAG.pattern}::pg_catalog.text THEN ${tagsOfRow(sql`pg_catalog.substr(a.tag, 2, pg_catalog.length(a.tag) - 19)`,
+        sql`pg_catalog.substr(pg_catalog.right(a.tag, 17), 1, 16)`)} ELSE ARRAY[a.tag] END`;
+    const held = classes === null ? own : sql`CASE WHEN a.tag = ${classOf!}::pg_catalog.text THEN ${classes.of(classOf!)} ELSE ${own} END`;
     return db.$with('asked', { tag: sql<string>`tag`.as('tag'), held: sql<string[]>`held`.as('held') })
         .as(sql`SELECT a.tag, ${held} AS held FROM (SELECT DISTINCT b.tag FROM pg_catalog.unnest(${sql.param([...tags])}::pg_catalog.text[]) AS b(tag)) AS a`);
 }
-/** A list of handles holding an asked tag: the tag itself, or with a class one of its class's. */
-const holdsAsked = (tags: Column, asked: ReturnType<typeof askedTags>, classes: AskedClass | null) => (classes === null ? holdsTag(tags, asked.tag) : holdsOne(tags, sql`${asked.held}`));
+/** A list of handles holding an asked tag, one its identity's own rows may write or, with a class, one of its class's. */
+const holdsAsked = (tags: Column, asked: ReturnType<typeof askedTags>) => holdsOne(tags, sql`${asked.held}`);
 
 /** The passages of the documents the reader may read that name each of `tags`, counted by tag and document, the document's facts beside. */
 export async function readPassagePlaces(db: Executor, read: StoreRead & ClassRead & { readonly tags: readonly string[]; readonly classOf?: string; readonly take?: PageAsk<PlaceKey> }) {
@@ -3116,7 +3130,7 @@ export async function readPassagePlaces(db: Executor, read: StoreRead & ClassRea
         tag: asked.tag,
         ...documentFacts,
         passages: sql<number>`(pg_catalog.count(*))::pg_catalog.int4`,
-    }).from(asked).innerJoin(passages, holdsAsked(passages.tags, asked, classes))
+    }).from(asked).innerJoin(passages, holdsAsked(passages.tags, asked))
         .innerJoin(documents, and(eq(documents.projectId, passages.projectId), eq(documents.documentId, passages.documentId)))
         .where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters), classes?.held,
             afterKey([asked.tag, documents.documentId], read.take, PLACE_KEY)))
@@ -3139,7 +3153,7 @@ export async function readRecordPlaces(db: Executor, read: StoreRead & ClassRead
         tag: asked.tag,
         documentId: ofDocument,
         records: sql<number>`(pg_catalog.count(*))::pg_catalog.int4`,
-    }).from(asked).innerJoin(memories, holdsAsked(memories.tags, asked, classes))
+    }).from(asked).innerJoin(memories, holdsAsked(memories.tags, asked))
         .where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters), isNotNull(memories.typeVersion), classes?.held,
             afterKey([asked.tag, ofDocument], read.take, PLACE_KEY)))
         .groupBy(asked.tag, ofDocument)
@@ -3234,7 +3248,7 @@ const inPeriod = (eventPeriod: Column, at: Period, today: string, roleStated: SQ
 /**
  * A step's records as each identity reaches them, under the rule a statement spreads on them: kept where a participant has one of the
  * read's roles, case aside; `inside` its period -- of none stated, the role period of the identity reached through; of neither, NULL --,
- * read to its today; `ownRole` where that identity holds one of the roles itself. `classes`, the step's class, the start's at the first.
+ * read to its today; `ownRole` where that identity holds one of the roles itself. `classes`, the step's class, the start's at the first, which reaches it.
  */
 function stepLinks(db: Executor, read: TraversalRead, step: Step, rule: ReadonlyArray<SQL | undefined>, classes: AskedClass | null) {
     const ofClass = (participant: AnyPgColumn) => isTagOf(participant, step.classOf!, classes);
@@ -3247,7 +3261,7 @@ function stepLinks(db: Executor, read: TraversalRead, step: Step, rule: Readonly
         // A link outside the read's Spaces leads to no record the rule reads: left out first, its Space compared in a form no index reads,
         // so that the participant's own index still leads the scan.
         .where(and(eq(recordParticipants.projectId, read.scope.projectId), sql`(CASE WHEN ${anyOf(recordParticipants.clusterId, read.scope.clusterIds)} THEN true ELSE false END)`,
-            classes === null ? step.reaches : or(step.reaches, ofClass(recordParticipants.participant)))).as('link');
+            classes === null ? step.reaches : ofClass(recordParticipants.participant))).as('link');
     // The step's links by identity and Space, the ids of their records one list, which a group's scan reads them by: in their bytes' order,
     // a cheap sort that lowercase hex (memories_memory_id_hex32) keeps under the database's collation, so that the index's scan, which
     // sorts its keys under that collation first, finds them sorted.

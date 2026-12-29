@@ -1000,9 +1000,10 @@ Each Space's lexical branch orders by its score alone before its `LIMIT` (`lexic
 order a Space takes where its HNSW scan gives fewer than K rows orders by the address. Where more than K passages of a Space share a
 score, which of them reach the fusion is the index's choice, and it can change when rows are written again, vacuumed or merged.
 
-The search expands a question's identity tags to their classes by the id alone (`expansionOf`): a tag written with another type than
-its id's saved type expands to the other identities of its id's class. The store's tools expand a tag only where its type is
-its id's saved type, and read any other as written (`askedClassCte`, `services/core/src/repositories/storeReads.ts`).
+The search expands a question's identity tags to their classes by the id alone (`expansionOf`). The store's tools expand a tag where its
+id is saved in the tag's class, and read any other as written (`askedClassCte`, `services/core/src/repositories/storeReads.ts`). Both look
+for a name under each type a name takes, since a row may keep a type that a card's line gave it before a context gave it its own
+(`nameTags.ts`, [the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)).
 
 ## The model provider
 

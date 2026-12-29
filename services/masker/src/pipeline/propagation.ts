@@ -20,9 +20,12 @@ import { Occupancy, reachOf } from './occupancy.ts';
 const TITLES = new Set(LEXICON_TITLES);
 const SUFFIXES = new Set(GENERATIONAL_SUFFIXES);
 
-/** A surface the model read as a name, with the type and the reading of its first span. */
-type Surface = {
-    readonly key: string; readonly written: string; readonly type: NameType; readonly category?: Reading; readonly score: number; readonly capitalSeen: boolean;
+/** What a surface's occurrences take of the span that gives it: its type, its reading, its score, and whether a card's words alone read it. */
+type Given = Pick<NameCandidate, 'type' | 'category' | 'score' | 'ofCard'>;
+
+/** A surface the model read as a name, with what its first span gives, the first that a context read where one did. */
+type Surface = Given & {
+    readonly key: string; readonly written: string; readonly capitalSeen: boolean;
     /** An organization's acronym its text defines: carried only where it is written in its own capitals. */
     readonly acronym?: true;
 };
@@ -474,16 +477,18 @@ export function propagateNames(text: string, nerSpans: readonly Candidate[]): Ca
 function propagateIn(text: string, nerSpans: readonly Candidate[], capitalAt: (start: number, end: number) => boolean): Candidate[] {
     const names = modelNames(nerSpans);
     const surfaces = new Map<string, Surface>();
-    const remember = (written: string, capitalSeen: boolean, type: NameType, score: number, category: Reading | undefined, acronym = false) => {
+    const givenBy = ({ type, category, score, ofCard }: Given): Given => ({ type, score, ...(category === undefined ? {} : { category }), ...(ofCard === true ? { ofCard } : {}) });
+    const remember = (written: string, capitalSeen: boolean, by: Given, acronym = false) => {
         const key = keyOf(written);
         if (key === '') return;
         const seen = surfaces.get(key);
-        // The first span of a surface gives its type and its reading; a sighting with a capital lets it propagate.
-        surfaces.set(key, seen ? { ...seen, capitalSeen: seen.capitalSeen || capitalSeen }
-            : { key, written, type, score, capitalSeen, ...(category === undefined ? {} : { category }), ...(acronym ? { acronym: true as const } : {}) });
+        // The first span of a surface gives its type and its reading, a card's words read alone neither where a context read it; a sighting
+        // with a capital lets it propagate.
+        surfaces.set(key, seen !== undefined && (seen.ofCard !== true || by.ofCard === true) ? { ...seen, capitalSeen: seen.capitalSeen || capitalSeen }
+            : { key, written, ...givenBy(by), capitalSeen: seen?.capitalSeen === true || capitalSeen, ...(acronym ? { acronym: true as const } : {}) });
     };
     for (const span of [...names].sort((a, b) => a.start - b.start)) {
-        remember(text.slice(span.start, span.end), capitalAt(span.start, span.end), span.type, span.score, span.category);
+        remember(text.slice(span.start, span.end), capitalAt(span.start, span.end), span);
     }
     // A name's first and last words, and a word between them that one person's name alone holds -- one two persons' hold is a rank, a role.
     // Each person's words read once.
@@ -491,10 +496,11 @@ function propagateIn(text: string, nerSpans: readonly Candidate[], capitalAt: (s
         .map((span) => ({ span, written: keyOf(text.slice(span.start, span.end)), words: components(text.slice(span.start, span.end)) }));
     const middles = new Map<string, Set<string>>();
     for (const { written, words } of persons) for (const word of words.slice(1, -1)) middles.set(keyOf(word), (middles.get(keyOf(word)) ?? new Set()).add(written));
+    const open = (surface: string) => surfaces.get(keyOf(surface))?.ofCard !== undefined || !surfaces.has(keyOf(surface));
     for (const { span, words } of persons) {
         words.forEach((component, i) => {
             if (i > 0 && i < words.length - 1 && (middles.get(keyOf(component))?.size ?? 0) > 1) return;
-            if (!surfaces.has(keyOf(component))) remember(component, writtenAsAName(component), 'PERSON', span.score, span.category);
+            if (open(component)) remember(component, writtenAsAName(component), span);
         });
     }
     // An organization's acronym defined beside it: one more surface of it, capitalized where the text defines it -- in a bracket, so a text
@@ -504,7 +510,7 @@ function propagateIn(text: string, nerSpans: readonly Candidate[], capitalAt: (s
         const at = definedAcronym(text, span);
         if (at === undefined) continue;
         const acronym = text.slice(at.start, at.end);
-        if (!surfaces.has(keyOf(acronym))) remember(acronym, capitalAt(at.start, at.end), 'ORGANIZATION', span.score, span.category, true);
+        if (open(acronym)) remember(acronym, capitalAt(at.start, at.end), span, true);
     }
     // What is taken, the model's spans and those found since, read in the logarithm of the text: asked of every span taken,
     // 18,000 characters of distinct surfaces cost their square (the cost's row, pipeline/occupancy.ts).
@@ -513,7 +519,7 @@ function propagateIn(text: string, nerSpans: readonly Candidate[], capitalAt: (s
     const propagated: Candidate[] = [];
     const ordered = [...surfaces.values()].sort((a, b) => b.key.length - a.key.length || (a.key < b.key ? -1 : 1));
     const take = (surface: Surface, span: { readonly start: number; readonly end: number }) => {
-        const candidate: Candidate = { ...span, type: surface.type, source: 'propagated', score: surface.score, ...(surface.category === undefined ? {} : { category: surface.category }) };
+        const candidate: Candidate = { ...span, ...givenBy(surface), source: 'propagated' };
         taken.add(candidate);
         propagated.push(candidate);
     };

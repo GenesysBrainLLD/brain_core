@@ -1339,3 +1339,17 @@ test('a pass of the erasures\' runner that fails writes one line, work_pass_fail
     assert.deepEqual(lines.map(({ timestamp, ...rest }) => { void timestamp; return rest; }), [{ ...line, failedPasses: 1, pauseMs: 5_000 }, { ...line, failedPasses: 2, pauseMs: 10_000 }],
         'one line a pass that failed, its pause doubling in a row, nothing of what it works on');
 });
+
+// @lesson -- red with her rows taken under the registry's type of each of her names alone (erasureRunner.ts, handles; nameTags.ts, tagsOfIdentity): a line that
+// wrote her under another, before a context gave her type, keeps her tag past her erasure.
+test('@lesson an erasure takes the rows that name her under each type a name takes, whichever the registry holds', async (t) => {
+    const { w, admin } = await planted();
+    // A context gave her type after her rows were written, off a card's line: the registry's, another than theirs (registryWrite.ts, promotion).
+    await s.sql`UPDATE core.entity_identity SET entity_type = 'LOCATION', type_version = 2 WHERE project_id = ${w.projectId} AND entity_id = ${HER}`;
+    const erasureId = `era_${'2'.repeat(32)}`;
+    await confirmed(w, admin, HER, erasureId);
+    assert.ok((await standingIn(s, [tag('PERSON', HER)], w.projectId)).length > 0, 'the control: rows under another type than the registry\'s');
+    const clock = { at: AT.getTime() + 10_000 };
+    await untilEnded(t, w, erasureId, runner(t, maskerDouble().masker, () => clock.at), clock);
+    assert.deepEqual(await standingIn(s, HER_NEEDLES, w.projectId), [], 'no column of the schema holds a handle of hers');
+});

@@ -108,9 +108,10 @@ export function pastWriteBounds(result: Pick<MaskResult, 'anchors' | 'mentionLoo
  * seals carries beside its dictionary -- a page's, a turn's, a fact's --, prepared in one place.
  */
 export function sealedIdentities(key: Uint8Array, epoch: number, scope: { readonly workspace: string; readonly space: string },
-    identities: ReadonlyArray<WireIdentity & { readonly canonical: string }>, random: Random): { readonly identities: WireIdentity[]; readonly values: Array<{ readonly id: string; readonly blob: string }> } {
+    identities: ReadonlyArray<Omit<WireIdentity, 'partsOnly'> & { readonly canonical: string; readonly unsettled?: true }>, random: Random): { readonly identities: WireIdentity[]; readonly values: Array<{ readonly id: string; readonly blob: string }> } {
     return {
-        identities: identities.map((i) => ({ id: i.id, class: i.class, type: i.type, commitment: i.commitment, ...(i.words === undefined ? {} : { words: i.words }) })),
+        identities: identities.map((i) => ({ id: i.id, class: i.class, type: i.type, commitment: i.commitment, ...(i.words === undefined ? {} : { words: i.words }),
+            ...(i.unsettled === true ? { partsOnly: true as const } : {}) })),
         values: identities.map((i) => ({ id: i.id, blob: encodeBase64url(sealRegistryValue(key, epoch, { ...scope, entity: i.id }, i.canonical, random)) })),
     };
 }

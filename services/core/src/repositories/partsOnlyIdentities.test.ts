@@ -2,7 +2,8 @@
 // with its mark and its value; no masking is handed it among the known identities, by any of the four reads (sealedIngestFacts.ts,
 // carriedParts), nor among a document's session's names at any door (sessionColumn); a whole reading of it, a page's or a derived
 // write's, promotes it, data that moves no generation of the registry's, and a whole one is never marked again, whichever of two claims
-// commits first (registryWrite.ts, claimIdentities; maskedIngest.ts, claimed). Every value invented. Needs a server, as the other suites here.
+// commits first (registryWrite.ts, claimIdentities; maskedIngest.ts, claimed). A name that a card's words alone read is saved so too, and its
+// type is the first whole reading's. Every value invented. Needs a server, as the other suites here.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DerivedMaskAnswer, DerivedMaskRequest, NamedPage } from '../../../../packages/masker-wire/src/index.ts';
 import { bearerSecretHash, mintBearerSecret } from '../bearer/bearerSecret.ts';
+import { WORD_KEYS_MOST } from '../schema/columns.ts';
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
 import type { ModelCall } from '../model/ports.ts';
@@ -179,6 +181,36 @@ test('a page that names whole a name born of its parts promotes it: every read t
     assert.deepEqual(await marksOf(w, [x]), { [x]: { partsOnly: false, values: 1 } });
     assert.deepEqual(await carried(w), { generation: before_, known: [x, y].sort() }, 'the promotion is data: the known names move, no generation');
     assert.deepEqual(await knownByEveryRead(w, written), { stage: [x, y].sort(), session: [x, y].sort(), key: [x, y].sort(), edge: [x, y].sort() });
+});
+
+/** The registry's type of a name, its version, whether it is held in part and how many keys of its words it keeps. */
+async function typeOf(w: StageWorld, id: string): Promise<readonly unknown[]> {
+    const [row] = await s.sql<Array<{ entity_type: string; type_version: number; parts_only: boolean; words: number }>>`SELECT entity_type, type_version, parts_only,
+        pg_catalog.cardinality(word_keys)::int AS words FROM core.entity_identity WHERE project_id = ${w.projectId} AND entity_id = ${id}`;
+    return row === undefined ? [] : [row.entity_type, row.type_version, row.parts_only, row.words];
+}
+const WORDS = Array.from({ length: WORD_KEYS_MOST }, (_, i) => `mw1_${String(i).padStart(64, '0')}`);
+
+// @lesson -- red with a card's reading claimed whole (maskedIngest.ts, proposed; contract.ts, partsOnly), or a promotion that keeps the type or the
+// words' keys that the card's words gave (registryWrite.ts, promotion): the first line on which a bank writes a shop says for good what it is.
+test('@lesson a name\'s type is the first whole reading\'s, a page\'s or a derived write\'s, whatever type a card\'s words gave it before; no later reading moves it, and its version counts the change; its words\' keys go with its type', WAITS, async () => {
+    const w = await stageWorld(s);
+    const [shop, her, same] = [hex(8), hex(8), hex(8)];
+    const paid = async (type: string, id: string, whole = false, words?: readonly string[]) => {
+        await receive(s, w, { content: `TEST CARD [${type}_${id}] 9.50.`, inPart: whole ? [] : [id], ...(words === undefined ? {} : { identityWords: { [id]: words } }) });
+        return typeOf(w, id);
+    };
+    assert.deepEqual([await paid('PERSON', shop, false, WORDS), await paid('LOCATION', shop)], [['PERSON', 1, true, WORD_KEYS_MOST], ['PERSON', 1, true, WORD_KEYS_MOST]], 'two lines settle nothing');
+    assert.deepEqual([await paid('ORGANIZATION', shop, true), await paid('PERSON', shop, true, WORDS), await paid('LOCATION', shop)],
+        [['ORGANIZATION', 2, false, 0], ['ORGANIZATION', 2, false, 0], ['ORGANIZATION', 2, false, 0]], 'the first context, and no other');
+    assert.deepEqual([await paid('LOCATION', her), await paid('PERSON', her, true, WORDS)], [['LOCATION', 1, true, 0], ['PERSON', 2, false, WORD_KEYS_MOST]]);
+    assert.deepEqual([await paid('PERSON', same, false, WORDS), await paid('PERSON', same, true)], [['PERSON', 1, true, WORD_KEYS_MOST], ['PERSON', 1, false, WORD_KEYS_MOST]], 'of one type: no change, the keys kept');
+    // A derived write's claim, its verdict the type its texts are written by.
+    const [firm, other] = [hex(8), hex(8)];
+    const claim = (id: string, type: string, partsOnly: boolean) => s.db.transaction((tx) => claimIdentities(tx, w.projectId, [{ ...proposed(id, partsOnly), type }]));
+    assert.deepEqual([[...await claim(firm, 'PERSON', true)], [...await claim(firm, 'ORGANIZATION', false)], [...await claim(firm, 'LOCATION', false)], await typeOf(w, firm)],
+        [[[firm, 'PERSON']], [[firm, 'ORGANIZATION']], [[firm, 'ORGANIZATION']], ['ORGANIZATION', 2, false, 0]]);
+    assert.deepEqual([await claim(other, 'ORGANIZATION', false), await claim(other, 'PERSON', true)].map((verdict) => [...verdict]), [[[other, 'ORGANIZATION']], [[other, 'ORGANIZATION']]], 'a whole one, read in part after');
 });
 
 // A derived write's claim of a name born of its parts, then another's of it whole: promoted, its type the verdict; a whole one, then a

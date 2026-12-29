@@ -3,8 +3,8 @@
 // each its length in UTF-8 bytes, a colon, then its bytes, so that no two triples write the same bytes and every commitment ever made
 // verifies again when an erasure opens its canonical. The class is in it, the fine type is not: every name is `name`, so that the NER
 // calling a name a person in one text and a company in another cannot split it where the two write one canonical (normalize.ts); the type
-// rides in the tag's prefix, decided once per project, at the identity's first claim, so that every row of the project carries one tag for
-// it. The price, declared: homonyms across types are one identity ("Jordan" the person and the country). The registry keeps the whole
+// rides in the tag's prefix, decided once per project by the identity's first reading in a context: a row that a card's words alone gave a type
+// before may carry another, which what reads a name by its tag looks under too. The price, declared: homonyms across types are one identity ("Jordan" the person and the country). The registry keeps the whole
 // commitment, so that two canonicals whose ids collide are refused at the route, never fused in silence. It logs nothing.
 
 import { Buffer } from 'node:buffer';

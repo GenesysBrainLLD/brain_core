@@ -148,7 +148,7 @@ test('@lesson a reading goes whole with the writing under it, or the writing sta
 test('@lesson a cut summary says that a phrase stands nowhere where all its one-word entries are there and a word of it is not; the rest it leaves untold, and by ids at their bound nothing is read', async () => {
     const known: Known = [[nameId('Rose Quay', 'LOCATION'), 'LOCATION']], [[both]] = known as [[string, NameType]], tag = name('Rose Quay', 'LOCATION');
     const cut = (words: 1 | 3, ...texts: string[]) => { const { entries } = stores(texts, []); return { entries: new Set([...entries, ...Array.from({ length: VOCABULARY_MOST_ENTRIES - entries.size }, (_, i) => `${words}${String(i).padStart(20, '0')}`)]), keys: new Set<string>(), ids: new Set([both]) }; };
-    const says = (vocabulary: QuestionVocabulary, phrase: string) => storesOf(TEST_KEYS, vocabulary, undefined).shows(phrase);
+    const says = (vocabulary: QuestionVocabulary, phrase: string) => storesOf({ keys: TEST_KEYS }, vocabulary).shows(phrase);
     for (const [vocabulary, rose, both, apart] of [[cut(3), 'nowhere', 'nowhere', 'nowhere'], [cut(1), 'untold', 'untold', 'untold'], [cut(3, 'rose', 'quay'), 'shown', 'untold', 'nowhere'], [stores(['rose', 'quay'], []), 'shown', 'nowhere', 'nowhere']] as const) {
         assert.deepEqual([says(vocabulary, 'rose'), says(vocabulary, 'rose quay'), says(vocabulary, 'rose dock')], [rose, both, apart]);
     }

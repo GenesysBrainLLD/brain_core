@@ -166,7 +166,8 @@ value after a slot of none (`bad_slot`). In a page's part each occurrence is a t
 their order: the k-th occurrence the k-th time it stands. Its place is that, among the entity's held surfaces and from 0, of
 the surface that stood there in the clear, under 8,192; its type the one the masking's reading detected there, a name's --
 `0` none, `1` PERSON, `2` ORGANIZATION, `3` LOCATION: the model's reading there, or, where the name was carried there from
-another mention, that one's --, never the type the identity is saved under, which its tag carries; it is linked where the
+another mention, that one's; none where a card's words alone, read out of any context, gave the name a type --, never the type the
+identity is saved under, which its tag carries; it is linked where the
 coreference gave it another canonical than its own span's. An entry that holds no surface, a room among them, holds every
 occurrence `0`, which is none. The pairs: their count, 2 bytes, at most `stands`, then that many ids,
 in increasing id, each once, then zeros to `stands` of them: each an identity in whose place a writing of this id inside a
@@ -221,8 +222,8 @@ as a run's code.
 **The parser accepts**, since each has one reading: a hole anywhere in a run, the first and the last counter included; a
 derived write's entry that holds no surface; a part's pieces cut elsewhere than the encoder cuts them, each a piece of the
 stream in its order (below, "Pieces"). The vectors have each of these under `accepted`: a parser made stricter than this
-text refuses a valid blob. It accepts too an occurrence of any of the four detected types, whatever its entity's: a name's
-occurrence of none, or one of another class with a type, which the masker never writes, is the reader's to refuse.
+text refuses a valid blob. It accepts too an occurrence of any of the four detected types, whatever its entity's: one of
+another class with a type, which the masker never writes, is the reader's to refuse.
 
 ## Pieces
 

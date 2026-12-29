@@ -591,6 +591,25 @@ test('@lesson a question\'s identity reads the words of its class in the generat
     assert.deepEqual(await found(`Who is ${tag(a)}?`, two), new Set([ofA.documentId, ofC.documentId]), 'each request its own generation\'s class');
 });
 
+// @lesson -- red with a question's name read under its own tag's type alone (nameTags.ts, askedUnderTypes), or the names of its class under the type the
+// registry holds alone (passageSearch.ts, expansionOf): a statement, written before a context gave the shop its type, is found by no question.
+test('@lesson a question that names a name finds the passages that write it under each type a name takes, whichever type the question writes, at no generation and in its class\'s; a value\'s tag, its own alone', WAITS, async () => {
+    const w = await stageWorld(s);
+    const [shop, firm] = [hex(8), hex(8)];
+    const line = await receive(s, w, { content: `TEST CARD [LOCATION_${shop}] paid for the heron.`, inPart: [shop], publish: true });
+    const [job] = await claimed(s, [stageJob(line, 1)]);
+    assert.equal((await runStageOne(firstPorts(w, s.db, embedder()), job!)).kind, 'committed');
+    await claimed(s, [stageJob(line, 2)]);
+    const [contract, other] = [await written(w, `TEST [ORGANIZATION_${shop}] sells the osprey.`), await written(w, `TEST [ORGANIZATION_${firm}] keeps the plover.`)];
+    const texts = await s.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE project_id = ${w.projectId} ORDER BY text`;
+    assert.ok(texts.some((p) => p.text.includes(`[LOCATION_${shop}]`)) && texts.some((p) => p.text.includes(`[ORGANIZATION_${shop}]`)), 'the control: one name, two types');
+    const found = async (question: string, generation: number) => new Set(documentsOf(await lexicalChannel(s.db, { ...asked(w, subject(w.writer), question), generation })));
+    for (const type of ['LOCATION', 'ORGANIZATION', 'PERSON']) assert.deepEqual(await found(`Who is [${type}_${shop}]?`, 0), new Set([line.documentId, contract.documentId]), type);
+    assert.deepEqual(await found(`Who is [EMAIL_${shop}]?`, 0), new Set(), 'another class\'s tag');
+    const linked = await published(w, [{ id: firm, root: shop }]);
+    assert.deepEqual(await found(`Who is [ORGANIZATION_${firm}]?`, linked), new Set([line.documentId, contract.documentId, other.documentId]), 'by the class');
+});
+
 // @lesson -- red with the keys unread (passageSearch.ts, expansionOf without core.identity_names), or read at another generation than its
 // request's: a question's partial name, an identity of its own that no document writes, finds none of the class its documents wrote it in.
 test('@lesson a question\'s keys read the words of the class its request\'s generation publishes each for, by the key\'s identity\'s root; a key of another generation, nothing; the keys read by their index', WAITS, async () => {

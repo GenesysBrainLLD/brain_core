@@ -21,6 +21,7 @@ import { modelValueCanonical } from '../pipeline/modelValues.ts';
 import { identify } from '../tags/identity.ts';
 import { nameWordKeys } from '../tags/mentionLookup.ts';
 import { canonicalName } from '../tags/normalize.ts';
+import { maskedTextEntries } from '../tags/vocabulary.ts';
 import { createTurns } from './turns.ts';
 
 const CONVERSATION = `conv_${'a1'.repeat(12)}`;
@@ -111,6 +112,28 @@ test('@lesson a turn\'s word that the stores hold under a tag is that tag in the
     assert.deepEqual(held.write.identities.map((i) => i.id).filter((one) => !alone.write.identities.some((i) => i.id === one)), [id]);
     assert.ok(held.write.vocabulary.ids.includes(id));
     assert.match(alone.write.masked, /^Who paid for zhf-52 in /u, 'the control: held nowhere');
+});
+
+// @lesson -- red with the names that a turn's view alone shows left unread, or read as the project's own (turnMask.ts, `shownTypes`): a shop that a
+// statement's line alone names is asked in clear, and the statement not found; or the turn settles a type that no context gave.
+test('@lesson a turn\'s word that the stores hold as a name of its asker\'s view alone is that tag in its write and in its question, proposed as one of no context; without the view\'s names it stays', async () => {
+    const world = await sealedWorld();
+    const { keys } = openRootHeld(world.custody, WORKSPACE, [world.root]);
+    const { id } = identify(keys, 'LOCATION', canonicalName('Zorvane', 'LOCATION'));
+    const turn = async (shown: readonly KnownIdentity[]) => {
+        const sealed = turnEnvelope(world, {}, { text: 'Who sold for Zorvane in Paris?' });
+        const vocabulary = { entries: new Set(maskedTextEntries(keys, 'sold for').vocabulary.entries), keys: new Set<string>(), ids: new Set([id]) };
+        const { write, question } = (await turnMask({
+            envelope: sealed, proof: proofOf(sealed, world.client), context: context(world), roots: [world.root], epochKeys: [world.epoch], knownIdentities: [], ...(shown.length === 0 ? {} : { shownIdentities: shown }),
+            vetoes: NO_VETOES, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary, anchors: [],
+        }, { custody: world.custody, clock: world.clock, ner: nerDouble({ names: [nameOf('Paris', 'LOCATION')] }), random, turns: createTurns(1, 8) }, new AbortController().signal)).answer;
+        return [write.masked, question.masked, write.identities.flatMap((i) => (i.id === id ? [i.partsOnly] : []))] as const;
+    };
+    const [written, asked, marks] = await turn([{ id, type: 'LOCATION' }]);
+    assert.ok(written.startsWith(`Who sold for [LOCATION_${id}] in `), written);
+    assert.deepEqual([asked, marks], [written, [true]]);
+    const without = await turn([]);
+    assert.ok(without.slice(0, 2).every((text) => String(text).startsWith('Who sold for Zorvane in ')), 'the control');
 });
 
 test('@lesson what a turn asks beside its text is in its F, another each: its text, its speaker, its mark, what it wants, its consent, its gesture, its key; its conversation and its id are its row\'s, not F\'s', async () => {

@@ -690,8 +690,8 @@ export type FactSealing = {
 /** The keys of the names a derived text keeps in clear (rule 2: its source shows them so), each once: as an ingest's (IngestMaskAnswer). */
 export type DerivedTextKeys = { readonly erasureKeys: readonly string[]; readonly pieceKeys: readonly string[] };
 
-/** An identity a derived write proposes, and of a name whether only the parts of readings made it: the core decides whether its registry learns such a one. */
-export type DerivedIdentity = WireIdentity & { readonly partsOnly: boolean };
+/** An identity a derived write proposes, and of a name whether only the parts of readings or a card's words made it: the core decides whether its registry learns such a one. */
+export type DerivedIdentity = Omit<WireIdentity, 'partsOnly'> & { readonly partsOnly: boolean };
 
 export type DerivedMaskAnswer = {
     /**
@@ -833,6 +833,8 @@ export type TurnMaskRequest = {
     /** Every wrap of the Space's current epoch in service, one per kid: the write's dictionary and values are sealed under it. */
     readonly epochKeys: readonly WireWrap[];
     readonly knownIdentities: readonly KnownIdentity[];
+    /** The names its asker's view shows past those, one of no context's type among them, each with the type its tag stands under: what a tag the stores hold is written as, and no more. */
+    readonly shownIdentities?: readonly KnownIdentity[];
     readonly vetoes: Vetoes;
     readonly registryGeneration: RegistryGeneration;
     /** The project's masking profile, read beside the generation (profile.ts): what the masking runs under, and what its stamp names. */
@@ -1426,11 +1428,16 @@ const isTypedRecords = (t: unknown): boolean => isRecord(t) && holdsExactly(t, [
     && t.at.every(isCount) && Array.isArray(t.macs) && t.macs.length === t.records.length && t.macs.every((mac) => isText(mac) && RECORD_MAC.test(mac));
 const IDENTITY_CLASSES: ReadonlySet<unknown> = new Set(['name', 'email', 'phone', 'identifier', 'domain']);
 const IDENTITY_TYPES: ReadonlySet<unknown> = new Set(['PERSON', 'ORGANIZATION', 'LOCATION', 'EMAIL', 'PHONE', 'IDENTIFIER', 'DOMAIN']);
-/** An identity as a write proposes it (WireIdentity), its members and no other: never a canonical, which the masker keeps; a person's name's word keys, where it carries them. */
-const isIdentity = (i: unknown, more: readonly string[] = []): i is Readonly<Record<string, unknown>> => isRecord(i)
-    && holdsExactly(i, ['id', 'class', 'type', 'commitment', ...more, ...(Object.hasOwn(i, 'words') ? ['words'] : [])]) && isText(i.id) && /^[0-9a-f]{16}$/u.test(i.id)
+/**
+ * An identity as a write proposes it (WireIdentity), its members and no other: never a canonical, which the masker keeps; a person's name's word
+ * keys and a name's mark of no context's type, where it carries them; a `derived` one's mark said of each.
+ */
+const isIdentity = (i: unknown, derived = false): i is Readonly<Record<string, unknown>> => isRecord(i)
+    && holdsExactly(i, ['id', 'class', 'type', 'commitment', ...['words', 'partsOnly'].filter((name) => Object.hasOwn(i, name) || (derived && name === 'partsOnly'))])
+    && isText(i.id) && /^[0-9a-f]{16}$/u.test(i.id)
     && IDENTITY_CLASSES.has(i.class) && IDENTITY_TYPES.has(i.type) && isText(i.commitment) && /^[0-9a-f]{64}$/u.test(i.commitment)
-    && (!Object.hasOwn(i, 'words') || (i.class === 'name' && i.type === 'PERSON' && isWordKeys(i.words)));
+    && (!Object.hasOwn(i, 'words') || (i.class === 'name' && i.type === 'PERSON' && isWordKeys(i.words)))
+    && (derived ? typeof i.partsOnly === 'boolean' : !Object.hasOwn(i, 'partsOnly') || (i.class === 'name' && i.partsOnly === true));
 /** A text's vocabulary (VocabularyEntries): its entries and its ids, each of its grammar and each once; no other member. */
 const isVocabulary = (v: unknown): boolean => isRecord(v) && holdsExactly(v, ['entries', 'ids'])
     && Array.isArray(v.entries) && v.entries.every(isVocabularyEntry) && new Set(v.entries).size === v.entries.length
@@ -1470,7 +1477,7 @@ function isDerivedText(d: unknown): boolean {
 }
 export function isDerivedMaskAnswer(body: unknown): body is DerivedMaskAnswer {
     const provenance = (p: unknown) => isRecord(p) && isText(p.call) && Array.isArray(p.sources) && p.sources.every((s) => isRecord(s) && isText(s.memoryId) && isText(s.namespace));
-    const isIdentities = (value: unknown) => Array.isArray(value) && value.every((i) => isIdentity(i, ['partsOnly']) && typeof i.partsOnly === 'boolean');
+    const isIdentities = (value: unknown) => Array.isArray(value) && value.every((i) => isIdentity(i, true));
     return isRecord(body) && holdsExactly(body, DERIVED_ANSWER_MEMBERS) && Array.isArray(body.derived) && body.derived.every(isDerivedText) && isText(body.namespace) && isTexts(body.anchors)
         && isIdentities(body.identities) && isTier3Marks(body.tier3Tags, body.namespace) && isTexts(body.dictionary)
         && isValues(body.values)

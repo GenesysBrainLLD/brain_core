@@ -201,7 +201,7 @@ function heldWritings(keys: TagKeys, value: string, { clear, rows }: Tagged): He
         stored, writing: tags.map((tag, i): FinalSpan => {
             const { canonical, category } = read[i]!.get(tag.id)!;
             const place = { ...pieces[i]!, source: 'ner' as const, score: 1 };
-            return category === undefined ? { ...place, type: tag.type as NameType, category: COPIED_READING[tag.type]!, canonical }
+            return category === undefined ? { ...place, type: tag.type as NameType, category: COPIED_READING[tag.type]!, canonical, unsettled: true }
                 : { ...place, type: tag.type as Exclude<Tier12Type, NameType>, category };
         }),
     }));

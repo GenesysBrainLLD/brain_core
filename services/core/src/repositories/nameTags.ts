@@ -1,0 +1,42 @@
+// An identity's tags, as the rows may write it. A name has one id whatever its type (docs/architecture/formats/tags.md), and its type is the
+// one that the first reading in a context gives it (registryWrite.ts, promotion): a row written before that one, off a card's words alone,
+// keeps the type those words gave. So what finds a name's rows by its tag looks for the three under its id; any other identity has one tag.
+
+import { sql, type SQL } from 'drizzle-orm';
+import { parseTags, tier12Tag, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
+import { retyped } from '../ingest/contract.ts';
+import { NAME_TYPES } from '../schema/columns.ts';
+
+const isName = (type: string): boolean => NAME_TYPES.includes(type);
+
+/** The class an identity's type is of, as the registry's rows name it: a name's three are one. */
+export const classOfType = (type: string): string => (isName(type) ? 'name' : type.toLowerCase());
+
+/** The tags of the identity `id`, the one of `type` first. */
+export function tagsOfIdentity(type: string, id: string): readonly string[] {
+    return (isName(type) ? [type, ...NAME_TYPES.filter((other) => other !== type)] : [type]).map((one) => tier12Tag(one as Tier12Type, id));
+}
+
+/** The tags of the identity a tag names, itself first; itself alone where it is a name's of no type more, or no such tag. */
+export function tagsOfTag(tag: string): readonly string[] {
+    const [one, more] = parseTags(tag);
+    return one?.kind !== 'tier12' || more !== undefined || one.start !== 0 || one.end !== tag.length ? [tag] : tagsOfIdentity(one.type, one.id);
+}
+
+/** The names a filter's text may hold and still be asked under every type of each: past them it is asked as it is. */
+const NAMES_ASKED_MOST = 3;
+
+/** A filter's text as the rows may write it, itself first: each name's tag in it under every type. */
+export function asRowsWrite(text: string): readonly string[] {
+    const names = [...new Set(parseTags(text).flatMap((tag) => (tag.kind === 'tier12' && isName(tag.type) ? [tag.id] : [])))];
+    if (names.length > NAMES_ASKED_MOST) return [text];
+    return [...new Set(names.reduce<string[]>((texts, id) => texts.flatMap((one) => [one, ...NAME_TYPES.map((type) => retyped(one, new Map([[id, type]])))]), [text]))];
+}
+
+/** The tags of an identity's row, its type and its id two columns of a statement: a list of text. */
+export const tagsOfRow = (type: SQL, id: SQL): SQL => sql`CASE WHEN ${type} IN (${sql.join(NAME_TYPES.map((name) => sql`${name}`), sql`, `)})
+    THEN ARRAY[${sql.join(NAME_TYPES.map((name) => sql`'[' || ${name}::pg_catalog.text || '_' || ${id} || ']'`), sql`, `)}]
+    ELSE ARRAY['[' || ${type} || '_' || ${id} || ']'] END`;
+
+/** A question as its words are looked for: itself, then the tags that its names' rows may write in place of its own. */
+export const askedUnderTypes = (question: string): string => [question, ...new Set(parseTags(question).flatMap((tag) => (tag.kind === 'tier12' ? tagsOfIdentity(tag.type, tag.id).slice(1) : [])))].join(' ');

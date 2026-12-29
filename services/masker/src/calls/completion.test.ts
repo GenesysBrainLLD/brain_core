@@ -1752,6 +1752,22 @@ test('@lesson each fact its model wrote is answered by its place: one kept maske
     assert.deepEqual(opened.tier3.map((v) => [v.type, v.counter, v.value]), [['AMOUNT', 1, '$9,100.00']], 'its value sealed with it, as the question holds it');
 });
 
+// @lesson -- red with a name that two of its sources write under two types kept twice (calls/facts.ts, `kept`): the core takes a kept name once, and
+// refuses the fact, whose turn the thread then keeps without it.
+test('@lesson a fact that names one identity by two sources\' tags, one written before a context gave the name its type, keeps it once', async () => {
+    const r = await completionWorld();
+    const tag = parseTags(r.tobias)[0] as { readonly id: string };
+    const other = `[ORGANIZATION_${tag.id}]`;
+    const said = `${r.person} pays ${r.tobias}, not ${other}.`;
+    const { deps } = depsOf(r.world, chatWritten('Noted.', [], [{ fact: said, said: [said, r.person] }] as never, [], 'knowledge'));
+    const facts = { epochKeys: [r.world.epoch], currentEpoch: r.world.epoch.counter, speaker: 'person' as const, spoken: { turns: [], offers: [said] }, personal: [] };
+    const source = { texts: [r.page.masked, r.otherText, `TEST ${other} sold it.`], writes: [r.write, r.otherWrite] };
+    const { answer } = await completion(r.call({ purpose: 'answer', prompt: 'TEST', cacheBreaks: [], remember: true }, { facts, source }), deps, signal(), 20_000);
+    const step = answer.step as Extract<Step, { kind: 'answer' }>;
+    assert.equal(step.remembered?.length, 1, JSON.stringify(answer.step));
+    assert.deepEqual(step.remembered![0]!.kept.map((k) => k.id).filter((id) => id === tag.id), [tag.id]);
+});
+
 // @lesson -- red with the remember item read without its replacement (calls/completion.ts, rememberOf), one of no form taken, a fact's id as
 // its turn lists it refused (packages/masker-wire, isShownReplacement), or the replacement left off the fact made (calls/facts.ts, factOf): a
 // correction reached the core as a plain fact, or named what no write binds.

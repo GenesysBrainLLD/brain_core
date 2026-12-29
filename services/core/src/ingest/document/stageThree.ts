@@ -188,7 +188,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
         if (document.stage !== 2 || document.sourceFingerprint === null) return endedUnwritten(ports, job, 'left');
         const { mark } = document;
         const fingerprint = document.sourceFingerprint;
-        const masker = derivedMasker(ports.masker, job, source.material, ports.signal, (ids) => readTypeMap(ports.db, job.projectId, ids));
+        const masker = derivedMasker(ports.masker, job, source.material, ports.signal, (ids, whole) => readTypeMap(ports.db, job.projectId, ids, whole));
         const brief = (source.brief?.brief ?? null) as DocumentBrief | null;
         const briefWrite = source.brief?.briefNs ?? null;
         const briefPersonal = source.brief?.personalTags ?? [];

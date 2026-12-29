@@ -10,7 +10,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { DatabaseHandle, Transaction } from '../../../../packages/db/src/index.ts';
-import { parseTags, tier12Tag } from '../../../../packages/gbtag/src/index.ts';
+import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { MASKER_CALL_MAX_BYTES, STEP_PART_BYTES, type WireWrap } from '../../../../packages/masker-wire/src/index.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { partsOf } from '../masker/parts.ts';
@@ -24,6 +24,7 @@ import {
     renewErasure, rewindPersonErasure, type AccountClosed, type ClaimedErasure, type ErasureLease,
 } from '../repositories/personErasureRecord.ts';
 import { EVERY_ROW, readLot, readingEnded, readingOf, type Reading } from '../repositories/erasureReading.ts';
+import { tagsOfIdentity } from '../repositories/nameTags.ts';
 import { ERASURES_CHANNEL, PersonErasureFailure } from '../repositories/personErasures.ts';
 import {
     erasePersonRows, erasureUpkeep, inCalls, narrowedOthers, NOTHING_FOUND, reportsMerged, type ClearFormsRewrite, type FoundUnkeyed, type OthersBeside, type PersonErasure,
@@ -301,7 +302,7 @@ export function createErasureRunner(options: ErasureRunnerOptions): ErasureRunne
             if (material.identities.some((i) => i.name && i.sealed === null && !i.keyless)) throw new ErasureHandlesMissing();
             const answer = await masker.erasureHandles({ workspace: taken.projectId, roots, identities: material.identities.flatMap((i) => i.sealed ?? []) }, signal);
             handles = {
-                tags: material.identities.map((i) => tier12Tag(i.type as Parameters<typeof tier12Tag>[0], i.id)),
+                tags: material.identities.flatMap((i) => tagsOfIdentity(i.type, i.id)),
                 erasureKeys: [...new Set(answer.identities.flatMap((i) => i.erasureKeys))],
                 pieceKeys: [...new Set(answer.identities.flatMap((i) => i.pieceKeys))],
                 // Her names, each an identity the masker answered keys for: what a rewrite's line counts her pieces' keys by, whatever their words.

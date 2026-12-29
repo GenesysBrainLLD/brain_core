@@ -418,21 +418,27 @@ export function resolveSpans(text: string, detected: readonly DetectorSpan[], mo
     }
     const { decision, reads, chosen, offContainers, ownReads } = round;
 
-    // The type of each name's identity: the vote of its masked readings, the model's own, weighed by their scores.
+    // The type of each name's identity: the vote of its masked readings, the model's own, weighed by their scores. A card's words read by
+    // themselves have none: their type is the identity's where no other reading gives one, and is unsettled where none that masks does.
     const votes = new Map<number, Map<NameType, number>>();
-    const firstType = new Map<number, NameType>();
+    const firstOf = new Map<number, NameCandidate>();
+    const [ofCards, inContext] = [new Set<number>(), new Set<number>()];
     reads.forEach((r, i) => {
-        if (!isModelName(r.candidate)) return;
+        const c = r.candidate;
+        if (!isModelName(c)) return;
         const id = decision.identity[i]!;
-        if (!firstType.has(id)) firstType.set(id, r.candidate.type);
-        if (!decision.votes[i] || r.candidate.source !== 'ner') return;
+        if (!firstOf.has(id) || (firstOf.get(id)!.ofCard === true && c.ofCard !== true)) firstOf.set(id, c);
+        if (c.ofCard === true) ofCards.add(id);
+        if (!decision.votes[i] || c.ofCard === true) return;
+        inContext.add(id);
+        if (c.source !== 'ner') return;
         const tally = votes.get(id) ?? new Map<NameType, number>();
-        tally.set(r.candidate.type, (tally.get(r.candidate.type) ?? 0) + r.candidate.score);
+        tally.set(c.type, (tally.get(c.type) ?? 0) + c.score);
         votes.set(id, tally);
     });
     const typeOfIdentity = (id: number | undefined, fallback: NameType): NameType => {
         if (id === undefined) return fallback;
-        const first = firstType.get(id) ?? fallback;
+        const first = firstOf.get(id)?.type ?? fallback;
         const tally = votes.get(id);
         if (tally === undefined) return first;
         let best = first;
@@ -470,10 +476,12 @@ export function resolveSpans(text: string, detected: readonly DetectorSpan[], mo
         const c: NameCandidate = isModelName(read) ? read : { start: r.start, end: r.end, type: named!, source: 'propagated', score: 0, category: NAME_CATEGORY[named!] };
         const value = valueOf(r);
         const known = knownNameOf(value, c.type, ctx.knownName);
-        const type = known?.type ?? typeOfIdentity(r.voter >= 0 ? decision.identity[r.voter] : undefined, c.type);
+        const id = r.voter >= 0 ? decision.identity[r.voter] : undefined;
+        const type = known?.type ?? typeOfIdentity(id, c.type);
         const canonical = known?.canonical ?? canonicalName(value, type);
+        const settled = known !== undefined || (id === undefined ? c.ofCard !== true : inContext.has(id) || !ofCards.has(id));
         // The span keeps the type its reading gives, the tag the type decided: what the measures credit a span with is both.
-        const name: NameCandidate = { ...c, start: r.start, end: r.end, canonical, tagType: type };
+        const name: NameCandidate = { ...c, start: r.start, end: r.end, canonical, tagType: type, ...(settled ? {} : { unsettled: true as const }) };
         return { ...name, ...shape };
     });
     const { spans: fromUrls, released: urlReleased } = urlTextSpans(text, nerSpans, finals, offContainers, ctx, whole);
@@ -671,7 +679,7 @@ export function withCopies(text: string, spans: readonly FinalSpan[], copies: re
             continue;
         }
         const span: FinalSpan = (NAME_TYPES as readonly string[]).includes(copy.type)
-            ? namedAs(text, { start: copy.start, end: copy.end, type: copy.type as NameType, source: 'ner', score: 1, category }, copy.type as NameType, ctx)
+            ? namedAs(text, { start: copy.start, end: copy.end, type: copy.type as NameType, source: 'ner', score: 1, category, unsettled: true }, copy.type as NameType, ctx)
             : { start: copy.start, end: copy.end, type: copy.type as ValueCandidate['type'], source: 'ner', score: 1, category };
         after.push(...[...pieces, span].sort((a, b) => b.start - a.start));
     }
@@ -681,12 +689,12 @@ export function withCopies(text: string, spans: readonly FinalSpan[], copies: re
 /** No model value a rule read: what a copy's pieces are judged beside (keepsPiece), the rule's own spans being kept or crossed whole. */
 const NONE_RULED: ReadonlySet<Candidate> = new Set<Candidate>();
 
-/** A name span with its canonical and its tag's type as the resolution gives a final one's: the registry's where it knows the name. */
-function namedAs(text: string, c: NameCandidate, type: NameType, ctx: ResolveContext): NameCandidate {
+/** A name span with its canonical and its tag's type as the resolution gives a final one's: the registry's where it knows the name, settled then. */
+function namedAs(text: string, { unsettled, ...c }: NameCandidate, type: NameType, ctx: ResolveContext): NameCandidate {
     const value = unescapeLiterals(text.slice(c.start, c.end));
     const known = knownNameOf(value, type, ctx.knownName);
     const tagType = known?.type ?? type;
-    return { ...c, canonical: known?.canonical ?? canonicalName(value, tagType), tagType };
+    return { ...c, canonical: known?.canonical ?? canonicalName(value, tagType), tagType, ...(known !== undefined || unsettled !== true ? {} : { unsettled }) };
 }
 
 /**
@@ -869,6 +877,8 @@ function attempt(text: string, ctx: ResolveContext, readings: readonly Candidate
     // identifier also by its characters, a name by its canonicals or the registry's, the longest first. Linear in the released readings but
     // for the sorts, the occupancy's logarithm and a periodic value's overlapping occurrences, square inside a window alone.
     const held: Array<{ readonly voter: Voter; readonly read: Read }> = [];
+    // An occurrence found by a card's words read by themselves says no more of the name's type than they do.
+    const ofCardOf = (from: number | undefined): { readonly ofCard?: true } => (from !== undefined && (reads[from]!.candidate as NameCandidate).ofCard === true ? { ofCard: true as const } : {});
     // The model's address read whole is released where the profile switches every part off; else its parts decide, and it is no reading
     // of its own to look inside.
     const released = reads.flatMap((r, i) => (i < base.length && !onOf(i) && (r.category !== 'address' || !rest) ? [i] : []));
@@ -987,7 +997,7 @@ function attempt(text: string, ctx: ResolveContext, readings: readonly Candidate
                     found.add(stretch);
                     named.add(stretch);
                     const category = from !== undefined ? reads[from]!.category : NAME_CATEGORY[type];
-                    const candidate: NameCandidate = { ...stretch, type, source: 'propagated', score: 0, category };
+                    const candidate: NameCandidate = { ...stretch, type, source: 'propagated', score: 0, category, ...ofCardOf(from) };
                     held.push({
                         voter: { ...stretch, category, keys: [...keys.map((k) => `name|${k}`), ...textKeys(value)], names: keys, masked: true },
                         read: readOf(text, candidate, from ?? -1, { masked: true }),
@@ -1032,7 +1042,7 @@ function attempt(text: string, ctx: ResolveContext, readings: readonly Candidate
                     if (type === undefined) continue;
                     inUrls.add(stretch);
                     const category = from !== undefined ? reads[from]!.category : NAME_CATEGORY[type];
-                    const candidate = { ...stretch, type, source: 'propagated', score: 0, category, foundInUrl: true } as NameCandidate;
+                    const candidate = { ...stretch, type, source: 'propagated', score: 0, category, foundInUrl: true, ...ofCardOf(from) } as NameCandidate;
                     held.push({
                         voter: { ...stretch, category, keys: keys.map((k) => `name|${k}`), names: keys, masked: true },
                         read: readOf(text, candidate, from ?? -1, { masked: true }),

@@ -126,7 +126,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   reads a title, a legal form or `Smith, Jane` in it; a reader of the masked text, a model among them, reads the wrong kind of name.
 - **A name keeps the tag type the project first gave it**, in whichever Space that was, where its masking knows it
   ([below](#identities-one-for-two-and-two-for-one)): such a name is tagged under its saved type, and any other under the type its readings
-  in the write weigh most. So a person the model reads there as an organization is tagged as an organization in every write that knows them,
+  in the write weigh most. A card's line alone gives a shop no type for the project: its tag there says what its words look like, and the
+  first text that names it in a sentence says what it is. So a person the model reads there as an organization is tagged as an organization in every write that knows them,
   and a company written with a name the project first knew as a person is tagged as that person where the write knows that name, even where
   the person is known only in a Space its writer cannot read.
 - **An organization or a place the model reads among capitalized words is masked as the longest name it reads in their run**, the small

@@ -3,7 +3,8 @@
 
 /**
  * An identity the write proposes, its canonical sealed in `values`, never sent; a person's name with the keys of its words (`mw1_`,
- * docs/architecture/formats/tags.md), which the core keeps with it and hands back with the names a question or a chat's turn is handed.
+ * docs/architecture/formats/tags.md), which the core keeps with it and hands back with the names a question or a chat's turn is handed; a
+ * name whose type no context gave, a card's words alone read, `partsOnly`: the registry takes its type from the first write that gives one.
  */
 export type WireIdentity = {
     readonly id: string;
@@ -11,6 +12,7 @@ export type WireIdentity = {
     readonly type: 'PERSON' | 'ORGANIZATION' | 'LOCATION' | 'EMAIL' | 'PHONE' | 'IDENTIFIER' | 'DOMAIN';
     readonly commitment: string;
     readonly words?: readonly string[];
+    readonly partsOnly?: true;
 };
 
 /** A partial name's lookup key, naming the identity's id: the core keeps it only when the winning type is PERSON. */

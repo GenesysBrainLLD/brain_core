@@ -837,7 +837,7 @@ export function readQuestionMask(body: unknown): QuestionMaskCall {
 
 /** A turn's body: a question's, and the wraps of its Space's current epoch the write is sealed under. */
 export function readTurnMask(body: unknown): TurnMaskCall {
-    const call = exactly(body, ['envelope', 'proof', 'context', 'roots', 'epochKeys', 'knownIdentities', 'vetoes', 'registryGeneration', 'profile', 'vocabulary', 'anchors'], ['publish']);
+    const call = exactly(body, ['envelope', 'proof', 'context', 'roots', 'epochKeys', 'knownIdentities', 'vetoes', 'registryGeneration', 'profile', 'vocabulary', 'anchors'], ['publish', 'shownIdentities']);
     // Its conversation's anchors: at most its last messages' pairs, each a pair's key and a person's id, each pair once.
     const anchors = listOf(call.anchors).map((item) => {
         const a = exactly(item, ['key', 'id']);
@@ -860,6 +860,7 @@ export function readTurnMask(body: unknown): TurnMaskCall {
         roots: listOf(call.roots).map(wrapOf),
         epochKeys: listOf(call.epochKeys).map(wrapOf),
         knownIdentities: knownOf(call.knownIdentities),
+        ...(call.shownIdentities === undefined ? {} : { shownIdentities: knownOf(call.shownIdentities) }),
         vetoes: vetoesOf(call.vetoes),
         registryGeneration: countOf(call.registryGeneration),
         profile: profileOfCall(call.profile),

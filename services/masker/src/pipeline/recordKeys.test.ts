@@ -32,7 +32,7 @@ const FIELDS: readonly TypedField[] = [
     { name: 'stops', type: 'list', required: false }, { name: 'count', type: 'number', required: false },
 ];
 
-type Written = { readonly records: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly entries: readonly string[]; readonly uncounted: readonly string[]; readonly masked: string };
+type Written = { readonly records: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly entries: readonly string[]; readonly uncounted: readonly string[]; readonly masked: string; readonly proposed: ReadonlyArray<readonly [type: string, inPart: boolean]> };
 
 /** Records written in one call, as the edge writes them: their key's fields told with what the type's rows store. */
 async function write(world: World, ner: NerPort, records: ReadonlyArray<Readonly<Record<string, unknown>>>, key: readonly TypedKey[] | undefined, over: { readonly off?: readonly MaskingCategory[] } = {}): Promise<Written> {
@@ -46,7 +46,7 @@ async function write(world: World, ner: NerPort, records: ReadonlyArray<Readonly
         roots: [world.root], epochKeys: [world.epoch], currentEpoch: world.epoch.counter, knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0,
         profile: over.off === undefined ? UNSET_PROFILE : { version: 1, off: over.off }, contract,
     }, deps, signal());
-    return { records: answer.request.typed!.records, entries: answer.vocabulary.entries, uncounted: answer.uncountedEntries, masked: answer.masked };
+    return { records: answer.request.typed!.records, entries: answer.vocabulary.entries, uncounted: answer.uncountedEntries, masked: answer.masked, proposed: answer.identities.map((i) => [i.type, i.partsOnly === true]) };
 }
 
 const keysOf = (world: World): TagKeys => world.custody.openRoot(WORKSPACE, world.root);
@@ -89,6 +89,17 @@ test('@lesson a key\'s value whose tag the type\'s rows hold takes it in every r
     assert.deepEqual(zones(await write(world, partly, [{ zone: 'Ada Rosmond' }], told())), [`Ada ${nameTag(world, 'PERSON', 'rosmond')}`], 'the control: a part');
     const whole = nameTag(world, 'PERSON', 'ada rosmond');
     assert.deepEqual(zones(await write(world, partly, [{ zone: 'Ada Rosmond' }], told(whole))), [whole]);
+});
+
+// @lesson -- red with a name's tag copied off the rows proposed as a reading's own (recordKeys.ts, heldWritings; spans.ts, withCopies): the type that a
+// statement's line gave a shop, copied from its rows into the next record, would be settled by a record that says nothing of it.
+test('@lesson a key that takes a name\'s tag off its type\'s rows proposes the name as one of no context; one that its record reads, whole', async () => {
+    const world = await sealedWorld();
+    const tag = nameTag(world, 'LOCATION', 'bertil');
+    const copied = await write(world, NO_NAMES, [{ zone: 'Bertil' }], told(tag));
+    assert.deepEqual([zones(copied), copied.proposed], [[tag], [['LOCATION', true]]]);
+    const read = await write(world, modelBeside([{ surface: 'Bertil', as: 'city' }]), [{ zone: 'Bertil' }], told());
+    assert.deepEqual([zones(read), read.proposed], [[tag], [['LOCATION', false]]], 'the control');
 });
 
 // @lesson -- red with a part that the rows hide taken for nothing, or its second tag for one of any word (recordKeys.ts, heldWritings); or with a

@@ -19,6 +19,7 @@ import { anyOf } from './listParameter.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { failureCode } from './postgresError.ts';
 import { clearMaterialOf, levelsRead, renderingColumn, servedCounts, servedInClear, writingsRead, type ClearMaterial, type ClearRead } from './clearMaterial.ts';
+import { askedUnderTypes, tagsOfRow } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, readsNothing, ruleNames, type ReadFactColumns } from './readRule.ts';
 import { InvalidCandidateQuery, PassageSearchFailure } from './statementFailures.ts';
 import {
@@ -56,7 +57,8 @@ export type PassageSearch = StoreRead & {
 
 /**
  * The words a question's identities' classes add, in the search's generation, each by index: an identity's root by identity_roots' key,
- * the root's class by identity_roots_root_idx, each other identity's type by entity_identity's key, its word as lexicalText writes one;
+ * the root's class by identity_roots_root_idx, each other identity's type by entity_identity's key, its words as lexicalText writes one, a
+ * name's under each type (nameTags.ts);
  * GB013 where the generation is gone, refusing the statement rather than expanding to nothing.
  */
 function expansionOf(db: Executor, search: PassageSearch, ids: readonly string[]) {
@@ -67,14 +69,15 @@ function expansionOf(db: Executor, search: PassageSearch, ids: readonly string[]
     return db.$with('expanded', { words: sql<string>`words`.as('words') }).as(sql`SELECT CASE
         WHEN f.generation > 0 AND NOT EXISTS (SELECT 1 FROM core.identity_generations o WHERE o.project_id = ${projectId} AND o.generation = f.generation)
         THEN core.raise_gb('GB013', NULL)::pg_catalog.text
-        ELSE COALESCE((SELECT pg_catalog.string_agg(' ' || pg_catalog.lower(e.entity_type) || e.entity_id, '' ORDER BY e.entity_id)
+        ELSE COALESCE((SELECT pg_catalog.string_agg(' ' || pg_catalog.lower(pg_catalog.translate(n.tag, '[_]', '')), '' ORDER BY e.entity_id, n.tag)
             FROM (SELECT DISTINCT k.member FROM (SELECT q.id FROM pg_catalog.unnest(${asked}) AS q(id)
                     UNION SELECT n.entity_id FROM core.identity_names n WHERE n.project_id = ${projectId} AND n.generation = f.generation AND n.key = ANY(${keys})) AS a(id)
                 LEFT JOIN core.identity_roots r ON r.project_id = ${projectId} AND r.generation = f.generation AND r.entity_id = a.id
                 CROSS JOIN LATERAL (SELECT COALESCE(r.root_id, a.id) AS member UNION ALL SELECT m.entity_id FROM core.identity_roots m
                     WHERE m.project_id = ${projectId} AND m.generation = f.generation AND m.root_id = COALESCE(r.root_id, a.id)) AS k
                 WHERE k.member <> ALL (${asked})) AS w
-            JOIN core.entity_identity e ON e.project_id = ${projectId} AND e.entity_id = w.member), '') END AS words
+            JOIN core.entity_identity e ON e.project_id = ${projectId} AND e.entity_id = w.member
+            CROSS JOIN LATERAL pg_catalog.unnest(${tagsOfRow(sql`e.entity_type`, sql`e.entity_id`)}) AS n(tag)), '') END AS words
         FROM (SELECT ${generation} AS generation) AS f`);
 }
 
@@ -162,7 +165,7 @@ export function channels(db: Executor, search: PassageSearch) {
     // nothing (readsNothing) expands nothing, its rule folded to false before any guard is read.
     const ids = identitiesOf(search.question);
     const expanded = (ids.length === 0 && (search.nameKeys ?? []).length === 0) || search.generation === 0 || readsNothing(search.reader, search.scope) ? null : expansionOf(db, search, ids);
-    const words = sql`core.lexical_query(${lexicalText(search.question)}::pg_catalog.text${expanded === null ? sql`` : sql` || (SELECT x.words FROM ${expanded} AS x)`})`;
+    const words = sql`core.lexical_query(${lexicalText(askedUnderTypes(search.question))}::pg_catalog.text${expanded === null ? sql`` : sql` || (SELECT x.words FROM ${expanded} AS x)`})`;
     const computed = expanded === null ? null : db.$with('lexical_words', { words: sql<string>`words`.as('words') }).as(sql`SELECT ${words} AS words`);
     const branches = spaces.length === 0
         ? sql`(SELECT NULL::pg_catalog.text AS document_id, NULL::pg_catalog.int4 AS ordinal, NULL::pg_catalog.float8 AS s WHERE false)`

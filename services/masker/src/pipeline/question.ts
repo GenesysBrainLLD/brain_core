@@ -124,7 +124,7 @@ export async function maskFieldValue(of: AskedField, value: string, deps: MaskDe
     const textOf = ({ masked, anchors, counts }: QuestionResult) => ({ anchors, text: { masked, readings: counts.readings, tagged: counts.masked } });
     const { anchors, text: asked } = textOf(questionOfPlan(plan, deps, input));
     const { keys, ids } = vocabulary;
-    const stores = storesOf(deps.keys, vocabulary, deps.knownTypes);
+    const stores = storesOf(deps, vocabulary);
     type Tag = { readonly type: Tier12Type; readonly id: string };
     const words = wordRuns(value), [from, to] = [words[0]?.start ?? 0, words.at(-1)?.end ?? value.length];
     const tagged = (tag: Tag, [before, after]: Around = ['', '']): MaskedText => ({ masked: `${escapeLiterals(before)}${tier12Tag(tag.type, tag.id)}${escapeLiterals(after)}`, readings: Math.max(1, asked.readings), tagged: 1 });
