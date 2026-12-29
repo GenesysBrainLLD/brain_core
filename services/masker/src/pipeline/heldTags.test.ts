@@ -14,7 +14,7 @@ import { detectWindowed } from '../ner/windows.ts';
 import { identify } from '../tags/identity.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
-import { entryOf, keyTagEntry, maskedTextEntries, PHRASE_MOST_UNITS, type QuestionVocabulary } from '../tags/vocabulary.ts';
+import { entryOf, keyFieldEntry, keyTagEntry, maskedTextEntries, PHRASE_MOST_UNITS, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { assertLinearAwaited } from '../testing/cost.ts';
 import { byHeldTags, storesOf } from './heldTags.ts';
 import { type MaskDeps, type MaskPlan, planMask, planWhole, writeOfPlan } from './mask.ts';
@@ -79,7 +79,7 @@ test('@lesson words that no reading covers stay the question\'s own where they a
 // one that no key's entry says taken so, or a number that its tag's identity is of without the sign, or that the sign makes a sum or a percentage of, or a
 // symbol a quantity, or that the question itself reads as a sum or a day: of `the last 40 orders`, the count would become an order's number.
 test('@lesson a number takes the tag of a record\'s key where the tag hides the sign written with it too, no sum\'s, no percentage\'s and no symbol; alone, or read as a sum or a day, it stays the question\'s own', async () => {
-    const as = 'username', written = ['#78938', '78938/', '\u211640', '40', '#40', '40%', '-40', '+40', '~40', '40\u00b0', '1987', '10:30', '521.88', '344/55'];
+    const as = 'username', written = ['#78938', '78938/', '\u211640', '40', '#40', '40%', '-40', '+40', '~40', '40\u00b0', '1987', '10:30', '521.88', '344/55', '-40/', '/40%'];
     const field = { type: 'order', field: 'order_no' }, key = (value: string, reading: Reading = as) => keyTagEntry(TEST_KEYS, field, { type: 'IDENTIFIER', id: codeId(value, reading) }, value, true);
     const held = (entries: readonly string[], ids: Iterable<string> = written.map((value) => codeId(value, as))): QuestionVocabulary => ({ entries: new Set(), keys: new Set(entries), ids: new Set(ids) });
     const all = held(written.map((value) => key(value)));
@@ -89,9 +89,11 @@ test('@lesson a number takes the tag of a record\'s key where the tag hides the 
             assert.deepEqual([asked.masked.includes(code(value, as)), asked.masked.includes(value), asked.read], [true, false, `${before}${value}${after}`], `${before}${value}${after}`);
         }
         assert.equal(await ask(`Is ${value} late?`, held([])), `Is ${value} late?`, `${value}, whose tag no key holds`);
+        const beside = keyFieldEntry(TEST_KEYS, field, { type: 'IDENTIFIER', id: codeId(value, as) }, ['', ' bis']);
+        assert.equal(await ask(`Is ${value} late?`, held([beside])), `Is ${code(value, as)} late?`, `${value}, which a key holds beside a word`);
     }
     for (const value of ['#78938', '78938/', '#40']) assert.equal(await ask(`Is ${value} late?`, held([key(value, 'driving_licence')], [codeId(value)])), `Is ${value} late?`, `${value}, under a tag of its number, written with a sign or without`);
-    for (const own of ['the last 40 orders', 'born in 1987', 'at 10:30', 'is it 521.88 long?', 'is 344/55 open?', '40% of it', 'by -40 points', 'by +40 points', 'some ~40 people', 'at 40\u00b0', '40']) {
+    for (const own of ['the last 40 orders', 'born in 1987', 'at 10:30', 'is it 521.88 long?', 'is 344/55 open?', '40% of it', 'by -40 points', 'by +40 points', 'some ~40 people', 'at 40\u00b0', '40', 'gone -40/', 'gone /40%']) {
         assert.equal(await ask(own, all), own);
         const [value] = /[-+~]?\d[\d:./]*[%\u00b0]?/u.exec(own)!;
         for (const reading of ['amount', 'dob'] as const) assert.match(await ask(own, all, [{ surface: value.replace(/[%\u00b0]$/u, ''), as: reading }]), /\[(?:AMOUNT|DOB)_[0-9a-f]{16}_1\]/u, `${own}, read as ${reading}`);

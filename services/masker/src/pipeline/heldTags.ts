@@ -44,7 +44,7 @@ export type Stores = {
      * texts show first; none where they hold none, or may.
      */
     readonly holds: (writing: string, named?: true) => readonly HeldTag[];
-    /** Whether a record's key is an identity's tag and nothing beside it, as the keys' entries say (tags/vocabulary.ts, keyTagEntry). */
+    /** Whether a record's key holds an identity's tag, alone or beside words in clear, as the keys' entries say (tags/vocabulary.ts, keyTagEntry, keyFieldEntry). */
     readonly keyed: (id: string) => boolean;
 };
 
@@ -91,7 +91,7 @@ export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys'
             if (!held.has(asked)) held.set(asked, read(writing, named));
             return held.get(asked)!;
         },
-        keyed: (id) => (keyedIds ??= new Set([...ofKeys].flatMap((entry) => (entry.startsWith('2') ? [entry.slice(1, 17)] : [])))).has(id),
+        keyed: (id) => (keyedIds ??= new Set(Array.from(ofKeys, (entry) => entry.slice(1, 17)))).has(id),
     };
 }
 
