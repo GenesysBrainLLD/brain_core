@@ -363,19 +363,21 @@ test('@lesson at a generation that makes two names one, each prompt says which o
         return { prompts: world.model.attempts.slice(before).map((a) => a.prompt), result, sent: statements(world) };
     };
     assert.equal((await asked(world, session, { question: QUESTION, spaces: [SPACE], want: 'rows' })).answer.status, 200);
+    // At no generation, as before a project's first step ends, no class is read.
+    await world.h.scratch.sql`DELETE FROM core.identity_generations`;
     const [direct, agent] = [await run('answer'), await run('reason')];
     await asOneClass(world, PROJECT, [firm, again, third]);
     const [told, steps] = [await run('answer'), await run('reason')];
     const line = (prompt: string, tags: readonly string[]) =>
         `\n\n${ONE_THING_RULE}\n- ${[...tags].sort((a, b) => prompt.indexOf(a) - prompt.indexOf(b)).join(', ')}\n\n`;
-    assert.ok([...direct.prompts, ...agent.prompts].every((prompt) => !prompt.includes(ONE_THING_RULE)), 'no class published: nothing said');
+    assert.ok([...direct.prompts, ...agent.prompts].every((prompt) => !prompt.includes(ONE_THING_RULE)), 'no generation published: nothing said');
     // The statements that read an identity's root by its key alone: an agent's, at the step after a reply that shows one the first search did not ask of.
     const byKey = (sent: readonly string[]) => sent.filter((text) => /^select "entity_id", "root_id" from "core"\."identity_roots"/u.test(text)).length;
     assert.deepEqual([told.prompts.length, told.prompts[0]!.includes(line(told.prompts[0]!, [firm, again])), told.sent.length - direct.sent.length, byKey(told.sent)], [1, true, 0, 0], 'the direct answer');
     assert.deepEqual(steps.prompts.map((prompt) => [[firm, again], [firm, again, third]].map((tags) => prompt.includes(line(prompt, tags)))),
         [[true, false], [false, true], [false, true], ...steps.prompts.slice(3).map(() => [false, true])], 'the agent\'s steps, each of what it shows');
     assert.ok(steps.prompts.every((prompt) => prompt.split(ONE_THING_RULE).length === 2), 'once each');
-    assert.deepEqual([steps.prompts.length > 3, byKey(steps.sent), steps.sent.length - agent.sent.length], [true, 1, 0], 'one, whatever its steps and whether a class is found');
+    assert.deepEqual([steps.prompts.length > 3, byKey(steps.sent), steps.sent.length - agent.sent.length, byKey(agent.sent)], [true, 1, 1, 0], 'one, whatever its steps; none at no generation');
     for (const [now, then] of [[told, direct], [steps, agent]] as const) assert.equal(JSON.stringify(now.result), JSON.stringify(then.result), 'the reply');
 });
 

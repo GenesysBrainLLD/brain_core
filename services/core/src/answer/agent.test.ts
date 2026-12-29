@@ -16,7 +16,7 @@ import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import { AGENT_HISTORY_CHARACTERS, REPLY_MARGIN_MS, UNSUPPORTED_NOTE, memberOf, partialNote, runAgent, type AgentInput, type Released } from './agent.ts';
 import type { PrivateDeps, ResultLedger } from './contract.ts';
 import type { Complete } from './direct.ts';
-import { LEFT_NOTE, ONE_THING_RULE, PROMPT_DIGEST, contextDay, contextText, directPrompt, threadLines, type FirstContext, TOOL_DESCRIPTIONS } from './prompts.ts';
+import { LEFT_NOTE, ONE_THING_RULE, PROMPT_DIGEST, agentPrompt, contextDay, contextText, directPrompt, threadLines, type FirstContext, TOOL_DESCRIPTIONS } from './prompts.ts';
 import { privateTool } from './private.ts';
 import { ReadLedger, ShownRows, keepShown, readOf } from './reads.ts';
 import { agentTools, type SearchVectors } from './tools.ts';
@@ -1330,7 +1330,8 @@ test('@lesson each step is told once, past its steps and its notes, which of the
     const [firm, again] = ['[ORGANIZATION_a1a1a1a1a1a1a1a1]', '[ORGANIZATION_b2b2b2b2b2b2b2b2]'];
     const idOf = (tag: string) => tag.slice(-17, -1);
     const asked: Array<readonly string[]> = [];
-    const classes = async (ids: readonly string[]) => { asked.push(ids); return new Map([[idOf(again!), idOf(firm!)], [idOf(PERSON), '0123456789abcdef']]); };
+    const roots = new Map([[idOf(again!), idOf(firm!)], [idOf(PERSON), '0123456789abcdef']]);
+    const classes = async (ids: readonly string[]) => { asked.push(ids); return roots; };
     const context = { ...CONTEXT, rows: [{ ...CONTEXT.rows[0]!, text: `${PERSON} paid ${firm} for the boathouse.` }] };
     const replies = [`${again} built it.`, 'x'.repeat(30_000), 'x'.repeat(30_000), 'x'.repeat(30_000)];
     let read = 0;
@@ -1345,6 +1346,9 @@ test('@lesson each step is told once, past its steps and its notes, which of the
     assert.deepEqual(asked.map((ids) => ids.includes(idOf(again!))), [false, true, true, true, false], 'asked of what each step shows');
     assert.ok(model.calls.every((call) => call.cacheBreaks.every((at) => at <= call.prompt.lastIndexOf('\nStep ') + 1 || !call.prompt.includes('\nStep '))), 'no break past it');
     assert.ok(released[0]!.prompt.includes(firm!) && !released[0]!.prompt.includes(ONE_THING_RULE), 'the release: nothing');
+    // Wherever the prompt shows the two, its context, a step's line or a note; at a release nothing, whatever classes it is handed.
+    const says = (over: Partial<Parameters<typeof agentPrompt>[0]>) => agentPrompt({ context: firm!, steps: [], whole: true, notes: [], last: false, classes: roots, ...over }).prompt.includes(line);
+    assert.deepEqual([says({}), says({ context: `${firm} ${again}` }), says({ steps: [again!] }), says({ notes: [again!] }), says({ steps: [again!], released: true })], [false, true, true, true, false]);
     // The control: a request that says no classes, whose prompts hold not a byte of it.
     const untold = scripted(() => recordsCall);
     await runAgent(input({ model: untold, tools: tools(() => ({ rows: [{ statement: `${again} built it, ${again!.replace('ORGANIZATION', 'PERSON')} too.` }] })), context }));
