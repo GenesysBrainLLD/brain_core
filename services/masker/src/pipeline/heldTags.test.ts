@@ -61,7 +61,7 @@ test('@lesson a writing of one to three words that the stores show nowhere takes
     assert.equal(await ask('Is Quay Nine at zhf-52?', stores([], held), [], known), `Is ${quay} at ${code('ZHF-52')}?`, 'each writing its own, the longest first');
 });
 
-// @lesson -- red with a question's own words taken for what a tag hides (heldTags.ts, mayBeItsOwn, holdsAWordMore): of `how many in 2026` the year, and the
+// @lesson -- red with a question's own words taken for what a tag hides (heldTags.ts, heldAt, holdsAWordMore): of `how many in 2026` the year, and the
 // word before it, would go under a code or a phone that the stores hold, and the question ask something else.
 test('@lesson words that no reading covers stay the question\'s own where they are a number alone, or a value\'s that a space parts, and a word that a tag\'s identity leaves out stays beside it; under a reading each goes with it', async () => {
     const held = stores([], [codeId('644'), codeId('IN-2026'), identify(TEST_KEYS, 'PHONE', modelValueCanonical('phone', '2026')).id, codeId('Quay Nine')]);
@@ -75,7 +75,7 @@ test('@lesson words that no reading covers stay the question\'s own where they a
     for (const [text, asked] of [['Dr Odalys Quenfeld', `Dr ${who}`], ['Did Dr Odalys Quenfeld pay?', `Did Dr ${who} pay?`], ['Did Odalys Quenfeld\'s son pay?', `Did ${who}'s son pay?`]] as const) assert.equal(await ask(text, stores([], [known[0]![0]]), [], known), asked);
 });
 
-// @lesson -- red with a record's key that is a number with a sign asked in clear (heldTags.ts, mayBeItsOwn): `#78938` meets none of the rows that hide it; red with
+// @lesson -- red with a record's key that is a number with a sign asked in clear (heldTags.ts, heldAt): `#78938` meets none of the rows that hide it; red with
 // one that no key's entry says taken so, or a number that its tag's identity is of without the sign, or that the sign makes a sum or a percentage of, or a
 // symbol a quantity, or that the question itself reads as a sum or a day: of `the last 40 orders`, the count would become an order's number.
 test('@lesson a number takes the tag of a record\'s key where the tag hides the sign written with it too, no sum\'s, no percentage\'s and no symbol; alone, or read as a sum or a day, it stays the question\'s own', async () => {
@@ -96,6 +96,8 @@ test('@lesson a number takes the tag of a record\'s key where the tag hides the 
         const [value] = /[-+~]?\d[\d:./]*[%\u00b0]?/u.exec(own)!;
         for (const reading of ['amount', 'dob'] as const) assert.match(await ask(own, all, [{ surface: value.replace(/[%\u00b0]$/u, ''), as: reading }]), /\[(?:AMOUNT|DOB)_[0-9a-f]{16}_1\]/u, `${own}, read as ${reading}`);
     }
+    const share = held([key('50 %')], [codeId('50 %', as)]);
+    assert.match(await ask('with 50 % of it', share, [{ surface: '50 %', as: 'amount' }]), /with \[AMOUNT_[0-9a-f]{16}_1\] of it/u, 'a percentage whose sign a space parts, read whole');
     assert.equal(await ask('Is #40 late?', all, [{ surface: '#40', as: 'amount' }]), `Is ${code('#40', as)} late?`, 'a sign that no sum has, whatever the question reads');
     assert.equal(await ask('Is 40 late?', all, [{ surface: '40', as: 'driving_licence' }]), `Is ${code('40', as)} late?`, 'and a number that it reads as somebody\'s');
     // The words that a tag's identity leaves out, with a sign before the number or two of them.
