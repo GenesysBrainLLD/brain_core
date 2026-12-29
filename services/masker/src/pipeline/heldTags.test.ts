@@ -106,20 +106,17 @@ test('@lesson a name of one word is taken beside a word that the stores show, or
 });
 
 // @lesson -- red with a value that a sign begins or ends passed by, since it is no phrase (heldTags.ts, byHeldTags): `#644` is asked in clear while its rows
-// hold a tag of it; red with a sign past a blank, or another word's, taken into the tag.
-test('@lesson a writing between signs takes the tag that the stores hold of its words, the signs beside it as written, else of the whole with its signs, up to a blank or the next word', async () => {
-    const [bare, signed] = [codeId('644'), codeId('#644', 'username')];
-    assert.notEqual(bare, codeId('644', 'username'), 'two readings, two identities');
+// hold a tag of it; red with a sign past a blank taken into the tag, or a writing cut where a sign ties it to another word.
+test('@lesson a writing between signs takes the tag that the stores hold of its words, the signs beside it as written, else of the whole with its signs, up to a blank and where they tie it to no other word', async () => {
+    const [bare, signed, cut] = [codeId('644'), codeId('#644', 'username'), codeId('644/', 'username')];
+    assert.equal(new Set([bare, signed, cut, codeId('644', 'username')]).size, 4, 'four readings, four identities');
     for (const [text, bareAsked, signedAsked] of [
-        ['Is #644 open?', `Is #${code('644')} open?`, null], ['Is «644», the bay, open?', `Is «${code('644')}», the bay, open?`, null], ['(644)', `(${code('644')})`, null], ['#644', `#${code('644')}`, code('#644', 'username')],
-        ['Bay #644 is out', `Bay #${code('644')} is out`, code('#644', 'username')], ['Bay # 644 is out', `Bay # ${code('644')} is out`, null],
-    ] as const) {
-        assert.equal(await ask(text, stores([], [bare])), bareAsked, text);
-        const asked = await ask(text, stores([], [signed]));
-        if (signedAsked === null) assert.ok(!asked.includes(`#${signedAsked}`), text);
-        else assert.equal(asked, text.replace('#644', signedAsked), `${text}, with its sign`);
-    }
-    assert.equal(await ask('Bay # 644 is out', stores([], [signed])), 'Bay # 644 is out', 'a sign past a blank is not the writing\'s');
+        ['#644', `#${code('644')}`, code('#644', 'username')], ['Is #644 open?', `Is #${code('644')} open?`, `Is ${code('#644', 'username')} open?`],
+        ['Bay # 644 is out', `Bay # ${code('644')} is out`, 'Bay # 644 is out'], ['Is «644», the bay, open?', `Is «${code('644')}», the bay, open?`, 'Is «644», the bay, open?'],
+        ['Bay #644/2 is out', `Bay #${code('644')}/2 is out`, 'Bay #644/2 is out'],
+    ] as const) assert.deepEqual([await ask(text, stores([], [bare])), await ask(text, stores([], [signed]))], [bareAsked, signedAsked], text);
+    assert.deepEqual([await ask('Bay 644/ is out', stores([], [cut])), await ask('Bay 644/2 is out', stores([], [cut]))], [`Bay ${code('644/', 'username')} is out`, 'Bay 644/2 is out']);
+    assert.deepEqual([await ask('Bay #644 is out', stores([], [signed])), await ask('Bay 2#644 is out', stores([], [signed]))], [`Bay ${code('#644', 'username')} is out`, 'Bay 2#644 is out']);
 });
 
 // @lesson -- red with a part of a reading replaced (heldTags.ts, placeOf): what the reading hid beside the writing would stand in clear.
