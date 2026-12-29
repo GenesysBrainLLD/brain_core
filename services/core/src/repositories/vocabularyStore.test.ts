@@ -573,7 +573,7 @@ test('@lesson an erasure that rewrites a version of the catalog whose text held 
 // @lesson -- red with the summary ranked by its counts alone, its one-word entries not first, or the records' keys' in the phrases' room, which a
 // project's pages fill; with the least shown first; with the code-unit order of the server's collation; and with no bound: the summary is
 // summaryOf's, read in one statement.
-test('@lesson the summary is summaryOf over the counts, read in one statement: one-word entries first, the records\' keys\' in a room of their own, then the most shown, then by code unit, each list cut at its bound', WAITS, async () => {
+test('@lesson the summary is summaryOf over the counts, read in one statement: one-word entries first, the records\' keys\' in a room of their own and in what the phrases leave of theirs, those of a value first, then the most shown, then by code unit, each list cut at its bound', WAITS, async () => {
     const w = await stageWorld(s);
     const document = (n: number) => ({ documentId: `doc_${hex(16)}`, sourceDoc: `mem_${inClientForm(hex(16))}`, n });
     const docs = [document(1), document(2), document(3)];
@@ -586,8 +586,8 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     const words = (k: number) => `${k}AbZz-_${String(k).padStart(14, '0')}`.slice(0, 21);
     const of = (n: number, k: number) => `${k}${createHash('sha256').update(`${n}`).digest('base64url').slice(0, 20)}`;
     // And of records' keys, words and tags, each shown by every unit.
-    const keys = ['2wordAbZz-_0000000001', '2word_bZz-A0000000002', '20123456789abcdefAb-_', '2fedcba9876543210-_Zz'];
-    const unit = (k: number) => Array.from({ length: 40 }, (_, i) => of(i, ((i % 3) + 1))).slice(0, 40 - k * 5).concat(words(1), words(2), words(3), keys);
+    const keys = ['2wordAbZz-_0000000001', '2word_bZz-A0000000002', '20123456789abcdefAb-_', '2fedcba9876543210-_Zz'], fields = ['30123456789abcdefAb-_', '3fedcba9876543210_-zZ'];
+    const unit = (k: number) => Array.from({ length: 40 }, (_, i) => of(i, ((i % 3) + 1))).slice(0, 40 - k * 5).concat(words(1), words(2), words(3), keys, fields);
     const ids = (k: number) => ['0123456789abcdef', 'fedcba9876543210', `${'0'.repeat(15)}${k}`].slice(0, 4 - k);
     for (const [k, d] of docs.entries()) {
         await s.sql`INSERT INTO core.vocabulary_units (project_id, document_id, page, entries, ids, audience_space, audience_owner_kind, audience_owner_id, audience_published)
@@ -599,19 +599,20 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     const idCounts = new Map([...counted].filter(([v]) => v.length === 16));
     assert.deepEqual(summary, summaryOf(entries, idCounts));
     assert.ok(summary.entries.indexOf(words(1)) < summary.entries.indexOf(words(2)), 'the control: one word before two');
-    assert.deepEqual(summary.keys, keys.toSorted(), 'the control: the keys\' apart, by code unit where every unit shows them');
+    assert.deepEqual(summary.keys, [...keys.toSorted(), ...fields], 'the control: the keys\' apart, by code unit where every unit shows them');
+    // More keys' than their own room holds, where the phrases leave of theirs: all there, those of no value last, however many units show them.
+    const keysMany = Array.from({ length: VOCABULARY_MOST_KEYS }, (_, i) => `2${(2 ** 40 + i).toString(16).padStart(16, 'a')}Ab-_`);
+    for (let at = 0; at < keysMany.length; at += 30_000) {
+        await s.sql`INSERT INTO core.vocabulary_units (project_id, document_id, page, entries, audience_space, audience_owner_kind, audience_owner_id, audience_published)
+            VALUES (${w.projectId}, ${docs[2]!.documentId}, ${2 + at / 30_000}, ${keysMany.slice(at, at + 30_000)}::text[], ${w.clusterId}, 'subject', ${w.writer}, false)`;
+    }
+    const roomy = await writerSummary(w);
+    assert.deepEqual([roomy.keys.length, roomy.keys.slice(0, keys.length), roomy.keys.slice(-2)], [VOCABULARY_MOST_KEYS + keys.length + 2, keys.toSorted(), fields]);
     // Past each bound: more one-word entries than a summary carries, more keys' and more ids, the least shown cut.
     const many = Array.from({ length: VOCABULARY_MOST_ENTRIES + 1 }, (_, i) => of(i + 1000, 1));
     for (let at = 0; at < many.length; at += 30_000) {
         await s.sql`INSERT INTO core.vocabulary_units (project_id, document_id, page, entries, audience_space, audience_owner_kind, audience_owner_id, audience_published)
             VALUES (${w.projectId}, ${docs[0]!.documentId}, ${2 + at / 30_000}, ${many.slice(at, at + 30_000)}::text[], ${w.clusterId}, 'subject', ${w.writer}, false)`;
-    }
-    const pushed = await writerSummary(w);
-    assert.deepEqual([pushed.entries.length, pushed.keys], [VOCABULARY_MOST_ENTRIES, keys.toSorted()], 'the pages\' words push no key\'s entry out');
-    const keysMany = Array.from({ length: VOCABULARY_MOST_KEYS }, (_, i) => `2${(2 ** 40 + i).toString(16).padStart(16, 'a')}Ab-_`);
-    for (let at = 0; at < keysMany.length; at += 30_000) {
-        await s.sql`INSERT INTO core.vocabulary_units (project_id, document_id, page, entries, audience_space, audience_owner_kind, audience_owner_id, audience_published)
-            VALUES (${w.projectId}, ${docs[2]!.documentId}, ${2 + at / 30_000}, ${keysMany.slice(at, at + 30_000)}::text[], ${w.clusterId}, 'subject', ${w.writer}, false)`;
     }
     const idsMany = Array.from({ length: VOCABULARY_MOST_IDS + 1 }, (_, i) => i.toString(16).padStart(16, '0'));
     for (let at = 0; at < idsMany.length; at += 512) {
@@ -620,7 +621,7 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     }
     const full = await countsHold(w.projectId, 'past the bounds');
     const cut = await writerSummary(w);
-    assert.deepEqual([cut.keys.length, cut.keys.slice(0, keys.length)], [VOCABULARY_MOST_KEYS, keys.toSorted()], 'nor do other keys\' the most shown');
+    assert.deepEqual([cut.keys.length, cut.keys.slice(0, keys.length), cut.keys.at(-1)], [VOCABULARY_MOST_KEYS, keys.toSorted(), keysMany[VOCABULARY_MOST_KEYS - keys.length - 1]], 'the pages\' words push no key\'s entry out of their room, nor do other keys\' the most shown');
     assert.deepEqual(cut, summaryOf(new Map([...full].filter(([v]) => v.length === 21)), new Map([...full].filter(([v]) => v.length === 16))));
     assert.deepEqual([cut.entries.length, cut.ids.length], [VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS], 'each list at its bound');
 });

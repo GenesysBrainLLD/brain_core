@@ -10,19 +10,26 @@
 export const VOCABULARY_ENTRY_LENGTH = 21;
 
 /**
- * How the entry of a field of a typed record's key begins, as the text of a pattern: `2` and an identity's id, where the row holds its tag
- * there, or `2word`, where it shows a word, each before a digest. The entry of a phrase of two words begins so once in 2^24.
+ * How the entry of a field of a typed record's key begins, as the text of a pattern: `2word`, where the row shows a word there; `2` and an
+ * identity's id, where it holds its tag for a value; and `3` and the id, which says of that tag no value; each before a digest. The entry of a
+ * phrase of two words begins so once in 2^24.
  */
-export const VOCABULARY_KEY_ENTRY = '^2([0-9a-f]{16}|word)';
+export const VOCABULARY_KEY_ENTRY = '^(2word|[23][0-9a-f]{16})';
 
 /** The most phrases' entries a summary carries to the masker: a project's past it hands the first of its ranking. Provisional. */
 export const VOCABULARY_MOST_ENTRIES = 65_536;
 
 /**
- * The most entries of typed records' keys a summary carries, in a room of their own: however many phrases a project's pages show, they push no
- * key's entry out, nor it a phrase. Past it the most shown are kept. Provisional.
+ * The room of the entries of typed records' keys in a summary: however many phrases a project's pages show, they push no key's entry out of it,
+ * nor it a phrase. Provisional.
  */
 export const VOCABULARY_MOST_KEYS = 32_768;
+
+/**
+ * The most entries of keys a summary carries beside so many phrases' entries: their own room, and what the phrases leave of theirs. Past it those that
+ * say how a value is written are kept first, then the most shown.
+ */
+export const vocabularyKeysRoom = (phrases: number): number => VOCABULARY_MOST_KEYS + VOCABULARY_MOST_ENTRIES - phrases;
 
 /** The most identity ids a summary carries: the project's tags past it are cut, the most shown kept. Provisional. */
 export const VOCABULARY_MOST_IDS = 65_536;

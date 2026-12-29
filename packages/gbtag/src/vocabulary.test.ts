@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VOCABULARY_ENTRY_LENGTH, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, isVocabularyEntry, isVocabularyId, vocabularyBytes } from './vocabulary.ts';
+import { VOCABULARY_ENTRY_LENGTH, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, isVocabularyEntry, isVocabularyId, vocabularyBytes, vocabularyKeysRoom } from './vocabulary.ts';
 
 const UTF8 = new TextEncoder();
 const ID = 'c3178abc5bb4c827';
@@ -31,4 +31,7 @@ test('@lesson a summary\'s bytes follow from its counts: every entry and every i
     const most = vocabularyBytes(VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_KEYS, VOCABULARY_MOST_IDS);
     assert.equal(most, 65_536 * 24 + 1 + VOCABULARY_MOST_KEYS * 24 + 1 + 65_536 * 19 + 1);
     assert.ok(most < 4_000_000);
+    // The room that fewer phrases leave is the keys', and the bytes at the bounds the same.
+    assert.deepEqual([0, 1, VOCABULARY_MOST_ENTRIES].map(vocabularyKeysRoom), [VOCABULARY_MOST_KEYS + VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_KEYS + VOCABULARY_MOST_ENTRIES - 1, VOCABULARY_MOST_KEYS]);
+    for (const phrases of [1, 1_000, VOCABULARY_MOST_ENTRIES]) assert.equal(vocabularyBytes(phrases, vocabularyKeysRoom(phrases), VOCABULARY_MOST_IDS), most);
 });

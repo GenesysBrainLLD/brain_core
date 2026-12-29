@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { MalformedCall } from '../calls/refusal.ts';
 import { identify } from '../tags/identity.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, vocabularyBytes } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, vocabularyBytes, vocabularyKeysRoom } from '../../../../packages/gbtag/src/index.ts';
 import {
     AGENT_MOST_STEPS, CONTEXT_DOCUMENTS, LISTED_SET, LIST_BODY_MOST_BYTES, LIST_PAIRS_MOST, MASKED_ALWAYS, MASKING_CATEGORIES, MAX_ERASURE_IDENTITIES, NAME_ERASURE_KEYS,
     KEY_VALUES_MOST, PROFILE_VERSION_MOST, SWITCHABLE_CATEGORIES, alone, MAX_TEXT_ENTRIES, shownKey,
@@ -117,6 +117,9 @@ test('@lesson a question\'s summary is read within every bound its contract stat
     assert.equal(bytes, vocabularyBytes(VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_KEYS, VOCABULARY_MOST_IDS));
     assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...at, entries: [...at.entries, entry(VOCABULARY_MOST_ENTRIES)] } }), MalformedCall, 'an entry past its count');
     assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...at, keys: [...at.keys, entry(VOCABULARY_MOST_KEYS)] } }), MalformedCall, 'a key\'s entry past its count');
+    const few = { ...at, entries: at.entries.slice(0, 7), keys: Array.from({ length: vocabularyKeysRoom(7) }, (_, n) => entry(n)) };
+    assert.equal(readQuestionMask({ ...QUESTION, vocabulary: few }).vocabulary.keys.size, VOCABULARY_MOST_KEYS + VOCABULARY_MOST_ENTRIES - 7, 'and what fewer phrases leave of their count');
+    assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...few, keys: [...few.keys, entry(few.keys.length)] } }), MalformedCall);
     assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...at, ids: [...at.ids, id(VOCABULARY_MOST_IDS)] } }), MalformedCall, 'an id past its count');
     // A summary past the bytes the bounds allow, in long phrases where the entries go: no entry of the grammar, refused whatever its count.
     const phrases = Array.from({ length: 12_000 }, (_, n) => `${'q'.repeat(250)}${String(n).padStart(5, '0')}`);

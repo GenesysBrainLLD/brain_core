@@ -19,7 +19,7 @@ import {
 } from '../../../../packages/masker-wire/src/index.ts';
 import { ecPublicKey } from '../../../../packages/anchor/src/index.ts';
 import { holdsRendered } from '../../../../packages/seal/src/index.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, isVocabularyEntry, isVocabularyId, tagAt } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, tagAt, vocabularyKeysRoom } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_EPOCH } from '../codec/gbc1.ts';
 import { wrapOf } from '../calls/material.ts';
 import type { CompletionCall } from '../calls/completion.ts';
@@ -815,10 +815,8 @@ export function vocabularyOfCall(value: unknown): QuestionVocabulary {
         for (const item of items) set.add(isOne(item) ? item : malformed());
         return set.size === items.length ? set : malformed();
     };
-    return {
-        entries: setOf(summary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry), keys: setOf(summary.keys, VOCABULARY_MOST_KEYS, isVocabularyEntry),
-        ids: setOf(summary.ids, VOCABULARY_MOST_IDS, isVocabularyId),
-    };
+    const entries = setOf(summary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry);
+    return { entries, keys: setOf(summary.keys, vocabularyKeysRoom(entries.size), isVocabularyEntry), ids: setOf(summary.ids, VOCABULARY_MOST_IDS, isVocabularyId) };
 }
 
 /** A question's body: an ingest's envelope, proof and context, the roots, the registry read and its generation, the masking profile and the vocabulary. */

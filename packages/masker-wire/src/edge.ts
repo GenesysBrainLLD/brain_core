@@ -10,7 +10,7 @@
 // (packages/seal, MINTED_PROJECT_ID and MINTED_SPACE_ID), and the channel carries them in its wider grammars, PROJECT_ID and SPACE_ID.
 
 import { TIER12_TYPES, type Tier12Type } from '../../gbtag/src/grammar.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, isVocabularyEntry, isVocabularyId } from '../../gbtag/src/vocabulary.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, vocabularyKeysRoom } from '../../gbtag/src/vocabulary.ts';
 import { CLEAR_NAMES_MOST, UUID_V4, holdsRendered } from '../../seal/src/formats.ts';
 import {
     CONTINUATION_FORM, QUESTION_WANTS, RESULT_KINDS, RESULT_TAG, isReleasedAnswerMember, isSearchAnswerMember, type QuestionWant, type ReleasedAnswerMember, type ResultKind,
@@ -690,7 +690,7 @@ export function isEdgeSearchAdmitRequest(body: unknown): body is EdgeSearchAdmit
 }
 
 /** A vocabulary's list: within its bound, each of its grammar and once. */
-const isVocabularyList = (list: unknown, most: number, form: (value: unknown) => boolean): boolean => Array.isArray(list) && list.length <= most
+const isVocabularyList = (list: unknown, most: number, form: (value: unknown) => boolean): list is readonly unknown[] => Array.isArray(list) && list.length <= most
     && list.every(form) && new Set(list).size === list.length;
 
 /** The search's admission answered, as the masker reads it: a member missing or of another shape is the channel failing, never a value. */
@@ -701,7 +701,7 @@ export function isEdgeSearchAdmitAnswer(body: unknown): body is EdgeSearchAdmitA
         && Array.isArray(body.roots) && body.roots.every(isWrap)
         && Array.isArray(body.knownIdentities) && body.knownIdentities.every((k) => isRecord(k) && isText(k.id) && isText(k.type)) && isVetoes(body.vetoes)
         && isExitPolicy(body.policy) && isRecord(vocabulary) && holdsExactly(vocabulary, ['entries', 'keys', 'ids'])
-        && isVocabularyList(vocabulary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry) && isVocabularyList(vocabulary.keys, VOCABULARY_MOST_KEYS, isVocabularyEntry)
+        && isVocabularyList(vocabulary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry) && isVocabularyList(vocabulary.keys, vocabularyKeysRoom(vocabulary.entries.length), isVocabularyEntry)
         && isVocabularyList(vocabulary.ids, VOCABULARY_MOST_IDS, isVocabularyId);
 }
 
