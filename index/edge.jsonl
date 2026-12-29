@@ -412,6 +412,8 @@
 {"from_module":"packages/masker-wire/src/edge.ts","to_module":"packages/masker-wire/src/wordKeys.ts","kind":"import"}
 {"from_module":"packages/masker-wire/src/edge.ts","to_module":"packages/seal/src/formats.ts","kind":"import"}
 {"from_module":"packages/masker-wire/src/edgeIdentityList.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
+{"from_module":"packages/masker-wire/src/edgeSearch.test.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
+{"from_module":"packages/masker-wire/src/edgeSearch.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"packages/masker-wire/src/erasureText.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"packages/masker-wire/src/erasureText.ts","to_module":"packages/masker-wire/src/blobWidths.ts","kind":"import"}
 {"from_module":"packages/masker-wire/src/fields.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
@@ -6369,6 +6371,7 @@
 {"from_module":"services/masker/src/identity/nodes.ts","to_module":"services/masker/src/entities.ts","kind":"import-type"}
 {"from_module":"services/masker/src/identity/nodes.ts","to_module":"services/masker/src/identity/pace.ts","kind":"import"}
 {"from_module":"services/masker/src/identity/nodes.ts","to_module":"services/masker/src/identity/pages.ts","kind":"import-type"}
+{"from_module":"services/masker/src/identity/nodes.ts","to_module":"services/masker/src/tags/normalize.ts","kind":"import"}
 {"from_module":"services/masker/src/identity/pace.ts","to_module":"packages/identity-classes/src/paced.ts","kind":"import"}
 {"from_module":"services/masker/src/identity/pages.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/masker/src/identity/pages.ts","to_module":"services/masker/src/entities.ts","kind":"import"}
@@ -6759,11 +6762,13 @@
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/entities.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/pipeline/mask.ts","kind":"import-type"}
+{"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/pipeline/modelValues.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/pipeline/recordKeys.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/pipeline/spans.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/pipeline/urls.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/tags/identity.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/tags/keys.ts","kind":"import-type"}
+{"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/tags/normalize.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/heldTags.ts","to_module":"services/masker/src/tags/vocabulary.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/largeValue.test.ts","to_module":"services/masker/src/codec/content.ts","kind":"import"}
 {"from_module":"services/masker/src/pipeline/largeValue.test.ts","to_module":"services/masker/src/pipeline/largeValue.ts","kind":"import"}

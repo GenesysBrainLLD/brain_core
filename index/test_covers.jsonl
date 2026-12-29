@@ -103,6 +103,8 @@
 {"test_file":"packages/masker-wire/src/derivedBounds.test.ts","module":"packages/masker-wire/src/derivedBounds.ts","kind":"lesson"}
 {"test_file":"packages/masker-wire/src/derivedBounds.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"packages/masker-wire/src/edgeIdentityList.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
+{"test_file":"packages/masker-wire/src/edgeSearch.test.ts","module":"packages/gbtag/src/index.ts","kind":"lesson"}
+{"test_file":"packages/masker-wire/src/edgeSearch.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"packages/masker-wire/src/erasureText.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"packages/masker-wire/src/fields.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"packages/masker-wire/src/ledger.test.ts","module":"packages/masker-wire/src/answer.ts","kind":"lesson"}
