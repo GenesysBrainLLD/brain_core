@@ -464,26 +464,26 @@ test('@lesson a name on a statement\'s line that the model took for a card with 
     const calls: string[][] = [];
     const port = (as: Reading): NerPort => ({
         identity: base.identity, maxChars: base.maxChars,
-        detect: async (texts) => (calls.push([...texts]), texts.map((t) => ['PYRALIS', 'Kestrel', 'Kestrel Holdings Group'].flatMap((surface) => {
-            const at = t.indexOf(surface), category: Reading = surface !== 'PYRALIS' ? 'organization' : t === surface ? as : 'card';
+        detect: async (texts) => (calls.push([...texts]), texts.map((t) => ['ZORVANE', 'Kestrel', 'Kestrel Holdings Group'].flatMap((surface) => {
+            const at = t.indexOf(surface), category: Reading = surface !== 'ZORVANE' ? 'organization' : t === surface ? as : 'card';
             return at < 0 || (surface.length > 7 && t !== surface) ? [] : [{ start: at, end: at + surface.length, type: TAG_TYPE[category], category, score: 0.9 }];
         }))),
     });
-    const masked = async (as: Reading, extra: Partial<MaskDeps> = {}) => { calls.length = 0; const { masked: text, counts } = await mask('DEBIT CARD PURCHASE PYRALIS; paid Kestrel Holdings Group', { ...deps(), ner: port(as), ...extra }, signal()); return { types: typesOf(text), alone: counts.aloneTexts, asked: calls.filter((texts) => texts.includes('PYRALIS')) }; };
-    assert.deepEqual(await masked('organization'), { types: ['ORGANIZATION', 'ORGANIZATION'], alone: 2, asked: [['Kestrel Holdings Group', 'PYRALIS']] });
+    const masked = async (as: Reading, extra: Partial<MaskDeps> = {}) => { calls.length = 0; const { masked: text, counts } = await mask('DEBIT CARD PURCHASE ZORVANE; paid Kestrel Holdings Group', { ...deps(), ner: port(as), ...extra }, signal()); return { types: typesOf(text), alone: counts.aloneTexts, asked: calls.filter((texts) => texts.includes('ZORVANE')) }; };
+    assert.deepEqual(await masked('organization'), { types: ['ORGANIZATION', 'ORGANIZATION'], alone: 2, asked: [['Kestrel Holdings Group', 'ZORVANE']] });
     assert.deepEqual((await masked('card')).types, ['ORGANIZATION'], 'read as no name, it stays');
     // Read with no context, it settles no name's kind: one that the text reads elsewhere as a company's keeps that kind at every place, however often
     // its card's words are read as a person's; where nothing else reads it, that reading's is its kind.
     const twice = async (text: string) => typesOf((await mask(text, {
-        ...deps(), ner: { ...base, detect: async (texts) => texts.map((t) => [...t.matchAll(/PYRALIS/g)].map(({ index: at }): NerSpan => {
-            const category: Reading = t === 'PYRALIS' ? 'person' : t.startsWith('CARD ', at - 5) ? 'card' : 'organization';
+        ...deps(), ner: { ...base, detect: async (texts) => texts.map((t) => [...t.matchAll(/ZORVANE/g)].map(({ index: at }): NerSpan => {
+            const category: Reading = t === 'ZORVANE' ? 'person' : t.startsWith('CARD ', at - 5) ? 'card' : 'organization';
             return { start: at, end: at + 7, type: TAG_TYPE[category], category, score: category === 'organization' ? 0.1 : 0.9 };
         })) },
     }, signal())).masked);
-    assert.deepEqual([await twice('BY CARD PYRALIS 9.50. BY CARD PYRALIS 8.10. Refund by PYRALIS.'), await twice('BY CARD PYRALIS 9.50. BY CARD PYRALIS 8.10.')],
+    assert.deepEqual([await twice('BY CARD ZORVANE 9.50. BY CARD ZORVANE 8.10. Refund by ZORVANE.'), await twice('BY CARD ZORVANE 9.50. BY CARD ZORVANE 8.10.')],
         [['ORGANIZATION', 'ORGANIZATION', 'ORGANIZATION'], ['PERSON', 'PERSON']]);
     const [placesOff, namesOff] = [profileOf(READ_ALONE), profileOf([...READ_ALONE, 'person'])];
-    assert.deepEqual([await masked('person', { profile: placesOff }), await masked('person', { profile: namesOff })], [{ types: ['PERSON'], alone: 1, asked: [['PYRALIS']] }, { types: [], alone: 0, asked: [] }]);
+    assert.deepEqual([await masked('person', { profile: placesOff }), await masked('person', { profile: namesOff })], [{ types: ['PERSON'], alone: 1, asked: [['ZORVANE']] }, { types: [], alone: 0, asked: [] }]);
 });
 
 // @lesson -- red with the names read alone asked only where the context read something (mask.ts, plan): a society's name of ten words, in a
