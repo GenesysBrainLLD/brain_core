@@ -19,7 +19,7 @@ import { SESSION_KEY } from '../session/testing/boundClient.ts';
 import { PostgresSessionStore } from './authenticationSessions.ts';
 import { readStageLaterSource } from './documentStages.ts';
 import { readEdgeAdmission, type EdgeAdmissionFacts } from './edgeAdmission.ts';
-import { claimIdentities, type ProposedIdentity } from './registryWrite.ts';
+import { claimIdentities, promotion, type ProposedIdentity } from './registryWrite.ts';
 import {
     carriedParts, readSealedIngestFacts, readSealedIngestFactsUnderApiKey, registryGenerationOf, type SealedIngestFacts, type SealedIngestFactsUnderKey,
 } from './sealedIngestFacts.ts';
@@ -196,11 +196,19 @@ const WORDS = Array.from({ length: WORD_KEYS_MOST }, (_, i) => `mw1_${String(i).
 test('@lesson a name\'s type is the first whole reading\'s, a page\'s or a derived write\'s, whatever type a card\'s words gave it before; no later reading moves it, and its version counts the change; its words\' keys go with its type', WAITS, async () => {
     const w = await stageWorld(s);
     const [shop, her, same] = [hex(8), hex(8), hex(8)];
+    const written = async (id: string) => (await s.sql<Array<{ ctid: string }>>`SELECT ctid::text FROM core.entity_identity WHERE project_id = ${w.projectId} AND entity_id = ${id}`)[0]?.ctid;
     const paid = async (type: string, id: string, whole = false, words?: readonly string[]) => {
         await receive(s, w, { content: `TEST CARD [${type}_${id}] 9.50.`, inPart: whole ? [] : [id], ...(words === undefined ? {} : { identityWords: { [id]: words } }) });
         return typeOf(w, id);
     };
-    assert.deepEqual([await paid('PERSON', shop, false, WORDS), await paid('LOCATION', shop)], [['PERSON', 1, true, WORD_KEYS_MOST], ['PERSON', 1, true, WORD_KEYS_MOST]], 'two lines settle nothing');
+    const lined = await paid('PERSON', shop, false, WORDS), row = await written(shop);
+    assert.deepEqual([lined, await paid('LOCATION', shop)], [['PERSON', 1, true, WORD_KEYS_MOST], ['PERSON', 1, true, WORD_KEYS_MOST]], 'two lines settle nothing');
+    // Nor where the second waited for the first to commit, having seen no row of it.
+    const second = (partsOnly: boolean) => s.db.execute(sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment, parts_only)
+        VALUES (${w.projectId}, ${shop}, 'name', 'LOCATION', ${commitmentOf(shop)}, ${partsOnly}) ON CONFLICT (project_id, entity_id) DO UPDATE SET ${promotion}`);
+    assert.equal(await written(shop), row, 'and the second writes nothing over the first');
+    await second(true);
+    assert.deepEqual(await typeOf(w, shop), ['PERSON', 1, true, WORD_KEYS_MOST], 'two lines at once');
     assert.deepEqual([await paid('ORGANIZATION', shop, true), await paid('PERSON', shop, true, WORDS), await paid('LOCATION', shop)],
         [['ORGANIZATION', 2, false, 0], ['ORGANIZATION', 2, false, 0], ['ORGANIZATION', 2, false, 0]], 'the first context, and no other');
     assert.deepEqual([await paid('LOCATION', her), await paid('PERSON', her, true, WORDS)], [['LOCATION', 1, true, 0], ['PERSON', 2, false, WORD_KEYS_MOST]]);
@@ -210,6 +218,10 @@ test('@lesson a name\'s type is the first whole reading\'s, a page\'s or a deriv
     const claim = (id: string, type: string, partsOnly: boolean) => s.db.transaction((tx) => claimIdentities(tx, w.projectId, [{ ...proposed(id, partsOnly), type }]));
     assert.deepEqual([[...await claim(firm, 'PERSON', true)], [...await claim(firm, 'ORGANIZATION', false)], [...await claim(firm, 'LOCATION', false)], await typeOf(w, firm)],
         [[[firm, 'PERSON']], [[firm, 'ORGANIZATION']], [[firm, 'ORGANIZATION']], ['ORGANIZATION', 2, false, 0]]);
+    await claim(other, 'LOCATION', true);
+    const at = await written(other);
+    await claim(other, 'PERSON', true);
+    assert.equal(await written(other), at, 'read in part again: nothing written');
     assert.deepEqual([await claim(other, 'ORGANIZATION', false), await claim(other, 'PERSON', true)].map((verdict) => [...verdict]), [[[other, 'ORGANIZATION']], [[other, 'ORGANIZATION']]], 'a whole one, read in part after');
 });
 

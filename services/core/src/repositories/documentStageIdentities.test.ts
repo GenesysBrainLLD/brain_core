@@ -19,6 +19,7 @@ import { RECORDS_CALLER } from '../ingest/document/records.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
 import { runStageThree } from '../ingest/document/stageThree.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
+import { readTypeMap } from './ingestJobs.ts';
 import { erasePerson, type ClearFormsRewrite } from './storeErasure.ts';
 import { blobUnder, commitmentOf } from './testing/maskedJob.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
@@ -178,6 +179,26 @@ test('@lesson stage 2: a name that the registry holds in part, a card\'s, is sto
         const type = inPart ? 'PERSON' : 'ORGANIZATION', row = await briefOf(written);
         assert.deepEqual([row.summary, row.tags, await registryOf(w, id)], [`TEST The board paid [${type}_${id}].`, [`[${type}_${id}]`], { type, values: 1 }], `read in part: ${inPart}`);
     }
+});
+
+// @lesson -- red with stage three asking not which names it reads whole (stageThree.ts), or told the type of one that its claim changes, or not told that
+// of one that it reads in part too (ingestJobs.ts, readTypeMap): what it writes of the name, and what it computes of its text, disagree.
+test('@lesson stage 3: a name that the registry holds in part is written by the type that the record\'s context gives it, which the registry takes; the types read before a claim leave out such a one, and no other', WAITS, async () => {
+    const w = await stageWorld(s);
+    const written = await receive(s, w, { content: `TEST The board met, and ${SHE} chaired.` });
+    const three = await throughStages(s, w, written, 3, laterDoubles([SHE]));
+    const id = '5b'.repeat(8), whole = '5c'.repeat(8);
+    await held(w, id, 'PERSON', true);
+    await held(w, whole, 'PERSON');
+    const types = (...read: string[]) => readTypeMap(s.db, w.projectId, [id, whole], read);
+    assert.deepEqual([await types(), await types(whole), await types(id), await types(id, whole)], [{ [id]: 'PERSON', [whole]: 'PERSON' }, { [id]: 'PERSON', [whole]: 'PERSON' }, { [whole]: 'PERSON' }, { [whole]: 'PERSON' }]);
+    const model = answering({ schema: { use: ['event'], create: [] }, records: { records: [meeting(`TEST ${SHE} chaired; ${NAME} paid the fee of ${SUM}.`, [{ tag: SHE, role: 'chair' }])], passages: [] } });
+    const doubles = { ...laterDoubles([]), masker: minting({ caller: RECORDS_CALLER, name: NAME, id, type: 'ORGANIZATION' }) };
+    assert.deepEqual(await settled(runStageThree({ ...laterPorts(w, s.db, doubles), model: model.model }, three)), { kind: 'committed', written: 1 });
+    const [record] = await recordsOf(written);
+    const said = `TEST ${SHE} chaired; [ORGANIZATION_${id}] paid the fee of ${amountIn(record!.tier3_ns)}.`;
+    assert.deepEqual([record!.content, await registryOf(w, id)], [said, { type: 'ORGANIZATION', values: 1 }]);
+    assert.deepEqual(doubles.embed.asked.map((texts) => texts.map((text) => text.split('\n')[0])), [[said]], 'its vector is of the text that it stores');
 });
 
 // The other face: derived.mask types the name an organization, and the registry holds it a person, beside the person the page shows.
