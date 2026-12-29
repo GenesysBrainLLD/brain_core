@@ -1,8 +1,9 @@
 -- core.raise_gb(code, hint): the refusals the core's statements raise from inside themselves, since a statement is atomic: a refusal
 -- raised in a CTE leaves nothing of it written and costs no statement of its own. The codes, those the list below names, are SQLSTATEs
 -- of a class no Postgres error is in, closed here so that no caller's text becomes one; each is answered where it is read (maskedIngest.ts,
--- registryWrite.ts, the stages, passageSearch.ts, identityGenerations.ts) and pinned by their lessons. The hint is never a parameter,
--- which a driver's error carries already. VOLATILE; not STRICT, for a NULL hint; EXECUTE PUBLIC's. A boolean, for a CASE: it never returns.
+-- registryWrite.ts, the stages, identityGenerations.ts; statementFailures.ts for GB013, which any read at a generation may meet) and pinned
+-- by its lessons. The hint is never a parameter, which a driver's error carries already. VOLATILE; not STRICT, for a NULL hint; EXECUTE
+-- PUBLIC's. A boolean, for a CASE: it never returns.
 CREATE OR REPLACE FUNCTION "core"."raise_gb"("code" text, "hint" text)
 RETURNS boolean
 LANGUAGE plpgsql

@@ -12,6 +12,7 @@ import { ADDRESS_PARTS, masks, type Profile, type Reading } from '../categories.
 import { codePointAt, codePointBefore } from './candidate.ts';
 import { Dictionary, type Edges, marked } from './dictionary.ts';
 import { asFolded, foldText, pointView, unfolded } from './fold.ts';
+import type { Occupancy } from './occupancy.ts';
 
 /** A reading of an address's part, or of an address whole, or a known rest of one; on the text's offsets. */
 export type Part = { readonly start: number; readonly end: number; readonly category: Reading; readonly rest?: boolean; readonly score?: number };
@@ -144,10 +145,11 @@ const RESTS_AT_A_PLACE = 2;
 
 /**
  * The rests of the model's addresses read whole -- what no other part inside one explains, holding a digit -- at their other occurrences,
- * each a whole word or run of them as written there, for the addresses to take beside a part, never over one: read in one pass over the
- * text, every rest at once (pipeline/dictionary.ts), so that it costs the text's length and the rests', whatever they share.
+ * each a whole word or run of them as written there, for the addresses to take beside a part, never over one, nor over a contract's word
+ * (`words`, spans.ts): read in one pass over the text, every rest at once (pipeline/dictionary.ts), so that it costs the text's length and
+ * the rests', whatever they share.
  */
-export function knownRests(text: string, parts: readonly Part[]): Part[] {
+export function knownRests(text: string, parts: readonly Part[], words?: Occupancy): Part[] {
     const others = parts.filter((p) => p.category !== 'address').sort((a, b) => a.start - b.start || a.end - b.end);
     const firstAtOrAfter = (at: number): number => {
         let lo = 0;
@@ -189,7 +191,7 @@ export function knownRests(text: string, parts: readonly Part[]): Part[] {
         out.push({ ...unfolded(view, start, end), category: 'address', rest: true });
         return ++here < RESTS_AT_A_PLACE;
     }, blocked);
-    return out.sort((a, b) => a.start - b.start || a.end - b.end);
+    return out.filter((p) => words?.overlaps(p) !== true).sort((a, b) => a.start - b.start || a.end - b.end);
 }
 
 /** Whether the profile masks every part of an address: then each is masked whole, as one tag. */

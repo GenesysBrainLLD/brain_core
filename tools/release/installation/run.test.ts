@@ -12,9 +12,11 @@ import { SETTINGS } from '../../rehearsal/environment.ts';
 import { signedIn } from '../../rehearsal/issuer.ts';
 import { Clients, taken, type Place } from './clients.ts';
 import { Kept } from './kept.ts';
+import { largeQuery } from './large.ts';
 import { Askers } from './people.ts';
 import { lineOf, run } from './run.ts';
 import { InstallationSettingsRefused, OWN_SETTINGS, installationSettingsOf } from './settings.ts';
+import { tablesQuery } from './tables.ts';
 
 /** A folder of the lesson's own, gone with it. */
 function folder(t: TestContext): string {
@@ -51,7 +53,7 @@ const problemsOf = (env: Record<string, string>, writing: boolean): readonly str
 test('a line is a command and its options: another word, an option of another command and a state that is no number are none', () => {
     assert.deepEqual(lineOf(['read', '--state', '2', '--restored']), { command: 'read', state: 2, restored: true });
     assert.deepEqual(lineOf(['write']), { command: 'write', restored: false });
-    for (const argv of [[], ['erase'], ['write', '--restored'], ['read', '--state'], ['read', '--state', '0'], ['read', '--state', 'x'], ['read', 'more']]) assert.equal(lineOf(argv), null, argv.join(' '));
+    for (const argv of [[], ['erase'], ['write', '--restored'], ['large', '--restored'], ['read', '--state'], ['read', '--state', '0'], ['read', '--state', 'x'], ['read', 'more']]) assert.equal(lineOf(argv), null, argv.join(' '));
 });
 
 test('settings whole are taken, this tree\'s clients where no clone is given; each one missing or of another form is refused by its name, every one at once', (t) => {
@@ -75,7 +77,7 @@ test('a writing takes a folder that is not there, and every other command the on
     assert.deepEqual(problemsOf(env, true), [`${OWN_SETTINGS.kept}: an absolute path that does not exist yet is required`]);
 });
 
-test('the program ends 2 on a line it does not take, its usage said, and on settings it cannot use, each problem a line; the query of the tables asks no setting', async () => {
+test('the program ends 2 on a line it does not take, its usage said, and on settings it cannot use, each problem a line; the two queries ask no setting', async () => {
     const said: string[] = [];
     const say = (line: string) => { said.push(line); };
     assert.equal(await run(['erase'], {}, say), 2);
@@ -85,7 +87,8 @@ test('the program ends 2 on a line it does not take, its usage said, and on sett
     assert.equal(said.includes(`${SETTINGS.core} is not set`) && said.includes(`${OWN_SETTINGS.kept} is not set`), true);
     said.length = 0;
     assert.equal(await run(['tables'], {}, say), 0);
-    assert.match(said.join('\n'), /FROM pg_temp\.held\(\) t/);
+    assert.equal(await run(['large'], {}, say), 0);
+    assert.deepEqual(said, [tablesQuery(), largeQuery()]);
 });
 
 /** What a credential of a lesson's holds, which nothing the program says may repeat. */

@@ -5,7 +5,7 @@
   "revision": "e40819b10177c9b9cdea62a3ece5cfdebd921e01",
   "threshold": 0.02,
   "labels": "cat1",
-  "runtime": "gliner2==2.1.0 torch==2.14.1 transformers==5.16.1 tokenizers==0.23.3 cpu threads=5",
+  "runtime": "gliner2==2.2.0 torch==2.15.0 transformers==5.27.1 tokenizers==0.23.3 cpu threads=5",
   "configuration": "be7caa4182386a731ced14366cb76a9a0f360e2a561eb8464b846dd27e3edd02"
  },
  "windows": [

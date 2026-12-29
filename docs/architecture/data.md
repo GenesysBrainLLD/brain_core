@@ -55,8 +55,8 @@ table (`masker-owns-no-table`). A suite or a tool that needs tables of its own b
 `emitDdl` writes `ddl.sql` in this order:
 1. `SET standard_conforming_strings = on`, and the DDL's own path, `pg_catalog, pg_temp` (`OWN_PATH`);
 2. a refusal of a database that is not UTF8;
-3. pgvector in the schema `extensions` and pg_textsearch in `pg_catalog`, each made where it is absent; where either is in another schema,
-   the DDL stops with a hint and moves nothing. pg_textsearch needs `shared_preload_libraries`;
+3. pgvector and pg_textsearch in the schema `extensions`, each made where it is absent; where either is in another schema, or the server
+   runs a pg_textsearch older than 1.7, the DDL stops, says what to do and moves nothing. pg_textsearch needs `shared_preload_libraries`;
 4. the schema `core`;
 5. three settings on the database, for every session that sets none: `hnsw.iterative_scan = relaxed_order`,
    `search_path = pg_catalog, extensions, pg_temp` (`SEARCH_PATH`) and `jit = off`, by a DO block over `format()` and `current_database()`,
@@ -79,11 +79,16 @@ the schema's step (`ensureSchema`) and the suites' scratch database (`services/c
 The DDL makes its objects under `pg_catalog, pg_temp`, so a declaration names pgvector's types and operator classes with their schema,
 `${PGVECTOR_SCHEMA}.halfvec(1536)` (`PGVECTOR_SCHEMA` in `services/core/src/schema/columns.ts`). The services' sessions resolve names under
 `pg_catalog, pg_temp` alone too (`SERVICE_SEARCH_PATH` in `packages/db/src/index.ts`): a startup parameter, which outranks the database's
-and the role's paths and which `RESET` and `DISCARD ALL` return to. So a repository writes every pgvector name with its schema, the cast
-and `OPERATOR(extensions.<=>)` (`services/core/src/repositories/passageSearch.ts`). `extensions` stays off those paths because a function
-or an operator of exact types made there would stand for the catalogue's polymorphic or coerced one in every statement, whatever the
-path's order: an `&&` of two `text[]`, a `>` of a double and an integer. The database's own path, `pg_catalog, extensions, pg_temp`,
-serves a session that sets none, `psql` by hand among them.
+and the role's paths and which `RESET` and `DISCARD ALL` return to. So a repository writes every name of the two extensions with its
+schema: pgvector's cast and `OPERATOR(extensions.<=>)`, pg_textsearch's `extensions.to_bm25query` and `OPERATOR(extensions.<@>)`
+(`services/core/src/repositories/passageSearch.ts`). `extensions` stays off those paths because a function or an operator of exact types
+made there would stand for the catalogue's polymorphic or coerced one in every statement, whatever the path's order: an `&&` of two
+`text[]`, a `>` of a double and an integer. The database's own path, `pg_catalog, extensions, pg_temp`, serves a session that sets none,
+`psql` by hand among them.
+
+pg_textsearch does not live in `pg_catalog`: the extension has a composite type, and Postgres, with its settings as they come, makes none
+there, for a superuser either. `allow_system_table_mods` lifts that, which our lessons set and no installation is asked to. Its planner
+hooks look its types and operators up in the extension's own schema, so no path has to name it.
 
 ## What the emitter renders and refuses
 
@@ -226,8 +231,8 @@ tests red until every copy follows ([the formats](formats.md) says what such a c
 - a table is a port or an additive table, the two sets partitioning the tables; `table_count` and `port_count` match the DDL and the list;
 - the ports are six, each frozen with its collection in `FROZEN_PORTS`: `audit_logs`, `cluster_members`, `clusters`, `memories`,
   `projects` and `users`. The set may lose a pair, never gain or change one: `tools/additive/check.test.ts` holds each pair to the
-  manifest of the commit that froze it (`GENERATED_AT`), read with git, so a shallow clone fails it; the public snapshot, which holds
-  none of the history, skips it. An entry whose table is gone fails the gate until it is deleted, in the commit that removes the table,
+  manifest of the commit that froze it (`GENERATED_AT`), read with git, so a shallow clone fails it; the public history, which opens
+  after that commit, skips it. An entry whose table is gone fails the gate until it is deleted, in the commit that removes the table,
   so that no new table takes its name;
 - an additive table declares one of three types (`TYPES`), with the evidence that type owes (`REQUIRED`). A: a property the mechanism in
   use cannot express, with `mechanism`, `missing_property`, `requirement_source` and `property_test`, the path of a test file that exists
@@ -247,10 +252,10 @@ An entry's `purpose` is read by no check.
   create, alter or truncate a table.
 
 `svc_core` holds USAGE on `core`; SELECT, INSERT, UPDATE, DELETE and MAINTAIN on every table; USAGE on the sequences `receipt_tickets` and
-`vocabulary_generations`; and USAGE on `extensions`, to name pgvector's types. The tables, their indexes and the functions belong to the
-role that installs, which every schema step runs as. Default privileges, the installing role's and `svc_core_owner`'s, give `svc_core` the
-same on a table either makes later. Postgres applies default privileges for the role that creates an object, never for a member that
-inherits it, so a table is made by the installing role, or after `SET ROLE svc_core_owner`. `PUBLIC` holds nothing on `public`.
+`vocabulary_generations`; and USAGE on `extensions`, to name what the two extensions hold. The tables, their indexes and the functions
+belong to the role that installs, which every schema step runs as. Default privileges, the installing role's and `svc_core_owner`'s, give
+`svc_core` the same on a table either makes later. Postgres applies default privileges for the role that creates an object, never for a
+member that inherits it, so a table is made by the installing role, or after `SET ROLE svc_core_owner`. `PUBLIC` holds nothing on `public`.
 
 No grant crosses a schema but USAGE on `extensions`, and the masker has no role and no table: gate 7 (`./tools/check-grants`,
 `tools/grants/check.ts`) checks `grants.sql` against the index. Gate 13 holds the installed database to `POLICY` (`tools/db/oracle.ts`),
@@ -301,12 +306,18 @@ A change of the schema is a change of its Drizzle modules and of what they bring
    - `to`, the mark of the emitted files (`deliveredSchema().mark` in `services/core/src/process/schema.ts`);
    - `at`, a commit whose `ddl.sql` and `grants.sql` give `from`: `schema.test.ts` reads both at it with `git show`, so it is a commit the
      history keeps;
-   - `sql`, the statements that turn the one schema into the other, empty where only a comment moved. A step runs in the installer's
-     session, under the database's path, `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its object in
-     `pg_catalog`: a role that is no superuser is refused, and so is a superuser's table, but a superuser's function, operator, enum or
-     domain is made there without a word, and `pg_dump` does not write it. So each statement names the schema of what it makes, and calls
-     a catalogue function qualified, `pg_catalog.cardinality(...)`, as the DDL does. A step runs in one transaction with its mark, so it
-     holds no statement a transaction refuses, such as `CREATE INDEX CONCURRENTLY`.
+   - `sql`, the statements that turn the one schema into the other, empty where only a comment moved; a function's, by `functionOf` and
+     the name of its file, which `services/core/db` holds once. A step runs in the installer's session, under the database's path,
+     `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its object in `pg_catalog`: a role that is no superuser
+     is refused, and so is a superuser's table, but a superuser's function, operator, enum or domain is made there without a word, and
+     `pg_dump` does not write it. So each statement names the schema of what it makes, and calls a catalogue function qualified,
+     `pg_catalog.cardinality(...)`, as the DDL does. A step runs in one transaction with its mark, so it holds no statement a transaction
+     refuses, such as `CREATE INDEX CONCURRENTLY`.
+
+   Once a release holds a step, its SQL stays as it was. `functionOf` reads the tree's file: before the function is changed again, the step
+   that a release holds is given the text it had, in the place of the call. Else that step would make the new function, beside the old one
+   where its arguments are others, and fail where one is only named otherwise. And a step that changes a function's arguments drops the old
+   one first, by its signature, `DROP FUNCTION "core"."<name>"(<its types>)`: `CREATE OR REPLACE` would leave it there.
 8. **Generate the index**: `./tools/codemap-generate`, so that `index/table_access.jsonl` declares the tables the DDL creates.
 9. **Run the checks** below, then the suites of the repositories the change touches.
 
@@ -323,8 +334,10 @@ A change of the schema is a change of its Drizzle modules and of what they bring
 | `tools/census/writerCensus.test.ts` | a writer of a person's rows it does not declare with its barrier |
 | the index's invariants | a table declared twice, or outside the core |
 
-`schema.test.ts` needs a server and the repository's history; it brings a database at the first step's commit, and one at the last
-step's, to the tree's schema with their rows kept. On the public snapshot, which holds none of the history, those lessons are skipped.
+`schema.test.ts` needs a server and the repository's history; it brings a database at the first step's commit, and one at each of the last
+two steps', to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last two's,
+whose lessons run on it, and skips those of the steps before. A DDL of 1.0.2 or before puts pg_textsearch in `pg_catalog`, where a server of
+this tree makes it under `allow_system_table_mods` alone, which the lessons set for the session that installs it.
 
 ## What gate 13 compares
 
@@ -697,10 +710,13 @@ beside those born of its documents (`createdBy` in `createdTypes.ts`). Under tha
 names whose creator's document is gone (`withdrawUnnamed`), and keeps for its contract one another document's record names, without the
 text the taken documents gave it. A version an administrator declared is never locked or withdrawn.
 
-`core.vocabulary_units` holds the phrases the catalogue counts. A unit leaves the counts only when its row is deleted: the deferred trigger
-`core.vocabulary_counted` counts it out at the commit, and a record's delete takes its unit through `vocabulary_units_record_fk`. A writer
-that tombstones a record instead of deleting it removes the record's unit in the same commit, as a profile change's withholding does
-(`withholdingParts` in `documentStages.ts`): a unit left behind keeps phrases in a reader's view that no row the reader may read shows.
+`core.vocabulary_units` holds the phrases the catalogue counts, and with a typed write's the entries of its records' keys
+([the entries](formats/tags.md#the-vocabularys-entries)), the lines that show these uncounted beside them. An erasure that rewrites a unit's
+texts drops those entries and counts the lines (`unitRewritten`, `services/core/src/repositories/storeErasure.ts`). A unit leaves the counts
+only when its row is deleted: the deferred trigger `core.vocabulary_counted` counts it out at the commit, and a record's delete takes its
+unit through `vocabulary_units_record_fk`. A writer that tombstones a record instead of deleting it removes the record's unit in the same
+commit, as a profile change's withholding does (`withholdingParts` in `documentStages.ts`): a unit left behind keeps phrases in a reader's
+view that no row the reader may read shows.
 
 The search reads what stands in a unit through its front: `core.unit_front` forms a unit's front in one call, from the sources alone, and
 the search marks its rows' records, and reads what displaces them and what stands beside them, by a subquery each unit and one call each
@@ -708,7 +724,8 @@ unit (`standingsOf`, `displacementsOf` in `storeReads.ts`), as the records tool 
 call says which of their values no longer hold (`toldIn`). Of a unit of which someone said an end, a day to come or a mistake, one call more,
 of the fields, by name, from the first those words speak of to the last, all of them where one speaks of the whole, says where each statement
 stands in each field and what closed it there. A second round of the same reading forms the units of the facts that the words displacing a
-row state and none of the rows' records is of.
+row state and none of the rows' records is of. What a model's page of units says beside the records its rows name may ask the kernel again
+([What an answer goes with](request-path.md#what-an-answer-goes-with)).
 
 ## Locks and their order
 

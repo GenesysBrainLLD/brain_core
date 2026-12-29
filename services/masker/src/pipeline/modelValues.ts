@@ -313,6 +313,18 @@ function isNumberToken(token: string): boolean {
 
 /** What may stand between two tokens of one spoken number: blanks, commas, dots and hyphens. */
 const JOIN = /^[\s,.-]*$/u;
+
+/** Whether a surface holds a number as English reads it out, two of its words in a row at least: "eighty nine", "four zero seven". */
+export function holdsSpokenNumber(surface: string): boolean {
+    const text = digitsView(surface).toLowerCase();
+    let end = -1;
+    for (const { 0: word, index } of text.matchAll(/\p{L}+/gu)) {
+        if (!isNumberToken(word) && TEENS_AND_TENS[word] === undefined) continue;
+        if (end >= 0 && JOIN.test(text.slice(end, index))) return true;
+        end = index + word.length;
+    }
+    return false;
+}
 /** How far, in UTF-16 units, the spoken number a reading stands in is read on either side of it. */
 const RUN_REACH = 256;
 

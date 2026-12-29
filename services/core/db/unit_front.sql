@@ -92,6 +92,12 @@ DECLARE
     nxt integer;
     rounds integer;
     turned boolean;
+    -- The rings: whether a statement was found wrong by one itself found wrong, without which there is none; whether the round found one; the
+    -- statement whose walk stepped on each; the ring each stands on, named by one of its statements.
+    came boolean;
+    ringed boolean;
+    sn integer[] := '{}';
+    rg integer[] := '{}';
     pns text;
     pcmp text;
     p2c date[] := '{}';
@@ -419,27 +425,63 @@ BEGIN
             -- nothing. What a corrected statement closes stays closed but where the right value is the value it closed, so that the second
             -- round turns nothing as a rule; where a correction naming only a wrong value opens what another then finds, or two turn each
             -- other's finds, the rounds go on, as many as the field's statements at most.
-            rounds := 0; nwk := 0; nwi := 0;
+            rounds := 0; nwk := 0; nwi := 0; rg := '{}'; came := false;
             LOOP
-                turned := false;
-                FOR i IN a .. b LOOP
-                    -- What takes a gone statement's place, followed past each correction of the place-taker in turn to the one that holds, none
-                    -- where that one states no value or attests its own start, which proves its value from there alone. A correction finds wrong
-                    -- only what one before it in the round made a value, so the walk ends; a place-taker is never itself replaced as wrong, as
-                    -- that replacement, with the mandate the read decides once, undoes the one it holds the place by.
-                    nxt := CASE WHEN kind[i] = 'corrects' THEN NULL WHEN wr[i] THEN tk[i] WHEN cby[i] IS NOT NULL THEN cby[i] WHEN kind[i] = 'ends' OR isv[i] THEN i END;
-                    WHILE cby[nxt] IS NOT NULL LOOP
-                        nxt := cby[nxt];
+                -- What takes a gone statement's place can lead back to it: a correction replaced as wrong finds wrong for its place-taker, whatever
+                -- was found of that one before. Such a ring proves nothing: its statements find each other wrong no more, in this round read again or
+                -- in one after it, and what the ring alone closed stands beside the rest, as statements that contradict each other do. Each ring
+                -- joins two statements at least that none had joined, so the rounds read again are fewer than the field's statements. It is looked
+                -- for from each statement that proves a value and, once the field holds one, from the corrections too: so a ring that corrections
+                -- alone make, which the place of no other statement leads into, is left closed only where the field holds no other.
+                ringed := false;
+                IF came THEN
+                    sn := '{}';
+                    FOR i IN a .. b LOOP
+                        nxt := CASE WHEN kind[i] = 'corrects' AND rg = '{}' THEN NULL WHEN wr[i] THEN tk[i] ELSE i END;
+                        WHILE nxt IS NOT NULL AND sn[nxt] IS NULL LOOP
+                            sn[nxt] := i;
+                            nxt := cby[nxt];
+                        END LOOP;
+                        IF sn[nxt] = i THEN
+                            ringed := true;
+                            j := nxt;
+                            LOOP
+                                k := rg[j];
+                                IF k IS NULL THEN
+                                    rg[j] := nxt;
+                                ELSIF k <> nxt THEN
+                                    FOR c IN a .. b LOOP
+                                        IF rg[c] = k THEN rg[c] := nxt; END IF;
+                                    END LOOP;
+                                END IF;
+                                j := cby[j];
+                                EXIT WHEN j = nxt;
+                            END LOOP;
+                        END IF;
                     END LOOP;
-                    IF nxt <> i AND (value[nxt] IS NULL OR cls[nxt] = 'att') THEN
-                        nxt := NULL;
-                    END IF;
-                    IF nxt IS DISTINCT FROM pv[i] OR cq[i] IS DISTINCT FROM cp[i] THEN
-                        pv[i] := nxt; cp[i] := cq[i]; turned := true;
-                    END IF;
-                END LOOP;
-                EXIT WHEN rounds > 0 AND (NOT turned OR rounds >= b - a + 1);
-                rounds := rounds + 1;
+                END IF;
+                IF NOT ringed THEN
+                    turned := false;
+                    FOR i IN a .. b LOOP
+                        -- What takes a gone statement's place, followed past each correction of the place-taker in turn to the one that holds, none
+                        -- where that one states no value or attests its own start, which proves its value from there alone. The walk ends, since a
+                        -- ring it could enter was found above; a place-taker is never itself replaced as wrong, as that replacement, with the
+                        -- mandate the read decides once, undoes the one it holds the place by.
+                        nxt := CASE WHEN kind[i] = 'corrects' THEN NULL WHEN wr[i] THEN tk[i] WHEN cby[i] IS NOT NULL THEN cby[i] WHEN kind[i] = 'ends' OR isv[i] THEN i END;
+                        WHILE cby[nxt] IS NOT NULL LOOP
+                            nxt := cby[nxt];
+                        END LOOP;
+                        IF nxt <> i AND (value[nxt] IS NULL OR cls[nxt] = 'att') THEN
+                            nxt := NULL;
+                        END IF;
+                        IF nxt IS DISTINCT FROM pv[i] OR cq[i] IS DISTINCT FROM cp[i] THEN
+                            pv[i] := nxt; cp[i] := cq[i]; turned := true;
+                        END IF;
+                    END LOOP;
+                    EXIT WHEN rounds > 0 AND (NOT turned OR rounds >= b - a + 1);
+                    rounds := rounds + 1;
+                END IF;
+                came := false;
                 FOR i IN a .. b LOOP
                     h0[i] := hs[i]; h1[i] := 'infinity'; gone[i] := false; cause[i] := NULL; chal[i] := NULL; p2c[i] := NULL; p2w[i] := NULL; cby[i] := NULL; cq[i] := NULL; tkn[i] := false;
                     rp[i] := false; chb[i] := NULL;
@@ -718,8 +760,11 @@ BEGIN
                         ELSIF c_value IS NULL OR NOT (ns[j] = ns[ci] AND ns[ci] <> '*' AND value[j] <> value[ci] AND (flow OR (h0[j] <= ct AND ct < h1[j]))) THEN
                             CONTINUE;
                         END IF;
-                        IF writer[j] = c_writer OR c_admin OR common_order OR coalesce(c_named && string_to_array(covered[j], ' '), false) THEN
+                        IF rg[j] = rg[ci] THEN
+                            CONTINUE;
+                        ELSIF writer[j] = c_writer OR c_admin OR common_order OR coalesce(c_named && string_to_array(covered[j], ' '), false) THEN
                             gone[j] := true; placed := true; lo := least(lo, CASE WHEN tkn[j] THEN hs[j] ELSE h0[j] END); cby[j] := ci;
+                            came := came OR cby[ci] IS NOT NULL;
                             by_doc[j] := document[ci]; by_rec[j] := record[ci]; by_day[j] := day[ci]; by_writer[j] := c_writer;
                         ELSIF chal[j] IS NULL THEN
                             chal[j] := day[ci]; chb[j] := ci;

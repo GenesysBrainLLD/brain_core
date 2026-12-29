@@ -24,6 +24,7 @@ export const CLASSES = [
     'dob-direction-marks', 'tab-table-header', 'astral-digit-sum', 'json-money-key', 'csv-comma-sum', 'csv-sheet-header',
     'negative-sum-signs', 'dob-other-calendar', 'dob-word-before', 'malay-cycle-year',
     'sheet-separators', 'sheet-header-lines', 'fullwidth-names', 'type-without-context', 'detector-wins',
+    'digitless-numbers', 'asked-words', 'links',
 ] as const;
 export type ClassName = (typeof CLASSES)[number];
 

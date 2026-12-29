@@ -219,9 +219,10 @@ export const TagValue = component('TagValue', annotate(exclusive([
     z.strictObject({
         tag: z.string(),
         reason: annotate(z.enum(HELD_REASONS), {
-            description: "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read "
-                + "holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the "
-                + "sealed path, a value past its family's cap.",
+            description: "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing its value can come "
+                + "from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, "
+                + "any tag of what others wrote, held or not (its own level, readClear, in gb auth status); undefined, a computed value that is not "
+                + "defined; too_long, on the sealed path, a value past its family's cap.",
         }),
         result: annotatedRef(UndefinedResult, { description: "Beside undefined, and only there: what the handle's computation read, and a choice's branch." }).optional(),
     }),

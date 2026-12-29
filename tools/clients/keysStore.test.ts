@@ -359,7 +359,7 @@ test('@lesson gb auth login whose store fails once the session is minted is said
     assert.equal(fresh(world, problem.recovery), 'gb --profile front auth login --out <state>/credentials-front-<hex>', 'a new file the CLI chose, never the command that failed');
     assert.ok(run.stderr.split('\n').includes(`gb: to recover: ${problem.recovery}`), run.stderr);
     assert.match(problem.detail, /--out's file does not hold its secret: it stays live until its expiry, and nothing holds it once this command ends\./, 'the session left live said');
-    assert.deepEqual([problem.detail.includes('GB_CREDENTIALS'), String(problem.nextStep).includes('by its whole line, with --keychain <file> --force')], [true, true],
+    assert.deepEqual([problem.detail.includes('GB_CREDENTIALS'), String(problem.nextStep).includes('whole gb profile add line again, its --keychain that file, and --force')], [true, true],
         'both other ways named, a file in the detail and the profile\'s keychain file, its whole line given again, in the step');
     assert.equal(readFileSync(target, 'utf8'), TAKEN);
 

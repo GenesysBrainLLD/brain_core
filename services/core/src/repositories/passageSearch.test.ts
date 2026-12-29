@@ -28,7 +28,9 @@ import { runStageThree } from '../ingest/document/stageThree.ts';
 import { CLASS_IDENTITIES_MOST, publishGeneration, type IdentityLink } from './identityGenerations.ts';
 import { failureCode } from './postgresError.ts';
 import { PassageSearchFailure, isTransientStatementFailure } from './statementFailures.ts';
-import { erasePerson } from './storeErasure.ts';
+import { withheldWords } from './documentStages.ts';
+import { cleanPartitions, rebuildLexicons } from './spaceLexicons.ts';
+import { eraseDocument, erasePerson } from './storeErasure.ts';
 import { dayAt } from './storeReads.ts';
 
 let s: ScratchDatabase;
@@ -120,6 +122,25 @@ test('@lesson a search to be answered finds the rows the search finds, and reads
     assert.ok(answering.source.passages.every((p) => Array.isArray(p.entries)), 'each text with its unit\'s entries, which vouch for it at the masker');
     assert.ok(rows.every((row) => !('writes' in row) && !('entries' in row)), 'the source no member of a row');
     assert.deepEqual(answering.source.briefs.map((b) => b.documentId), [...new Set(rows.filter((r) => r.brief !== null).map((r) => r.documentId))], 'a document\'s brief once');
+});
+
+// @lesson -- red with a row found that says no write its words, its document's brief or a copy of its words were masked in (passageSearch.ts, placeOf, rowColumns and
+// fusedOf): what an answer given of them falls with, once a person they name is erased (answer/tools.ts, foundFragments).
+test('@lesson a row found says the write its words were masked in, its document\'s brief\'s and each copy\'s of its words, as the store holds them, to a search and to one to be answered alike', WAITS, async () => {
+    const w = await stageWorld(s);
+    const [copy, both] = [await written(w, 'TEST The heron survey of the marsh.'), await written(w, 'TEST The heron survey of the marsh.')];
+    // Two writes of its own, as a page received in parts leaves them: its passage's and its brief's; and its copy's.
+    const [page, brief, before] = ['a1'.repeat(8), 'b2'.repeat(8), 'c3'.repeat(8)] as const;
+    for (const ns of [page, brief, before]) {
+        await s.sql`INSERT INTO core.tier3_namespaces ${s.sql({ project_id: w.projectId, ns, owner_kind: 'family', cluster_id: w.clusterId, memory_id: ns.repeat(2), masked_by: 'TEST' })}`;
+    }
+    for (const [{ documentId }, ns] of [[both, page], [copy, before]] as const) await s.sql`UPDATE core.passages SET tier3_ns = ${ns} WHERE project_id = ${w.projectId} AND document_id = ${documentId}`;
+    await s.sql`UPDATE core.documents SET stage = 2, erasure_mark = ${[1, 2, 0]}, brief = ${s.sql.json({ title: 'A survey' })}, brief_ns = ${brief},
+        brief_residue = ${s.sql.json({ unread: 0, dropped: 0, tooLong: 0, bare: 0, cut: 0, said: 0 })} WHERE project_id = ${w.projectId} AND document_id = ${both.documentId}`;
+    const search = asked(w, subject(w.member), 'heron survey', 'TEST The heron survey of the marsh.');
+    for (const rows of [await searchPassages(s.db, search), await searchPassages(s.db, { ...search, forModel: true }), (await searchPassagesAnswering(s.db, search)).rows]) {
+        assert.deepEqual(rows.map((row) => [row.documentId, row.textNs, row.briefNs, row.alsoSaid.map((also) => [also.documentId, also.write])]), [[both.documentId, page, brief, [[copy.documentId, before]]]]);
+    }
 });
 
 test('@lesson P1 at the join: a passage whose words\' copy of its document\'s facts says published, where its document says otherwise, is no row: the document decides', WAITS, async () => {
@@ -265,6 +286,53 @@ test('@lesson a word a hyphenated compound of the question also holds is one lex
     }
 });
 
+/** The words' channel of `w`'s Space for `question`, through its index's ordered scan, which a Space of many passages is read through. */
+const orderedWords = (w: StageWorld, question: string) => s.db.transaction(async (tx) => {
+    for (const setting of [sql`SET LOCAL enable_seqscan = off`, sql`SET LOCAL enable_sort = off`]) await tx.execute(setting);
+    return lexicalChannel(tx, asked(w, subject(w.writer), question));
+});
+
+/** A Space's index of words rebuilt, as the upkeep rebuilds it: said so, neither put off nor cut short, and the index another file than it was. */
+async function wordsRebuilt(key: string): Promise<void> {
+    const file = async () => (await s.sql<{ file: number }[]>`SELECT pg_relation_filenode(${`core.${lexiconOfSpace(key).index}`}::regclass) AS file`)[0]!.file;
+    const was = await file();
+    assert.deepEqual(await rebuildLexicons(s.db, [key]), { rebuilt: [key], held: [], putOff: [] });
+    assert.notEqual(await file(), was);
+}
+
+// @lesson -- red on a pg_textsearch before 1.6: the words written since the index last took some in are weighed by another length of their passage
+// than the one the index keeps, so that one question gives two orders, before they go into it and after.
+test('@lesson the words just written are weighed as the index weighs them: of two passages that hold the question\'s word once, their lengths one to the index, neither scores better, before their words go into it and after', WAITS, async () => {
+    const w = await stageWorld(s);
+    const long = (words: number) => `The quokka ${Array.from({ length: words }, (_, k) => `reed${k}`).join(' ')}.`;
+    for (const words of [91, 88]) await written(w, long(words));
+    const scores = async () => (await orderedWords(w, 'quokka')).map((row) => Number(row.value).toFixed(4));
+    const fresh = await scores();
+    assert.deepEqual([fresh.length, fresh[0]], [2, fresh[1]]);
+    await wordsRebuilt(spaceKeyOf(w.projectId, w.clusterId));
+    assert.deepEqual(await scores(), fresh);
+});
+
+// @lesson -- red on a pg_textsearch before 1.7: where a row of a page was withheld in place, a merge of the index's parts after a rebuild takes the
+// rows of that page out of their order, and gives one's words to another: the passage that holds both words comes after one that holds one.
+test('@lesson the passage that holds both words of the question comes first where its Space had documents deleted, a version withheld and its index rebuilt before it was written, and the index\'s parts were merged since', WAITS, async () => {
+    const w = await stageWorld(s);
+    const key = spaceKeyOf(w.projectId, w.clusterId);
+    const { index, partition } = lexiconOfSpace(key);
+    const before: string[] = [];
+    for (const words of ['willow', 'heron', 'heron', 'willow', 'heron', 'willow']) before.push((await written(w, words)).documentId);
+    for (const gone of [0, 3]) assert.deepEqual(await eraseDocument(s.db, { projectId: w.projectId, documentId: before[gone]! }), { erased: true });
+    await s.sql.unsafe(`VACUUM core.${partition}`);
+    await s.db.transaction((tx) => withheldWords(tx, w.projectId, [{ spaceKey: key, documentId: before[5]! }], '2026-12-01T00:00:00Z'));
+    await cleanPartitions(s.db, [key]);
+    await wordsRebuilt(key);
+    const [both, one] = [await written(w, 'heron marsh'), await written(w, 'marsh')];
+    await s.sql`SELECT bm25_spill_index(${`core.${index}`})`;
+    await s.sql`SELECT bm25_force_merge(${`core.${index}`})`;
+    const found = await orderedWords(w, 'heron marsh');
+    assert.deepEqual([found[0]?.documentId, new Set(documentsOf(found))], [both.documentId, new Set([both.documentId, one.documentId, before[1], before[2], before[4]])]);
+});
+
 test('@lesson the vector channel narrows on no vector\'s norm: a passage whose vector is zero in half precision still stands in the exact order, last', WAITS, async () => {
     const w = await stageWorld(s);
     const kept = await written(w, 'TEST The heron survey of the marsh.');
@@ -360,10 +428,10 @@ test('@lesson a writer\'s copies of one text take one place: the fold reads ever
     assert.deepEqual([ofCopy[0]!.documentId, ...ofCopy[0]!.alsoSaid.map((a) => a.documentId)].sort(), copies.map((d) => d.documentId).sort(), 'every copy, its row or beside it');
     assert.ok(others.every((d) => rows.some((r) => r.documentId === d.documentId)), 'the other texts keep their places');
 });
-test('@lesson where the search reads: the extension in pg_catalog, which the product\'s path finds; a Space\'s index on the column lexicon, no expression', WAITS, async () => {
+test('@lesson where the search reads: the extension beside pgvector, which the product\'s path does not name; a Space\'s index on the column lexicon, no expression', WAITS, async () => {
     const w = await stageWorld(s);
     const [ext] = await s.sql<{ nsp: string }[]>`SELECT extnamespace::regnamespace::text AS nsp FROM pg_catalog.pg_extension WHERE extname = 'pg_textsearch'`;
-    assert.equal(ext?.nsp, 'pg_catalog');
+    assert.equal(ext?.nsp, 'extensions');
     const [path] = await s.db.execute<{ search_path: string }>(sql`SHOW search_path`);
     assert.equal(path?.search_path, 'pg_catalog, pg_temp');
     const { partition, index } = lexiconOfSpace(spaceKeyOf(w.projectId, w.clusterId));
@@ -648,7 +716,8 @@ test('@lesson with an expansion each Space\'s BM25 scan orders by its words comp
     });
     const scan = await scanOf(generation);
     assert.match(String(scan['Order By']), /<@> \(InitPlan \d+\)\.col1\)$/u, `the words computed once, ${JSON.stringify(scan)}`);
-    assert.match(String(scan.Filter), /<@> \(InitPlan \d+\)\.col1\) < /u, 'the filter\'s too');
+    // The extension's planner has the filter take the scan's own score, by a function given the query beside it: read from there too.
+    assert.match(String(scan.Filter), /bm25_text_bm25query_score\(\w+\.lexicon, \(InitPlan \d+\)\.col1, [^<]+\) < '0'::double precision\)/u, 'the filter\'s too');
     assert.doesNotMatch(JSON.stringify([scan['Order By'], scan.Filter, scan.Output]), /lexical_query|to_bm25query/u, 'no row reads them');
     assert.deepEqual(await found(generation), new Set([ofA.documentId, ofB.documentId]), 'the class\'s rows, through the ordered scan');
     assert.match(String((await scanOf(0))['Order By']), /<@> '[^']+'::bm25query\)$/u, 'no expansion: the constant the plan folds');

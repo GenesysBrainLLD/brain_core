@@ -29,7 +29,7 @@ import { DAY_S, manualScheduler, storeOf, testMaterial, type Material, type Mate
 import { judgeDouble } from '../../../services/masker/src/judge/testing/judgeDouble.ts';
 import { nerDouble, type NerDoubleOptions } from '../../../services/masker/src/ner/testing/nerDouble.ts';
 import type { NerPort } from '../../../services/masker/src/ner/port.ts';
-import type { ReleasePort } from '../../../services/masker/src/model/port.ts';
+import type { ChatPort, ReleasePort } from '../../../services/masker/src/model/port.ts';
 import { createEdgeCore } from '../../../services/masker/src/edge/core.ts';
 import { SYSTEM_TIMER } from '../../../services/masker/src/server/scheduler.ts';
 import { startMaskerServer, type StartedMasker } from '../../../services/masker/src/server/server.ts';
@@ -113,9 +113,10 @@ export type ClientsWorld = CliHome & {
     down: boolean;
     /**
      * What a lesson runs at a point inside a request: once the masker answered a question, before the core goes on to the search's
-     * statement; and when the chat model is called, before its double answers -- the points a level, a page or a credential changes at.
+     * statement; when the chat model is called, before its double answers -- the points a level, a page or a credential changes at --; and
+     * before the masker reads a list's call, which the core has read already: where the clock goes on between the two.
      */
-    readonly hooks: { onQuestion?: () => Promise<void>; duringModel?: () => Promise<void> };
+    readonly hooks: { onQuestion?: () => Promise<void>; duringModel?: () => Promise<void>; beforeList?: () => void };
     /** Each masking from the `from`th on waits for `until` before the masker reads it: an event of the suite's, never a timer. */
     holdMasking(from: number, until: Promise<unknown>): void;
     readonly provider: ProviderFront;
@@ -145,8 +146,8 @@ export type ClientsWorldOptions = {
     /** The version of the ingress key's certificate, its min_ver the same: 1 unless given. */
     readonly ingressVersion?: number;
     /**
-     * The anchor the CLI's profile names, the release's -- the masker's roots with the floors a release compiles, which the masker's own
-     * verification does not read --: the masker's unless given.
+     * The anchor the CLI's profile names, the masker's unless given: one of the same roots with floors, say, which the masker is not
+     * given.
      */
     readonly profileAnchor?: AnchorSpec;
     readonly double?: NerDoubleOptions;
@@ -154,7 +155,8 @@ export type ClientsWorldOptions = {
     readonly ner?: NerPort;
     /** The masker's edge beside its channel, and the MCP hosts' documents. */
     readonly edge?: boolean;
-    /** The step's judge, the search's vectors and the masker's draws: the doubles' and the platform's unless given. */
+    /** The completion's chat model, the step's judge, the search's vectors and the masker's draws: the doubles' and the platform's unless given. */
+    readonly chat?: ChatPort;
     readonly judge?: JudgePort;
     readonly embeddings?: EmbeddingTransport;
     readonly random?: Random;
@@ -334,7 +336,7 @@ export async function clientsWorld(t: TestContext, options: ClientsWorldOptions 
         identityArchives: (request, signal, traceId, budgetMs) => route().identityArchives(request, signal, traceId, budgetMs),
         identityUnlinked: (request, signal, traceId, budgetMs) => route().identityUnlinked(request, signal, traceId, budgetMs),
         identityRuntime: (request, signal, traceId, budgetMs) => route().identityRuntime(request, signal, traceId, budgetMs),
-        identityList: (request, signal, traceId, budgetMs) => { calls.list += 1; return route().identityList(request, signal, traceId, budgetMs); },
+        identityList: (request, signal, traceId, budgetMs) => { calls.list += 1; hooks.beforeList?.(); return route().identityList(request, signal, traceId, budgetMs); },
         places: () => route().places(),
     };
     const hosts = options.edge === true ? await metadataWorld() : null;
@@ -359,7 +361,7 @@ export async function clientsWorld(t: TestContext, options: ClientsWorldOptions 
     const edgeLeaf = edgeAuthority === null ? null : testIdentity({ commonName: EDGE_HOST, issuer: edgeAuthority, dnsName: EDGE_HOST });
     const masker = await startMaskerServer({
         store: storeOf(material.text), anchor: anchor.spec, clock: h.clock.now, scheduler: manualScheduler(), port: 0,
-        ner: options.ner ?? nerDouble(options.double ?? {}), judge: options.judge ?? judgeDouble(), chat: chatOn(chat, TEST_LINEUP, CACHE_ON_NO_FAST),
+        ner: options.ner ?? nerDouble(options.double ?? {}), judge: options.judge ?? judgeDouble(), chat: options.chat ?? chatOn(chat, TEST_LINEUP, CACHE_ON_NO_FAST),
         ...(options.random === undefined ? {} : { random: options.random }), ...(options.harnessDurations === true ? { since: h.clock.now } : {}),
         ...(options.release === undefined ? {} : { release: options.release }),
         tls: { ...authority.issue(SERVICE_IDENTITY.masker), ca: authority.ca }, sink: { write: (text: string) => { maskerLines.push(text); } },

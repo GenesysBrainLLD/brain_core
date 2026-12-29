@@ -3,7 +3,8 @@
 // under a `kubectl` that runs, in the pod's place, the words after its `--`. Whatever the state, each ends with the database it is for under
 // the product's name, open, and every other there still, closed, under a name of its own: none is dropped, by them or by any command of the
 // page. The databases' names alone are the lesson's, of the harness's form. Needs a server and psql, as gate 13 does; `pg_restore`, whose
-// release must be the server's, is the lesson's own, which makes the database a copy makes.
+// release must be the server's, is the lesson's own, which makes the database a copy makes, or stops as the real one does on a server short of
+// shared memory. And every `pg_restore` of the two guides that writes in a database is given what keeps it from asking that memory.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,9 +41,12 @@ before(() => {
 *) while [ "$1" != -- ]; do shift; done; shift; case "$1" in psql) shift; exec "$LESSON_PSQL" "$@" ;; *) exec "$@" ;; esac ;;
 esac
 `);
-    // Told to stop at an error, as the page tells the real one: a database there already ends it before it touches it.
+    // Told to stop at an error, as the page tells the real one: a database there already ends it before it touches it. What its sessions are
+    // given is noted; and where one may make an index with several processes, it stops as the real one does in a container of 64 MB.
     program('pg_restore', `cat > /dev/null
-echo restore >> "$LESSON_DIR/asked"
+given=$("$LESSON_PSQL" -U postgres -XAtqc "SELECT current_setting('max_parallel_maintenance_workers') || ' ' || current_setting('maintenance_work_mem')")
+echo "restore $given" >> "$LESSON_DIR/asked"
+[ "\${given% *}" = 0 ] || { echo 'pg_restore: error: could not execute query: ERROR:  could not resize shared memory segment' >&2; exit 1; }
 "$LESSON_PSQL" -U postgres -v ON_ERROR_STOP=1 -Xqc 'CREATE DATABASE "${PRODUCT}"' -c "COMMENT ON DATABASE \\"${PRODUCT}\\" IS 'the copy'" || exit 1
 [ ! -e "$LESSON_DIR/cut" ] || { echo 'pg_restore: error: could not read from input file: end of file' >&2; exit 1; }
 `);
@@ -123,7 +127,9 @@ test('@lesson from every state a stop may leave, the way back goes on, or is giv
         const run = typed(block);
         assert.deepEqual([run.status, run.last], [0, block === BACK ? 'ready for the older release' : 'ready for the newer release'], `${what}: ${run.err}`);
         assert.deepEqual(await standing(), { inUse, aside: [...aside, ...[...written].sort()] }, what);
-        assert.match(readFileSync(join(dir, 'asked'), 'utf8'), /^\S+ \S+ scale deployment\/core-api deployment\/core-worker --replicas=0\n.* wait --for=delete pod /, `${what}: the core stopped before a name changes`);
+        const asked = readFileSync(join(dir, 'asked'), 'utf8');
+        assert.match(asked, /^\S+ \S+ scale deployment\/core-api deployment\/core-worker --replicas=0\n.* wait --for=delete pod /, `${what}: the core stopped before a name changes`);
+        assert.equal(/^restore (.*)$/m.exec(asked)?.[1], block === BACK ? '0 1GB' : undefined, `${what}: each index of the copy by one process, in memory of its own`);
         assert.equal(keyLength(), 43, `${what}: the ticket key made anew`);
     };
     const cutShort = (): void => { flag('cut', true); assert.equal(typed(BACK).status, 1, 'pg_restore cut short'); flag('cut', false); };
@@ -242,6 +248,22 @@ test('neither block touches a database where the core does not stop, where the t
     await admin.unsafe(`DROP DATABASE "${ANOTHER}"`);
     assert.equal(typed(lost(BACK, sqlLines(BACK))).status, 0);
     for (const block of [BACK, GIVEN]) assert.deepEqual([typed(block, '7654321').status, (await databases()).map(({ name }) => name)], [3, [UPGRADED]]);
+});
+
+/** The commands of a text that have `pg_restore` write in a database, `--create` or a database named among its words, each on one line with what comes before it: one that only reads a copy has neither. */
+const writing = (text: string): readonly string[] => text.replaceAll(/\s*\\\n\s*/g, ' ').split(/&&|\|\||[;|`\n]/).map((command) => command.trim())
+    .filter((command) => /\bpg_restore\b.*?\s(?:--create|--dbname|-[A-Za-z]*[Cd])/.test(command));
+
+// @lesson -- red with a block that puts a copy back and leaves its indexes to Postgres: on a server short of shared memory, as a container is
+// unless told otherwise, or with no process to give, a copy that holds a large Space never comes back.
+test('@lesson every pg_restore of the two guides that writes in a database has each index made by one process, in memory of its own', () => {
+    assert.deepEqual(writing('pg_restore -f /dev/null "$B" && pg_restore -l "$B" | grep x; pg_restore -Cd one \\\n  "$B"\n`pg_restore` and `pg_restore --dbname=two`'),
+        ['pg_restore -Cd one "$B"', 'pg_restore --dbname=two'], 'the control: those that write, wherever they stand');
+    for (const page of ['deploy/README.md', 'docs/guide/install-mac.md']) {
+        const found = writing(readFileSync(join(REPO, page), 'utf8'));
+        assert.ok(found.length > 0, `${page} puts a copy back`);
+        assert.deepEqual(found.filter((command) => !command.includes("PGOPTIONS='-c max_parallel_maintenance_workers=0 -c maintenance_work_mem=1GB' pg_restore ")), [], page);
+    }
 });
 
 test('the page drops no database but by a name of one set aside; and what opens port 443 takes away the rule and the chain that what closes it puts, by the same words, whatever the host\'s interfaces', () => {

@@ -1,0 +1,102 @@
+# The people's issuer of the check, as whoever installs brings one (deploy/README.md, section 1): a Keycloak on a database of its own, outside
+# the installation and at a name of its own, https://id.server-check.test, its certificate of the check's authority. It listens on 443 itself:
+# the installation's network policies let the core's two reach that port alone outside their namespace, and judge an address by the port of
+# the pod it leads to. Its realm is made from outside, by tools/idp/apply.ts and by `./tools/server-check client`. Both pods run as their
+# image's own user, with no capability; Keycloak builds itself in its own folders at its start, so its root stays writable.
+apiVersion: v1
+kind: Service
+metadata: { name: issuer, namespace: server-check }
+spec:
+  selector: { app.kubernetes.io/name: issuer }
+  ports: [{ name: https, port: 443, targetPort: https }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: issuer, namespace: server-check }
+spec:
+  selector:
+    matchLabels: { app.kubernetes.io/name: issuer }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: issuer }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        sysctls: [{ name: net.ipv4.ip_unprivileged_port_start, value: "443" }]
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+          args:
+            - start
+            - --db=postgres
+            - --db-url=jdbc:postgresql://issuer-database:5432/keycloak
+            - --db-username=keycloak
+            - --cache=local
+            - --health-enabled=false
+            - --metrics-enabled=false
+            - --http-enabled=false
+            - --https-port=443
+            - --hostname=https://id.server-check.test
+            - --https-certificate-file=/run/issuer/tls.pem
+            - --https-certificate-key-file=/run/issuer/tls.key
+          env:
+            - { name: KC_DB_PASSWORD, valueFrom: { secretKeyRef: { name: issuer, key: database-password } } }
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, valueFrom: { secretKeyRef: { name: issuer, key: admin-password } } }
+          ports: [{ name: https, containerPort: 443 }]
+          readinessProbe: { tcpSocket: { port: https } }
+          securityContext:
+            runAsUser: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: given, mountPath: /run/issuer, readOnly: true }
+      volumes:
+        - name: given
+          secret: { secretName: issuer }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: issuer-database, namespace: server-check }
+spec:
+  selector: { app.kubernetes.io/name: issuer-database }
+  ports: [{ name: postgres, port: 5432, targetPort: postgres }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: issuer-database, namespace: server-check }
+spec:
+  serviceName: issuer-database
+  selector:
+    matchLabels: { app.kubernetes.io/name: issuer-database }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: issuer-database }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { fsGroup: 999 }
+      containers:
+        - name: postgres
+          image: docker.io/pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+          env:
+            - { name: POSTGRES_USER, value: keycloak }
+            - { name: POSTGRES_DB, value: keycloak }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: issuer, key: database-password } } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports: [{ name: postgres, containerPort: 5432 }]
+          readinessProbe:
+            exec: { command: ["pg_isready", "--quiet", "--username=keycloak", "--dbname=keycloak", "--host=127.0.0.1"] }
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: 2Gi } }

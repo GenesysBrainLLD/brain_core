@@ -308,6 +308,8 @@ names them; a version an administrator declared under that type's id stays as de
 A type's texts -- its names, its descriptions, its fields' defaults -- reach the core in clear and are masked at its declaration: one in
 which the masker finds a value it masks or a name it reads, masked or left in clear, or that holds a tag or a key, is refused; so a type
 should hold no personal data.
+Its name and its fields' names stand in clear beside its records, for everybody who reads the project and for the model that answers: they
+name a kind of thing, `lease` or `tenant`, never a person.
 The catalog's list says of each version its origin -- standard, created by a schema step, or declared --, its state, and its creator: a
 writer's class for a type a schema step created, `administrator` for a declared one, none for a standard one.
 The direct answer's model is told to leave a question on the types -- which there are, their versions, where each came from, who created
@@ -326,7 +328,10 @@ an object of that version's fields; a typed write carries no text of its own.
 It is refused where the catalog does not hold the version, where no administrator declared it, and where it is closed.
 The masker holds each record to its version's contract -- every required field stated, each value of its field's kind, a list of 64
 texts at the most, no field the type does not hold -- and gives an optional field left out its default; it refuses a record by the path
-of what is wrong, never by its value, and one that states nothing, naming 16 such paths at the most; then it masks the values.
+of what is wrong, never by its value, and one that states nothing, naming 16 such paths at the most; then it masks the values, a new
+value of a unit's key one way in every record ([What holds now](what-holds-now.md#a-records-unit)).
+A datum that runs on from one value into the next, a card's number written half in each, may leave a part that no tag can stand for: the
+write is refused then, `crossed`, by the path of each value it runs over. Write it whole in one value.
 Its stages write the records with no call to the chat model, each record still given its vector; their document's day is the write's
 receipt.
 A typed write is sealed: the edge's ingest takes a text alone.
@@ -370,7 +375,8 @@ A key polls the feed with its `search` operation, over its two cones.
 In a conversation, the model may remember facts held to its speaker's words. Each fact it remembers is published to the Space's
 members, unless the conversation is private, the credential is an end user's, or the thread has shown the model an agent's text.
 An agent's text is any text a prompt of the turn showed the model whose speaker is an agent, except, where a key asks, a text of
-the key's own namespace; a person's own agent counts, and so does an agent's turn under a person's session.
+the key's own namespace; a person's own agent counts, and so does an agent's turn under a person's session. What an agent's statement did
+to a record that the prompt showed, or to one that closed it, counts too, as closing it, ending a value of it or standing beside it.
 Once a thread has shown one, every fact it remembers from then on is kept to its asker.
 So what an agent wrote cannot lead the model to publish a fact to the Space in a person's name. Who reads a fact is never the model's
 word: the asker publishes a fact kept private after an agent's text by a gesture of their own, in a later turn, where they may write in

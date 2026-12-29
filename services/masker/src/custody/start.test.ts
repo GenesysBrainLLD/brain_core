@@ -1,6 +1,6 @@
 // The start's check: the masker does not start (masker_key_uncertified, with the use and the kid) when any of its keys in
 // service lacks a valid certificate of its environment -- no certificate, one of another environment or use, expired,
-// not yet valid, signed by the recovery root or by a root not pinned, below the floor the release compiles, below the
+// not yet valid, signed by the recovery root or by a root not pinned, below the anchor's floor, below the
 // min_ver its own newer certificate raised, or for another key --, nor with no key in service for a use, nor with a reply
 // signer out of service; and it starts with its ingress and reply-signing keys certified, a retired key needing none (the
 // control). The custody is built in one place, after the check.

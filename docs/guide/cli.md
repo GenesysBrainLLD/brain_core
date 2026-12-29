@@ -8,8 +8,8 @@ that calls `gb` reads [Calling the CLI from a program](cli-from-a-program.md).
 
 ## Installing it
 
-The CLI is a package among the files of [each release on GitHub](https://github.com/GenesysBrainLLD/brain_core/releases) from 1.0.2 on, and
-one command installs it, on Node 24 or 26, with no clone. `RELEASE` is the release's number alone, `1.0.2` for one:
+The CLI is a package among the files of [each release on GitHub](https://github.com/GenesysBrainLLD/brain_core/releases) from 1.1.0 on, and
+one command installs it, on Node 24 or 26, with no clone. `RELEASE` is the release's number alone, `1.1.0` for one:
 
 ```sh
 RELEASE=<the release>
@@ -92,10 +92,10 @@ holds, this one only if it ends as the refusal says, and `gb auth logout` ends t
 folder, with `GB_CREDENTIALS`, `GB_API_KEY` and `GB_CLIENT_KEY` unset --, and where the keychain does not hold it, its recovery signs in
 again into a new file the CLI chose in its state folder, which `GB_CREDENTIALS` then names -- where a folder above it is writable by its
 group or by others, as a umask of 002 can leave `~/.local`, the refusal gives that command with `<path>` to fill and none to run --; on
-macOS a keychain file of the profile's own is another way, the profile added again by its whole line with `--keychain <file> --force`. A
-rotation of the session's key whose store of the new key fails or is not confirmed names a new sign-in; an edge credential whose store fails
-or is not confirmed, another mint into a new file the CLI chose, never the command that failed. [Calling the CLI from a
-program](cli-from-a-program.md#a-refusal) says what such a refusal holds, and when its recovery is run.
+macOS a keychain file of the profile's own is another way, the profile's whole `gb profile add` line given again, its `--keychain` that
+file, and `--force`. A rotation of the session's key whose store of the new key fails or is not confirmed names a new sign-in; an edge
+credential whose store fails or is not confirmed, another mint into a new file the CLI chose, never the command that failed. [Calling the
+CLI from a program](cli-from-a-program.md#a-refusal) says what such a refusal holds, and when its recovery is run.
 
 `gb auth login --close-compromise` signs the person in under a new key and closes a compromise of their credentials. It first asks the
 identity provider to end the person's sessions there. Then, in the transaction that mints the new session, it revokes every session of
@@ -103,10 +103,11 @@ theirs, every API key they hold in every project, with an audit line in each pro
 an MCP host's authorization begun before then mints nothing, even where the person completes it at the provider afterwards: the exchange
 answers `401 unauthorized` and the token endpoint `400 invalid_grant`, and the person starts again from the client. The answer's `closure`
 is `complete`, or `provider_not_ended` where the provider did not end its sessions: a token the provider issued earlier may then still
-mint a session until it expires, and the person runs the command again. The new session takes a key that none of the person's sessions
-was minted under, holds, or holds as its previous key: any other is refused, `400 exchange_key_not_new`, before the provider is asked to
-end anything, and nothing is revoked. A key the person held earlier that no session row still names is not refused, and the CLI makes a
-new key at each sign-in. A barred person gets no session.
+mint a session until it expires, and the person runs the command again. Where it says so each time, the provider refuses the core, and
+whoever runs the installation looks at [what the core asks of it](../../deploy/README.md#1-what-the-installation-needs). The new session
+takes a key that none of the person's sessions was minted under, holds, or holds as its previous key: any other is refused, `400
+exchange_key_not_new`, before the provider is asked to end anything, and nothing is revoked. A key the person held earlier that no session
+row still names is not refused, and the CLI makes a new key at each sign-in. A barred person gets no session.
 
 The administration's writes -- a project, its Spaces, members, administrators, apps, keys, the policy and the profile, types, grants,
 identities, erasures, the deletions -- take the administrator's session; its reads, a list or a get, run on either session, but `spaces
@@ -202,7 +203,7 @@ The four commands whose answer carries a secret -- `gb auth login`, `gb auth edg
 members this CLI knows and no other, since what it does not know may be a secret: the standard error says how many it left out, never a
 name nor a value, and to bring the CLI to the release the installation runs, the `version` that `gb describe` prints under `info`. A CLI
 of 1.0.0 refuses such an answer, the credential already made. `gb --version` prints the CLI's own release; each of its requests says it
-too, `gb/1.0.1`, in the standard `User-Agent`, and nothing of the system or the person.
+too, `gb/1.0.2`, in the standard `User-Agent`, and nothing of the system or the person.
 
 A reply the masker renders -- a search, a turn, a thread, a tool -- is masked unless the command asks the clear: `--consent clear`, or
 `--clear` on `gb chat history`. In a person's shell (`gb --format text shell`, or `gb --admin`'s) whose text a terminal reads, a line that

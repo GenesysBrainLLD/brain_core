@@ -96,7 +96,8 @@ const UNIT_LISTS = ['challenged', 'earlier', 'corrected', 'proposed', 'planned',
 /**
  * The rows the request's replies showed, each once, in the order first shown, the newest last: what an answer may rest on and the next search's
  * source, the briefs an agent's first context listed among them (`list`); beside them the lines a computation's notice named, which an answer
- * may rest on and no search reads as its source.
+ * may rest on and no search reads as its source. What the answer goes with is told apart, by each reply (search/written.ts, Fragment), since a
+ * reply gives words no row of these is, a role's or a form's.
  */
 export class ShownRows {
     readonly #rows = new Map<string, ShownRow>();

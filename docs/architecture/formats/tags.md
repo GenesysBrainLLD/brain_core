@@ -208,8 +208,8 @@ For an identity of the class `name` the masker proposes as a person: each word o
 are, and its initials, each a word of one letter of an alphabet (a syllable of Han's or Hangul's a word), gives one key: `mw1_` and the HMAC-SHA256 under `K_lookup` of `PERSON|word|<word>`, 64 lowercase hex; each once, at most 8, the
 model's widest span. Every such identity has 8: past its words', the key of `NONE|word|<id>|<n>`, the identity's id and the key's place
 from 0, which no word's message is and no other identity holds, so that the keys say nothing of how many words a name writes. The core
-keeps them with the identity, never with a passage, and hands them back with the project's newest names, so that a question's word is
-read as the name it is a word of.
+keeps them with the identity, never with a passage, and hands them back with the names it hands a question, those of the Spaces its asker
+reads, and a chat's turn, the project's newest, so that a word there is read as the name it is a word of.
 
 ## nk1_
 
@@ -259,3 +259,19 @@ with every run of white space one space, never across a tag or a `[REDACTED]`) i
 phrase's number of words, one digit, then the base64url, unpadded, of the first 15 bytes of the HMAC-SHA256 under `K_vocab`
 of three parts written as an identity's are: `ve1`, `gbtag/1`, the phrase. For `varrin`: `3:ve17:gbtag/16:varrin`, and the
 entry is 21 characters. A text's entries are each once, in UTF-16 order.
+
+With a typed write's entries go those of its records' key (`services/masker/src/pipeline/recordKeys.ts`, `keyEntries`): how each field of
+the type's key is written, by which a filter of that field asks its value as the rows write it. Each begins as the entry of a phrase does
+once in 2^24 (`VOCABULARY_KEY_ENTRY`, `packages/gbtag/src/vocabulary.ts`), by which the summary puts it after every phrase, and ends with an
+HMAC-SHA256 under `K_vocab` of five parts, written as an identity's are: `vk1`, `gbtag/1`, the type's name, the field's, and what the row
+holds. A field that holds one identity's tag whole holds `tag `, the tag's type and its id, then the value it hides, read as a phrase is, a
+space between each: its entry is `2`, the id and the base64url, unpadded, of the first 3 bytes. One that shows a word whole holds `word `,
+then the word read so: its entry is `2word` and the base64url of the first 12 bytes. What the row holds begins with `mixed ` where the
+type's rows were not told to the end, and, of a tag, where they, the write's among them, hold the value under another tag too: no filter
+asks by that entry alone. Of a word that they show, a tag's entry says nothing, nor a word's of a tag: one that changed as the other came
+into its field would tell the core which tag hides the word. The line on which a record shows its key's word goes with the entries that no
+count counts, by the last word of the field's name and the first two of the value's (`linePhrase`): one that is counted is of a row that has
+no such entry. An erasure takes a tag's entries off by the id they hold (`services/core/src/repositories/storeErasure.ts`), and from a text
+that it rewrites all of them, whose lines it counts. For `varrin` in the field `owner` of the type `lease`:
+`3:vk17:gbtag/15:lease5:owner11:word varrin`, and `3:vk17:gbtag/15:lease5:owner17:mixed word varrin` beside rows not told to the end; under
+the tag of a person: `3:vk17:gbtag/15:lease5:owner34:tag PERSON 613f8968d4aaf415 varrin`.

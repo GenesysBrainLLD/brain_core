@@ -21,7 +21,7 @@ import { COUNTER_SETTINGS, callOf, type Counts } from '../rehearsal/counter.ts';
 import { SETTINGS } from '../rehearsal/environment.ts';
 import { leftOf } from './left.ts';
 import { guideBlock } from './testing/guide.ts';
-import { REPO, manifests, merged, type Manifest } from './testing/manifests.ts';
+import { REPO, letsThrough, manifests, merged, type Manifest } from './testing/manifests.ts';
 
 const LABEL = 'genesysbrain/rehearsal';
 const read = (path: string): string => readFileSync(join(REPO, path), 'utf8');
@@ -122,19 +122,25 @@ test('each of the product\'s processes that calls a model is given each of its a
     }
 });
 
-/** Whether a selector takes a pod of these labels. */
-const takes = (selector: Manifest, labels: Manifest): boolean => Object.entries(selector.matchLabels ?? {}).every(([k, v]) => labels[k] === v)
-    && ((selector.matchExpressions ?? []) as Manifest[]).every(({ key, operator, values }) => { assert.equal(operator, 'In'); return values.includes(labels[key]); });
-/** Whether the policies of a namespace let a pod through at a port, out to a peer or in from it: a pod by its labels, or null for an address outside. */
-function lets(own: Manifest, side: 'egress' | 'ingress', peer: Manifest | null, port: number, objects: readonly Manifest[] = ON): boolean {
-    const held = objects.filter((o) => o.kind === 'NetworkPolicy' && o.spec.policyTypes.some((type: string) => type.toLowerCase() === side) && takes(o.spec.podSelector, own));
-    const names = (rule: Manifest): Manifest[] | undefined => rule[side === 'ingress' ? 'from' : 'to'];
-    return held.length === 0 || held.some((p) => ((p.spec[side] ?? []) as Manifest[]).some((rule) => (rule.ports as Manifest[]).some((x) => x.port === port)
-        && (names(rule)?.some((x) => (x.ipBlock !== undefined ? x.ipBlock.cidr === '0.0.0.0/0' : peer !== null && x.namespaceSelector === undefined && takes(x.podSelector, peer))) ?? true)));
-}
+/** Whether the policies let a pod through at a port, the overlay's unless others are given. */
+const lets = (own: Manifest, side: 'egress' | 'ingress', peer: Manifest | null, port: number, objects: readonly Manifest[] = ON): boolean => letsThrough(objects, own, side, peer, port);
 /** Whether one pod reaches another at a port: out of the one, into the other. */
 const reaches = (from: Manifest, to: Manifest, port: number): boolean => lets(from, 'egress', to, port) && lets(to, 'ingress', from, port);
 const podOf = (workload: Manifest): Manifest => workload.spec.template.metadata.labels;
+
+test('policies are read as Kubernetes takes them: a side that no policy of a pod\'s names is open, and on one that is named a pod gets through where a rule names its port, and its peer or none', () => {
+    const [own, other] = [{ of: 'one' }, { of: 'two' }];
+    const out = (selector: Manifest, ...to: Manifest[]): Manifest => ({ kind: 'NetworkPolicy', spec: { podSelector: selector, policyTypes: ['Egress'], egress: [{ to, ports: [{ port: 443 }, { port: 5432 }] }] } });
+    const among = (operator: string): Manifest => ({ matchExpressions: [{ key: 'of', operator, values: ['one', 'three'] }] });
+    const asked = (objects: readonly Manifest[], side: 'egress' | 'ingress' = 'egress'): boolean[] => [443, 5432, 80].map((port) => lets(own, side, other, port, objects));
+    const [open, shut, named] = [[true, true, true], [false, false, false], [true, true, false]];
+    const there = { podSelector: { matchLabels: other } };
+    assert.deepEqual([asked([]), asked([out({ matchLabels: other })]), asked([out(among('In'), there)], 'ingress')], [open, open, open], 'none, another pod\'s, and one of the other side');
+    assert.deepEqual([asked([out({})]), asked([out(among('In'), there)]), asked([out({}, { podSelector: { matchLabels: own } })])], [named, named, shut]);
+    assert.deepEqual([asked([out({}, { namespaceSelector: {}, ...there })]), asked([{ kind: 'NetworkPolicy', spec: { podSelector: {}, policyTypes: ['Egress'] } }])], [shut, shut], 'a pod of another namespace, and no rule');
+    assert.deepEqual(['0.0.0.0/0', '198.51.100.0/24'].map((cidr) => asked([out({}, { ipBlock: { cidr } })])), [named, shut], 'every address, and a block of them');
+    assert.throws(() => asked([out(among('NotIn'), there)]), /an operator the lessons do not read: NotIn/);
+});
 
 test('the counter\'s relay is reached by the core\'s two processes and the masker alone, its control by no pod; it reaches 443 outside the cluster, as they do, and none of the installation\'s pods', () => {
     const workloads = ON.filter((o) => o.spec?.template !== undefined);

@@ -174,6 +174,8 @@ export type MaskerHooks = {
     /** A turn's call as the core made it and the masker answered it, and before it goes: what a turn handed, got back, and a lesson changes. */
     onTurn?: (request: TurnMaskRequest, answer: TurnMaskAnswer) => void | Promise<void>;
     beforeTurn?: (request: TurnMaskRequest) => TurnMaskRequest;
+    /** Before the fingerprint of a turn asked again goes to the masker: a masker gone. */
+    beforeTurnFingerprint?: () => void;
     /** Before an answer's completion goes to the masker: the request as it will go, what a measurement records or a core in error changes. */
     beforeCompletion?: (request: CompletionRequest) => CompletionRequest;
     /** The signal a completion's call to the masker goes with: a suite that abandons it, as a core whose request was left does. */
@@ -386,7 +388,7 @@ export type HistoryPage = { readonly data: ReadonlyArray<Record<string, unknown>
 export type SealedAnswer = {
     readonly status: number; readonly headers: Headers;
     readonly body: {
-        readonly code?: string; readonly detail?: string; readonly action?: string; readonly retryable?: boolean; readonly issues?: ReadonlyArray<{ readonly path: string; readonly code: string }>;
+        readonly code?: string; readonly detail?: string; readonly action?: string; readonly nextStep?: string; readonly retryable?: boolean; readonly issues?: ReadonlyArray<{ readonly path: string; readonly code: string }>;
         readonly jobId?: string; readonly state?: string; readonly repeated?: boolean; readonly currentEpoch?: number; readonly documentId?: string; readonly version?: number;
         readonly replacement?: string;
     };
@@ -581,9 +583,10 @@ export async function sealedWorld(t: TestContext, options: {
             await hooks.onTurn?.(sent, answer);
             return answer;
         },
-        turnFingerprint(request, signal, traceId, budgetMs) {
+        async turnFingerprint(request, signal, traceId, budgetMs) {
             calls.turnFingerprint += 1;
             budgets.push(budgetMs);
+            hooks.beforeTurnFingerprint?.();
             return real.turnFingerprint(request, signal, traceId, budgetMs);
         },
         async compute(request, signal, traceId, budgetMs) {

@@ -269,15 +269,19 @@ test('@lesson a declaration\'s masker call is given the request\'s time left, le
     assert.deepEqual(world.budgets.slice(before), [REQUEST_DEADLINE_MS - 1_000]);
 });
 
-// @lesson -- red with a crossed value refused by no path, or a list past its bound read for its copies first (ingestMask.ts, maskedRecords;
-// maskWithoutEnvelope): a name read across two fields is refused naming none, and a list of a hundred items loses its path past item 99.
-test('@lesson a name read across two fields\' lines is refused by each field it crosses, 400 records_invalid, crossed; a list past 64 items by its field\'s path, before any copy in it is read; a member the type does not hold by its place at both', WAITS, async (t) => {
-    const world = await sealedWorld(t, { double: { names: [{ surface: 'Amber\nprice: Holmes', category: 'person' as const }] } });
+// @lesson -- red with a type's words masked as a text's (ingestMask.ts, contractStretches; pipeline/spans.ts, besideWords), or a list past its
+// bound read for its copies first (maskWithoutEnvelope): a name read across a field's name has the write refused, and a list of a hundred items
+// loses its path past item 99; red with a card's last digits, read in the next value, written as they are (spans.ts, hiddenInValues).
+test('@lesson a name read across two fields\' lines is masked in each value it stands in, 202, no part of it in clear in the core; a card so read is refused by the path of each value, 400 records_invalid, crossed; a list past 64 items is refused by its field\'s path, before any copy in it is read; a member the type does not hold by its place at both', WAITS, async (t) => {
+    const world = await sealedWorld(t, { double: { names: [{ surface: 'Amber\nprice: Holmes', category: 'person' as const }, { surface: '4111 1111 1111 1\nberths: 111', category: 'card' as const }] } });
     const session = await world.signIn();
     const type = await declared(world, 'berth_quote');
     const crossing = await typedWrite(world, session, type, [{ berth: 'Amber', price: 'Holmes' }]);
-    assert.deepEqual([crossing.status, (crossing.body as { issues?: unknown }).issues],
-        [400, [{ path: '/records/0/berth', code: 'crossed' }, { path: '/records/0/price', code: 'crossed' }]], JSON.stringify(crossing.body));
+    assert.equal(crossing.status, 202, JSON.stringify(crossing.body));
+    for (const word of ['Amber', 'Holmes']) assert.deepEqual(await world.holding(word), [], word);
+    const card = await typedWrite(world, session, type, [{ berth: 'West', price: 'EUR 42.00', berths: ['4111 1111 1111 1', '111'] }]);
+    assert.deepEqual([card.status, (card.body as { code?: string }).code, (card.body as { issues?: unknown }).issues],
+        [400, 'records_invalid', [{ path: '/records/0/berths/0', code: 'crossed' }, { path: '/records/0/berths/1', code: 'crossed' }]], JSON.stringify(card.body));
     const listed = (n: number) => typedWrite(world, session, type, [{ berth: 'West', price: 'EUR 42.00', berths: [...Array<string>(n).fill('empty'), `[PERSON_${'a'.repeat(16)}]`] }]);
     for (const n of [64, 99, 100]) {
         const reply = await listed(n);

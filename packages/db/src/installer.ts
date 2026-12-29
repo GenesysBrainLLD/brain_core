@@ -15,9 +15,12 @@ export type Installer = {
     close(): Promise<void>;
 };
 
+/** No time limit of the server's, of its database's or of its role's own: under one, a step that outlasts it would end at every start. */
+const UNBOUNDED: Readonly<Record<string, string>> = Object.freeze({ statement_timeout: '0', transaction_timeout: '0', lock_timeout: '0' });
+
 /** An installer on `url`, its one connection opened at its first statement. */
 export function connectInstaller(url: string): Installer {
-    const client = postgres(url, { max: 1, max_lifetime: null, onnotice: () => {}, fetch_types: false, prepare: false, debug: false });
+    const client = postgres(url, { max: 1, max_lifetime: null, onnotice: () => {}, fetch_types: false, prepare: false, debug: false, connection: { ...UNBOUNDED } });
     return {
         run: async (script) => { await client.unsafe(script).simple(); },
         rows: async <T extends Record<string, unknown>>(statement: string, parameters: ReadonlyArray<string | number | null> = []) =>

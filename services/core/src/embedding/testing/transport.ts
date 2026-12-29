@@ -5,19 +5,21 @@
 // wide as the request asked -- so the answers the embedder must refuse (no vectors, a count that is not the texts', a vector
 // the index cannot compare) are scripted by the lesson that pins each refusal. It records every request, refused ones included.
 
-import { createHash } from 'node:crypto';
 import {
     DEFAULTS, ModelCallDeferred, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, ModelNotServed,
     type EmbeddingsAnswer, type EmbeddingsRequest, type ProjectRef, type Usage,
 } from '../../../../../packages/model-client/src/index.ts';
 import type { EmbeddingCallOptions, EmbeddingTransport } from '../transport.ts';
+import { vectorOf } from './vector.ts';
+
+export { vectorOf } from './vector.ts';
 
 /**
  * What one request meets once it passes validation: the outcomes the model's double scripts too
  * (packages/model-client/src/testing/transport.ts), as the client hands each back.
  */
 export type EmbeddingOutcome =
-    /** Each text embedded: a vector of its own (vectorOf), as wide as asked. */
+    /** Each text embedded: a vector of its own (vector.ts), as wide as asked. */
     | { readonly embed: true }
     /** These vectors, as they are: none, too few or too many, malformed. */
     | { readonly vectors: readonly unknown[] | null }
@@ -49,21 +51,6 @@ export const SERVED_EMBEDDING_MODELS: readonly string[] = Object.freeze(['text-e
 const usageOf = (texts: readonly string[]): Usage => Object.freeze({
     input: texts.reduce((sum, text) => sum + Math.ceil(text.length / 4), 0), cachedInput: 0, cacheWriteInput: 0, output: 0, reasoning: 0, model: null, tier: null,
 });
-
-/**
- * The vector the double gives a text, `width` components in (-1, 1) drawn from the SHA-256 of its UTF-16 code
- * units: the same for the same text, and another for another -- two texts apart only by an unpaired surrogate
- * included, which UTF-8 would read as one -- so a test can tell which text a vector was embedded from.
- */
-export function vectorOf(text: string, width: number): number[] {
-    let state = createHash('sha256').update(Buffer.from(text, 'utf16le')).digest().readUInt32LE(0) || 1;
-    return Array.from({ length: width }, () => {
-        state ^= state << 13; state >>>= 0;
-        state ^= state >>> 17;
-        state ^= state << 5; state >>>= 0;
-        return 2 * (state / 2 ** 32) - 1;
-    });
-}
 
 export type EmbeddingAttempt = {
     readonly caller: string;

@@ -1,4 +1,4 @@
-// The masker's start: load the secrets, compile the anchor the release carries, and hand back the custody only
+// The masker's start: load the secrets, compile the installation's anchor, and hand back the custody only
 // if every key it holds in service is one the anchor vouches for; else masker_key_uncertified, with the use, the kid and the reason,
 // thrown for the server's process to report (services/masker/src/server/compose.ts). For each use of gbkey/1, the ingress key and the
 // reply-signing key: a key in service at least, and for each key in service a certificate the verifier (packages/anchor/src/verify.ts)
@@ -34,7 +34,7 @@ export class MaskerKeyUncertified extends Error {
 
 export type StartOptions = {
     readonly store: SecretStore;
-    /** The roots the release compiles; a suite gives packages/anchor's test anchor. */
+    /** The installation's anchor; a suite gives packages/anchor's test anchor. */
     readonly anchor: AnchorSpec;
     /** Milliseconds since the Unix epoch: the certificates are checked at its second, the cache ages by it. */
     readonly clock: Clock;

@@ -36,7 +36,7 @@ import { NUMBERS, categoryOf, knownNameOf } from './spans.ts';
  * The version of these rules, in the stamp of every derived write: raised with every change of what they mask, so that the stamp tells two
  * maskers apart; a change made before its version reaches `main` keeps it.
  */
-export const DERIVED_RULES = 'derived/10';
+export const DERIVED_RULES = 'derived/11';
 
 /**
  * What the masker's model reads in place of a tag with no form to read (RULE 0 for a Tier 3 value; a name the source opened no form of; a
@@ -1602,9 +1602,23 @@ function keysOfText(parts: ReadonlyArray<ClearKeys | undefined>, work: DerivedWo
 /**
  * A completion's masking (calls/completion.ts): its request's results, whose handles stay handles; and texts a model wrote, where what rule 3
  * would mint stays as written unless it is the user's data: a tag a source shows or the registry knows, a form a source's name has, a value
- * holding a form of the sources' of two words or more, a Tier 3 value holding one the NER read whole as a name, or one `held` gives its tag.
+ * holding a form of the sources' of two words or more, a Tier 3 value holding one the NER read whole as a name, one `held` gives its tag, or a
+ * card, but one read in the digits of an id its prompt shows (`ids`, each id's digits).
  */
-export type RequestMasking = { readonly results?: string; readonly held: (type: Tier3Type, written: string) => string | null };
+export type RequestMasking = { readonly results?: string; readonly held: (type: Tier3Type, written: string) => string | null; readonly ids?: ReadonlySet<string> };
+
+/** The most digits an id holds, as the core draws one: hexadecimal, in lower case. */
+const ID_DIGITS_MOST = 32;
+const NO_IDS: ReadonlySet<string> = new Set();
+
+/** Whether a stretch of a text stands in the digits of one of `ids`, whole there: an id cut, or longer by a digit, is another. */
+function inAnId(text: string, start: number, end: number, ids: ReadonlySet<string>): boolean {
+    const isDigit = (at: number) => /^[0-9a-f]$/.test(text[at] ?? '');
+    let [from, to] = [start, end];
+    while (to - from <= ID_DIGITS_MOST && isDigit(from - 1)) from -= 1;
+    while (to - from <= ID_DIGITS_MOST && isDigit(to)) to += 1;
+    return ids.has(text.slice(from, to));
+}
 
 /**
  * The derived texts of one write masked as their source was. The model reads the prose in one call and the identifiers in another; the
@@ -1795,7 +1809,8 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
     // shows, whose identity a source's dictionary holds or the registry knows, is kept -- the same canonical, "Varrow, Elspeth" among them --;
     // and a value holding a form of two words or more of the sources' -- joined by anything, or by nothing in a value of one token, never a
     // longer word's start -- holds the user's data, as does a Tier 3 value holding a name the NER read whole that is a form of the sources',
-    // whole. One word two names share is no other evidence; a card is masked whatever the evidence.
+    // whole. One word two names share is no other evidence. A card is masked whatever the evidence, but one that an id the prompt shows holds
+    // by chance (inAnId).
     let held: HeldNames | undefined;
     const namesHeld = (): HeldNames => (held ??= heldNames(src, work, guard));
     const holdsUsers = (written: string): boolean => {
@@ -1818,7 +1833,6 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
     };
     const usersTag = (tag: string, written: string, type: string): string | null => {
         const parsed = tagAt(tag, 0);
-        if (parsed?.kind === 'card') return tag;
         // A form of the sources' written whole: its identity's tag, of the type a source shows or the registry knows it by, else the reading's.
         const named = namesHeld().whole.get(wordsOf(written).map((w) => w.word).join(' '));
         if (named !== undefined) return tier12Tag(namesHeld().types.get(named) ?? (type as Tier12Type), named);
@@ -1835,10 +1849,12 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
         if (request !== undefined && m.own) {
             const parsed = tagAt(tag, 0);
             const value = m.planned.value;
+            const segment = proseSegments[m.segment]!;
             // A value past the bounds of a canonical (tagSpans) is REDACTED where it holds the user's data, nothing of it stored; the bound is
             // the user's stored data's, never the model's text: one that holds none stays as the model wrote it.
             const users = tag === REDACTED ? (holdsUsers(value) ? REDACTED : null)
                 : parsed?.kind === 'tier3' ? (holdsUsers(value) || holdsWhole(m.names) ? tag : request.held(parsed.type, value))
+                : parsed?.kind === 'card' ? (inAnId(segment.read, m.at - segment.from, m.at - segment.from + value.length, request.ids ?? NO_IDS) ? null : tag)
                 : usersTag(tag, value, m.planned.span.type);
             if (users === null) {
                 if (TIER12_TAG.test(tag)) asWritten.add(idOfTag(tag));

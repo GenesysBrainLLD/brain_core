@@ -21,7 +21,7 @@ import { profileStamp, type Profile } from './categories.ts';
  * a change made before its version reaches `main`, no write masked under it yet, keeps it. The profile a write was masked under is stamped
  * beside it, its version and the categories it switched off.
  */
-export const PIPELINE_VERSION = 'pipeline/9';
+export const PIPELINE_VERSION = 'pipeline/11';
 
 /** The one locale this masker reads. */
 export const LOCALE = 'en';

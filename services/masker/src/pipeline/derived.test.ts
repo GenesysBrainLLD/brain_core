@@ -789,7 +789,7 @@ test('@lesson the derived write: a namespace of its own; its dictionary the Tier
     assert.deepEqual(r.identities.map((i) => `[${i.type}_${i.id}]`), [tobias], 'the names the source tagged are the project\'s already');
     assert.equal(r.identities[0]?.canonical, 'tobias quellmore');
     assert.deepEqual(r.maskedBy.derived, DERIVED_STAMP);
-    assert.equal(r.maskedBy.derived.rules, 'derived/10', 'raised with what the rules mask');
+    assert.equal(r.maskedBy.derived.rules, 'derived/11', 'raised with what the rules mask');
     assert.equal(r.maskedBy.pipeline, (await mask('x', deps([]), signal())).maskedBy.pipeline);
 });
 

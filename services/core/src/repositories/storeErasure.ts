@@ -568,14 +568,18 @@ function shownBy(read: readonly RewrittenText[], stored: readonly string[]): str
 /**
  * The unit of texts the masker rewrote, by its owner, as they show from now on (`shown`): what it counted and they still show, counted; what
  * else they show -- a phrase its stage kept apart, a word cut out of a longer one -- apart, so that no count rises and the two vouch for the
- * texts whole, within a unit's bound. A type's version's with its rewrite, `renamed`, in one statement, whose end checks the key of its name.
+ * texts whole, within a unit's bound. But of a unit whose entries say that a record's key shows a word, which no text gives and go here, what it
+ * kept apart is counted from then on, the lines of those keys, by which a filter knows that a row may show one (services/masker/src/pipeline/
+ * recordKeys.ts, keyEntries). A type's version's with its rewrite, `renamed`, in one statement, whose end checks the key of its name.
  */
 async function unitRewritten(tx: Transaction, owner: SQL | undefined, shown: readonly string[],
     renamed?: { readonly version: Parameters<Transaction['with']>[0]; readonly to: string }): Promise<void> {
+    const counted = sql`(${vocabularyUnits.entries} || CASE WHEN EXISTS (SELECT FROM pg_catalog.unnest(${vocabularyUnits.entries}) AS e(entry) WHERE e.entry LIKE '2word%')
+        THEN ${vocabularyUnits.uncounted} ELSE '{}' END)`;
     await (renamed === undefined ? tx : tx.with(renamed.version)).update(vocabularyUnits).set({
         ...(renamed === undefined ? {} : { typeName: renamed.to }),
-        entries: sql`ARRAY(SELECT pg_catalog.unnest(${vocabularyUnits.entries}) INTERSECT SELECT pg_catalog.unnest(s.entries))`,
-        uncounted: sql`ARRAY(SELECT pg_catalog.unnest(s.entries) EXCEPT SELECT pg_catalog.unnest(${vocabularyUnits.entries}) LIMIT ${sql.raw(String(UNIT_MOST_ENTRIES))})`,
+        entries: sql`ARRAY(SELECT pg_catalog.unnest(${counted}) INTERSECT SELECT pg_catalog.unnest(s.entries))`,
+        uncounted: sql`ARRAY(SELECT pg_catalog.unnest(s.entries) EXCEPT SELECT pg_catalog.unnest(${counted}) LIMIT ${sql.raw(String(UNIT_MOST_ENTRIES))})`,
     }).from(sql`(SELECT ${sql.param([...shown])}::pg_catalog.text[] AS entries) AS s`).where(owner);
 }
 
@@ -1669,6 +1673,8 @@ WHERE m.project_id = ${projectId} AND m.published_from IS NOT NULL AND (m.cluste
 
 /** A fact's document's id in its Space: `mem_` and an id of the core's reserved form, which only a chat's turn writes (core.memory_ids_fact_chk). */
 const FACT_SOURCE = /^mem_([89a-f][0-9a-f]{31})$/;
+/** The first `count` versions of a document, each as an answer's source names it (DOCUMENT_VERSION). */
+const versionsOf = (documentId: string, count: number): string[] => Array.from({ length: count }, (_, v) => `${documentId}:${v + 1}`);
 
 /** The facts among `held`, by their Space and their ids there. */
 const factsOf = (held: readonly DocumentHeld[]): MemoryPlace[] => held.flatMap((d) => { const id = FACT_SOURCE.exec(d.sourceDoc)?.[1]; return id === undefined ? [] : [{ space: d.clusterId, id }]; });
@@ -1799,7 +1805,7 @@ export async function documentsDeleted(tx: Transaction, projectId: string, typed
         .returning({ session: documents.sessionKnown, named: sql<string[]>`ARRAY(SELECT n.id FROM ${named} n)` });
     const { names: typesChanged, versions: typesTaken } = await withdrawUnnamed(tx, projectId, ids, typed.typeIds);
     await retireUnnamed(tx, projectId, writes);
-    const versions = held.flatMap((d) => Array.from({ length: d.version }, (_, v) => `${d.documentId}:${v + 1}`));
+    const versions = held.flatMap((d) => versionsOf(d.documentId, d.version));
     const facts = held.flatMap((d) => FACT_SOURCE.exec(d.sourceDoc)?.[1] ?? []);
     const born = new Set([...ended.flatMap((p) => p.ids), ...typed.named, ...gone.flatMap((d) => [...d.named, ...d.session])]);
     return { typesChanged, taken: { writes, versions, facts, copies, types: typesTaken }, born: [...born].sort(), keyed: typed.keyed || ended.some((p) => p.keyed) };
@@ -1906,15 +1912,20 @@ async function documentsHolding(tx: Transaction, erasure: PersonErasure, handles
     return rows.map((r) => r.documentId);
 }
 
-/** The documents of `documentIds`, locked, in the order of their ids; and the names their sessions hold cleared, once they are held. */
-async function lockDocuments(tx: Transaction, projectId: string, documentIds: readonly string[]): Promise<Map<string, { readonly clusterId: string; readonly sourceDoc: string }>> {
-    const theirs = and(eq(documents.projectId, projectId), anyOf(documents.documentId, documentIds));
-    const rows = await tx.select({ documentId: documents.documentId, clusterId: documents.clusterId, sourceDoc: documents.sourceDoc }).from(documents).where(theirs)
+/**
+ * The documents of `documentIds`, locked, in the order of their ids, each with its version and whether its session names her (`known`); and the names
+ * their sessions hold cleared, once they are held.
+ */
+async function lockDocuments(tx: Transaction, erasure: PersonErasure, documentIds: readonly string[]):
+    Promise<Map<string, { readonly clusterId: string; readonly sourceDoc: string; readonly version: number; readonly known: boolean }>> {
+    const theirs = and(eq(documents.projectId, erasure.projectId), anyOf(documents.documentId, documentIds));
+    const rows = await tx.select({ documentId: documents.documentId, clusterId: documents.clusterId, sourceDoc: documents.sourceDoc, version: documents.version,
+        known: sql<boolean>`${overlaps(documents.sessionKnown, idsOf(erasure.tags))}` }).from(documents).where(theirs)
         .orderBy(documents.documentId).for('update');
     if (documentIds.length > 0) {
         await tx.update(documents).set({ sessionKnown: sql`'{}'::pg_catalog.text[]` }).where(and(theirs, sql`pg_catalog.cardinality(${documents.sessionKnown}) > 0`));
     }
-    return new Map(rows.map((row) => [row.documentId, { clusterId: row.clusterId, sourceDoc: row.sourceDoc }]));
+    return new Map(rows.map(({ documentId, ...row }) => [documentId, row]));
 }
 
 /**
@@ -2273,7 +2284,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 // deletion takes them: a name renamed since, whose documents no lock took, is found late below.
                 const holding = await documentsHolding(tx, erasure, handles, followed);
                 const ids = [...new Set([...known, ...unkeyed.documents, ...holding])];
-                const spaceOf = await lockDocuments(tx, erasure.projectId, ids);
+                const spaceOf = await lockDocuments(tx, erasure, ids);
                 const catalog = await catalogLocked(tx, erasure, rewriteClear);
                 const whole = await documentsRead(tx, erasure, holding, unkeyed.documents);
                 const rows = await herRows(tx, erasure, handles, ids, whole, catalog.followed);
@@ -2424,12 +2435,17 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 // The vectors of the records it rewrote, in their Spaces' partitions, in one statement that names those Spaces' keys alone.
                 const vectorSpaces = new Set<string>([...spacesTouched, ...alone.map((r) => r.clusterId)]);
                 for (const space of await clearRecordVectors(tx, erasure.projectId, rewrittenVectors)) vectorSpaces.add(space);
-                // The units of the texts it rewrote lose the ids of her tags.
+                // The units of the texts it rewrote lose the ids of her tags, and the entries that say where such a tag stands as a record's key
+                // (services/masker/src/tags/vocabulary.ts, keyTagEntry): each holds the id after its first character.
                 const goneIds = idsOf(erasure.tags);
                 if (goneIds.length > 0) {
                     const ofDocuments = [...pages.values(), ...docs.map((d) => ({ documentId: d.documentId, page: 0 }))];
-                    await tx.update(vocabularyUnits).set({ ids: sql`ARRAY(SELECT x.id FROM pg_catalog.unnest(${vocabularyUnits.ids}) WITH ORDINALITY AS x(id, n)
-                        WHERE x.id <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)` }).where(unitsOf(and(overlaps(vocabularyUnits.ids, goneIds), or(
+                    await tx.update(vocabularyUnits).set({
+                        ids: sql`ARRAY(SELECT x.id FROM pg_catalog.unnest(${vocabularyUnits.ids}) WITH ORDINALITY AS x(id, n)
+                            WHERE x.id <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)`,
+                        entries: sql`ARRAY(SELECT x.entry FROM pg_catalog.unnest(${vocabularyUnits.entries}) WITH ORDINALITY AS x(entry, n)
+                            WHERE pg_catalog.substr(x.entry, 2, 16) <> ALL(${sql.param(goneIds)}::pg_catalog.text[]) ORDER BY x.n)`,
+                    }).where(unitsOf(and(overlaps(vocabularyUnits.ids, goneIds), or(
                         pairIn(vocabularyUnits.documentId, vocabularyUnits.page, 'int4', ofDocuments.map((u) => [u.documentId, u.page])),
                         pairIn(vocabularyUnits.clusterId, vocabularyUnits.memoryId, 'text', kept.map((r) => [r.clusterId, r.memoryId]))))));
                 }
@@ -2556,6 +2572,10 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 // every taker of the threads' rows takes them (derivedAnswers.ts, walkHeld), and read again; under the mark no row comes to name her, so that
                 // those are among them, and none where none did. Each rewritten in its row with its values hers; a turn's write stays named.
                 const facts = [...spaceOf.values()].flatMap((d) => FACT_SOURCE.exec(d.sourceDoc)?.[1] ?? []);
+                // Of a document that names her, in a row of it or among the names its pages proposed, the versions before its own too: which of them named her
+                // nothing kept says, their writes gone with their rows. Not of one held for a name of the catalog its records follow.
+                const ofHers = new Set([...docs, ...found, ...records, ...copying].map((row) => row.documentId));
+                const earlier = [...spaceOf].flatMap(([documentId, d]) => (d.known || ofHers.has(documentId) ? versionsOf(documentId, d.version - 1) : []));
                 let read = ahead;
                 if (ahead.naming.length > 0) {
                     const elsewhere = namespacesOf([...docs.map((d) => ({ ns: d.briefNs })), ...found.map((p) => ({ ns: p.tier3Ns })), ...records.map((r) => ({ ns: r.tier3Ns })),
@@ -2563,7 +2583,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                     const naming = tx.select(OWN_COLUMNS).from(conversationMessages)
                         .where(and(eq(conversationMessages.projectId, erasure.projectId), namingMessage(MESSAGE_COLUMNS, erasure, unkeyed.messages)));
                     const cited = citingOf(MESSAGE_COLUMNS, ahead);
-                    await walkHeld(tx, erasure.projectId, { writes: elsewhere, versions: [], facts, copies: [], types: catalogTaken(catalog) }, (cited === undefined ? naming
+                    await walkHeld(tx, erasure.projectId, { writes: elsewhere, versions: earlier, facts, copies: [], types: catalogTaken(catalog) }, (cited === undefined ? naming
                         : naming.union(tx.select(OWN_COLUMNS).from(conversationMessages).where(and(eq(conversationMessages.projectId, erasure.projectId), cited)))).getSQL());
                     read = await herMessages(tx, erasure, unkeyed.messages);
                 }
@@ -2623,7 +2643,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 // mark it moved (derivedAnswers.ts), its rows held already where a message named her; its project's row last, the erasure counted among the
                 // deletions of the project's texts where it took or rewrote a row, or the walk an answer holding a key.
                 const rewroteOrTook = deletedRecords.length + docs.length + found.length + kept.length + messages.length + catalog.versions.length + copying.length + pagesEnded.length > 0;
-                await retireDerived(tx, erasure.projectId, { writes: named, versions: [], facts, copies: [], types: catalogTaken(catalog) }, 'erased', undefined,
+                await retireDerived(tx, erasure.projectId, { writes: named, versions: earlier, facts, copies: [], types: catalogTaken(catalog) }, 'erased', undefined,
                     rewroteOrTook ? 'always' : 'keyed');
                 const done: PersonErasureReport = {
                     mark: moved?.mark ?? null, markedAt: moved?.at ?? null,

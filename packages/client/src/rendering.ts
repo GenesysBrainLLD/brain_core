@@ -15,7 +15,7 @@ import {
     type UndefinedResult,
 } from '../../seal/src/frame.ts';
 
-/** Why a tag stays a tag beside a rendered reply: its family's exit off, no writing the reader reads holding it, a result not defined, a value past its cap. */
+/** Why a tag stays a tag beside a rendered reply: its family's exit off, no writing its value can come from holding it, a result not defined, a value past its cap. */
 export type HeldReason = Exclude<FrameCode, 'value'>;
 
 /**
@@ -352,11 +352,11 @@ export function render(text: string, received: readonly unknown[]): TagValue[] {
     });
 }
 
-/** What a person reads beside a tag no writing the search may read holds -- a value only another Space of the reader holds among them. */
+/** What a person reads beside a tag not_held: no writing its value can come from holds it. */
 export const NOT_HELD_WORDS = '(not available in this search)';
 
 /**
- * A text with each tag beside a value shown in its place, a tag no writing the search may read holds with the words that say so, and every
+ * A text with each tag beside a value shown in its place, a tag not_held with the words that say so, and every
  * other tag as it stands: what a person reads.
  */
 export function shownText(text: string, values: readonly TagValue[]): string {

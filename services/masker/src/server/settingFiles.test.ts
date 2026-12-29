@@ -150,7 +150,7 @@ test('@lesson a file absent, a directory, a FIFO -- refused without waiting on i
         refused(`${setting}, a FIFO`, await ran(t, withValue(setting, fifo)), setting, 'unreadable');
         refused(`${setting}, past its bound`, await ran(t, withValue(setting, file(' '.repeat(1024 * 1024 + 1)))), setting, 'malformed');
     }
-    // The anchor's file, the release's and public, judged alike and refused by its own code and why: a FIFO without waiting on it, a file
+    // The anchor's file, the installation's and public, judged alike and refused by its own code and why: a FIFO without waiting on it, a file
     // absent apart from a file of no anchor.
     const padded = file(`${readFileSync(valid[MASKER_ENV.anchorFile] as string, 'utf8')}${' '.repeat(1024 * 1024)}`, 0o644);
     for (const [what, path, reason] of [['absent', join(folder, 'files', 'none'), 'unreadable'], ['an anchor past the bound, spaces after it', padded, 'malformed'],

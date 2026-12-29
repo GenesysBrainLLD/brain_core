@@ -324,7 +324,9 @@ A session and an API key are bound to a client's key. Two proofs hold a request 
   `Idempotency-Key`, `If-Match` and `GB-End-User`, `EFFECT_HEADERS`).
 
 A proof missing is `client_proof_missing`; malformed or badly signed, `client_proof_invalid`; made for another request or outside its
-window, `client_proof_stale`, with the response's `Date`. The verifier returns the key's thumbprint. A session's statement carries it:
+window, `client_proof_stale`, with the response's `Date`; and so where the masker, which holds the proof of a list of identities to the same
+window on its own clock (`services/masker/src/calls/identityList.ts`), reads one that the core took a moment before the window's end. The
+verifier returns the key's thumbprint. A session's statement carries it:
 under another key's proof it reads nothing and writes nothing (`services/core/src/repositories/authenticationSessions.ts`). An API key is
 read by the bearer's digest alone, and its row's key compared with the thumbprint in memory (`keyRefused`,
 `services/core/src/repositories/apiKeys.ts`), so no client's thumbprint is a statement's parameter. Either case is the uniform 401
@@ -429,8 +431,9 @@ declared elsewhere. Both compare names: a copy under another name passes them.
 The request's read gate is `decideRequestRead`, with the scope's normalization, `normalizeReadScope`, at most `MAX_READ_SCOPE_SPACES`
 (50). A refusal is the first that applies of: the scope's; `operation_not_permitted`; `project_not_found`; `not_a_member`;
 `project_not_active`; `space_not_found`. A `read_only` project admits the reads that say they call no model (`callsNoModel`), and refuses
-any other `project_not_active`, marked `readOnly`, whose answer carries `PROJECT_READ_ONLY` as its `detail`. Of a Space's own row the gate reads whether it is live, and nothing more, so that it is open
-through a rekey, a new epoch and an access rotation. Facts read for another request throw `ReadFactsOfAnotherRequest`.
+any other `project_not_active`, marked `readOnly`, whose answer carries `PROJECT_READ_ONLY` as its `detail`. Of a Space's own row the gate
+reads whether it is live, and nothing more, so that it is open through a rekey and a new epoch. Facts read for another request throw
+`ReadFactsOfAnotherRequest`.
 
 A read's facts come from its first statement, one statement whatever the number of Spaces
 (`services/core/src/repositories/spaceReadFacts.ts`): the credential by its digest; the project with the reader's ownership and grant;
@@ -491,9 +494,12 @@ A sealed read -- a search, an opened tool, a turn of the chat -- enters through 
 A sealed write (`ingestMemory`, `services/core/src/http/sealedIngestRoute.ts`) runs first every refusal that costs no statement: the
 bearer before the body, the `Idempotency-Key`, the envelope's proof (`GB-Envelope-Proof`), the envelope's header. Then one statement
 (`services/core/src/repositories/sealedIngestFacts.ts`) reads the credential with its client keys, the write's facts, every root of the
-project in service (one per kid), the wraps of the Space's current epoch, any job already under the operation's key, and the known
-names. The proof and the write gate are decided in memory. Then one call to the masker, and one statement that enqueues: two
-statements and four round trips (`tools/sealed/sealedIngest.test.ts`).
+project in service (one per kid), the wraps of the Space's current epoch, any job already under the operation's key, the known names,
+and, for a typed write, its type's version with the keys the project's rows of that type hold, masked
+(`services/core/src/repositories/writtenKeys.ts`, off the index `memories_unit_words_idx`: `WRITTEN_KEYS_BOUND` forms of their words at
+most, each tag in them one place, as many rows of those that hold a tag, and whether some may be missing). The proof and the write gate are
+decided in memory. Then one call to the masker, and one statement that enqueues: two statements and four round trips
+(`tools/sealed/sealedIngest.test.ts`).
 
 Where the operation's key already holds a job, the route calls `ingest.fingerprint` instead: no model, no epoch key, no second
 statement. An envelope of another idempotency key is `idempotency_key_mismatch`; a fingerprint other than the job's,
@@ -643,7 +649,7 @@ registration as part 0, parts of at most 1 MiB (`STEP_PART_BYTES`), and a last c
 | `server/` | the internal listener (`server.ts`), the channel's strict readers (`readers.ts`), the timers (`scheduler.ts`), the process (`compose.ts`, `main.ts`) |
 | `calls/` | a module for each call of `MASKER_PATHS`; the model's turns (`turns.ts`); a document's session (`sessions.ts`); the one wrap the masker opens (`wraps.ts`); each family's exit (`exit.ts`) |
 | `envelope/` | `gbenv/1`'s opening: the order of admission (`admission.ts`), the opening (`open.ts`), the payloads' strict readers (`payload.ts`), the idempotency fingerprint (`fingerprint.ts`) |
-| `pipeline/` | `mask()` and its stages (`mask.ts`, `spans.ts`), the names read alone (`alone.ts`), the masking of a question (`question.ts`) and of a derived text (`derived.ts`) |
+| `pipeline/` | `mask()` and its stages (`mask.ts`, `spans.ts`), the names read alone (`alone.ts`), a typed record's key (`recordKeys.ts`), the masking of a question (`question.ts`) and of a derived text (`derived.ts`) |
 | `detectors/` | the deterministic rules, run on the whole text |
 | `ner/` | the NER's client (`adapter.ts`), its pinned model (`model.ts`), the token count (`tokens.ts`), the windows (`windows.ts`), the double the suites run on (`testing/nerDouble.ts`) |
 | `judge/` | the identity judge's client (`adapter.ts`) and its double (`testing/judgeDouble.ts`) |
@@ -684,6 +690,21 @@ After the windows, one call more reads names alone (`services/masker/src/pipelin
 organization's or a place's reading, read alone, and each free label of a table, asked whether it names money. Each text is read once,
 a document session's cache answering what its earlier pages read. Where the profile leaves organizations and places in clear and the
 registry knows no name (`releasesAll`), no run is read, and the labels alone are asked (`askedAlone`); otherwise `namesAlone` runs.
+
+A typed write's records are masked as one text, and the values of its type's key -- the fields its unit's key names, and its reference, but
+for days -- then take one writing each, in every record (`services/masker/src/pipeline/recordKeys.ts`, `keyWritings`): the tag of the whole
+value that the type's rows hold; else that by which a record's own reading hides the whole of it, where none reads another type's, whose
+exit in clear is its own; else the word. Where the rows hold two, a record keeps the one it reads, and one that reads none takes the same
+one of theirs. A value that the rows show as a word, in any case, stays as each record reads it (`staysAsRead`), so that no filter by it
+loses a record; so does one of which a record or a row hides a part alone, which a question of the value may not read; any where the words
+told may not be all, a bound having cut them or a row's unit key leaving the field out (`keyOf`,
+`services/core/src/repositories/writtenKeys.ts`); and, where a bound cut the rows under a tag, one whose tag was not told. Never less than a
+record's own reading hides, and never a tag that no other write could give: a value that its record reads as an amount, an address, a date
+of birth or a card, or inside a link, stays as that record reads it. The word `self`, by which the core reads a key as its writer's own
+([What holds now](../guide/what-holds-now.md#a-records-unit)), is under no tag. What a key hides so is hidden wherever else the write's
+values of words write it whole, but a name in small letters (`writtenAgain`), whatever the project's profile leaves in clear. What the
+records then show in each field of the key goes with the write's vocabulary, an entry each
+([the entries](formats/tags.md#the-vocabularys-entries)).
 
 ### Turns, tokens and windows
 
@@ -756,10 +777,19 @@ the request's time (`services/core/src/http/erasureRoutes.ts`).
 `question.mask` masks a search's question (`services/masker/src/pipeline/question.ts`): `mask()`'s first stages under the project's
 profile, the registry read and never written, no session and no cache. Then it reconciles the question with the summary of the reader's
 view of the project's clear vocabulary, which the core hands in. The summary holds the entries the masker answered for the texts that
-view reads, counted by the core: one-word entries first, then the most shown, cut at 65,536 entries and 65,536 ids
+view reads, counted by the core: one-word entries first, a record's key's last, then the most shown, cut at 65,536 entries and 65,536 ids
 (`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in `packages/gbtag/src/testing/summary.ts`;
 `VOCABULARY_MOST_ENTRIES` and `VOCABULARY_MOST_IDS` in `packages/gbtag/src/vocabulary.ts`). So the core never learns which phrase a
 question holds. An entry the cut leaves out keeps its reading masked in the question.
+
+`tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
+takes the writing of that field's rows where their entries say one (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag,
+where none says the word; the word, where none says a tag; and one of two tags, where the stores hold none of the question's own. A line of
+that field, `field: value`, among the stores' phrases is a row's that says nothing of its key, as those of 1.0.2 and before are: beside one,
+where the entries say both, or where they are of rows not told to the end, the value is asked as a question of it alone, unless the stores
+hold no tag of that question's and show the value, or hold a tag of another reading of it and show not even the words it begins with. So is
+a part of a value, in `contains`, that the stores show anywhere. In a summary cut at its bound no missing entry tells anything, and a value
+is asked in clear only where what stands there shows it.
 
 The masker keeps no summary between requests. The core keeps each reader's view's summary in its process, bounded by bytes, the least
 recently used out, and reads it again only where a commit moved one of the view's parts (`services/core/src/search/readerView.ts`).
@@ -804,10 +834,10 @@ read is left out, never shown standing or displaced by another link, and an answ
 What a model is told of a row's values that no longer hold (`toldIn` in `storeReads.ts`) is no member of the row a reply shows, nor of the
 one a thread keeps (`keptRowOf` in `services/core/src/repositories/conversationTurns.ts`), and is read for a model alone. The answer keeps
 what it was told by. Each statement that says what holds now, since when, or that a value ended or never held, is among what its row rested
-on, by its record and its document (`supportOfFound`, `besideDocuments` in `answer/tools.ts`), and that document's version is among the
-answer's sources (`foundVersions`), with the write of each passage that states what holds now (`showFound`). So the deletion of any of
-them retires the answer, with every later one of its thread, and an answer in clear does not stand on the row where its second read no
-longer reads one.
+on, by its record and its document (`supportOfFound`, `besideDocuments` in `answer/tools.ts`), so an answer in clear does not stand on the
+row where its second read no longer reads one. And each is among the answer's sources, by its document's version and its write
+(`movedFragments` in `search/rows.ts`), so the deletion of any of them retires the answer, with every later one of its thread ([What an
+answer goes with](#what-an-answer-goes-with)).
 
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its
@@ -834,9 +864,9 @@ tool's own statements, then one `readAnswerMaterial` of the passages and the bri
 holds each distinct tag of the reply once. A page that holds no tag takes neither, and writes no audit line. A row whose document was
 read at two versions gives nothing in clear, and a row given in parts is cut inside no tag (`beforeTag`, `services/core/src/search/tools.ts`), so each part's
 values cover its own tags (`tools/sealed/pageClear.test.ts`). The records of a type, the lines of the tables and a unit's history are read
-the same way (`toolRecords`, `toolUnitHistory`): each tool says the rows its reply shows (`ToolOptions.onShown`), and the one
-`readAnswerMaterial` names the records it shows for their own write, the lines for their passage's
-(`tools/sealed/recordsClear.test.ts`).
+the same way (`toolRecords`, `toolUnitHistory`): each tool says the rows its reply shows (`ToolOptions.onShown`) and the versions they are read
+at (`onVersions`), once the reply is written, and the one `readAnswerMaterial` names the records it shows for their own write, the lines for
+their passage's (`tools/sealed/recordsClear.test.ts`).
 
 A search's marked names leave the masker only for the release's destination, in the one prompt of the answer's last step
 (`services/masker/src/calls/releaseCall.ts`, `services/masker/src/model/release.ts`). `release.admit` ties the marked names to the
@@ -876,12 +906,81 @@ The second read reads again what each row an answer shows rests on (`stillReads`
   record and its document, and the other statements that say so (`proved_by`): the second read reads each again, the document at the version
   it finds. Each record that states what holds now is a source of the completions after it.
 - The version of each document a record's mark names in a list -- of what says that a value no longer holds, of what stands beside the
-  record, of what closed it -- is told as a search's rows' are (`markedVersions` in `search/rows.ts`), and is among the answer's sources: the
-  deletion of one of them retires it. A records unit row that says a value ended, or the day of an end to come, names no statement of it,
-  and the core tells the versions of those that say so all the same (`ending`, `frontOfUnit` in `storeReads.ts`), in no member of the reply.
+  record, of what closed it -- is among those the request's reads saw, as a search's rows' are (`markedVersions` in `search/rows.ts`). So
+  is that of each statement by which a records unit row tells an end, or the day of one to come, which the row names in none of its members
+  (`endedBy`, `frontOfUnit` in `storeReads.ts`).
 - A records unit row names its front's `said_by` and each list's newest records. A front formed of more records than those
   (`said_by_total`, a list's `count`) is held to the records the row names alone.
 - A `unit_history` row's `[Space, id]` is read again whole.
+
+## What an answer goes with
+
+A thread keeps with each answer the sources a deletion or an erasure finds it by (`walkOf` in
+`services/core/src/repositories/derivedAnswers.ts`): the writes and the documents' versions its model was shown, the facts its thread
+listed, and the catalog's versions it rests on. A document's deletion walks by its versions and its writes. A person's erasure walks by the
+writes that name them, and by the versions before the current one of each document that names them, in its rows or among the names its pages
+proposed (`earlier` in `erasePersonRows`, `storeErasure.ts`): which of those versions named them nothing kept says. A change of the masking
+profile walks by the versions it withholds, those before them, and their writes (`settingsWritten` in `projects.ts`). So what a reply shows
+is kept by both, whether the answer uses it or not. A table's line that a computation only counted is kept by its document's version alone:
+the count holds none of its words, so the document's deletion takes the answer, and the erasure of a person whom the line names leaves it,
+unless the document was sent again since.
+
+The walk looks a long list up a part at a time (`restingOn`, `LOOKED_UP_AT_ONCE`): the index holds each answer it finds against every value it
+was asked, so that a list asked whole would cost its length at every answer.
+
+Each tool of the agent tells what its reply shows, once the reply is written and cut to its room (`onFragments`, `ToolOptions` in
+`services/core/src/search/tools.ts`; `agentTools` in `answer/tools.ts`; `privateTool` in `answer/private.ts`), and the first search's rows
+are told alike. One telling says of each fragment -- a passage, a record, a table's line, a role, another form of a name, an end, what
+closed a record or stands beside it -- where it is written (`Fragment` in `search/written.ts`): its document, the version read, the write
+its words were masked in, and their writer, by its namespace and the speaker its document declares (`SaidIn` in `storeReads.ts`), which a
+read looks up for a model's reply alone (`SaidAsked`): a client's, told of by its rows, is read with none of it (`saidFor`). So of what a
+reply shows, what an answer goes with and whether its thread was shown an agent's text (`agentWrote`) are told in one: the words of an agent
+mark the thread, and so does what they did to a record it shows, as the one that closed it. The version a row was read at is told with it
+(`onVersions`), of the rows the reply shows alone. The next completion, whose prompt shows the reply, takes both into the answer's sources
+(`sentOf` in `answer/serve.ts`), whatever the completion's own source had room for: that one holds the newest rows' texts, within the
+masker's bounds. A reply no completion was shown adds nothing.
+What is cut from a reply is not told; a row given in parts is told with its first part, and a line of what no longer holds that is left to
+its field's name for want of room (`no_longer_holds_more`) with its row, since the name says that it moved.
+
+- **Each record a reply names is told.** Of what a reply gives with no record named, one that says it is: a role by a record that writes it,
+  a form of a name by the passage that writes the two as one, for each pair that leads to it, a candidate by a passage of each of the two for
+  each word they share.
+- **What marks a record is told where its own words do not say it** (`marksOf`, `readUnitHistory`): what closed it, found it wrong,
+  challenges it or stands beside it; the value of a challenger found wrong, which is that of what took its place (`stood` in
+  `frontOfUnit`); each word said by the day that an occurrence is over, where it is over or challenged (`over`); and, in a unit's history,
+  the day it holds from where another statement says it (`begun`), as a correction holds from the start of the one it corrects. A list gives
+  no such day: a statement of a covered period that a dated change within it puts off to a day to come is marked `planned` there, and told by
+  its own words alone.
+- **A records unit row says more than the records it names** (`ToldOfUnit`, `frontOfUnit`): the unit's words, the day a value holds since or
+  is attested until, the day of the next change or of an occurrence, an end, what closed, found wrong or challenges a record its lists name,
+  and, with `held_in`, each value of the period, with what gave it there and what closed it. The store tells a statement that says each, in
+  no member of the reply. It asks the kernel again for a period's values, and, where a statement the row does not name may have closed or
+  challenged a record its lists name (`hidden`), for which did: each item by itself at a day past every other (`alone`), since the standings
+  at the day set each value in front beside every other, which a unit of hundreds of amounts pays by their square. What challenges a record
+  is read off those standings alone, asked of the statements that may challenge one (`contested`): a plain claim does not.
+- **How many there are is nobody's words**: a list's `total`, a unit's `count` and `said_by_total` tie an answer to no document, and
+  neither does a document named beside a count alone: where an identity stands (`places`), or a table no record holds the lines of
+  (`table_lines_no_record_holds`). Nor does what a page of records says of its rows' keys (`key_note`, `keyNoteOf`), read off the rows it
+  shows. A computation is made of its lines, and tells the document of each it read for its result (`onMadeOf` in
+  `answer/contract.ts`): of each it took, with a value or none, of one that repeats a unit, with the line taken in its place, of one of a
+  later day, and of each value of a unit stated twice; those of an earlier result it computes on were told with that one's reply. A line
+  that a later value of its unit superseded is counted among those that repeat the unit, where the unit holds one value, and so ties the
+  computation to its document. One that the conditions leave out, one of another shape than its table's first line, which the reply numbers,
+  and one superseded in a unit stated twice tie it to nothing unless the reply shows them, as a unit that a filter leaves out ties a page of
+  records to nothing. The write of a line is told too where the reply shows the line, as one of a unit stated twice, or where the line's
+  value was taken into the result: of a line only counted, its document's version alone.
+- **What the agent's first context lists is not told**: a document of that list, or a version of the catalog, is a source where the answer
+  rests on it or names it (`rested`, `restedVersions`).
+
+What a reply shows is bounded, its 12,000 characters and the values of 2,000 lines that a computation takes at the most, and what is told of
+it is not by that: a count of lines tells the document of each line it counts, hundreds of thousands of them too, a period asked of a unit
+each statement that makes a part of it, and an end, or an occurrence over or challenged, each word that says so.
+
+The versions kept stand in two runs, first those the request's reads saw of what a completion was shown (`SeenVersions`), then the
+others its replies showed words of or counted a line of; `versionsSeen`, beside the answer's member, says how many the first are where there
+are others (`answerKept` in `services/core/src/http/turnRoute.ts`). The first alone say at which version a fact the turn remembers replaces
+a document (`shownOf`), and which rows a turn asked again and a history in clear read again (`versionsSeen` in `conversationTurns.ts`). A
+deletion walks by both.
 
 ## The search's words and ties
 

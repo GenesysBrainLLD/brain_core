@@ -106,17 +106,17 @@ a client sees it: `openssl s_client -connect <name>:443 -servername <name> -veri
 
 **The people's OIDC issuer**, every address https, its certificate one Node trusts. What the core asks of it, by its settings
 (`.env.example`, the identity provider's): its key set; token introspection (RFC 7662); a confidential client of the core's own, its
-service account able to read a person's state and end her sessions (Keycloak's `manage-users` of `realm-management`, which does both
-alone), its authorization code flow asking PKCE with S256 and sent back to the core's callback, `<the core's origin>/oauth/callback`, and
-nowhere else, for the hosted MCP's sign-in; and a public client the people sign in at, authorization code with PKCE, its tokens naming the
-core's client in their audience. With Keycloak, `tools/idp/apply.ts` makes all of it as code (below). **An issuer in the cluster** is the
-installation's, as nothing of this base names one: its manifests in its own folder, in a namespace of its own, on a host name of its own
-with its own TLS; the front given that name, its connections passed through whole, by the installation's copy of `kubernetes/front.cfg`
-with one rule and one backend more, as the edge's, put in place of the base's (`configMapGenerator` with `behavior: replace`) and compared
-with the base's at each upgrade; the core reaching it by the same name, which the cluster's DNS answers with the front's Service; and
-network policies of the installation's letting the core's two processes reach the front, and the front the issuer. Where its certificate is
-of an authority of the installation's own, the core's two processes are given that authority by a `NODE_EXTRA_CA_CERTS` in their `env`, as
-section 11 gives it to the watch.
+service account able to read a person's state and end her sessions (with Keycloak, the role `manage-users` of `realm-management`, which
+does both, and the client scope `kc-admin-api` where the realm has it, below), its authorization code flow asking PKCE with S256 and sent
+back to the core's callback, `<the core's origin>/oauth/callback`, and nowhere else, for the hosted MCP's sign-in; and a public client the
+people sign in at, authorization code with PKCE, its tokens naming the core's client in their audience. With Keycloak, `tools/idp/apply.ts`
+makes all of it as code (below). **An issuer in the cluster** is the installation's, as nothing of this base names one: its manifests in
+its own folder, in a namespace of its own, on a host name of its own with its own TLS; the front given that name, its connections passed
+through whole, by the installation's copy of `kubernetes/front.cfg` with one rule and one backend more, as the edge's, put in place of the
+base's (`configMapGenerator` with `behavior: replace`) and compared with the base's at each upgrade; the core reaching it by the same name,
+which the cluster's DNS answers with the front's Service; and network policies of the installation's letting the core's two processes reach
+the front, and the front the issuer. Where its certificate is of an authority of the installation's own, the core's two processes are given
+that authority by a `NODE_EXTRA_CA_CERTS` in their `env`, as section 11 gives it to the watch.
 
 **Keycloak, as code.** `tools/idp/apply.ts` makes the realm, its two clients and the core's role in a Keycloak of the installation's,
 through Keycloak's admin interface, signed in as an administrator of its `master` realm. It runs from a clone of the source on Node 24
@@ -142,16 +142,33 @@ secret aside, which go into `core.env`. The realm it makes (`tools/idp/keycloak.
 - `genesysbrain-core`, the core's confidential client: the audience the core holds tokens to, the client its introspection asks with, and
   the client of its own sign-in for the hosted MCP, the authorization code alone, PKCE S256 required of it, sent back to the core's callback
   and nowhere else, every other grant off and no web origin; its service account holds one role, `manage-users` of `realm-management`, and
-  its tokens may carry no other, its full scope off;
+  its tokens may carry no other, its full scope off; `kc-admin-api` is among its default client scopes, where the realm has it (below);
 - `genesysbrain-app`, the public client the people sign in at, the authorization code with PKCE S256, sent back to the CLI's address
   (below), its tokens naming `genesysbrain-core` in their audience: Keycloak answers an introspection `active` only to a client the
   token's audience names.
 
 Keycloak's `manage-users` also disables a person, resets her password and deletes her: whoever holds the core's client's secret can do all
 of that to the realm's people. Applied over a realm someone changed, the script puts back what it names: of the core's client, its flow,
-its grants, its callback, its web origins, its secret and its one role, any other role or group taken from its account and any other
-role from what its tokens may carry. No other client gains or loses anything but offline access, which goes from every client. What it
-does not name stays as it is found, a mapper added by hand among it.
+its grants, its callback, its web origins, its secret, its scope for the admin interface and its one role, any other role or group taken
+from its account and any other role from what its tokens may carry. No other client gains or loses anything but offline access, which goes
+from every client. What it does not name stays as it is found, a mapper added by hand among it.
+
+**Once a Keycloak older than 26.8.2 is raised, the realm is applied again.** From that version on the admin interface takes a client's token
+only where the client has the realm's client scope `kc-admin-api`, and answers any other 401. Keycloak makes the scope itself, in each realm
+it finds as it is raised and in each new one, and gives it to its own clients alone; the command above gives it to the core's. Typed again
+once the newer one answers, it says `created client scope genesysbrain-core/kc-admin-api`, and `kept` of every other part. Typed before the
+raise, or while the older one still answers, it gives nothing, and says so in brackets on that part's line: it is typed again after. The
+core is not started again, since it asks for a new token at each question. Until its client has the scope, people go on signing in from the
+CLI, and:
+- no MCP host signs in or renews its credential: the core's token endpoint answers 503 `unavailable`, its `http_answered` line naming
+  `state_unavailable`;
+- a logout everywhere, `gb auth login --close-compromise`, ends the product's sessions and none of the issuer's: its answer's `closure` is
+  `provider_not_ended`.
+
+In a realm made by hand that command is not the way: it would make clients of its own there, or change those that have their names, and take
+offline access from every other. The scope is given in Keycloak's console: the realm, **Clients**, the core's client, its **Client scopes**,
+**Add client scope**; there `kc-admin-api` is ticked, then **Add**, **Default**. So is it to the rehearsal's client (section 8), in any
+realm: no command here makes that one.
 
 **No session at the issuer outlives a logout.** A logout everywhere ends the person's sessions at the issuer, through its end-sessions
 address, then the product's (`services/core/src/session/subjectSessions.ts`). A session the issuer keeps past that end goes on yielding
@@ -175,18 +192,18 @@ change, keep each person's `sub`. A subject that holds a NUL or a lone surrogate
 gives one.
 
 **What the core asks of its issuer, and when.** The core calls the issuer over https alone; it follows no redirect, waits 3 s at most and
-reads 64 KiB of an answer at most, for the key set, the introspection, the token grant, the end of a person's sessions and her state
-alike. It asks about a person at each sign-in and at each renewal of an MCP host's credential, never on a request. A sign-in introspects
-its token. An MCP host's credential, minted from a code or a refresh, makes two requests: a token for the core's own client by client
-credentials, at `GENESYSBRAIN_OIDC_TOKEN_URI`; then a GET of `GENESYSBRAIN_OIDC_USER_STATE_URI_TEMPLATE`, the subject in place of
-`{subject}`, of which it reads one member of a 200 answer, `enabled`, a boolean, and a 404 as no such person. A person disabled or
-unknown renews nothing: the core's token endpoint answers 400 `invalid_grant`. Keycloak's user endpoint, the one `deploy/example/core.env`
-names, answers so; another issuer needs an address that does. No answer, or an answer outside the protocol, refuses that sign-in or
-renewal, the person never taken as active: a sign-in is answered 401, its line naming `subject_state_unavailable`, and a renewal 503
-`state_unavailable`. So while the issuer cannot be reached no one signs in, and no MCP host renews its credential of 15 minutes, which
-runs out. The key set serves `GENESYSBRAIN_OIDC_KEY_SET_FRESH_SECONDS` after its fetch; past that, a fetch that fails refuses every token
-as `key_set_unavailable`, and the older set is never used. The sessions already minted, and the keys, ask the issuer nothing: they serve
-to their end.
+reads 64 KiB of an answer at most, for the key set, the introspection, the token grant, the end of a person's sessions and her state alike.
+It asks about a person at each sign-in and at each renewal of an MCP host's credential, never on a request. A sign-in introspects its token.
+An MCP host's credential, minted from a code or a refresh, makes two requests: a token for the core's own client by client credentials, at
+`GENESYSBRAIN_OIDC_TOKEN_URI`; then a GET of `GENESYSBRAIN_OIDC_USER_STATE_URI_TEMPLATE`, the subject in place of `{subject}`, of which it
+reads one member of a 200 answer, `enabled`, a boolean, and a 404 as no such person. A person disabled or unknown renews nothing: the core's
+token endpoint answers 400 `invalid_grant`. Keycloak's user endpoint, the one `deploy/example/core.env` names, answers so; another issuer
+needs an address that does. No answer, or an answer outside the protocol, refuses that sign-in or renewal, the person never taken as active:
+a sign-in from the CLI is answered 401, its line naming `subject_state_unavailable`, and an MCP host's, or its renewal, 503, its line naming
+`state_unavailable`, or `provider_unavailable` where the issuer is away as the person comes back from it. So while the issuer cannot be
+reached no one signs in, and no MCP host renews its credential of 15 minutes, which runs out. The key set serves
+`GENESYSBRAIN_OIDC_KEY_SET_FRESH_SECONDS` after its fetch; past that, a fetch that fails refuses every token as `key_set_unavailable`, and
+the older set is never used. The sessions already minted, and the keys, ask the issuer nothing: they serve to their end.
 
 **A sign-in the core refuses** is answered 401 `unauthorized`, and the answer says nothing more. Its reason is on the core's
 `http_answered` line for the operation `createSession`, as `outcome.reason`, and each points at the issuer or its settings:
@@ -271,7 +288,7 @@ on, the schema's step evolves the schema of its database at each upgrade, its ro
 ## 2. A single host
 
 On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root. The source is
-a clone of the repository at the release to install, checked out by its tag, `v1.0.1` for release 1.0.1, in a folder named `genesysbrain`:
+a clone of the repository at the release to install, checked out by its tag, `v1.0.2` for release 1.0.2, in a folder named `genesysbrain`:
 the example of section 4 looks for it by that name, beside the installation's own folder:
 
 ```sh
@@ -283,15 +300,15 @@ apt-get install -y --no-install-recommends nvidia-container-toolkit=1.20.3-1 nvi
 apt-mark hold nvidia-container-toolkit nvidia-container-toolkit-base libnvidia-container-tools libnvidia-container1
 # An image builder, and the runtime its build steps run in.
 apt-get install -y --no-install-recommends buildah crun
-# k3s v1.37.3+k3s1, each file held to the release's sha256 before it is installed.
+# k3s v1.37.4+k3s1, each file held to the release's sha256 before it is installed.
 mkdir -p /root/k3s && cd /root/k3s
-B=https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1
+B=https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1
 curl -sSfL -o k3s "$B/k3s"
 curl -sSfL -o k3s-airgap-images-amd64.tar.zst "$B/k3s-airgap-images-amd64.tar.zst"
-curl -sSfL -o install.sh "https://raw.githubusercontent.com/k3s-io/k3s/v1.37.3%2Bk3s1/install.sh"
+curl -sSfL -o install.sh "https://raw.githubusercontent.com/k3s-io/k3s/v1.37.4%2Bk3s1/install.sh"
 sha256sum -c <<'SUMS' || rm -f k3s k3s-airgap-images-amd64.tar.zst install.sh
-08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c  k3s
-0dc2fb9892e27f19c72ef640310afa20ee418b653a0049b44dce21bafbd8a308  k3s-airgap-images-amd64.tar.zst
+ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107  k3s
+9bd1081c012605c23abab108706f6b6e6a21901018c7525ae189893dbfe7dc08  k3s-airgap-images-amd64.tar.zst
 ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b  install.sh
 SUMS
 ```
@@ -326,7 +343,7 @@ shutdownGracePeriodByPodPriority:
 YAML
 printf '[Login]\nInhibitDelayMaxSec=180\n' > /etc/systemd/logind.conf.d/zz-genesysbrain-shutdown.conf
 systemctl restart systemd-logind
-INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_VERSION=v1.37.3+k3s1 sh install.sh
+INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_VERSION=v1.37.4+k3s1 sh install.sh
 # The node registers itself some seconds after the start: waited for, then for its readiness.
 until k3s kubectl get nodes -o name 2>/dev/null | grep -q node/; do sleep 2; done
 k3s kubectl wait --for=condition=Ready node --all --timeout=180s
@@ -381,8 +398,8 @@ systemctl daemon-reload && systemctl enable --now genesysbrain-node-ports.servic
 ## 3. The images
 
 From the root of the source, at the release to install, on the build host. The images' tag, the same for the six, is the name git gives
-what is checked out, by the releases' tags alone: a release's own, `v1.0.1`; between two, the last release's, the commits since and the
-commit's first twelve digits, `v1.0.1-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
+what is checked out, by the releases' tags alone: a release's own, `v1.0.2`; between two, the last release's, the commits since and the
+commit's first twelve digits, `v1.0.2-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
 the commit it names, so that a restore checks out the source by it (section 10). A tag of your own takes no part in it, on whatever
 commit, but for one the pattern takes for a release's: a `v`, then three parts with a point between them, each begun by a digit, whatever
 follows it, such as `v2-ours.1.0`. Keep such a one out of the clone you build from: it would name the images in the release's place, and a
@@ -591,8 +608,8 @@ The core's line, `core_start_refused`, names the setting and the reason. The mas
 outside this repository, the root's private key offline (docs/architecture/formats/anchor.md), the certificates the core serves the same as the
 masker holds. A trial with no ceremony runs on TEST material, which `services/masker/src/custody/testing/provision.ts` makes, its
 certificates valid 90 days under a TEST root whose private key it throws away: clients take its anchor by their profile's `--anchor`.
-With the source, its packages installed (`npm ci`) and Node 24 -- 24.24.0, which the images pin, from nodejs.org, its archive held to that
-release's `SHASUMS256.txt` --, the recovery key in a folder of its own:
+With the source, its packages installed (`npm ci`) and Node 24.24.0, which the images pin, from nodejs.org, its archive held to that
+release's `SHASUMS256.txt`, the recovery key in a folder of its own:
 
 ```sh
 cd "$SOURCE"
@@ -680,6 +697,13 @@ release asks says when it is due. What a release may change is [Releases, compat
 a port: one connection in 23 that a pod opens to the outside, a call to the model provider among them, and one DNS question in 23. The core
 may go on running.
 
+**The people's realm, in Keycloak**: the core's client is given the client scope `kc-admin-api`. It is due where Keycloak is 26.8.2 or later
+and that client has it not: 1.0.0 or 1.0.1 was the last to apply the realm, or Keycloak was raised since, or the realm was made by hand.
+Until then no MCP host signs in, and a logout everywhere leaves the issuer's sessions as they are (section 1). Where section 1's command
+made the realm ("Keycloak, as code"), type it again, from a clone of the source at the new release: it is done once it says `created`,
+`updated` or `kept` of the part `client scope genesysbrain-core/kc-admin-api`, with nothing in brackets. In a realm made by hand, not that
+command but the console, as section 1 says. The core may go on running.
+
 **Before**, keep what going back needs:
 
 - **The images that run.** Move the source to the new release (`git fetch --tags && git checkout <its tag>`), and build the six images there
@@ -747,7 +771,11 @@ pods` shows the pod that is not ready, and its state:
   another shell, `kubectl -n genesysbrain delete pod masker-0`, or `database-0`.
 - **`Init:Error`, `Init:CrashLoopBackOff` or `CrashLoopBackOff`**: a container of its starts and ends, and says why on its last line alone,
   such as `schema_refused`: `kubectl -n genesysbrain logs <the pod> -c <the container>`, which is `schema`, `api` or `worker` in the core's
-  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's, `own` in any of them.
+  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's, `own` in any of them. Where that line is `schema`'s
+  `core_failed`, its `codeClass` says what failed: `connection`, the way to the database; any other, what the database refused, the sign-in or
+  a statement of the schema's step, which is then undone whole; and the pod tries again. The database's own log says why: `kubectl -n
+  genesysbrain logs database-0 -c postgres | grep -E ' (FATAL|ERROR|DETAIL|HINT): ' | tail -n 5`. `the server runs pg_textsearch <a
+  version>` there means that the database's image is still the older release's: put its tag right, and run the block above again.
 - **Any other state**, or a container you cannot name: `kubectl -n genesysbrain describe pod <the pod>`, whose events, at its end, say what it
   waits for.
 
@@ -779,35 +807,61 @@ each waited for until its pods are the new revision's and ready -- the masker's 
 compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two Deployments back, at the new
 release, their pods' schema's step bringing the schema to that release's with no process of the one before on it, its rows kept. Then the
 folder, which names the new tags, is copied at once where the installation makes copies (section 9): the watch's `copies.<name>.folder`
-stays red until the folder's newest whole copy names the version the database runs. The database keeps its volume: a Postgres 17 opens what
-another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
+stays red until the folder's newest whole copy names the version the database runs. A restore to a moment between the second apply and that
+copy finds the older release's folder with the newer's data, and asks for one thing more ([section 10](#10-the-restore), step 1). The
+database keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
+
+**The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
+words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some six seconds for every 100,000 passages on
+a Mac of fifteen cores, 65 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. It waits
+for a transaction open elsewhere that has read the core's tables, as in a `psql` of yours; and an index or a view of your own that uses
+pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`: drop yours, and make it again once the
+core is back. Past some ten million passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says
+`schema_ready`, type the two `rollout status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first
+([section 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume,
+the older one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
 
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
-and its reading are within that time, and so is the rebuild, where it is due: each lasts as long as the database is large. Each `rollout
+and its reading are within that time, and so are the rebuilds, where they are due: each lasts as long as the database is large. Each `rollout
 status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks (section
 7), and, where that pod is of 1.0.0 or 1.0.1, as long as its runtimes take, which may be the whole of it. On one host tried, of one NVIDIA
-L4, its database of some megabytes, the core was away for up to five minutes and twenty seconds, the whole of that grace among them, and
-nearly two minutes of the models' load. The front finds the core's new pods some seconds after the last command ends, and answers 503 until
-then: `front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their models again, the
-judge's kernels kept on its volume; where the GPU's driver changed, the judge's start compiles mlx's kernels before it says it is ready,
-which its startup probe allows 300 s (`kubernetes/masker.yaml`), and the masker's pod waits for it.
+L4, its database of some megabytes, the core was away between four minutes and five minutes and twenty seconds where the pod that ended was
+of 1.0.0 or 1.0.1, the whole of that grace among them, and two minutes and ten seconds where it was of a later release, whose pod ended in a
+second; nearly two minutes of either were the models' load. The front finds the core's new pods some seconds after the last command ends,
+and answers 503 until then: `front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their
+models again, the judge's kernels kept on its volume; where the GPU's driver changed, the judge's start compiles mlx's kernels before it
+says it is ready, which its startup probe allows 300 s (`kubernetes/masker.yaml`), and the masker's pod waits for it.
 
 **Going back.** The notes of a release say how far back its data goes: `Way back:` names the oldest release that starts again on the
 database as the new one leaves it, or says `a copy alone`. Read this section as the new release holds it, since an older one may not say how
-to go back: `git show <its tag>:deploy/README.md`. Either way the source goes back to the older release's tag (`git checkout`), and the
-images' tags in the kustomization, and any setting the upgrade changed, to what the folder's copy holds; the images that the cluster no
-longer holds are loaded as section 3 loads them, with `TAG=<the tag the folder's copy names>`, since git may give that release another name;
-and this section's commands are run again from the core's stop. The database's copy from before the upgrade is kept, as it may be needed:
-where the data stays as it is, another is made in its turn, in a file of another name, since the first lacks what was written after it. An
-apply takes nothing away: an object that only the newer release has stays in the cluster until you delete it by its name.
+to go back: `git show <its tag>:deploy/README.md`.
 
-- **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost. To go forward again is an upgrade, from
-  this section's start.
-- **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or read stored rows
-  otherwise than they were written. So, once the rest is applied and before the core is, the database is put back from its copy, and the
-  core's ticket key is made anew, with no predecessor: where the folder sets one (`GENESYSBRAIN_CORE_TICKET_KEY_PREVIOUS_FILE`), that
-  setting, its file and its entry in the core's Secret are taken away first.
+**Where the data stays as it is, each person's erasure ends first.** The release that runs ends an erasure by its own rules, and none runs
+it again: an older one may leave what the newer takes away. So the core is stopped only once the watch's `deletions.erasures` says
+`none unfinished` (section 11) or, without the watch, `gb erasures get <erasureId>` says `erased`, to an administrator of its project, of
+every one confirmed. The same command tells the one that is not waited for, though the watch goes on counting it: its `lastFailure` is
+`handles_missing`, it has taken nothing, and it may never end ([Deletion](../docs/guide/deletion.md#a-persons-erasure)). Where the newer
+release cannot end one, as while its masker does not start, go back all the same: the older one ends it, and the notes say what that may
+leave.
+
+Either way the source goes back to the older release's tag (`git checkout`), and the images' tags in the kustomization, and any setting that
+an upgrade has changed since, to what the folder's copy holds that was made as that release was left, `<installation>-<that release>`: after
+two upgrades, the last copy made is of the release between. The images that the cluster no longer holds are loaded as section 3 loads them,
+with `TAG=<the tag the folder's copy names>`, since git may give that release another name. Where there is no such copy, that release's six
+images are built or loaded as section 3 of its own guide says, and all six `newTag` take the tag it gives them. 1.0.0's is the commit's
+first twelve digits; and its images, which keep the modes of the files they are built of, are built in a new clone, made under `umask 022`:
+of files made under a stricter one, their processes could not read some. Then this section's commands are run again from the core's stop.
+The database's copy from before the upgrade is kept, as it may be needed: where the data stays as it is, another is made in its turn, in a
+file of another name, since the first lacks what was written after it. An apply takes nothing away: an object that only the newer release
+has stays in the cluster until you delete it by its name.
+
+- **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost. What is read otherwise there, where
+  something is, the notes say beside `Way back:`. To go forward again is an upgrade, from this section's start.
+- **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or nobody has seen it
+  start again on this data. So, once the rest is applied and before the core is, the database is put back from its copy, and the core's
+  ticket key is made anew, with no predecessor: where the folder sets one (`GENESYSBRAIN_CORE_TICKET_KEY_PREVIOUS_FILE`), that setting, its
+  file and its entry in the core's Secret are taken away first.
 
 **Back from the copy**, in this order: the number of this way back; port 443, closed; the database, put back; the core, applied; what is back
 and should not be, asked again; the port, opened; and what was set aside, dropped. No command of this page drops `genesysbrain`: the
@@ -851,8 +905,12 @@ EOF
 
 It closes the IPv4 addresses of this host, and no other way in: an IPv6 address that the cluster serves, or another host that leads to it, is
 closed where it is. So is a load balancer or a proxy that puts its own address in the place of whoever asks: the host sees that one address
-alone, and would let everyone in, or no one. Try it before the core is applied. From a machine on another network, `curl -m 5 https://<core
-host>/` must end as `timed out`; from your own address the front answers it, 503 while the core is stopped.
+alone, and would let everyone in, or no one. Try it before the core is applied, first from your own address,
+`curl -m 5 https://<core host>/`, again until the front answers it, 503 while the core is stopped. Until the front has seen the core's pods
+go, some twelve seconds after the stop on the host tried, it leaves everyone without an answer, and an open port looks closed. Where it
+never answers you, look at the address you gave the block, which must be the one the host sees you ask from; to give another, open the port
+by the block below, and close it again. Only once it has answered, from a machine on another network: there the same line must end as
+`timed out`.
 
 This opens the port again, later. It takes away what the block above put, whole or in part, and nothing else, whatever has become of the
 host's interfaces and routes meanwhile:
@@ -865,7 +923,13 @@ iptables -t raw -F genesysbrain-back && iptables -t raw -X genesysbrain-back
 **The database, put back.** This stops the core, where it runs; makes the ticket key anew; sets the database in use aside; and puts the copy
 in its place. The first time, the one it sets aside is the one the upgrade left, as `genesysbrain_upgraded_<the number>`. Run again, it sets
 aside what it had put back itself, whole or cut short, with whatever the core has written in it since, as `genesysbrain_restored_<that
-moment>`, and puts the copy back anew:
+moment>`, and puts the copy back anew.
+
+`PGOPTIONS` has one process make each index of the copy, in at most 1 GB of memory of its own. Where the installation sets a memory limit on
+the database's container, raise it by as much first, in its kustomization, and apply all but the core as above. Left to itself, Postgres
+makes the indexes of a large Space, whose table of words is of 8 MB or more, with several processes, which meet in the container's shared
+memory: up to 1.0.2 that is 64 MB, the index of the vectors asks nearly all of it, and the copy never comes back whole. On a Mac of fifteen
+cores, a Space of 100,000 passages, each with a vector, was back in 70 s.
 
 ```sh
 kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0 &&
@@ -886,7 +950,8 @@ SELECT pg_terminate_backend(pid, 10000) FROM pg_stat_activity WHERE datname = 'g
 ALTER DATABASE genesysbrain RENAME TO :"aside";
 \endif
 EOF
-kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -U postgres -d postgres --create --exit-on-error < "$COPY" &&
+kubectl -n genesysbrain exec -i database-0 -c postgres -- env PGOPTIONS='-c max_parallel_maintenance_workers=0 -c maintenance_work_mem=1GB' \
+  pg_restore -U postgres -d postgres --create --exit-on-error < "$COPY" &&
 kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -c ANALYZE &&
 echo 'ready for the older release'
 ```
@@ -904,9 +969,18 @@ after all, run the block that follows. Either stops again at the same place unti
 - **`role "<a role>" does not exist`**, said by `pg_restore`: the copy gives rights to a role dropped since, as `rehearsal_audits` is once a
   rehearsal is over (section 8). Make it, `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'CREATE ROLE <a
   role>'`, and drop it as it was dropped then, once what was set aside is dropped too.
-- **`No space left on device`**: the copy is put back in part, and each run would leave one part more. Run the block that gives up, which
-  sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run on, which holds nothing that
-  the copy does not; make room for one more, and run this block again. Where the database itself no longer answers, make room first.
+- **`permission denied to create "pg_catalog.bm25field"`**, said by `pg_restore`: the database's image is still the newer release's, whose
+  pg_textsearch does not take a copy of 1.0.2 or older. Put the older release's tag in the kustomization, apply all but the core as above,
+  and run this block again.
+- **`could not resize shared memory segment`**, said by `pg_restore`: its line ends in `No space left on device`, as a full disk's does, but
+  what is full is the shared memory of the database's container, and no room made on the disk changes it. Where the block was typed as an
+  older release's guide has it, with no `PGOPTIONS`, type this one. Where it was this one, the database holds more Spaces than that memory
+  has room for: 4,000 of them asked 24 MB of it. Give the container more, by the patch of section 7 ("The database's shared memory"), in the
+  kustomization of `<installation>` itself, whichever release's tags it names; apply all but the core as above, and run this block again.
+- **`No space left on device`** on any other line: the disk is full. The copy is put back in part, and each run would leave one part more. Run
+  the block that gives up, which sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run
+  on, which holds nothing that the copy does not; make room for one more, and run this block again. Where the database itself no longer
+  answers, make room first.
 - **`timed out waiting for the condition`**: a pod of the core still runs, and may write. What to do of it is said above, of the core's stop.
 
 **Not to go back after all.** Before that block was ever run nothing of the database has moved: what follows `ready for the newer release`,
@@ -1075,7 +1149,37 @@ nothing of them changed (`schema_refused`).
 - **The database's lock table.** The database runs with `max_connections` 200 and `max_locks_per_transaction` 256
   (`kubernetes/database.yaml`), eight times Postgres's default lock table, which every transaction shares: a transaction that makes or
   deletes a Space holds a lock on each of the Space's partitions until it ends, as it makes or drops them. An installation that changes
-  the database's settings keeps these values or larger.
+  the database's settings keeps these values or larger. The schema's step to 1.0.3 holds four a Space until its end, every Space's at
+  once: past some 12,000 Spaces, raise `max_locks_per_transaction` before that upgrade, to four times the Spaces over `max_connections`
+  at the least. A step that finds no room fails, `out of shared memory` in the database's log, and leaves everything as it was.
+- **The database's shared memory.** pg_textsearch keeps there, for each Space searched, the words written since they last went into its
+  index: they go in once some 550 passages of them have gathered, or when Postgres vacuums or analyzes the Space's table, as its own upkeep
+  does. The base gives the database's container 512 MiB of it, where Kubernetes gives 64 MB: a volume in memory at `/dev/shm`, which takes
+  of the node's memory what is used and no more. An installation that sets a memory limit on that container counts it in. And the base gives
+  the extension a limit, `pg_textsearch.memory_limit=32MB` (`kubernetes/database.yaml`): past half of it, the extension lets go of one
+  Space's words to keep another's, and reads them again from the disk. It counts less than it takes: where 300 Spaces, each keeping as many
+  words as one can, were asked by 80 connections at once, the pools of the eight processes of the API that the pooler is sized for, it took
+  some 380 MiB, and no search was refused for want of room. A search in 50 such Spaces, asked alone, took 0.26 s on a Mac, where with no
+  limit it took 0.04.
+
+  An installation that finds `could not resize shared memory segment` in the database's log has used it all: a search was refused, `503
+  unavailable`, or the database ended every connection and started again; or a copy was being put back (section 6, "The database, put back").
+  This patch in its kustomization gives more, by the volume's size alone, since a larger limit would fill it sooner; and on the base of a
+  release up to 1.0.2, whose container has no such volume, it gives one. Then `kubectl apply -k <installation>`, or, while a copy is being
+  put back, all but the core as section 6 applies it, which starts the database's pod anew:
+
+  ```yaml
+  patches:
+    - target: { group: apps, version: v1, kind: StatefulSet, name: database }
+      patch: |-
+        kind: StatefulSet
+        metadata: { name: database }
+        spec:
+          template:
+            spec:
+              containers: [{ name: postgres, volumeMounts: [{ name: shm, mountPath: /dev/shm }] }]
+              volumes: [{ name: shm, emptyDir: { medium: Memory, sizeLimit: 1Gi } }]
+  ```
 - **An app's rate** is held by the process its project's requests reach: the front sends every request of one project to one API
   process, by its id as the core reads it, decoded, and a request of no project by its credential as the core reads it, consistently, so
   that an app's rate holds across the processes however a client spells them (`front.cfg`). A process knows nothing of what an app's
@@ -1265,7 +1369,8 @@ of any deletion, which the section's end says. This section is the whole of it, 
   through Keycloak's admin interface, and signs them in through Keycloak's own login form (`tools/rehearsal/issuer.ts`). The realm is
   section 1's, as `tools/idp/apply.ts` makes it with the core's origin in `GENESYSBRAIN_IDP_CORE_ORIGIN`; and in it, beside the core's
   client and the app's, a confidential client of the rehearsal's, which makes the run's people and removes them: no flow of its own, a
-  service account, and for that account `manage-users` of `realm-management` alone, as the core's client has.
+  service account, for that account `manage-users` of `realm-management` alone, and `kc-admin-api` among its default client scopes where the
+  realm has it, as the core's client has both (section 1).
 - **Its MCP host's client document**, which the core fetches at every authorization, on no redirect and as `application/json`: served by the
   operator at an https address that is on the public internet, its certificate one the core trusts, `client_id` that address as it is
   written: `{"client_id":"<its address>","client_name":"GenesysBrain rehearsal","redirect_uris":["http://127.0.0.1/callback"]}`.
@@ -1409,7 +1514,7 @@ key asked again is answered 422 and makes nothing again (`core.creation_receipts
 | The installation's folder: its kustomization, settings and secrets -- the database's and the pooler's passwords, the core's addresses and keys, the channel's and the edge's identities, the masker's anchor, certificates and custody's backup | the operator's folder (section 4) | its tar, copied by the operator after each change of it and after each upgrade, under the version the database runs; never in it: the model provider's key and the release's, the masker's secrets document, the copies' key, any private key in JWK, and the files the settings' list names (below) |
 | The masker's custody | its secrets document, in the folder | its backup (`gbbackup/1`) alone, in the folder's copy, opened by the recovery key, which stays with the root's owner, off the installation; a recovery key lost while the masker lives, the same ring sealed again to a new one (section 10) |
 | An issuer in the cluster: its database, and its folder -- its manifests and secrets | its own volume; a folder of the operator's | its database as the product's, archived and copied whole, restored whole; its folder's tar as the installation's, to its own place (section 10) |
-| The images and the models' weights within them | the host's store or a registry | none: built again from the source at the version the folder's copy names (sections 3 and 10) |
+| The images and the models' weights within them | the host's store or a registry | none: built again from the source at the version the restore's plan names (section 3, and section 10, step 1) |
 | The judge's cache, the masker's books | the masker's volume, its memory | none: made again at its start |
 | The model provider's key, the recovery key, the copies' key, the place's settings and its reading credentials | with their holders, off the machine | none: each holder places it again (section 10) |
 
@@ -1440,14 +1545,15 @@ component.
 - **A folder**, where the place is one: made on the host -- each host the database's pod and the restore's Job may run on -- for the
   database's user alone, `install -d -o 999 -g 999 -m 0700 <the host's folder>`: the copies' containers run as 999, and a folder of the
   host's keeps in a pod the owner and the mode it has on the host. The ConfigMap `copies` names it, `GENESYSBRAIN_COPIES_HOST_FOLDER`,
-  beside the place, `GENESYSBRAIN_COPIES_PLACE`, the path the pods see it at: the host's own, most simply, so that a command on the
-  host names the place as the pods do (`example/copies.env`). Nothing makes the folder: the database's pod waits until it is there. On
-  a NAS, the host mounts the share at its start, a line of its `/etc/fstab` (over NFS `hard`, as by default: a write waits for a server
-  that stops rather than failing halfway), and the host's folder is one made inside the share, owned by 999 there -- by the NAS's own
-  tools where the share maps the host's root to another user --, never the mount point: where the share is not mounted the folder is
-  not there, and the database waits rather than writing its copies on the host's own disk. The folder is so part of the database's
-  start: a share away at a host's start, or at a pod's, holds the database -- and the product with it -- until it is back, where a
-  bucket that does not answer stops the copies alone.
+  beside the place, `GENESYSBRAIN_COPIES_PLACE`, the path the pods see it at: the host's own, most simply, so that a command on the host
+  names the place as the pods do (`example/copies.env`). It is a path whose parent folders let user 999 through in the containers, as their
+  image's `/root` does not: where the host keeps the copies under `/root`, the place is another path, such as `/copies`, and the host's
+  folder is mounted there. Nothing makes the folder: the database's pod waits until it is there. On a NAS, the host mounts the share at its
+  start, a line of its `/etc/fstab` (over NFS `hard`, as by default: a write waits for a server that stops rather than failing halfway), and
+  the host's folder is one made inside the share, owned by 999 there -- by the NAS's own tools where the share maps the host's root to
+  another user --, never the mount point: where the share is not mounted the folder is not there, and the database waits rather than writing
+  its copies on the host's own disk. The folder is so part of the database's start: a share away at a host's start, or at a pod's, holds the
+  database -- and the product with it -- until it is back, where a bucket that does not answer stops the copies alone.
 - **A key**, made on the machine in a folder of its own, `install -d -m 0700 <installation>/secrets/copies`: `openssl genpkey -algorithm
   X25519 -out <installation>/secrets/copies/copies-key` (OpenSSL 3), its recipient `openssl pkey -in
   <installation>/secrets/copies/copies-key -pubout -out <installation>/secrets/copies/recipient`. The pods hold the recipient alone: a copy
@@ -1661,7 +1767,7 @@ It needs, besides the copies, what the operator keeps off the machine, and reads
   no pod but the restore's own;
 - **the masker's recovery key**, from the root's owner, which opens the custody's backup on the machine where that key is (step 4).
 
-The version to start, and with it the source and the images, come from the copies themselves (step 1).
+The version to start, and with it the source and the images, come from the copies themselves, but for one moment, which step 1 names.
 
 **What a restore gives back, and what it loses.** The data as it stood at the point. The commits after the last file of the log the place
 holds are lost: while the place answered, the five minutes at most the watch holds it to (section 9); where it did not, each one since the
@@ -1694,6 +1800,13 @@ The steps, in turn:
    each file and line of the folder that still sets a predecessor of the ticket key, as step 3 reads them (`copies_plan_folder_read`); the
    series and the whole copy the data comes from, and when that copy finished (`copies_plan_whole`). The source is then taken at that
    version, `git checkout <version>`, and every step below runs from it.
+
+   A moment between an upgrade's second apply and the folder's next copy (section 6) asks for another version than the plan's: the newest
+   folder is still the older release's, and the data is the newer's already. Where that upgrade moved the schema, as 1.0.3's does, the older
+   images refuse the data at step 5, `the copy's schema is another commit's`, and load nothing. So take the newer version's source and
+   images, in the place of the plan's in every step, with that same folder: once step 3 has brought it back, put the newer tag where its
+   kustomization names the older one, and make again what the newer release's notes had you change in it. Whoever finds out at step 5
+   deletes the Job, `kubectl -n genesysbrain delete job/restore-data`, does the same, and runs step 5 again.
 2. **A host**: sections 1 to 3 -- the system, NVIDIA's driver and container runtime, the cluster, and the six images built at the
    version and under its name, `TAG=<version>` in place of section 3's `TAG=$(...)`: the folder names its images by it, and a release's tag
    set since, on that commit or before it, has git give the commit another name. On an empty host each of these is a step of its own (below);
@@ -1851,8 +1964,9 @@ watch alone, each change is a line of its pod's (`watch_alert`, `watch_reminder`
   that runtime there -- a cluster whose runtime gives a GPU only to the pods that ask a share of it, or one that keeps the watch off that
   node --, so that it reads no GPU rather than calling the driver's check red each round. Its pod is of the database's
   image, its user's; adding it starts the masker's pod and the database's again once, for the sidecars that read the runtimes' sockets
-  and the database's volume's fill, and so does each new image of the database: the masker away while its runtimes load, some four
-  minutes on a host of one GPU, which the watch tells as any part that stops, its alert and, thirty rounds on, its return.
+  and the database's volume's fill, and so does each new image of the database: the masker away while its runtimes load, some two
+  minutes on a host of one GPU, or four where the pod that ends is of 1.0.0 or 1.0.1 (section 6), which the watch tells as any part that
+  stops, its alert and, thirty rounds on, its return.
 - **The alerts**: then `../<source>/deploy/alerts`, a ConfigMap `alerts` (`example/alerts.env`: the mail server, its port, the sender
   and the recipients, one or several, comma separated, ten at most, an address named twice one recipient) and a Secret `alerts` of
   `credentials` -- a line `username=` and a line `password=` -- and, where the server's certificate is of the installation's own

@@ -137,6 +137,31 @@ test('@lesson the answers resting on a version the change withholds are retired:
     assert.deepEqual(shows(JSON.stringify(history.rendered ?? history.page ?? {})), [], 'its history');
 });
 
+// @lesson -- red with the withholding retiring the answers of the version it withholds alone (projects.ts, settingsWritten's versions): one that rests on a version before it, masked
+// under the weaker profile too, given again with the name and the sum.
+test('@lesson an answer resting on a version whose place the withheld one took is retired with it', WAITS, async (t) => {
+    const world = await sealedWorld(t, { ner: nerDouble({ names: [{ surface: NAME, category: 'person' }] }) });
+    const session = await world.signIn();
+    const setProfile = await profileSetter(world);
+    await setProfile(['person', 'amount']);
+    const worker = await world.worker(t);
+    const received = async (content: string, over: { readonly memoryId?: string } = {}) => {
+        const { status, memoryId } = await world.ingest(session, content, over);
+        assert.equal(status, 202);
+        await worker.settled();
+        return memoryId;
+    };
+    const memoryId = await received(`${NAME} bought thirteen cedar boards for USD ${SUM}.`);
+    const conversationId = await world.conversation(session);
+    world.model.script = (attempt) => (attempt.purpose === 'answer' ? { text: JSON.stringify(chatWritten(`${NAME} bought them for USD ${SUM}.`, [1], [])) } : undefined);
+    assert.equal((await world.chatted(session, conversationId, { text: 'Who bought the cedar boards, for how much?' }, { want: 'answer' })).answer.status, 200);
+    await received('Nothing of any boards.', { memoryId });
+    const stored = async () => (await world.h.scratch.sql<Array<{ text: string }>>`SELECT text FROM core.conversation_messages WHERE conversation_id = ${conversationId} AND role = 'answer'`).map((row) => row.text);
+    assert.deepEqual(await stored(), [`${NAME} bought them for USD ${SUM}.`], 'the control: kept once its version is replaced');
+    assert.equal((await setProfile([])).withheld, 1);
+    assert.deepEqual(await stored(), [RETIRED_NOTES.withheld]);
+});
+
 // @lesson -- red with one note for every retirement (derivedAnswers.ts, RETIRED_NOTES; projects.ts, updateProjectSettings's walk): the answer a
 // change of the profile retires says a deletion where the profile withholds its source, in its row, in its history and in its thread's next prompt.
 test('@lesson an answer a change of the profile retires says why: a source it rested on is withheld by the masking profile, in its row, its history and its thread\'s next prompt', WAITS, async (t) => {
@@ -220,8 +245,11 @@ test('@lesson an answer resting on a withheld version\'s record alone is retired
     await world.chatted(session, conversationId, { text: 'What was delivered on Monday to the north gate?' }, { want: 'answer' });
     const [rested] = await world.h.scratch.sql<Array<{ versions: string[]; shown: string }>>`SELECT source_versions AS versions, text AS shown FROM core.conversation_messages
         WHERE conversation_id = ${conversationId} AND role = 'answer'`;
-    assert.deepEqual([rested!.versions.some((version) => version.startsWith(`${record!.document_id}:`)), shows(rested!.shown)], [false, [NAME, SUM]],
-        'the control: an answer showing the record, which names its version by no read of it');
+    assert.deepEqual([rested!.versions.some((version) => version.startsWith(`${record!.document_id}:`)), shows(rested!.shown)], [true, [NAME, SUM]],
+        'the control: an answer showing the record, which keeps its version, as what its reply showed, and its write');
+    // The version taken off its row, so that the write alone finds it.
+    await world.h.scratch.sql`UPDATE core.conversation_messages SET source_versions = ARRAY(SELECT v FROM pg_catalog.unnest(source_versions) AS v WHERE v NOT LIKE ${`${record!.document_id}:%`})
+        WHERE conversation_id = ${conversationId} AND role = 'answer'`;
     assert.equal((await setProfile([])).withheld, 1);
     const seen = world.model.attempts.length;
     world.model.script = (attempt) => (attempt.purpose === 'answer' ? { text: JSON.stringify(chatWritten('I do not know.', [], [])) } : undefined);

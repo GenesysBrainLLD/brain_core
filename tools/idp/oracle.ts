@@ -2,29 +2,30 @@
 // environment the deployment would give it (tools/idp/keycloak.ts, deploymentEnvironment), every step's outcome compared with
 // the table's. The suite runs the same table on the double (services/core/src/session/providerScenarios.test.ts): both green
 // is the double refusing what the live provider refuses. Two realms. The TEST realm reads the realm back -- no offline access,
-// its own lifetimes the double's, its refresh tokens unrotated as the double's -- and runs PROVIDER_SCENARIOS on its hour. Its
-// time realm (keycloak.ts, timeRealmOf), applied as code with lifetimes of seconds, reads its lifetimes and its refresh tokens
-// back and runs TIME_SCENARIOS: a `wait` waits until this machine's clock reaches the instant the step names, read off the
-// provider's own `iat` of the tokens held -- the instance runs on this machine's clock --, with a deadline, never a fixed
-// sleep. Run by hand and by CI's job `idp-live`, each scenario on a TEST user created for it and deleted after it, the run
-// written out as JSON; it writes no token anywhere.
+// its own lifetimes the double's, its refresh tokens unrotated as the double's, a client without the role refused for that alone,
+// as the double refuses it -- and runs PROVIDER_SCENARIOS on its hour. Its time realm (keycloak.ts, timeRealmOf), applied as code
+// with lifetimes of seconds, reads its lifetimes and its refresh tokens back and runs TIME_SCENARIOS: a `wait` waits until this
+// machine's clock reaches the instant the step names, read off the provider's own `iat` of the tokens held -- the instance runs on
+// this machine's clock --, with a deadline, never a fixed sleep. Run by hand and by CI's job `idp-live`, each scenario on a TEST user
+// created for it and deleted after it, the run written out as JSON; it writes no token anywhere.
 
 import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import {
-    AdmissionRefused, SessionTerminationFailed, TokenRejected, createSessionTerminator, createTokenVerifier,
-    oidcVerifierConfigurationFromEnvironment, type SessionTerminator, type TokenVerifier,
+    AdmissionRefused, SessionTerminationFailed, TokenRejected, UserStateUnavailable, createSessionTerminator, createTokenVerifier, createUserStateReader,
+    oidcVerifierConfigurationFromEnvironment, type SessionTerminator, type TokenVerifier, type UserStateReader,
 } from '../../packages/auth-server/src/index.ts';
 import {
-    APP_CLIENT, TEST_CLIENT_ANOTHER_SERVICE, TEST_CLIENT_THIS_SERVICE, TEST_CLIENT_WITHOUT_PERMISSION, authenticateInBrowser, deploymentEnvironment, offlineAccessHeld,
-    realmLifetimes, realmRefreshPolicy, refreshAsTestUser, signInAsAdministrator, signInAsTestUser, silentAuthentication, timeRealmOf, type Instance, type TestTokens,
+    APP_CLIENT, TEST_CLIENT_ANOTHER_SERVICE, TEST_CLIENT_THIS_SERVICE, TEST_CLIENT_WITHOUT_PERMISSION, answeredToClient, authenticateInBrowser, coreCallbackOf, deploymentEnvironment,
+    offlineAccessHeld, realmLifetimes, realmRefreshPolicy, refreshAsTestUser, signInAsAdministrator, signInAsTestUser, silentAuthentication, timeRealmOf, type Instance, type TestTokens,
 } from './keycloak.ts';
 import { REALM_LIFETIMES, TIME_REALM_LIFETIMES, type ProviderLifetimes } from './lifetimes.ts';
 import {
     IN_TIME, PROVIDER_SCENARIOS, REALM_READ_BACK, TIME_SCENARIOS, mintOutcomeOfAdmitted, scenarioNonce, waitUntil, type AdmitOutcome, type EndSessionsOutcome, type HeldTimes,
-    type MintOutcome, type PortVariant, type ProviderScenario, type TokenName,
+    type MintOutcome, type PortVariant, type ProviderScenario, type StateOutcome, type TokenName,
 } from './scenarios.ts';
+import { TEST_CORE_ORIGIN } from './settings.ts';
 
 function required(name: string): string {
     const value = process.env[name];
@@ -47,11 +48,11 @@ const coreSecret = required('GENESYSBRAIN_IDP_CORE_CLIENT_SECRET');
 
 /**
  * The core's identity port on a realm as the deployment builds it, or with a secret the provider never issued, or at an
- * address nothing answers, or as the TEST client that has no role to end a user's sessions.
+ * address nothing answers, or as the TEST client that has no role to ask after a user nor to end their sessions.
  */
 function portsOf(realm: Instance) {
     const environment: Record<string, string> = { ...deploymentEnvironment(realm), GENESYSBRAIN_OIDC_CLIENT_SECRET: coreSecret };
-    const built = new Map<PortVariant, { readonly verifier: TokenVerifier; readonly terminator: SessionTerminator }>();
+    const built = new Map<PortVariant, { readonly verifier: TokenVerifier; readonly terminator: SessionTerminator; readonly userState: UserStateReader }>();
     const port = (variant: PortVariant) => {
         const known = built.get(variant);
         if (known !== undefined) return known;
@@ -67,7 +68,11 @@ function portsOf(realm: Instance) {
             env.GENESYSBRAIN_OIDC_TOKEN_URI = 'https://127.0.0.1:1/token';
         }
         const configuration = oidcVerifierConfigurationFromEnvironment(env);
-        const made = { verifier: createTokenVerifier(configuration), terminator: createSessionTerminator(configuration) };
+        const signIn = {
+            authorizationUri: env.GENESYSBRAIN_OIDC_AUTHORIZATION_URI as string, redirectUri: coreCallbackOf(TEST_CORE_ORIGIN),
+            userStateUriTemplate: env.GENESYSBRAIN_OIDC_USER_STATE_URI_TEMPLATE as string,
+        };
+        const made = { verifier: createTokenVerifier(configuration), terminator: createSessionTerminator(configuration), userState: createUserStateReader(configuration, signIn) };
         built.set(variant, made);
         return made;
     };
@@ -94,6 +99,15 @@ async function minted(verifier: TokenVerifier, token: string): Promise<MintOutco
         return mintOutcomeOfAdmitted((await verifier.admit(token)).nonce);
     } catch (error) {
         if (error instanceof TokenRejected || error instanceof AdmissionRefused) return error.reason;
+        throw error;
+    }
+}
+
+async function stateOf(userState: UserStateReader, subject: string): Promise<StateOutcome> {
+    try {
+        return await userState.stateOf(subject);
+    } catch (error) {
+        if (error instanceof UserStateUnavailable) return error.reason;
         throw error;
     }
 }
@@ -203,6 +217,11 @@ async function run(realm: Instance, scenario: ProviderScenario, index: number, l
                     steps.push({ step: `admit ${step.token} (${step.port})`, expected: step.expect, saw, agrees: saw === step.expect });
                     break;
                 }
+                case 'state': {
+                    const saw = await stateOf(port(step.port).userState, userId);
+                    steps.push({ step: `state (${step.port})`, expected: step.expect, saw, agrees: saw === step.expect });
+                    break;
+                }
                 case 'end_sessions': {
                     const saw = await ended(port(step.port).terminator, userId);
                     steps.push({ step: `end_sessions (${step.port})`, expected: step.expect, saw, agrees: saw === step.expect });
@@ -232,8 +251,10 @@ const said = (result: ScenarioResult) => {
 };
 
 // The realms read back first: no offline access in any of the TEST realm's three places, each part alone; the two
-// realms' lifetimes, the TEST realm's the double's own (lifetimes.ts); and their refresh tokens, unrotated, the double's.
+// realms' lifetimes, the TEST realm's the double's own (lifetimes.ts); their refresh tokens, unrotated, the double's; and
+// the client without permission, which the port's one answer to a refusal does not say what it was refused for.
 const offline = await offlineAccessHeld(instance);
+const refused = await answeredToClient(instance, TEST_CLIENT_WITHOUT_PERMISSION, testClientSecret);
 const lifetimesSaid = (l: ProviderLifetimes) => `token ${l.tokenSeconds} s, session idle ${l.sessionIdleSeconds} s, maximum ${l.sessionMaxSeconds} s`;
 const [realmNow, timeNow] = [await realmLifetimes(instance), await realmLifetimes(timeInstance)];
 const policySaid = (p: { readonly revokeRefreshToken: boolean; readonly refreshTokenMaxReuse: number }) => `rotated ${p.revokeRefreshToken}, reuse ${p.refreshTokenMaxReuse}`;
@@ -250,6 +271,7 @@ const realmChecks: StepResult[] = [
     { step: 'the time realm\'s lifetimes', expected: lifetimesSaid(TIME_REALM_LIFETIMES), saw: lifetimesSaid(timeNow), agrees: lifetimesSaid(timeNow) === lifetimesSaid(TIME_REALM_LIFETIMES) },
     // No refresh token rotated, in either realm: the double uses one again after a refresh.
     { step: 'the two realms rotate no refresh token, the double\'s', expected: `${policySaid(DOUBLE_REFRESH)} twice`, saw: policies.join('; '), agrees: policies.every((p) => p === policySaid(DOUBLE_REFRESH)) },
+    { step: 'the client without permission is refused for the role it lacks, the double\'s answer', expected: '403', saw: String(refused), agrees: refused === 403 },
 ];
 const realmRead: ScenarioResult = { name: REALM_READ_BACK, agrees: realmChecks.every((c) => c.agrees === true), steps: realmChecks };
 results.push(realmRead);

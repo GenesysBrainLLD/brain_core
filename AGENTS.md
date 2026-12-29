@@ -64,7 +64,7 @@ and how each generated file is made again.
 | Rule | Held by |
 |---|---|
 | English in code, comments, names, commit messages and pull requests | `./tools/check-english`, on the files and every commit message reachable from the head; a pull request's text, nothing mechanical: yours |
-| One service owns a schema, through a role nothing logs in as; the role it runs as owns nothing; no grant across schemas but USAGE on `extensions`, where pgvector lives | `./tools/check-grants`; `./tools/check-schema` for what the role owns |
+| One service owns a schema, through a role nothing logs in as; the role it runs as owns nothing; no grant across schemas but USAGE on `extensions`, where pgvector and pg_textsearch live | `./tools/check-grants`; `./tools/check-schema` for what the role owns |
 | A service never imports another's internals | `./tools/check-boundaries` |
 | The core holds no key material of the masker: no module of it reaches the masker, its wrap repository reaches no cryptography, nothing that configures it names a masker secret | `./tools/check-boundaries`; `tools/boundaries.test.ts`; `tools/custody/coreHoldsNoKey.test.ts` |
 | Only `packages/auth-server` knows which identity provider is behind the issuer; the provider's configuration as code is `tools/idp/`, which the gate reads where a module of `services/`, `packages/` or `apps/` imports it | `./tools/check-boundaries` |
@@ -76,6 +76,7 @@ and how each generated file is made again.
 | The tree typechecks, and stays strippable by Node | `./tools/check-types` |
 | The schema installs on an empty cluster, and the catalog holds what the schema declares, read by an oracle that does not use the emitter | `./tools/check-schema` |
 | The committed DDL and grants are the schema's emission, byte for byte | `./tools/check-ddl` |
+| One thing has one version, digest and sha256 wherever the tree writes it ([what is pinned](docs/architecture/building-and-checking.md#what-is-pinned-and-looked-at)); what is behind, `./tools/current` tells and a person raises | `tools/pins/places.test.ts` |
 | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) | `./tools/check-additive` |
 | The API's surface is declared once (`packages/surface/src/`), and every document emitted from it keeps its contract | `./tools/check-surface` |
 | No change breaks who has the last release, and each one a program may meet is told in `CHANGELOG.md` ([what a release may change](docs/architecture/releases.md)) | `./tools/check-compare`, for what the public documents say; the rest, nothing mechanical: say it in the pull request |

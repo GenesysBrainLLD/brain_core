@@ -2,7 +2,7 @@
 
 For each text given (JSONL on standard input, one {"text": ...} a line, in the order of services/masker/src/ner/testing/tokenTexts.ts's
 tokenTexts()), what the runtime's library makes of it with the manifest's labels as the runtime asks them: the tokens of its text
-(gliner2 2.1.0's record, the subword tokens after [SEP_TEXT]; none for a text of spaces alone, which the runtime does not read), and
+(gliner2 2.2.0's record, the subword tokens after [SEP_TEXT]; none for a text of spaces alone, which the runtime does not read), and
 the sha256 of the words its splitter reads the text in, joined by NUL, as written (the text ended with the period the library adds),
 the first 16 hex digits. Run with the runtime's own interpreter, its environment made from this folder's lock:
 

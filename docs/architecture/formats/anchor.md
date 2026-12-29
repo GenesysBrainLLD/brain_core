@@ -13,8 +13,11 @@ of every choice this text makes.
 - **The recovery root, Rr**: an ECDSA P-256 key in a separate custody. It signs **one thing only: the revocation of a
   main root**. Never a certificate, before or after that revocation: whoever holds Rr alone can stop the clients, not
   replace a key.
-- A client's release pins both, each by its **kid**, the RFC 7638 thumbprint of its public key (below). A new main root
-  comes only with a release, which pins it and compiles the old one's revocation in.
+- The two are each installation's own, and a client is given the anchor that pins them, each by its **kid**, the RFC 7638
+  thumbprint of its public key (below): no release brings a root. A new main root comes, on a server, from the ceremony of
+  the installation's owner or, on TEST material, from the tool that makes it ([the server's
+  guide](../../../deploy/README.md#4-the-installations-own-folder)); on a Mac, whose material is TEST, from each renewal of
+  its certificates ([The validities](#the-validities)).
 
 ## The two keys
 
@@ -114,7 +117,7 @@ A member past these (`use`, `kid`, `alg`, a private `d`), another kind of key or
 bytes: refused. A coordinate is held to base64url's one spelling above: padded, in base64's other alphabet,
 with a whitespace, with an unused bit set or with a leading zero byte past its 32, it is refused, though node:crypto
 imports each of them as the same key: a verifier checks the text itself. This is the one
-grammar of a P-256 key wherever one enters: a certificate's `pub`, a release's roots (below), and
+grammar of a P-256 key wherever one enters: a certificate's `pub`, an anchor's roots (below), and
 in the masker's custody the backup's recovery key and its ephemeral key and the public part of the masker's key pairs.
 
 ## The revocation's body
@@ -145,8 +148,8 @@ check that fails gives the code:
 | # | Check | Code |
 |---:|---|---|
 | 1 | the wire form, the payload and the body, as above | `anchor_malformed` |
-| 2 | `iss` is a root the release pins, main or recovery | `anchor_root_unknown` |
-| 3 | `iss` is not revoked: by the release, or by a revocation the client accepted | `anchor_root_revoked` |
+| 2 | `iss` is a root the anchor pins, main or recovery | `anchor_root_unknown` |
+| 3 | `iss` is not revoked: by the anchor, or by a revocation the client accepted | `anchor_root_revoked` |
 | 4 | `iss` is not a recovery root: Rr signs no certificate, ever | `anchor_use_mismatch` |
 | 5 | the main root's signature holds | `anchor_signature_invalid` |
 | 6 | `env` is the client's | `anchor_env_mismatch` |
@@ -178,8 +181,7 @@ Per (`env`, `use`), the slot written `env/use`:
 
 - **hot**: the highest `min_ver` the client has seen, kept between runs if the client can (a CLI on disk, a console in its
   storage);
-- **cold**: the floor compiled into the release, which is all a client without state has (an SDK in an ephemeral
-  environment).
+- **cold**: the floor the anchor sets, which is all a client without state has (an SDK in an ephemeral environment).
 
 A certificate whose `ver` is below either is refused, though still valid. The hot state is raised only by a certificate
 accepted, to its `min_ver` -- not its `ver` --, never by one refused. A snapshot of the state, which a client writes and
@@ -199,21 +201,22 @@ revocation the client had seen.
 
 A revocation is checked in this order: the format (`anchor_malformed`); the signer a pinned recovery root -- a main root
 revokes nothing (`anchor_use_mismatch`), any other root is unknown (`anchor_root_unknown`); its signature
-(`anchor_signature_invalid`); the root it revokes a main root the release pins (`anchor_root_unknown`). Accepted, it is
+(`anchor_signature_invalid`); the root it revokes a main root the anchor pins (`anchor_root_unknown`). Accepted, it is
 kept in the state, and from then on every certificate of the revoked root is refused, as `anchor_root_revoked`, and the
-recovery root's as `anchor_use_mismatch`, as always. With one main root pinned, as in every release but one, that is
-**every** certificate, so the client verifies no key and seals nothing until a release brings the new main root. The
-one: the release after a loss of `Rp`, not a compromise, pins the lost root beside the new one, both live, so that the
-lost root's certificates stay valid until they expire; a revocation of one of the two leaves the other's standing. The
-core serves revocations beside the certificates and can hide them: only the release closes the compromise.
+recovery root's as `anchor_use_mismatch`, as always. With one main root pinned, that is **every** certificate, so the
+client verifies no key and seals nothing until it is given an anchor that pins the new main root. An anchor made after a
+loss of `Rp`, not a compromise, pins the lost root beside the new one, both live, so that the lost root's certificates
+stay valid until they expire; a revocation of one of the two leaves the other's standing. The core serves revocations
+beside the certificates and can hide them: only an anchor that no longer trusts the compromised root, given to each
+client, closes the compromise.
 
-## The anchor a release compiles
+## The anchor a client is given
 
-A JSON value a release compiles in, not a signed text: `{"principal": [{"kid", "jwk"}], "recovery": [{"kid", "jwk"}],
-"floors": {slot: n}, "revoked": [kids]}`, `floors` and `revoked` optional (absent is none; `null` is refused, as in a
-snapshot), and no member past these four, nor past `kid` and `jwk` in a root's entry: a misspelled `revoked` would build
-a release that trusts the root it meant to revoke, and a misspelled `floors` one with no floor. Its grammar is the
-certificate's wherever the two meet, so that every verifier builds the same releases and no other:
+A JSON value, not a signed text, that a client is given in a file or in its options: `{"principal": [{"kid", "jwk"}],
+"recovery": [{"kid", "jwk"}], "floors": {slot: n}, "revoked": [kids]}`, `floors` and `revoked` optional (absent is none;
+`null` is refused, as in a snapshot), and no member past these four, nor past `kid` and `jwk` in a root's entry: a
+misspelled `revoked` would leave trusted the root it meant to revoke, and a misspelled `floors` would set no floor. Its
+grammar is the certificate's wherever the two meet, so that every verifier takes the same anchors and no other:
 
 - each root's `jwk` a P-256 key in `pub`'s grammar above -- exactly its RFC 7638 members, each coordinate the base64url of
   exactly 32 bytes in its one spelling, below the field's prime, the point on the curve --, checked first, and its `kid`
@@ -226,8 +229,10 @@ certificate's wherever the two meet, so that every verifier builds the same rele
 - a revoked root one of its own main roots, the list read as a set, as a snapshot's is (the vectors' anchor
   `revoked-twice`).
 
-Anything else is refused, and the release does not build: an error of the build, not a refusal code. The release after a
-compromise pins the new main root beside the old one and lists the old one revoked (the vectors' anchor `next-release`).
+Anything else is refused before any certificate is read, by none of the codes below: a verifier raises a TypeError or a
+ValueError, which the SDKs answer as `invalid_request`, the CLI as `anchor_missing` and the masker's start as
+`anchor_refused`. An anchor made after a compromise pins the new main root beside the old one and lists the old one
+revoked (the vectors' anchor `next-release`).
 
 ## The reply-signing key, by kid
 
@@ -294,7 +299,7 @@ certificate could sign a new one at every expiry. The test roots' tool (`package
 **TEST keys certified again.** The provisioning tool keeps no root's private key, so a Mac's installation gets its next certificates under a
 fresh TEST root (`renewDev`, there; `./tools/renew-certificates`, [the Mac's guide](../../guide/install-mac.md#renewing-its-certificates)).
 Its anchor, the file a profile names, then pins the fresh root beside those that signed the certificates the renewal found, all live, as
-the release after a loss of `Rp` does: wherever a renewal is cut short, what is in place verifies until the end of the certificates that were
+an anchor made after a loss of `Rp` does: wherever a renewal is cut short, what is in place verifies until the end of the certificates that were
 there, and past it once a renewal has gone to its end. A certificate's `ver` is one past the highest found of its use, its `min_ver` 1: a
 client's kept state takes it, and takes the earlier ones too where a copy of the installation's folder is put back.
 
@@ -304,7 +309,7 @@ client's kept state takes it, and takes the earlier ones too where a copy of the
 |---|---|
 | `anchor_malformed` | the wire form, the payload, the body or the key break a rule of this text |
 | `anchor_root_unknown` | a certificate's `iss` is no pinned root; a revocation's signer is no pinned root, or the root it revokes no pinned main root |
-| `anchor_root_revoked` | a certificate's `iss` is revoked, by the release or by an accepted revocation |
+| `anchor_root_revoked` | a certificate's `iss` is revoked, by the anchor or by an accepted revocation |
 | `anchor_signature_invalid` | the root's signature does not hold over the payload's bytes |
 | `anchor_env_mismatch` | a certificate of another environment than the client's |
 | `anchor_use_mismatch` | a certificate signed by a recovery root; a certificate of another use than the one about to be made; a revocation signed by a main root |
@@ -322,8 +327,8 @@ material**: the roots' private JWKs are published so that another implementation
 randomized, so the writer keeps every signature of the file it rewrites, and writing it again changes only the cases it
 adds; the committed file is what every verifier is held to.
 
-- `roots`: `main` (Rp), `recovery` (Rr), `next` (the main root of the release after main's compromise) and `unpinned` (no
-  release pins it), each with its kid, its public and its private JWK; `keys`: the operational keys' public JWKs.
+- `roots`: `main` (Rp), `recovery` (Rr), `next` (the main root made in main's place) and `unpinned` (no anchor pins it),
+  each with its kid, its public and its private JWK; `keys`: the operational keys' public JWKs.
 - `anchors`: `release`, with the cold floor 2 on `prod/ingress-p256`, `next-release`, which pins `next` beside `main`,
   `main` revoked, and `after-loss`, which pins both live; and the anchors of the group `anchor`: `main` in six other
   spellings and one of 31 bytes, each with its kid recomputed over its text, floors at and past the bound -- two of them

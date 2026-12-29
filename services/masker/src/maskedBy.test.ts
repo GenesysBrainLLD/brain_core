@@ -27,11 +27,11 @@ test('the stamp names the schema, the pipeline, the model, the filter, the detec
     assert.equal(stamp.detectors.jurisdictions, 'US+GB');
 });
 
-test('@lesson the pipeline\'s version is raised with what it masks: pipeline/9', () => {
+test('@lesson the pipeline\'s version is raised with what it masks: pipeline/11', () => {
     // The stamp names the pipeline that masked a family, raised with every change of what it masks, so that two maskers are told apart; the
     // profile a write was masked under is stamped beside it.
-    assert.equal(PIPELINE_VERSION, 'pipeline/9');
-    assert.equal(maskedBy(NER, null, WINDOWS, 0, null, DEFAULT_PROFILE).pipeline, 'pipeline/9');
+    assert.equal(PIPELINE_VERSION, 'pipeline/11');
+    assert.equal(maskedBy(NER, null, WINDOWS, 0, null, DEFAULT_PROFILE).pipeline, 'pipeline/11');
 });
 
 test('its text is canonical: keys sorted at every level, no whitespace, the same bytes however the input was built', () => {

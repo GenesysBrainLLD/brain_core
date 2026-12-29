@@ -9,21 +9,22 @@
 // set a reader would have to cut. A period's open end reads to the caller's today. A read that names no complete set says so.
 import { createHash } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
+import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { LINES_TYPE, LINE_FILTERS, TYPE_ID, slotTagsIn, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
 import { atPlace } from '../../../../packages/surface/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import {
-    RECORD_SEARCH_K, TRAVERSAL_STEPS_MOST, dayAt, readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readUnitHistory,
+    RECORD_SEARCH_K, SAID_BY_SHOWN, TRAVERSAL_STEPS_MOST, dayAt, readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readUnitHistory,
     readNamePairs, readPassagePlaces, readPassages, readRecordPlaces, readRoles, readTableLines, readTraversal, readTypes, readUnitPage, readWrittenAsOne, WALK_US_MOST,
-    searchRecords, type Front, type FrontList, type HistoryStatement, type Standing, type UnitStored,
+    searchRecords, type Front, type FrontList, type HistoryStatement, type SaidAsked, type SaidIn, type Standing, type UnitStored,
     type CellCondition, type CitedRow, type LineFilter, type LineKey, type Page, type PassageKey, type Period, type RecordFilter, type RecordKey,
     type ClassRead,
     type StoreRead,
 } from '../repositories/storeReads.ts';
 import { CLASS_IDENTITIES_MOST } from '../repositories/identityGenerations.ts';
 import { ERASURE_KEY, IDENTITY_TAG } from '../schema/columns.ts';
-import { creatorOf, dayBefore, dayOf, writtenForModel, writtenOf, type DayFacts, type Writer, type WrittenFacts } from './written.ts';
-import { STATE_ITSELF, markedVersions, movedFrom, noLongerHolds, withRoom } from './rows.ts';
+import { creatorOf, dayBefore, dayOf, saidInOf, writtenForModel, writtenOf, type DayFacts, type Fragment, type Writer, type WrittenFacts } from './written.ts';
+import { STATE_ITSELF, markedVersions, noLongerHolds, recordFragments, withRoom } from './rows.ts';
 
 /** The characters a reply holds at most, weighed as written: its JSON text. */
 export const REPLY_CHARACTERS = 12_000;
@@ -111,6 +112,7 @@ export type RecordsReply = {
     readonly mentioned_only?: number; readonly mention_note?: string;
     readonly roles_written?: Array<{ readonly role: string; readonly records: number }>; readonly roles_total?: number; readonly roles_note?: string;
     readonly table_lines_no_record_holds?: Array<{ readonly document: string; readonly lines: number; readonly held: number }>; readonly lines_note?: string;
+    readonly key_note?: string;
     readonly empty?: string; readonly rows: UnitRow[]; readonly part?: RowPart; readonly part_note?: string; readonly part_gone?: Cursor; readonly gone_note?: string;
 };
 export type TableLinesReply = {
@@ -195,10 +197,14 @@ export type ToolCall = Readonly<Record<string, unknown>>;
 export type ReadSet = { readonly read: string; readonly conditions: Readonly<Record<string, unknown>> };
 /**
  * What a tool reads beside its call: the clock, epoch milliseconds, `Date.now` unless given, and the day it reads at, an answer's request's,
- * else the clock's; who is told of the set a read hands the store, before the store reads it: a call refused after reads nothing; of the
- * version of each document whose passages or lines a reply shows, or a statement of which says that a value of a record it shows no longer
- * holds, stands beside it, closed it, or ended a unit it shows or is to; and, once the reply is written, of the writer of each fragment it shows and
- * of the rows it rests on, as an answer cites its own.
+ * else the clock's; who is told of the set a read hands the store, before the store reads it: a call refused after reads nothing; and, once the
+ * reply is written, of each fragment it shows, by where its words are written, which says who wrote them (written.ts, Fragment): what is cut to the reply's
+ * room is not told; a row given in parts is told by its first part, and with what of it no longer holds, a line left to its field's name too. And then, apart,
+ * of the version of each document whose passages or lines the reply shows, or a statement of which says that a value of a record it shows no longer holds,
+ * stands beside it, closed it, or ended a unit it shows or is to: the versions a turn's fact replaces at and a turn asked again reads by (http/turnRoute.ts),
+ * fewer than those a reply's words come from. A client's reply is told of by the rows it rests on, as an answer cites its own, and by the versions its
+ * rendering in clear reads them at (http/toolRoute.ts): a page's brief's too, and those of the first lines of the tables that name no such column; of what
+ * ended a unit none, since no row is read by it.
  */
 export type ToolOptions = {
     readonly now?: () => number;
@@ -206,7 +212,7 @@ export type ToolOptions = {
     readonly day?: string;
     readonly onRead?: (set: ReadSet) => void;
     readonly onVersions?: (versions: ReadonlyArray<readonly [documentId: string, version: number]>) => void;
-    readonly onWriters?: (writers: readonly Writer[]) => void;
+    readonly onFragments?: (fragments: readonly Fragment[]) => void;
     /** Of a page, of records, of table lines and of a history: the rows whose texts the reply shows, a row in parts whole, each once. */
     readonly onShown?: (rows: readonly CitedRow[]) => void;
     /** The agent's: each row's writing as the model reads it, one label, which names no app, client or instant. */
@@ -221,6 +227,15 @@ function writingOf(facts: WrittenFacts, options: ToolOptions): RowWriting {
     const w = writtenOf(facts);
     return { written_at: w.writtenAt, order: w.order, source: w.source, speaker: w.speaker, mine: w.mine, app: w.app, host: w.host, version: w.version };
 }
+
+/**
+ * Whether a read reads where the words it gives come from: where its reply is told of, by its fragments or by its versions, a model's; a client's, told of by its rows
+ * and their versions, reads none of it.
+ */
+const saidFor = (options: ToolOptions): SaidAsked =>
+    (options.onFragments === undefined && (options.onVersions === undefined || options.forModel !== true) ? {} : { saidIn: true });
+/** A passage or a line, or a passage's words read for a pair or a form, as a reply that shows it tells where it is written. */
+const passageSaidIn = (row: Parameters<typeof saidInOf>[0] & { readonly write: string | null }): SaidIn => saidInOf(row, row.write);
 
 /** Whether a list of records says what of each no longer holds: to a model alone; a client's rows say none of it, and nothing is read for it. */
 const movedFor = (options: ToolOptions): { readonly moved?: true } => (options.forModel === true ? { moved: true } : {});
@@ -500,9 +515,11 @@ function shownOf(p: { readonly participant: string; readonly role: string; reado
 
 const CUT_MARK = '... (cut to a reply\'s characters)';
 
-/** The writers of the forms a reply shows as words, by the documents that write each: a form that is a tag is the masker's. */
-const wordsWriters = (shown: readonly string[], writers: ReadonlyMap<string, readonly Writer[]>): Writer[] =>
-    shown.flatMap((form) => (form.startsWith('[') ? [] : writers.get(form) ?? []));
+/** The forms written as one with one, in their order (formsOf); by form, the writers of the documents that write it and where the pairs that lead to it are written. */
+type Forms = { readonly forms: readonly string[]; readonly writers: ReadonlyMap<string, readonly Writer[]>; readonly saidIn: ReadonlyMap<string, readonly SaidIn[]> };
+/** The forms a reply shows as it tells them: each by the pairs that lead to it; and one that is a word by every writer of it, since a form that is a tag is the masker's. */
+const formFragments = ({ forms, writers, saidIn }: Forms, shown: number): Fragment[] =>
+    forms.slice(0, shown).flatMap((form) => [...saidIn.get(form) ?? [], ...(form.startsWith('[') ? [] : writers.get(form) ?? [])]);
 
 /** What a tool answers: its reply, or the refusal of a call it cannot read whole -- a refusal that echoes more than a reply holds, cut to fit. */
 export async function answer<R>(run: () => Promise<R>): Promise<R | ToolError> {
@@ -570,8 +587,11 @@ async function typeFields(db: Executor, read: StoreRead, typeName: string): Prom
 }
 
 
-/** The records of a front value a row names, its newest first; the rest counted. */
-const SAID_BY_SHOWN = 3;
+/** The roles a reply lists as it tells them: each by one record that writes it, and by every writer of one. */
+const rolesFragments = (roles: Awaited<ReturnType<typeof readRoles>>['roles'], shown: number): Fragment[] => roles.slice(0, shown).flatMap((r) => [...(r.saidIn === null ? [] : [r.saidIn]), ...r.writers]);
+
+/** The lists behind a unit's front, as its row names them. */
+const UNIT_LISTS = ['challenged', 'earlier', 'corrected', 'proposed', 'planned', 'unplaced'] as const;
 const REREAD_NOTE = 'the identities\' classes moved since this cursor, so its units may join or part: read the records again from their first page';
 
 /**
@@ -646,8 +666,7 @@ function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => 
         if (field.attested_until !== null) until[name] = field.attested_until;
     }
     const list = (l: FrontList): ListShown | undefined => (l.count === 0 ? undefined : { count: l.count, newest: l.newest.map((id) => [id[0], id[1]] as Id) });
-    const lists = Object.fromEntries((['challenged', 'earlier', 'corrected', 'proposed', 'planned', 'unplaced'] as const)
-        .flatMap((name) => { const shown = list(f[name]); return shown === undefined ? [] : [[name, shown]]; }));
+    const lists = Object.fromEntries(UNIT_LISTS.flatMap((name) => { const shown = list(f[name]); return shown === undefined ? [] : [[name, shown]]; }));
     return {
         unit: unit.words, front, ...(undecided.length > 0 ? { undecided } : {}), ...(notCompared.length > 0 ? { not_compared: notCompared } : {}),
         ...(Object.keys(since).length > 0 ? { since } : {}), ...(Object.keys(until).length > 0 ? { attested_until: until } : {}),
@@ -659,6 +678,30 @@ function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => 
             ...((f.stating?.count ?? 0) > SAID_BY_SHOWN ? { said_by_total: f.stating!.count } : {}) } }),
         sources: f.sources, next_change: f.next_change, ...lists,
     };
+}
+
+/**
+ * What to do with the rows shown where a field of their key is written more than one way, by its name: a word in some of them and a tag in others,
+ * as the masking read it beside other words; or a tag that counts its own write's values, which no other write gives. Which rows those are, the
+ * core cannot tell. Of occurrences, none of which replaces another, no later one holds in an earlier's place.
+ */
+function keyNoteOf(rows: readonly UnitRow[]): string | undefined {
+    const held = new Map<string, { rows: number; word: boolean; tag: boolean; counted: boolean }>();
+    for (const { unit } of rows) {
+        for (const [field, value] of Object.entries(isObject(unit) ? unit : {})) {
+            const seen = held.get(field) ?? { rows: 0, word: false, tag: false, counted: false };
+            held.set(field, seen);
+            seen.rows += 1;
+            for (const text of [value].flat()) {
+                const tags = parseTags(String(text));
+                if (tags.length === 0) seen.word = true; else seen.tag = true;
+                if (tags.some((tag) => tag.kind === 'tier3')) seen.counted = true;
+            }
+        }
+    }
+    const named = [...held].flatMap(([field, seen]) => (seen.counted || (seen.rows > 1 && seen.word && seen.tag) ? [`"${field}"`] : []));
+    const later = rows.some((row) => row.occurrence !== undefined) ? '' : '; the later holds';
+    return named.length === 0 ? undefined : `${named.join(', ')}: rows whose key reads alike in clear are one thing${later}`;
 }
 
 /**
@@ -676,12 +719,12 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         const typed = await typeFields(db, read, type);
         if (typed === null) {
             const versions = await everyRow((after) => readTypes(db, { ...read, take: { after, rows: WHOLE } }));
-            options.onWriters?.(creatorsOf(versions));
+            options.onFragments?.(creatorsOf(versions));
             return refuse(noType([...new Set(versions.map((row) => row.typeName))]));
         }
         const { fields } = typed;
         // A refusal that lists the type's fields shows what its creators wrote.
-        const refuseListing = (reason: string): never => { options.onWriters?.(typed.creators); return refuse(reason); };
+        const refuseListing = (reason: string): never => { options.onFragments?.(typed.creators); return refuse(reason); };
         // A field written as a filter of its own is a filter this read does not know: said by its place, with where it goes.
         for (const [place, key] of Object.keys(where).entries()) {
             if (RECORD_KEYS.includes(key)) continue;
@@ -733,13 +776,14 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         }
         // The page of units, each front formed by the rule of proof, its counts and whether a unit is left after it, of one statement.
         const page = await readUnitPage(db, { ...read, ...filter, generation, day: today, typeId: typed.typeId, keyFields: typed.keyFields, rows: RECORDS_PAGE,
-            walkMost: options.walkMost ?? WALK_US_MOST, ...(options.onVersions === undefined ? {} : { ending: true as const }),
+            walkMost: options.walkMost ?? WALK_US_MOST, ...saidFor(options),
             ...(heldIn === undefined ? {} : { heldIn }),
             ...(resume === undefined ? {} : resume.part === undefined ? { after: resume.key[1] } : { at: resume.key[1] }) });
         const counts = page.counts;
-        const roles = filter.role === undefined ? null : await readRoles(db, { ...read, typeName: type, ...(filter.participant === undefined ? {} : { participant: filter.participant }) });
+        const roles = filter.role === undefined ? null : await readRoles(db, { ...read, ...saidFor(options), typeName: type, ...(filter.participant === undefined ? {} : { participant: filter.participant }) });
         const listed = (roles?.roles ?? []).map(({ role, records }) => ({ role, records }));
-        const writers: Writer[][] = [];
+        // Each row's fragments: every record it names, and what it says that none of them does.
+        const fragments: Fragment[][] = [];
         // What no record of the documents a unit names holds of their tables' lines: the census is the complete set.
         const coverage = new Map(page.units.flatMap((unit) => Object.values(unit.shown ?? {})).flatMap((r) => {
             const tables = Object.values((r.coverage ?? {}) as Record<string, { lines: number; recorded: number }>);
@@ -749,19 +793,18 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         const rows: UnitRow[] = page.units.map((unit) => {
             // The records the page names, each decided and marked by the store's read (readUnitPage).
             const shown = new Map(Object.values(unit.shown ?? {}).map((r) => [keyText([r.clusterId, r.memoryId]), r] as const));
-            const own: Writer[] = [];
-            const told = new Set<string>();
+            const named = new Map<string, SaidIn>();
             const saidBy = (id: readonly [string, string]) => {
                 const r = shown.get(keyText(id as Id));
                 if (r === undefined) return { id: id as Id };
-                if (!told.has(keyText(id as Id))) own.push({ ownerKind: r.ownerKind, ownerId: r.ownerId, speaker: r.speaker });
-                told.add(keyText(id as Id));
+                named.set(keyText(id as Id), r.saidIn);
                 return { id: id as Id, ...(options.forModel === true ? {} : { document: r.documentId }), ...writingOf({ versionAt: r.versionAt, dayOrder: counts.dayOrders?.[r.documentId] ?? null,
                     speaker: r.speaker, source: r.source, host: r.host, ownerKind: r.ownerKind,
                     ownerId: r.ownerId, version: r.version, mine: r.mine }, options) };
             };
-            writers.push(own);
             const row = unitRowOf(unit, saidBy);
+            for (const list of UNIT_LISTS) for (const id of row[list]?.newest ?? []) { const r = shown.get(keyText(id)); if (r !== undefined) named.set(keyText(id), r.saidIn); }
+            fragments.push([...named.values(), ...unit.told?.saidIn ?? []]);
             unitDocuments.set(row, [...new Set([...shown.values()].map((r) => r.documentId))]);
             return row;
         });
@@ -769,6 +812,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
             written: ReadonlyArray<{ role: string; records: number }>): RecordsReply => {
             const notHeld = [...new Set(some.flatMap((row) => unitDocuments.get(row) ?? []))]
                 .flatMap((document) => { const c = coverage.get(document); return c !== undefined && c.held < c.lines ? [{ document, ...c }] : []; });
+            const keyNote = keyNoteOf(some);
             return {
             type, ...(counts.total === null ? {} : { total: counts.total }), returned: some.length, complete: !left, ...(cursor === undefined ? {} : { next_cursor: cursor }),
             day: today, ...(heldIn === undefined ? {} : { held_in: heldIn }),
@@ -782,6 +826,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
                 roles_note: 'a role is matched as written, case aside: these are the roles the records write, the most written first; another spelling is another role' }),
             ...(notHeld.length > 0 ? { table_lines_no_record_holds: notHeld,
                 lines_note: 'the records hold a part of these documents\' table lines: the type "table_line" reads every line' } : {}),
+            ...(keyNote === undefined ? {} : { key_note: keyNote }),
             ...(some.length === 0 && !left ? { empty: counts.anyOfType ? 'no unit of this type matches' : 'the memory holds no record of this type' } : {}),
             rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
         };
@@ -792,9 +837,9 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         // A filter's walk that stopped before its page was full resumes after the last unit it examined, a row of the page or none.
         return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resume, (some, left, cursor, part) => reply(some, left, cursor, part, written),
             (n) => {
-                options.onWriters?.([...writers.slice(0, n).flat(), ...(roles?.roles ?? []).slice(0, written.length).flatMap((r) => r.writers)]);
+                options.onFragments?.([...fragments.slice(0, n).flat(), ...rolesFragments(roles?.roles ?? [], written.length)]);
                 options.onShown?.(citedRecords(rows.slice(0, n).flatMap(recordsOfUnit)));
-                options.onVersions?.(page.units.slice(0, n).flatMap((unit) => unit.ending ?? []));
+                options.onVersions?.(page.units.slice(0, n).flatMap((unit) => unit.told?.ending ?? []));
             },
             page.next === null ? undefined : [typed.typeId, page.next, generation]);
     });
@@ -827,11 +872,8 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
     const after = cursorOf<LineKey>(cursor, ['text', 'number', 'number']);
     options.onRead?.({ read: LINES_TYPE, conditions: { ...filter } });
     // The page, its counts and whether a line is left after it, of one statement.
-    const page = await readCountedTableLines(db, { ...read, ...filter, take: { ...takeOf(after), rows: LINES_PAGE } });
+    const page = await readCountedTableLines(db, { ...read, ...filter, ...saidFor(options), take: { ...takeOf(after), rows: LINES_PAGE } });
     const counts = page.counts;
-    // The first lines of the tables that name no such column, up to four, each of its document's version as the lines are.
-    const without = counts.headsWithout ?? [];
-    options.onVersions?.([...page.rows, ...without].map((row) => [row.documentId, row.version] as const));
     const rows = page.rows.map((row) => ({ document: row.documentId, table: row.tableNo, line: row.lineNo, page: row.page, cells: row.cells }));
     const heads = new Map(page.rows.map((row) => [`${row.documentId}\u0000${row.tableNo}`,
         { document: row.documentId, table: row.tableNo, first_line: row.head, ...writingOf(row, options) }]));
@@ -848,15 +890,17 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
         tables: [...new Set(some.map((row) => `${row.document}\u0000${row.table}`))].map((key) => heads.get(key)!),
         rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
     });
-    // As many of those first lines as leave the lines their room.
+    // The first lines of the tables that name no such column, as many as leave the lines their room.
+    const without = counts.headsWithout ?? [];
     const firstLines = headThatFits(without.map((h) => h.head), (head) => weigh(reply([], true, undefined, undefined, head)) <= contextRoom(rows.length));
     return pageOf(rows, page.next !== null, (row) => [row.document, row.table, row.line], after, (some, left, next, part) => reply(some, left, next, part, firstLines),
+        // Each line shown, its table's first line with it, which `tables` carries once; and each first line of a table that names no such column.
         (n) => {
             const [some, heads] = [page.rows.slice(0, n), without.slice(0, firstLines.length)];
-            options.onWriters?.([...some, ...heads]);
-            // Each line shown, and the first line of its table, which the reply shows beside its lines, and of each table it names none of.
+            options.onFragments?.([...some.flatMap((row) => [passageSaidIn(row), saidInOf(row, row.headWrite)]), ...heads.flatMap((h) => (h.saidIn === undefined ? [] : [h.saidIn]))]);
             const lines = [...some.flatMap((row) => [[row.documentId, row.tableNo, row.lineNo], [row.documentId, row.tableNo, 1]] as const), ...heads.map((h) => [h.documentId, h.tableNo, 1] as const)];
             options.onShown?.([...new Map(lines.map((line) => [line.join(' '), line])).values()].map(([documentId, table, line]) => ({ documentId, table, line })));
+            options.onVersions?.([...some, ...(options.forModel === true ? [] : heads)].map((row) => [row.documentId, row.version] as const));
         });
 }
 
@@ -883,7 +927,6 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
             const passage = numbersOf(asked.passage, 'passage');
             const [held] = (await readPassages(db, { ...read, documentIds: [document], ordinals: passage })).rows;
             if (held === undefined || passage.length !== 1) return refuse('"passage" takes one passage\'s number of the document "doc" names: give one as a search\'s row or a tool\'s reply names it');
-            options.onVersions?.([[held.documentId, held.version]]);
             page = [held.page];
         }
         const after = cursorOf<readonly [number]>(asked.cursor, ['number']);
@@ -892,10 +935,7 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
         const from = after === undefined ? passages : passages.filter((p) => (after.part === undefined ? p.ordinal > after.key[0] : p.ordinal >= after.key[0]));
         if (passages.length === 0) refuse(`"page" takes a page of the document "doc" names that holds a passage: give one from 1 to ${row.lastPage ?? 0}`);
         const lines = await everyRow((at) => readTableLines(db, { ...read, documentIds: [document], pages: page!, take: { after: at, rows: WHOLE } }));
-        options.onVersions?.([...passages.map((p) => [p.documentId, p.version] as const), ...lines.map((line) => [line.documentId, line.version] as const)]);
-        // The brief's version told beside the passages': one replaced between the two statements is seen at two, and renders nothing in clear.
         const briefed = options.forModel !== true && passages[0]!.ordinal === 1 && (after === undefined || (after.part !== undefined && after.key[0] === 0));
-        if (briefed) options.onVersions?.([[row.documentId, row.version]]);
         const pagePassages = from.map((p) => {
             if (!p.isTable) return { passage: p.ordinal, text: p.text };
             const own = lines.filter((line) => line.ordinal === p.ordinal);
@@ -908,8 +948,12 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
             document, page: page![0]!, last_page: row.lastPage, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
             ...some.find(isBriefRow), passages: some.filter((p): p is (typeof pagePassages)[number] => !isBriefRow(p)), ...(part === undefined ? {} : { part, part_note: PART_NOTE }), ...writing,
         }), (n) => {
-            if (n > 0) options.onWriters?.([passages[0]!]);
+            const some = from.slice(0, briefed ? n - 1 : n);
+            options.onFragments?.(some.map(passageSaidIn));
             options.onShown?.(shown.slice(0, n).map((p) => (isBriefRow(p) ? { documentId: document } : { documentId: document, ordinal: p.passage })));
+            // A reply of no passage, past the page's last, still gives the document's writing, its day among it. The brief's version told beside the
+            // passages': one replaced between the two statements is seen at two, and renders nothing in clear.
+            options.onVersions?.([...(briefed ? [row] : []), ...some, passages[0]!, ...lines.filter((line) => some.some((p) => p.ordinal === line.ordinal))].map((p) => [p.documentId, p.version] as const));
         });
     });
 }
@@ -940,48 +984,60 @@ const totalsOf = (places: ReadonlyMap<string, { passages: number; records: numbe
 /**
  * The forms the documents write as one with a form, and a step on, each once, the form itself aside, in order; with a class, after them
  * those written with another of it and a step on, never another of it but as a form of the form's own is named, so that a class names no
- * fewer forms and a reply shows the form's own first; both steps of one read, the pairs a step on with them; `writers` keeps each form's.
+ * fewer forms and a reply shows the form's own first; both steps of one read, the pairs a step on with them. Each form with every writer of
+ * it, and with where the pairs that lead to it are written, the first that does: its own, and before it the one a step on starts from.
  */
-async function formsOf(db: Executor, read: StoreRead & ClassRead, form: string, writers?: Map<string, Writer[]>): Promise<string[]> {
-    const pairs = await everyRow((after) => readWrittenAsOne(db, { ...read, forms: [form], classOf: form, take: { after, rows: WHOLE } }));
-    for (const pair of pairs) for (const f of [pair.longForm, pair.shortForm]) writers?.set(f, [...writers.get(f) ?? [], pair]);
+async function formsOf(db: Executor, read: StoreRead & ClassRead, form: string, options: ToolOptions): Promise<Forms> {
+    const pairs = await everyRow((after) => readWrittenAsOne(db, { ...read, ...saidFor(options), forms: [form], classOf: form, take: { after, rows: WHOLE } }));
+    const writers = new Map<string, Writer[]>();
+    for (const pair of pairs) for (const f of [pair.longForm, pair.shortForm]) writers.set(f, [...writers.get(f) ?? [], pair]);
+    const saidIn = new Map<string, readonly SaidIn[]>();
+    const leads = (to: string, pair: (typeof pairs)[number], before: readonly SaidIn[] = []) => { if (!saidIn.has(to)) saidIn.set(to, [...before, passageSaidIn(pair)]); };
     const first = pairs.filter((pair) => pair.longAsked || pair.shortAsked);
     const own = new Set(first.flatMap((pair) => (pair.longForm === form ? [pair.shortForm] : pair.shortForm === form ? [pair.longForm] : [])));
     const members = new Set(first.flatMap((pair) => [...(pair.longAsked ? [pair.longForm] : []), ...(pair.shortAsked ? [pair.shortForm] : [])]));
     const ofClass = new Set(first.flatMap((pair) => (pair.longAsked === pair.shortAsked ? [] : [pair.longAsked ? pair.shortForm : pair.longForm])));
+    for (const pair of first) for (const f of [pair.longForm, pair.shortForm]) leads(f, pair);
     const asked = new Set([...own, ...ofClass].filter((f) => f !== form));
-    if (asked.size === 0) return [];
+    if (asked.size === 0) return { forms: [], writers, saidIn };
     const [mine, theirs] = [new Set(own), new Set(ofClass)];
     for (const pair of pairs.filter((p) => asked.has(p.longForm) || asked.has(p.shortForm))) {
         for (const [one, other] of [[pair.longForm, pair.shortForm], [pair.shortForm, pair.longForm]] as const) {
             if (own.has(one)) mine.add(other);
             else if (ofClass.has(one) && !members.has(other)) theirs.add(other);
+            else continue;
+            leads(other, pair, saidIn.get(one));
         }
     }
     const sorted = (forms: ReadonlySet<string>) => [...forms].filter((f) => f !== form).sort();
-    return [...sorted(mine), ...sorted(theirs).filter((f) => !mine.has(f))];
+    return { forms: [...sorted(mine), ...sorted(theirs).filter((f) => !mine.has(f))], writers, saidIn };
 }
 
 /**
  * The persons whose names share a word with a person's, by the masker's keys of the words: a shared surname is the sign of the same
  * person, any other shared word a weak one; with a class, also with another of it, and another of it only as with the person's own
- * name. Every one, counted whole; never merged with the person asked for.
+ * name. Every one, counted whole; never merged with the person asked for. Each with where the words it shares are written: of each, a passage
+ * that names the person by it and one that names the candidate.
  */
 async function candidatesOf(db: Executor, read: StoreRead & ClassRead, tag: string) {
     if (!tag.startsWith('[PERSON_')) return [];
     const [mine, own, members] = [new Map<string, Set<string>>(), new Map<string, Set<string>>(), new Set<string>()];
     const add = (to: Map<string, Set<string>>, key: string, component: string) => (to.get(key) ?? to.set(key, new Set()).get(key)!).add(component);
+    // By a word's key, the first passage that names her, or one of her class, by it; and the first that names her by it, with whom one of her class shares it.
+    const [herWords, ownWords] = [new Map<string, SaidIn>(), new Map<string, SaidIn>()];
     // Her pairs and those of other persons under her keys, of one read: step 1, then step 2.
     const rows = await everyRow((after) => readNamePairs(db, { ...read, tag, take: { after, rows: WHOLE } }));
     for (const row of rows.filter((r) => r.step === 1)) {
         for (const pair of row.pairs ?? []) {
             add(mine, pair.key, pair.component);
+            for (const words of pair.anchor === tag ? [herWords, ownWords] : [herWords]) if (!words.has(pair.key)) words.set(pair.key, passageSaidIn(row));
             if (pair.anchor === tag) add(own, pair.key, pair.component);
             else members.add(pair.anchor);
         }
     }
     if (mine.size === 0) return [];
     const theirs = new Map<string, Set<string>>();
+    const theirWords = new Map<string, Map<string, SaidIn>>();
     for (const row of rows.filter((r) => r.step === 2)) {
         for (const pair of row.pairs ?? []) {
             const shared = (members.has(pair.anchor) ? own : mine).get(pair.key);
@@ -989,11 +1045,16 @@ async function candidatesOf(db: Executor, read: StoreRead & ClassRead, tag: stri
             const words = theirs.get(pair.anchor) ?? new Set<string>();
             theirs.set(pair.anchor, words);
             words.add(shared.has(pair.component) ? pair.component : 'word');
+            const written = theirWords.get(pair.anchor) ?? theirWords.set(pair.anchor, new Map()).get(pair.anchor)!;
+            // By the word and what it is of the candidate's name, which "shares" says.
+            const word = `${pair.key} ${pair.component}`;
+            if (!written.has(word)) written.set(word, passageSaidIn(row));
         }
     }
     return [...theirs].map(([other, words]) => ({
         tag: other, strong: words.has('surname'),
         shares: words.has('surname') && words.has('first') ? 'first name and surname' : words.has('surname') ? 'surname' : words.has('first') ? 'first name' : 'a word of the name',
+        saidIn: [...theirWords.get(other) ?? []].flatMap(([word, said]) => [said, (members.has(other) ? ownWords : herWords).get(word.slice(0, word.lastIndexOf(' ')))!]),
     })).sort((a, b) => Number(b.strong) - Number(a.strong) || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
 }
 
@@ -1032,7 +1093,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             const fitting = rows.map((row) => withRoom([row], (some) => weigh(built(some, true, row.id)) <= REPLY_CHARACTERS)[0] ?? row);
             return pageOf(fitting, page.next !== null, (row) => row.id, after, built, (n) => {
                 const shown = page.rows.slice(0, n);
-                options.onWriters?.(shown.flatMap((row) => [recordWriter(row), ...movedFrom(row)]));
+                options.onFragments?.(shown.flatMap((row) => recordFragments(row, recordWriter(row))));
                 options.onVersions?.(markedVersions(shown));
             });
         }
@@ -1041,12 +1102,15 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             told();
             // The page and its total of one statement.
             const page = await readCountedPassages(db, { ...read, tag, take: { ...takeOf(after), rows: PASSAGES_PAGE } });
-            options.onVersions?.(page.rows.map((row) => [row.documentId, row.version] as const));
             const total = page.counts.matching;
             const rows = page.rows.map((row) => ({ document: row.documentId, passage: row.ordinal, page: row.page, text: row.text, ...writingOf(row, options) }));
             return pageOf(rows, page.next !== null, (row) => [row.document, row.passage], after, (some, left, next, part) => ({
                 tag, list: 'passages', total, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }), passages: [...some], ...parted(part),
-            }), (n) => options.onWriters?.(page.rows.slice(0, n)));
+            }), (n) => {
+                const shown = page.rows.slice(0, n);
+                options.onFragments?.(shown.map(passageSaidIn));
+                options.onVersions?.(shown.map((row) => [row.documentId, row.version] as const));
+            });
         }
         told();
         const candidates = await candidatesOf(db, read, tag);
@@ -1061,10 +1125,10 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             return pageOf(rows, later.length > rows.length, (c) => [c.sign === 'weak' ? 1 : 0, c.tag], after, (some, left, next, part) => ({
                 tag, list: 'candidates', total: candidates.length, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
                 candidates: [...some], ...parted(part),
-            }));
+            }), (n) => options.onFragments?.(later.slice(0, n).flatMap((c) => c.saidIn)));
         }
-        const formWriters = new Map<string, Writer[]>();
-        const forms = await formsOf(db, read, tag, formWriters);
+        const written = await formsOf(db, read, tag, options);
+        const { forms } = written;
         const strong = candidates.filter((c) => c.strong);
         const weak = candidates.filter((c) => !c.strong);
         const shownCandidates = [...strong.slice(0, STRONG_SHOWN), ...weak.slice(0, WEAK_SHOWN)];
@@ -1072,7 +1136,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
         const own = [...(places.get(tag) ?? new Map<string, { passages: number; records: number }>())]
             .map(([document, counts]) => ({ document, ...counts }))
             .sort((a, b) => (a.document < b.document ? -1 : a.document > b.document ? 1 : 0));
-        const roles = await readRoles(db, { ...read, participant: tag });
+        const roles = await readRoles(db, { ...read, ...saidFor(options), participant: tag });
         const listed = roles.roles.map(({ role, records }) => ({ role, records }));
         const candidate = (c: { tag: string; shares: string }): Candidate => ({ tag: c.tag, shares: c.shares, ...totalsOf(places.get(c.tag)) });
         const found = own.length > 0;
@@ -1088,7 +1152,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
         } satisfies EntityReply);
         // Its roles, the most written first, as many as the reply holds beside the rest, which is bounded; how many there are, counted whole.
         const shownRoles = headThatFits(listed, (head) => weigh(summary(head)) <= REPLY_CHARACTERS);
-        options.onWriters?.([...roles.roles.slice(0, shownRoles.length).flatMap((r) => r.writers), ...wordsWriters(forms.slice(0, FORMS_SHOWN), formWriters)]);
+        options.onFragments?.([...rolesFragments(roles.roles, shownRoles.length), ...formFragments(written, FORMS_SHOWN), ...shownCandidates.flatMap((c) => c.saidIn)]);
         return summary(shownRoles);
     });
 }
@@ -1117,11 +1181,11 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         options.onRead?.({ read: 'graph', conditions: { start, depth, ...filters } });
         // The forms written as one with the start; then, of one statement, the steps, each record with its participants, the cuts, the records
         // of the forms that are tags under the same roles and period, and the start's places where no record is kept: "complete" is the start's.
-        const formWriters = new Map<string, Writer[]>();
-        const forms = await formsOf(db, read, start, formWriters);
+        const written = await formsOf(db, read, start, options);
+        const { forms } = written;
         const formTags = forms.filter((f) => f.startsWith('['));
         const { rows, counts } = await readTraversal(db, { ...read, start, depth: depth as number, forms: formTags, ...filters, cap: GRAPH_CAP, participants: PARTICIPANTS_SHOWN,
-            standingsAt: today, ...movedFor(options) });
+            standingsAt: today, ...movedFor(options), ...saidFor(options) });
         // The record of each edge a hop may show.
         const recordsOf = new Map<Edge, (typeof rows)[number]>();
         const edgeOf = (row: (typeof rows)[number]): Edge => {
@@ -1136,7 +1200,8 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         };
         // A step of no frontier is never taken: the one before reached no identity.
         const steps = counts.levels.flatMap((level, at) => (level.from === 0 ? [] : [{ depth: at + 1, from: level.from, edges: rows.filter((row) => row.level === at + 1).map(edgeOf) }]));
-        const cut = counts.levels.flatMap((level) => (level.cut ?? []).map((c) => ({ entity: c.entity, records: c.records, after: [c.after[0], c.after[1]] as Id })));
+        const cuts = counts.levels.flatMap((level) => level.cut ?? []);
+        const cut = cuts.map((c) => ({ entity: c.entity, records: c.records, after: [c.after[0], c.after[1]] as Id }));
         const ownRole = rows.filter((row) => row.ownRole).length;
         const unread = formTags.map((tag) => {
             const form = counts.forms?.find((f) => f.tag === tag);
@@ -1180,7 +1245,9 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
             return { depth: s.depth, from: s.from, records: s.edges.length, shown, ...(shown.length < s.edges.length ? { not_shown: s.edges.length - shown.length } : {}) };
         });
         const shown = hops.flatMap((hop) => hop.shown.map((edge) => recordsOf.get(edge)!));
-        options.onWriters?.([...shown.flatMap((row) => [recordWriter(row), ...movedFrom(row)]), ...wordsWriters(forms.slice(0, FORMS_SHOWN), formWriters)]);
+        // An identity cut is named with the record it is cut after, which lists it.
+        options.onFragments?.([...shown.flatMap((row) => recordFragments(row, recordWriter(row))), ...formFragments(written, FORMS_SHOWN),
+            ...cuts.slice(0, CUT_SHOWN).flatMap((c) => (c.saidIn === undefined ? [] : [c.saidIn]))]);
         options.onVersions?.(markedVersions(shown));
         return envelope(hops, hidden);
     });
@@ -1244,7 +1311,7 @@ export function unitHistory(db: Executor, read: StoreRead & ClassRead, call: Too
         options.onRead?.({ read: 'unit_history', conditions: { record } });
         const at = resume === undefined ? undefined : [dayOfNumber(resume.key[0]), resume.key[1]] as const;
         const place = at === undefined ? {} : resume?.part === undefined ? { after: at } : { at };
-        const page = await readUnitHistory(db, { ...read, day: today, generation: read.generation ?? 0, record, rows: RECORDS_PAGE, ...place,
+        const page = await readUnitHistory(db, { ...read, ...saidFor(options), day: today, generation: read.generation ?? 0, record, rows: RECORDS_PAGE, ...place,
             ...(resume === undefined ? {} : { cursorAt: resume.key[2] }) });
         if (!page.found) return refuse('"record" names no record of a type this reader may read: give a record\'s id as a reply gives it, [its Space, its id]');
         const rows = page.statements.map((s) => historyRowOf(s, options));
@@ -1256,7 +1323,7 @@ export function unitHistory(db: Executor, read: StoreRead & ClassRead, call: Too
             unit: page.words, day: today, total: page.total, returned: some.length, complete: !left, ...(cursor === undefined ? {} : { next_cursor: cursor }),
             ...(changed ? { unit_changed: true as const, changed_note: CHANGED_NOTE } : {}), rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
         }), (n) => {
-            options.onWriters?.(page.statements.slice(0, n).map((s): Writer => ({ ownerKind: s.ownerKind, ownerId: s.ownerId, speaker: s.speaker })));
+            options.onFragments?.([...(page.wordsIn === null ? [] : [page.wordsIn]), ...page.statements.slice(0, n).flatMap((s) => [s.saidIn, ...s.marksIn ?? []])]);
             options.onShown?.(citedRecords(rows.slice(0, n).flatMap(recordsOfStatement)));
         });
     });
@@ -1288,7 +1355,7 @@ export function recordSearch(db: Executor, read: StoreRead & ClassRead, call: Re
         // record longer than what is left is counted among those not shown.
         const fitting = withRoom(found, (some) => weigh(reply(some)) <= REPLY_CHARACTERS);
         const shown = rows.filter((_, at) => fitting[at] !== null);
-        options.onWriters?.(shown.flatMap((row) => [row, ...movedFrom(row)]));
+        options.onFragments?.(shown.flatMap((row) => recordFragments(row, row)));
         options.onVersions?.(markedVersions(shown));
         return reply(fitting.filter((record) => record !== null));
     });

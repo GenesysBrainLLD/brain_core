@@ -2,7 +2,7 @@
 // builds it, then altered one member at a time -- another body than the proof signs, a proof by another key than the thumbprint, one whose
 // payload a core rewrote, a body asking masked or naming no reply key, another pairs count than the body's, a proof for another project's
 // list, for another operation, another version or a path of no project, for another method, for another query or a parameter twice,
-// one past its window and one ahead of its skew --, each refused with its
+// one past its window and one ahead of its skew, a code of their own --, each refused with its
 // code before a key is opened: no rendering, the masker's line saying the refusal. The controls render: the call as the route made it,
 // a proof of the same list as the core's boundary takes one, its origin's path, a trailing slash, its project encoded, and a proof at each
 // end of its window on the masker's clock. Every name is invented.
@@ -31,7 +31,8 @@ const HEADERS = { 'content-type': 'application/json' };
 
 // @lesson -- red with the masker reading a list's reply key off a proof it does not hold to the request it renders
 // (services/masker/src/calls/identityList.ts, identityList, listedWorkspaceOf; packages/seal/src/requestProof.ts, signedRequestOf;
-// formats.ts, withinProofWindow): a proof of another request, or one ahead of the window, rendered, or one of this list refused.
+// formats.ts, withinProofWindow): a proof of another request, or one ahead of the window, rendered, or one of this list refused; or with the
+// window's own refusal said as any proof's that does not hold.
 test('@lesson the masker renders a list only for the request its proof signs: each member of the call the route made altered is refused with its code, no rendering, the masker\'s line saying it; the controls render', { timeout: 180_000 }, async (t) => {
     const w = await sealedWorld(t, { double: { names: NAMES }, judge: judgeDouble({ score: () => 0.45 }) });
     const session = await w.signIn();
@@ -134,10 +135,10 @@ test('@lesson the masker renders a list only for the request its proof signs: ea
             await refusedWith({ ...call, proof: await signedFor('POST', target) }, 'operation_mismatch');
         });
     }
-    await t.test('a proof of the list one second past its window on the masker\'s clock: client_proof_invalid', async () => {
-        await refusedWith({ ...call, proof: await signedFor('POST', ASKED, { iat: nowS() - PROOF_WINDOW_SECONDS - PROOF_SKEW_SECONDS - 1 }) }, 'client_proof_invalid');
+    await t.test('a proof of the list one second past its window on the masker\'s clock: client_proof_stale', async () => {
+        await refusedWith({ ...call, proof: await signedFor('POST', ASKED, { iat: nowS() - PROOF_WINDOW_SECONDS - PROOF_SKEW_SECONDS - 1 }) }, 'client_proof_stale');
     });
-    await t.test('a proof of the list one second ahead of its skew on the masker\'s clock: client_proof_invalid', async () => {
-        await refusedWith({ ...call, proof: await signedFor('POST', ASKED, { iat: nowS() + PROOF_SKEW_SECONDS + 1 }) }, 'client_proof_invalid');
+    await t.test('a proof of the list one second ahead of its skew on the masker\'s clock: client_proof_stale', async () => {
+        await refusedWith({ ...call, proof: await signedFor('POST', ASKED, { iat: nowS() + PROOF_SKEW_SECONDS + 1 }) }, 'client_proof_stale');
     });
 });

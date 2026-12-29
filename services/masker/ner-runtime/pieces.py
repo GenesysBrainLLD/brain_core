@@ -1,6 +1,6 @@
 """The pieces of the pinned tokenizer that the masker counts a word's tokens with: services/masker/src/ner/pieces.txt.
 
-The model reads a text in words, each lowercased and tokenized alone (gliner2 2.1.0, processor.py), and its tokenizer is a unigram
+The model reads a text in words, each lowercased and tokenized alone (gliner2 2.2.0, processor.py), and its tokenizer is a unigram
 model (tokenizer.json: the normalizer NFC, the word start U+2581 written before every word, no byte fallback). A word that is ASCII
 once lowercased can be read only in the pieces whose every character is ASCII but a capital, or U+2581: no other piece matches a
 part of it, so its tokens over these pieces are its tokens over the whole vocabulary. The masker counts such a word exactly, and any

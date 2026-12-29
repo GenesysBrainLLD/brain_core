@@ -303,7 +303,7 @@ export const CHECKS: Check[] = [
     },
     {
         id: 'memories-read-through-the-store-reads',
-        statement: 'Outside the suites, core.memories is read through its table symbol by eight modules only: '
+        statement: 'Outside the suites, core.memories is read through its table symbol by nine modules only: '
             + 'services/core/src/repositories/storeReads.ts, in twenty-one reads, each under the read rule but two, that decide every row they return '
             + "again with the kernel and whose counts storeReadRuleTools.test.ts holds to it: what the search's tools read of records -- "
             + 'the records of a type and their counts, the roles their participants write, the records a read forms units of, each statement '
@@ -346,7 +346,8 @@ export const CHECKS: Check[] = [
             + 'reader; and services/core/src/repositories/writerRows.ts, in three, the same of a writer\'s records by her namespace, and the Space of '
             + 'the first, whose counter its part moves first; and '
             + 'services/core/src/repositories/erasureReading.ts, in one, the texts of every record of a document, which a person\'s erasure hands the masker for a '
-            + 'name of hers no key says, and no reader. The rule is written once '
+            + 'name of hers no key says, and no reader; and services/core/src/repositories/writtenKeys.ts, in one, the keys, masked, that the records of a type '
+            + 'write their units by, which a typed write\'s first statement hands the masker to write the same key by, and no reader. The rule is written once '
             + 'as SQL, in services/core/src/repositories/readRule.ts, which names no table, and the store reads spread its conditions '
             + 'over the columns of a record; a read rule written into another statement is a copy storeReadRule.test.ts and the suites '
             + 'its head names were not given, so another reader, or a second read in storeReads.ts, makes this red: it owes the rule, as a read of '
@@ -368,7 +369,9 @@ export const CHECKS: Check[] = [
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
                              AND module = 'services/core/src/repositories/deletions.ts') = 2
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
-                             AND module = 'services/core/src/repositories/writerRows.ts') = 3) AS ok,
+                             AND module = 'services/core/src/repositories/writerRows.ts') = 3
+                      AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
+                             AND module = 'services/core/src/repositories/writtenKeys.ts') = 1) AS ok,
                      COUNT(*) AS got
               FROM table_access ta JOIN module m ON m.path = ta.module
               WHERE ta."table" = 'memories' AND ta.mode IN ('read', 'unknown') AND m.is_test = 0
@@ -379,7 +382,8 @@ export const CHECKS: Check[] = [
                                       'services/core/src/repositories/documentStages.ts',
                                       'services/core/src/repositories/createdTypes.ts',
                                       'services/core/src/repositories/deletions.ts',
-                                      'services/core/src/repositories/writerRows.ts')`,
+                                      'services/core/src/repositories/writerRows.ts',
+                                      'services/core/src/repositories/writtenKeys.ts')`,
     },
     {
         id: 'document-stores-read-by-their-reads-and-written-by-the-erasure',
@@ -387,10 +391,11 @@ export const CHECKS: Check[] = [
             + 'core.written_as_one, core.record_participants, core.passage_lexicon, a passage\'s words as BM25 reads them and its vector, '
             + 'in its Space\'s partition, and core.record_vectors, a record\'s vector in its Space\'s partition -- are read through their '
             + 'table symbols by these modules only: '
-            + 'services/core/src/repositories/storeReads.ts, in fifty-six reads of them, each under the read rule but one '
+            + 'services/core/src/repositories/storeReads.ts, in sixty-one reads of them, each under the read rule but one '
             + '(services/core/src/repositories/readRule.ts), its rows decided again by the kernel and its counts held to it by '
-            + 'storeReadRule.test.ts and the suites its head names -- a document\'s row beside the rows read through it, a table\'s first line beside its lines, a '
-            + 'record\'s participants and its document through the record, the documents of a unit\'s statements, their times, writers and '
+            + 'storeReadRule.test.ts and the suites its head names -- a document\'s row beside the rows read through it, a table\'s first line beside its lines, '
+            + 'the passages a line and its table\'s first stand in, a pair of forms written as one, and a memory that replaces another, its document\'s first, each for its write, '
+            + 'a record\'s participants and its document through the record, the documents of a unit\'s statements, their times, writers and '
             + 'replacements, the documents of a set of records, and of a graph\'s, of a unit\'s history and of a page of units, for each one\'s place in '
             + 'its day and a nearest record\'s for what its row says of its writing, the records an identity takes part in and the identities they reach, a '
             + 'graph\'s steps in its traversal\'s one statement, the passages and the documents that name a write\'s namespace, its page\'s or its '
@@ -515,7 +520,7 @@ export const CHECKS: Check[] = [
         sql: `SELECT (COUNT(*) = 0
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read'
                              AND "table" IN ('documents', 'passages', 'table_lines', 'written_as_one', 'record_participants', 'passage_lexicon', 'record_vectors')
-                             AND module = 'services/core/src/repositories/storeReads.ts') = 56
+                             AND module = 'services/core/src/repositories/storeReads.ts') = 61
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read'
                              AND "table" IN ('documents', 'passages', 'table_lines', 'written_as_one', 'record_participants', 'passage_lexicon', 'record_vectors')
                              AND module = 'services/core/src/repositories/storeErasure.ts') = 34

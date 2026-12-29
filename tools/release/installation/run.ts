@@ -1,7 +1,7 @@
 // `./tools/installation <command>`: what an installation holds, written and read back (program.ts), on the installation its environment names
-// (settings.ts), whoever's clients it is told: 0 where nothing differs, 1 where something does or a step failed, 2 on a command or settings
-// it cannot use. It says each step as it ends and each difference by its operation and its place; and what stopped it, never in words that
-// may quote a credential (saidOf, clients.ts).
+// (settings.ts), whoever's clients it is told; and the two queries that an operator's psql is given (tables.ts, large.ts). 0 where nothing
+// differs, 1 where something does or a step failed, 2 on a command or settings it cannot use. It says each step as it ends and each
+// difference by its operation and its place; and what stopped it, never in words that may quote a credential (saidOf, clients.ts).
 
 import { invokedAsScript } from '../../script.ts';
 import { Halt } from '../../rehearsal/counting.ts';
@@ -10,6 +10,7 @@ import { installationOf } from '../../rehearsal/installed.ts';
 import type { RehearsalSettings } from '../../rehearsal/environment.ts';
 import { Clients, saidOf } from './clients.ts';
 import { Kept } from './kept.ts';
+import { largeQuery } from './large.ts';
 import { Askers } from './people.ts';
 import { later, read, write } from './program.ts';
 import { InstallationSettingsRefused, installationSettingsOf } from './settings.ts';
@@ -27,9 +28,11 @@ const USAGE = `usage: ./tools/installation <command>
   ask                            reads, then asks for a document and a deletion and leaves them under way: the next command waits for the
                                  document; the deletion's end is in what the query of \`tables\` answers
   tables                         writes a query for the operator's psql: each table's rows and their digest, one left empty that should hold
-                                 a row, and how much is under way`;
+                                 a row, and how much is under way
+  large                          writes another, typed once, after \`write\`: it makes a Space of a customer's size, invented, in a project apart
+                                 that no reading asks for, and says what it comes to`;
 
-const COMMANDS = ['write', 'read', 'add', 'take', 'ask', 'tables'] as const;
+const COMMANDS = ['write', 'read', 'add', 'take', 'ask', 'tables', 'large'] as const;
 type Command = typeof COMMANDS[number];
 
 /** The command a line asks, and its options, or null for none it takes. */
@@ -51,6 +54,7 @@ export async function run(argv: readonly string[], env: NodeJS.ProcessEnv, say: 
     const line = lineOf(argv);
     if (line === null) { say(USAGE); return 2; }
     if (line.command === 'tables') { say(tablesQuery()); return 0; }
+    if (line.command === 'large') { say(largeQuery()); return 0; }
     let settings;
     try {
         settings = installationSettingsOf(env, line.command === 'write');

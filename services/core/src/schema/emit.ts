@@ -91,9 +91,8 @@ const q = (s: string) => `"${s}"`;
 const EXTENSIONS = PGVECTOR_SCHEMA;
 const SEARCH_PATH = `pg_catalog, ${EXTENSIONS}, pg_temp`;
 const OWN_PATH = 'pg_catalog, pg_temp';
-/** pg_textsearch and its schema: the catalog's, the one schema the services' path names (packages/db, SERVICE_SEARCH_PATH). */
+/** pg_textsearch, which lives in pgvector's schema: the search's statement names its function and its operator with it (passageSearch.ts). */
 export const TEXTSEARCH = 'pg_textsearch';
-export const TEXTSEARCH_SCHEMA = 'pg_catalog';
 
 /** What the DDL holds for an expression or a default: its SQL, or why it cannot hold it as declared. */
 type Written = { sql: string } | { why: string };
@@ -1015,10 +1014,10 @@ export function emitDdl(
     out.push('SET standard_conforming_strings = on;');
     out.push('');
     out.push('-- And the catalog\'s path, until the file sets its own below. The checks that come first, the operators they compare');
-    out.push('-- with and the format() that writes the database\'s settings run before this file has made pgvector\'s schema; under');
-    out.push('-- the path the session or the database gives them, one naming first a schema that holds an exact overload of one of');
-    out.push('-- them, an <> on text or a format(text, name, text), would run that instead, as the role that installs. pg_temp is');
-    out.push('-- never searched for a function or an operator, and listed, it is searched last for a type.');
+    out.push('-- with and the format() that writes the database\'s settings would run under the path the session or the database gives');
+    out.push('-- them: one naming first a schema that holds an exact overload of one of them, an <> on text or a format(text, name,');
+    out.push('-- text), would run that instead, as the role that installs. pg_temp is never searched for a function or an operator,');
+    out.push('-- and listed, it is searched last for a type.');
     out.push(`SET search_path TO ${OWN_PATH};`);
     out.push('');
     out.push('-- The CHECKs read characters, and count them: the class trim() removes names them by their code point,');
@@ -1032,11 +1031,11 @@ export function emitDdl(
     out.push('    END IF;');
     out.push('END $do$;');
     out.push('');
-    out.push('-- pgvector lives in a schema of its own, which grants.sql gives every service\'s role USAGE on:');
+    out.push('-- pgvector lives in a schema the extensions have to themselves, which grants.sql gives every service\'s role USAGE on:');
     out.push('-- not public, which grants.sql closes to PUBLIC and a USAGE would reopen, nor a service\'s, which a second service with');
     out.push('-- vectors would have to read through a grant across schemas, which gate 7 refuses. Where pgvector is held already, CREATE EXTENSION IF NOT');
-    out.push('-- EXISTS does nothing: held elsewhere, every table would be made and no service\'s role could name its types. So this file');
-    out.push('-- stops first and says where pgvector is and where it belongs. It moves nothing it did not make: the database\'s owner decides.');
+    out.push('-- EXISTS does nothing: held elsewhere, the first table with a vector would fail on a type that is not there, and say no more. So this');
+    out.push('-- file stops first and says where pgvector is and where it belongs. It moves nothing it did not make: the database\'s owner decides.');
     out.push('DO $do$');
     out.push('DECLARE');
     out.push('    held_in text;');
@@ -1051,11 +1050,12 @@ export function emitDdl(
     out.push('    END IF;');
     out.push('END $do$;');
     out.push(`CREATE SCHEMA IF NOT EXISTS ${q(EXTENSIONS)};`);
-    out.push(`CREATE EXTENSION IF NOT EXISTS vector SCHEMA ${q(EXTENSIONS)};   -- pgvector >= 0.8.0, for the iterative scans set below; tools/db/compose.yml pins it`);
+    out.push(`CREATE EXTENSION IF NOT EXISTS vector SCHEMA ${q(EXTENSIONS)};   -- pgvector >= 0.8.0, for the iterative scans set below; tools/db/postgres.Dockerfile pins it`);
     out.push('');
-    out.push('-- pg_textsearch, BM25 in the database, lives in pg_catalog: the services\' sessions run on the catalog\'s path alone');
-    out.push('-- (packages/db, SERVICE_SEARCH_PATH), and its planner hooks find its types and operators by the session\'s path. Its');
-    out.push('-- library is preloaded by the server (shared_preload_libraries), without which CREATE EXTENSION refuses.');
+    out.push('-- pg_textsearch, BM25 in the database, lives beside it: the extension has a composite type, and Postgres makes none in');
+    out.push('-- pg_catalog but under allow_system_table_mods, which no installation is asked to set. Its planner hooks find its types and');
+    out.push('-- operators by the extension\'s own schema, whatever the session\'s path. Its library is preloaded by the server');
+    out.push('-- (shared_preload_libraries), without which CREATE EXTENSION refuses.');
     out.push('DO $do$');
     out.push('DECLARE');
     out.push('    held_in text;');
@@ -1063,19 +1063,23 @@ export function emitDdl(
     out.push('    SELECT n.nspname INTO held_in');
     out.push('      FROM pg_catalog.pg_extension e JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace');
     out.push(`     WHERE e.extname = '${TEXTSEARCH}';`);
-    out.push(`    IF held_in <> '${TEXTSEARCH_SCHEMA}' THEN`);
-    out.push(`        RAISE EXCEPTION 'pg_textsearch is installed in schema % of this database, where ddl.sql needs it in schema ${TEXTSEARCH_SCHEMA}', held_in`);
+    out.push(`    IF held_in <> '${EXTENSIONS}' THEN`);
+    out.push(`        RAISE EXCEPTION 'pg_textsearch is installed in schema % of this database, where ddl.sql needs it in schema ${EXTENSIONS}', held_in`);
     out.push('            USING HINT = \'ddl.sql moves nothing it did not make, and the extension is not relocatable: install into a database that does not hold it.\';');
     out.push('    END IF;');
+    out.push(`    IF (regexp_match(current_setting('pg_textsearch.library_version', true), '^([0-9]+)[.]([0-9]+)'))::integer[] < ARRAY[1, 7] THEN`);
+    out.push('        RAISE EXCEPTION \'the server runs pg_textsearch %, where ddl.sql needs 1.7.0 or later: install the version tools/db/textsearch.sh pins, restart the server, then start again\', current_setting(\'pg_textsearch.library_version\');');
+    out.push('    END IF;');
     out.push('END $do$;');
-    out.push(`CREATE EXTENSION IF NOT EXISTS ${TEXTSEARCH} SCHEMA ${TEXTSEARCH_SCHEMA};   -- 1.5.1, built from its pinned archive (tools/db/textsearch.sh)`);
+    out.push(`CREATE EXTENSION IF NOT EXISTS ${TEXTSEARCH} SCHEMA ${q(EXTENSIONS)};   -- 1.7.0, built from its pinned archive (tools/db/textsearch.sh)`);
     out.push('');
     for (const s of schemas) out.push(`CREATE SCHEMA IF NOT EXISTS ${q(s)};`);
     out.push('');
     out.push('-- Set on the database, for every session whatever role it runs as, SET ROLE and the oracle of gate 13 included, which');
     out.push('-- sets nothing: pgvector 0.8.0\'s iterative index scans, since with HNSW and the default ef_search');
-    out.push('-- of 40 a filter selecting 10% of rows returns about 4 results, and this schema filters heavily; and the search path the');
-    out.push('-- queries find pgvector\'s types, functions and operators by, where a SET would be one more round trip on every search.');
+    out.push('-- of 40 a filter selecting 10% of rows returns about 4 results, and this schema filters heavily; and the search path by');
+    out.push('-- which a session that sets none, psql by hand among them, finds both extensions\' types, functions and operators. The');
+    out.push('-- services\' sessions set their own, the catalog\'s alone, and their statements write such a name with its schema.');
     out.push('-- ALTER DATABASE needs a name, and takes no CURRENT_DATABASE: format() with current_database() names this one in plain SQL.');
     out.push('DO $do$ BEGIN');
     out.push(`    EXECUTE format('ALTER DATABASE %I SET hnsw.iterative_scan = %L', current_database(), 'relaxed_order');`);
@@ -1230,7 +1234,7 @@ export function emitDdl(
     // statements on one connection -- names pgvector's types and functions through that path.
     if (input.deferred.length || triggers.length) out.push('');
     out.push('-- Everything is made: the session is left on the path every session of the database gets, for a');
-    out.push('-- client that goes on in it after this file and names pgvector\'s types and functions.');
+    out.push('-- client that goes on in it after this file and names the extensions\' types and functions.');
     out.push(`SET search_path TO ${SEARCH_PATH};`);
     out.push('');
     return `${out.join('\n')}\n`;
@@ -1254,8 +1258,9 @@ export function emitGrants(source: Record<string, unknown> = schema): string {
     g.push('-- Two roles per service. The schema\'s owner, which nothing logs in as, holds the schema: an owner may drop or');
     g.push('-- create anything in it, whoever owns what is there, so the role the service runs as owns nothing, and a process');
     g.push('-- that is taken over cannot drop the tables it uses. That role holds USAGE on the schema and the four privileges on');
-    g.push('-- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched; a table made later reaches');
-    g.push('-- it whether the installing role makes it, as this install does, or the schema\'s owner does.');
+    g.push('-- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched and rebuilds its Spaces\' index of');
+    g.push('-- words; a table made later reaches it whether the installing role makes it, as this install does, or the schema\'s');
+    g.push('-- owner does.');
     g.push('');
     for (const s of schemas) {
         const owner = q(`svc_${s}_owner`);
@@ -1278,8 +1283,8 @@ export function emitGrants(source: Record<string, unknown> = schema): string {
     }
     g.push('-- No cross-schema grant is issued: a service that needs another service\'s data calls that service, and a query');
     g.push('-- that has to span two schemas says the two are one deployable, never a GRANT here. USAGE on extensions is none:');
-    g.push('-- that schema holds pgvector\'s types, functions and operators and no service\'s data, and a role without it cannot');
-    g.push('-- name a vector type in a query (ddl.sql says why pgvector has a schema of its own).');
+    g.push('-- that schema holds the types, functions and operators of pgvector and pg_textsearch and no service\'s data, and a role');
+    g.push('-- without it cannot name one in a query (ddl.sql says why they have a schema of their own).');
     g.push('REVOKE ALL ON SCHEMA public FROM PUBLIC;');
     g.push('');
     return `${g.join('\n')}\n`;

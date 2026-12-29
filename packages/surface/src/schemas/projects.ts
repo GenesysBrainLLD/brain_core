@@ -37,9 +37,10 @@ export const MASKING_PROFILE = "A project's masking profile: the categories of p
     + `profile masks. Offered without a reader in this version -- ${CATEGORIES_WITHOUT_A_READER} --, nothing reads a value as one of them, `
     + 'which stays in clear unless another reading masks it, whatever the profile; a profile may name them, stamped as any other. '
     + "Each change is a new version, which every masking of the project's requests and documents' stages read after it runs "
-    + 'under and stamps. What was masked before stays masked, and a name among the project\'s newest masked names a write is handed stays '
-    + 'masked where its category is now left in clear. A change that masks again a category the profile before left in clear withholds each '
-    + "version masked so, and refuses each page still held so, masked_under_a_weaker_profile: the document is its writer's to send again.";
+    + 'under and stamps. What was masked before stays masked, and a name that a call is handed stays masked where its category is now left in '
+    + "clear: a page is handed the names its document's pages proposed first, then the project's newest, 2,048 in all; a question, those of the "
+    + 'Spaces its asker reads. A change that masks again a category the profile before left in clear withholds each version masked so, and '
+    + "refuses each page still held so, masked_under_a_weaker_profile: the document is its writer's to send again.";
 
 const SWITCHABLE = z.enum(SWITCHABLE_CATEGORIES as [string, ...string[]]);
 

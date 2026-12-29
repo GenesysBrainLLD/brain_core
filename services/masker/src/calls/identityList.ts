@@ -226,7 +226,7 @@ export function identityList(call: IdentityListCall, deps: { readonly custody: C
     // and its scope, so that a proof of another request, another project's or one long past seals nothing for its key.
     const signed = signedRequestOf(call.proof, call.body, call.clientKey);
     if (signed === null) refused('client_proof_invalid');
-    if (!withinProofWindow(signed.iat, deps.clock())) refused('client_proof_invalid');
+    if (!withinProofWindow(signed.iat, deps.clock())) refused('client_proof_stale');
     if (signed.htm !== 'POST') refused('operation_mismatch');
     const workspace = listedWorkspaceOf(signed.htu);
     if (workspace === null) refused('operation_mismatch');

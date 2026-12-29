@@ -584,7 +584,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                         ...(second === undefined ? {} : { handles: second.handles }), ...(thread === null ? {} : { kept: thread }),
                     }, signal, traceId, budget);
                 } catch (error) {
-                    return withReleased(readFailure(error, now), released);
+                    return withReleased(readFailure(error, now, writtenAlready), released);
                 }
             }
             const reply = read.reply(plaintext);
@@ -599,6 +599,12 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
         },
     });
 }
+
+/**
+ * The masker's absence once the turn stands written: `unavailable`, whose next step is a written turn's, the same key the same turn, since
+ * `masker_unavailable` says that nothing was; the line keeps the cause.
+ */
+const writtenAlready = (refusal: string): RouteAnswer => unavailable({ refusal });
 
 /** A turn's reply's plaintext, as the search composes its own (searchRoute.ts): its conversation and turn, its rows, its answer, what it remembered. */
 function replyText(conversationId: string, message: string, data: readonly unknown[], presentation: unknown, answer: unknown, memory: unknown): string {
@@ -622,7 +628,7 @@ async function replayed({ masker, read, header, again, signal, traceId, timeLeft
     try {
         asked = await masker.turnFingerprint({ envelope: call.envelope, proof: call.proof, context: call.context, roots: call.roots }, signal, traceId, read.budgetMs);
     } catch (error) {
-        return readFailure(error, now);
+        return readFailure(error, now, writtenAlready);
     }
     if (asked.fingerprint !== again.fingerprint) return refused('idempotency_key_reused');
     const decided = read.spacesOf([header.csp!]);
@@ -693,7 +699,7 @@ async function replayed({ masker, read, header, again, signal, traceId, timeLeft
                 envelope: call.envelope, context: call.context, replyKey: read.replyKey, proof: call.proof, operationId: 'sendMessage', result: plaintext, ...rendering,
             }, signal, traceId, budget);
         } catch (error) {
-            return readFailure(error, now);
+            return readFailure(error, now, writtenAlready);
         }
     }
     return {
@@ -772,10 +778,11 @@ export function replayNames(again: OperationRow, member: ServedAnswer['member'] 
 function answerMessage(answered: ServedAnswer, answerId: string, memory: Readonly<Record<string, unknown>>, turnNamespace: string, listed: readonly string[]): ThreadMessage {
     const { member, handled, kept } = answered;
     const answer = answerKept(answered, memory);
-    // Its sources, as a derived write names its own: its turn's write, which its question is, the writes and versions its reads showed, and the
-    // facts its thread listed its completions, by their ids, which a fact's deletion finds it by before any stage of the fact ran.
+    // Its sources, as a derived write names its own: its turn's write, which its question is, the writes its completions were shown, the versions its reads
+    // saw of what they were shown, then those its replies alone showed words of or counted a line of (answerKept counts the first), and the facts its
+    // thread listed its completions, by their ids, which a fact's deletion finds it by before any stage of the fact ran.
     const sources = {
-        writes: [...new Set([turnNamespace, ...(answered.sources?.writes ?? [])])].sort(), versions: answered.sources?.versions ?? [], facts: [...new Set(listed)].sort(),
+        writes: [...new Set([turnNamespace, ...(answered.sources?.writes ?? [])])].sort(), versions: [...answered.sources?.versions ?? [], ...answered.sources?.shown ?? []], facts: [...new Set(listed)].sort(),
         types: answered.sources?.types ?? [],
     };
     // Its tags, as an erasure finds it: every identity its text and what it keeps name, the facts' texts and an agent's calls among them.
@@ -787,11 +794,13 @@ function answerMessage(answered: ServedAnswer, answerId: string, memory: Readonl
 
 /**
  * An answer as its thread keeps it, what a replay answers and renders by: its member, what its turn remembered, the families its release
- * showed, and what each row it rests on rested on (restedOnOfRow).
+ * showed, and what each row it rests on rested on (restedOnOfRow); and, where its row keeps more versions than its reads saw, how many of them, the
+ * first, those are, which alone a replay reads by (conversationTurns.ts, versionsSeen).
  */
 const answerKept = (answered: ServedAnswer, memory: Readonly<Record<string, unknown>>) => ({
     member: answered.member, memory, ...(answered.releasedFamilies === undefined ? {} : { releasedFamilies: answered.releasedFamilies }),
     ...(answered.restedOn === undefined ? {} : { restedOn: answered.restedOn }),
+    ...(answered.sources === undefined || answered.sources.shown.length === 0 ? {} : { versionsSeen: answered.sources.versions.length }),
 });
 
 /** A turn's write that wrote nothing, as the route answers it: what a retry may answer 503, the rest by its code. */

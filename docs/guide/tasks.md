@@ -54,7 +54,8 @@ The operations are declareType, ingestMemory, toolRecords and listTypes. The wri
 written by its third, a moment later: a read right after may find none yet, and `gb changes --spaces <shared spaceId>` says when the
 document's stage is 3. The records answer one row a unit, its key's values and, for each field, what holds by its sources -- their values,
 their days and who said them. A record that does not hold to the contract is refused, `records_invalid`, by the path of what is wrong,
-never by its value. `gb --admin types state <typeId> --type-version 1 --state closed` closes the version to new records (closeType).
+never by its value; so may be one that splits a datum between two values, a card's number say (`crossed`): write it whole in one.
+`gb --admin types state <typeId> --type-version 1 --state closed` closes the version to new records (closeType).
 
 ## The masking profile, and the policy of the clear
 

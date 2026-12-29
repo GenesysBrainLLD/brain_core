@@ -12,7 +12,7 @@ services:
     build:
       context: ../..
       dockerfile: tools/db/postgres.Dockerfile
-    image: genesysbrain-db:pg17-pgvector-0.8.7-pg_textsearch-1.5.1
+    image: genesysbrain-db:pg17-pgvector-0.8.7-pg_textsearch-1.7.0
     # An init as process 1, not Postgres: a health check Docker gives up on under load is then the init's to reap. Orphaned to Postgres,
     # its exit reads as a crash of one of the server's own processes, and the server restarts under the suites.
     init: true
@@ -29,11 +29,15 @@ services:
       # tool must not be able to reach the wrong server by accident. On the loopback
       # alone: its password is the image's, and no other machine is to reach it.
       - '127.0.0.1:54329:5432'
+    # The shared memory the deploy gives its database, and the extension's limit that holds it there (deploy/kubernetes/database.yaml).
+    shm_size: 512m
     command:
       - postgres
       # pg_textsearch's library, which ddl.sql's CREATE EXTENSION refuses to load unless the server preloads it.
       - '-c'
       - 'shared_preload_libraries=pg_textsearch'
+      - '-c'
+      - 'pg_textsearch.memory_limit=32MB'
       # The pgvector search knobs, set explicitly: without iterative scans an HNSW search under a selective filter returns a short answer.
       # Cluster-wide defaults, which services/core/db/ddl.sql's setting on its own database overrides (command line < ALTER DATABASE <
       # ALTER ROLE < SET). ef_search is its default, stated so that a change is a diff; max_scan_tuples and scan_mem_multiplier bound an

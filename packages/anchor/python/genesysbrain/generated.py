@@ -3724,7 +3724,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": None,
         "method": "GET",
-        "nextStep": "Verify them with the release's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.",
+        "nextStep": "Verify them with the installation's anchor before sealing to the ingress key they certify, as the clients do; a refusal whose action is refresh_certificates is answered by reading them again.",
         "operationId": "getMaskerCertificates",
         "path": "/v1/masker/certificates",
         "proof": "none",
@@ -11437,7 +11437,7 @@ SCHEMAS: dict[str, Any] = {
         "type": "object",
     },
     "Certificates": {
-        "description": "The masker's certificates and the main root's revocations, as the client verifies them with the anchor its release compiles: a transport, which the core does not vouch for.",
+        "description": "The masker's certificates and the main root's revocations, as the client verifies them with the installation's anchor: a transport, which the core does not vouch for.",
         "properties": {
             "certificates": {
                 "items": {
@@ -14202,7 +14202,7 @@ SCHEMAS: dict[str, Any] = {
         "type": "object",
     },
     "MaskingProfile": {
-        "description": "A project's masking profile: the categories of personal data its masking leaves in clear, every other one masked, none of the floor -- cards, bank accounts, IBANs, bank codes, national and tax numbers, passports and driving licences --, which every profile masks. Offered without a reader in this version -- personal_date, case_number, invoice_number, customer_number, cheque_number, other_reference --, nothing reads a value as one of them, which stays in clear unless another reading masks it, whatever the profile; a profile may name them, stamped as any other. Each change is a new version, which every masking of the project's requests and documents' stages read after it runs under and stamps. What was masked before stays masked, and a name among the project's newest masked names a write is handed stays masked where its category is now left in clear. A change that masks again a category the profile before left in clear withholds each version masked so, and refuses each page still held so, masked_under_a_weaker_profile: the document is its writer's to send again.",
+        "description": "A project's masking profile: the categories of personal data its masking leaves in clear, every other one masked, none of the floor -- cards, bank accounts, IBANs, bank codes, national and tax numbers, passports and driving licences --, which every profile masks. Offered without a reader in this version -- personal_date, case_number, invoice_number, customer_number, cheque_number, other_reference --, nothing reads a value as one of them, which stays in clear unless another reading masks it, whatever the profile; a profile may name them, stamped as any other. Each change is a new version, which every masking of the project's requests and documents' stages read after it runs under and stamps. What was masked before stays masked, and a name that a call is handed stays masked where its category is now left in clear: a page is handed the names its document's pages proposed first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. A change that masks again a category the profile before left in clear withholds each version masked so, and refuses each page still held so, masked_under_a_weaker_profile: the document is its writer's to send again.",
         "properties": {
             "off": {
                 "description": "The categories it leaves in clear, in the masker's order: none, every category masked.",
@@ -17761,7 +17761,7 @@ SCHEMAS: dict[str, Any] = {
                 "type": "integer",
             },
             "values": {
-                "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
+                "description": "Rendered in clear: each distinct tag and handle of its text, in the order they first stand, beside its value or why it stays a tag: a name by the first row it rests on that holds it, else as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that a row the reader reads names as its own; a handle by its result, whole, what it did not read said, one not defined beside what it read and its branch, where every family its plan read may leave.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
@@ -17990,7 +17990,7 @@ SCHEMAS: dict[str, Any] = {
                 ],
             },
             "besideValues": {
-                "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in.",
+                "description": "Rendered in clear, of a row that lists a value beside its statement (undecided, not_compared, challenged, challenges): each distinct tag of those values, in the order they first stand, beside its value or why it stays a tag, each by the write its record was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the page its record rests on too.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
@@ -18004,7 +18004,7 @@ SCHEMAS: dict[str, Any] = {
                 ],
             },
             "briefValues": {
-                "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write.",
+                "description": "Rendered in clear: each distinct tag of its brief beside its value or why it stays a tag, by the brief's own write, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the row's page too.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
@@ -18258,7 +18258,7 @@ SCHEMAS: dict[str, Any] = {
                 "type": "array",
             },
             "nowValues": {
-                "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in.",
+                "description": "Rendered in clear, of a displaced row: each distinct tag of the words of what displaces it beside its value or why it stays a tag, by the write that passage was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
@@ -18373,7 +18373,7 @@ SCHEMAS: dict[str, Any] = {
                 "type": "array",
             },
             "values": {
-                "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in.",
+                "description": "Rendered in clear: each distinct tag of its text, in the order they first stand, beside its value or why it stays a tag, by the page's write the text was masked in, else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it.",
                 "items": {
                     "$ref": "#/components/schemas/TagValue",
                 },
@@ -18650,7 +18650,7 @@ SCHEMAS: dict[str, Any] = {
                 "additionalProperties": False,
                 "properties": {
                     "reason": {
-                        "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+                        "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
                         "enum": [
                             "not_output",
                             "not_held",
@@ -18905,7 +18905,7 @@ SCHEMAS: dict[str, Any] = {
         "description": "What the turn remembered: our model's answers never are; each fact is its speaker's, a turn its release answered as any other: kept by its masked completions, before the release and, where the release says the turn asks what none kept, after.",
         "properties": {
             "forget": {
-                "description": "The memories its model proposes forgotten, of those its thread or its rows showed it, as its asker asked, 6090 at the most: the facts its thread lists it names; each row it names with every copy its writer wrote of the row's words, which its model is never shown; what displaces a row it names; then each document beside a row it names, in its order, those past the bound left out (forgetLeftOut). The turn deletes none; its asker's client deletes those she confirms, forgetFacts, every one in one call, a row's copies with it: the confirmation that forgets one retires this answer, which rested on them, and a later confirmation of it answers answer_retired. A document only an agent's tool showed is not proposed.",
+                "description": "The memories its model proposes forgotten, of those its thread or its rows showed it, as its asker asked, 6090 at the most: the facts its thread lists it names; each row it names with the same writer's copies of its words that the search found, which its model is never shown -- a copy the search did not find is not proposed, and stays --; what it names that displaces a row; then each document it names that stands beside a row or states what holds now in the place of a row's value, in its order, those past the bound left out (forgetLeftOut). An id stands once, with the text of the first of these that it is. A document of pages may be among them: its confirmation answers not_found, since only a memory is forgotten so. The turn deletes none; its asker's client deletes those she confirms, forgetFacts, every one in one call, a row's copies with it: the confirmation that forgets one retires this answer, which rested on them, and a later confirmation of it answers answer_retired. A document only an agent's tool showed is not proposed.",
                 "items": {
                     "additionalProperties": False,
                     "properties": {
@@ -18918,11 +18918,11 @@ SCHEMAS: dict[str, Any] = {
                             "type": "string",
                         },
                         "id": {
-                            "description": "A memory its model proposes forgotten, by the id the turn showed it by: a fact's id as its thread lists it kept, or a document's -- a row's, a copy of a row's words, what displaces a row, one beside a row --, a fact's id where its thread lists that document.",
+                            "description": "A memory its model proposes forgotten, by the id the turn showed it by: a fact's id as its thread lists it kept, or a document's -- a row's, a copy of a row's words, what displaces a row, one beside a row, one that states what holds now in the place of a row's value --, a fact's id where its thread lists that document.",
                             "type": "string",
                         },
                         "text": {
-                            "description": "What it says, as the turn showed it, masked as the reply is: a fact's text, a row's -- each copy's its row's --, the words of what displaces a row; of a document beside a row, the value it stands with, or where it states none its field and why as the row lists it.",
+                            "description": "What it says, as the turn showed it, masked as the reply is: a fact's text, a row's -- each copy's its row's --, the words of what displaces a row; of a document beside a row, the value it stands with, or where it states none its field and why as the row lists it; of one that states what holds now in the place of a row's value, the value that holds now.",
                             "type": "string",
                         },
                     },
@@ -18937,10 +18937,10 @@ SCHEMAS: dict[str, Any] = {
             },
             "forgetLeftOut": {
                 "additionalProperties": False,
-                "description": "Where its model named more than the answer proposes: how many documents beside its rows it left out, and the next step.",
+                "description": "Where its model named more than the answer proposes: how many documents it left out, and the next step.",
                 "properties": {
                     "count": {
-                        "description": "How many documents beside its rows its model named past the 6090 the answer proposes.",
+                        "description": "How many documents its model named past the 6090 memories the answer proposes.",
                         "minimum": 1,
                         "type": "integer",
                     },
@@ -23466,7 +23466,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "unavailable": {
         "action": "retry",
-        "nextStep": "Ask again after Retry-After: a write under the same Idempotency-Key is the same write.",
+        "nextStep": "Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.",
         "retryable": True,
         "status": 503,
     },
@@ -23526,7 +23526,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify.",
     },
     "anchor_missing": {
-        "nextStep": "Give the client its release's anchor, which verifies the masker's certificates: a profile's with gb profile add --anchor <file> --force, an SDK client's in its options.",
+        "nextStep": "Give the client the installation's anchor, which verifies the masker's certificates: for a profile, give its whole gb profile add line again, its --anchor the installation's file, and --force; an SDK client takes it in its options, with its environment.",
     },
     "anchor_not_yet_valid": {
         "nextStep": "Set the client's clock right, then ask again: a certificate holds from its start.",
@@ -23568,7 +23568,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Sign in (gb auth login), or give a key with its client key (GB_API_KEY, GB_CLIENT_KEY) or a session's file (GB_CREDENTIALS); an SDK client takes its credential in its options.",
     },
     "credential_not_stored": {
-        "nextStep": "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS has another way, a keychain file of the profile's own: add the profile again by its whole line, with --keychain <file> --force.",
+        "nextStep": "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS can use a keychain file of the profile's own: give its whole gb profile add line again, its --keychain that file, and --force.",
     },
     "document_incomplete": {
         "nextStep": "Report it to the operator with its detail: the pages the core admitted are not the document whole.",
@@ -23598,10 +23598,10 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Rotate the key the keychain holds (--replaces <keyId>), or store the new one in a file (--out <path>).",
     },
     "keychain_missing": {
-        "nextStep": "Create the profile's keychain, or add the profile again by its whole line, naming one that exists with --keychain <file> --force.",
+        "nextStep": "Create the profile's keychain, or give its whole gb profile add line again, its --keychain a file that exists, and --force.",
     },
     "keychain_unavailable": {
-        "nextStep": "Nothing was changed. Where the keychain's tool did not answer, run the command again once it answers by itself, a keychain that asks a person unlocked before it. Or keep the credential in a file at 0600: a session's by gb auth login --out <path> or a key's by its command's --out, which GB_CREDENTIALS then names, an edge credential's by its own --out. On macOS a keychain file of the profile's own is another way: add the profile again by its whole line, with --keychain <file> --force.",
+        "nextStep": "Nothing was changed. Where the keychain's tool did not answer, run the command again once it answers by itself, a keychain that asks a person unlocked before it. Or keep the credential in a file at 0600: a session's by gb auth login --out <path> or a key's by its command's --out, which GB_CREDENTIALS then names, an edge credential's by its own --out. On macOS a keychain file of the profile's own is another way: give its whole gb profile add line again, its --keychain that file, and --force.",
     },
     "keys_record_torn": {
         "nextStep": "Free the disk the record of this machine's keys is on, and run the command again.",

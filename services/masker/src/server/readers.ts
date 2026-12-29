@@ -13,7 +13,7 @@ import {
     WRITTEN_FORM, isLedgerSummary, isReleasedAnswerMember, isSearchAnswerMember, isVetoes, releasedCited, type LedgerSummary, type ReleasedAnswerMember, type SearchAnswerMember,
     isToolRendering, toolMasks, toolOperationId, toolRenders, toolTagsIn,
     toolReadsCatalog, type ClassesOperation, type ExitFamily, type ExitPolicy, type KnownIdentity, type MaskSession, type OpenedToolName, type ResultKind,
-    type CompletionPurpose, type KeptReleased, type SealedRow, type Speaker, type StepInput, type TextInPlace, type Vetoes, FIELD_TYPES, TYPED_ID, type FieldType, type TypedContract,
+    type CompletionPurpose, type KeptReleased, type SealedRow, type Speaker, type StepInput, type TextInPlace, type Vetoes, FIELD_TYPES, KEY_CUTS, KEY_VALUES_MOST, TYPED_ID, type FieldType, type TypedContract,
     RECORD_MAC, SELECTOR, type RecordBinding,
     isCopiedMaterial, isMaskingProfile, isWordKeys, type MaskingProfile,
 } from '../../../../packages/masker-wire/src/index.ts';
@@ -143,9 +143,9 @@ export function knownOf(value: unknown): readonly KnownIdentity[] {
     });
 }
 
-/** A typed write's contract as the core carried it: the type's id, version and name, its fields each a name, a kind, required and a default. */
+/** A typed write's contract as the core carried it: the type's id, version and name, its fields each a name, a kind, required and a default, its key's with the values stored. */
 function contractOf(value: unknown): TypedContract {
-    const contract = exactly(value, ['typeId', 'version', 'typeName', 'fields']);
+    const contract = exactly(value, ['typeId', 'version', 'typeName', 'fields'], ['key']);
     const typeId = textOf(contract.typeId);
     const typeName = textOf(contract.typeName);
     if (!TYPED_ID.test(typeId) || !TYPE_NAME.test(typeName)) malformed();
@@ -155,7 +155,14 @@ function contractOf(value: unknown): TypedContract {
         if (!FIELD_NAME.test(name) || !(FIELD_TYPES as readonly unknown[]).includes(field.type) || typeof field.required !== 'boolean') malformed();
         return { name, type: field.type as FieldType, required: field.required as boolean, ...(Object.hasOwn(field, 'default') ? { default: field.default } : {}) };
     });
-    return { typeId, version: countOf(contract.version), typeName, fields };
+    const key = Object.hasOwn(contract, 'key') ? listOf(contract.key).map((item) => {
+        const { field, stored, cut } = exactly(item, ['field', 'stored'], ['cut']);
+        const values = listOf(stored);
+        const known = KEY_CUTS.find((one) => one === cut);
+        if (!fields.some(({ name }) => name === field) || values.length > KEY_VALUES_MOST || known !== cut) malformed();
+        return { field: textOf(field), stored: values.map(textOf), ...(known === undefined ? {} : { cut: known }) };
+    }) : undefined;
+    return { typeId, version: countOf(contract.version), typeName, fields, ...(key === undefined ? {} : { key }) };
 }
 
 export function readIngestMask(body: unknown): IngestMaskCall {

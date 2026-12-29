@@ -1,0 +1,43 @@
+# What this repository is pinned to that is behind, asked of each project's own page once a week, and the one issue that says it
+# (tools/pins/issue.ts; docs/architecture/building-and-checking.md, "What is pinned, and looked at"). It raises nothing. GitHub starts it
+# from `main` alone, and stops it in a repository where nothing has happened for sixty days, until somebody turns it on again.
+
+name: pins
+
+on:
+  schedule:
+    # Monday, 05:23 UTC: off the hour, at whose start GitHub delays runs, and may drop them.
+    - cron: '23 5 * * 1'
+  # By hand too: once it is in `main`, after a raise, and after a run that is red.
+  workflow_dispatch:
+
+# The issue is written with the job's own token, which may do nothing else to the repository but read it.
+permissions:
+  contents: read
+  issues: write
+
+# One at a time: two at once would each find no issue, and make one.
+concurrency:
+  group: pins
+  cancel-in-progress: false
+
+jobs:
+  behind:
+    # In this repository and on its `main` alone: a fork's issue would be nobody's, and a branch's pins are not the product's.
+    if: github.repository == 'GenesysBrainLLD/brain_core' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Under a minute of readings, each given up after thirty seconds and asked three times at most.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The token stays out of the clone: the one step that needs it is given it.
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.24.0'
+      # Red where a source was not read, or GitHub refused: what is behind stands in its log all the same.
+      - name: what is behind, and the issue that says it
+        run: ./tools/node tools/pins/issue.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

@@ -53,7 +53,7 @@ function shipped(dir: string): string[] {
     });
 }
 
-test('@lesson a Space\'s partition is named by lexical.ts alone, and read by the search alone: no other module that ships calls lexiconOfSpace or spells a partition\'s name', () => {
+test('@lesson a Space\'s partition is named by lexical.ts alone, and read by the search alone: no other module that ships calls lexiconOfSpace or builds a partition\'s name from a key', () => {
     const modules = ['services', 'packages', 'apps'].flatMap(shipped);
     const naming = modules.filter((m) => readFileSync(join(REPO, m), 'utf8').includes('lexiconOfSpace'));
     // The search reads the partitions; the erasure's rebuild and cleaning name an index to rebuild and a partition to vacuum, and read no row.

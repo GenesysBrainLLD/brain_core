@@ -25,7 +25,8 @@ const container = (spec: Manifest, name: string): Manifest => containers(spec).f
 const words = (value: unknown): string => JSON.stringify(value);
 
 test('the base and the example make no copy: the database archives nothing, has no sidecar, and no way out', () => {
-    assert.deepEqual(container(base, 'postgres')['args'], ['-c', 'shared_preload_libraries=pg_textsearch', '-c', 'max_connections=200', '-c', 'max_locks_per_transaction=256']);
+    assert.deepEqual(container(base, 'postgres')['args'], ['-c', 'shared_preload_libraries=pg_textsearch', '-c', 'max_connections=200', '-c', 'max_locks_per_transaction=256',
+        '-c', 'pg_textsearch.memory_limit=32MB']);
     assert.deepEqual(containers(base).map((c) => c['name']), ['postgres']);
     const example = manifests('deploy/example/kustomization.yaml')[0] as Manifest;
     assert.equal(example['components'], undefined, 'the example names no component');
@@ -40,8 +41,9 @@ test('the copies\' component: the archive after the base\'s own settings, every 
     assert.deepEqual([component['apiVersion'], component['kind']], ['kustomize.config.k8s.io/v1alpha1', 'Component']);
     assert.deepEqual(component['patches'], [{ path: 'database.yaml', target: { group: 'apps', version: 'v1', kind: 'StatefulSet', name: 'database' } }]);
     const args = container(withCopies, 'postgres')['args'] as string[];
-    assert.deepEqual(args.slice(0, 6), container(base, 'postgres')['args'], 'the base\'s settings kept, first');
-    assert.deepEqual(args.slice(6), ['-c', 'archive_mode=on', '-c', 'archive_command=node /opt/genesysbrain/tools/copies/main.ts archive %p %f', '-c', 'archive_timeout=240']);
+    const own = container(base, 'postgres')['args'] as string[];
+    assert.deepEqual(args.slice(0, own.length), own, 'the base\'s settings kept, first');
+    assert.deepEqual(args.slice(own.length), ['-c', 'archive_mode=on', '-c', 'archive_command=node /opt/genesysbrain/tools/copies/main.ts archive %p %f', '-c', 'archive_timeout=240']);
     assert.deepEqual(container(withCopies, 'postgres')['envFrom'], [{ configMapRef: { name: 'copies' } }]);
 });
 
@@ -65,9 +67,12 @@ test('the copies\' pods hold the recipient, the place\'s credentials and a store
     for (const text of [words(copiesPatch), words(manifests('deploy/copies/network.yaml'))]) assert.doesNotMatch(text, /KEY_FILE|"key"|copies-restore/);
 });
 
-test('@lesson the database\'s image says its own version, the tag its build gives, empty where it gives none: declared last, after every layer a tag must not change', () => {
+// @lesson -- red with nothing run between the tag's declaration and the version it gives: buildah takes a layer it has by an `ENV`'s words as the
+// recipe writes them, and by a `RUN`'s with the arguments' values, so that an image of the same files under another tag would say the first one's.
+test('@lesson the database\'s image says its own version, the tag its build gives, empty where it gives none: declared after every layer a tag must not change, and before a step that is run, by which each tag has a layer of its own', () => {
     const instructions = readFileSync(join(REPO, 'tools/db/postgres.Dockerfile'), 'utf8').split('\n').filter((line) => /^[A-Z]+ /.test(line));
-    assert.deepEqual(instructions.slice(-2), ['ARG GENESYSBRAIN_VERSION=', 'ENV GENESYSBRAIN_VERSION=${GENESYSBRAIN_VERSION}']);
+    const [declared, run, given] = instructions.slice(-3) as [string, string, string];
+    assert.deepEqual([declared, run.split(' ')[0], given], ['ARG GENESYSBRAIN_VERSION=', 'RUN', 'ENV GENESYSBRAIN_VERSION=${GENESYSBRAIN_VERSION}']);
     assert.equal(instructions.filter((line) => line.includes('GENESYSBRAIN_VERSION')).length, 2);
 });
 

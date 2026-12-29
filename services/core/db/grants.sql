@@ -11,8 +11,9 @@
 -- Two roles per service. The schema's owner, which nothing logs in as, holds the schema: an owner may drop or
 -- create anything in it, whoever owns what is there, so the role the service runs as owns nothing, and a process
 -- that is taken over cannot drop the tables it uses. That role holds USAGE on the schema and the four privileges on
--- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched; a table made later reaches
--- it whether the installing role makes it, as this install does, or the schema's owner does.
+-- its tables, and MAINTAIN, with which it vacuums and analyzes what a deletion touched and rebuilds its Spaces' index of
+-- words; a table made later reaches it whether the installing role makes it, as this install does, or the schema's
+-- owner does.
 
 -- core: owns 68 tables
 CREATE ROLE "svc_core_owner" NOINHERIT NOLOGIN;
@@ -30,7 +31,7 @@ GRANT USAGE ON SEQUENCE "core"."vocabulary_generations" TO "svc_core";
 
 -- No cross-schema grant is issued: a service that needs another service's data calls that service, and a query
 -- that has to span two schemas says the two are one deployable, never a GRANT here. USAGE on extensions is none:
--- that schema holds pgvector's types, functions and operators and no service's data, and a role without it cannot
--- name a vector type in a query (ddl.sql says why pgvector has a schema of its own).
+-- that schema holds the types, functions and operators of pgvector and pg_textsearch and no service's data, and a role
+-- without it cannot name one in a query (ddl.sql says why they have a schema of their own).
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 

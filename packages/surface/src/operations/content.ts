@@ -226,8 +226,8 @@ export const edgeSearch: Operation = {
         + 'HOST_UNVERIFIED for a host no administrator approved -- and the core reads those levels again as it reads the rows, which only narrow, '
         + 'with the credential and the Spaces its subject reads: one withdrawn meanwhile is 401 unauthorized or 403 not_a_member, nothing in clear; '
         + 'rows in clear are rendered by the masker in its TLS (presentation tls_clear), each row masked as stored and beside each tag of its text '
-        + "and of its brief its value by that row's own writing, or why it stays a tag (values, briefValues); where no family is let out the rows "
-        + "stay masked and the presentation says why. Each request released to be rendered in clear is in the project's audit. Asked for an answer "
+        + "and of its brief its value, or why it stays a tag (values, briefValues); where no family is let out the rows stay masked and the "
+        + "presentation says why. Each request released to be rendered in clear is in the project's audit. Asked for an answer "
         + 'or its reason (want), the answer beside the rows, masked as they are, as the sealed search answers it, and in clear rendered as '
         + 'they are, beside its tags and handles their values (answer.values), read in one statement after its model -- a declared limit: the '
         + "words and numbers its model copied into its text from a row later taken out of the reader's reach are not tracked --: the masker seals for the "
@@ -368,9 +368,10 @@ export const sendMessage: Operation = {
         + "fact kept private after an agent's text is published by its asker's gesture alone, pub, which writes it again, published, bound to "
         + "the turn that names it and marked as published by its credential (400 invalid_request where pub names no fact of the conversation, "
         + "one published, or one private by the conversation's choice or an end user's). A memory its asker asks forgotten its model proposes, of "
-        + "those its thread or its rows showed it -- a row with every copy its writer wrote of its words, what displaces a row, a document beside "
-        + "one --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside "
-        + "its rows it left out and the next step (TurnMemory); the turn deletes none, and its asker's client deletes those she confirms "
+        + "those its thread or its rows showed it -- a row with the same writer's copies of its words that the search found, what displaces a row, a "
+        + "document that stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says "
+        + "and who may forget it, within a bound past which it says how many documents it left out and the next step (TurnMemory); the turn "
+        + "deletes none, and its asker's client deletes those she confirms "
         + "(forgetFacts). Then one write holds the turn, its answer and "
         + "its facts, masked, the turn's values sealed by the masker: a deletion "
         + "in the Space during the turn, or a person's erasure, writes nothing and answers 503 unavailable with Retry-After, the whole turn to "
@@ -544,11 +545,11 @@ export const deleteConversation: Operation = {
     description: "Its author deletes it, or the project's owner or an administrator under a member's session: another reader finds none, 404 "
         + "conversation_not_found. One transaction: the Space's deletion counter moved first, so that a turn of the Space in flight writes nothing "
         + "and answers 503; the conversation and its facts' documents locked; its thread deleted with its turns' writes, its facts' documents "
-        + 'with every row of theirs; every answer, in any thread and any Space, whose completions were shown one of those writes or whose reads '
-        + "saw one of those documents' versions retired, with every later answer of its thread, a note saying that a source it rested on was "
-        + "deleted in its place; its facts' ids' rows taken with it, their ids of the core's form, which no client's write names; the upkeep of "
-        + "what it touched asked. An administrator's deletion of another's conversation writes its audit line. Once it committed, the masker's "
-        + 'sessions of the workspace end.',
+        + 'with every row of theirs; retired, every answer, in any thread and any Space, whose completions were shown one of those writes or one '
+        + "of those documents' versions, or that rests on a version of the catalog that goes with them or loses its texts, and every later answer "
+        + "of its thread, a note saying that a source it rested on was deleted in its place; its facts' ids' rows taken with it, their ids of the "
+        + "core's form, which no client's write names; the upkeep of what it touched asked. An administrator's deletion of another's conversation "
+        + "writes its audit line. Once it committed, the masker's sessions of the workspace end.",
     security: [{ session: [] }, { apiKey: [] }],
     parameters: [param('ProjectId'), param('SpaceId'), param('ConversationId'), param('RequestProof'), param('EndUser')],
     responses: {
@@ -629,16 +630,16 @@ export const forgetFacts: Operation = {
     tags: ['conversations'],
     summary: "The memories a turn's answer proposed forgotten deleted, those its asker confirms in one call: each with every answer derived from it in any thread.",
     description: "Its asker's alone, the conversation's author: another reader finds none, 404 conversation_not_found. The ids are those its answer "
-        + "proposed (TurnMemory.forget), as it named them, a row's copies each by its own id; one it did not propose is not_proposed, and no turn "
-        + "deletes a memory by itself. Each "
+        + "proposed (TurnMemory.forget), as it named them, a row's copies each by its own id; one it did not propose is not_proposed, a document "
+        + "of pages it proposed not_found, since only a memory is forgotten so, and no turn deletes a memory by itself. Each memory "
         + "proposed is deleted where its asker may forget it: its own, or any where she owns or administers the project, whose forgetting of "
         + "another's writes its audit line; else not_permitted. One transaction, the Space's deletion counter moved first where one may be "
         + "forgotten, so that a turn of the Space in flight writes nothing and answers 503: the memories deleted as one set, as documents are, "
-        + "every answer whose completions were shown one or whose thread listed one retired, with every later answer of its thread, its proposing "
-        + "answer among them, which rested on every memory it proposed: a later confirmation of that proposal, of the same ids or of others, "
-        + "answers 410 answer_retired. So a client confirms in one call every id it means to forget, the others then forgotten only by asking "
-        + "again in a new turn. One that forgets nothing keeps no counter moved and answers what it did not, each with why. Once it forgot one, "
-        + "the masker's sessions of the workspace end.",
+        + "every answer whose completions were shown one, whose thread listed one, or that rests on a version of the catalog that goes with them "
+        + "or loses its texts, retired, with every later answer of its thread, its proposing answer among them, which rested on every memory it "
+        + "proposed: a later confirmation of that proposal, of the same ids or of others, answers 410 answer_retired. So a client confirms in one "
+        + "call every id it means to forget, the others then forgotten only by asking again in a new turn. One that forgets nothing keeps no "
+        + "counter moved and answers what it did not, each with why. Once it forgot one, the masker's sessions of the workspace end.",
     security: [{ session: [] }, { apiKey: [] }],
     parameters: [param('ProjectId'), param('SpaceId'), param('ConversationId'), param('MessageId'), param('RequestProof'), param('EndUser')],
     requestBody: { required: true, content: json(ForgettingAsked) },

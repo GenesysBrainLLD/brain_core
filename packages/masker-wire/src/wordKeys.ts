@@ -1,5 +1,6 @@
 // The keys of a person's name's words on the wire (docs/architecture/formats/tags.md, "mw1_"): what a write proposes with an identity, the
-// core keeps and hands back with the project's newest names, and a question's or a turn's masking reads a word as the name it is a word of.
+// core keeps and hands back with the names it hands a question, those of the Spaces its asker reads, and a chat's turn, the project's
+// newest; their masking reads a word as the name it is a word of.
 
 /** The key of a word of a person's name, as data the schema writes its CHECK from: its prefix, then its digest's lowercase hex digits. */
 export const WORD_KEY_FORM = Object.freeze({ prefix: 'mw1_', hexDigits: 64 } as const);

@@ -40,10 +40,12 @@ country's national or tax identifier, or a number labelled in another language, 
 ([Limits](limits.md#numbers-amounts-dates-and-identifiers)).
 Then the project's profile decides what of it is masked, and each name and value is given its tag.
 The model alone reads a text in pieces of it: windows of at most 3,000 units and 2,304 of its tokens, overlapping, and, read again alone,
-stretches of it -- a name's words, those of a link whose host has a public domain, a label and its number, a container the profile leaves in
-clear --, each within 8,192 of its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units: the
-rules, a name carried to its other occurrences written with a capital or in a script with no capitals, a value's copies, the identities and
-their partial names, and the tags, so that a page past the model's tokens is masked as any page.
+stretches of it -- a name's words, those of a link, a label and its number, a container the profile leaves in clear --, each within 8,192 of
+its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units: the rules, a name carried to its
+other occurrences written with a capital or in a script with no capitals, a value's copies, the identities and their partial names, and the
+tags, so that a page past the model's tokens is masked as any page.
+A typed write's records are read together, each value with the ones beside it, and a new value of their key is then written one way in all
+of them ([What holds now](what-holds-now.md#a-records-unit)).
 A text that holds a literal looking like a tag is escaped first, so that no writer can forge one.
 A write may carry tags copied from a masked read, of its own Space or another's: a tag written in the form a masked read writes it is a
 copy, not a literal, and the masker puts in its place the value its writer reads in clear, which the Space written in masks as its own.
@@ -115,9 +117,9 @@ Each masking reads the profile at its request and stamps the profile's version o
 A change of the profile that masks again a category a version left in clear withholds that version, whether a reader of the masker reads
 that category or not: no reader reads it and no model is sent it, until a version masked under the new profile replaces it. The change
 answers how many versions it withheld, not which. A page masked under the weaker profile that the first stage has not built yet ends
-refused, `masked_under_a_weaker_profile`, to be sent again. Every answer that rested on a version it withholds is retired, with the later
-answers of its thread, a note in the place of each saying that a source it rested on is withheld by the project's masking profile, while
-the turns of a conversation stay as they were masked.
+refused, `masked_under_a_weaker_profile`, to be sent again. Every answer that rested on a version it withholds, or on an earlier one of the
+same document, is retired, with the later answers of its thread, a note in the place of each saying that a source it rested on is withheld
+by the project's masking profile, while the turns of a conversation stay as they were masked.
 Each change of the profile writes its audit line, kept as long as the project.
 
 ## Who may see what in clear
@@ -127,7 +129,9 @@ Asked in clear, each family of tags leaves in clear only where every level allow
 issuer, the key's app, and, for an MCP host, the administrators' approval of that host; any one of them forbidding it keeps the family
 masked, and the reply says why. Every level allows it unless an administrator forbids it, but two that start closed: a key's read
 cone, and an MCP host no administrator approved.
-A key reads the rows others published in its read cone in clear only where its issuer gave that cone the clear.
+A key reads the rows others published in its read cone in clear only where its issuer gave that cone the clear. Without it each tag of
+theirs stays a tag, `not_held`, whether or not a value stands behind it, so that the key does not learn which; `gb auth status` tells a key
+its cone's level, `readClear`.
 The levels are read again by the statement that reads the rows: a key revoked meanwhile is answered nothing in clear, and so is a person who
 is no longer a member of one of the request's Spaces and does not administer the project ([Limits](limits.md#access)).
 An answer asked in clear is rendered from what its reader still reads once its model has answered. A row out of the reader's reach by
@@ -142,11 +146,12 @@ answer masked. A row replaced, deleted or unpublished while it is read keeps its
 The masker renders the values: at the edge, in its own TLS; on the sealed path, encrypted for the client's reply key, which the core relays
 and cannot open.
 Each tag of a row is rendered beside its value, or beside why it stays a tag: an amount, an address or a date of birth by the write it was
-masked in; a name or an identifier by the first spelling of its identity the row's write holds, else the first its Space holds, so that
-one identity written two ways may be shown one way; a card by its last four digits.
-A value standing beside a row is rendered by its record's own write and by the page it rests on: a tag its record copied from another
-passage of its section, or from its brief, stays a tag, `not_held`. A name or an identifier that an answer gives off what holds now in the
-place of a row's value ([What holds now](what-holds-now.md#what-a-reader-is-shown)) is rendered by the write of the record that states it.
+masked in; a name or an identifier by the first spelling of its identity the row's write holds, else the first that another write the reply
+reads in clear in the same Space holds, so that one identity written two ways may be shown one way; a card by its last four digits.
+A value standing beside a row is rendered so by its record's own write, and an amount, an address or a date of birth by the page the record
+rests on too: such a tag that the record copied from another passage of its section, or from its brief, stays a tag, `not_held`. A name or
+an identifier that an answer gives off what holds now in the place of a row's value ([What holds
+now](what-holds-now.md#what-a-reader-is-shown)) is rendered by the write of the record that states it.
 Whoever wrote them, they are rendered so where the search names writers or a source, which narrow the rows it finds.
 Each request served in clear writes a line of the project's audit, with what it served counted.
 A change of an exit switch or of an MCP host's approval writes its audit line with the state before and after, kept as long as the

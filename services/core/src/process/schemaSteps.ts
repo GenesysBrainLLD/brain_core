@@ -3,6 +3,16 @@
 // `from`. Every change of services/core/db/ddl.sql or grants.sql writes its step here, after the last, its SQL naming the schema of all it
 // makes, so that the chain leads from the first mark to the tree's (schema.test.ts holds it, and each step to the schema it ends at).
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * A function's statement as services/core/db holds it, for the step that changes it: its text once, as the DDL copies it, for as long as
+ * the function stays so. Once a release holds a step, its SQL stays as it was: before the function is changed again, the step is given the
+ * text it had, in the place of this call (docs/architecture/data.md, "A change of the schema").
+ */
+const functionOf = (file: string): string => readFileSync(join(import.meta.dirname, '..', '..', 'db', file), 'utf8');
+
 /** One step of the schema's: from one mark to the next, the SQL that makes the difference. */
 export type SchemaStep = { readonly from: string; readonly to: string; readonly at: string; readonly sql: string };
 
@@ -37,10 +47,54 @@ ALTER TABLE "core"."conversations" ADD COLUMN "generation" bigint NOT NULL DEFAU
         sql: '',
     },
     {
-        // The account port's one row; and a project's deletion the account service told, its line's actor the system's.
+        // What holds of a unit whose statements take each other's place in a ring; a Space's column that nothing read; and pg_textsearch beside
+        // pgvector: its release that corrects the words' search has a composite type, which Postgres makes in pg_catalog under
+        // allow_system_table_mods alone, and the extension does not move. So it is made anew there, and with it every Space's index of words,
+        // whose scores the release before may have left wrong: after a merge that followed a rebuild, or after a VACUUM of a large one that a
+        // crash cut short. A rebuild's leftovers go. The indexes are built in the step's transaction, some six seconds every 100,000 passages,
+        // and it holds four locks a Space. One process builds them: past some 100,000 passages of a Space the extension would ask the server for
+        // others, and fail, at every start, where it has none to give.
         from: 'genesysbrain schema d24c5b7a9e1ef6bc7b82a3d65a62d251d2c981e29daeebdd70f3f506410404f2',
-        to: 'genesysbrain schema 505b7cabb0ef10088936c71c2cf2db71f4c2ad038f70db605e0faae8556b8f28',
-        at: 'ec20c66cc3bc62a13f95042787e14b98f03d0871',
+        to: 'genesysbrain schema 11a655cf234ed0b288c40e4dab45fad99f1677bba6a3b376eb587ba105096ed4',
+        at: 'e9eaf2365363ef25b2e84d63629222bbb29be53c',
+        sql: `${functionOf('unit_front.sql')}
+ALTER TABLE "core"."clusters" DROP COLUMN "access_rekey";
+SET LOCAL max_parallel_maintenance_workers = 0;
+DO $step$
+DECLARE
+    library constant text := pg_catalog.current_setting('pg_textsearch.library_version', true);
+    leaves text[];
+    held record;
+    leaf text;
+BEGIN
+    IF (pg_catalog.regexp_match(library, '^([0-9]+)[.]([0-9]+)'))::integer[] < ARRAY[1, 7] THEN
+        RAISE EXCEPTION 'the server runs pg_textsearch %, where this schema needs 1.7.0 or later: install the version tools/db/textsearch.sh pins, restart the server, then start again; nothing is changed', library;
+    END IF;
+    -- Each Space's partition, by its name, whether its index is there or not. Dropped are the index of that name and what a rebuild cut short
+    -- left, which is invalid: anything else that depends on the extension is somebody's own, and refuses the drop below.
+    SELECT pg_catalog.array_agg(c.relname::pg_catalog.text ORDER BY c.relname) INTO leaves FROM pg_catalog.pg_class c
+        WHERE c.relnamespace = 'core'::pg_catalog.regnamespace AND c.relkind = 'r' AND c.relname ~ '^passage_lexicon_[0-9a-f]{32}$';
+    FOR held IN SELECT c.relname FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid JOIN pg_catalog.pg_class t ON t.oid = i.indrelid
+            JOIN pg_catalog.pg_am a ON a.oid = c.relam
+        WHERE a.amname = 'bm25' AND t.relnamespace = 'core'::pg_catalog.regnamespace AND t.relname = ANY (leaves) AND (c.relname = t.relname || '_bm25' OR NOT i.indisvalid) ORDER BY c.relname LOOP
+        EXECUTE pg_catalog.format('DROP INDEX core.%I', held.relname);
+    END LOOP;
+    DROP EXTENSION IF EXISTS pg_textsearch;
+    CREATE EXTENSION pg_textsearch SCHEMA extensions;
+    FOREACH leaf IN ARRAY coalesce(leaves, '{}') LOOP
+        EXECUTE pg_catalog.format('CREATE INDEX %I ON core.%I USING bm25 (lexicon) WITH (text_config = %L)', leaf || '_bm25', leaf, 'english');
+    END LOOP;
+END
+$step$;`,
+    },
+    {
+        // The account port's one row; and a project's deletion the account service told, its line's actor the system's. An author's conversations by
+        // their ids, which her list pages by: the index that finds them holds the id too. What a job put back waits on at the model provider, which
+        // its state says. And what the account service says besides a suspension: a project its account is closing, read-only, and another owner,
+        // whose line the audit takes.
+        from: 'genesysbrain schema 11a655cf234ed0b288c40e4dab45fad99f1677bba6a3b376eb587ba105096ed4',
+        to: 'genesysbrain schema 7d5f42243af62fdc5206f7b64dbd5b2f3c2fcce92cd3855079e66d4310b605f8',
+        at: 'f2ee1604414bce273c24ff399df5dfe44fcce8c1',
         sql: `CREATE TABLE "core"."account_port" (
     "port_id" boolean NOT NULL,
     "cursor" text NOT NULL DEFAULT '',
@@ -56,30 +110,12 @@ ALTER TABLE "core"."conversations" ADD COLUMN "generation" bigint NOT NULL DEFAU
 ALTER TABLE "core"."deletion_audits" DROP CONSTRAINT "deletion_audits_actor_kind_chk",
     DROP CONSTRAINT "deletion_audits_actor_of_kind_chk",
     ADD CONSTRAINT "deletion_audits_actor_kind_chk" CHECK (actor_kind IN ('subject','api_key','system')),
-    ADD CONSTRAINT "deletion_audits_actor_of_kind_chk" CHECK ((actor_kind = 'api_key') = (kind = 'end_user') AND (actor_kind <> 'system' OR kind = 'project'));`,
-    },
-    {
-        // An author's conversations by their ids, which her list pages by: the index that finds them holds the id too.
-        from: 'genesysbrain schema 505b7cabb0ef10088936c71c2cf2db71f4c2ad038f70db605e0faae8556b8f28',
-        to: 'genesysbrain schema c3006c417f1a566c5c9b2fe833dc345211807f6e4c398cf2ebe094a04815cf5b',
-        at: 'e0a98dd4e8aad2b2ceed83b3f6482180b61754c2',
-        sql: `DROP INDEX "core"."conversations_owner_idx";
-CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id", "conversation_id");`,
-    },
-    {
-        // What a job put back waits on at the model provider, which its state says.
-        from: 'genesysbrain schema c3006c417f1a566c5c9b2fe833dc345211807f6e4c398cf2ebe094a04815cf5b',
-        to: 'genesysbrain schema f4c431d511cb99b37b148736a6123eeeeb6182735a0ef58bfbfd62d187f0f18a',
-        at: '0d12357234d0efb0eea9a2588fd4d4e5ffb6bea2',
-        sql: `ALTER TABLE "core"."ingest_jobs" ADD COLUMN "waiting_on" text,
-    ADD CONSTRAINT "ingest_jobs_waiting_on_chk" CHECK (waiting_on IS NULL OR waiting_on IN ('provider_quota','provider_admission'));`,
-    },
-    {
-        // What the account service says besides a suspension: a project its account is closing, read-only, and another owner, whose line the audit takes.
-        from: 'genesysbrain schema f4c431d511cb99b37b148736a6123eeeeb6182735a0ef58bfbfd62d187f0f18a',
-        to: 'genesysbrain schema a04d2ba7f8d8fee6175994f464265809f846e9b8a85f86998cd4cd10853d21be',
-        at: '826856f7ada0e8193a6b14b1ce4d60ca8325e884',
-        sql: `ALTER TABLE "core"."projects" DROP CONSTRAINT "projects_status_enum",
+    ADD CONSTRAINT "deletion_audits_actor_of_kind_chk" CHECK ((actor_kind = 'api_key') = (kind = 'end_user') AND (actor_kind <> 'system' OR kind = 'project'));
+DROP INDEX "core"."conversations_owner_idx";
+CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id", "conversation_id");
+ALTER TABLE "core"."ingest_jobs" ADD COLUMN "waiting_on" text,
+    ADD CONSTRAINT "ingest_jobs_waiting_on_chk" CHECK (waiting_on IS NULL OR waiting_on IN ('provider_quota','provider_admission'));
+ALTER TABLE "core"."projects" DROP CONSTRAINT "projects_status_enum",
     ADD CONSTRAINT "projects_status_enum" CHECK (status IN ('active','inactive','suspended','read_only'));
 ALTER TABLE "core"."audit_logs" DROP CONSTRAINT "audit_logs_action_chk",
     ADD CONSTRAINT "audit_logs_action_chk" CHECK (action IN ('app_created','app_updated','host_approval_changed','app_deleted','api_key_issued','api_key_rotated','api_key_adopted','api_key_revoked','api_keys_revoked_held_by','project_updated','exit_switch_changed','release_switch_changed','owner_changed','administrator_added','administrator_removed','member_added','member_removed','identities_linked','identities_vetoed','identities_unmerged','identities_unmerge_removed','person_erasure_confirmed','person_request_closed','closing_grant_created','closing_grant_deleted','type_declared','type_open','type_closed','masking_profile_changed','served_in_clear'));`,

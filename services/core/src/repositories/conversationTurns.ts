@@ -44,6 +44,12 @@ const mineOf = (projectId: SQLWrapper, spaceId: string, conversationId: string, 
     WHERE c.project_id = ${projectId} AND c.cluster_id = ${spaceId} AND c.conversation_id = ${conversationId}
     AND c.owner_kind = ${owner.kind}::pg_catalog.text AND c.owner_id = ${owner.id}::pg_catalog.text)`;
 
+/**
+ * Of the versions an answer's row keeps among its sources, those its reads saw, which a turn asked again and a history read by: the first its answer
+ * counts, and every one where it counts none, its replies having shown words of no other (turnRoute.ts, answerKept). `row` names the message.
+ */
+const versionsSeen = (row: 'a' | 'm') => sql.raw(`${row}.source_versions[:coalesce((${row}.answer ->> 'versionsSeen')::pg_catalog.int4, pg_catalog.cardinality(${row}.source_versions))]`);
+
 /** The turn's columns, by the statement's project. */
 export function turnColumns(db: Executor, projectId: SQLWrapper, input: TurnColumnsInput) {
     const { spaceId, conversationId } = input;
@@ -101,7 +107,7 @@ export function turnColumns(db: Executor, projectId: SQLWrapper, input: TurnColu
             FROM core.conversations c WHERE c.project_id = ${projectId} AND c.cluster_id = ${spaceId} AND c.conversation_id = ${conversationId})`,
         turnOfOperation: sql<OperationRow | null>`(SELECT pg_catalog.jsonb_build_object('conversationId', m.conversation_id, 'message', m.family_id, 'position', m.position,
             'fingerprint', m.request_fingerprint, 'shown', m.shown, 'rows', ${input.shown(db, projectId, sql`m.shown`)}, 'namespace', m.tier3_ns,
-            'answer', coalesce(a.answer, m.answer), 'answerId', a.family_id, 'results', a.results, 'versions', a.source_versions,
+            'answer', coalesce(a.answer, m.answer), 'answerId', a.family_id, 'results', a.results, 'versions', ${versionsSeen('a')},
             'released', pg_catalog.encode(a.released, 'hex'))
             FROM core.conversation_messages m LEFT JOIN core.conversation_messages a ON a.project_id = m.project_id AND a.cluster_id = m.cluster_id
                 AND a.conversation_id = m.conversation_id AND a.position = m.position + 1 AND a.role = 'answer'
@@ -300,18 +306,20 @@ export type HistoryColumnsInput = {
 export function historyColumns(projectId: SQLWrapper, input: HistoryColumnsInput) {
     // In clear, an answer's turn, the message before it, read once: its write, the rows its reply showed and its own id.
     const clear = input.clear ? sql`, 'familyId', m.family_id, 'namespace', m.tier3_ns, 'results', m.results, 'blob', pg_catalog.encode(m.released, 'hex'),
-        'versions', m.source_versions, 'turnNamespace', t.tier3_ns, 'turnShown', t.shown, 'turnMessage', t.family_id` : sql``;
+        'versions', ${versionsSeen('m')}, 'turnNamespace', t.tier3_ns, 'turnShown', t.shown, 'turnMessage', t.family_id` : sql``;
     const turnOf = input.clear ? sql` LEFT JOIN LATERAL (SELECT t.tier3_ns, t.shown, t.family_id FROM core.conversation_messages t WHERE m.role = 'answer'
         AND t.project_id = ${projectId} AND t.cluster_id = ${input.spaceId} AND t.conversation_id = ${input.conversationId} AND t.position = m.position - 1 LIMIT 1) t ON true` : sql``;
+    // Its messages gathered by ARRAY: jsonb_agg pays a list inside one by its square, and an answer in clear that counts the lines of hundreds of thousands of
+    // documents keeps a version of each.
     return {
-        historyPage: sql<readonly HistoryRow[] | null>`(SELECT CASE WHEN ${mineOf(projectId, input.spaceId, input.conversationId, input.owner)} THEN coalesce((
-            SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('position', m.position, 'role', m.role, 'speaker', m.speaker,
+        historyPage: sql<readonly HistoryRow[] | null>`(SELECT CASE WHEN ${mineOf(projectId, input.spaceId, input.conversationId, input.owner)} THEN pg_catalog.to_jsonb(ARRAY(
+            SELECT pg_catalog.jsonb_build_object('position', m.position, 'role', m.role, 'speaker', m.speaker,
                 'writtenAt', pg_catalog.to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), 'text', m.text, 'answer', m.answer,
                 'released', m.released IS NOT NULL,
-                'catalog', pg_catalog.cardinality(m.source_types) > 0 AND m.released IS NULL${clear}) ORDER BY m.position)
+                'catalog', pg_catalog.cardinality(m.source_types) > 0 AND m.released IS NULL${clear})
             FROM (SELECT l.position, l.role, l.speaker, l.created_at, l.text, l.answer, l.released, l.family_id, l.tier3_ns, l.results, l.source_versions, l.source_types
                 FROM core.conversation_messages l WHERE l.project_id = ${projectId} AND l.cluster_id = ${input.spaceId} AND l.conversation_id = ${input.conversationId}
-                AND l.position > ${input.after}::pg_catalog.int4 AND l.role <> 'gone' ORDER BY l.position LIMIT ${input.limit + 1}::pg_catalog.int4) m${turnOf}), '[]'::pg_catalog.jsonb) END)`,
+                AND l.position > ${input.after}::pg_catalog.int4 AND l.role <> 'gone' ORDER BY l.position LIMIT ${input.limit + 1}::pg_catalog.int4) m${turnOf} ORDER BY m.position)) END)`,
     };
 }
 

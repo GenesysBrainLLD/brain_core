@@ -124,8 +124,8 @@ export const OPENED_TOOLS = frozen({
             + 'cursor holds the type\'s id, the last unit\'s key and the classes\' generation: a renamed type keeps its place, and a reply says '
             + '"reread" where the classes moved since. Names and words are written in clear where '
             + 'the memory holds them masked: "participant" and "mentions" a name, or a tag as a reply writes it; a role; the values of "field", '
-            + '"contains", "contains_any" and "cell", and a column\'s name. The masker masks them as it masks a question, and the core reads the call '
-            + 'masked. A type\'s name, a field\'s as "field" and "contains" key it, and any other name of "where" pass where the catalog holds them -- '
+            + '"contains", "contains_any" and "cell", and a column\'s name. The masker masks them as it masks a question, the value of a field or of a '
+            + 'column as its rows write it, and the core reads the call masked. A type\'s name, a field\'s as "field" and "contains" key it, and any other name of "where" pass where the catalog holds them -- '
             + 'a type of it or "table_line", the type\'s own fields --, and a call naming any other is refused by the tool naming the member it stands '
             + 'in and listing the catalog, never the name; a document\'s id, a number, a day and a cursor pass as written, each held to its form first.',
         roundTrips: `${GATE}, the catalog's names among what it carries; a page of a type's units 3 statements and 6 round trips, the tool's 2 `

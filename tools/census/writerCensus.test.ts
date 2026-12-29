@@ -44,7 +44,7 @@ const BARRIERS = {
     request: { at: ['services/core/src/repositories/personRequests.ts'], holds: 'the asking\'s statement under the mark\'s rule (sealedIngestFacts.ts, erasureMarkHeld): the project\'s erasure mark held FOR SHARE and compared with the one its snapshot read, so that a request asked while a step of her erasure holds the mark writes nothing, one asked before her erasure\'s identities\' step is cleared by it, and one asked after finds her identity no more' },
     purge: { at: ['services/core/src/repositories/erasureMaterial.ts'], holds: 'a purge\'s keeping of the names a Space held last under the mark\'s rule (sealedIngestFacts.ts, erasureMarkHeld): the mark held alone, in the erasures\' line whole, before the keys of the project\'s texts are read and to its commit, and a canonical written only of a value its last statement deletes, which an erasure committed before the mark was held took' },
     declared: { at: ['services/core/src/repositories/typeDeclarations.ts'], holds: 'a type\'s declaration by an administrator: its names and texts held by the masker in the declaration\'s one call and refused where they name a person or hold a value (services/masker/src/calls/typeMask.ts, type_holds_data), so that its version and its vocabulary\'s unit write nothing of hers' },
-    nothing: { at: [], holds: 'nothing of a person written: a row or its content taken away, a job\'s state, lease or outcome, a stage\'s job, or a version withheld' },
+    nothing: { at: [], holds: 'nothing of a person written: a row or its content taken away, a job\'s state, lease or outcome, a stage\'s job, a version withheld, or invented rows, nobody\'s' },
 } as const;
 type Barrier = keyof typeof BARRIERS;
 
@@ -147,6 +147,10 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, Barrier]> = [
     ['identity_proposals', 'tools/identity-bench/drive.ts', 'driveProject', 'nothing'],
     // The question's series with the step on: the judgments of its own scratch database emptied, so that the step asks the model all along.
     ['identity_judgments', 'tools/masking-benchmark/latency.real.ts', 'the module', 'nothing'],
+    // The check of a release on a server: the query of its large Space, whose rows are invented (tools/release/installation/large.ts).
+    ['documents', 'tools/release/installation/large.ts', 'largeQuery', 'nothing'],
+    ['passage_lexicon', 'tools/release/installation/large.ts', 'largeQuery', 'nothing'],
+    ['passages', 'tools/release/installation/large.ts', 'largeQuery', 'nothing'],
 
     ['person_requests', 'services/core/src/repositories/personRequests.ts', 'askingCtes', 'request'],
 
@@ -239,6 +243,7 @@ const WHY = {
     index: 'the index\'s own SQLite store, which holds no table of the schema (tools/indexer/db.ts)',
     bench: 'the identity bench\'s command, whose psql drops, when the run is told to stop, the scratch databases named with its bench\'s pid, and writes no row (tools/identity-bench/run.sh)',
     restore: 'the restore\'s data step, which loads every table of the schema, its names read from the catalog, from a cluster the copies recovered into a database the schema\'s step just made, empty, as its superuser and as the replication loads, in one transaction (tools/copies/load.ts)',
+    check: 'the check of a release on a server: its people\'s issuer, Keycloak, and the database that is Keycloak\'s alone, which hold no table of the schema (tools/release/server/)',
 } as const;
 
 /** What a file of no reading names that the census reads as a writer may: the schema core; a client of a database. */
@@ -280,6 +285,7 @@ const LEFT_OUT: ReadonlyArray<readonly [string, keyof typeof WHY, ...Named[]]> =
     ['tools/identity-bench/run.sh', 'bench', CLIENT],
     ['tools/copies/load.ts', 'restore'],
     ['tools/indexer/db.ts', 'index'],
+    ['tools/release/server/cluster/issuer.yaml', 'check', CLIENT],
 ];
 /** The entry that leaves a file out: its own, or its folder's -- an SQL file of the folder itself, as the oracle reads its cases (tools/db/oracle.test.ts). */
 const leftOutBy = (file: string) => LEFT_OUT.find(([entry]) => entry === file || (entry.endsWith('/') && file.startsWith(entry) && /^[^/]*\.sql$/.test(file.slice(entry.length))));
@@ -902,8 +908,8 @@ test('@lesson a suite and a fixture are left out by gate 2\'s rule, never by nam
     assert.deepEqual(plantedCensus({ 'tools/clients/testing/stray.sh': '#!/bin/sh\npsql -X -c "SELECT 1"\n' }).named, ['tools/clients/testing/stray.sh: a client of a database']);
 });
 
-test('what is left out by name is the gate\'s, the emission, the index\'s, the identity bench\'s command, the restore\'s data step and the account document\'s Python records: one named and gone, writing or naming no more, is red; a folder named leaves out its SQL files', () => {
-    assert.deepEqual([...new Set(LEFT_OUT.map(([, why]) => why))].sort(), ['account', 'bench', 'emission', 'gate', 'index', 'restore']);
+test('what is left out by name is the gate\'s, the emission, the index\'s, the identity bench\'s command, the restore\'s data step, the issuer of a release\'s check and the account document\'s Python records: one named and gone, writing or naming no more, is red; a folder named leaves out its SQL files', () => {
+    assert.deepEqual([...new Set(LEFT_OUT.map(([, why]) => why))].sort(), ['account', 'bench', 'check', 'emission', 'gate', 'index', 'restore']);
     const [listed] = LEFT_OUT.find(([file]) => file === 'tools/db/service-role.ts')!;
     const gone = plantedCensus({}, [listed]);
     assert.deepEqual(leftOutFaults(gone.files, gone), [`${listed}: gone`]);

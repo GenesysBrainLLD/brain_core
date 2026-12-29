@@ -2,7 +2,7 @@
 // in its name and never computed by a second rule here, so that a change of the gate shows as the cases it turns red. A case is a
 // request, a subject's or a key's with its two cones, and the rows the one statement finds for it: the project's, each Space's live
 // row, the reader's ownership, grant and memberships. The cases cross what the gate reads, each check against those after it, and what
-// it does not: a rekey, an access rotation, the incarnation. A refused list is answered before any row, so it is asked on worlds that
+// it does not: a rekey, the incarnation. A refused list is answered before any row, so it is asked on worlds that
 // would each answer otherwise. The controls are deliberately wrong gates, one per check and per order, each refuted by some case.
 // spaceRead.test.ts holds the gate's refusals and its order; services/core/src/repositories/spaceReadFacts.test.ts reads the facts off rows.
 
@@ -28,8 +28,8 @@ const project = (patch: Partial<ProjectFacts> = {}): ProjectFacts => ({
     status: 'active', incarnationId: INCARNATION, subjectIsOwner: false, subjectIsAdministrator: false, ...patch,
 });
 
-/** How a Space with a live row stands, and what the one statement reads of it so: a live row, whatever its rekey or its access rotation. */
-const STANDING = { settled: true, rekeying: true, rotating: true } as const;
+/** How a Space with a live row stands, and what the one statement reads of it so: a live row, whatever its rekey. */
+const STANDING = { settled: true, rekeying: true } as const;
 
 /**
  * The rows: the project's, or none for one absent or tombstoned; the Spaces with a live row, an id not listed having none, absent or
@@ -234,10 +234,8 @@ const CASES: ReadonlyArray<readonly [group: string, cases: readonly Case[]]> = [
     ["what the request's gate does not read", [
         ['a Space mid-rekey beside a settled one: admitted, the gate open through a rekey', asReader(['s1', 's2']),
             { ...MEMBER, spaces: { s1: 'rekeying', s2: 'settled' } }, admitted('s1', 's2')],
-        ['a Space whose access rotation is pending: admitted, the gate open through a rotation', asReader(['s1']), { ...MEMBER, spaces: { s1: 'rotating' } },
-            admitted('s1')],
-        ['a Space mid-rotation beside one gone, to the owner: space_not_found, naming the gone one alone', asReader(['s4', 's1']),
-            { ...OWNER, spaces: { s1: 'rotating' } }, refused('space_not_found', 's4')],
+        ['a Space mid-rekey beside one gone, to the owner: space_not_found, naming the gone one alone', asReader(['s4', 's1']),
+            { ...OWNER, spaces: { s1: 'rekeying' } }, refused('space_not_found', 's4')],
         ['another incarnation of the project: admitted, the gate handed none to compare', asReader(['s1']),
             { ...MEMBER, project: project({ incarnationId: ANOTHER_INCARNATION }) }, admitted('s1')],
     ]],
@@ -265,8 +263,8 @@ const CASES: ReadonlyArray<readonly [group: string, cases: readonly Case[]]> = [
         ['an inactive project: project_not_active', asKey(['s1'], ['s1']), { ...CONES, project: project({ status: 'inactive' }) }, refused('project_not_active')],
         ['a suspended project, the Space of its read cone gone: project_not_active, the status answered before existence', asKey(['r1'], ['s1'], ['r1']),
             { project: project({ status: 'suspended' }) }, refused('project_not_active')],
-        ['a Space of its write cone mid-rekey and one of its read cone mid-rotation: admitted', asKey(['r1', 's1'], ['s1'], ['r1']),
-            { project: project(), spaces: { s1: 'rekeying', r1: 'rotating' } }, admitted('r1', 's1')],
+        ['a Space of its write cone and one of its read cone, both mid-rekey: admitted', asKey(['r1', 's1'], ['s1'], ['r1']),
+            { project: project(), spaces: { s1: 'rekeying', r1: 'rekeying' } }, admitted('r1', 's1')],
         ['another incarnation of the project: admitted', asKey(['s1'], ['s1'], ['r1']), { ...CONES, project: project({ incarnationId: ANOTHER_INCARNATION }) },
             admitted('s1')],
     ]],

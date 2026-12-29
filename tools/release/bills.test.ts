@@ -12,7 +12,7 @@ import { test } from 'node:test';
 import { treeRead } from '../compare/release.ts';
 import { repoFiles } from '../files.ts';
 import { BILLS, disagreements, locksIn, packagesIn, writeBills, type Bill } from './bills.ts';
-import { NotMade } from './made.ts';
+import { NotMade, WORKFLOW, uvIn } from './made.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const refuses = (body: () => unknown, words: RegExp): void => assert.throws(body, (error: unknown) => error instanceof NotMade && words.test(error.message));
@@ -87,7 +87,7 @@ console.log(JSON.stringify({ metadata: { tools: [{ vendor: 'A', name: 'uv', vers
     }
 }
 
-const PINNED = /uv\/releases\/download\/([\d.]+)\//.exec(readFileSync(join(REPO, '.github', 'workflows', 'ci.yml'), 'utf8'))?.[1] as string;
+const PINNED = uvIn(readFileSync(join(REPO, WORKFLOW), 'utf8')) as string;
 
 test('the bills are written under the release\'s names, its number and its licence in each, npm\'s with the packages that build it marked and of the kind 1.0.0\'s was, whatever npm is set to say', (t) => {
     process.env.npm_config_sbom_type = 'application';

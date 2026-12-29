@@ -11,6 +11,7 @@
 import { ESCAPE, escapeAt, pinned, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { type Category, DEFAULT_PROFILE, type DecidingContainer, isCategory, masks, NESTED_BY_NATURE, type Profile, type Reading, TAG_TYPE } from '../categories.ts';
 import { numbersWhole } from '../detectors/amount.ts';
+import { writtenAsABic } from '../detectors/identifiers.ts';
 import { isMark } from '../detectors/separators.ts';
 import { DETECTOR_CATEGORY, type DetectorSpan } from '../detectors/types.ts';
 import { type EntityType, NAME_TYPES, type NameType, TIER3_TYPES } from '../entities.ts';
@@ -26,7 +27,7 @@ import { Dictionary, type Edges, marked, type Marked } from './dictionary.ts';
 import { asFolded, type Folded, foldText, holdsAsFolded, pointView, unfolded } from './fold.ts';
 import { failedGate, type GateName, gateNames } from './gates.ts';
 import { Occupancy, reachOf } from './occupancy.ts';
-import { holdsItsKind, modelValueCanonical, openingAt } from './modelValues.ts';
+import { holdsItsKind, holdsSpokenNumber, modelValueCanonical, openingAt } from './modelValues.ts';
 import { choose, type Contender } from './readings.ts';
 import { propagateNames } from './propagation.ts';
 import { type Url, urlsOf, urlWords, urlWritingCanonical } from './urls.ts';
@@ -47,7 +48,15 @@ export type ResolveContext = {
      * over as many words as the scan's bound, whatever this write masks (HELD_WORDS_MOST).
      */
     readonly knowsNames?: boolean;
+    /** The stretches a contract writes around a typed write's values (calls/ingestMask.ts): read as any text, no reading's and no span's (besideWords). */
+    readonly words?: ContractWords;
 };
+
+/** A contract's words by place: `all` of them, and those `between` its values, the marks inside a value aside. */
+export type ContractWords = { readonly all: Occupancy; readonly between: Occupancy };
+
+/** A line of a typed write's value, or a piece of one, that the masking of the write's text hides, and the span it stands under there, `held` (hiddenInValues). */
+export type HiddenLine = { readonly start: number; readonly end: number; readonly held: { readonly start: number; readonly end: number } };
 
 const NO_REGISTRY: ResolveContext = { profile: DEFAULT_PROFILE, knownName: () => undefined };
 
@@ -78,6 +87,8 @@ export type ResolvedSpans = {
     /** The name readings of the URLs' own text the profile releases, off: what the keys read beside `readings` (pipeline/clearNames.ts). */
     readonly urlReleased: readonly DecidedReading[];
     readonly offContainers: readonly OffContainer[];
+    /** What the masking of a typed write's text hides of its values: where some of it stays in clear here, no tag stands for it, and the write is refused. */
+    readonly hidden: readonly HiddenLine[];
     readonly counts: {
         readonly gated: Readonly<Record<GateName, number>>;
         /** The model's values that hold no character of their kind, dropped (modelValues.ts, holdsItsKind). */
@@ -268,13 +279,20 @@ const ANOTHER_CHARACTER = /[\p{L}\p{N}]/u;
 /** The most rounds of the decision: each masks more than the one before, so they end long before. */
 const ROUNDS = 8;
 
-export function resolveSpans(text: string, detectorSpans: readonly DetectorSpan[], nerSpans: readonly NerSpan[], ctx: ResolveContext = NO_REGISTRY): ResolvedSpans {
+export function resolveSpans(text: string, detected: readonly DetectorSpan[], modelled: readonly NerSpan[], ctx: ResolveContext = NO_REGISTRY): ResolvedSpans {
+    const { rules: detectorSpans, read: nerSpans } = ctx.words === undefined ? { rules: detected, read: modelled } : besideWords(text, detected, modelled, ctx.words);
     // A span of any family whose start or end falls inside a number's writing takes it whole (detectors/amount.ts, numbersWhole): a rule's and
     // a model's value here, a model's name once the gates have read it as the model gave it -- widened first, a name glued to a number's last
     // letter would fall on the sub-word gate, the number in clear with it. A model's value or name that cuts a sum stops at its edge, and the sum
     // is read as the rules read an amount: under another family's tag, a key releasing that family would show it.
     const whole = numbersWhole(text);
     const sums: Array<{ start: number; end: number }> = [];
+    // A reading that runs over a contract's words cuts what sums it cuts as the model gave it: none of its pieces beside them may reach one.
+    if (ctx.words !== undefined) {
+        const { all } = ctx.words, cut: Stretch[] = [];
+        whole(modelled.filter((s) => all.overlaps(s)).map(fromNer).filter((c) => !isModelName(c) || isStill(text, c, c)), cut);
+        sums.push(...cut.filter((sum) => !all.overlaps(sum)));
+    }
     // The URLs' own text's readings stand apart until the precedence has spoken (THE URLS' OWN TEXT).
     const fromModel = nerSpans.filter((s) => s.fromUrl !== true).map(fromNer);
     // The model's values: each kept where it holds a character of its kind, the others dropped and counted.
@@ -473,6 +491,7 @@ export function resolveSpans(text: string, detectorSpans: readonly DetectorSpan[
         readings: decided,
         urlReleased,
         offContainers,
+        hidden: ctx.words === undefined ? [] : hiddenInValues(text, detected, modelled, ctx.words, ctx),
         counts: {
             gated, valueless, ruled, propagated: propagated.length, extended, dropped: chosen.dropped, remainders: chosen.remainders,
             residue: chosen.residue,
@@ -538,22 +557,58 @@ function urlTextSpans(text: string, nerSpans: readonly NerSpan[], taken: readonl
 /** A letter, a digit or a mark: what a piece of a reading begins and ends with, each code point as the fold reads it (pipeline/fold.ts, asFolded). */
 const PIECE_EDGE = /[\p{L}\p{N}\p{M}]/u;
 
-/**
- * The pieces of a reading the occupancy leaves free: each run of its positions no span covers, trimmed to a letter, a digit or a mark at its
- * ends, and kept where it is still what its reading is, as the precedence keeps a loser's (keepsPiece): a name's through the gates -- no edge
- * cut through a word, a letter --, a value's holding a character of its kind.
- */
-function freePieces(text: string, c: Candidate, occupied: Occupancy): Candidate[] {
-    const out: Candidate[] = [];
-    for (let at = c.start; at < c.end;) {
-        while (at < c.end && occupied.covers(at)) at++;
+type Stretch = { readonly start: number; readonly end: number };
+
+/** What the occupancy leaves free of a stretch: each run of its positions no span covers, trimmed to a letter, a digit or a mark at its ends. */
+function freeStretches(text: string, of: Stretch, occupied: Occupancy): Stretch[] {
+    const out: Stretch[] = [];
+    for (let at = of.start; at < of.end;) {
+        while (at < of.end && occupied.covers(at)) at++;
         let end = at;
-        while (end < c.end && !occupied.covers(end)) end++;
+        while (end < of.end && !occupied.covers(end)) end++;
         const piece = trimmedPiece(text, at, end);
-        if (piece !== undefined && (isModelName(c) ? failedGate(text, piece) === undefined : holdsItsKind(categoryOf(c), text, piece))) out.push({ ...c, ...piece } as Candidate);
+        if (piece !== undefined) out.push(piece);
         at = end;
     }
     return out;
+}
+
+/** Whether a piece of a reading is still what its reading is: a name's through the gates -- no edge cut through a word, a letter --, a value's holding a character of its kind. */
+const isStill = (text: string, c: Candidate, piece: Stretch): boolean =>
+    (isModelName(c) ? failedGate(text, piece) === undefined : holdsItsKind(categoryOf(c), text, piece));
+
+/** The pieces of a reading the occupancy leaves free, each kept as the precedence keeps a loser's (keepsPiece): where it is still what its reading is. */
+const freePieces = (text: string, c: Candidate, occupied: Occupancy): Candidate[] =>
+    freeStretches(text, c, occupied).filter((piece) => isStill(text, c, piece)).map((piece) => ({ ...c, ...piece } as Candidate));
+
+/**
+ * The rules' and the model's readings of a text that writes a contract's words around its values, past those words, which are nobody's data:
+ * a reading of a word alone is none, and a model's that runs over a word is its pieces in the values beside it. A value's lines are a piece
+ * each, where each is still what the reading is; else, and a card always, whose tag says four digits, the value is one, from its first line's
+ * edge to its last one's. A piece that is not -- three digits of a card, a number a name ends by --, or a card's in two values, no tag stands
+ * for (hiddenInValues). A rule's value runs over no word, a colon, a line's end or a mark at each edge of one. The words are read all the
+ * same: a label says what stands beside it.
+ */
+function besideWords(text: string, rules: readonly DetectorSpan[], read: readonly NerSpan[], words: ContractWords): { readonly rules: readonly DetectorSpan[]; readonly read: readonly NerSpan[] } {
+    const inValues = (s: NerSpan): NerSpan[] => {
+        const reading = fromNer(s);
+        const card = s.category === 'card';
+        const values = freeStretches(text, s, words.between).map((value) => freeStretches(text, value, words.all)).filter((lines) => lines.length > 0);
+        const still = (piece: Stretch) => isStill(text, reading, piece) && !(card && values.length > 1);
+        return values.flatMap((lines) => {
+            const whole = { start: lines[0]!.start, end: lines.at(-1)!.end };
+            return still(whole) && (card || !lines.every(still)) ? [whole] : lines.filter(still);
+        }).map((piece): NerSpan => ({ ...s, ...piece }));
+    };
+    return { rules: rules.filter((r) => !words.all.overlaps(r)), read: read.flatMap((s) => (words.all.overlaps(s) ? inValues(s) : [s])) };
+}
+
+/**
+ * What the masking of a typed write's text hides of its values, the contract's words read there as any others: each span of it, by the lines of
+ * the values it holds. None may stand in clear in the write (mask.ts, maskInStretches), however its readings part between two values here.
+ */
+function hiddenInValues(text: string, detected: readonly DetectorSpan[], modelled: readonly NerSpan[], words: ContractWords, { words: _, ...ctx }: ResolveContext): HiddenLine[] {
+    return resolveSpans(text, detected, modelled, ctx).spans.flatMap(({ start, end }) => freeStretches(text, { start, end }, words.all).map((line) => ({ ...line, held: { start, end } })));
 }
 
 /** The stretch [from, to) trimmed to a letter, a digit or a mark at its ends (PIECE_EDGE); undefined where none is left. */
@@ -572,9 +627,9 @@ function trimmedPiece(text: string, from: number, to: number): { readonly start:
 export type CopiedSpan = { readonly start: number; readonly end: number; readonly type: EntityType; readonly category?: Reading | undefined };
 
 /** The reading a copied value is taken as, by its tag's type, one whose canonical its type decides; an identifier's its proved one alone. */
-const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = {
+export const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = Object.freeze({
     PERSON: 'person', ORGANIZATION: 'organization', LOCATION: 'city', EMAIL: 'email', PHONE: 'phone', DOMAIN: 'domain', AMOUNT: 'amount', ADDRESS: 'address', DOB: 'dob',
-};
+});
 
 /**
  * The final spans with each copied value's interval (calls/copies.ts) one span of its tag's type, a span inside it its own, one across or over
@@ -582,13 +637,21 @@ const COPIED_READING: Readonly<Partial<Record<EntityType, Reading>>> = {
  * to be refused (calls/ingestMask.ts), an identifier of no proved reading, and one a rule's value or a card crosses with a piece of its kind.
  */
 export function withCopies(text: string, spans: readonly FinalSpan[], copies: readonly CopiedSpan[], ctx: ResolveContext): FinalSpan[] {
-    let out = [...spans];
+    // The spans stand by start, never one over another (readings.ts, Chosen): those before the copy, and those after it, the nearest last, so
+    // that copies in the text's order are placed in one walk of it.
+    const before: FinalSpan[] = [], after = [...spans].reverse();
     for (const copy of copies) {
         const category = copy.category ?? COPIED_READING[copy.type];
-        const over = out.filter((s) => s.start < copy.end && s.end > copy.start);
         if (category === undefined) continue;
+        while (before.length > 0 && before.at(-1)!.end > copy.start) after.push(before.pop()!);
+        while (after.length > 0 && after.at(-1)!.end <= copy.start) before.push(after.pop()!);
+        const over: FinalSpan[] = [];
+        while (after.length > 0 && after.at(-1)!.start < copy.end) over.push(after.pop()!);
         const one = over.length === 1 && over[0]!.start <= copy.start && over[0]!.end >= copy.end ? over[0]! : undefined;
-        if (one !== undefined && ((one as NameCandidate).tagType ?? one.type) === copy.type && (isModelName(one) || (one.start === copy.start && one.end === copy.end))) continue;
+        if (one !== undefined && ((one as NameCandidate).tagType ?? one.type) === copy.type && (isModelName(one) || (one.start === copy.start && one.end === copy.end))) {
+            after.push(one);
+            continue;
+        }
         const pieces: FinalSpan[] = [];
         let crossed = false;
         for (const s of over) {
@@ -603,13 +666,16 @@ export function withCopies(text: string, spans: readonly FinalSpan[], copies: re
                 }
             }
         }
-        if (crossed) continue;
+        if (crossed) {
+            after.push(...over.reverse());
+            continue;
+        }
         const span: FinalSpan = (NAME_TYPES as readonly string[]).includes(copy.type)
             ? namedAs(text, { start: copy.start, end: copy.end, type: copy.type as NameType, source: 'ner', score: 1, category }, copy.type as NameType, ctx)
             : { start: copy.start, end: copy.end, type: copy.type as ValueCandidate['type'], source: 'ner', score: 1, category };
-        out = [...out.filter((s) => !over.includes(s)), ...pieces, span].sort((a, b) => a.start - b.start || a.end - b.end);
+        after.push(...[...pieces, span].sort((a, b) => b.start - a.start));
     }
-    return out;
+    return [...before, ...after.reverse()];
 }
 
 /** No model value a rule read: what a copy's pieces are judged beside (keepsPiece), the rule's own spans being kept or crossed whole. */
@@ -719,14 +785,26 @@ const SORTED = new WeakMap<object, { readonly sorted: ReadonlyArray<{ start: num
 export const NUMBERS: SealedSet<Reading> = new SealedSet<Reading>(['amount', 'age', 'dob', 'card', 'bank_account', 'iban', 'bank_code', 'national_id', 'tax_id',
     'ip_address', 'postcode']);
 
+/**
+ * The numbers of a bank, a State or a machine, which a text writes in digits: a reading of one that holds none is of a name's words ("Harwell
+ * Savings Bank" read as an IBAN), and goes after a name's reading of the same words (readings.ts). One read out in English
+ * (modelValues.ts, holdsSpokenNumber) and a bank's code in letters alone (ISO 9362; detectors/identifiers.ts, writtenAsABic) stay as they are
+ * read, and so do a sum, an age and a date, which are written in words too. One read out in another language beside a bank's name stays hidden,
+ * and may take the name's tag.
+ */
+const IN_DIGITS: ReadonlySet<Reading> = new Set<Reading>(['bank_account', 'iban', 'bank_code', 'national_id', 'tax_id', 'passport', 'driving_licence', 'ip_address']);
+
 const isPartCategory = (category: Reading): boolean => category === 'street' || category === 'postcode' || category === 'city' || category === 'region' || category === 'country';
 
 /** A read of a candidate: its place at the precedence and the voter it belongs to. */
 function readOf(text: string, c: Candidate, voter: number, extra: Partial<Read> = {}): Read {
+    const category = categoryOf(c);
+    const surface = text.slice(c.start, c.end);
     return {
-        start: c.start, end: c.end, candidate: c, category: categoryOf(c), voter, source: c.source, rank: c.source === 'detector' ? 0 : 2,
-        name: isModelName(c), digit: holdsAsFolded(text.slice(c.start, c.end), DIGIT),
-        ...(c.source !== 'detector' && categoryOf(c) === 'username' && HANDLE_AS_NAME.test(text.slice(c.start, c.end)) ? { handleAsName: true } : {}),
+        start: c.start, end: c.end, candidate: c, category, voter, source: c.source, rank: c.source === 'detector' ? 0 : 2,
+        name: isModelName(c), digit: holdsAsFolded(surface, DIGIT),
+        ...(c.source !== 'detector' && category === 'username' && HANDLE_AS_NAME.test(surface) ? { handleAsName: true } : {}),
+        ...(IN_DIGITS.has(category) && !writtenAsABic(surface) && !holdsSpokenNumber(surface) ? { inDigits: true } : {}),
         ...(c.source === 'detector' ? { detector: c.detector } : { score: c.score }), ...extra,
     } as Read;
 }
@@ -740,7 +818,9 @@ function attempt(text: string, ctx: ResolveContext, readings: readonly Candidate
     const { profile } = ctx;
     const voters = [...base, ...extras.map((e) => e.voter)];
     const decision = decide(voters, profile, ctx.knownName);
-    const reads: Read[] = [...readings.map((c, i) => readOf(text, c, i)), ...extras.map((e, k) => ({ ...e.read, voter: base.length + k }))];
+    // A name of a category left in clear, masked for a value its words are elsewhere, writes no name's tag over that value's reading.
+    const leftClear = (c: Candidate) => { const category = categoryOf(c); return isModelName(c) && isCategory(category) && !masks(profile, category); };
+    const reads: Read[] = [...readings.map((c, i) => readOf(text, c, i, leftClear(c) ? { released: true } : {})), ...extras.map((e, k) => ({ ...e.read, voter: base.length + k }))];
     const onOf = (i: number) => reads[i]!.masked === true || decision.on[i]!;
 
     // The identities the decision leaves in clear, by key: a key no voter holds is of an identity new to the write.
@@ -750,7 +830,7 @@ function attempt(text: string, ctx: ResolveContext, readings: readonly Candidate
     // The addresses: every reading of a part, masked or not, and the known rests of the addresses the model read whole.
     const parts: Part[] = reads.filter((r) => r.voter < base.length && (r.category === 'address' || isPartCategory(r.category)))
         .map((r) => ({ start: r.start, end: r.end, category: r.category, ...(r.score === undefined ? {} : { score: r.score }) }));
-    const allParts = [...parts, ...knownRests(text, parts)];
+    const allParts = [...parts, ...knownRests(text, parts, ctx.words?.all)];
     const addressReads: Read[] = [];
     const whole = wholeUnder(profile);
     const rest = restUnder(profile);
@@ -964,7 +1044,9 @@ function attempt(text: string, ctx: ResolveContext, readings: readonly Candidate
 
     // The precedence over the masked readings; a loser keeps each piece no winner covers that is still what its reading is.
     const pool = [...reads.filter((_, i) => onOf(i)), ...held.map((h) => h.read), ...addressReads];
-    const chosen = choose(text, pool, (piece, loser) => keepsPiece(text, piece, loser, ruled), (loser, piece) => {
+    // What one keeps of a value it took whole starts and ends at no mark of the value's lines, which stand in the masked text as written.
+    const inAMark = (piece: Stretch) => ctx.words !== undefined && (ctx.words.all.covers(piece.start) || ctx.words.all.covers(piece.end - 1));
+    const chosen = choose(text, pool, (piece, loser) => !inAMark(piece) && keepsPiece(text, piece, loser, ruled), (loser, piece) => {
         const c = loser.candidate;
         // A rule's value cut to a piece is no longer the value the rule read, nor its canonical: the piece's is its own text's, as the
         // model's value's would be.

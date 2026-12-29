@@ -10,8 +10,12 @@ document's third stage: extracted from its text, or, for an agent's typed write,
 A record states one fact of a type of the project's catalog. Its unit is what the fact is about: the record's type and the values of
 the fields its type names as its key, each identity those values name read as its class at the reader's generation; the record's other
 participants do not make it another unit. Two records of one key, in one document or in two, state facts of one unit.
-A key is compared as the masker wrote it: a value read as a name in one record, a tag there, and left a word in another makes two
-units, and nothing says so. The records tool, which lists a unit a row by its key's values, shows them ([Limits](limits.md)).
+A key is compared as the masker wrote it. A typed write writes a value of its key one way in all its records, whatever stands beside it, so
+that one thing is one unit whoever writes it: under the tag that the type's records in the project hold of it already, in any Space; else
+under the one by which a record of the write hides the whole of it; else as a word. A value that those records show as a word, or of which
+one hides a part alone, stays as each record reads it. A filter of the records tool by that field asks it as the records write it.
+[Limits](limits.md#identities-one-for-two-and-two-for-one) says what can still make two units of one thing; where the rows that the tool
+lists may hold such a case, its reply says so.
 A type whose key names no field makes each record a unit of its own, and so does a record whose key's fields are not stated, or are
 stated by a date no day reads or by a value masked as no one thing -- `[REDACTED]`, a card's last four digits.
 
@@ -34,7 +38,7 @@ An occurrence dated by one time alone -- a day, a month, a year, or a time relat
 time, and so is one that lasts and is dated by its start alone; a state whose two bounds are one time holds from it, its end open.
 A record whose type dates it by one field (`at`) holds from that day on, its end open: the period its document covers does not end it.
 What a writer says of itself -- a record whose key names `self`, a preference for one -- is a unit of its writer's and its speaker's
-alone, so that a person's and their agent's, written on one credential, are two units.
+alone, so that a person's and their agent's, written on one credential, are two units. The masker leaves the word in clear there.
 Of any other unit, a person and their agent writing on one credential are one writer, and their statements said are two sources.
 
 ## The rule
@@ -44,6 +48,9 @@ A statement stays in front until a source proves it no longer holds: a later dat
 source's later word, a correction, or a replacement that names it.
 So two sources that disagree, neither proving the other wrong, both stand in front, and the reader is shown both values, latest
 stated first.
+Statements can contradict each other in a circle, each finding wrong, by a correction, the value that another gives. Such a circle proves
+nothing: its values stand in front together, as those of sources that disagree do, until a statement outside it closes them. Where each of
+them is itself a correction, the field may be left with no value instead ([Limits](limits.md#search-answers-and-days)).
 An end stated for a day still to come closes nothing before that day.
 An occurrence's end is undone only by a statement attested after the end's day that says it takes place, standing at the day read: a
 statement of the end's own day undoes nothing, so a memory that cancels an occurrence and states it again leaves it ended.

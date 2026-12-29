@@ -13688,7 +13688,7 @@
      "code": "unavailable",
      "action": "retry",
      "retryable": true,
-     "nextStep": "Ask again after Retry-After: a write under the same Idempotency-Key is the same write."
+     "nextStep": "Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write."
     }
    },
    "429 rate_limited, Retry-After 1": {

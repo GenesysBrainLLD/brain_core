@@ -26,7 +26,7 @@ export function mintTestRoot(): TestRoot {
     return { kid: thumbprint(jwk), jwk, privateKey };
 }
 
-/** A test anchor: a main root, a recovery root, and the spec a test release compiles. */
+/** A test anchor: a main root, a recovery root, and the spec a client is given. */
 export type TestAnchor = { readonly principal: TestRoot; readonly recovery: TestRoot; readonly spec: AnchorSpec };
 
 export function mintTestAnchor(extra: Pick<AnchorSpec, 'floors' | 'revoked'> = {}): TestAnchor {

@@ -26,8 +26,8 @@ const SPACE_IDS = ['s1', 's2', 's3', 's4', 's5'] as const;
 /** What a client may write where a Space's id is asked: a Space of the project, an absent one, a person's name in a Space's form. */
 const ASKED = [...SPACE_IDS, 'absent', 'ilvana_torsk'] as const;
 
-/** A Space of a world: its row's state and rotation, which the gate's facts read nothing of, its epoch, and whether its row is live. */
-type Space = { readonly spaceId: string; readonly state: string; readonly accessRekey: boolean; readonly epoch: number; readonly live: boolean };
+/** A Space of a world: its row's state, which the gate's facts read nothing of, its epoch, and whether its row is live. */
+type Space = { readonly spaceId: string; readonly state: string; readonly epoch: number; readonly live: boolean };
 type World = {
     readonly project: ProjectReadFacts['project']; readonly spaces: readonly Space[]; readonly members: ReadonlySet<string>; readonly caller: SpaceReadCaller; readonly asked: readonly string[];
 };
@@ -35,7 +35,7 @@ type World = {
 function world(seed: number): World {
     const g = generator(seed * 7919 + 1);
     const spaces = SPACE_IDS.filter(() => g.coin(0.85)).map((spaceId) => ({
-        spaceId, state: g.pick(['active', 'rekeying']), accessRekey: g.coin(0.3), epoch: g.int(9), live: g.coin(0.75),
+        spaceId, state: g.pick(['active', 'rekeying']), epoch: g.int(9), live: g.coin(0.75),
     }));
     const role = g.pick(['owner', 'administrator', 'member', 'member', 'stranger', 'key', 'key']);
     const asked: string[] = [];

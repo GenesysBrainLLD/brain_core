@@ -32,9 +32,9 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # The stubs' versions, which the runtime string is made of: an identity read here is the stubs'.
-VERSIONS = {"gliner2": "2.1.0", "transformers": "0.0.1+stub", "tokenizers": "0.0.2+stub"}
+VERSIONS = {"gliner2": "2.2.0", "transformers": "0.0.1+stub", "tokenizers": "0.0.2+stub"}
 TORCH_VERSION = "0.0.0+stub"
-RUNTIME = "gliner2==2.1.0 torch==0.0.0+stub transformers==0.0.1+stub tokenizers==0.0.2+stub cpu threads=1"
+RUNTIME = "gliner2==2.2.0 torch==0.0.0+stub transformers==0.0.1+stub tokenizers==0.0.2+stub cpu threads=1"
 # The steps of the load, in the order verify_and_load takes them once the files are checked.
 STEPS = ("set_num_threads", "version gliner2", "from_pretrained", "eval", "to", "version transformers",
          "version tokenizers")
@@ -68,7 +68,7 @@ class StubModel:
     """GLiNER2 reading three names, wherever a text has them: "Ada Lovelace" a person name, "Acme Inc" an organization's, "Paris" a
     city's, each at 0.9, returned in training mode and on no device, as from_pretrained returns the pinned model. Each text it reads is
     kept, with its labels, its threshold and whether the runtime's lock was held then; a test's `on_text` answers in its place, as
-    candidates (label, start, end, score) the library decodes as its own (gliner2 2.1.0, finalize_spans)."""
+    candidates (label, start, end, score) the library decodes as its own (gliner2 2.2.0, finalize_spans)."""
 
     NAMES = (("Ada Lovelace", "person name"), ("Acme Inc", "company, merchant or organization name"), ("Paris", "city"))
 
@@ -526,7 +526,7 @@ class Model:
 sys.modules["torch"] = types.SimpleNamespace(__version__="0.0.0+stub", set_num_threads=lambda n: None,
                                              inference_mode=contextlib.nullcontext)
 sys.modules["gliner2"] = types.SimpleNamespace(GLiNER2=types.SimpleNamespace(from_pretrained=lambda path: Model()))
-importlib.metadata.version = lambda name: "2.1.0"
+importlib.metadata.version = lambda name: "2.2.0"
 threading.Thread(target=give, daemon=True).start()
 runpy.run_path(sys.argv[0], run_name="__main__")
 """

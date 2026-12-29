@@ -130,7 +130,7 @@ export const HOLDS_NO_PERSON: { readonly [table: string]: readonly string[] } = 
     closing_grants: ['project_id', 'grant_id', 'writers', 'type_id', 'cluster_id', 'granted_by', 'idempotency_key_digest', 'request_fingerprint', 'granted_at'],
     cluster_members: ['project_id', 'cluster_id', 'subject', 'added_by', 'deleted_by', 'added_at', 'deleted_at'],
     clusters: ['project_id', 'cluster_id', 'state', 'created_by', 'creation_key_digest', 'creation_fingerprint', 'purge_failure', 'current_epoch',
-        'access_rekey', 'created_at', 'deleted_at', 'purge_attempts', 'purge_available_at', 'purge_owed'],
+        'created_at', 'deleted_at', 'purge_attempts', 'purge_available_at', 'purge_owed'],
     conversations: ['project_id', 'cluster_id', 'conversation_id', 'actor_kind', 'actor_id', 'owner_kind', 'owner_id', 'creation_key_digest', 'creation_fingerprint', 'private',
         'off_record', 'last_position', 'agent_text', 'created_at', 'generation'],
     creation_receipts: ['made', 'created_by', 'creation_key_digest'],

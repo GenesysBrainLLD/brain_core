@@ -102,8 +102,8 @@ that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node
 
 ## 3. The repository
 
-A clone of the repository, from the address it is published at, checked out at the release to install, by its tag -- `v1.0.1` is release
-1.0.1 --, and its packages from its lock:
+A clone of the repository, from the address it is published at, checked out at the release to install, by its tag -- `v1.0.2` is release
+1.0.2 --, and its packages from its lock:
 
 ```sh
 cd "$GB"
@@ -115,21 +115,24 @@ npm ci --no-audit --no-fund
 
 ## 4. Postgres 17, with pgvector and pg_textsearch
 
-The schema asks for Postgres 17 with pgvector, 0.8.0 or later, and pg_textsearch, whose library the server preloads
+The schema asks for Postgres 17 with pgvector, 0.8.0 or later, and pg_textsearch 1.7.0 or later, whose library the server preloads
 (`services/core/db/ddl.sql`). This page builds all three from their sources, each held to its SHA-256: Postgres from postgresql.org,
 pgvector from its release's archive, and pg_textsearch by the repository's own script, which pins its archive (`tools/db/textsearch.sh`).
 
 A server of yours instead serves as well, with those three and a superuser that signs in with a password: skip this section's two blocks,
-and give section 6's `DATABASE_URL` that server's address instead, its `psql` on the `PATH`. The first start checks neither pgvector's
-version nor who made the schema `extensions`: where the database holds pgvector there already, it is kept whatever its version, and an
-`extensions` another role made is taken as it is, its owner able to drop pgvector and every vector column with it. Give the installation a
-database that holds neither, or pgvector 0.8.0 or later in an `extensions` that pgvector's owner owns. The first start creates that
-database from the server's default template, `template1`: the template must be UTF8 and hold pgvector in no schema but `extensions` and
-pg_textsearch in none but `pg_catalog`, or the first start stops at the schema with `ddl.sql`'s message, which names where each is and
-where it belongs, and changes nothing. And an erasure's upkeep waits only
-for the transactions of the product's own database: a transaction of another database on that server, open from before the erasure, can keep
-the old vector of a passage the erasure rewrote, and its entry in the Space's index, until a later vacuum. Give the product a server of its
-own, or keep the other databases' transactions short.
+and give section 6's `DATABASE_URL` that server's address instead, its `psql` on the `PATH`. The first start refuses an older pg_textsearch,
+and checks neither pgvector's version nor who made the schema `extensions`: where the database holds pgvector there already, it is kept
+whatever its version, and an `extensions` another role made is taken as it is, its owner able to drop pgvector and every vector column with
+it. Give the installation a database that holds neither, or pgvector 0.8.0 or later in an `extensions` that pgvector's owner owns. The first
+start creates that database from the server's default template, `template1`: the template must be UTF8 and hold pgvector and pg_textsearch
+in no schema but `extensions`, or the first start stops at the schema with `ddl.sql`'s message, which names where each is and where it
+belongs, and changes nothing. And an erasure's upkeep waits only for the transactions of the product's own database: a transaction of
+another database on that server, open from before the erasure, can keep the old vector of a passage the erasure rewrote, and its entry in
+the Space's index, until a later vacuum. Give the product a server of its own, or keep the other databases' transactions short.
+
+A server of yours that runs in a container has 64 MB of shared memory unless it is given more, which searches among the words just written
+in many Spaces can use up: the server then refuses a search, or ends every connection and starts again. Give it 512 MiB, as `shm_size`
+does in `tools/db/compose.yml`, and `pg_textsearch.memory_limit=32MB` among its settings.
 
 ```sh
 cd "$GB/downloads"
@@ -147,8 +150,8 @@ cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_c
 ```
 
 Then the server's data, its superuser `postgres` signing in with a password of its own, the settings the product's database is run with
-(`deploy/kubernetes/database.yaml`) and the library preloaded, listening on this Mac's loopback alone, on a port of its own -- 55432 here,
-any free one works the same:
+(`deploy/kubernetes/database.yaml`), but for the one that a container's shared memory asks, and the library preloaded, listening on this
+Mac's loopback alone, on a port of its own -- 55432 here, any free one works the same:
 
 ```sh
 (umask 077 && head -c 24 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > "$GB/postgres-password")
@@ -174,8 +177,8 @@ uv itself, held to its SHA-256, fetches a Python 3.11 where the Mac has none:
 
 ```sh
 cd "$GB/downloads"
-curl -fsSLO https://github.com/astral-sh/uv/releases/download/0.13.5/uv-aarch64-apple-darwin.tar.gz
-echo "743f85035a1996ecb350659e01cd9faea9709829be09b1b4b03c73eaf3c9cd73  uv-aarch64-apple-darwin.tar.gz" | shasum -a 256 -c -
+curl -fsSLO https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz
+echo "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1  uv-aarch64-apple-darwin.tar.gz" | shasum -a 256 -c -
 mkdir -p "$GB/uv" && tar -xzf uv-aarch64-apple-darwin.tar.gz -C "$GB/uv" --strip-components 1
 cd "$GB/genesysbrain"
 UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
@@ -227,14 +230,15 @@ EOF
 
 A gateway compatible with OpenAI's API takes `OPENAI_BASE_URL=` its address beside them. The start reads this file into its environment
 without replacing a variable the terminal already holds (`services/core/src/process/names.ts`): a model's, a gateway's or an identity
-provider's setting exported in that terminal is the one it runs on. Start it from a terminal that has read `env.sh` alone, where `env |
-grep -E '^(GENESYSBRAIN_|OPENAI_)'` prints nothing. Where neither the file nor the environment gives any of the models' settings a value,
-the key's file and `OPENAI_BASE_URL` among them, the start runs a double of the models instead, whose answers are canned and which reaches
-no provider: it shows the steps of a write and a search, not a memory of your documents, and a turn of the chat that asks for an answer is
-refused there, `answer_unavailable`, its double holding no answer of the chat's form (`tools/product/testing/modelAnswers.ts`). Where some
-have a value and the others not, the API refuses to start, naming the setting it lacks -- or the masker, once the runtimes have loaded,
-for the answer's and the reasoning's models. A folder whose documents a double embedded is not
-one to name your models in: start your models in a folder of their own.
+provider's setting exported in that terminal is the one it runs on. Start it from a terminal that has read `env.sh` alone, where `env | grep
+-E '^(GENESYSBRAIN_|OPENAI_)'` prints nothing. Where neither the file nor the environment gives any of the models' settings a value, the
+key's file and `OPENAI_BASE_URL` among them, the start runs a double of the models instead, which reaches no provider
+(`tools/product/testing/modelAnswers.ts`): it shows the steps of a write, a search and a turn of the chat, not what a model makes of your
+documents. Its answers begin `TEST A double answers, not a model`, and give the passage nearest to the question in words; of each section of
+a document it writes the same invented event, followed by the section's own words, and a record for each person named there. Where some of
+those settings have a value and the others not, the API refuses to start, naming the setting it lacks -- or the masker, once the runtimes
+have loaded, for the answer's and the reasoning's models. A folder whose documents a double embedded is not one to name your models in:
+start your models in a folder of their own.
 
 Each attempt of a model call has its own budget where the call gives none: `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60,000 unless set, and
 `GENESYSBRAIN_EMBEDDING_TIMEOUT_MS`, 30,000 unless set, each a whole number of milliseconds from 1,000 to 2,147,483,647; an ingest stage's
@@ -321,17 +325,17 @@ the masker's file and in the core's, and the anchor the clients verify them with
 there, and none takes its place before all three are whole. Where the command is cut short, by a full disk or by the power, nothing is
 lost: run it again.
 
-After a renewal, by who reads the anchor:
+After a renewal, once the product is on, by who reads the anchor:
 
 - **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at
   each call of a tool.
-- **A program of yours on one of the SDKs** that was running: start it again, so that it reads the file and makes its client anew. Until
-  then, a client that has not read the masker's certificates yet is refused at its first call that needs them: a sealed one,
+- **A copy of the anchor**, on this Mac or elsewhere: replace it first, with the file as it is now. A program that starts on the old one is
+  refused, by the codes below: at once, or, where it keeps the certificates in a store, as the TypeScript client may, once those have ended.
+- **A program of yours on one of the SDKs** that was running: then start it again, so that it reads the file and makes its client anew.
+  Until then, a client that has not read the masker's certificates yet is refused at its first call that needs them: a sealed one,
   `anchor_root_unknown`, before it is sent; `listIdentities` in clear, which seals nothing, `reply_signing_key_unknown`. One that has read
-  them goes on until they end; its replies in clear are then refused, `reply_signing_key_unknown`. A program that starts after the renewal
-  goes on by itself, with the stores it keeps.
-- **A copy of the anchor**, on this Mac or elsewhere: replace it with the file as it is now. A program that reads the old one is refused, by
-  the same codes: at once, or, where it keeps the certificates in a store, as the TypeScript client may, once those have ended.
+  them goes on until they end; its replies in clear are then refused, `reply_signing_key_unknown`. A program that starts on the anchor as it
+  is now goes on by itself, with the stores it keeps.
 
 **Where a reply was refused, `reply_signing_key_unknown`, the core has done what the call asked**: a `sendMessage` so refused may have
 written its turn, and asked anew would write it a second time. So read the anchor's file again, make the client anew, and look at what is
@@ -465,7 +469,9 @@ Then two blocks of this page as the new release holds it, `docs/guide/install-ma
 Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
 pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
 wrote. On a server of yours leave section 4's block out: note what `SHOW server_version` answers, then bring that server to the Postgres the
-page names by its own means, both extensions built again for it. Then the server and the packages:
+page names by its own means, both extensions built again for it, pg_textsearch at the version that `tools/db/textsearch.sh` names in the
+clone, and start it again. On an older one the product's start stops, `the server runs pg_textsearch <its version>`, and changes nothing.
+Then the server and the packages:
 
 ```sh
 { pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start; } &&
@@ -509,6 +515,12 @@ It brings the folder's database to the new release's schema, its rows kept, wher
 tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
 documents stay in the old one's database.
 
+From 1.0.2 or older, this first start also rebuilds every Space's index of words, by itself: it takes some six seconds longer for every
+100,000 passages, and nothing answers meanwhile. Cut short, it is undone whole or done whole: start again either way. On a server of yours,
+an index or a view of your own that uses pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`,
+nothing changed: drop yours, start, and make it again once the product is up. And it waits for a transaction open elsewhere that has read the
+product's tables, as in a `psql` of yours.
+
 An upgrade leaves the masker's certificates as they are. Where they have ended, the start says so and nothing comes up: [renew
 them](#renewing-its-certificates), and the same block starts the product. A renewal is no part of an upgrade otherwise: make it once this
 one has ended, with a start that comes up.
@@ -520,7 +532,7 @@ Going back puts the copy in the place of what the newer release left, and the cl
 - **What was written after the copy**: the older release starts without it. What was deleted, erased or revoked after the copy is back: ask
   each again, from your own record of them. Whoever signed in after the copy signs in again.
 - **A renewal made after the copy, or in the copy itself**: the masker's certificates, and their anchor, are those of the copy, for as long
-  as they hold. Each program on an SDK that was running is started again, and each copy of the anchor replaced, as after [a
+  as they hold. Each copy of the anchor is replaced, then each program on an SDK that was running is started again, as after [a
   renewal](#renewing-its-certificates).
 - **One refusal to whoever follows the feed**, `400 invalid_request`, its issue `invalid_cursor`: they read its changes again from the
   start, since the core's ticket key is made anew. Under the old key, a follower that had read past the copy would miss, in silence, what is
@@ -579,11 +591,18 @@ It copies `$B`, which you keep for as long as `$AFTER` is there, before it touch
   exchange "$AFTER/copy" "$AFTER" && clone_at "$TAG" && rm -rf "$AFTER/copy"
 ```
 
-On a server of yours, run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in
-use another name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back
-`$DB-part-` and the moment, and puts the copy back anew. It drops none. The last line prints the name of the database, `$DB`. Where it
-prints none, nothing has changed, and `$B/up/database` cannot be read or is empty: put the name back by the upgrade's line for it, `$B/up`
-in the place of `$GB/up`, and run this again before you go on:
+On a server of yours, back to 1.0.2 or older, first bring its pg_textsearch to 1.5.1, the version those releases name, by its own means or by
+the script of theirs, which `git -C "$GB/genesysbrain" show v1.0.2:tools/db/textsearch.sh` prints, and start it again: on the newer one
+`pg_restore` stops, `permission denied to create "pg_catalog.bm25field"`. While the older one runs, nothing can write or search in the newer
+release's database, set aside: it opens again under the newer one, which you put back before you go forward again.
+
+Then run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in use another
+name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back `$DB-part-` and
+the moment, and puts the copy back anew. It drops none. `PGOPTIONS` has the server make each index of the copy with one process, in at most
+1 GB of memory of its own. Left to itself, it makes a large Space's with several, for which it needs nearly 64 MB of shared memory, all that
+a Postgres in a container has unless told otherwise, and processes that it cannot start where those it may have are all taken. The last line
+prints the name of the database, `$DB`. Where it prints none, nothing has changed, and `$B/up/database` cannot be read or is empty: put the
+name back by the upgrade's line for it, `$B/up` in the place of `$GB/up`, and run this again before you go on:
 
 ```sh
 restore() {
@@ -595,7 +614,8 @@ SELECT EXISTS (SELECT FROM pg_database WHERE datname = :'db') AS there,
 ALTER DATABASE :"db" RENAME TO :"aside";
 \endif
 EOF
-    pg_restore --create --exit-on-error -d "$DATABASE_URL" "$AFTER/copy/database" &&
+    PGOPTIONS='-c max_parallel_maintenance_workers=0 -c maintenance_work_mem=1GB' \
+      pg_restore --create --exit-on-error -d "$DATABASE_URL" "$AFTER/copy/database" &&
     psql "${DATABASE_URL%/*}/$DB" -X -v ON_ERROR_STOP=1 -c ANALYZE && rm "$AFTER/copy/database"
 }
 DB="$(cat "$B/up/database")" && [ -n "$DB" ] && printf '%s\n' "$DB"
@@ -700,8 +720,8 @@ EOF
 ```
 
 Then the server and the packages, by the upgrade's block for them, section 5's block as the clone now holds it, and the start. The ticket
-key came back with `up`, and is not made anew; so did the newer release's certificates and their anchor, for which each program on an SDK
-that was running is started again, and each copy of the anchor replaced. Where the upgrade had stopped before its own Node or Postgres was
+key came back with `up`, and is not made anew; so did the newer release's certificates and their anchor, for which each copy of the anchor
+is replaced, then each program on an SDK that was running started again. Where the upgrade had stopped before its own Node or Postgres was
 in place, the older release's is in use still: move that folder into the `since-` one, and go on with the upgrade from the block that puts
 it in place.
 

@@ -117,7 +117,7 @@ export type ClientOptions = {
     readonly credential?: Credential | null;
     /** The deployment's environment, which the masker's certificates must name: required to seal. */
     readonly environment?: Env;
-    /** The anchor the release compiles (docs/architecture/formats/anchor.md): its roots, floors and revocations. Required to seal. */
+    /** The installation's anchor (docs/architecture/formats/anchor.md): its roots, floors and revocations. Required to seal. */
     readonly anchor?: AnchorSpec;
     readonly anchorState?: AnchorStateStore;
     readonly certificates?: CertificateStore;

@@ -29,8 +29,8 @@ export const TYPE_REFUSALS = [
 // column, the irreversible artifact, keeps everything: fp32 to fp16 is a cast, fp16 to fp32 is a lie.
 
 /**
- * The schema pgvector lives in, which grants.sql gives every service's role USAGE on: the DDL makes its tables under the catalog's path
- * alone, so every name of pgvector's a declaration writes -- a type, an operator class -- names this schema.
+ * The schema pgvector lives in, pg_textsearch beside it, which grants.sql gives every service's role USAGE on: the DDL makes its tables
+ * under the catalog's path alone, so every name of pgvector's a declaration writes -- a type, an operator class -- names this schema.
  */
 export const PGVECTOR_SCHEMA = 'extensions';
 

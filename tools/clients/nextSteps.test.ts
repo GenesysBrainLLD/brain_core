@@ -1,8 +1,9 @@
 // Every operation says its next step, at every door, in JSON for an agent and in text for a person: its declaration writes it once
 // (x-gb-next-step), and the CLI's help, gb describe and gb --help say it for each command, as each local command says its own and the line
 // it reads; each MCP tool's description in tools/list, the local server's and the hosted one's, ends with its operation's. Every refusal
-// says its cause's step, by its code, at the CLI, both SDKs and both MCPs, never its operation's; a usage error and a tool's arguments
-// their door's. In process, in a TEST home with no keychain and no core: what the CLI prints is main's, the hosted MCP's core a stub.
+// says its cause's step, the core's as its answer carries it or in its door's own words, at the CLI, both SDKs and both MCPs, never its
+// operation's; a usage error and a tool's arguments their door's. In process, in a TEST home with no keychain and no core: what the CLI
+// prints is main's, the hosted MCP's core a stub.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -392,7 +393,7 @@ test('@lesson the table\'s step of a request the core stopped or failed in -- it
     assert.deepEqual([...NOTHING_WRITTEN].filter((code) => !asked.includes(code)), []);
     const open = [...asked.filter((code) => !NOTHING_WRITTEN.has(code)), 'internal'].sort();
     assert.deepEqual(open, ['deadline_exceeded', 'internal', 'unavailable']);
-    assert.deepEqual(Object.keys(PROBLEMS).filter((code) => /\ba write under the same Idempotency-Key\b[^.]*\bthe same write\b/.test(PROBLEMS[code]!.nextStep)).sort(), open);
+    assert.deepEqual(Object.keys(PROBLEMS).filter((code) => /\ba write\b[^.]*\bunder the same Idempotency-Key\b[^.]*\bthe same write\b/.test(PROBLEMS[code]!.nextStep)).sort(), open);
 });
 
 /** A call of each of two local tools, one that reads and the one that writes. */
@@ -842,7 +843,7 @@ test('@lesson a file the CLI reads that does not open or read is refused by that
         writeFileSync(join(named, 'no-json.json'), `{"${name}`);
         await expect('--anchor, no JSON', refusedAs(at, add(join(named, 'no-json.json'))), 'anchor_missing', 2, 'the file --anchor names is no JSON', anchorStep);
         writeFileSync(join(named, 'no-anchor.json'), JSON.stringify({ ...mintTestAnchor().spec, floors: { [name]: 1 } }));
-        await expect('--anchor, no anchor', refusedAs(at, add(join(named, 'no-anchor.json'))), 'anchor_missing', 2, 'the file --anchor names is no anchor a release compiles', anchorStep);
+        await expect('--anchor, no anchor', refusedAs(at, add(join(named, 'no-anchor.json'))), 'anchor_missing', 2, 'the file --anchor names is no anchor', anchorStep);
         await expect('--keychain, ENOENT', refusedAs(at, add(at.anchor, '--keychain', missing)), 'invalid_request', 2,
             'the file --keychain names does not exist: make it (security create-keychain) or name no keychain', lineStep('gb profile add'));
         const anchor = join(named, 'anchor.json');

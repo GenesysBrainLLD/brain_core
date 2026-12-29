@@ -34,6 +34,9 @@ function urlFor(database: string): string {
     return u.toString();
 }
 
+/** One session's client on `url` that names no setting as it starts: what holds in it is what the server gives its role and its database. */
+export const bareClient = (url: string): postgres.Sql => postgres(url, { max: 1, onnotice: () => {} });
+
 export type ScratchDatabase = {
     readonly db: Database;
     readonly name: string;

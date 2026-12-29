@@ -45,9 +45,10 @@ nothing of it runs as it is installed. A program in TypeScript wants TypeScript 
 pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
 ```
 
-In a project of uv's it is `uv add` before the same address. A program imports `genesysbrain` and `genesysbrain_client`; the package depends
-on `cryptography` alone, from 45.0.1 on: pip keeps the one of those versions that is there, and uv may take a later one, unless the project
-or its lock holds it to one. From Python 3.13 on, Python refuses a private authority whose certificate says no key usage, and a server's
+In a project of uv's it is `uv add` before the same address. In a new folder inside another project uv too writes in the project outside: a
+new one begins with `uv init --no-workspace`. A program imports `genesysbrain` and `genesysbrain_client`; the package depends on
+`cryptography` alone, from 45.0.1 on: pip keeps the one of those versions that is there, and uv may take a later one, unless the project or
+its lock holds it to one. From Python 3.13 on, Python refuses a private authority whose certificate says no key usage, and a server's
 certificate that does not name its authority's key.
 
 Where the environment has a `genesysbrain` from elsewhere, `pip uninstall genesysbrain` goes first: pip keeps the one that is there where
@@ -89,7 +90,7 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
   ```sh
   gh attestation verify "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
   ```
-- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.1` is release 1.0.1 --, each is used too, to the end of
+- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.2` is release 1.0.2 --, each is used too, to the end of
   1.x. A TypeScript program imports `packages/sdk/src/index.ts` of the clone, whose packages are installed (`npm ci`), on
   Node 24, which runs it as it is. A Python one puts the clone's `packages/anchor/python` on its path (`sys.path`), in an environment made
   from that folder's lock:
@@ -346,15 +347,17 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   next steps ask to report it.
 - **After an answer the client refuses, or none**, the core may have done what the call asked, and the refusal's next step says how to go
   on: a write's says so whichever of its tries it was, whatever the last one was refused with, and so it does where a try before the last
-  met the core's `deadline_exceeded` or `unavailable`, which do not say whether the write was made. A read is asked again where the step
-  says so; some say to report the refusal, or to take a client of the core's release. A write that takes an Idempotency-Key is sent again
-  under the one it had, with the id it had, a memory's or a message's: it is then the same write ([A request sent
-  twice](promises.md#a-request-sent-twice)). Where the call gave none, the client minted them, and no refusal carries them but a document's,
-  in its stop: look first at what is there, since the same call made again is another write. No search finds a memory that still waits to be
-  indexed, so one that is not found may be there all the same: look again later. Look first too where the write takes no key, as a deletion.
+  met the core's `deadline_exceeded` or `unavailable`, which do not say whether the write was made: `unavailable` is what a turn of the chat
+  asked in clear may meet once it is written ([A 503 to be sent again](promises.md#a-503-to-be-sent-again)). A read is asked again where
+  the step says so; some say to report the refusal, or to take a client of the core's release. A write that takes an
+  Idempotency-Key is sent again under the one it had, with the id it had, a memory's or a message's: it is then the same write ([A request
+  sent twice](promises.md#a-request-sent-twice)). Where the call gave none, the client minted them, and no refusal carries them but a
+  document's, in its stop: look first at what is there, since the same call made again is another write. No search finds a memory that still
+  waits to be indexed, so one that is not found may be there all the same: look again later. Look first too where the write takes no key, as
+  a deletion.
 
-- **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.1` or
-  `genesysbrain-python/1.0.1`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
+- **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.2` or
+  `genesysbrain-python/1.0.2`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
   on it, and the core keeps it on the request's own line, for whoever runs the installation; under a person's session, never beside an id
   that leads to that person ([the installation's guide](../../deploy/README.md), section 7). A transport of the program's own is handed it
   among the request's headers.

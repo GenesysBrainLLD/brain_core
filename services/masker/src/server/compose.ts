@@ -1,5 +1,5 @@
 // The masker's process, composed from its environment: what main.ts runs and a suite can read, with the two things only a process owns,
-// its signals and its exit code. Its configuration: the secret store's file (MASKER_SECRETS_FILE_ENV), the anchor the release compiles,
+// its signals and its exit code. Its configuration: the secret store's file (MASKER_SECRETS_FILE_ENV), the installation's anchor,
 // the TLS material, the NER's socket and the runtime it reports itself as, the judge's socket and its fingerprint, the chat model's
 // settings and its key's file (model/chat.ts), and the edge's names, all of them or none; its files judged, and its chains checked, as
 // the core's start judges its own (packages/masker-wire, settingFiles.ts). A start refused is one closed line and a non-zero exit, never a
@@ -241,7 +241,7 @@ async function composeEdge(config: EdgeConfig, channel: MaskerTls): Promise<Edge
 }
 
 /**
- * The anchor the release compiles, from its file, judged as every file a setting names: public, and held here to what compiling it reads;
+ * The installation's anchor, from its file, judged as every file a setting names: public, and held here to what compiling it reads;
  * refused by its file and why, a file absent or of no file unreadable, one of no anchor malformed.
  */
 async function readAnchor(path: string): Promise<AnchorSpec> {

@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveSpans } from './spans.ts';
-import { profileOf, TAG_TYPE, type Reading } from '../categories.ts';
+import { type CopiedSpan, type FinalSpan, resolveSpans, withCopies } from './spans.ts';
+import { DEFAULT_PROFILE, profileOf, TAG_TYPE, type Reading } from '../categories.ts';
 import { detectAll } from '../detectors/index.ts';
 import type { DetectorSpan } from '../detectors/types.ts';
 import type { NerSpan } from '../ner/port.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { assertLinear } from '../testing/cost.ts';
+import { Occupancy } from './occupancy.ts';
 
 const ner = (text: string, surface: string, category: Reading = 'person', from = 0): NerSpan => {
     const start = text.indexOf(surface, from);
@@ -69,6 +70,22 @@ test('@lesson a reading that loses keeps what no winner covers, whatever its cat
     const asName = resolveSpans(text, [], [company, ner(text, 'Ltd account 44718899', 'organization')]);
     assert.deepEqual(shown(text, asName.spans), [['Paid Acme Holdings Ltd', 'ORGANIZATION'], ['account 44718899', 'ORGANIZATION']]);
     assert.deepEqual([asName.counts.remainders, asName.counts.residue], [1, 0]);
+});
+
+// @lesson -- red with a sum of the contract's own, or one that a name no gate lets through cuts, read as somebody's (spans.ts, resolveSpans): a tag
+// over a type's name and a record's place, and an amount in a typed write where a page has none.
+test('@lesson a sum cut by a reading that runs over a typed write\'s words is an amount: not the type\'s name with the record\'s place, nor one that a name cut through a word reaches', () => {
+    const text = 'usd 10\nberth: Harwood\ncargo: 24,500.00\n\n';
+    const words = { all: new Occupancy(text.length), between: new Occupancy(text.length) };
+    for (const word of ['usd 10\nberth: ', '\ncargo: ', '\n\n']) {
+        const at = { start: text.indexOf(word), end: text.indexOf(word) + word.length };
+        words.all.add(at);
+        words.between.add(at);
+    }
+    const masked = (surface: string, category: Reading) => shown(text, resolveSpans(text, [], [ner(text, surface, category)], { profile: DEFAULT_PROFILE, knownName: () => undefined, words }).spans);
+    assert.deepEqual(masked('Harwood\ncargo: 24', 'organization'), [['Harwood', 'ORGANIZATION'], ['24,500.00', 'AMOUNT']]);
+    assert.deepEqual(masked('0\nberth: Harwood', 'phone'), []);
+    assert.deepEqual(masked('rwood\ncargo: 24', 'organization'), []);
 });
 
 // ---------------------------------------------------------------- the code points read as a name's canonical and its keys read them
@@ -135,6 +152,45 @@ test('@lesson a handle is one identity with the person whatever writes its "@" o
     const other = 'Quillon R wrote the memo. Reach the author as orvath_q on the forum.';
     const released = resolveSpans(other, [], [ner(other, 'Quillon R'), ner(other, 'orvath_q', 'username')], usernames);
     assert.deepEqual(shown(other, released.spans), [['Quillon R', 'PERSON']]);
+});
+
+test('@lesson a bank\'s name read as an IBAN too, and more surely, is the bank\'s name: no digit, no number; a number read out, a bank\'s code written in letters alone, and a sum, an age or a date in words, stay what they are read', () => {
+    // On the real runtime a letterhead's "HSB HARWELL / SAVINGS BANK" read an IBAN at 0.84 and an organization at 0.76.
+    const letterhead = 'HSB HARWELL\nSAVINGS BANK\nStatement of account';
+    const bank = 'HSB HARWELL\nSAVINGS BANK';
+    for (const category of ['iban', 'bank_account', 'bank_code', 'national_id', 'tax_id', 'passport', 'driving_licence', 'ip_address'] as const) {
+        const result = resolveSpans(letterhead, [], [scored(ner(letterhead, bank, category), 0.84), scored(ner(letterhead, bank, 'organization'), 0.76)]);
+        assert.deepEqual(shown(letterhead, result.spans), [[bank, 'ORGANIZATION']], category);
+    }
+    const stays: ReadonlyArray<readonly [string, string, Reading, Reading, string]> = [
+        // A digit of any script is a digit: the number is the surer's.
+        ['Paid to GB33 HARWELL today', 'GB33 HARWELL', 'iban', 'organization', 'IDENTIFIER'],
+        [`Paid to ${superscript('33')} HARWELL today`, `${superscript('33')} HARWELL`, 'iban', 'organization', 'IDENTIFIER'],
+        // A number read out holds none, as a call's transcript writes it.
+        ['My IBAN is DE eighty nine thirty seven zero four, then', 'DE eighty nine thirty seven zero four', 'iban', 'organization', 'IDENTIFIER'],
+        // ISO 9362: eight or eleven letters, the fifth and the sixth a country's.
+        ['The transfer goes to HARWGBLL today', 'HARWGBLL', 'bank_code', 'organization', 'IDENTIFIER'],
+        ['The transfer goes to HARWGBLL today', 'HARWGBLL', 'bank_account', 'organization', 'IDENTIFIER'],
+        ['It cost five hundred pounds', 'five hundred pounds', 'amount', 'organization', 'AMOUNT'],
+        ['She turned forty-two today', 'forty-two', 'age', 'organization', 'AMOUNT'],
+        ['Born on the first of March', 'first of March', 'dob', 'person', 'DOB'],
+        // Bermuda's boxes have a postcode of letters alone.
+        ['Write to box 300, HM DX', 'HM DX', 'postcode', 'organization', 'ADDRESS'],
+        // A handle is no number: it goes by its own rule.
+        ['Ask harwell_bank about it', 'harwell_bank', 'username', 'organization', 'IDENTIFIER'],
+    ];
+    for (const [text, surface, number, named, type] of stays) {
+        const result = resolveSpans(text, [], [scored(ner(text, surface, number), 0.84), scored(ner(text, surface, named), 0.76)]);
+        assert.deepEqual(shown(text, result.spans), [[surface, type]], `${surface} as ${number}`);
+    }
+    // No bank's code: no country's letters, a word a form writes in its place, one with another word beside it.
+    for (const surface of ['HARWXXLL', 'BENEFICIARY', 'HARWGBLL Bank']) {
+        const text = `The transfer goes to ${surface} today`;
+        assert.deepEqual(shown(text, resolveSpans(text, [], [scored(ner(text, surface, 'bank_code'), 0.84), scored(ner(text, surface, 'organization'), 0.76)]).spans), [[surface, 'ORGANIZATION']]);
+    }
+    // A profile that leaves the companies in clear leaves this one masked, for what else its words are read, under that reading's tag.
+    const inClear = resolveSpans(letterhead, [], [scored(ner(letterhead, bank, 'iban'), 0.84), scored(ner(letterhead, bank, 'organization'), 0.76)], { profile: profileOf(['organization']), knownName: () => undefined });
+    assert.deepEqual(shown(letterhead, inClear.spans), [[bank, 'IDENTIFIER']]);
 });
 
 test('@lesson a piece of a reading of the URLs\' own text is trimmed as the fold reads each unit: the rest of a name in circled letters it read, beside a span, is masked as its NFKC spelling', () => {
@@ -254,4 +310,37 @@ test('@lesson a money column\'s guesses ask the model\'s values by halves: a she
         return { text, detected: detectAll(text), readings };
     };
     assertLinear('guesses', ({ text, detected, readings }: ReturnType<typeof sheet>) => resolveSpans(text, detected, readings), sheet, 60_000, 4_000);
+});
+
+const COPIES_CONTEXT = { profile: DEFAULT_PROFILE, knownName: () => undefined };
+
+// @lesson -- red with a span that only touches a copied value taken as one across it, or with one alone of the spans it holds replaced
+// (spans.ts, withCopies): an address glued before the value would leave it in clear, and a name inside it would stand beside its tag; red with
+// a value read past once a later one is placed, or with the spans of one that a rule's value crosses lost or out of the text's order.
+test('@lesson a copied value is one span over every reading it holds, whatever the order the values come in, and the spans that touch it at either side stay as they were read', () => {
+    const text = 'ann@acme.exampleRosa Vela, Ulm12.50 EUR, Bo Chan';
+    const at = (surface: string) => ({ start: text.indexOf(surface), end: text.indexOf(surface) + surface.length });
+    const name = (surface: string, type: 'PERSON' | 'LOCATION', category: Reading) => ({ ...at(surface), type, source: 'ner', score: 0.9, category }) as FinalSpan;
+    const spans: FinalSpan[] = [{ ...at('ann@acme.example'), type: 'EMAIL', source: 'detector', detector: 'email' }, name('Rosa Vela', 'PERSON', 'person'), name('Ulm', 'LOCATION', 'city'),
+        { ...at('12.50 EUR'), type: 'AMOUNT', source: 'detector', detector: 'amount' }, name('Bo Chan', 'PERSON', 'person')];
+    const copied = (...values: string[]) => shown(text, withCopies(text, spans, values.map((value) => ({ ...at(value), type: 'ORGANIZATION' as const })), COPIES_CONTEXT));
+    assert.deepEqual(copied('Rosa Vela, Ulm'), [['ann@acme.example', 'EMAIL'], ['Rosa Vela, Ulm', 'ORGANIZATION'], ['12.50 EUR', 'AMOUNT'], ['Bo Chan', 'PERSON']]);
+    const both = [['ann@acme.example', 'EMAIL'], ['Rosa Vela, Ulm', 'ORGANIZATION'], ['12.50 EUR', 'AMOUNT'], ['Bo Chan', 'ORGANIZATION']];
+    assert.deepEqual([copied('Rosa Vela, Ulm', 'Bo Chan'), copied('Bo Chan', 'Rosa Vela, Ulm')], [both, both]);
+    assert.deepEqual(copied('Rosa Vela, Ulm12'), shown(text, spans), 'the sum goes on past the value: no copy, and every span as it was');
+});
+
+// @lesson -- red with each copied value asking every span of the text (spans.ts, withCopies): a write whose records repeat a value of their
+// key, as many copies as it has words, holds the masking's one thread for half a second and more.
+test('@lesson the copied values of a text are placed among its spans in one walk of it, a time linear in the text', () => {
+    const write = (length: number) => {
+        const text = 'Rosa LB-7 '.repeat(length / 10);
+        const spans: FinalSpan[] = [], copies: CopiedSpan[] = [];
+        for (let i = 0; i < text.length; i += 10) {
+            spans.push({ start: i, end: i + 4, type: 'PERSON', source: 'ner', score: 0.9, category: 'person' } as FinalSpan);
+            copies.push({ start: i + 5, end: i + 9, type: 'IDENTIFIER', category: 'other_reference' });
+        }
+        return { text, spans, copies };
+    };
+    assertLinear('copies', ({ text, spans, copies }: ReturnType<typeof write>) => withCopies(text, spans, copies, COPIES_CONTEXT), write, 60_000, 1_000);
 });

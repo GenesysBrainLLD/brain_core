@@ -48,7 +48,7 @@ const PERSON = { surface: 'Marlow Quennick', category: 'person' } as const;
 const ORG = { surface: 'Brightvale Analytics', category: 'organization' } as const;
 const TAG = String.raw`\[[A-Z]+_[0-9a-f]{16}\]`;
 
-test('a URL is a scheme or "www." and a host the Public Suffix List knows; its view reads its separators as spaces, one unit for one', () => {
+test('a URL is a scheme or "www." and a host; its view reads its separators as spaces, one unit for one', () => {
     const text = 'See https://www.example.org/team/jane-doe?x=1#top and www.example.co.uk/a_b, not file.txt nor ftp//x.';
     const urls = urlsOf(text);
     assert.deepEqual(urls.map((u) => text.slice(u.start, u.end)), ['https://www.example.org/team/jane-doe?x=1#top', 'www.example.co.uk/a_b,']);
@@ -60,6 +60,40 @@ test('a URL is a scheme or "www." and a host the Public Suffix List knows; its v
         assert.ok(!/[-_./+=&?#:~]|%20/iu.test(view.replace('%2F', '')), view);
     }
     assert.equal(urlView('jane%20doe%20X'), 'jane   doe   X');
+});
+
+/**
+ * What stands between a URL's scheme and its path, as written, and of it the user, the host and the host's own labels: hosts the Public Suffix
+ * List ends, then hosts of a network of one's own, addresses, a port and a user with them, and none at all.
+ */
+const AUTHORITIES: ReadonlyArray<readonly [written: string, user: string, host: string, own: string]> = [
+    ['example.org', '', 'example.org', 'example'], ['www.example.co.uk:8443', '', 'www.example.co.uk', 'www.example'], ['ada@example.org', 'ada@', 'example.org', 'example'],
+    ['intranet', '', 'intranet', 'intranet'], ['wiki.internal', '', 'wiki.internal', 'wiki.internal'], ['files.local:445', '', 'files.local', 'files.local'],
+    ['downloads.lumo.example', '', 'downloads.lumo.example', 'downloads.lumo.example'], ['build_1.ci', '', 'build_1.ci', 'build_1.ci'], ['köln.lan', '', 'köln.lan', 'köln.lan'],
+    ['localhost:8080', '', 'localhost', 'localhost'], ['192.0.2.7', '', '192.0.2.7', '192.0.2.7'], ['192.0.2.7:9000', '', '192.0.2.7', '192.0.2.7'],
+    ['[2001:db8::7]', '', '[2001:db8::7]', '[2001:db8::7]'], ['[::ffff:192.0.2.7]:8443', '', '[::ffff:192.0.2.7]', '[::ffff:192.0.2.7]'],
+    ['[fe80::7%25en0]:8443', '', '[fe80::7%25en0]', '[fe80::7%25en0]'],
+    ['ada@intranet', 'ada@', 'intranet', 'intranet'], ['ada:p@ss@intranet:8080', 'ada:p@ss@', 'intranet', 'intranet'], ['ada@[2001:db8::7]:22', 'ada@', '[2001:db8::7]', '[2001:db8::7]'],
+    ['', '', '', ''],
+];
+
+// @lesson -- red with a run no URL where the Public Suffix List does not end its host (urls.ts, runsOf), with the user read up to its first "@" or
+// left out of the URL (hostOf), or with an address in brackets no host (URL_RUN, HOST).
+test('@lesson a URL is one whatever its host: a label alone, an ending no public list holds, an address, a port, a user, none at all; the user, the host and its own labels each where it stands, every label its own where no public suffix ends it', () => {
+    for (const [written, user, host, own] of AUTHORITIES) {
+        const url = `https://${written}/team/a-b?x=1#top`;
+        const text = `See ${url} today.`;
+        const urls = urlsOf(text);
+        assert.deepEqual(urls.map((u) => text.slice(u.start, u.end)), [url], url);
+        const [u] = urls;
+        assert.deepEqual([text.slice(u!.userStart, u!.hostStart), text.slice(u!.hostStart, u!.hostEnd), text.slice(u!.hostStart, u!.ownEnd)], [user, host, own], url);
+    }
+    // A host that a sentence's mark follows, and an "@" past the host, which is no user's.
+    for (const [written, host, own] of [['https://example.org.', 'example.org', 'example'], ['http://intranet,', 'intranet', 'intranet'], ['https://intranet/a@b/c', 'intranet', 'intranet'], ['https://example.org?to=a@b', 'example.org', 'example']] as const) {
+        const [u] = urlsOf(written);
+        assert.deepEqual([u!.userStart, written.slice(u!.hostStart, u!.hostEnd), written.slice(u!.hostStart, u!.ownEnd)], [u!.hostStart, host, own], written);
+    }
+    assert.deepEqual(urlsOf('A path alone, /team/a-b, file.txt, ftp//x, 10:30 and http:// are none.'), []);
 });
 
 /** How many labels the Public Suffix List's lookups join while a function runs: each candidate suffix is its labels joined by dots. */
@@ -440,6 +474,68 @@ test('@lesson with the handles switched off, a handle of the prose written as a 
     const result = await mask(text, deps(names, profileOf(['username']), known, 'first'), signal());
     assert.match(result.masked, /^Follow \[PERSON_[0-9a-f]{16}\] on the forum\. See https:\/\/\[DOMAIN_[0-9a-f]{16}\]\/u\/\[PERSON_[0-9a-f]{16}\] today\.$/u, result.masked);
     assert.equal(decodeWith(result), text);
+});
+
+/** A name as a link writes it past its host: in a path, in camel case, in capitals, in a file's name, in a query and in a fragment. */
+const WRITTEN_IN = ['staff/marlow-quennick', 'staff/Marlow-Quennick', 'v/MarlowQuennick.jpg', 'MARLOW_QUENNICK/', 'files/marlow%20quennick.pdf', 'find?who=marlow+quennick&n=2', 'page#marlow.quennick'];
+
+// @lesson -- red with a link no URL where no public list ends its host (urls.ts, runsOf): the name in clear beside its tag, or taken by the
+// model's own reading under the prose's identity, so that the link comes back "…/staff/Marlow-Marlow Quennick".
+test('@lesson a name the write masks is masked in a link on any host, each way a link writes it, and every link comes back as written, letter by letter; a link of nobody\'s words stays', async () => {
+    for (const [written] of AUTHORITIES) {
+        const links = [...WRITTEN_IN, 'handbook/holiday-policy?year=2024#rules'].map((rest) => `https://${written}/${rest}`);
+        const text = `Marlow Quennick wrote these: ${links.join(' , ')} .`;
+        // The model reads the name of the prose, and in a link the one it writes with its capitals.
+        const result = await mask(text, deps([PERSON, { surface: 'Marlow-Quennick', category: 'person' }]), signal());
+        assert.ok(!/quennick/iu.test(result.masked), `${written}: ${result.masked}`);
+        assert.ok(result.masked.includes('/handbook/holiday-policy?year=2024#rules .'), `${written}: ${result.masked}`);
+        assert.equal(decodeWith(result), text);
+    }
+});
+
+// @lesson -- red with a link's user no words of it (urls.ts, urlWords), or with a host's own labels ended as a public domain's are where no
+// public list ends it (runsOf, ownEnd).
+test('@lesson a name the write masks is masked in a link\'s user and in its host, whatever the host: every label of a host no public list ends is its own', async () => {
+    const links = ['https://MarlowQuennick@intranet/x', 'https://marlow.quennick@intranet/x', 'ftp://marlow_quennick:secret@files.local:2121/in', 'https://marlow-quennick.internal/x', 'http://pc.marlow-quennick:8080/',
+        'https://marlow.quennick/x', 'https://marlow-quennick', 'https://MarlowQuennick@example.org/x'];
+    for (const link of links) {
+        const text = `Marlow Quennick sent ${link} today.`;
+        const result = await mask(text, deps([PERSON]), signal());
+        assert.ok(!/quennick/iu.test(result.masked), `${link}: ${result.masked}`);
+        assert.equal(decodeWith(result), text, link);
+    }
+});
+
+// @lesson -- red with the brackets of an address the run's end in a URL that another writes (urls.ts, URL_RUN): past them the name was read as the
+// prose's, and the link came back "…/staff/Marlow-Marlow Quennick".
+test('@lesson a link that a link writes in its query is of it whatever its host, an address in brackets too: a name past it is masked and comes back as written; another bracket ends the link', async () => {
+    for (const [written] of AUTHORITIES) {
+        const url = `https://intranet/go?to=https://${written}/staff/Marlow-Quennick&or=https://${written}/a`;
+        const text = `[Marlow Quennick](${url}) wrote.`;
+        assert.deepEqual(urlsOf(text).map((u) => text.slice(u.start, u.end)), [url]);
+        const result = await mask(text, deps([PERSON, { surface: 'Marlow-Quennick', category: 'person' }, { surface: 'Quennick', category: 'person' }]), signal());
+        assert.ok(!/quennick/iu.test(result.masked), `${written}: ${result.masked}`);
+        assert.equal(decodeWith(result), text);
+    }
+    for (const [text, url] of [['https://intranet/a[2001:db8::7]/b', 'https://intranet/a'], ['https://intranet/?a://b[7]', 'https://intranet/?a://b'], ['https://intranet/?a=://[7]/b', 'https://intranet/?a=://']] as const) {
+        assert.deepEqual(urlsOf(text).map((u) => text.slice(u.start, u.end)), [url], text);
+    }
+    // Its cost is that of its length: each bracket looks back to the one before it alone.
+    const long = `https://intranet/?${'to=https://ada@[2001:db8::7]'.repeat(20_000)}`;
+    const from = performance.now();
+    assert.equal(urlsOf(long)[0]!.end, long.length);
+    const took = performance.now() - from;
+    assert.ok(took < 2_000, `${took} ms`);
+});
+
+test('@lesson a link on any host has its words read by the model, as a public one\'s: a name no prose writes and no registry knows is masked there, and the link comes back as written', async () => {
+    const names: DoubleName[] = [{ surface: 'marlow quennick', category: 'person' }];
+    for (const [written] of AUTHORITIES) {
+        const text = `Look at https://${written}/staff/marlow-quennick today.`;
+        const result = await mask(text, deps(names), signal());
+        assert.match(result.masked, /\/staff\/\[PERSON_[0-9a-f]{16}\] today\.$/u, `${written}: ${result.masked}`);
+        assert.equal(decodeWith(result), text);
+    }
 });
 
 test('a name split by a URL\'s marks is no name the scan takes: "/", "?", "#", "&", "=", ":", "@" part its words', () => {

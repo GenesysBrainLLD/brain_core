@@ -1,11 +1,12 @@
-// What the DDL's opening does to the database it meets: where pgvector already is, and the search path it leaves every session of the
-// database. pgvector belongs in the schema `extensions`, where a managed server often has it in public: the opening reads where it is,
-// and in any schema but its own stops before it makes anything, saying where it is and where it belongs -- run as psql runs a file, a
-// statement at a time stopping at the first error, and as the suites send it, one query; beside it, the neighbours it installs on: a
-// database it never met, the schema made beforehand and empty, pgvector already there, as a second run of the file finds it. Every
-// session of the database resolves pgvector's names and none of public's; the opening runs under the catalog's path, set before any of
-// its statements, so that no operator or function a database's own path names first stands in for the catalog's. Needs a server, as the
-// repository suites, and psql (GENESYSBRAIN_PSQL), as gate 13.
+// What the DDL's opening does to the database it meets: where pgvector and pg_textsearch already are, which library of the second the
+// server runs, and the search path it leaves every session of the database. Both belong in the schema `extensions`, where a managed server
+// often has pgvector in public: the opening reads where each is, and in any schema but its own stops, saying where it is and where it
+// belongs -- run as psql runs a file, a statement at a time stopping at the first error, where pgvector's check comes before anything is
+// made, and as the suites send it, one query, which leaves nothing; beside it, the neighbours it installs on: a database it never met, the
+// schema made beforehand and empty, pgvector already there, as a second run of the file finds it. Every session of the database resolves
+// the extensions' names and none of public's; the opening runs under the catalog's path, set before any of its statements, so that no
+// operator or function a database's own path names first stands in for the catalog's. Needs a server, as the repository suites, and psql
+// (GENESYSBRAIN_PSQL), as gate 13.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ import { DDL, REPO } from './emit.ts';
 
 const psql = makePsql();
 const PATH = 'pg_catalog, extensions, pg_temp';
-const REFUSAL = (schema: string) => `pgvector is installed in schema ${schema} of this database, where ddl.sql needs it in schema extensions`;
+const REFUSAL = (schema: string, extension = 'pgvector') => `${extension} is installed in schema ${schema} of this database, where ddl.sql needs it in schema extensions`;
 
 /** The delivered DDL run on the database as psql runs a file: a statement at a time, stopping at the first error. */
 const install = (db: string) => psql(db, ['-v', 'ON_ERROR_STOP=1', '-f', join(REPO, DDL)]);
@@ -26,11 +27,12 @@ const install = (db: string) => psql(db, ['-v', 'ON_ERROR_STOP=1', '-f', join(RE
 /** A statement run in a session of its own, which a database's settings reach as it connects. */
 const run = (db: string, statement: string) => psql(db, ['-At', '-v', 'ON_ERROR_STOP=1', '-c', statement]);
 
-/** What a database holds that initdb did not give it: its schemas, where pgvector is, its own settings, its relations and functions outside the catalog. */
+/** What a database holds that initdb did not give it: its schemas, where the two extensions are, its own settings, its relations and functions outside the catalog. */
 function state(db: string): unknown {
     const r = run(db, `SELECT json_build_object(
         'schemas', (SELECT json_agg(nspname ORDER BY nspname) FROM pg_namespace WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema'),
         'vector', (SELECT extnamespace::regnamespace::text || ' ' || extversion FROM pg_extension WHERE extname = 'vector'),
+        'textsearch', (SELECT extnamespace::regnamespace::text || ' ' || extversion FROM pg_extension WHERE extname = 'pg_textsearch'),
         'settings', (SELECT setconfig FROM pg_db_role_setting WHERE setrole = 0 AND setdatabase = (SELECT oid FROM pg_database WHERE datname = current_database())),
         'relations', (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'),
         'functions', (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'))`);
@@ -64,6 +66,53 @@ for (const [where, before] of [['public', 'CREATE EXTENSION vector SCHEMA public
     });
 }
 
+// @lesson -- red without the opening's check of pg_textsearch's schema: CREATE EXTENSION IF NOT EXISTS keeps the one it finds, and the
+// core's search, which names it beside pgvector, would fail at its first question.
+test('a database that holds pg_textsearch in another schema: the DDL stops, says where it is and where it belongs, and leaves nothing', async () => {
+    const s = await createScratchDatabase({ install: false });
+    try {
+        assert.equal(run(s.name, 'CREATE SCHEMA words; CREATE EXTENSION pg_textsearch SCHEMA words').code, 0);
+        const found = state(s.name);
+        assert.equal((found as { textsearch: string }).textsearch.split(' ')[0], 'words', 'pg_textsearch is where the case put it');
+        const byFile = psql(s.name, ['-1', '-v', 'ON_ERROR_STOP=1', '-f', join(REPO, DDL)]);
+        assert.equal(firstError(byFile.out), REFUSAL('words', 'pg_textsearch'), byFile.out);
+        assert.match(byFile.out, /HINT: {2}ddl\.sql moves nothing it did not make, and the extension is not relocatable: /);
+        assert.deepEqual(state(s.name), found, 'nothing made, nothing set on the database, and pg_textsearch where it was');
+        await assert.rejects(s.sql.unsafe(readFileSync(join(REPO, DDL), 'utf8')).simple(), (e: Error) => e.message === REFUSAL('words', 'pg_textsearch'));
+        assert.deepEqual(state(s.name), found, 'nor through one query');
+    } finally {
+        await s.drop();
+    }
+});
+
+// @lesson -- red without the opening's check of the library: a server that runs an older pg_textsearch makes its extension, and the core
+// answers on it with the wrong orders the pinned release corrects. The library's version is the server's own setting, which no session
+// changes: the case reads another, given by hand in its place.
+test('a server that runs a pg_textsearch older than 1.7: the DDL stops, and says which it runs, what it needs and what to do; one of 1.7 or later goes on', async () => {
+    const ddl = readFileSync(join(REPO, DDL), 'utf8');
+    const read = ddl.replaceAll("'pg_textsearch.library_version'", "'lesson.library_version'");
+    assert.notEqual(read, ddl, 'the opening reads the setting by its name');
+    const s = await createScratchDatabase({ install: false });
+    try {
+        const version = run(s.name, 'SHOW pg_textsearch.library_version').out.trim();
+        assert.match(version, /^1\.7\./, 'the server\'s own, which the pin names');
+        const found = state(s.name);
+        for (const older of ['1.5.1', '1.6.1', '0.9.0']) {
+            const r = psql(s.name, ['-1', '-v', 'ON_ERROR_STOP=1', '-f', '-'], `SET lesson.library_version = '${older}';\n${read}`);
+            assert.equal(firstError(r.out), `the server runs pg_textsearch ${older}, where ddl.sql needs 1.7.0 or later: install the version tools/db/textsearch.sh pins, restart the server, then start again`, r.out);
+            assert.deepEqual(state(s.name), found, `${older}: nothing made, nothing set on the database`);
+        }
+        const opening = emitDdl({ functions: [], deferred: [] }, {}).replaceAll("'pg_textsearch.library_version'", "'lesson.library_version'");
+        for (const later of ['1.7.0', '1.10.2', '2.0.0']) {
+            const r = psql(s.name, ['-v', 'ON_ERROR_STOP=1', '-f', '-'], `SET lesson.library_version = '${later}';\n${opening}`);
+            assert.equal(r.code, 0, `${later}: ${r.out}`);
+        }
+        assert.equal((state(s.name) as { textsearch: string }).textsearch, `extensions ${version}`);
+    } finally {
+        await s.drop();
+    }
+});
+
 test("a database whose path names public first, where the catalog's names were made over again: the DDL's opening reads the catalog's", async () => {
     const s = await createScratchDatabase({ install: false });
     try {
@@ -96,18 +145,19 @@ test("a database whose path names public first, where the catalog's names were m
     }
 });
 
-test('a database the DDL never met: it installs, pgvector in its schema, and every session resolves pgvector\'s names and none of public\'s', async () => {
+test('a database the DDL never met: it installs, both extensions in their schema, and every session resolves their names and none of public\'s', async () => {
     const s = await createScratchDatabase({ install: false });
     try {
         const r = install(s.name);
         assert.equal(r.code, 0, r.out);
-        const found = state(s.name) as { schemas: string[]; vector: string; settings: string[] };
+        const found = state(s.name) as { schemas: string[]; vector: string; textsearch: string; settings: string[] };
         assert.deepEqual(found.schemas, ['core', 'extensions', 'public']);
-        assert.equal(found.vector.split(' ')[0], 'extensions');
+        assert.deepEqual([found.vector.split(' ')[0], found.textsearch.split(' ')[0]], ['extensions', 'extensions']);
         assert.deepEqual(found.settings, ['hnsw.iterative_scan=relaxed_order', `search_path=${PATH}`, 'jit=off']);
 
         assert.equal(run(s.name, 'SHOW search_path').out.trim(), PATH);
         assert.equal(run(s.name, "SELECT '[1,2]'::halfvec(2)").out.trim(), '[1,2]', "pgvector's names resolve");
+        assert.equal(run(s.name, "SELECT 'a word'::bm25query IS NOT NULL").out.trim(), 't', "pg_textsearch's names resolve");
         assert.equal(run(s.name, 'CREATE TYPE public.preamble_probe AS (x integer)').code, 0);
         assert.equal(run(s.name, 'SELECT NULL::public.preamble_probe IS NULL').out.trim(), 't', 'the control: the type is there, named with its schema');
         const unqualified = run(s.name, 'SELECT NULL::preamble_probe IS NULL');

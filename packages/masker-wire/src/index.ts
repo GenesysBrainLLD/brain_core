@@ -494,8 +494,9 @@ export type IngestMaskAnswer = {
     /** The masked text's vocabulary. */
     readonly vocabulary: VocabularyEntries;
     /**
-     * The entries of the words the masked text shows past a phrase's bound, each once, which no count counts, for no question's reading
-     * is one: with the vocabulary's, an entry for every word it shows in clear, its MAC as a later call's source (SourceMacs).
+     * The entries of what the masked text shows and no count counts, each once: its words past a phrase's bound, for no question's reading is
+     * one, and the lines on which a typed record shows its key, which an entry of the vocabulary says. With the vocabulary's, an entry for
+     * every word it shows in clear, its MAC as a later call's source (SourceMacs).
      */
     readonly uncountedEntries: readonly string[];
     readonly namespace: string;
@@ -1344,7 +1345,7 @@ export type MarkRefusal = typeof MARK_REFUSALS[number];
  */
 export const MASKER_REFUSALS = Object.freeze([
     ...MARK_REFUSALS,
-    'envelope_malformed', 'envelope_alg_unsupported', 'ingress_key_unknown', 'ingress_key_retired', 'client_proof_invalid', 'envelope_unopenable',
+    'envelope_malformed', 'envelope_alg_unsupported', 'ingress_key_unknown', 'ingress_key_retired', 'client_proof_invalid', 'client_proof_stale', 'envelope_unopenable',
     'envelope_ttl_invalid', 'envelope_not_yet_valid', 'envelope_expired', 'operation_mismatch', 'scope_malformed', 'scope_mismatch', 'consent_missing',
     'consent_invalid', 'consent_not_given', 'idempotency_key_missing', 'payload_invalid', 'fields_invalid', 'memory_id_reserved', 'zone_invalid', 'mask_input_refused', 'dictionary_too_large',
     'wrap_malformed', 'wrap_key_unknown', 'wrap_unopenable', 'epoch_retired', 'epoch_not_current', 'epoch_context_missing', 'epoch_rollback',

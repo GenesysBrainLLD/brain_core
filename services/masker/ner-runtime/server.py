@@ -70,7 +70,7 @@ class Runtime:
         self.max_texts = int(manifest["limits"]["maxTexts"])
         # [label, reading, threshold], in the order the model is asked them. The library is called once a text at the lowest
         # threshold, and each label's own then decides: the library decodes each label greedily by score over the candidates
-        # past the threshold it is given (gliner2 2.1.0, inference/candidate_decoder.py, finalize_spans), so a candidate of a
+        # past the threshold it is given (gliner2 2.2.0, inference/candidate_decoder.py, finalize_spans), so a candidate of a
         # label past its own threshold is kept or dropped by those of its label that score more, all past it too: the spans
         # past each threshold are those the label read alone at it would give.
         self.labels = [(str(label), str(reading), float(threshold)) for label, reading, threshold in manifest["labels"]]

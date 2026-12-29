@@ -147,7 +147,7 @@ def ec_public_key(x, y):
 def ec_public_key_of(jwk):
     """The P-256 public key a JWK holds, or None: exactly its RFC 7638 members, kty EC and crv P-256, each coordinate the
     base64url of exactly 32 bytes in its one spelling and below the field's prime, the point on the curve. The twin of
-    gbkey.ts's ecPublicKey, the one grammar of a P-256 key wherever one enters here: a certificate's pub and a release's
+    gbkey.ts's ecPublicKey, the one grammar of a P-256 key wherever one enters here: a certificate's pub and an anchor's
     root, so that both twins compile the same roots."""
     if not isinstance(jwk, dict) or sorted(jwk) != ["crv", "kty", "x", "y"] or jwk["kty"] != "EC" or jwk["crv"] != "P-256":
         return None

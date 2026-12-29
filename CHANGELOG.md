@@ -13,45 +13,15 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   upgrades](docs/guide/releases.md#upgrading)).
 - **Way back: a copy alone.** The database's schema moves: a table is added, `core.account_port`, and a column of `core.ingest_jobs`,
   `waiting_on`; an index of the conversations is made again; and the core at its first start brings the database there. The release before does not start on it, so going back goes through the copy that the upgrade begins with.
-- **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
-  Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
-  conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of
-  which that was: a deletion took what it found there, and a person was let into it, or taken out of it. It is refused now, `usage`, exit
-  status 2, before anything is asked. If you have run such a line for a member, `gb --admin members list --space <spaceId>` says who is in
-  each Space. Where the manifest names one Space, nothing changes.
-- **A line that gives `--space` one Space and `--space-id` another** is refused now, `usage`; the last of the two was taken. So is one that
-  names a project, an app, a key or a job by its two flags, with two values.
-- **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
-  renewed: one made on the day 1.0.0 came out stops on 22 March 2027. Before that day or after it, [upgrade
-  it](docs/guide/install-mac.md#11-upgrading), then [renew them](docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
-  holds is lost, and the upgrade alone does not renew them. [The Mac's guide](docs/guide/install-mac.md#its-certificates-last-90-days) has
-  the line that prints the day; from this release on, each start says it.
-- **After a renewal**, start again each program of yours on the SDKs that was running, and replace each copy you made of the anchor,
-  `masker/test-anchor.json`. `gb` and its local MCP server need nothing done. Where such a program was refused a reply,
-  `reply_signing_key_unknown`, the core has done what the call asked: [look at what is
-  there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
-- **Going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have ended, or
-  soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how to renew
-  them once it has.
-- **On a server** there is no certificate to renew so: its keys and certificates come from its owner's ceremony. A trial on TEST material
-  still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
-- **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
-  `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
 - Nothing else to do: no setting is required or renamed, and with the three new ones empty nothing new is called.
 
 ### Added
 
-- Both SDKs are among the files of each release from this one on, each a package, `genesysbrain`, which one command adds to a program, with
-  no clone of the repository: `npm install` of the TypeScript one's address, on Node 24 or 26, and `pip install` or `uv add` of the Python
-  one's, on CPython 3.11 to 3.15, beside any `cryptography` from 45.0.1 on; from that address or from the file fetched there, never by the
-  name alone. A program that uses an SDK from a clone goes on so, to the end of 1.x ([The two SDKs](docs/guide/sdks.md#installing-them)).
 - `gb` is among the files of each release from this one on, a package too, `@genesysbrain/cli`: one command, `npm install --global` of its
   address, installs it on Node 24 or 26, with no clone, and the archive holds all it runs on. It is on GitHub alone, as the SDKs are. A `gb`
   run from a clone goes on so ([The CLI](docs/guide/cli.md#installing-it)).
 - Each package is made on GitHub, which signs where and from which commit: `gh attestation verify` checks a file that was fetched ([The two
   SDKs](docs/guide/sdks.md#installing-them)).
-- The guide says where a program reads what each operation takes and answers, in either SDK: `OPERATIONS` and `SCHEMAS` ([The two
-  SDKs](docs/guide/sdks.md#what-each-operation-takes-and-answers)).
 - An installation can answer to an account service of its operator's own, off by default: `GENESYSBRAIN_ACCOUNTS_URL` and
   `GENESYSBRAIN_ACCOUNTS_KEY_FILE`, both or neither. The service is asked before a project is created, says which projects are suspended or
   gone and which people are barred, and is told each project's Spaces, documents and bytes. [`deploy/README.md`, section
@@ -79,31 +49,287 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A page of a document (`toolRead`), the records of a type and the lines of the tables (`toolRecords`) and a unit's history
   (`toolUnitHistory`) can be asked in clear: each tag of the reply comes once in `values`, beside its value or why it stays a tag. So do
   `gb tools read`, `records` and `unit-history` with `--consent clear`, and the local MCP server's three tools. They answered masked,
-  whatever was asked, as `toolEntity` and `toolRecordSearch` still do ([Masking and the clear](docs/guide/masking.md)). A program of 1.0.1
-  or before is still answered masked there: the new SDKs ask for the values with the header `GB-Rendering`.
+  whatever was asked, as `toolEntity` and `toolRecordSearch` still do ([Masking and the clear](docs/guide/masking.md)). A program of a
+  release before this one is still answered masked there: the new SDKs ask for the values with the header `GB-Rendering`.
 - The first page of a document read by `toolRead` gives its `brief` and the `period` it covers, and each record of a unit's `said_by` names its `document`.
 - The read of a job's state says what a job put back waits for at the model provider, in `waitingOn`, which `fields` takes too: `provider_quota`, or, where the
   installation answers to an account service, `provider_admission` ([Limits](docs/guide/limits.md#writes)).
 - With an account service, a project follows its account's members: the service names its owner, and who left the account loses the project's
   administration, their Spaces and their keys. A project whose account is closing is `read_only`: it is read, and so exported, while it
   refuses a write, a search and an answer as `project_not_active` ([Spaces and keys](docs/guide/spaces-and-keys.md)).
-- Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
-  `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
-  refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of
-  `2025-03-26`, and the HTTP+SSE transport of `2024-11-05` ([MCP](docs/guide/mcp.md#the-protocol)).
-- The guide says what a search already admitted reads again, and what it does not, when its reader's rights, the project or the Space change
-  before the reply ([Limits](docs/guide/limits.md#access)); and that the edge's limits per address come before any tool of the hosted MCP,
-  whose hosts all have one address behind the installation's front ([MCP](docs/guide/mcp.md#the-hosted-server)).
-- `./tools/renew-certificates <folder>`, beside `./tools/up`: with the product stopped, it certifies the masker's keys of a Mac's
-  installation for 90 days from the day it is run, before their certificates end or after it, as many times as you like. The keys, the
-  documents and all that is built of them stay as they are. Cut short, by a full disk or by the power, it loses nothing: run it again.
-- [The Mac's guide](docs/guide/install-mac.md#7-the-model-providers-key) says what a model key that the provider refuses looks like on a
-  Mac: what a search answers, where the start's terminal says why, what to put right, and that the product reads it at its next start.
 
 ### Changed
 
 - The queued work of a project that is not active waits until the project is active again. It was claimed, and refused, before.
 - The embedding of a search's question names its project to the model provider's gateway, as a document's already did.
+
+### Fixed
+
+- A search or an answer refused because the provider's quota or budget is spent says so in its `detail`, with who renews it. It is
+  `503 unavailable`, as before, and was told as a failure that a few seconds may pass.
+
+## 1.0.3, not out yet
+
+### Upgrade notes
+
+- **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.2 and older no longer start on the
+  data once this release has. The guides make that copy at every upgrade, and put it back: [on a
+  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written
+  after it is not in it, and what is deleted, erased or revoked after it is there again.
+- **The first start takes longer, once**: it rebuilds the index of every Space's words, by itself, some six seconds for every 100,000
+  passages (65 s for 1,122,000 on a Mac of fifteen cores), and nothing answers meanwhile. Cut short, it is undone whole or done whole: start
+  again either way.
+- **On a Postgres of your own**, bring pg_textsearch from 1.5.1 to 1.7.0, by `tools/db/textsearch.sh` of this release or by that server's
+  own means, and start the server again, before the product starts: on an older one the start stops, says so, and changes nothing. To go
+  back, bring 1.5.1 back first, then the copy.
+- For that rebuild no document has to be sent again, and no model is called: it reads the words that the database holds of each passage,
+  and nothing is masked or embedded again. No setting is new, required or renamed.
+- **k3s may stay as it is**: this release asks for none newer, and the guide installs 1.37.4 on a new host. To raise it all the same, follow
+  [k3s's own page](https://docs.k3s.io/installation/airgap#3-upgrading), one minor release at a time; [the
+  guide](deploy/README.md#2-a-single-host) has 1.37.4's three files, their sha256 and the install command. After that command type
+  `systemctl restart k3s`, without which the node stays on the version it had. The pods go on running.
+- **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before
+  stays as it was masked, and stays a source: nothing masks it again by itself. To have one read again, its writer sends it again, as a
+  new version of the same document and with an Idempotency-Key of its own, which the CLI and the SDKs make by themselves; under the first
+  one's key the first job is answered, and nothing is read. The query below names each document by its `source_doc`:
+  - `pdf_…`, a document of pages: all of them, under that id, which is the `sourceDoc` of the CLI's document file and of the SDKs'
+    `ingestDocument`. Sent without it, they make a second document beside the first;
+  - `mem_…`, a memory: under its own id, what follows `mem_`. Where that id begins with a digit from `8` to `f`, it is a fact the chat
+    remembered: such a fact, as a turn of the chat, can only be deleted.
+
+  This query lists the documents and the turns masked by an earlier release. It only reads, and cannot say what was hidden or left wrongly
+  in them. Give it to the product's database with the `psql` line by which the guide rebuilds the indexes, [on a
+  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a Mac](docs/guide/install-mac.md#11-upgrading):
+
+  ```sql
+  SELECT DISTINCT t.kind, w.project_id, w.cluster_id, t.id, d.source_doc
+  FROM core.tier3_namespaces w JOIN (
+      SELECT 'document' AS kind, project_id, document_id AS id, tier3_ns AS ns FROM core.passages
+      UNION ALL SELECT 'document', project_id, document_id, brief_ns FROM core.documents
+      UNION ALL SELECT 'document', project_id, document_id, tier3_ns FROM core.memories
+      UNION ALL SELECT 'turn', project_id, conversation_id || ' ' || position, tier3_ns FROM core.conversation_messages
+  ) t ON t.project_id = w.project_id AND t.ns = w.ns
+  LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
+  WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/11' ORDER BY 1, 2, 3, 4;
+  ```
+- **The keys of typed records need nothing done**, and none stored changes: two units that 1.0.2 made of one thing stay two. A new key that
+  one record of its write hides is hidden in all of them (below), so that a program that reads the `records` tool masked may find a tag
+  there where it found a word. It names the key in clear in `where`, as it did, and finds its unit; a part of a key, in `contains`, finds
+  none that stands under a tag: write the key whole.
+- **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
+  one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
+  alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
+  tenth on an NVIDIA L4, and projects of some 450 names took from 20 seconds to 11 minutes on the Mac. Until its own are done, a project
+  keeps the identities it had.
+
+### Changed
+
+- The engines of the masker's two models are newer: `transformers` 5.27.1 for both, `torch` 2.15.0 and `gliner2` 2.2.0 for the one that reads
+  names, `mlx` 0.32.5 for the judge. The models are the same, and so is what they read: on 2,598 texts no tag moves. On a server the upgrade
+  builds the two images anew; the driver asked of the GPU is as before, 580 or later.
+
+### Fixed
+
+- A bank's or a company's name at the head of a statement or a letter, which could be read as an IBAN or an account number, takes an
+  organization's tag, the one it has in the rest of the text. It had two.
+- The words the model is asked for a value by -- IBAN, account number, username and the like --, in a question or in an empty form, are not
+  hidden as if they were one.
+- A type an administrator declared takes its records whatever its name and its fields' names are. Where one of them read as a person, a
+  place or a sum -- a type `cad`, a field `skipper` --, the write could be refused, `400 records_invalid`, with nothing said of which
+  value or why. Those words are nobody's data, and stay as they are. A write that splits a datum between two values, a card's number say,
+  may be refused still, `crossed`, by the path of each: where no tag can stand for a part of it.
+- An answer that names a document, a type, a Space or a record by its id gives the id whole. In about one document in 3,700 the digits of the
+  id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
+- The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
+  first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
+- One thing that agents write in several typed records makes one unit more often. The masker read each value of a record's key with the ones
+  beside it, so that `rose`, or a code, stayed a word in one record and stood under a tag in the next, and the memory held two things, each
+  with a value of its own in front. A new key is now written one way in every record and in every Space: under the tag that the type's
+  records hold of it, else under the one by which a record of its write hides the whole of it, and as a word where none does. One that they
+  show as a word stays as each record reads it, as before, and a filter by it finds no fewer of the records in which agents spell it so. Of
+  357 keys of things written in eight records each, 296 make one unit, where 252 did; of 206 of persons, 174, where 172 did. What can still
+  make two units of one thing is told in [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of
+  the `records` tool may hold such a case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the
+  write's words say it: a note that repeats a lift's code.
+- The word `self` in a record's key, by which its writer names itself, stays in clear. The masker could take it for a name or a user's
+  handle, and then what two writers said of themselves was one unit. Records stored so stay as they are.
+- A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one
+  way. It was masked as a question of that value alone, so that a code that every record shows could be read as a driving licence's number,
+  and the filter found none of them.
+- A link is read alike whatever its host is: a name in it is masked as on a public domain, and it comes back in clear as it was written. On
+  a host of one's own network -- `https://intranet/staff/jane-doe`, an IP address, `localhost:8080`, a name under `.internal`, `.local` or
+  `.example` --, a name in small letters stayed in clear beside the same name hidden, stored so and sent to the model provider; and one with
+  capitals could come back as another writing of that name, so that an answer gave a command that did not run.
+- A turn of the chat asked in clear that was written, and that the masker could then not show, answers `503 unavailable`, whose next step is
+  the true one: sent again as it was, under the same Idempotency-Key, it is the same turn. It answered `masker_unavailable`, by which
+  nothing was written: whoever asked anew had two turns. The next step of every `unavailable` says "as it was", where it named the key alone:
+  a turn has its message's id too.
+- The list of a project's identities answers a request signed by a clock a little behind with `401 client_proof_stale` and the server's
+  time, by which the CLI and the SDKs sign again by themselves. It could answer `500 internal`.
+- What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its
+  Space's. And a key whose read cone its issuer did not give the clear reads any tag of what others wrote as `not_held`, held or not, so
+  that it does not learn which; it reads its own level in `gb auth status`, `readClear`.
+- On a Mac, where the keychain refuses a credential, the next step is a line that the CLI takes: the profile's whole `gb profile add` line
+  again, its `--keychain` that file, and `--force`. It had a second `--keychain` added to a line that has one, which the CLI refuses.
+- A fact whose statements correct and replace one another in a ring is read. Three ordinary writes could make one: a document that sets a
+  value right, a later memory that sets it right again, calling the first value wrong, and one dated before both that replaces that memory
+  as wrong. Every read of the fact was then refused, `503`, after 20 seconds: a list of its type's records, its history, and any search or
+  turn of the chat that found one of its statements. None of such statements proves another wrong, so each value stands beside the others,
+  undecided, as those of two sources that disagree do, and what any other statement proves wrong or closes no longer holds ([What holds
+  now](docs/guide/what-holds-now.md#the-rule)). Every other fact is read as it was.
+- The search by words gives in their right order the passages written a short while before, and those of a Space whose index was rebuilt
+  after a deletion or an erasure and written in since, with pg_textsearch 1.7.0 in the place of 1.5.1. One could stand before another that
+  holds the question's words better, and the last of the forty that each Space's search by words gives could be left out for a worse one.
+  The upgrade rebuilds the indexes that are there.
+- A search among the words just written in many Spaces no longer stops the database of a server. Where they filled the 64 MB of shared
+  memory that a container has, Postgres ended every connection and started again. The database's pod now has 512 MiB of it, and
+  pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 80 connections at once, and no search was refused for
+  want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
+  guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
+- Four things that the API's document and the refusals say are put right. With a row, a turn proposes forgotten the same writer's
+  copies of its words that the search found, not every one (`memory.forget`); it may propose, or count past its bound
+  (`memory.forgetLeftOut`), a document that states what holds now in the place of a row's value; and it may propose a document of pages,
+  which `forgetFacts` answers `not_found`. With a deleted conversation, or with facts forgotten, go the answers whose model was shown
+  something of them, and those that rest on a version of the catalog that goes with them or loses its texts (`deleteConversation`,
+  `forgetFacts`). A name in clear that a row's own write does not hold comes from another write of the same Space; in an answer, from a brief
+  or a record as well as from a page, and an amount from the question too (`values`, `briefValues`, `nowValues`, `besideValues`). And the
+  anchor is your installation's, which each client is given, never a release's (`getMaskerCertificates`, `gb profile add`): the next step of
+  `anchor_missing` is now a line that the CLI takes. Only the words change: what the API takes, does and answers there is the same.
+- On a Mac, `./tools/renew-certificates` says what to do next in the order that works: start the product, replace each copy of the anchor,
+  then start again each program that has read the one before. It had the programs started again first, on copies not yet replaced and
+  while the product was off: a program that starts on an old copy is refused.
+
+### Security
+
+- `transformers` 5.27.1 corrects its `serve` command
+  ([CVE-2026-145808](https://github.com/advisories/GHSA-p9cj-vqc4-6qf6)), which nothing of this product runs.
+
+## [1.0.2] - 2026-12-27
+
+### Upgrade notes
+
+- **Where people sign in at a Keycloak of 26.8.2 or later**, out since 5 November 2026, the core's client there needs one client scope more,
+  `kc-admin-api`: from that version on Keycloak's admin interface answers 401 to a client without it, and the realms made by 1.0.0 and 1.0.1
+  do not give it. So no MCP host signs in to the hosted MCP or renews what it signed in with: it is answered 503, and the core's log says
+  why, `state_unavailable`. And `gb auth login --close-compromise` ends the product's sessions and leaves Keycloak's, `provider_not_ended`.
+  `gb` goes on signing people in, so nothing else shows it. Where the guide's command made the realm ([Keycloak, as
+  code](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#1-what-the-installation-needs)), type it again from this
+  release's source: it gives that scope, and says `kept` of every other part. Whoever raises an older Keycloak types it right after: only
+  then has the realm that scope. By hand it is given in Keycloak's console: the realm, **Clients**, the core's client, **Client scopes**,
+  **Add client scope**; tick `kc-admin-api`, then **Add**, **Default**. That is the way in a realm made by hand, where the command would
+  make clients of its own; to stay on 1.0.0 or 1.0.1, whose client is `genesysbrain-core`; and for a client that you made for [the
+  rehearsal](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#8-the-rehearsal), in any release, since the guide's
+  command does not make that one. Nothing is started again.
+- **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
+  Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
+  conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of
+  which that was: a deletion took what it found there, and a person was let into it, or taken out of it. It is refused now, `usage`, exit
+  status 2, before anything is asked. If you have run such a line for a member, `gb --admin members list --space <spaceId>` says who is in
+  each Space. Where the manifest names one Space, nothing changes.
+- **A line that gives `--space` one Space and `--space-id` another** is refused now, `usage`; the last of the two was taken. So is one that
+  names a project, an app, a key or a job by its two flags, with two values.
+- **On a Mac, stop the product in every terminal before you upgrade it.** Where its last run was killed, a start of 1.0.0 or 1.0.1 may take
+  the folder at the same moment as one of this release.
+- **Where a local MCP server reads its key in the keychain** -- its folder's manifest names an app, and neither a variable nor a file gives
+  the key --, unlock that keychain before the MCP host starts: the server now reads the key when the host asks for its tools too
+  ([MCP](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/mcp.md#what-a-key-lets-them-do)).
+- **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
+  renewed: one made on the day 1.0.0 came out stops on 22 March 2027. Before that day or after it, [upgrade
+  it](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#11-upgrading), then [renew
+  them](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
+  holds is lost, and the upgrade alone does not renew them. [The Mac's
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#its-certificates-last-90-days) has the line
+  that prints the day; from this release on, each start says it.
+- **After a renewal**, first replace each copy you made of the anchor, `masker/test-anchor.json`, then start again each program of yours on
+  the SDKs that was running: started before its copy is replaced, a program goes on with the old anchor. `gb` and its local MCP server need
+  nothing done. Where such a program was refused a reply, `reply_signing_key_unknown`, the core has done what the call asked: [look at what
+  is there](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#renewing-its-certificates) before you send a
+  write again.
+- **On a server** there is no certificate to renew so: its keys and certificates come from its owner's ceremony. A trial on TEST material
+  still ends 90 days after [its material was
+  made](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#4-the-installations-own-folder).
+- **On a Mac, going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have
+  ended, or soon will, [renew them in the
+  copy](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#going-back) before the clone goes back; the same
+  section says how to renew them once it has.
+- **On a server, 1.0.1 and 1.0.0 start again on the data as this release leaves it**, and nothing is lost. An answer of the chat that this
+  release wrote may there give in clear a name of which this release says `not_held`, always of a document its reader may read, or not give
+  a name or a row that this release gives; masked it reads the same, and on this release again each reads as it did. And a person's erasure
+  that 1.0.1 or 1.0.0 ends may leave in the chat an answer drawn from an earlier version of a document that names the person, which this
+  release retires: let this one end each erasure before you go back, as [the server's
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#6-an-upgrade-and-the-schemas-evolution) says under
+  "Going back".
+- **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
+  `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
+- **An answer of the chat kept by 1.0.0 or 1.0.1 goes with the sources it was kept with** (below, under Fixed): its agent may have been
+  shown more, and the deletion of that may leave the answer in its conversation. This query lists each answer that rests on a record, or
+  cites a computation, and kept nothing of its document: those that may stay, not those that will, since an answer goes too with an earlier
+  one of its conversation. It only reads. Give it to the product's database with the `psql` line by which the guide rebuilds the indexes,
+  [on a server](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a
+  Mac](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#11-upgrading):
+
+  ```sql
+  SELECT a.project_id, a.cluster_id AS space_id, a.conversation_id, t.family_id AS message_id, a.created_at,
+    string_agg(coalesce(n.document_id, 'record ' || n.record_id || ', gone'), ', ' ORDER BY n.document_id, n.record_id) AS shown
+  FROM core.conversation_messages a
+  JOIN core.conversation_messages t ON t.project_id = a.project_id AND t.cluster_id = a.cluster_id
+    AND t.conversation_id = a.conversation_id AND t.position = a.position - 1
+  CROSS JOIN LATERAL (
+    SELECT coalesce(e ->> 'documentId', r.document_id) AS document_id,
+      CASE WHEN r.document_id IS NULL THEN coalesce(e ->> 'recordId', e ->> 'memoryId') END AS record_id
+    FROM jsonb_path_query(
+      jsonb_build_array(a.answer #> '{member,restsOn}', a.answer #> '{member,released,restsOn}', a.answer -> 'restedOn'),
+      'strict $.** ? (exists (@.documentId) || exists (@.recordId) || exists (@.memoryId))') e
+    LEFT JOIN core.memories r ON r.project_id = a.project_id AND r.cluster_id = coalesce(e ->> 'spaceId', e ->> 'clusterId')
+      AND r.memory_id = coalesce(e ->> 'recordId', e ->> 'memoryId')
+    UNION
+    SELECT d ->> 0, NULL FROM jsonb_path_query(a.results, 'strict $[*].documents[*]') d
+  ) n
+  WHERE a.role = 'answer'
+    AND NOT EXISTS (SELECT 1 FROM unnest(a.source_versions) v WHERE split_part(v, ':', 1) = n.document_id)
+    AND NOT EXISTS (SELECT 1 FROM core.memories m WHERE m.project_id = a.project_id AND m.document_id = n.document_id
+      AND m.tier3_ns = ANY (a.source_writes))
+    AND NOT EXISTS (SELECT 1 FROM core.passages p WHERE p.project_id = a.project_id AND p.document_id = n.document_id
+      AND p.tier3_ns = ANY (a.source_writes))
+  GROUP BY 1, 2, 3, 4, 5
+  ORDER BY 1, 2, 5;
+  ```
+
+  Each line is an answer, by the id of its turn, `message_id`. `shown` names those documents, or a record that is no longer there: its
+  document was deleted, or sent again since. Where one is to be deleted, give the query again after the deletion: an answer it lists no more
+  went with an earlier one of its conversation. Of those it still lists, delete the turn of each that names a document that was deleted, or
+  a record that is gone unless its document was only sent again, as the conversation's author or as an administrator of the project: `gb
+  chat delete --project <project_id> --space <space_id> --conversation-id <conversation_id> --message <message_id>`. The later answers of
+  the conversation are retired with it. An answer that gives what it does not rest on, as a role read off an identity's summary, is not
+  listed: what it kept does not say where that came from.
+- The schema does not move, and no setting is new, required or renamed.
+
+### Added
+
+- Both SDKs are among the files of each release from this one on, each a package, `genesysbrain`, which one command adds to a program, with
+  no clone of the repository: `npm install` of the TypeScript one's address, on Node 24 or 26, and `pip install` or `uv add` of the Python
+  one's, on CPython 3.11 to 3.15, beside any `cryptography` from 45.0.1 on; from that address or from the file fetched there, never by the
+  name alone. A program that uses an SDK from a clone goes on so, to the end of 1.x ([The two
+  SDKs](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/sdks.md#installing-them)).
+- The guide says where a program reads what each operation takes and answers, in either SDK: `OPERATIONS` and `SCHEMAS` ([The two
+  SDKs](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/sdks.md#what-each-operation-takes-and-answers)).
+- Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
+  `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the refusal
+  of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of `2025-03-26`, and
+  the HTTP+SSE transport of `2024-11-05` ([MCP](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/mcp.md#the-protocol)).
+- The guide says what a search already admitted reads again, and what it does not, when its reader's rights, the project or the Space change
+  before the reply ([Limits](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/limits.md#access)); and that the edge's
+  limits per address come before any tool of the hosted MCP, whose hosts all have one address behind the installation's front
+  ([MCP](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/mcp.md#the-hosted-server)).
+- `./tools/renew-certificates <folder>`, beside `./tools/up`: with the product stopped, it certifies the masker's keys of a Mac's
+  installation for 90 days from the day it is run, before their certificates end or after it, as many times as you like. The keys, the
+  documents and all that is built of them stay as they are. Cut short, by a full disk or by the power, it loses nothing: run it again.
+- [The Mac's guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#7-the-model-providers-key) says what
+  a model key that the provider refuses looks like on a Mac: what a search answers, where the start's terminal says why, what to put right,
+  and that the product reads it at its next start.
+
+### Changed
+
 - Each start of `./tools/up` says until when the masker's certificates hold, and the command that renews them; from two weeks before, it
   warns of it, and a product that is on prints the warning again once a day. A start after their end is refused before any process of the
   product comes up, and names the command. Where they end while the product runs, the last line of `./tools/up` says the same. Before, the
@@ -119,23 +345,64 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   was, and a write sent again under another Idempotency-Key is made twice. They are `reply_malformed`, `reply_not_for_request`,
   `reply_unauthentic`, `reply_not_for_result`, `reply_signature_invalid`, `reply_alg_unsupported`, `response_invalid`, `unexpected_answer`
   and `transport_failed`; `unavailable`, where a proxy's page came in the place of the core's answer; and the CLI's `output_too_deep` and
-  `projection_invalid`. The codes and their actions are the same ([The two SDKs](docs/guide/sdks.md#what-a-call-does)).
+  `projection_invalid`. The codes and their actions are the same ([The two
+  SDKs](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/sdks.md#what-a-call-does)).
+- The builds of the pooler's and the database's images, and of pg_textsearch on a Mac, try a download again for some two minutes after a
+  connection refused, cut or reset, where the first one ended them, and after one on which the server says nothing for thirty seconds, where
+  they waited as long as it did. A line that is slow, and still brings something, is not cut.
+- `./tools/up` with no model of yours answers a turn of the chat too, as it does a search: with the passage nearest to the question, after
+  words that say that a double answers, not a model ([the Mac's
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#7-the-model-providers-key)). A turn that asked
+  for an answer was refused, `answer_unavailable`, and a search's answer was the passage alone, with nothing to tell it from what a model
+  makes of one. And of each section of a document sent there it writes a record for each person named too, beside the invented event that
+  was all it wrote; each record says the section's words.
 - The next step of `internal`, a failure of the core's own, says of a write what that of `unavailable` says: that under the same
   Idempotency-Key it is the same write.
 
 ### Fixed
 
+- With a Keycloak of 26.8.2 or later, MCP hosts sign in to the hosted MCP and renew what they signed in with, and `gb auth login
+  --close-compromise` ends the person's sessions at Keycloak too, once the core's client in the realm has the scope `kc-admin-api`, which
+  Keycloak's admin interface asks of its callers from that version on: the first of the Upgrade notes, above, says how it is given. The
+  guide's command for the realm gives it now. On an older Keycloak, which has no such scope, nothing changes, and the command says to type
+  it again once that is raised.
 - The model that writes an answer is told which values of what it reads no longer hold. Where a later statement moved one value of a fact
   and left another standing -- a loan returned, its borrower the same --, it read the older statement as one that held whole: a direct
   answer could count a returned book among those on loan, or give two prices for one article. Each row now tells it which of its values no
   longer hold and what holds now in their place, or the day they ended, by the rule that already decides it for the records tool; and so do
-  the agent's own searches and lists of records. What changes is what the model is told: what it writes of it is still its own. If you
-  asked for a reasoned answer, or read the rows yourself, only to avoid this, try an answer again; a program that must have a field's
-  current value takes it from the records tool, as before. What a client reads is as it was, the rows and the tools' replies alike ([What
-  holds now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
+  the agent's own searches and lists of records. What changes is what the model is told: what it writes of it is still its own. If you asked
+  for a reasoned answer, or read the rows yourself, only to avoid this, try an answer again; a program that must have a field's current
+  value takes it from the records tool, as before. The rows and the tools' replies that a client reads are as they were ([What holds
+  now](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/what-holds-now.md#what-a-reader-is-shown)); a turn of the chat
+  that is asked to forget something may now propose the memory that says what holds now too.
 - An answer goes with what its agent read beside a record. Where it gave another writer's value, a challenge or what closed the record, off
   a list of records, or the day a value ended or is to end, off the records tool, it stayed in its turn and in its conversation's history
   once the statement that said so was deleted, or its writer erased. It is retired with that statement now.
+- An answer of the chat goes with every document whose words its model was shown, whichever tool of its agent showed them and however many.
+  [The guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/deletion.md#a-document) says that an answer goes with
+  what it rested on; but one read off a long page of records, a value of a past period, a unit's history, the day a value holds since, a
+  role, another form of a name, a table's first line, or a masked answer's computation on tables' lines, could stay in its turn and in its
+  conversation's history once the document that said so was deleted, or a person it names erased. It is retired now, with the later answers
+  of its conversation, whether or not its text uses what it was shown. So is an answer read off a version of a document that was sent again
+  since, once a person the document names is erased, or the masking profile withholds it. A count of tables' lines goes with the documents
+  of the lines it counted, masked or in clear, and not with a person named on a line it only counted, whose words it does not hold. How many
+  records a list holds still ties an answer to none of them. None of this changes what a client reads or what a turn may forget, nor which
+  document a fact that the model remembers may replace, except one whose rows were all cut from the replies, which it may replace no longer.
+- An answer no longer goes with what its model was not shown: a table's line, a passage or a page that a tool read and cut from its reply
+  for want of room, and a tool's reply that no step of the agent followed, its time run out. The deletion of their documents took the
+  answer, with the later ones of its conversation.
+- A question in clear whose answer counts the lines of tables of hundreds of thousands of documents is answered, and the history of its
+  conversation is given in clear after it. From about 300,000 on its turn could run out of its time, `503`, and so did that history; at
+  600,000 the turn failed, `500 internal`. Asked masked, it was answered.
+- A fact that the chat's model remembers after it was shown an agent's words is kept to its asker wherever a reply showed them, as [the
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/agents-together.md#what-an-agents-text-does-to-the-chats-memory)
+  says. What closed a record of another's or stands beside it, the end of a value, a value of a past period, or the greatest or the least of
+  a table's plain numbers could be an agent's without the turn knowing it, and the fact was published to the Space. It touches a member, or
+  another app's key, who asks the chat in a Space where an agent writes: the asker still publishes such a fact by naming it in a later turn.
+  A fact published before stays published.
+- A deletion, or a change of the masking profile, that takes about a thousand versions of documents or more finds the answers that rest on
+  them by their index, whatever their number. It held every answer of the project against the whole list, and among tens of thousands of
+  answers ran out of its time and took nothing.
 - An answer in clear gives by its value a name that another writer wrote beside a row, and a name or an amount of the words that displace
   one. Where the search was narrowed to writers, or to a source, each came back `not_held`, and a row displaced by a statement out of the
   filter was left out, with what the answer rested on it for. So did a name that an agent read beside a record of a list, whether or not
@@ -146,16 +413,16 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   and its next step is to stop and tell whoever runs the installation. `gb` exits with 4. Where it is the model that writes an answer that
   is refused, the answer is `503 answer_unavailable`, as before. A refusal that lasts for another reason, a model or a path the provider
   does not serve among them, stays `503 unavailable`, and its `detail` now says that asking again may not end it.
-- A search or an answer refused because the provider's quota or budget is spent says so in its `detail`, with who renews it. It is
-  `503 unavailable`, as before, and was told as a failure that a few seconds may pass.
 - The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
-  own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+  own code, in `outcome.provider` ([`deploy/README.md`, section
+  7](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
 - The next step of a job's read, in `gb jobs get --help`, `gb describe` and both servers' `genesysbrain_get_job`, says what a write whose
   job failed with `ModelCallMisconfigured` or `ModelCallStopped` asks: to stop, to tell whoever runs the installation, and once the provider
   takes the calls again to send the write under a new idempotency key, since the same key gives the failed job back.
-- From the simple REST and the hosted MCP a write copies 64 tags of masked reads, as [the guide](docs/guide/masking.md) says. Past 56, or 53
-  on a connector's page, or some 15 where the Space's key turned while the request was open, it was refused with no reason given. A 65th is
-  still refused, `body_too_large`, and its `detail` now says the bound and what to do with the others.
+- From the simple REST and the hosted MCP a write copies 64 tags of masked reads, as [the
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/masking.md) says. Past 56, or 53 on a connector's page, or
+  some 15 where the Space's key turned while the request was open, it was refused with no reason given. A 65th is still refused,
+  `body_too_large`, and its `detail` now says the bound and what to do with the others.
 - The hosted MCP answers a request under the id its host wrote, as the local server does. An integer past 2^53, such as a time in
   nanoseconds, came back as another number, and the host waited for an answer that never came, its request done.
 - The Python SDK takes, at its next connection, an authority that the program or the system came to trust once the SDK was imported, such as
@@ -166,26 +433,29 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   the write was made, and the tries after it were refused, they gave the last refusal's next step alone, which may say that nothing was
   written, or to ask again: whoever did so, in a call of its own, wrote twice. That step says now too that the write may have been made, and
   how it is sent again. The code, its action and its status are the last refusal's, as before ([The two
-  SDKs](docs/guide/sdks.md#what-a-call-does)).
+  SDKs](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/sdks.md#what-a-call-does)). Not so for a chat's turn asked in
+  clear and refused `masker_unavailable`: it may be written, and the step still says that nothing was ([A 503 to be sent
+  again](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/promises.md#a-503-to-be-sent-again)).
 - The hosted MCP says what is known of a write it cannot confirm. Its refusals sent a host to ask again under the same Idempotency-Key,
   which no host of its holds: the call made again was another write. Where the write may have been made, its answer lost or its deadline
   passed, the next step now is to wait a minute and look for it with `genesysbrain_search`: found, it need not be written again; not found,
   it may still be waiting to be indexed, so to look again later, or to stop and tell the host's person. Where nothing reached the queue, it
   says that nothing was written. A call to make again, one past its rate among them, says after how many seconds, since a tool's result has
   no `Retry-After`, or once the Space's rekeying ends. The codes and their actions are the same
-  ([MCP](docs/guide/mcp.md#the-hosted-server)).
+  ([MCP](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/mcp.md#the-hosted-server)).
 - The local MCP server says its next steps in its own terms. They named an Idempotency-Key, a message's id, `Retry-After`, the masker's
   certificates or a client to make anew, none of which its host holds. They say now which tool to call again, and when; and of
   `genesysbrain_ingest`, the one tool that writes, that nothing was written, where that is known, and otherwise that the same call within
   five minutes of the first, with the same arguments and while the server goes on running, is the same write. Any other, once the server is
   started again among them, is another write: a caller that may search looks for the first with `genesysbrain_search`, and does not write
   again because it finds nothing, since the write may still be waiting to be indexed; one that may not search tells its person
-  ([MCP](docs/guide/mcp.md#the-local-server)).
+  ([MCP](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/mcp.md#the-local-server)).
 - A deletion asks which Space it is of, before any request, where the folder's manifest names several, and so do a member added and one
   removed: `gb --admin documents delete`, `gb chat delete` and `gb chat forget` looked in the first, and answered `document_not_found` or
   `conversation_not_found` with no word of which Space that was; `gb --admin members add` and `members remove` acted there. [The
-  guide](docs/guide/cli.md#the-working-folders-manifest) said that a deletion takes nothing from the manifest: it takes the project, and the
-  Space where the manifest names one alone; and `gb init` says so in its next step.
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/cli.md#the-working-folders-manifest) said that a deletion
+  takes nothing from the manifest: it takes the project, and the Space where the manifest names one alone; and `gb init` says so in its next
+  step.
 - A line that names a project, a Space, an app, a key or a job by its two flags, as `--space` and `--space-id`, and gives them two values is
   refused before anything is asked. The last was taken, and `gb chat delete` deleted the conversation it found there.
 - The masker's two runtimes end within a couple of seconds of being told to, with status 0, as soon as their program has begun: starting,
@@ -196,32 +466,54 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   time that pod ended. Told in the middle of a whole copy, it gives that copy up first, and another is made at its next start; told at its
   very end, it finishes it, and no other is made until one is due. A bucket that does not answer is waited for 10 s at most, and a folder
   whose disk does not answer still up to that grace; a bucket that refuses to give the upload up keeps its parts until its own rule takes
-  them ([What it leaves](deploy/README.md#7-what-the-processes-ask-of-the-deployment)). The upgrade that leaves 1.0.0 or 1.0.1 may still
-  wait up to that grace, as up to the masker's.
+  them ([What it
+  leaves](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#7-what-the-processes-ask-of-the-deployment)). The
+  upgrade that leaves 1.0.0 or 1.0.1 may still wait up to that grace, as up to the masker's.
+- On a server, the database's image says the version given to its build, `--build-arg GENESYSBRAIN_VERSION`, as [section
+  3](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#3-the-images) gives it, and none where none is given,
+  whatever image was built before it. Where `buildah` or Podman had built the same files with another version, the new image said that one:
+  the watch's `copies.<name>.folder` then stayed red though the folder had been copied ([The
+  watch](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/deploy/README.md#11-the-watch-and-its-alerts)). No release so far leaves
+  that image's files as the one before had them, so an upgrade from one to the next has not met it.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
   may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
   host of `2026-07-28` may keep the list five minutes, for that credential alone, where it was told an hour, for anyone. The list reads the
-  key where a tool's call does: in the keychain, for a folder whose manifest names an app, unless a variable or a file gives the key. Unlock
-  that keychain before the host starts ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
+  key where a tool's call does, in the keychain too: the Upgrade notes, above, say what that asks
+  ([MCP](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/mcp.md#what-a-key-lets-them-do)).
 - `gb` ends as soon as its command does, and `gb mcp serve` once its input closes. A connection to the core still being made, for a request
   interrupted or given up, held the process up to ten seconds.
 - `./tools/up` makes no new keys beside a database its folder already has. Where the folder's `material` was gone it made some, which opened
   nothing of what the database held wrapped, and wrote on under them. It refuses now, and says to put `material` back from the latest copy
   of the folder; so it does where `material` lacks one of the files a start cannot do without, naming it.
 - A folder that has never opened a database, given by `GENESYSBRAIN_UP_DATABASE` the name of one that another folder's keys have wrapped
-  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and changes nothing
-  of either.
+  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and the database is
+  as it was; a new folder keeps the TEST material made in it before the check.
 - A folder that had lost its file `database` alone came up on a new and empty database, and wrote over the address of the one it had. It
   finds that one by its address now, and writes its name again.
 - Two starts of this release, or a start and a renewal, asked at once on a folder whose last run was killed no longer both take it. A start
-  of 1.0.0 or 1.0.1 at the same moment still may: stop the product, in every terminal, before you upgrade it.
-- [The Mac's guide](docs/guide/install-mac.md#11-upgrading): where the folder's file `database` could not be read, the block that upgrades
-  on a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
-  copy already made so says which database it is of, on the line `dbname:` of `pg_restore -l "$B/database"`, and going back stops at it
-  before it touches anything in use. The packages follow only a server that has started, and going back or forward moves nothing unless
-  `pg_ctl` says that no server runs on the data. Where a checkout leaves the clone with files of two releases, as after the power went or on
-  a full disk, the upgrade, going back and going forward stop, and a block puts the clone right.
+  of 1.0.0 or 1.0.1 at the same moment still may (the Upgrade notes, above).
+- [The Mac's guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#11-upgrading): where the folder's
+  file `database` could not be read, the block that upgrades on a server of one's own copied the server's default database in the place of
+  the product's, and went on. It stops now before it copies. A copy already made so says which database it is of, on the line `dbname:` of
+  `pg_restore -l "$B/database"`, and going back stops at it before it touches anything in use. The packages follow only a server that has
+  started, and going back or forward moves nothing unless `pg_ctl` says that no server runs on the data. Where a checkout leaves the clone
+  with files of two releases, as after the power went or on a full disk, the upgrade, going back and going forward stop, and a block puts
+  the clone right.
+- The line of [the Mac's
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/install-mac.md#4-postgres-17-with-pgvector-and-pg_textsearch)
+  that builds pg_textsearch, `cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_config"`, no longer says that
+  it is installed where its compilation failed. It ended well, and the server then did not start: `could not access file "pg_textsearch"`,
+  in its log. It ends with status 1 now, after the compiler's last words; so does the build of the database's image, which ended there with
+  no word of why. If your server stops so, give that line again, `$GB` set as the guide sets it and the clone at this release, put right
+  what it says, and start the server.
+
+### Security
+
+- On a server, the pooler's image takes Debian's correction of c-ares, by which PgBouncer looks the database's name up: a reply from another
+  server than the one it asked, or from another of its ports, could be taken for the answer, and other flaws end the process that uses it
+  ([DLA-5010-1](https://lists.debian.org/debian-lts-announce/2026/12/msg00053.html)). The upgrade brings it, since it builds the images
+  anew, from Debian's archive as it was at the end of 24 December 2026; of what they take from there, nothing else has changed.
 
 ## [1.0.1] - 2026-12-24
 
@@ -367,6 +659,7 @@ schema, the API, the SDKs and the command line are the same in both.
   authority of your own, [give it that authority
   too](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/deploy/README.md#11-the-watch-and-its-alerts), or its checks turn red.
 
-[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.2
 [1.0.1]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.1
 [1.0.0]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.0

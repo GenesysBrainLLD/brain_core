@@ -1,0 +1,11 @@
+#!/bin/sh
+# What the product is pinned to that is behind today: each thing asked of its own project, over the network, by plain readings and with no
+# key (tools/pins/current.ts). It changes nothing. Its exit: 0 nothing is behind, 1 something is or a line ends within six months, 2 the
+# tree's own places do not agree, 3 a source was not read, and the answer is not whole.
+set -e
+if [ "$#" -ne 0 ]; then
+  echo 'usage: tools/current' >&2
+  exit 2
+fi
+DIR=$(cd "$(dirname "$0")/.." && pwd -P)
+exec "$DIR/tools/node" "$DIR/tools/pins/current.ts"

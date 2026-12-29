@@ -456,12 +456,12 @@ def render(text, received):
     return out
 
 
-# What a person reads beside a tag no writing the search may read holds -- a value only another Space of the reader holds among them.
+# What a person reads beside a tag not_held: no writing its value can come from holds it.
 NOT_HELD_WORDS = "(not available in this search)"
 
 
 def shown_text(text, values):
-    """A text with each tag beside a value shown in its place, a tag no writing the search may read holds with the words that say so, and
+    """A text with each tag beside a value shown in its place, a tag not_held with the words that say so, and
     every other tag as it stands: what a person reads. Of a tag given twice the later holds, a reason other than not_held giving nothing.
     Each tag and handle is replaced once, in one pass and never by a pattern, so that a value reads as written, one that looks like a tag too."""
     shown = {}

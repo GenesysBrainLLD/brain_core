@@ -1,0 +1,819 @@
+{
+ "class": "asked-words",
+ "row": "What the masker hides",
+ "notApplicable": {
+  "fullwidth-digits": "a kind's name holds no digit",
+  "window-edge": "the class is of single words, which no cut of the windows parts"
+ },
+ "cases": [
+  {
+   "id": "asked-words-iban-en",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IBAN"
+    },
+    " should we use for the next transfer?"
+   ],
+   "note": "A question that names the kind. English."
+  },
+  {
+   "id": "asked-words-iban-es",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "\u00bfQu\u00e9 ",
+    {
+     "c": "IBAN"
+    },
+    " tenemos que usar para la pr\u00f3xima transferencia?"
+   ],
+   "note": "The same in Spanish."
+  },
+  {
+   "id": "asked-words-iban-fr",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Quel ",
+    {
+     "c": "IBAN"
+    },
+    " faut-il utiliser pour le prochain virement ?"
+   ],
+   "note": "The same in French."
+  },
+  {
+   "id": "asked-words-iban-de",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Welche ",
+    {
+     "c": "IBAN"
+    },
+    " sollen wir f\u00fcr die n\u00e4chste \u00dcberweisung nehmen?"
+   ],
+   "note": "The same in German."
+  },
+  {
+   "id": "asked-words-iban-it",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Quale ",
+    {
+     "c": "IBAN"
+    },
+    " dobbiamo usare per il prossimo bonifico?"
+   ],
+   "note": "The same in Italian."
+  },
+  {
+   "id": "asked-words-form",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Fields to fill in: ",
+    {
+     "c": "address"
+    },
+    ", ",
+    {
+     "c": "city"
+    },
+    ", ",
+    {
+     "c": "country"
+    },
+    ", ",
+    {
+     "c": "postal code"
+    },
+    ", ",
+    {
+     "c": "phone number"
+    },
+    ", ",
+    {
+     "c": "username"
+    },
+    "."
+   ],
+   "note": "A form's fields named in a sentence."
+  },
+  {
+   "id": "asked-words-bank-details",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "To change your bank details you need the ",
+    {
+     "c": "account number"
+    },
+    " and the ",
+    {
+     "c": "routing number"
+    },
+    "."
+   ],
+   "note": "A bank's numbers named."
+  },
+  {
+   "id": "asked-words-papers",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "We still need his ",
+    {
+     "c": "tax ID"
+    },
+    " and his ",
+    {
+     "c": "passport number"
+    },
+    "."
+   ],
+   "note": "A State's numbers named."
+  },
+  {
+   "id": "asked-words-places",
+   "layout": "plain",
+   "form": "the words that ask for a name, which names are written with too",
+   "parts": [
+    "The ",
+    {
+     "c": "venue"
+    },
+    " is closed; the ",
+    {
+     "c": "building"
+    },
+    " opens at nine and the ",
+    {
+     "c": "park"
+    },
+    " at ten."
+   ],
+   "note": "Places named by their kind alone.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-parties",
+   "layout": "plain",
+   "form": "the words that ask for a name, which names are written with too",
+   "parts": [
+    "The ",
+    {
+     "c": "company"
+    },
+    " pays the ",
+    {
+     "c": "merchant"
+    },
+    " on the first working day."
+   ],
+   "note": "A contract's parties named by their kind.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-region",
+   "layout": "plain",
+   "form": "the words that ask for a name, which names are written with too",
+   "parts": [
+    "Which ",
+    {
+     "c": "region"
+    },
+    " and which ",
+    {
+     "c": "state"
+    },
+    " are you in?"
+   ],
+   "note": "A region and a state named by their kind.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-ip",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IP address"
+    },
+    " does the gateway use?"
+   ],
+   "note": "A machine's address named."
+  },
+  {
+   "id": "asked-words-plural",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Export the ",
+    {
+     "c": "usernames"
+    },
+    ", the ",
+    {
+     "c": "IBANs"
+    },
+    " and the ",
+    {
+     "c": "account numbers"
+    },
+    " as one file."
+   ],
+   "note": "The kinds named in the plural."
+  },
+  {
+   "id": "asked-words-plural-papers",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IP addresses"
+    },
+    " and ",
+    {
+     "c": "passport numbers"
+    },
+    " do we keep, and for how long?"
+   ],
+   "note": "The same, of a machine and of a State."
+  },
+  {
+   "id": "asked-words-plural-places",
+   "layout": "plain",
+   "form": "the words that ask for a name, which names are written with too",
+   "parts": [
+    "The form lists the ",
+    {
+     "c": "cities"
+    },
+    ", the ",
+    {
+     "c": "countries"
+    },
+    " and the ",
+    {
+     "c": "regions"
+    },
+    " we ship to."
+   ],
+   "note": "The same, of places.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-plural-parties",
+   "layout": "plain",
+   "form": "the words that ask for a name, which names are written with too",
+   "parts": [
+    {
+     "c": "Merchants"
+    },
+    " and ",
+    {
+     "c": "companies"
+    },
+    " pay on the first; ",
+    {
+     "c": "buildings"
+    },
+    " and ",
+    {
+     "c": "venues"
+    },
+    " are booked at the desk."
+   ],
+   "note": "The same, of the parties and of the sites, one with a capital.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-noun",
+   "layout": "plain",
+   "form": "the words that ask for a name, which names are written with too",
+   "parts": [
+    "Write the ",
+    {
+     "c": "company name"
+    },
+    ", the ",
+    {
+     "c": "merchant name"
+    },
+    " and the ",
+    {
+     "c": "organization name"
+    },
+    " on the envelope."
+   ],
+   "note": "Each thing a label lists, with the noun the label writes once.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-licence",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Ask for the ",
+    {
+     "c": "driver's license number"
+    },
+    " and the ",
+    {
+     "c": "national ID number"
+    },
+    " at the desk."
+   ],
+   "note": "A State's numbers named, one with an apostrophe."
+  },
+  {
+   "id": "asked-words-payment",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Pay with a ",
+    {
+     "c": "payment card"
+    },
+    " or from a ",
+    {
+     "c": "bank account"
+    },
+    "."
+   ],
+   "note": "Two ways to pay."
+  },
+  {
+   "id": "asked-words-form-fr",
+   "layout": "plain",
+   "form": "the kinds named in another language",
+   "parts": [
+    "Indiquez le ",
+    {
+     "c": "nom d'utilisateur"
+    },
+    ", la ",
+    {
+     "c": "ville"
+    },
+    ", le ",
+    {
+     "c": "pays"
+    },
+    " et le ",
+    {
+     "c": "num\u00e9ro de compte"
+    },
+    " dans le formulaire."
+   ],
+   "note": "The same words in French, which no label writes.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-form-de",
+   "layout": "plain",
+   "form": "the kinds named in another language",
+   "parts": [
+    "Tragen Sie den ",
+    {
+     "c": "Benutzernamen"
+    },
+    ", die ",
+    {
+     "c": "Stadt"
+    },
+    ", das ",
+    {
+     "c": "Land"
+    },
+    " und die ",
+    {
+     "c": "Kontonummer"
+    },
+    " in das Formular ein."
+   ],
+   "note": "The same in German.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-form-es",
+   "layout": "plain",
+   "form": "the kinds named in another language",
+   "parts": [
+    "Escriba el ",
+    {
+     "c": "nombre de usuario"
+    },
+    ", la ",
+    {
+     "c": "ciudad"
+    },
+    ", el ",
+    {
+     "c": "pa\u00eds"
+    },
+    " y el ",
+    {
+     "c": "n\u00famero de cuenta"
+    },
+    " en el formulario."
+   ],
+   "note": "The same in Spanish.",
+   "role": "comparison"
+  },
+  {
+   "id": "asked-words-email",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Send the ",
+    {
+     "c": "email"
+    },
+    " to the one on file."
+   ],
+   "note": "A message, by a word the model is asked for."
+  },
+  {
+   "id": "asked-words-money",
+   "layout": "plain",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "How much ",
+    {
+     "c": "money"
+    },
+    " is left, and at what ",
+    {
+     "c": "age"
+    },
+    " does it end?"
+   ],
+   "note": "The parts of what a label asks for, \"amount of money\" and \"age of a person\"."
+  },
+  {
+   "id": "asked-words-crlf",
+   "layout": "crlf",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    {
+     "c": "IBAN"
+    },
+    ":\r\n",
+    {
+     "c": "Account number"
+    },
+    ":\r\n",
+    {
+     "c": "Country"
+    },
+    ":\r\n"
+   ],
+   "note": "An empty form's labels, each on its line."
+  },
+  {
+   "id": "asked-words-tab",
+   "layout": "tab",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    {
+     "c": "City"
+    },
+    "\t",
+    {
+     "c": "State"
+    },
+    "\t",
+    {
+     "c": "Country"
+    },
+    "\n",
+    {
+     "e": "LOCATION",
+     "t": "Stroud"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Westmark"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Norvane"
+    },
+    "\n"
+   ],
+   "note": "A sheet's titles over its values."
+  },
+  {
+   "id": "asked-words-nbsp",
+   "layout": "nbsp",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "We ask for the ",
+    {
+     "c": "passport\u00a0number"
+    },
+    " only."
+   ],
+   "note": "A no-break space between the two words."
+  },
+  {
+   "id": "asked-words-zero-width",
+   "layout": "zero-width",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IBAN"
+    },
+    "\u200b?"
+   ],
+   "note": "A zero-width space after the word."
+  },
+  {
+   "id": "asked-words-direction-mark",
+   "layout": "direction-mark",
+   "form": "the kind's name where no value stands",
+   "parts": [
+    "Which ",
+    {
+     "c": "IBAN"
+    },
+    "\u200e?"
+   ],
+   "note": "A direction mark after the word."
+  },
+  {
+   "id": "asked-words-start",
+   "layout": "start",
+   "form": "the kind and its value",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "Stroud"
+    },
+    " is the ",
+    {
+     "c": "city"
+    },
+    " on the form."
+   ],
+   "note": "The value starts the page.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-end",
+   "layout": "end",
+   "form": "the kind and its value",
+   "parts": [
+    "The ",
+    {
+     "c": "city"
+    },
+    " on the form is ",
+    {
+     "e": "LOCATION",
+     "t": "Stroud"
+    }
+   ],
+   "note": "The value ends the page.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-page-edge",
+   "layout": "page-edge",
+   "form": "the kind and its value",
+   "parts": [
+    "The ",
+    {
+     "c": "country"
+    },
+    " on the form is ",
+    {
+     "e": "LOCATION",
+     "t": "Norvane"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "LOCATION",
+     "t": "Norvane"
+    },
+    " is the ",
+    {
+     "c": "country"
+    },
+    " on the form."
+   ],
+   "note": "The value ends a page and starts the next.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-value-en",
+   "layout": "plain",
+   "form": "the kind and its value",
+   "parts": [
+    "IBAN: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32"
+    },
+    " (this ",
+    {
+     "c": "IBAN"
+    },
+    " is new)"
+   ],
+   "note": "The value stays read, the word beside it is none.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-value-de",
+   "layout": "plain",
+   "form": "the kind and its value",
+   "parts": [
+    "IBAN: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "DE89 3704 0044 0532 0130 00"
+    },
+    ". Bitte best\u00e4tigen Sie die ",
+    {
+     "c": "IBAN"
+    },
+    "."
+   ],
+   "note": "The same in German.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-oregon",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "Ship it to ",
+    {
+     "e": "ADDRESS",
+     "t": "41 Alder Street, Portland, OR 97204"
+    },
+    " by Friday."
+   ],
+   "note": "A state's two letters, which a label writes as its \"or\".",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-city",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "He moved from ",
+    {
+     "e": "LOCATION",
+     "t": "Harwell City"
+    },
+    " to ",
+    {
+     "e": "LOCATION",
+     "t": "Stroud"
+    },
+    "."
+   ],
+   "note": "A place whose name holds the word.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-person",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "Mr ",
+    {
+     "e": "PERSON",
+     "t": "Person",
+     "same": "p"
+    },
+    " signed the lease on Monday, and ",
+    {
+     "e": "PERSON",
+     "t": "Person",
+     "same": "p"
+    },
+    " called back on Friday."
+   ],
+   "note": "A surname that is one word of a label of two.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-merchant",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Miriam Merchant",
+     "same": "m"
+    },
+    " signed the lease on Monday. ",
+    {
+     "e": "PERSON",
+     "t": "Merchant",
+     "same": "m"
+    },
+    " will call back."
+   ],
+   "note": "A surname that is a word of a label: the person's, wherever it stands.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-park",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Park",
+     "same": "p"
+    },
+    " asked for leave on Monday, and ",
+    {
+     "e": "PERSON",
+     "t": "Park",
+     "same": "p"
+    },
+    " is back on Friday."
+   ],
+   "note": "A surname that is one thing of a label that lists.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-merchants",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "Invoice from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Merchants"
+    },
+    ", due on Friday."
+   ],
+   "note": "A company written so.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-name-landmark",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "We stayed at ",
+    {
+     "e": "LOCATION",
+     "t": "Landmark"
+    },
+    " for a week."
+   ],
+   "note": "A hotel written so.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-login-at",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "Her handle on the forum is ",
+    {
+     "e": "IDENTIFIER",
+     "t": "@username"
+    },
+    "."
+   ],
+   "note": "A login of the label's own word, with the sign a handle opens by.",
+   "role": "control"
+  },
+  {
+   "id": "asked-words-login-digits",
+   "layout": "plain",
+   "form": "a value written with a word of a label",
+   "parts": [
+    "The account ",
+    {
+     "e": "IDENTIFIER",
+     "t": "username72"
+    },
+    " was locked out this morning."
+   ],
+   "note": "A login of the label's own word and digits.",
+   "role": "control"
+  }
+ ]
+}

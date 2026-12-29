@@ -1,5 +1,5 @@
 // In which Spaces may this reader read, now? Decided from stored facts, never from a token, and pure: it reads nothing and logs nothing.
-// THE REQUEST'S GATE, open through a rekey, an access rotation and a frozen workspace, which refuse none of a request's reads. THE ORDER
+// THE REQUEST'S GATE, open through a rekey and a frozen workspace, which refuse none of a request's reads. THE ORDER
 // decides what a refused caller learns: whether the project exists is answered first, to a subject and to a key given the operation it
 // asks for; a reader that may not read in a Space is refused before it can tell whether the Space exists. ONE READ A REQUEST: the facts
 // read in one statement, its Spaces' among the reader's candidates (services/core/src/repositories/spaceReadFacts.ts), decided in memory,
@@ -211,7 +211,7 @@ function subjectOf(caller: SpaceReadCaller): string | null {
 
 /**
  * The request's gate: the Spaces a request reads in -- a search, a list, a conversation, the source of a tag a write copies --, open
- * through a rekey, an epoch and an access rotation, which refuse none of its reads.
+ * through a rekey and a new epoch, which refuse none of its reads.
  */
 export function decideRequestRead(facts: SpaceReadFacts, request: SpaceReadRequest): SpaceReadDecision {
     const scope = normalizeReadScope(request.spaceIds);

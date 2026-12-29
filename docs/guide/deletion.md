@@ -21,18 +21,25 @@ still in flight end; and a version a schema step created, for it or for another 
 no record names it any more and the document it was created for is gone, this one or another: two deletions at once, of that document and
 of the last record elsewhere that names the version, leave it to the one that ends second. One created for it that another record still
 names stays, its descriptions and its defaults taken out, and one whose own document stands stays as it is; a version an administrator
-declared under its id stays as declared, with its texts, whatever records name it. An answer that rested on a version the deletion withdrew
-or left without its texts is retired with the later answers of its thread.
+declared under its id stays as declared, with its texts, whatever records name it.
 A memory that named it as the one it replaces stays, its link taken off. What stays of the document itself in the product holds no text
 of it: its feed item, the rows of its finished jobs, kept a day, and the memory id its writer gave it. The installation's copies, where
 it keeps them, hold it for their days and as far past them as the installation's guide says (What a deletion cannot take back, below).
 The identities its rows alone named stay sealed in the project's registry until the worker's batch retires them, each once no row of
 the project holds it: the batch falls due a day after the deletion that opened it, and runs later where it waits on the worker's other
 deletion work or is put off after a failure.
-In every thread, of any Space, where an answer rested on it, that answer and every answer after it in the thread are retired, whether a
-later one read it or not, and a note says in the place of each that a source it rested on was deleted.
-An answer rests on a document its agent's first context listed where its rows or values come from it, or where its text writes the
-document's id or title, a title sought anywhere in that text ([Limits](limits.md#deletion-and-erasure)).
+In every thread, of any Space, where an answer rested on the document, or on a version of the catalog that its deletion withdrew or left
+without its texts, that answer and every answer after it in the thread are retired, whether a later one read it or not, and a note says in
+the place of each that a source it rested on was deleted.
+An answer rests on every document whose words its model was shown by the first search or by a tool of its agent, whether its text uses them
+or not: a passage's, a record's, a table's line's, another form of a name's, those of what ended a value or stands against it. A row that a
+tool read and cut from its page for want of room was shown to no model, and the answer rests on none of it. Where several documents say one
+thing, it rests on those the reply named, and on one of them where it named none. It rests on the document of every line a computation read
+for its result, one it only counted, or that repeats another or holds no value, among them, however many; a line that the call's conditions
+left out, and that its reply does not show, ties it to none. How many records a list holds, or how many statements a unit has, ties it to
+none, and neither does a document named beside a count alone, as each one a name stands in is.
+On a document its agent's first context listed, and nothing else showed, an answer rests where its rows or values come from it, or where its
+text writes the document's id or title, a title sought anywhere in that text ([Limits](limits.md#deletion-and-erasure)).
 Last, its source is fenced: a write of it admitted before the deletion is refused, and sending the document again makes it a new
 upload. The same write asked again under its first Idempotency-Key, while its job's row is kept, is answered with that job and writes
 nothing: a new upload takes a new key.
@@ -64,11 +71,10 @@ that key is refused and makes nothing.
 ## A conversation and a turn
 
 A conversation is deleted by its author, or by the project's owner or an administrator. With it go its thread and the facts its turns
-remembered, with every row of theirs; and where an answer of another thread, in any Space, rested on those facts, that answer and every
-later answer of its thread are retired.
-A turn is deleted the same way, with its answer and the facts it remembered; every later answer of its thread is retired too, whether it
-read the turn or not, and so is every answer elsewhere that rested on those facts, with the later answers of its thread. Its place in
-the thread is kept, empty.
+remembered, each as a document's deletion takes it (A document, above): by the same rule, the answers of other threads that rested on one
+of those facts are retired.
+A turn is deleted the same way, with its answer and the facts it remembered. Its place in the thread is kept, empty, and every later answer
+of its thread is retired too, whether it read the turn or not.
 An administrator's deletion of another's conversation or turn writes its audit line.
 
 ## An end user
@@ -114,9 +120,10 @@ statement or its fields, or renames one of its fields, and wherever it takes fro
 otherwise keeps its vector: one rewritten in its evidence, its unit key or its roles alone, or one where a value of theirs that another
 keeps takes a new tag. Nothing computes a lost vector again, so the erasure waits on no model provider
 ([Limits](limits.md#deletion-and-erasure) says what a search then finds).
-Every answer that rested on a write naming them, on a fact of theirs its thread listed, or on a version of the catalog whose text the
-erasure rewrites, is retired with the later answers of its thread, a note in the place of each saying that a source it rested on named a
-person whose data was erased.
+Every answer that rested on a write naming them, on an earlier version of a document that names them or whose pages did, on a fact of theirs
+its thread listed, or on a version of the catalog whose text the erasure rewrites, is retired with the later answers of its thread, a note in
+the place of each saying that a source it rested on named a person whose data was erased. An answer that only counted a line of a table
+that names them, and was shown none of it, stays, unless the line's document was sent again since.
 A form no masking reads stays, and so do an MCP host's client id, a URL, and the client's name a sign-in keeps for its ten minutes
 ([Limits](limits.md)).
 By their account, what they wrote by their sessions and their MCP hosts goes: their documents, as their deletions take them, their

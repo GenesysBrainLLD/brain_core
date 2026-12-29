@@ -15,17 +15,20 @@ const isWrittenIdentity = (text: string): boolean => WRITTEN_IDENTITY.test(text.
 /** A text worth the masking: one with a character a name could stand in. An empty one is passed on, which the tool refuses by name. */
 const holdsWords = (text: string): boolean => text.trim() !== '';
 
-export type Take = (text: string) => () => string;
+/** What a filter asks a text of: a field of the call's type, or a column of its lines; and whether of a part of what a field holds. */
+export type AskedOf = { readonly field: string; readonly part?: true };
+/** A text's masking asked, and what a filter asks it of, where one does; what it became, once every text is masked. */
+export type Take = (text: string, of?: AskedOf) => () => string;
 export type Built = () => unknown;
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** Words masked: a text, each handed to `take`, which answers the masked text's place; anything else, a number, as written. */
-const words = (value: unknown, take: Take): Built => {
+/** Words masked: a text, each handed to `take`, with what it is asked of, which answers the masked text's place; anything else, a number, as written. */
+const words = (value: unknown, take: Take, of?: AskedOf): Built => {
     if (Array.isArray(value)) {
-        const items = value.map((item) => words(item, take));
+        const items = value.map((item) => words(item, take, of));
         return () => items.map((item) => item());
     }
-    return typeof value === 'string' && holdsWords(value) ? take(value) : () => value;
+    return typeof value === 'string' && holdsWords(value) ? take(value, of) : () => value;
 };
 
 /** An object's members by name, each name as `named` reads it and each value as `valued` does. */
@@ -54,14 +57,14 @@ export function walk(value: unknown, member: ToolMember, take: Take, names: Name
             return () => (model ? masked() : isWrittenIdentity(masked()) ? masked() : '');
         }
         case 'words': case 'wordsOrList': return words(value, take);
-        case 'fieldValues': return isObject(value) ? members(value, field, (_, held) => words(held, take)) : () => value;
-        case 'contains': return isObject(value) ? members(value, field, (_, held) => words(held, take)) : words(value, take);
+        case 'fieldValues': return isObject(value) ? members(value, field, (name, held) => words(held, take, { field: name })) : () => value;
+        case 'contains': return isObject(value) ? members(value, field, (name, held) => words(held, take, { field: name, part: true })) : words(value, take);
         // A column's name is the table's text, as its first line writes it: masked as its cells' texts are.
-        case 'cells': return isObject(value) ? members(value, (name) => (holdsWords(name) ? take(name) : asWritten(name)), (_, held) => words(held, take)) : () => value;
+        case 'cells': return isObject(value) ? members(value, (name) => (holdsWords(name) ? take(name) : asWritten(name)), (name, held) => words(held, take, { field: name })) : () => value;
         case 'filters': {
             const filters = member.filters ?? {};
             return isObject(value) ? members(value, (name) => (Object.hasOwn(filters, name) ? asWritten(name) : field(name)),
-                (name, held) => (Object.hasOwn(filters, name) ? walk(held, filters[name]!, take, names, `${path}.${name}`, model) : words(held, take))) : () => value;
+                (name, held) => (Object.hasOwn(filters, name) ? walk(held, filters[name]!, take, names, `${path}.${name}`, model) : words(held, take, { field: name }))) : () => value;
         }
         case 'plan': return Array.isArray(value) ? list(value.map((step) => (isObject(step) ? members(step, asWritten, (key, held) => stepMember(key, held, take)) : () => step))) : () => value;
         default: return () => value;

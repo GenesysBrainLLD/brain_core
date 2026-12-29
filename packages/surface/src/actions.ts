@@ -10,8 +10,8 @@ export const ACTIONS = [
 ] as const;
 
 /**
- * Of the codes whose action is `retry`, those a client takes for a request that wrote nothing: the core refuses it before it writes, but for
- * a chat turn asked in clear, written before the masker renders its reply, which `masker_unavailable` may follow. Any other leaves a write
- * perhaps made: the core's deadline, what the core needs down, and a code this release does not know.
+ * Of the codes whose action is `retry`, those a client takes for a request that wrote nothing: the core refuses it before it writes. Any
+ * other leaves a write perhaps made: the core's deadline, what the core needs down, a chat turn's masker gone once the turn is written among
+ * it, and a code this release does not know.
  */
 export const NOTHING_WRITTEN: ReadonlySet<string> = new Set(['accounts_unavailable', 'masker_unavailable', 'rate_limited', 'request_timeout', 'space_rekeying']);

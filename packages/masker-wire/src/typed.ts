@@ -93,10 +93,22 @@ export function valueHolds(type: FieldType, value: unknown): boolean {
 export type TypedField = { readonly name: string; readonly type: FieldType; readonly required: boolean; readonly default?: unknown };
 
 /**
- * The contract a typed write is held to, as the core read its version in the write's first statement and the ingest's call carries it: the
- * type's id, version and name, and its fields in their order.
+ * A field of the type's unit key, and its values as the type's rows store them, masked, each once: how a record's key is written already. `cut`,
+ * where they are not told to the end: `tags`, of those that hold a tag some may be missing; `words`, of those in clear too.
  */
-export type TypedContract = { readonly typeId: string; readonly version: number; readonly typeName: string; readonly fields: readonly TypedField[] };
+export type TypedKey = { readonly field: string; readonly stored: readonly string[]; readonly cut?: (typeof KEY_CUTS)[number] };
+export const KEY_CUTS = Object.freeze(['tags', 'words'] as const);
+
+/** The most values of a field of the key that a call carries. */
+export const KEY_VALUES_MOST = 8_192;
+
+/**
+ * The contract a typed write is held to, as the core read its version in the write's first statement and the ingest's call carries it: the
+ * type's id, version and name, its fields in their order, and those of its unit's key whose value the masking writes one way in every record.
+ */
+export type TypedContract = {
+    readonly typeId: string; readonly version: number; readonly typeName: string; readonly fields: readonly TypedField[]; readonly key?: readonly TypedKey[];
+};
 
 /** A typed write's selector as its payload restates it. */
 export type TypedSelector = { readonly id: string; readonly version: number };
@@ -148,8 +160,14 @@ export const escapedLines = (text: string, closed = true): string => {
     return lines.map((line, i) => ((closed || i < lines.length - 1) && ((i === 0 && line === '') || /\s$/u.test(line)) ? line + GUARD : line)).join('\n');
 };
 
+/** What a value's rendering writes for the value's own (escapedLines): a line's end with its kind's mark, a mark doubled, the guard. */
+const LINE_MARKS = new RegExp(`\n${MARK}([nrc]) |${MARK}${MARK}|${MARK}\\.(?=\n|$)`, 'gu');
+
+/** The same, the guard with the white space it closes: under a tag, that line would end without it, and be written again with no guard. */
+const LINE_MARKS_SPACED = new RegExp(`${LINE_MARKS.source}|(?<!\\s)\\s+${MARK}\\.(?=\n|$)`, 'gu');
+
 /** A value as it was, its rendering's marks read back (escapedLines). */
-export const unescapedLines = (text: string): string => text.replace(new RegExp(`\n${MARK}([nrc]) |${MARK}${MARK}|${MARK}\\.(?=\n|$)`, 'gu'),
+export const unescapedLines = (text: string): string => text.replace(LINE_MARKS,
     (all, kind?: string) => (kind !== undefined ? LINE_OF[kind]! : all === MARK + MARK ? MARK : ''));
 
 /** Where an offset of a value stands in its rendering (escapedLines). */
@@ -200,9 +218,29 @@ export function renderRecords(typeName: string, records: ReadonlyArray<Readonly<
     return { text, stretches, starts };
 }
 
+/** A stretch of a typed write's rendering that is no value's; `inValue`, one among a value's own lines. */
+export type ContractStretch = { readonly start: number; readonly end: number; readonly inValue?: true };
+
+/**
+ * What a typed write's rendering (renderRecords) writes that is no value's, by start: each record's header, its fields' names and the lines
+ * between them, the contract's words; and inside a value the marks of its lines (LINE_MARKS_SPACED). Its masking reads them, and masks none.
+ */
+export function contractStretches(rendered: { readonly text: string; readonly stretches: ReadonlyArray<readonly ValueStretch[]> }): ContractStretch[] {
+    const out: ContractStretch[] = [];
+    let at = 0;
+    for (const value of rendered.stretches.flat()) {
+        out.push({ start: at, end: value.start });
+        for (const m of rendered.text.slice(value.start, value.end).matchAll(LINE_MARKS_SPACED)) out.push({ start: value.start + m.index, end: value.start + m.index + m[0].length, inValue: true });
+        at = value.end;
+    }
+    out.push({ start: at, end: rendered.text.length });
+    return out;
+}
+
 /**
  * Why a typed write's value is refused: of no kind its field takes, a required field left out, a field its contract does not hold, a tag
- * copied that its writer reads in clear in no writing (copies.ts).
+ * copied that its writer reads in clear in no writing (copies.ts), something of it that its text's masking hides and no tag of its own can
+ * stand for, as a part of a datum read across its edge.
  */
 export const RECORD_ISSUES = Object.freeze(['kind', 'required', 'unknown_field', 'copied_tag', 'crossed', 'empty'] as const);
 export type RecordIssue = (typeof RECORD_ISSUES)[number];

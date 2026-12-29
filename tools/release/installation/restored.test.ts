@@ -1,6 +1,6 @@
 // An installation put back from a copy, on the clients' world of the suites (testing/world.ts): read as the state of the copy's day, the
 // follower's cursor refused once and not again, the MCP host signed in again where the copy does not hold its sign-in, and that state the
-// newest from then on.
+// newest from then on; the large Space of the check (large.ts) beside it all the while, which no reading and no writing meets.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,11 +11,16 @@ import { openCursor, sealCursor } from '../../../services/core/src/http/feedCurs
 import { ticketKeyOf } from '../../../services/core/src/http/admissionTicket.ts';
 import { testTicketKey } from '../../../services/core/src/http/testing/admissionTicket.ts';
 import { asJson } from '../../rehearsal/contracts.ts';
+import { largeQuery } from './large.ts';
 import { later } from './program.ts';
 import { writtenWorld } from './testing/world.ts';
 
 test('read as put back from a copy: the follower\'s cursor of before it must be refused, an MCP host whose sign-in the copy does not hold signs in again, and the state it was read as is the newest from then on', { timeout: 300_000 }, async (t) => {
     const w = await writtenWorld(t);
+    // Beside what the program wrote, the large Space that the check's copy holds, made smaller by the setting it follows: no reading below says it.
+    const operator = await w.world.h.scratch.sql.reserve();
+    await operator.unsafe(`SET min_parallel_table_scan_size = '1MB'; ${largeQuery()} RESET min_parallel_table_scan_size`);
+    operator.release();
     // The ticket key as it was: the cursor still opens, which a new key would refuse. Nothing is kept of an installation that is not as it was.
     const session = 'not asked: the session kept, made after the copy';
     assert.deepEqual(await w.readAgain({ restored: true }), [session, 'the feed of alpha, from where its follower stopped (readChanges): its cursor of before the copy was not refused invalid_cursor']);

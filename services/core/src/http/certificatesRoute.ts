@@ -1,6 +1,6 @@
 // GET /v1/masker/certificates, getMaskerCertificates: the gbkey/1 certificates of the masker's keys and the main root's revocations,
-// served as a transport the client verifies with the anchor its release compiles (packages/anchor; packages/surface/src/operations/
-// administration.ts). A handler factory, which the composition serves on the public listener. WHERE THE CORE GETS THEM: the deploy's
+// served as a transport the client verifies with the installation's anchor, which it is given in a file or in its options (packages/anchor;
+// packages/surface/src/operations/administration.ts). A handler factory, which the composition serves on the public listener. WHERE THE CORE GETS THEM: the deploy's
 // configuration, a document the composition is handed -- the masker's certificates are public, and change at a ceremony and a deploy, the
 // new certificate in service before the key it certifies becomes current --, held to its shape when the route is made: each certificate a
 // gbkey/1 text and each revocation a gbkey-revocation/1 text, as the anchor's own parsers read them, or the composition fails, never a

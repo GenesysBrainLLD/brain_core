@@ -2,7 +2,7 @@
   "model": "fastino/gliner2-privacy-filter-PII-multi",
   "revision": "e40819b10177c9b9cdea62a3ece5cfdebd921e01",
   "licence": "Apache-2.0",
-  "library": "gliner2==2.1.0",
+  "library": "gliner2==2.2.0",
   "files": [
     {
       "path": "config.json",
