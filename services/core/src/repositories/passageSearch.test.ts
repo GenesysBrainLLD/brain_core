@@ -646,8 +646,9 @@ const registered = async (w: StageWorld, ids: readonly string[]) => {
 
 // @lesson -- red with the classes of the rows' words alone read, their briefs', the question's or a conversation's left out (passageSearch.ts,
 // classesShown), or read past their project or the request's generation: a model is not told that two names it is shown are one firm's, or is
-// told so of two that its request's generation holds apart.
-test('@lesson a search to be answered reads in its one statement the root of each identity that its rows, their briefs, its question or what is shown beside them name, in the generation its request fixed, and of no other; none of one that is its own root, none where no generation is published; a plain search asks for none', WAITS, async () => {
+// told so of two that its request's generation holds apart. And with the classes read on a row found alone (searchAnsweringStatement): a question that
+// finds none, of two names its conversation shows, was counted as of two firms.
+test('@lesson a search to be answered reads in its one statement the root of each identity that its rows, their briefs, its question or what is shown beside them name, whether a row is found or none, in the generation its request fixed, and of no other; none of one that is its own root, none where no generation is published; a plain search asks for none', WAITS, async () => {
     const [w, elsewhere] = [await stageWorld(s), await stageWorld(s)];
     const tag = (id: string) => `[ORGANIZATION_${id}]`;
     const [root, inWords, inBrief, inQuestion, inThread, unshown, alone] = Array.from({ length: 7 }, () => hex(8)) as [string, string, string, string, string, string, string];
@@ -673,6 +674,14 @@ test('@lesson a search to be answered reads in its one statement the root of eac
     assert.deepEqual(await read(first), under([inWords, inBrief, inQuestion]), 'nothing shown beside them');
     assert.deepEqual(await read(second, [inThread]), [[inWords, alone]], 'the request\'s own generation\'s');
     assert.deepEqual(await read(0, [inThread]), [], 'none published');
+    // A Space that holds no passage: no row, and the question's and the conversation's all the same.
+    const quiet = await otherSpace(w, 'space-avocet-quiet');
+    const empty = async (generation: number) => {
+        const { rows, classes, memories, source } = await searchPassagesAnswering(s.db, { ...search(generation), scope: { projectId: w.projectId, clusterIds: [quiet.clusterId] } }, [inThread, alone]);
+        assert.deepEqual([rows, [...memories], source], [[], [], { passages: [], briefs: [], writes: [], sourceKeys: [] }], 'nothing found, and nothing of its source');
+        return [...classes].sort();
+    };
+    assert.deepEqual([await empty(first), await empty(second), await empty(0)], [under([inQuestion, inThread]), [], []], 'no row, and each shown by its root all the same');
     // The same links in another project alone: nothing of theirs here.
     const other = await published(elsewhere, [{ id: alone, root }]);
     assert.ok(other === first && !(await read(first, [alone])).some(([id]) => id === alone), 'another project\'s, at a generation of one number: none');

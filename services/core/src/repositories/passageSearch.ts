@@ -445,7 +445,7 @@ export async function searchPassages(db: Executor, search: PassageSearch) {
  * The search's one statement for a request to be answered, unrun: its rows as the masked form finds them, each with its source as an answer's
  * masking reads it (answer/source.ts), its page's unit's entries and write's namespace, its brief's entries, namespace and sources; on the
  * first row, the writes those name (a brief's, those its document's pages write), their dictionaries in the read's Spaces and their Spaces' wraps,
- * and the classes of the identities its model is shown, in the rows or `beside` them.
+ * and the classes of the identities its model is shown, in the rows or `beside` them, which a row of nothing else answers where none is found.
  * A model reads its rows: each says what of its records no longer holds, the passages that state what does among its source.
  */
 export function searchAnsweringStatement(db: Executor, search: PassageSearch, beside: readonly string[] = []) {
@@ -481,8 +481,9 @@ export function searchAnsweringStatement(db: Executor, search: PassageSearch, be
     return db.with(...ctes, found, dictionaries).select({
         ...Object.fromEntries(FOUND_ANSWERING.map((key) => [key, found[key]])) as Pick<typeof found, (typeof FOUND_ANSWERING)[number]>,
         writes: sql<NamedWriteRow[] | null>`CASE WHEN ${found.place} = 1 THEN ${writes} END`,
-        classes: search.generation === 0 ? sql<null>`NULL::pg_catalog.jsonb` : sql<Record<string, string> | null>`CASE WHEN ${found.place} = 1 THEN ${classesShown(found, search, beside)} END`,
-    }).from(found).orderBy(asc(found.place));
+        classes: search.generation === 0 ? sql<null>`NULL::pg_catalog.jsonb`
+            : sql<Record<string, string> | null>`CASE WHEN COALESCE(${found.place}, 1) = 1 THEN ${classesShown(found, search, beside)} END`,
+    }).from(sql`(SELECT 1) AS one`).leftJoin(found, sql`true`).orderBy(asc(found.place));
 }
 
 /**
@@ -507,6 +508,10 @@ export async function readClasses(db: Executor, { scope, generation }: Pick<Pass
 const FOUND_ANSWERING = ['projectId', 'clusterId', 'documentId', 'ownerKind', 'ownerId', 'spacePublication', 'version', 'ordinal', 'page', 'text', 'isTable', 'score', 'brief',
     'documentPeriod', 'documentPeriodLabel', 'versionAt', 'speaker', 'source', 'host', 'dayOrder', 'day', 'dayStated', 'alsoSaid', 'besides', 'textNs', 'entries', 'briefNs',
     'briefEntries', 'briefSources', 'sourceDoc'] as const;
+
+/** A row found for a request to be answered, as searchAnsweringStatement answers it where one is. */
+type FoundAnswering = Awaited<ReturnType<typeof rowsStatement>>[number] & Pick<Awaited<ReturnType<typeof searchAnsweringStatement>>[number], 'entries' | 'briefEntries' | 'briefSources' | 'writes' | 'classes'>
+    & { readonly sourceDoc: string };
 
 /**
  * What an answer's masking reads of the rows found as its source: each row's and its brief's units' entries and namespaces, whether its
@@ -537,7 +542,7 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
     } catch (error) {
         throw error instanceof InvalidCandidateQuery ? error : new PassageSearchFailure(failureCode(error));
     }
-    const readable = decidedRows(read, search);
+    const readable = decidedRows(read.filter((row) => row.documentId !== null) as FoundAnswering[], search);
     const briefs = new Map<string, FoundSource['briefs'][number]>();
     for (const row of readable) {
         if (row.brief !== null && !briefs.has(row.documentId)) {
@@ -575,11 +580,11 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
     return {
         rows,
         memories,
-        classes: new Map(Object.entries(read[0]?.classes ?? {})),
+        classes: new Map(Object.entries(read[0]!.classes ?? {})),
         source: {
             passages: [...passagesOf.values()],
             briefs: [...briefs.values()],
-            ...namedWritesOf(read[0]?.writes ?? []),
+            ...namedWritesOf(read[0]!.writes ?? []),
         },
     };
 }
