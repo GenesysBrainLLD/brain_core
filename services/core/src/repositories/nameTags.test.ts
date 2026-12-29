@@ -17,7 +17,7 @@ const under = (id: string) => ['PERSON', 'ORGANIZATION', 'LOCATION'].map((type) 
 // @lesson -- red with a name's tag read under its own type alone, another identity's under a name's, or the tag asked not first, which a reply names.
 test('@lesson a name is looked for under its three types, the one asked first; any other identity under its own; what is no one tag, as it is', () => {
     assert.deepEqual(tagsOfTag(`[LOCATION_${A}]`), [`[LOCATION_${A}]`, `[PERSON_${A}]`, `[ORGANIZATION_${A}]`]);
-    for (const one of [`[EMAIL_${A}]`, `[AMOUNT_${A}_3]`, `[LOCATION_${A}] `, `[LOCATION_${A}][LOCATION_${B}]`, 'a word', '']) assert.deepEqual(tagsOfTag(one), [one]);
+    for (const one of [`[EMAIL_${A}]`, `[AMOUNT_${A}_3]`, `[LOCATION_${A}] `, ` [LOCATION_${A}]`, `[LOCATION_${A}][LOCATION_${B}]`, 'a word', '']) assert.deepEqual(tagsOfTag(one), [one]);
     assert.deepEqual([tagsOfIdentity('EMAIL', A), tagsOfIdentity('ORGANIZATION', A)], [[`[EMAIL_${A}]`], [`[ORGANIZATION_${A}]`, `[PERSON_${A}]`, `[LOCATION_${A}]`]]);
     assert.deepEqual(['PERSON', 'LOCATION', 'ORGANIZATION', 'EMAIL'].map(classOfType), ['name', 'name', 'name', 'email'], 'the class the registry\'s row holds');
 });

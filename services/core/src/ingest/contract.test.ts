@@ -938,6 +938,16 @@ test('a proposed identity carries word keys as a person\'s name alone, eight of 
     assert.deepEqual(others.map(read), others.map(() => false));
 });
 
+// @lesson -- red with a name that a card's words alone read refused, or its mark dropped (contract.ts, SealedMaterialSchema's partsOnly); red with the
+// mark taken of a value, which no write reads in part.
+test('a proposed name carries the mark of one read in part, true alone; a value never', () => {
+    const [name] = sealedFor([PERSON]).identities;
+    const read = (i: Readonly<Record<string, unknown>>) => { const body = readIngestBody({ ...text({ entityAnchors: [`[${String(i.type)}_${PERSON_ID}]`] }), sealed: { ...sealedFor([PERSON]), identities: [i] } }); return body.ok && body.sealed.identities.map((one) => one.partsOnly); };
+    assert.deepEqual([read({ ...name }), read({ ...name, partsOnly: true }), read({ ...name, type: 'LOCATION', partsOnly: true })], [[undefined], [true], [true]]);
+    const value = { ...name, class: 'email', type: 'EMAIL' };
+    assert.deepEqual([read(value), read({ ...value, partsOnly: true }), read({ ...name, partsOnly: false })], [[undefined], false, false]);
+});
+
 // @lesson -- red with the contract taking no replacement (contract.ts, TextIngestionRequestSchema's replaces), one of no form, or one beside a
 // page's or an item's provenance: the core bound nothing, bound what no memory id can, or read a page as a memory.
 test('a replacement is read of its form, a memory\'s write alone: its document\'s id, why, and a version from 1 where it names one; never beside a page or an item', () => {

@@ -1433,7 +1433,7 @@ const IDENTITY_TYPES: ReadonlySet<unknown> = new Set(['PERSON', 'ORGANIZATION', 
  * keys and a name's mark of no context's type, where it carries them; a `derived` one's mark said of each.
  */
 const isIdentity = (i: unknown, derived = false): i is Readonly<Record<string, unknown>> => isRecord(i)
-    && holdsExactly(i, ['id', 'class', 'type', 'commitment', ...['words', 'partsOnly'].filter((name) => Object.hasOwn(i, name) || (derived && name === 'partsOnly'))])
+    && holdsExactly(i, ['id', 'class', 'type', 'commitment', ...['words', 'partsOnly'].filter((name) => Object.hasOwn(i, name))])
     && isText(i.id) && /^[0-9a-f]{16}$/u.test(i.id)
     && IDENTITY_CLASSES.has(i.class) && IDENTITY_TYPES.has(i.type) && isText(i.commitment) && /^[0-9a-f]{64}$/u.test(i.commitment)
     && (!Object.hasOwn(i, 'words') || (i.class === 'name' && i.type === 'PERSON' && isWordKeys(i.words)))

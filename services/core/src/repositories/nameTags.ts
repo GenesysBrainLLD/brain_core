@@ -19,8 +19,8 @@ export function tagsOfIdentity(type: string, id: string): readonly string[] {
 
 /** The tags of the identity a tag names, itself first; itself alone where it is a name's of no type more, or no such tag. */
 export function tagsOfTag(tag: string): readonly string[] {
-    const [one, more] = parseTags(tag);
-    return one?.kind !== 'tier12' || more !== undefined || one.start !== 0 || one.end !== tag.length ? [tag] : tagsOfIdentity(one.type, one.id);
+    const [one] = parseTags(tag);
+    return one?.kind !== 'tier12' || one.start !== 0 || one.end !== tag.length ? [tag] : tagsOfIdentity(one.type, one.id);
 }
 
 /** The names a filter's text may hold and still be asked under every type of each: past them it is asked as it is. */
