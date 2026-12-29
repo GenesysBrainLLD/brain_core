@@ -35,7 +35,7 @@ import { publishGeneration, retireGenerations } from '../../services/core/src/re
 import { readIdentityInputs, writeIdentityInputs, type InputsWrite } from '../../services/core/src/repositories/identityInputs.ts';
 import { eraseIdentities, writeClasses } from '../../services/core/src/repositories/identityClasses.ts';
 import { CredentialWithdrawn } from '../../services/core/src/repositories/clearMaterial.ts';
-import { RRF_K, searchPassages, searchPassagesAnswering, searchPassagesInClear, shownRowsColumn } from '../../services/core/src/repositories/passageSearch.ts';
+import { RRF_K, readClasses, searchPassages, searchPassagesAnswering, searchPassagesInClear, shownRowsColumn } from '../../services/core/src/repositories/passageSearch.ts';
 import { candidatePassages, eraseDocument, erasePerson, erasePersonRows, erasureUpkeep, NOTHING_FOUND, type OthersBeside } from '../../services/core/src/repositories/storeErasure.ts';
 import { ERASURE_STEPS, stepsBefore } from '../../services/core/src/repositories/erasureInventory.ts';
 import { EVERY_ROW, readLot, readingEnded, readingOf } from '../../services/core/src/repositories/erasureReading.ts';
@@ -2800,7 +2800,12 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             // A type's units formed at the generation with no class asked, held to the generation as a class's read is.
             await readUnitPage(db, { ...read, day: '2026-06-30', typeId: `typ_${'0a'.repeat(12)}`, keyFields: ['role'], rows: 25, walkMost: WALK_US_MOST }),
         ];
-        return first(ran.length === 9 && read.generation >= 1 ? undefined : `the class's reads ran at generation ${read.generation}`);
+        // The classes a model is told, at the first generation, which linked two: by the search it answers from and by a step's own read.
+        const [linked, itsRoot] = ['b1'.repeat(8), 'b0'.repeat(8)];
+        const told = [(await searchPassagesAnswering(db, { ...read, generation: 1, question: `Who is [PERSON_${linked}]?`, vector: [1, ...new Array<number>(1535).fill(0)],
+            embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()) })).classes, await readClasses(db, { ...read, generation: 1 }, [linked, itsRoot])];
+        return first(ran.length === 9 && read.generation >= 1 ? undefined : `the class's reads ran at generation ${read.generation}`,
+            ...told.map((classes) => (JSON.stringify([...classes]) === JSON.stringify([[linked, itsRoot]]) ? undefined : `the classes a model is told are ${JSON.stringify([...classes])}`)));
     });
     // What the masker reads of a person's stores, as the role (erasureMaterial.ts): an identity of its own with its value and a write's
     // dictionary written here, so that no other step's rows are read; the value read with its wraps, the dictionary held, then replaced.

@@ -16,7 +16,7 @@ import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
-import { ANSWER_K, CHANNEL_K, RRF_K, searchPassages, searchPassagesAnswering, searchStatement, type PassageSearch } from './passageSearch.ts';
+import { ANSWER_K, CHANNEL_K, RRF_K, readClasses, searchAnsweringStatement, searchPassages, searchPassagesAnswering, searchStatement, type PassageSearch } from './passageSearch.ts';
 import { lexicalChannel, vectorChannel } from './testing/passageChannels.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { searchWorld } from './testing/searchWorld.ts';
@@ -618,6 +618,52 @@ test('@lesson a question\'s keys read the words of the class its request\'s gene
     assert.deepEqual(all.filter((n) => n['Relation Name'] === 'identity_names').map((n) => n['Index Name']), ['identity_names_pk'], 'by the key, never a scan');
 });
 
+/** Identities of `w`'s project that no passage of it writes, in its registry. */
+const registered = async (w: StageWorld, ids: readonly string[]) => {
+    for (const id of ids) {
+        await s.sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment) VALUES (${w.projectId}, ${id}, 'name', 'ORGANIZATION', ${id + hex(24)})`;
+    }
+};
+
+// @lesson -- red with the classes of the rows' words alone read, their briefs', the question's or a conversation's left out (passageSearch.ts,
+// classesShown), or read past their project or the request's generation: a model is not told that two names it is shown are one firm's, or is
+// told so of two that its request's generation holds apart.
+test('@lesson a search to be answered reads in its one statement the root of each identity that its rows, their briefs, its question or what is shown beside them name, in the generation its request fixed, and of no other; none of one that is its own root, none where no generation is published; a plain search asks for none', WAITS, async () => {
+    const [w, elsewhere] = [await stageWorld(s), await stageWorld(s)];
+    const tag = (id: string) => `[ORGANIZATION_${id}]`;
+    const [root, inWords, inBrief, inQuestion, inThread, unshown, alone] = Array.from({ length: 7 }, () => hex(8)) as [string, string, string, string, string, string, string];
+    const one = await written(w, `TEST ${tag(inWords)} signed the avocet lease with ${tag(alone)}, ${tag(inWords)} the avocet deed.`);
+    const ns = hex(8);
+    await s.sql`INSERT INTO core.tier3_namespaces ${s.sql({ project_id: w.projectId, ns, owner_kind: 'family', cluster_id: w.clusterId, memory_id: ns.repeat(2), masked_by: 'TEST' })}`;
+    await s.sql`UPDATE core.documents SET stage = 2, erasure_mark = ${[1, 2, 0]}, brief = ${s.sql.json({ title: `The lease of ${tag(inBrief)}` })}, brief_ns = ${ns},
+        tags = (SELECT pg_catalog.array_agg(t.tag ORDER BY t.tag) FROM pg_catalog.unnest(tags || ${tag(inBrief)}::pg_catalog.text) AS t(tag)),
+        brief_residue = ${s.sql.json({ unread: 0, dropped: 0, tooLong: 0, bare: 0, cut: 0, said: 0 })} WHERE project_id = ${w.projectId} AND document_id = ${one.documentId}`;
+    await registered(w, [root, inBrief, inQuestion, inThread, unshown]);
+    await registered(elsewhere, [root, alone]);
+    const members = [inWords, inBrief, inQuestion, inThread, unshown];
+    const first = await published(w, members.map((id) => ({ id, root })));
+    const second = await published(w, [{ id: inWords, root: alone }]);
+    const search = (generation: number): PassageSearch => ({ ...asked(w, subject(w.writer), `Which avocet lease did ${tag(inQuestion)} sign?`), generation });
+    const read = async (generation: number, beside: readonly string[] = []) => {
+        const { rows, classes } = await searchPassagesAnswering(s.db, search(generation), beside);
+        assert.deepEqual([rows.map((row) => row.documentId), rows.some((row) => 'classes' in row)], [[one.documentId], false], 'the fixture: its row, which says nothing of classes');
+        return [...classes].sort();
+    };
+    const under = (ids: readonly string[]) => ids.map((id) => [id, root]).sort();
+    assert.deepEqual(await read(first, [inThread, alone]), under([inWords, inBrief, inQuestion, inThread]), 'each shown, by its root, which nothing shows; never one unshown');
+    assert.deepEqual(await read(first), under([inWords, inBrief, inQuestion]), 'nothing shown beside them');
+    assert.deepEqual(await read(second, [inThread]), [[inWords, alone]], 'the request\'s own generation\'s');
+    assert.deepEqual(await read(0, [inThread]), [], 'none published');
+    // The same links in another project alone: nothing of theirs here.
+    const other = await published(elsewhere, [{ id: alone, root }]);
+    assert.ok(other === first && !(await read(first, [alone])).some(([id]) => id === alone), 'another project\'s, at a generation of one number: none');
+    // What a step of an agent asks beside them (answer/serve.ts): those asked, and no other.
+    assert.deepEqual([...await readClasses(s.db, { scope: search(first).scope, generation: first }, [unshown, alone])], [[unshown, root]]);
+    const asks = (statement: { toSQL: () => { readonly sql: string } }) => /jsonb_object_agg\(c\.id, c\.root\)/u.test(statement.toSQL().sql);
+    assert.deepEqual([asks(searchAnsweringStatement(s.db, search(first))), asks(searchStatement(s.db, search(first))), asks(searchAnsweringStatement(s.db, search(0), [inThread]))],
+        [true, false, false], 'a plain search, and one where no generation is published, look for none');
+});
+
 // @lesson -- red with the expansion reading a generation gone as one that links nothing (passageSearch.ts, no GB013): its request answered
 // with fewer rows, a person's other tags unread, where it is refused and asked again; with the guard read by a scan's row alone
 // (passageSearch.ts, `held`): a search of a Space that holds no passage answered no row from a generation gone; and with a read of no
@@ -674,7 +720,8 @@ test('a search\'s expansion is bounded by a class of 257 identities, the most on
     const read = nodes(all.find((n) => n['Subplan Name'] === 'CTE expanded')!).filter((n) => n['Index Name']?.startsWith('identity_roots') === true);
     assert.deepEqual(read.map((n) => [n['Index Name'], /generation = /.test(String(n['Index Cond'])), /(entity_id|root_id) = /.exec(String(n['Index Cond']))?.[1]]).sort(),
         [['identity_roots_pk', true, 'entity_id'], ['identity_roots_root_idx', true, 'root_id']], 'an identity\'s root by the whole key, once; its root\'s class by its index');
-    assert.ok(!all.some((n) => n['Relation Name'] === 'identity_roots' && n['Node Type'] === 'Seq Scan'), 'no scan of the generations\' rows');
+    const answering = nodes(await planOf(s, searchAnsweringStatement(s.db, member, others.slice(0, 40)).toSQL()) as Node);
+    assert.ok(![...all, ...answering].some((n) => n['Relation Name'] === 'identity_roots' && n['Node Type'] === 'Seq Scan'), 'no scan of the generations\' rows, nor for the classes a model is told');
     assert.ok(all.some((n) => n['Relation Name'] === 'entity_identity' && n['Index Name'] === 'entity_identity_pk'), 'the types by the registry\'s key');
     // The time of the search asked of a member of the class of 257, beside one asked of an identity of no class: what the machine gives, said.
     const median = async (search: PassageSearch) => {

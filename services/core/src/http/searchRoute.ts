@@ -21,7 +21,7 @@ import { dayAt } from '../repositories/storeReads.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { filtersOf } from '../repositories/readRule.ts';
 import { PassageSearchFailure } from '../repositories/statementFailures.ts';
-import { PROMPT_DIGEST } from '../answer/prompts.ts';
+import { PROMPT_DIGEST, type Classes } from '../answer/prompts.ts';
 import { serveAnswer, type ComputationTool, type ServedAnswer } from '../answer/serve.ts';
 import { rowOf, type FoundPassage } from '../search/rows.ts';
 import { internal, maskerDeadline, maskerUnavailable, noVector, rateLimited, statementFailure, thrown, withdrawn } from './answers.ts';
@@ -161,6 +161,7 @@ export function createSearchRoute(options: SearchRouteOptions): Handler {
             let rows: readonly FoundPassage[];
             let material: ClearMaterial | null = null;
             let source: FoundSource | null = null;
+            let classes: Classes = new Map();
             try {
                 if (want === 'rows' && clear !== null) {
                     const inClear = await searchPassagesInClear(db, search, { ...clear, limit });
@@ -172,6 +173,7 @@ export function createSearchRoute(options: SearchRouteOptions): Handler {
                     const answering = await searchPassagesAnswering(db, search);
                     rows = answering.rows.slice(0, limit);
                     source = answering.source;
+                    classes = answering.classes;
                 }
             } catch (error) {
                 if (error instanceof CredentialWithdrawn) return withdrawn(error);
@@ -194,7 +196,7 @@ export function createSearchRoute(options: SearchRouteOptions): Handler {
             if (want !== 'rows' && source !== null) {
                 try {
                     answered = await serveAnswer({ ...options.answers, masker, embed: options.embed, embeddingModel: options.embeddingModel }, {
-                        want, db, read: { reader, scope, filters: search.filters }, question: asked, found: rows, day: search.day, source, project, roots: call.roots,
+                        want, db, read: { reader, scope, filters: search.filters }, question: asked, found: rows, classes, day: search.day, source, project, roots: call.roots,
                         knownIdentities: call.knownIdentities, vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile, signal, timeLeft, now, marks: asked.marks,
                         ...(traceId === undefined ? {} : { traceId }), ...(lines === undefined ? {} : { lines }), ...(clear === null ? {} : { clear }),
                         // The reply a release completes, composed before it is sent as it is composed below.

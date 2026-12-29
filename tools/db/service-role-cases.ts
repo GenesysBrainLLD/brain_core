@@ -97,7 +97,7 @@ export const STEP = {
     identityPublication: "a generation of the project's identities published: its own row and its link in one transaction under the project's lock, the generations past their bound deleted (SELECT pg_advisory_xact_lock, INSERT, DELETE)",
     identityInputs: "the inputs of the project's classes, each write one statement from the administrator's session behind their shared lock, with its audit line: a manual link, a veto replacing it, the link again replacing the veto; and every input read with its identities' types (WITH ... SELECT pg_advisory_xact_lock_shared, DELETE ... USING, INSERT ... SELECT ... ON CONFLICT DO UPDATE ... RETURNING, SELECT)",
     identityClasses: "the writer of the project's classes, a link, an unmerge, the unmerge asked again with its key and the removal of its cut, each one transaction: the project's lock of identities taken in a statement of its own with the transaction's level, every input read with the caller and the outcome its key names, the operation's written with its outcome and the generation published, nothing written asked again (SELECT pg_advisory_xact_lock, current_setting, WITH ... SELECT, INSERT, DELETE)",
-    storeClasses: "the tools' reads of a tag's class at the generation the project's classes stand at: the records and their counts, the passages and theirs, the roles, the name pairs both ways, the forms written as one, the places in passages and in records, a graph's traversal with its records' participants and its start's places, each in its one statement with its class read by index (WITH ... SELECT ... ARRAY(...), SELECT ... FROM ROWS FROM)",
+    storeClasses: "the tools' reads of a tag's class at the generation the project's classes stand at: the records and their counts, the passages and theirs, the roles, the name pairs both ways, the forms written as one, the places in passages and in records, a graph's traversal with its records' participants and its start's places, each in its one statement with its class read by index; and the classes a model is told, by the search it answers from and by a step's read of their key (WITH ... SELECT ... ARRAY(...), SELECT ... FROM ROWS FROM)",
     identityList: "an administrator's list of the project's identities: masked, the page with each identity's class and its counts by the passages' tags; in clear, the same with the writings of its forms, their wraps, the levels again and the audit line written; a session that no longer holds, refused; and the edge's caller, its credential with its subject's facts of the project (WITH ... SELECT ... LATERAL, WITH ... INSERT ... RETURNING, SELECT ... LEFT JOIN)",
     personErasures: "a person's erasure as an administrator asks it: proposed, its candidates' passages read, confirmed with its audit line, its operation read again and its record's state read, each one statement (WITH RECURSIVE ... SELECT, INSERT ... ON CONFLICT DO NOTHING, SELECT ... LATERAL)",
     personRequests: "a person's requests: a member's asking, one statement beside her caller's read, the project's erasure mark held FOR SHARE, written and asked again finding it; read by her; an end user's asking under her app's key, read first and written under the key read again, and read by her; the open ones listed, a page and the next; and one closed by an administrator behind their lock, with its audit line (WITH ... SELECT ... FOR SHARE, INSERT ... SELECT ... ON CONFLICT DO NOTHING ... RETURNING, SELECT ... LEFT JOIN, UPDATE ... FROM ... RETURNING)",
@@ -227,13 +227,13 @@ const without = (privilege: string, table: string, red: Readonly<Record<string, 
 
 export const SERVICE_ROLE_CONTROLS: readonly ServiceRoleControl[] = [
     // Two statements of the service name pgvector's types and its operator, the search's (passageSearch.ts) and the tools' nearest
-    // records (storeReads.ts), each with its schema (packages/db/src/index.ts says why): with that schema closed both are refused, and
-    // every other step is green.
+    // records (storeReads.ts), each with its schema (packages/db/src/index.ts says why): with that schema closed both are refused
+    // in each step that runs one, and every other step is green.
     {
         id: "the schema pgvector lives in, closed to the role",
         apply: () => [`REVOKE USAGE ON SCHEMA "extensions" FROM ${q(SERVICE_ROLE)}`],
         restore: () => [`GRANT USAGE ON SCHEMA "extensions" TO ${q(SERVICE_ROLE)}`],
-        red: { [STEP.passageSearch]: '42501', [STEP.passageSearchInClear]: '42501', [STEP.toolReads]: '42501' },
+        red: { [STEP.passageSearch]: '42501', [STEP.passageSearchInClear]: '42501', [STEP.toolReads]: '42501', [STEP.storeClasses]: '42501' },
     },
     // The four table privileges the service's statements use, each taken away in turn: every one of
     // them carries a step, and a step that stopped using it would otherwise stay green unnoticed. The service

@@ -34,9 +34,11 @@ import { filtersOf } from '../repositories/readRule.ts';
 import { PassageSearchFailure } from '../repositories/statementFailures.ts';
 import { keptLinks, keptRowOf, type HistoryRow, type OperationRow, type ThreadMessageRead, type TurnRead } from '../repositories/conversationTurns.ts';
 import type { CarriedWrap } from '../repositories/sealedIngestFacts.ts';
+import { threadLines, type Classes } from '../answer/prompts.ts';
 import { SeenVersions, namedBy, serveAnswer, type ServedAnswer } from '../answer/serve.ts';
 import type { RestedOn } from '../answer/reads.ts';
 import type { ThreadSource } from '../answer/source.ts';
+import { identitiesOf } from '../search/lexical.ts';
 import { STATE_ITSELF, rowOf, type FoundBeside, type FoundDisplacement, type FoundNow, type FoundPassage } from '../search/rows.ts';
 import { internal, maskerDeadline, noVector, rateLimited, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
 import { answerMemberOf, answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
@@ -368,6 +370,8 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
             let material: ClearMaterial | null = null;
             let source: FoundSource | null = null;
             let memories: ReadonlyMap<string, string> = new Map();
+            let classes: Classes = new Map();
+            const before = threadOf(presented, spaceId, masked.epoch, turn.read.carried.epochKeys, ownWordsOf(reader, scope.clusterIds));
             try {
                 if (want === 'rows' && clear !== null) {
                     const inClear = await searchPassagesInClear(db, search, { ...clear, limit: ANSWER_K });
@@ -376,10 +380,11 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                 } else if (want === 'rows') {
                     rows = (await searchPassages(db, search)).slice(0, ANSWER_K);
                 } else {
-                    const answering = await searchPassagesAnswering(db, search);
+                    const answering = await searchPassagesAnswering(db, search, identitiesOf(threadLines(before.lines).join('\n')));
                     rows = answering.rows.slice(0, ANSWER_K);
                     source = answering.source;
                     memories = answering.memories;
+                    classes = answering.classes;
                 }
             } catch (error) {
                 if (error instanceof CredentialWithdrawn) return withdrawn(error);
@@ -463,11 +468,11 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
             if (want !== 'rows' && source !== null) {
                 try {
                     answered = await serveAnswer({ ...options.answers, masker, embed: options.embed, embeddingModel: options.embeddingModel }, {
-                        want, db, read: { reader, scope, filters: search.filters }, question, found: rows, day: search.day, shownAs: factOf, source, project, roots: call.roots,
+                        want, db, read: { reader, scope, filters: search.filters }, question, found: rows, classes, day: search.day, shownAs: factOf, source, project, roots: call.roots,
                         listsCatalog: lists,
                         knownIdentities: call.knownIdentities, vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile, signal, timeLeft, now, marks: masked.marks,
                         ...(traceId === undefined ? {} : { traceId }), ...(lines === undefined ? {} : { lines }), ...(clear === null ? {} : { clear }),
-                        thread: threadOf(presented, spaceId, masked.epoch, turn.read.carried.epochKeys, ownWordsOf(reader, scope.clusterIds)),
+                        thread: before,
                         ...(offered ? {
                             remember: {
                                 epochKeys: turn.read.carried.epochKeys.map(wireOf), currentEpoch: masked.epoch, speaker: writing.speaker,

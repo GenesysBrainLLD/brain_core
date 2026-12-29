@@ -13,11 +13,10 @@ import {
     type ToolMaskAnswer, type ToolMaskRequest, familyExits } from '../../packages/masker-wire/src/index.ts';
 import { spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
-import { publishGeneration } from '../../services/core/src/repositories/identityGenerations.ts';
 import { searchWorld } from '../../services/core/src/repositories/testing/searchWorld.ts';
 import { LINES_PAGE, PASSAGES_PAGE, RECORDS_PAGE, RECORD_SEARCH_BEST, REPLY_CHARACTERS } from '../../services/core/src/search/tools.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
-import { catalogOf, documentOf } from './testing/toolRows.ts';
+import { catalogOf, documentOf, idIn, publishedOver } from './testing/toolRows.ts';
 import { PROJECT, SPACE, SUBJECT, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
 
 /** What a reply asked in clear says where no level forbids a family: each family on request, masked until the clear is rendered. */
@@ -481,16 +480,6 @@ test('the numbers the opened tools publish are the tools\' own, and the forms th
     }
 });
 
-/** Identities of the project, as the registry holds one, written outside the counted pool; a generation published with `links`, through it. */
-async function publishedOver(world: SealedWorld, tags: readonly string[], links: ReadonlyArray<{ readonly id: string; readonly root: string }>): Promise<number> {
-    for (const t of tags) {
-        const id = t.slice(-17, -1);
-        await world.h.scratch.sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment)
-            VALUES (${PROJECT}, ${id}, 'name', ${t.slice(1, -18)}, ${id.repeat(4)}) ON CONFLICT DO NOTHING`;
-    }
-    return world.h.database.db.transaction((tx) => publishGeneration(tx, PROJECT, links));
-}
-const idIn = (t: string) => t.slice(-17, -1);
 /** The records a reply's units name, [Space, record] each: those stating their fronts' values or their occurrences, in the rows' order. */
 function unitRecords(reply: Record<string, unknown>): unknown[] {
     const rows = reply.rows as Array<{ front: Record<string, Array<{ said_by: Array<{ id: unknown }> }>>; occurrence?: { said_by: Array<{ id: unknown }> } }>;
@@ -502,7 +491,7 @@ function unitRecords(reply: Record<string, unknown>): unknown[] {
 test('@lesson each opened tool that reads a tag\'s class costs on the socket what it costs at no generation: its class read in the statement it has, no statement and no round trip more', WAITS, async (t) => {
     const { world, session, person, firm } = await withTheRows(t);
     const [root, member] = [person, firm].sort((a, b) => (idIn(a) < idIn(b) ? -1 : 1));
-    await publishedOver(world, [person, firm], [{ id: idIn(member!), root: idIn(root!) }]);
+    await publishedOver(world, PROJECT, [person, firm], [{ id: idIn(member!), root: idIn(root!) }]);
     const relay = world.h.relay!;
     const counted = async (tool: OpenedToolName, payload: Record<string, unknown>) => {
         const before = relay.counts();
@@ -573,7 +562,7 @@ test('@lesson a tag with no row of its own, whose class brings a row of each kin
     // A first call of each opens the connections the pool keeps and keeps the reader's view's summary; the ones after are counted on them.
     await requests();
     const none = await requests();
-    await publishedOver(world, [alone, member], [{ id: idIn(member), root: idIn(alone) }]);
+    await publishedOver(world, PROJECT, [alone, member], [{ id: idIn(member), root: idIn(alone) }]);
     const linked = await requests();
     t.diagnostic(JSON.stringify(Object.fromEntries(asked.map(([what]) => [what, [none[what]!.cost, linked[what]!.cost]]))));
     // The fixture: alone she has nothing; her class brings a row of each kind each request reads.
@@ -603,8 +592,8 @@ test('@lesson an opened tool reads the class at the generation its request\'s fi
     const other = `[PERSON_${'5e'.repeat(8)}]`;
     await documentOf(world, PROJECT, { id: `doc_${'2'.repeat(32)}`, space: SPACE, owner: 'owner', records: [], passages: [{ page: 1, text: `${other} kept the ledger of the depot.` }] });
     const [root, member] = [person, other].sort((a, b) => (idIn(a) < idIn(b) ? -1 : 1));
-    await publishedOver(world, [person, other], [{ id: idIn(member!), root: idIn(root!) }]);
-    let between: (() => Promise<unknown>) | null = () => publishedOver(world, [], []);
+    await publishedOver(world, PROJECT, [person, other], [{ id: idIn(member!), root: idIn(root!) }]);
+    let between: (() => Promise<unknown>) | null = () => publishedOver(world, PROJECT, [], []);
     world.hooks.onTool = async () => { const publish = between; between = null; await publish?.(); };
     const asked = { spaces: [SPACE], tag: person, list: 'passages' };
     const first = await data(world, session, 'entity', asked);

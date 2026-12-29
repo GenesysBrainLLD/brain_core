@@ -87,6 +87,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   make two units of one thing is told in [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of
   the `records` tool may hold such a case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the
   write's words say it: a note that repeats a lift's code.
+- An answer takes one thing that its rows write in two ways for one. The model that answers was not told which names the identity step had
+  joined, so that where a deed wrote `Acme S.r.l.` in one place and `ACME SRL` in another it could say that two firms had signed. It is now
+  told which of the tags it is shown are one thing, by the tags alone, but in a request that marks a name to be shown to it in clear.
 - The word `self` in a record's key, by which its writer names itself, stays in clear. The masker could take it for a name or a user's
   handle, and then what two writers said of themselves was one unit. Records stored so stay as they are.
 - A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one

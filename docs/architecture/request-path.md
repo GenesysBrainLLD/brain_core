@@ -837,6 +837,12 @@ row where its second read no longer reads one. And each is among the answer's so
 (`movedFragments` in `search/rows.ts`), so the deletion of any of them retires the answer, with every later one of its thread ([What an
 answer goes with](#what-an-answer-goes-with)).
 
+A model is told, too, which of the tags that a prompt shows are one thing (`oneThings` in `answer/prompts.ts`): once, past everything that
+shows them, by those tags alone and no other of their class. The classes are those of the request's generation. The first prompt's are read
+in the search's own statement (`classesShown` in `passageSearch.ts`), those of a name that a tool's reply shows an agent first by one small
+statement at its next step (`readClasses`). None of it stands in a reply. A request that marks a name is told it at no prompt: its release
+shows the name in its tag's place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name.
+
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its
 place was shown whoever wrote it. The second read reads the write of each value the answer's text gives by a tag of its own, an amount's,

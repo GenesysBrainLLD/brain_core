@@ -20,7 +20,7 @@ import { recordTypes } from '../schema/index.ts';
 import { RECORDS_PAGE, REPLY_CHARACTERS, entity, graph, recordSearch, records, unitHistory, type GraphReply, type HistoryReply, type RecordSearchReply, type RecordsReply, type ToolOptions, type UnitRow } from './tools.ts';
 import { modelRowOf, promptRowOf, recordFragments, rowOf, type FoundPassage } from './rows.ts';
 import { placesIn } from './written.ts';
-import { contextText, directPrompt } from '../answer/prompts.ts';
+import { contextText, directPrompt, numberedRows } from '../answer/prompts.ts';
 import { lexicalText } from './lexical.ts';
 import { allowedFound, searchPassages, searchPassagesAnswering } from '../repositories/passageSearch.ts';
 import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
@@ -1768,7 +1768,7 @@ async function worldOf(c: HoldsCase, n: number) {
             for (const ordinal of [1, 2]) {
                 const text = (ordinal === 2 ? m.body : undefined) ?? m.text ?? `The memory ${m.id}.`;
                 await tx`INSERT INTO core.passages ${tx({ project_id: project, document_id: d.id, version: d.version, ordinal, page: 1,
-                    text, is_table: m.table === true && ordinal === 1, tags: [], mention_lookup: tx.json([]), space_key: md5(`${project}/${SPACE}`) })}`;
+                    text, is_table: m.table === true && ordinal === 1, tags: [...new Set(text.match(TAGS) ?? [])].sort(), mention_lookup: tx.json([]), space_key: md5(`${project}/${SPACE}`) })}`;
                 await tx`INSERT INTO core.passage_lexicon ${tx({ space_key: md5(`${project}/${SPACE}`), project_id: project, cluster_id: SPACE, document_id: d.id, ordinal,
                     owner_kind: d.owner.ownerKind, owner_id: d.owner.ownerId, space_publication: publication === null ? null : tx.json(publication),
                     lexicon: lexicalText(text), source: said ? 'said' : 'document' })}`;
@@ -3093,6 +3093,34 @@ test('@lesson the search for an answer names the memory of every document it sho
         const shown = how === 'displaced' ? found.rows[0]?.displaced?.by : how === 'beside' ? found.rows[0]?.beside[0]?.by : found.rows[0]?.moved[0]?.now[0]?.by;
         assert.deepEqual([found.rows.map((r) => r.documentId), shown], [[row], by], `${how}: the control, its row alone, the other document ${how}`);
         assert.deepEqual([...found.memories.keys()].sort(), [row, by].sort(), `${how}: the memory of each`);
+    }
+});
+
+// @lesson -- red with the classes read of a row's own words alone (passageSearch.ts, classesShown, what stands beside a row): a model shown one
+// firm's second name in what displaces a row, stands beside it or holds now in a value's place is not told that both are one.
+test('@lesson the search for an answer reads the class of each name its model is shown beside a row: in the words that displace it, in the value that stands beside it, in the one that holds now in the place of a value of it', async () => {
+    const [one, other] = ['Arrowmill Ltd', 'Arrowmill Limited'].map((name) => tagOf('ORGANIZATION', name)) as [string, string];
+    const keeper = (id: string, memory: string, value: string, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'organization_fact', key: { organization: 'Quay', attribute: 'keeper' }, values: { value }, ...more });
+    const berth = (id: string, memory: string, status: string, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'survey_item', key: { berth: 'quay one' }, values: { status, finding: 'a crack' }, ...more });
+    const row = said('row', `${READER}/person`, '2040-03-01', 1, `Quay one is kept by ${one} and its crew, with a crack.`);
+    const by = (writer: string, more: Partial<HoldsCase['memories'][number]> = {}) => said('by', writer, '2040-03-05', 2, `Quay one is kept by ${other} and no crew, the crack still there.`, more);
+    const base = { reader: 'r', day: '2040-04-01', expect: {}, classes: [['Arrowmill Ltd', 'Arrowmill Limited']] };
+    const cases: ReadonlyArray<readonly [HoldsCase, 'displaced' | 'beside' | 'moved']> = [
+        [{ ...base, name: 'classes: a row displaced by an administrator\'s memory', memories: [row, by('admin/person', { mandate: true })],
+            records: [keeper('k', 'row', `${one} and its crew`), keeper('l', 'by', `${other} and no crew`, { kind: 'changes' })] }, 'displaced'],
+        [{ ...base, name: 'classes: a row beside another writer\'s memory', memories: [row, by('ns-pier/person')],
+            records: [keeper('k', 'row', `${one} and its crew`), keeper('l', 'by', `${other} and no crew`)] }, 'beside'],
+        [{ ...base, name: 'classes: a row one value of which moved', memories: [row, by('ns-pier/person')],
+            records: [berth('o', 'row', `${one} and its crew`), berth('c', 'by', `${other} and no crew`, { kind: 'changes' })] }, 'moved'],
+    ];
+    for (const [n, [c, how]] of cases.entries()) {
+        const { project, docs } = await worldOf(c, 9 * CASES.length + 10 + n);
+        const { rows, classes } = await searchPassagesAnswering(s.db, { ...readOf(c, project), filters: { writers: ['mine'] }, question: 'Who keeps quay one, and its crew?', vector: NEAR,
+            embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day });
+        const shown = numberedRows(rows.map(promptRowOf));
+        assert.deepEqual([rows.map((r) => [r.documentId, r.text.includes(one), r.text.includes(other)]), rows.map((r) => [r.displaced !== null, r.beside.length > 0, r.moved.length > 0].indexOf(true)), shown.includes(other)],
+            [[[docs.get('row')!.id, true, false]], [['displaced', 'beside', 'moved'].indexOf(how)], true], `${how}: the control, its row names the one, and the other is shown beside it`);
+        assert.deepEqual([...classes], [[other.slice(-17, -1), one.slice(-17, -1)]], how);
     }
 });
 

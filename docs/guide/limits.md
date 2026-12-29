@@ -145,8 +145,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   question about one reaches the other's facts, and an erasure of one, confirmed whole, takes the other's mentions.
 - **One company written two ways can be two identities**: a legal form is part of its name, so `Acme` and `Acme Ltd` are two, and a
   legal form written in lower case (`Acme ltd`) joins the name only where the model read it as part of it. Each is a tag of its own,
-  and a model takes two tags for two things: a reasoned answer's agent reads them as one only where the identity step joined them into
-  a class, or an administrator linked them.
+  and a model that answers takes two tags for two things unless it is told that they are one: where the identity step joined them into a
+  class, or an administrator linked them, but in no request that marks a name to be shown to it in clear.
 - **One thing can still make two units, where its key is written two ways.** A key is compared as masked, and a typed write writes a new
   value of it one way in every record ([What holds now](what-holds-now.md#a-records-unit)); these cases are left:
   - a key that the type's records show as a word -- `rose`, say --, whether or not others hold a tag of it, or hold under two tags, as those
@@ -525,8 +525,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   four of them a computation and says how many it counted (`unitsStatedTwiceTotal`; `gb search` prints "units counted"). A unit that two
   computations of different filters both read counts in each.
 - **A filter on table lines or on a record's fields, and `private`'s rows, match a tag as written, never its class**: after a link, a sum
-  over a class's lines reads the lines of the tags it names alone. The `entity` tool lists the class's other identities and forms, to name
-  beside it.
+  over a class's lines reads the lines of the tags it names alone. The `entity` tool reads the whole class: the records and the passages
+  that it lists show the tags to name beside it.
 - **A filter by a field asks its value one way**: by its tag where the rows hold it under one in that field and none shows it, as it is
   where they show it, and as a question of it alone where they do both, which finds the ones or the others. The rows here are those of typed
   writes: where these show a key as a word, a filter by it misses the records of a document whose page hides it, and where they hide it,
