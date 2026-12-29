@@ -98,10 +98,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   hidden: 143 more in 878 invented texts, and two words that are nobody's.
 - Two writings of one name are taken for one more often. The judge that says which names are one body's or one person's could leave apart
   `Varnholt S.r.l.` and `VARNHOLT SRL`, or `Varnholt` and `Varnholt Ltd`, where their texts tie nothing: two things, in a search as in a
-  record's unit. Where it does not take two names for one, and they differ in capitals, spaces, punctuation or accents alone, or are two
-  bodies' names of which one has words more at an end, it is now asked again and told so, but of two persons' that a space between words alone
-  parts and of two that one passage shows side by side. It still decides by the passages. Of 656 invented pairs, in eight languages, it
-  takes for one 146 of the 266 that are one thing, where it took 59, and none of the 390 that are two.
+  record's unit. Where it does not take two names for one, and they differ in capitals, punctuation or accents alone, bodies' in spaces
+  too, or one body's has words more at an end, it is now asked again and told so, but of two that one passage shows side by side. It still
+  decides by the passages. Of 656 invented pairs, in eight languages, it takes for one 146 of the 266 that are one thing, where it took 59,
+  and none of the 390 that are two.
 - An answer takes one thing that its rows write in two ways for one. The model that answers was not told which names the identity step had
   joined, so that where a deed wrote `Acme S.r.l.` in one place and `ACME SRL` in another it could say that two firms had signed. It is now
   told which of the tags it is shown are one thing, by the tags alone, but in a request that marks a name to be shown to it in clear.

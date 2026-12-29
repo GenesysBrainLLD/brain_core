@@ -849,8 +849,9 @@ answer goes with](#what-an-answer-goes-with)).
 A model is told, too, which of the tags that a prompt shows are one thing (`oneThings` in `answer/prompts.ts`): once, past everything that
 shows them, by those tags alone and no other of their class. The classes are those of the request's generation. The first prompt's are read
 in the search's own statement (`classesShown` in `passageSearch.ts`), those of a name that a tool's reply shows an agent first by one small
-statement at its next step (`readClasses`). None of it stands in a reply. A request that marks a name is told it at no prompt: its release
-shows the name in its tag's place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name.
+statement at its next step (`readClasses`). None of it stands in a reply. A request that marks a name is told it at no prompt, and its
+release's prompt lists no entities of the question, whose summaries say as much (`contextText`): the release shows the name in its tag's
+place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name.
 
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its
@@ -1069,7 +1070,7 @@ the core can observe by timing a call or counting its rows, is below; a change n
 | The identity step's rows | a name's form past its family's cap is held `too_long`, and its page writes the identity's canonical in its place, whose words the judge and the proposer read: `core.identity_judgments` and `core.identity_roots` can show that a name is past its cap | `services/masker/src/identity/pages.ts`, `FAMILY_CAPS` |
 | An erasure's time | the pieces' keys of each of her names made word by word (`piecesOfWord`): as many keys whatever her names hold, but a time that follows their words and bytes | `services/masker/src/tags/erasure.ts` |
 | The proposals' count | the proposer asked only where a pair of a page's names stays open (`open`), which the masker decides on how the names are written: `core.identity_proposals`' rows and a slice's counts follow it | `services/masker/src/identity/step.ts` |
-| The judgments' count | a pair of names that their writing alone parts, or of organizations of which one has words more at an end, and that no passage shows side by side, is read twice more, with what the judge is told of it (`toldOf`), where the judge does not join it untold: `core.identity_judgments`' rows and a slice's counts follow it | `services/masker/src/identity/step.ts` |
+| The judgments' count | a pair of names that their writing alone parts, but for two persons that a space does, or of organizations of which one has words more at an end, and that no passage shows side by side, is read twice more, with what the judge is told of it (`toldOf`), where the judge does not join it untold: `core.identity_judgments`' rows and a slice's counts follow it | `services/masker/src/identity/step.ts` |
 | A list's time | `unsurePairs`: how many scores one padded length holds, how often a pair it keeps is nearer than the farthest held, and each held record's two values, written at their UTF-8 length | `services/masker/src/calls/identityList.ts` |
 | A question's name key | one key sent: what the name writes alone, else its node's own (`askedText`); a short text's key meets no class where two classes claim it, and two names of one short text send one key | `services/masker/src/identity/names.ts` |
 | A step's time | the keys it publishes laid out in steps the nodes, their types and their classes count (`publishedNames`, `CLASS_KEYS`, `CLAIM_STEPS`, `WALK_STEPS`), but each step's work follows its name | `services/masker/src/identity/names.ts` |

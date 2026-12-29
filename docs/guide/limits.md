@@ -484,12 +484,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   answered as any direct answer is. The agent's first context lists the catalog's first 40 versions, by their types' names and numbers
   ([Agents working together](agents-together.md)), in every step's prompt: past them, an answer resting on the list is partial, and no tool
   reads the catalog further.
-- **A question asks a value as the project's stores have it**: in clear where they show it and do not hold its tag, but for the floor; by
-  its tag, for one to three words that they hold so and show nowhere. So one text can be masked in one place and in clear in another, and
-  `to` be asked as the name it spells beside addresses that end in `(TO)`. What may be the question's own stays as written, and a key
-  written so meets its rows by their other words alone: a number, a sum's or a percentage's too; a code with a space; a word no neighbour of
-  which they show. For these, ask the records tool by the field. A name past the 2,048 that the reader's Spaces name most is asked as the
-  masker reads it.
+- **A question asks a value as the project's stores have it**: in clear where they show it and hold no tag of it, but for the floor; by its
+  tag, for one to three words that they hold so and show nowhere: `to` can become the name it spells beside addresses in `(TO)`. What may
+  be the question's own stays as written, and finds no key by itself: a number, unless a key writes it with a sign, as `#78938`; a code
+  with a space; a word among words that they do not show. Ask the records tool for these, by the field.
 - **A question's "I", "me" and "my" name no one the memory holds**: no account is tied to an identity the memory holds, so the masker
   leaves them as written, and every answer's prompt tells its model they are the asker's words, never a person, an organization or a party
   the memory holds. The search ranks no passage higher for naming the asker: a question about the asker's own facts has to name them.
@@ -534,14 +532,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A filter on table lines or on a record's fields, and `private`'s rows, match a tag as written, never its class**: after a link, a sum
   over a class's lines reads the lines of the tags it names alone. The `entity` tool reads the whole class: the records and the passages
   that it lists show the tags to name beside it.
-- **A filter by a field that finds nothing, or too few rows, may ask its value otherwise than they hold it**: it asks the tag or the word,
-  one of them. First give the whole key, spelled as its records spell it: `bell crest` misses their `bell_crest`, and a part of a key, in
-  `contains`, misses every row whose key is a tag. Then read the type's records without the filter, in clear: some rows hold a key as a word
-  and others as a tag where an older release wrote some, where a document states it too, or in a field that is not the key's.
-- **In a large project a question and a filter may miss a rare key**: the masker is told how the stores write their values up to a bound,
-  the most shown first -- 65,536 tags, and 32,768 entries of the records' keys, more where the phrases leave room: one for a key in clear,
-  two for a hidden one, those that give a value first. Past 65,536 different tags -- some 17,000 pages of documents, or 65,000 records each
-  with a hidden key of its own --, neither may find it.
+- **A filter by a field that finds nothing, or too few rows, may ask its value otherwise than they hold it**: by the tag or by the word,
+  never both. First give the whole key, spelled as its records spell it: `bell crest` may miss `bell_crest`, and a part of a key, in
+  `contains`, misses every row whose key is a tag. Then read the type's records unfiltered, in clear: some may hold it the other way, by an
+  older release's write, by a document, or in a field that is not the key's.
+- **In a large project a question and a filter may miss a rare name or key**: the masker is told what the stores hold up to a bound, the
+  most shown first: 2,048 names; 65,536 tags, some 17,000 pages, or 65,000 records each with a hidden key; and 32,768 entries of the
+  records' keys, more where the phrases leave room: one for a key in clear, two for a hidden one, those that give a value first.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where
