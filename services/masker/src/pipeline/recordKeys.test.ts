@@ -100,6 +100,11 @@ test('@lesson a key that takes a name\'s tag off its type\'s rows proposes the n
     assert.deepEqual([zones(copied), copied.proposed], [[tag], [['LOCATION', true]]]);
     const read = await write(world, modelBeside([{ surface: 'Bertil', as: 'city' }]), [{ zone: 'Bertil' }], told());
     assert.deepEqual([zones(read), read.proposed], [[tag], [['LOCATION', false]]], 'the control');
+    // Its word written again in another field says no more of it.
+    for (const word of ['Bertil', 'BERTIL']) {
+        const again = await write(world, NO_NAMES, [{ zone: 'Bertil', note: `Then ${word} left` }], told(tag));
+        assert.deepEqual([again.records.map((r) => r.note), again.proposed], [[`Then ${tag} left`], [['LOCATION', true]]], word);
+    }
 });
 
 // @lesson -- red with a part that the rows hide taken for nothing, or its second tag for one of any word (recordKeys.ts, heldWritings); or with a

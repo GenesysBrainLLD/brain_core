@@ -26,7 +26,7 @@ export type NameCandidate = {
     readonly tagType?: NameType;
     /** Read of a card's words by themselves (ner/port.ts, NerSpan.ofCard), or another occurrence of such a reading. */
     readonly ofCard?: true;
-    /** Whether `tagType` is what cards' words alone read, or a tag's that is so: a type no context gave, the registry's none either. */
+    /** Whether no context of the text gave the name its type: cards' words alone read it, or a copied tag has it. */
     readonly unsettled?: true;
     /** Read in the URLs' own text (ner/port.ts, NerSpan.fromUrl). */
     readonly fromUrl?: true;

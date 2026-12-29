@@ -20,7 +20,7 @@ import { canonicalName } from '../tags/normalize.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
 import { maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { maskDerived } from './derived.ts';
-import { mask, planWhole, writeOfPlan, type MaskDeps } from './mask.ts';
+import { mask, maskInStretches, planWhole, writeOfPlan, type MaskDeps } from './mask.ts';
 import { askedPlan } from './question.ts';
 
 const signal = () => new AbortController().signal;
@@ -40,6 +40,27 @@ const deps = (ner: NerPort, extra: Partial<MaskDeps> = {}): MaskDeps => ({
     keys: TEST_KEYS, ner, findNames: (p, text, s) => detectWindowed(p, text, WINDOW_PLAN, s), windowPlan: WINDOW_PLAN, rootGeneration: 0, random: (n) => new Uint8Array(n).fill(7), ...extra,
 });
 const typesOf = (text: string) => [...text.matchAll(/\[([A-Z]+)_[0-9a-f]{16}\]/gu)].map(([, type]) => type);
+/** A model that takes `name` beside CARD for a card, reads it alone as a person, and `other`, in any text, as a company. */
+const beside = (name: string, other?: string): NerPort => ({
+    ...nerDouble(), detect: async (texts) => texts.map((t) => {
+        const read = (start: number, length: number, category: Reading): NerSpan => ({ start, end: start + length, type: TAG_TYPE[category], category, score: 0.9 });
+        if (t === name) return [read(0, t.length, 'person')];
+        const [card, company] = [t.indexOf(`CARD ${name}`), other === undefined ? -1 : t.indexOf(other)];
+        return [...(card < 0 ? [] : [read(card + 5, name.length, 'card')]), ...(company < 0 ? [] : [read(company, other!.length, 'organization')])];
+    }),
+});
+/** A model that reads the name's words alone as `alone` and, in any other text, each writing of `reads` as said, one after another. */
+const inOrder = (name: string, alone: Reading, ...reads: ReadonlyArray<readonly [surface: string, as: Reading]>): NerPort => ({
+    ...nerDouble(), detect: async (texts) => texts.map((t) => {
+        let from = 0;
+        return (t === name ? [[name, alone] as const] : reads).flatMap(([surface, category]): NerSpan[] => {
+            const start = t.indexOf(surface, from);
+            if (start < 0) return [];
+            from = start + surface.length;
+            return [{ start, end: from, type: TAG_TYPE[category], category, score: 0.9 }];
+        });
+    }),
+});
 /** What a write says of the name: its tags' types, whether it proposes it as one whose type no context gave, and the type each of its places was read as. */
 async function written(text: string, own: MaskDeps) {
     const result = await mask(text, own, signal());
@@ -59,8 +80,49 @@ test('@lesson a name that only a card\'s line gives is hidden under the type its
         }
     }
     const known = deps(port('person'), { knownTypes: new Map<string, NameType>([[ID, 'LOCATION']]) });
-    assert.deepEqual(await written(LINE, known), { types: ['LOCATION'], unsettled: [false], detected: ['LOCATION'] }, 'the registry\'s, which a context gave it');
+    assert.deepEqual((await written(LINE, known)).types, ['LOCATION'], 'the registry\'s, which a context gave it');
     assert.deepEqual((await written(CONTEXT, deps(port('person')))).unsettled, [false], 'the control: a context alone');
+    // Of a name that no card gives, whatever hides it: read as a person, which the profile lets out, and as a login, which it hides.
+    const login = inOrder(NAME, 'person', [NAME, 'person'], [NAME, 'username']);
+    const { types, unsettled } = await written(`${NAME} wrote. The login is ${NAME}.`, deps(login, { profile: { version: 1, off: new Set(['person'] as const) } }));
+    assert.deepEqual([types, unsettled], [['PERSON', 'PERSON'], [false]]);
+});
+
+// @lesson -- red with a type that only a stretch the model reads not, a tie or a line's place gives (spans.ts, the vote; propagation.ts, `open`): an acronym
+// that its text defines beside a company, a second place of a name, one inside a reading that the profile lets out, one in a link's address. Each says of the
+// name what the reading it comes from says: a context's settles it, a card's words alone settle it nowhere.
+test('@lesson a place that the model reads not takes the type of the reading it comes from, and settles it where a context gave that reading; the first context decides a tie, never the card\'s line', async () => {
+    const card = 'BY CARD ZQG 9.50.', defined = 'The refund came from Zorvane Quill Group (ZQG).';
+    for (const text of [`${card} ${defined}`, `${defined} ${card}`]) {
+        const { types, unsettled } = await written(text, deps(beside('ZQG', 'Zorvane Quill Group')));
+        assert.deepEqual([types, unsettled], [['ORGANIZATION', 'ORGANIZATION', 'ORGANIZATION'], [false, false]], text);
+    }
+    const again = await written(`${LINE} Then ${NAME} wrote.`, deps(port('person', null)));
+    assert.deepEqual(again, { types: ['PERSON', 'PERSON'], unsettled: [true], detected: [null, null] }, 'a second place that nothing reads');
+    const [card1, firm] = [[NAME, 'card'], [NAME, 'organization']] as const;
+    assert.deepEqual((await written(`${LINE} ${CONTEXT} We met in ${NAME}.`, deps(inOrder(NAME, 'city', card1, firm, [NAME, 'city'])))).types, ['ORGANIZATION', 'ORGANIZATION', 'ORGANIZATION'], 'a tie');
+    const small = await written(`${LINE} The zorvane refund came, and ${NAME} wrote.`, deps(inOrder(NAME, 'person', card1, ['zorvane', 'organization'])));
+    assert.deepEqual([small.types, small.unsettled], [['ORGANIZATION', 'ORGANIZATION', 'ORGANIZATION'], [false]], 'after a context that writes it in small letters');
+    // Inside a reading that the profile lets out, and in a link's address: hidden as the name is, each says no type of its own.
+    const out = { profile: { version: 1, off: new Set(['city'] as const) } }, hotel: readonly [string, Reading] = ['Hotel zorvane Palace', 'city'];
+    const link = 'See https://shop.example/zorvane-quill now.', [cardOf, firmOf] = [['ZORVANE QUILL', 'card'], ['ZORVANE QUILL', 'organization']] as const;
+    for (const [text, own, types] of [
+        [`${LINE} We met at Hotel zorvane Palace.`, deps(inOrder(NAME, 'person', card1, hotel), out), ['PERSON', 'PERSON']],
+        [`${LINE} ${CONTEXT} We met at Hotel zorvane Palace.`, deps(inOrder(NAME, 'person', card1, firm, hotel), out), ['ORGANIZATION', 'ORGANIZATION', 'ORGANIZATION']],
+        [`BY CARD ZORVANE QUILL 9.50. ${link}`, deps(inOrder('ZORVANE QUILL', 'person', cardOf)), ['PERSON', 'PERSON']],
+        [`BY CARD ZORVANE QUILL 9.50. The refund came from ZORVANE QUILL. ${link}`, deps(inOrder('ZORVANE QUILL', 'person', cardOf, firmOf)), ['ORGANIZATION', 'ORGANIZATION', 'ORGANIZATION']],
+    ] as const) {
+        const found = await written(text, own);
+        assert.deepEqual([found.types, found.detected], [types, types.map((type, i) => (type === 'ORGANIZATION' && i === 1 ? type : null))], text);
+    }
+});
+
+// @lesson -- red with a name's tag that a write copies proposed as a reading's own (spans.ts, withCopies): a memory that an agent writes from a statement's
+// line, its shop under the tag it read there, would settle what the line did not.
+test('@lesson a write that copies a name\'s tag masks the name under it, and proposes it as one of no context', async () => {
+    const text = `Then ${NAME} wrote.`, at = { start: 5, end: 5 + NAME.length };
+    const { result } = (await maskInStretches(text, [at], deps(port('person', null)), signal(), [{ ...at, type: 'LOCATION', id: ID }]))!;
+    assert.deepEqual([result.masked, result.identities.map((i) => i.unsettled)], [`Then [LOCATION_${ID}] wrote.`, [true]]);
 });
 
 // @lesson -- red with what a card's words read alone left out of what the core is told (calls/ingestMask.ts, sealedIdentities): the registry would hold it whole.
@@ -88,12 +150,12 @@ test('@lesson a turn\'s word takes the tag that its asker\'s view shows of a nam
     const turn = async (shownTypes: ReadonlyMap<string, NameType>, view = vocabulary) => {
         const own = deps(port('person', null), { shownTypes });
         const { result } = writeOfPlan((await askedPlan(await planWhole(`What did ${NAME} sell?`, own, signal()), own, { vocabulary: view }, signal())).plan, own);
-        return [result.masked, result.identities.map((i) => [i.type, i.unsettled])];
+        return [result.masked, result.identities.map((i) => [i.type, i.unsettled]), (result.dictionary.occurrences ?? []).map((o) => o.detected)];
     };
-    assert.deepEqual(await turn(new Map([[ID, 'LOCATION']])), [`What did [LOCATION_${ID}] sell?`, [['LOCATION', true]]]);
-    assert.deepEqual(await turn(new Map()), [`What did ${NAME} sell?`, []], 'a name that no view shows');
-    assert.deepEqual(await turn(new Map([[ID, 'LOCATION']]), { ...vocabulary, ids: new Set() }), [`What did ${NAME} sell?`, []], 'a tag that the stores hold not');
-    assert.deepEqual(await turn(new Map([[ID, 'LOCATION']]), shows(`They did sell ${NAME}`)), [`What did ${NAME} sell?`, []], 'a word that the texts write');
+    assert.deepEqual(await turn(new Map([[ID, 'LOCATION']])), [`What did [LOCATION_${ID}] sell?`, [['LOCATION', true]], [null]]);
+    assert.deepEqual(await turn(new Map()), [`What did ${NAME} sell?`, [], []], 'a name that no view shows');
+    assert.deepEqual(await turn(new Map([[ID, 'LOCATION']]), { ...vocabulary, ids: new Set() }), [`What did ${NAME} sell?`, [], []], 'a tag that the stores hold not');
+    assert.deepEqual(await turn(new Map([[ID, 'LOCATION']]), shows(`They did sell ${NAME}`)), [`What did ${NAME} sell?`, [], []], 'a word that the texts write');
 });
 
 // @lesson -- red with a mention of no detected type counted as any other (identity/nodes.ts, nodeViews; pages.ts, `unsettled`): a shop that ten statements

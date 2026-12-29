@@ -761,13 +761,13 @@ export function planWhole(clear: string, deps: MaskDeps, signal: AbortSignal): P
 
 /** A write of a plan read: its namespace minted, its tags, its masked text, its registry, its lookup pairs and its keys; what mask() answers. */
 export function writeOfPlan(planned_: WholePlan, deps: MaskDeps) {
-    const { escaped, planned, savedTypes, known, resolved, coreference, emptyCanonical, proposed, second, alone, timings, lap } = planned_;
+    const { escaped, planned, savedTypes, resolved, coreference, emptyCanonical, proposed, second, alone, timings, lap } = planned_;
     const namespace = mintNamespace(deps.random);
     const { tagged, identities, tier3, forms, anchors, cards, redactedLarge } = tagSpans(planned, savedTypes, deps.keys, namespace);
     const masked = writeMasked(escaped, tagged);
-    // The names whose type no context gives, in no place of the text and in none before it that the registry learned one from.
-    const names = planned.filter((p) => p.redact !== true && isName(p.span.type));
-    const settled = new Set([...known.keys(), ...names.filter((p) => (p.span as NameCandidate).unsettled !== true).map((p) => p.canonical!)]);
+    // The names whose type no context gives, at no place of the text.
+    const names = planned.filter((p) => isName(p.span.type));
+    const settled = new Set(names.filter((p) => (p.span as NameCandidate).unsettled !== true).map((p) => p.canonical));
     const unsettled = new Set(names.map((p) => p.canonical!).filter((canonical) => !settled.has(canonical)));
     const registry = registryOf(planned, tagged, forms, deps.keys, unsettled);
     lap('tags');
@@ -1088,7 +1088,6 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
                 if (isName(p.span.type) && !savedTypes.has(writing)) {
                     const saved = deps.knownTypes === undefined ? undefined : deps.knownTypes.get(identify(deps.keys, 'PERSON', writing).id);
                     savedTypes.set(writing, saved ?? savedTypes.get(p.canonical)!);
-                    if (saved !== undefined) known.set(writing, saved);
                 }
                 p.inPlaceOf = { type: p.span.type as Tier12Type, canonical: p.canonical };
                 p.canonical = writing;
@@ -1096,5 +1095,5 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
         }
     }
     lap('coreference');
-    return { escaped, planned, savedTypes, known, resolved, coreference: coreference.counts, emptyCanonical, proposed: nameCanonicals.length, second, alone, timings, lap };
+    return { escaped, planned, savedTypes, resolved, coreference: coreference.counts, emptyCanonical, proposed: nameCanonicals.length, second, alone, timings, lap };
 }

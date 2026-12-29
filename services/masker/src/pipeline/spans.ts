@@ -479,9 +479,9 @@ export function resolveSpans(text: string, detected: readonly DetectorSpan[], mo
         const id = r.voter >= 0 ? decision.identity[r.voter] : undefined;
         const type = known?.type ?? typeOfIdentity(id, c.type);
         const canonical = known?.canonical ?? canonicalName(value, type);
-        const settled = known !== undefined || (id === undefined ? c.ofCard !== true : inContext.has(id) || !ofCards.has(id));
+        const unsettled = id !== undefined && ofCards.has(id) && !inContext.has(id);
         // The span keeps the type its reading gives, the tag the type decided: what the measures credit a span with is both.
-        const name: NameCandidate = { ...c, start: r.start, end: r.end, canonical, tagType: type, ...(settled ? {} : { unsettled: true as const }) };
+        const name: NameCandidate = { ...c, start: r.start, end: r.end, canonical, tagType: type, ...(unsettled ? { unsettled } : {}) };
         return { ...name, ...shape };
     });
     const { spans: fromUrls, released: urlReleased } = urlTextSpans(text, nerSpans, finals, offContainers, ctx, whole);
@@ -689,12 +689,12 @@ export function withCopies(text: string, spans: readonly FinalSpan[], copies: re
 /** No model value a rule read: what a copy's pieces are judged beside (keepsPiece), the rule's own spans being kept or crossed whole. */
 const NONE_RULED: ReadonlySet<Candidate> = new Set<Candidate>();
 
-/** A name span with its canonical and its tag's type as the resolution gives a final one's: the registry's where it knows the name, settled then. */
-function namedAs(text: string, { unsettled, ...c }: NameCandidate, type: NameType, ctx: ResolveContext): NameCandidate {
+/** A name span with its canonical and its tag's type as the resolution gives a final one's: the registry's where it knows the name. */
+function namedAs(text: string, c: NameCandidate, type: NameType, ctx: ResolveContext): NameCandidate {
     const value = unescapeLiterals(text.slice(c.start, c.end));
     const known = knownNameOf(value, type, ctx.knownName);
     const tagType = known?.type ?? type;
-    return { ...c, canonical: known?.canonical ?? canonicalName(value, tagType), tagType, ...(known !== undefined || unsettled !== true ? {} : { unsettled }) };
+    return { ...c, canonical: known?.canonical ?? canonicalName(value, tagType), tagType };
 }
 
 /**
