@@ -40,10 +40,10 @@ country's national or tax identifier, or a number labelled in another language, 
 ([Limits](limits.md#numbers-amounts-dates-and-identifiers)).
 Then the project's profile decides what of it is masked, and each name and value is given its tag.
 The model alone reads a text in pieces of it: windows of at most 3,000 units and 2,304 of its tokens, overlapping, and, read again alone,
-stretches of it -- a name's words, those of a link, a label and its number, a container the profile leaves in clear --, each within 8,192 of
-its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units: the rules, a name carried to its
-other occurrences written with a capital or in a script with no capitals, a value's copies, the identities and their partial names, and the
-tags, so that a page past the model's tokens is masked as any page.
+stretches of it -- a name's words, those of a link or of a card with no number, a label and its number, a container the profile leaves in
+clear --, each within 8,192 of its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units:
+the rules, a name carried to its other occurrences written with a capital or in a script with no capitals, a value's copies, the identities
+and their partial names, and the tags, so that a page past the model's tokens is masked as any page.
 A typed write's records are read together, each value with the ones beside it, and a new value of their key is then written one way in all
 of them ([What holds now](what-holds-now.md#a-records-unit)).
 A text that holds a literal looking like a tag is escaped first, so that no writer can forge one.
@@ -68,7 +68,8 @@ tag.
 ## Identities
 
 A name's identity is its canonical form in the project: the names of persons, organizations and places are one class, so that a name the
-model reads as a person in one text and as a company in another is one identity.
+model reads as a person in one text and as a company in another is one identity, but where the two kinds write it in two canonical forms
+([the forms](../architecture/formats/tags.md#the-canonical-of-a-name)): `Dr Jane Smith`, whose title a person's leaves out.
 In one text -- a page, a memory, a turn --, a partial name -- a first name, a surname, a titled surname, an initial and a surname --
 takes the identity of a full name the text wrote before it first wrote that part, where one full name alone has that part and no veto
 keeps the two apart; a word alone is read as a first name where it is a common one, else as a surname

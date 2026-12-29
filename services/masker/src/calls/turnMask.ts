@@ -1,11 +1,11 @@
 // The call turn.mask: a chat's turn (packages/masker-wire, TurnMaskRequest), admitted (envelope/admission.ts, admitTurn), its mark held
-// before any model reads a word, its text read ONCE (pipeline/mask.ts, planWhole) for its two uses, in one interactive turn: the write the
-// thread keeps, masked and sealed as an ingest's is under the Space's current epoch, its family the turn's own id; and the question its
-// search reads, reconciled with the reader's view (pipeline/question.ts, questionOfPlan) and holding the write's own tags, so that a value
-// the answer copies from the question is the write's and renders wherever the thread does. In the same turn, the fact its envelope's
-// gesture names, its dictionary opened and its text masked again as its speaker's write (facts.ts); and F of what it asks, which its row
-// keeps (envelope/fingerprint.ts). Then the continuation, operation chat, its phase by what the turn wants. A refusal is one code; nothing
-// is stored, and nothing is logged but counts.
+// before any model reads a word, its text read ONCE (pipeline/mask.ts, planWhole; pipeline/question.ts, askedPlan) for its two uses, in one
+// interactive turn: the write the thread keeps, masked and sealed as an ingest's is under the Space's current epoch, its family the turn's
+// own id; and the question its search reads, reconciled with the reader's view (pipeline/question.ts, questionOfPlan) and holding the
+// write's own tags, so that a value the answer copies from the question is the write's and renders wherever the thread does. In the same
+// turn, the fact its envelope's gesture names, its dictionary opened and its text masked again as its speaker's write (facts.ts); and F of
+// what it asks, which its row keeps (envelope/fingerprint.ts). Then the continuation, operation chat, its phase by what the turn wants. A
+// refusal is one code; nothing is stored, and nothing is logged but counts.
 
 import {
     MAX_ENTITY_ANCHORS, NAME_KEYS_MOST, SEALED_CLEAR, type ExitPolicy, type TurnMaskAnswer, type TurnMaskRequest,

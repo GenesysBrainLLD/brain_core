@@ -48,10 +48,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
   WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/12' ORDER BY 1, 2, 3, 4;
   ```
-- **The keys of typed records need nothing done**, and none stored changes: two units that 1.0.2 made of one thing stay two. A new key that
-  one record of its write hides is hidden in all of them (below), so that a program that reads the `records` tool masked may find a tag
-  there where it found a word. It names the key in clear in `where`, as it did, and finds its unit; a part of a key, in `contains`, finds
-  none that stands under a tag: write the key whole.
+- **The keys of typed records need nothing done**, and none stored changes: two units that 1.0.2 made of one thing stay two, but where the
+  judge makes their names one (below). A new key that one record of its write hides is hidden in all of them (below), so that a program that
+  reads the `records` tool masked may find a tag there where it found a word. It names the key in clear in `where`, as it did, and finds its
+  unit; a part of a key, in `contains`, finds none that stands under a tag: write the key whole.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
   one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
   alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
@@ -87,6 +87,14 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   make two units of one thing is told in [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of
   the `records` tool may hold such a case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the
   write's words say it: a note that repeats a lift's code.
+- A question meets more of the rows that hold its words under a tag. A name or a code that the records hide could be read in the question as
+  nothing, or as another kind of thing: it was asked in clear, or by a tag that no row holds, and none of its rows was found by it. A writing
+  of one to three words that the stores hold under a tag, and show nowhere in clear, is now asked by that tag, in a question, in a turn of the
+  chat and in the words of a tool. Of 2,820 plain questions on 940 keys, beside 116 pages of documents, 521 meet no row of theirs, where
+  727 did. What still misses is told in [Limits](docs/guide/limits.md#search-answers-and-days).
+- The name of a shop or of a town in the line of a card payment, `CARD PURCHASE ZORVANE`, is masked more often. The model could take it for a
+  card, which holds no number there, and the name stayed in clear. Those words are read again by themselves, and a name that is read there is
+  hidden: 143 more in 878 invented texts, and two words that are nobody's.
 - An answer takes one thing that its rows write in two ways for one. The model that answers was not told which names the identity step had
   joined, so that where a deed wrote `Acme S.r.l.` in one place and `ACME SRL` in another it could say that two firms had signed. It is now
   told which of the tags it is shown are one thing, by the tags alone, but in a request that marks a name to be shown to it in clear.

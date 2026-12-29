@@ -355,7 +355,8 @@ function spokenRun(text: string, start: number, end: number): string {
 /**
  * Whether a span the model read as a value holds what its reading must: a letter or a digit; a phone, a digit or a spoken number as long as
  * the shortest phone; a card, the four digits its tag keeps. One that holds none, "Tel." as a phone, "Visa" as a card, is no value: dropped,
- * it never evicts a span that is one (ner/windows.ts, readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts).
+ * it never evicts a span that is one (ner/windows.ts, readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts);
+ * the words of such a card are read again, as a name's may be (pipeline/alone.ts).
  */
 export function holdsItsKind(reading: Reading, text: string, span: { readonly start: number; readonly end: number }): boolean {
     const surface = text.slice(span.start, span.end);

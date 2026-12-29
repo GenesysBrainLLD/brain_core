@@ -44,7 +44,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A secret in a text is not masked**: a password, an API key or a token is no category of the masking, so it is stored, and sent to the
   model provider, as written, unless another reading takes it.
 - **A name or a value neither the model nor a rule reads stays in clear.** The masker masks what its readings find; among what it may
-  miss are a part of a name written alone, a name the model does not read as a name, and some ways of writing a sum of money.
+  miss are a part of a name written alone, a name the model does not read as a name, and some ways of writing a sum of money. A question, a
+  turn and a filter are read by the tags that the stores hold too ([below](#search-answers-and-days)).
 - **A name the masker does not read reaches the model provider as written**: the vectors' requests and the ingest's prompts carry a page's
   masked text, and an answer's prompt the rows it reads, so a name no reading found goes in clear. In a page or a memory, a name read
   nowhere stays in clear at every occurrence, even where other pages of the project mask it.
@@ -58,13 +59,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   same name written in small letters elsewhere -- in a handle or a mailing list's name, say -- stays in clear there unless a reading takes
   it.
 - **In a page, a name the project already knows can stay in clear where the model does not read it there**: only questions and chat turns
-  are searched for the words of the persons' names they know ([below](#what-is-masked-that-names-no-one-or-as-another-kind)). A known name
+  are searched for the names that the stores hold ([below](#what-is-masked-that-names-no-one-or-as-another-kind)). A known name
   written as a handle ("jsmith_72") that the model reads as a handle is masked as a value of its own, another identity, and a person's
   initials that the model reads as an organization are masked as an organization.
 - **In a question or a turn, a known person's name is read by its first eight words alone**: a later word of it is masked there only where
-  the model reads it.
+  the model reads it, or the stores hold it under a tag of its own.
 - **A name written in capitals can be read in part**: the model may take some of its words for a name and leave the others, which stay
-  in clear.
+  in clear. A shop or a town that it takes for a card, in a payment's line, is read again by itself, and stays so where it reads no name.
 - **An organization's or a place's name of more than sixteen words can be masked in parts**: it is read whole only from the list's
   conjunction nearest the model's reading; else the parts the model reads are masked and the words between them stay in clear. Two
   organizations a conjunction alone parts are masked as two names, and a generic name -- a court, a committee, Parliament -- is masked
@@ -121,8 +122,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A handle or a role is masked as the model reads it**: a handle beside a name, as a board's minutes write one in brackets, may be masked
   as a person, an organization or a city, or stay in clear; and a role, an office's title or a job's title may be masked as an identifier.
 - **A name can be tagged as another kind than it is** (`tools/masking-benchmark/classes/type-without-context.json`): a company named by one
-  word, or a law firm by two surnames, as a person. Nothing of it is left in clear, and its identity is one whatever its type, but a reader
-  of the masked text, a model among them, reads the wrong kind of name.
+  word, or a law firm by two surnames, as a person. Nothing of it is left in clear, and its identity is the same but where one kind alone
+  reads a title, a legal form or `Smith, Jane` in it; a reader of the masked text, a model among them, reads the wrong kind of name.
 - **A name keeps the tag type the project first gave it**, in whichever Space that was, where its masking knows it
   ([below](#identities-one-for-two-and-two-for-one)): such a name is tagged under its saved type, and any other under the type its readings
   in the write weigh most. So a person the model reads there as an organization is tagged as an organization in every write that knows them,
@@ -480,9 +481,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   answered as any direct answer is. The agent's first context lists the catalog's first 40 versions, by their types' names and numbers
   ([Agents working together](agents-together.md)), in every step's prompt: past them, an answer resting on the list is partial, and no tool
   reads the catalog further.
-- **A question leaves in clear a value the project's stores show in clear**: where the stores show its whole writing in clear and do not
-  hold its tag -- a postcode another document leaves unmasked, say -- the question keeps it as written, so that the search finds the
-  passages that show it. So one text can be masked in a write and in clear in a question. The floor is never left in clear this way.
+- **A question asks a value as the project's stores have it**: where they show its whole writing in clear and do not hold its tag -- a
+  postcode another document leaves unmasked, say --, as written, but for the floor; and a writing of one to three words that they hold under
+  a tag and show nowhere in clear, by that tag, a name of one word only beside a word that they show. So one text can be masked in one place
+  and in clear in another, and a common word of a language that the stores hardly use, `to` in English beside Italian addresses that end in
+  `(TO)`, may now and then be asked as the name it spells. A name past the 2,048 that the reader's Spaces name most, and any word where the
+  stores hold 65,536 tags or show as many different words, is asked as the masker reads it.
 - **A question's "I", "me" and "my" name no one the memory holds**: no account is tied to an identity the memory holds, so the masker
   leaves them as written, and every answer's prompt tells its model they are the asker's words, never a person, an organization or a party
   the memory holds. The search ranks no passage higher for naming the asker: a question about the asker's own facts has to name them.
@@ -528,16 +532,17 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   over a class's lines reads the lines of the tags it names alone. The `entity` tool reads the whole class: the records and the passages
   that it lists show the tags to name beside it.
 - **A filter by a field asks its value one way**: by its tag where the rows hold it under one in that field and none shows it, as it is
-  where they show it, and as a question of it alone where they do both, which finds the ones or the others. The rows here are those of typed
-  writes: where these show a key as a word, a filter by it misses the records of a document whose page hides it, and where they hide it,
-  those of one whose page shows it. Where records of 1.0.2 or before of another type show the value in a field of the same name, it is asked
-  as a question of it alone too, which may find none of those that a tag hides. Name the key whole, and spelled as its records spell it:
-  `bell crest` may miss what `bell_crest` keys, and a part of a key, in `contains`, finds no row whose key stands as a tag, or, where it is
-  itself such a key, as `LB-10`, finds that one and not `LB-101`. A field that is not the key's is asked as a question's words are, or by a
-  tag that the stores hold of the value elsewhere: where its value is the word that its record's key hides, as `rose` can be, the row holds
-  a tag there and the filter may miss it.
-- **A question that writes such a key in clear finds its rows by the key only where the masker reads a name or a value in it there**: else
-  it meets them by their other words alone. Ask the records tool, by the field.
+  where they show it and hold no spelling of it under one, and else as a question of it alone, which finds the ones or the others. The rows
+  here are those of typed writes: where these show a key as a word, a filter by it misses the records of a document whose page hides it, and
+  where they hide it, those of one whose page shows it. Where records of 1.0.2 or before of another type show the value in a field of the
+  same name, it is asked as a question of it alone too, which may find none of those that a tag hides. Name the key whole, and spelled as
+  its records spell it: `bell crest` misses the `bell_crest` that they show, and a part of a key, in `contains`, finds no row whose key
+  stands as a tag, or, where it is itself such a key, as `LB-10`, finds that one and not `LB-101`. A field that is not the key's is asked as
+  a question's words are: where its value is the word that its record's key hides, as `rose` can be, the row holds a tag there, and the
+  filter misses it where the stores show that word elsewhere.
+- **A question that writes a key whose rows hold a tag may not find them by it**: where the stores show the word in clear elsewhere too, or
+  where the model reads it, alone, as a number of the floor, as a code can be, it meets them by their other words alone. Ask the records
+  tool, by the field.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where

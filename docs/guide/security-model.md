@@ -30,7 +30,8 @@ A core running an attacker's code opens no sealed envelope, but it can learn mor
 - For any text the core hands over -- a write the core seals itself, a model's text, a text it asks an erasure to rewrite --, the masker
   answers the entries of the phrases that text shows in clear, so the core can test which words a text leaves in clear. A question's
   masking takes the project's vocabulary from the core, so a core that keeps an erased text's entries can make a question leave in clear
-  a phrase its stores once showed. And the core can present an honest sealed envelope again while the envelope is still valid.
+  a phrase its stores once showed, and one that leaves a word's entry out can have the question ask it by its tag, where they hold one, and
+  learn that the two are one. And the core can present an honest sealed envelope again while the envelope is still valid.
 - Before it masks a model's text against its sources, the masker checks that the core did not change them (`source_unauthentic`): every
   phrase of one to three words and every longer word of a source text must carry an entry the masker made for it, and a typed record must
   carry its own digest. The entries do not cover word order beyond a phrase, repetitions, case, white space, tags or ids, so a core that
