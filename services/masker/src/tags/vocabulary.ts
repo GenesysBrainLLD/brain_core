@@ -35,6 +35,9 @@ export function vocabularyForm(clear: string): string {
     return clear.toLowerCase().replace(/ς/gu, 'σ').replace(SPACES, ' ').trim();
 }
 
+/** A value as the store compares a field with a filter's text (services/core/src/repositories/storeReads.ts, sameText): each letter small by itself, whatever stands beside it, and nothing else folded. */
+export const storedForm = (clear: string): string => Array.from(clear, (c) => String.fromCodePoint(c.toLowerCase().codePointAt(0)!)).join('');
+
 /** The words of a clear text in lower case, in their order: what rule 1 of a question's reconciliation looks up one by one. */
 export function vocabularyWords(clear: string): string[] {
     return [...vocabularyForm(clear).matchAll(WORD_RUN)].map((m) => m[0]);
@@ -117,11 +120,11 @@ function keyDigest(keys: TagKeys, of: KeyField, held: readonly string[], bytes: 
 }
 
 /**
- * The entry of a word that a row shows whole in a field of its key: by it a filter of the field asks the word, whatever tag another text gives it.
+ * The entry of a word that a row shows whole in a field of its key, as it writes it: by it a filter of the field asks that writing, whatever tag another text gives it.
  * Another one where the type's rows were not `told` to the end, and that alone: an entry that changed where a tag of the word comes into the
  * field would tell the core, which stores them beside the rows, which tag hides the word.
  */
-export const keyWordEntry = (keys: TagKeys, of: KeyField, clear: string, told: boolean): string => `2word${keyDigest(keys, of, [`${told ? '' : 'mixed '}word ${vocabularyForm(clear)}`], 12)}`;
+export const keyWordEntry = (keys: TagKeys, of: KeyField, clear: string, told: boolean): string => `2word${keyDigest(keys, of, [`${told ? '' : 'mixed '}word ${storedForm(clear)}`], 12)}`;
 
 /**
  * The entry of an identity's tag that a row holds whole in a field of its key for a value: by it a filter of the field by that value asks the tag,

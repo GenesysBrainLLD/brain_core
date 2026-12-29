@@ -428,6 +428,19 @@ test('@lesson a filter asks a key as its rows write it: under the tag they hold,
     assert.notEqual(escapeLiterals(person), person, 'the control');
 });
 
+// @lesson -- red with the entry of a word read as a phrase is, its white space one space (tags/vocabulary.ts, keyWordEntry): a name of two words that a
+// row shows on two lines would go in clear by a filter of the one line, which that row does not answer and the row that hides it does.
+test('@lesson a filter asks a word in clear where a row shows that very writing, letters\' case aside, as the store compares the two: a line\'s end is no space', async () => {
+    const world = await sealedWorld();
+    const [apart, name, of] = ['Sori\nTavane', 'Sori Tavane', { type: 'zone_price', field: 'zone' }];
+    const ner = modelBeside([{ surface: name, as: 'person' }]);
+    const [shown, hidden] = [await write(world, ner, [{ zone: apart }], told()), await write(world, ner, [{ zone: name }], told())];
+    const tag = nameTag(world, 'PERSON', 'sori tavane');
+    assert.deepEqual([zones(shown), zones(hidden)], [[apart], [tag]], 'the control: what the two rows hold');
+    const ask = async (value: string) => (await maskFieldValue(of, value, questionDeps(world, ner), vocabularyOf([...shown.entries, ...hidden.entries], [idOf(tag)]), signal())).masked;
+    assert.deepEqual([await ask(name), await ask(apart), await ask('SORI\nTavane')], [tag, apart, 'SORI\nTavane']);
+});
+
 // @lesson -- red with one way asked of a key that the rows write more than one way, or may (question.ts, maskFieldValue): those that write it another
 // way, a key of an earlier version's that nothing rewrites, are lost to the filter.
 test('@lesson a filter by a key that its rows\' entries say both in clear and under a tag, or beside rows not told, or that a line of its field shows, by its first words, asks it as a question of it alone; of two tags, one that they say, where the stores hold none of the question\'s own', async () => {

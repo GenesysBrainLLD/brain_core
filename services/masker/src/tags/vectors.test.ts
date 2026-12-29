@@ -26,7 +26,7 @@ import { mentionLookupPairs } from './mentionLookup.ts';
 import { mintNamespace } from './namespace.ts';
 import { canonicalName } from './normalize.ts';
 import { TEST_KEYS, TEST_ROOT } from './testing/testKeys.ts';
-import { entryOf, keyFieldEntry, keyTagEntry, keyWordEntry, vocabularyForm } from './vocabulary.ts';
+import { entryOf, keyFieldEntry, keyTagEntry, keyWordEntry, storedForm, vocabularyForm } from './vocabulary.ts';
 
 type Vectors = {
     readonly format: string;
@@ -106,7 +106,7 @@ test('@lesson each entry of a record\'s key, of a word and of a tag, each in its
         const [held] = tag === undefined ? [] : parseTags(tag);
         assert.ok(tag === undefined || held?.kind === 'tier12', entry);
         assert.equal(tag === undefined ? keyWordEntry(TEST_KEYS, { type, field }, word, alone) : keyTagEntry(TEST_KEYS, { type, field }, held as Extract<ParsedTag, { kind: 'tier12' }>, word, alone), entry);
-        assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, `${alone ? '' : 'mixed '}${tag === undefined ? 'word' : `tag ${tag.slice(1, -1).replace('_', ' ')}`} ${vocabularyForm(word)}`));
+        assert.equal(Buffer.from(message, 'hex').toString('utf8'), parts('vk1', 'gbtag/1', type, field, `${alone ? '' : 'mixed '}${tag === undefined ? `word ${storedForm(word)}` : `tag ${tag.slice(1, -1).replace('_', ' ')} ${vocabularyForm(word)}`}`));
         assert.ok(isVocabularyEntry(entry), entry);
     }
     // Of a tag, its field and the signs around it alone, no word of it.

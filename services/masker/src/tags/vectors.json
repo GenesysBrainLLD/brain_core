@@ -2619,8 +2619,16 @@
    "field": "owner",
    "word": "R\u00f3sa  QUAY",
    "alone": true,
-   "message": "333a766b31373a67627461672f31353a6c65617365353a6f776e657231353a776f72642072c3b373612071756179",
-   "entry": "2word31sCaWkRu2u6vSvL"
+   "message": "333a766b31373a67627461672f31353a6c65617365353a6f776e657231363a776f72642072c3b37361202071756179",
+   "entry": "2wordWDkLD_VpqFpQu_k0"
+  },
+  {
+   "type": "lease",
+   "field": "owner",
+   "word": "\u03a3\u039f\u03a1\u0397\u03a3\nQuay",
+   "alone": true,
+   "message": "333a766b31373a67627461672f31353a6c65617365353a6f776e657232303a776f726420cf83cebfcf81ceb7cf830a71756179",
+   "entry": "2wordoOmiUz_p1JAkpOvU"
   },
   {
    "type": "ticket",
