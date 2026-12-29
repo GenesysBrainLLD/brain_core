@@ -322,5 +322,59 @@
     "replay_pairs": []
    }
   }
+ },
+ "one name in two writings": {
+  "forward": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":7,"documents read":7},
+   "excluded": {"scored":8,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":0,"pairs_merged":0},
+    "doc": {"share_split":null,"share_merged":null},
+    "by_kind": {"PERSON":{"share_split":null},"ORGANIZATION":{"share_split":0},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "one name in two writings": {"entities_split":0,"entities_2plus":1,"tags_merged":0,"tags_2plus":1,"pairs_split":0,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":1,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["one name in two writings\twritings-d1\t1","one name in two writings\twritings-d2\t1","one name in two writings\twritings-d3\t1","one name in two writings\twritings-d4\t1","one name in two writings\twritings-d5\t1","one name in two writings\twritings-d6\t1","one name in two writings\twritings-d7\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"one name in two writings\ttown"],[1,1,"one name in two writings\ttiles"],[2,1,"one name in two writings\ttiles"],[3,1,"one name in two writings\ttiles"],[4,4,"one name in two writings\tsurveyor"],[5,5,"one name in two writings\tpupil"],[6,6,"one name in two writings\tharbour"],[7,7,"one name in two writings\ttrust"]],
+    "entities": {"one name in two writings\tharbour":["ORGANIZATION",1],"one name in two writings\tpupil":["PERSON",1],"one name in two writings\tsurveyor":["PERSON",1],"one name in two writings\ttiles":["ORGANIZATION",1],"one name in two writings\ttown":["LOCATION",1],"one name in two writings\ttrust":["ORGANIZATION",1]},
+    "questions_reached": [0],
+    "question_reach": [[0,3,[],3]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  },
+  "reversed": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":7,"documents read":7},
+   "excluded": {"scored":8,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":0,"pairs_merged":0},
+    "doc": {"share_split":null,"share_merged":null},
+    "by_kind": {"PERSON":{"share_split":null},"ORGANIZATION":{"share_split":0},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "one name in two writings": {"entities_split":0,"entities_2plus":1,"tags_merged":0,"tags_2plus":1,"pairs_split":0,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":1,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["one name in two writings\twritings-d1\t1","one name in two writings\twritings-d2\t1","one name in two writings\twritings-d3\t1","one name in two writings\twritings-d4\t1","one name in two writings\twritings-d5\t1","one name in two writings\twritings-d6\t1","one name in two writings\twritings-d7\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"one name in two writings\ttown"],[1,1,"one name in two writings\ttiles"],[2,1,"one name in two writings\ttiles"],[3,1,"one name in two writings\ttiles"],[4,4,"one name in two writings\tsurveyor"],[5,5,"one name in two writings\tpupil"],[6,6,"one name in two writings\tharbour"],[7,7,"one name in two writings\ttrust"]],
+    "entities": {"one name in two writings\tharbour":["ORGANIZATION",1],"one name in two writings\tpupil":["PERSON",1],"one name in two writings\tsurveyor":["PERSON",1],"one name in two writings\ttiles":["ORGANIZATION",1],"one name in two writings\ttown":["LOCATION",1],"one name in two writings\ttrust":["ORGANIZATION",1]},
+    "questions_reached": [0],
+    "question_reach": [[0,3,[],3]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  }
  }
 }

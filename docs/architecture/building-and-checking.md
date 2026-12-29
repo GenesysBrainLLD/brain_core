@@ -846,7 +846,7 @@ read by `bench.real.ts`: `GB_IDENTITY_ORDERS`, `GB_IDENTITY_ONLY`, `GB_IDENTITY_
 `./tools/node tools/identity-bench/verdict.ts <report.json> [<base.json>]` judges a report again. The verdict is red against a base not
 measured at the head's branch point from `main` on a clean tree (`atBranchPoint`, `GB_IDENTITY_MAIN`): a change that moves an identity
 records the base again with `GB_IDENTITY_BASE=none GB_IDENTITY_RECORD=tools/identity-bench/base.json`. The sequences run in the CI:
-`tools/identity-bench/sequences.test.ts` runs six invented projects, each one kind of identity, on the masker's model double and the
+`tools/identity-bench/sequences.test.ts` runs seven invented projects, each one kind of identity, on the masker's model double and the
 judge's cached answers (`sequences.judge.json`), against `sequences.base.json`. A prompt the file does not hold is refused by name, and
 the answers are recorded again on the real judge's runtime with `tools/identity-bench/with-judge.sh`.
 

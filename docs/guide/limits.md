@@ -145,9 +145,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **Two persons with one whole name are one identity**, and so are two things of different kinds written the same: one tag, so that a
   question about one reaches the other's facts, and an erasure of one, confirmed whole, takes the other's mentions.
 - **One company written two ways can be two identities**: a legal form is part of its name, so `Acme` and `Acme Ltd` are two, and a
-  legal form written in lower case (`Acme ltd`) joins the name only where the model read it as part of it. Each is a tag of its own,
-  and a model that answers takes two tags for two things unless it is told that they are one: where the identity step joined them into a
-  class, or an administrator linked them, but in no request that marks a name to be shown to it in clear.
+  legal form written in lower case (`Acme ltd`) joins the name only where the model read it as part of it. Each is a tag of its own, which
+  the identity step joins where its judge reads the two as one: less often where their passages tie nothing. A model that answers takes two
+  tags for two things unless it is told that they are one: where the step joined them into a class, or an administrator linked them, but in
+  no request that marks a name to be shown to it in clear.
 - **One thing can still make two units, where its key is written two ways.** A key is compared as masked, and a typed write writes a new
   value of it one way in every record ([What holds now](what-holds-now.md#a-records-unit)); these cases are left:
   - a key that the type's records show as a word -- `rose`, say --, whether or not others hold a tag of it, or hold under two tags, as those

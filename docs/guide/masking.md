@@ -77,11 +77,14 @@ keeps the two apart; a word alone is read as a first name where it is a common o
 In a turn, a partial name no full name of its text has takes the identity of the one person of the conversation's last messages whose
 name has that part, where there is one alone; a first name or surname of fewer than three characters, such as "Li" or "Wu", takes none
 from the conversation ([Limits](limits.md#the-chat)).
-Across pages, the identity step joins the forms of one entity into a class: a judge model, run inside the masker, reads two names with the
-passages they stand in and says how likely they are one, and the step publishes the project's classes as a generation. A project whose
-inputs to the step pass 256 MiB, name more than 20,000 identities of names, or hold an item longer than one call to the masker carries,
-gets no new generation from the step while they do; an administrator's link, veto or removal from a class, and an erasure, still publish
-one.
+Across pages, the identity step joins the forms of one entity into a class: a judge model, run inside the masker, reads two names with
+the passages they stand in and says how likely they are one, and the step publishes the project's classes as a generation. Where the
+judge does not take two names for one and only their writing parts them (`S.r.l.` and `SRL`), or, between two organizations, words that
+one of them leaves out at an end (`Ltd`), it is asked again, told what parts them and that a writing, an article or a legal form alone
+makes no other thing; it still decides by the passages, and is told nothing of two names that one of them shows side by side. A project
+whose inputs to the step pass 256 MiB, name more than 20,000 identities of names, or hold an item longer than one call to the masker
+carries, gets no new generation from the step while they do; an administrator's link, veto or removal from a class, and an erasure, still
+publish one.
 The step never makes one person of two persons' full names that share no word: it reads them as apart without asking the judge, and only
 an administrator's link joins them ([Limits](limits.md#identities-one-for-two-and-two-for-one)).
 A search for a name reads every identity of its class, and a model that writes an answer is told which of the tags it is shown are one.

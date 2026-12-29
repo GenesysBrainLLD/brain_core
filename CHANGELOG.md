@@ -54,9 +54,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   unit; a part of a key, in `contains`, finds none that stands under a tag: write the key whole.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
   one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
-  alike, a question to the judge each, and not by the names: a question takes about a third of a second on a Mac mini with an M6 and a
-  tenth on an NVIDIA L4, and projects of some 450 names took from 20 seconds to 11 minutes on the Mac. Until its own are done, a project
-  keeps the identities it had.
+  alike, a question to the judge each, or two where their writing alone may part them (below), and not by the names: a question takes about
+  a third of a second on a Mac mini with an M6 and a tenth on an NVIDIA L4, and projects of some 450 names took from 20 seconds to 11
+  minutes on the Mac. Until its own are done, a project keeps the identities it had.
 
 ### Changed
 
@@ -95,6 +95,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - The name of a shop or of a town in the line of a card payment, `CARD PURCHASE ZORVANE`, is masked more often. The model could take it for a
   card, which holds no number there, and the name stayed in clear. Those words are read again by themselves, and a name that is read there is
   hidden: 143 more in 878 invented texts, and two words that are nobody's.
+- Two writings of one name are taken for one more often. The judge that says which names are one body's or one person's could leave apart
+  `Varnholt S.r.l.` and `VARNHOLT SRL`, or `Varnholt` and `Varnholt Ltd`, where their texts tie nothing: two things, in a search as in a
+  record's unit. Where it does not take two names for one, and they differ in capitals, spaces, punctuation or accents alone, or are two
+  bodies' names of which one has words more at an end, it is now asked again and told so, but of two names that one passage shows side by
+  side. It still decides by the passages. Of 656 invented pairs, in eight languages, it takes for one 146 of the 266 that are one thing,
+  where it took 59, and none of the 390 that are two.
 - An answer takes one thing that its rows write in two ways for one. The model that answers was not told which names the identity step had
   joined, so that where a deed wrote `Acme S.r.l.` in one place and `ACME SRL` in another it could say that two firms had signed. It is now
   told which of the tags it is shown are one thing, by the tags alone, but in a request that marks a name to be shown to it in clear.

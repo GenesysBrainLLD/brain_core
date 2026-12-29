@@ -208,6 +208,36 @@ test('@lesson each name of a reading is shown with its own passages: the windows
     }
 });
 
+// @lesson -- red with a pair of one name in two writings read as any other alone (step.ts, judged): the judge keeps `S.r.l.` and `SRL`, or a company
+// with its legal form and without, apart where the two texts tie nothing; red with what is told of one pair told of another; red with a pair read
+// with what is told of it alone, or first: a word that is no legal form then parts two names that the judge would have joined, or a score that
+// what is told has raised takes from a third name the class it was in (classes.ts, the bridges); red with the last score kept: a pair of which
+// the judge was unsure leaves the administrator's list (calls/identityList.ts).
+test('@lesson a pair that the judge does not join is read again, both ways, with what alone parts its two names, by their canonicals: what is told parts none, and a pair joined without it keeps its score', async () => {
+    const [spaced, joined, bare, one, other] = [ID.alice, ID.walker, ID.carol, ID.dana, ID.acme];
+    const names: ReadonlyArray<readonly [string, string, string]> = [[spaced, 'Varnholt S.r.l.', 'varnholt s r l'], [joined, 'VARNHOLT SRL', 'varnholt srl'], [bare, 'Varnholt', 'varnholt']];
+    const pages = [...names.map(([id, form], i) => page(DOC(i + 1), WRITE(1), ['The lease of ', { id, form, detected: 'ORGANIZATION' }, ' ends in May.'])),
+        page(DOC(4), WRITE(1), [{ id: one, form: 'Quay Nine' }, ' and ', { id: other, form: 'Quay-Nine' }, ' are listed.'])];
+    const canonicals = new Map([...names.map(([id, , canonical]) => [id, canonical] as const), [one, 'quay nine'], [other, 'quaynine']]);
+    const TOLD = /^The two names differ only in (.*?),/mu;
+    const judgedBy = async (score: (told: boolean) => number) => {
+        const d = deps(judgeDouble({ score: (user) => score(TOLD.test(user)), reply: () => '{"groups": [[1, 2]]}' }));
+        const a = await identityStep(callOf(pages, { canonicals }), d.step, signal());
+        const asked = d.judge.calls.flatMap((c) => (c.kind !== 'score' ? [] : [[...[...c.text.matchAll(/^Name [12]: (.*)$/gmu)].map((m) => m[1]!), TOLD.exec(c.text)?.[1] ?? '']]));
+        const { scores } = stateOf(a);
+        return { asked: asked.toSorted(), roots: new Map(a.publication!.links.map((l) => [l.id, l.root])), kept: [...new Set(scores.map(([, , score]) => score))] };
+    };
+    const both = (a: string, b: string, parts: string) => [[a, b, parts], [b, a, parts]];
+    const told = [...both('Varnholt S.r.l.', 'VARNHOLT SRL', 'capitals'), ...both('Varnholt S.r.l.', 'Varnholt', '«s r l»'), ...both('VARNHOLT SRL', 'Varnholt', '«srl»')];
+    const plain = [...told.map(([a, b]) => [a!, b!, '']), ...both('Quay Nine', 'Quay-Nine', '')];
+    const root = [spaced, joined, bare].sort()[0]!;
+    const one3 = [spaced, joined, bare].filter((id) => id !== root).map((id) => [id, root]).toSorted();
+    const by = async (score: (told: boolean) => number) => { const { asked, roots, kept } = await judgedBy(score); return [asked, [...roots].filter(([id]) => names.some(([n]) => n === id)).toSorted(), kept.toSorted()]; };
+    assert.deepEqual(await by((t) => (t ? 0.1 : 0.4)), [[...told, ...plain].toSorted(), [], [0.4]], 'joined neither way: asked both, two classes, and the better score kept');
+    assert.deepEqual(await by((t) => (t ? 0.9 : 0.1)), [[...told, ...plain].toSorted(), one3, [0.1, 0.9]], 'joined by what is told');
+    assert.deepEqual(await by((t) => (t ? 0.9 : 0.6)), [plain.toSorted(), one3, [0.6]], 'joined as any other pair: told of nothing, its score its own');
+});
+
 test('the lower of the two readings scores a pair: one reading under the threshold keeps them apart', async () => {
     const d = deps(judgeDouble({ score: (text) => (/^Name 1: Alice Walker$/mu.test(text) && /^Name 2: Walker$/mu.test(text) ? 0.9 : same(text) === 0.9 ? 0.4 : 0.1) }));
     const out = await identityStep(callOf(PAGES), d.step, signal());
