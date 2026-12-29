@@ -237,8 +237,9 @@ const APART = /[\n\r\t]|[^\S\n\r]{2}/u;
  * letter in it, and no word of it one that a reading that masks touches, which the context read already.
  */
 function cardWords(escaped: string, spans: readonly NerSpan[]): Array<{ readonly start: number; readonly end: number }> {
-    const cards = spans.filter((s) => s.category === 'card' && !readingMasks(escaped, s));
+    const cards = spans.filter((s) => s.category === 'card');
     if (cards.length === 0) return [];
+    // What a reading that masks covers, a card with its number's too.
     const masked = new Uint8Array(escaped.length);
     for (const s of spans) if (readingMasks(escaped, s)) masked.fill(1, s.start, s.end);
     const runs: Array<{ start: number; end: number }> = [];

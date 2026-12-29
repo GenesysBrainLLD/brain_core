@@ -2,8 +2,7 @@
 // record beside its field's name, a name read as a person here and as a login there. So a question, once reconciled (question.ts), is read again by
 // the memory: a writing of one to three words that the stores show nowhere in clear takes the tag they hold of it, whether no span covers it or
 // spans of the model's do whose own tags the stores do not hold; a rule's span, a name the coreference linked and a URL's text stay, and so does a
-// name of one word that no reading covers, among words that the stores never show: it may be a word of the question's own language, `to` beside the
-// sign of a province. Words become tags and one tag another, never a tag words: what the masking hides stays hidden. An identity is written one way in the text, else it
+// name of one word among words that the stores never show: it may be a common word of the question's own language, `to` for the sign of a province. Words become tags and one tag another, never a tag words: what the masking hides stays hidden. An identity is written one way in the text, else it
 // stays as it was: read in clear, a tag gives back the first writing its text has of it (docs/architecture/formats/codec.md), so that a
 // turn, which is stored as its question reads it, comes back as it was written. Where the summary was cut before what it would tell, or the
 // ids stand at their bound, nothing is read by it.
@@ -25,6 +24,8 @@ type HeldTag = { readonly type: Tier12Type; readonly id: string; readonly canoni
 
 /** The stores as one question reads them: each phrase and each writing looked up once. */
 export type Stores = {
+    /** Whether they hold any tag and the summary tells every one: past their bound a writing's other tag may be left out, and none is read by them. */
+    readonly told: boolean;
     /**
      * Whether the stores show a phrase in clear: `untold` where the summary was cut before it. The entries of one word come first, so that every one of
      * them is told where one of more words is, and a phrase is shown nowhere where one of its words is not.
@@ -48,6 +49,7 @@ export function storesOf(keys: TagKeys, { entries, keys: ofKeys, ids }: Question
         if (words === undefined) { words = false; for (const entry of entries) if (!entry.startsWith('1')) { words = true; break; } }
         return words;
     };
+    const told = ids.size > 0 && ids.size < VOCABULARY_MOST_IDS;
     const held = new Map<string, HeldTag | undefined>();
     // Each id's place in the summary, the most shown first, read once a question that has to choose.
     let places: ReadonlyMap<string, number> | undefined;
@@ -61,6 +63,7 @@ export function storesOf(keys: TagKeys, { entries, keys: ofKeys, ids }: Question
         return tags.reduce((first, tag) => (place.get(tag.id)! < place.get(first.id)! ? tag : first));
     };
     return {
+        told,
         shows(phrase) {
             if (has(phrase)) return 'shown';
             if (entries.size < VOCABULARY_MOST_ENTRIES) return 'nowhere';
@@ -68,7 +71,7 @@ export function storesOf(keys: TagKeys, { entries, keys: ofKeys, ids }: Question
             return everyWord() && (said.length < 2 || !said.every(has)) ? 'nowhere' : 'untold';
         },
         holds(writing) {
-            if (ids.size === 0 || ids.size >= VOCABULARY_MOST_IDS) return undefined;
+            if (!told) return undefined;
             if (!held.has(writing)) held.set(writing, read(writing));
             return held.get(writing);
         },
@@ -98,9 +101,10 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
     vocabulary: QuestionVocabulary | null, signal: AbortSignal): Promise<HeldPlan<P>> {
     const { escaped } = plan;
     const none = { plan, kept, inPlace: new Map<Planned, string>(), taken: 0, words: 0 };
-    if (vocabulary === null || vocabulary.ids.size === 0 || vocabulary.ids.size >= VOCABULARY_MOST_IDS) return none;
+    if (vocabulary === null) return none;
     const { ids } = vocabulary;
     const stores = storesOf(deps.keys, vocabulary, deps.knownTypes);
+    if (!stores.told) return none;
     const known = (id: string) => ids.has(id) || deps.knownTypes?.has(id) === true;
     // What covers each character: nothing, a span that stays, or, by its number, one that a held tag may replace.
     const under = new Int32Array(escaped.length);
@@ -153,7 +157,7 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
             const phrase = vocabularyForm(written(runs[first]!.start, runs[last]!.end));
             if (phrase.length > PHRASE_MOST_UNITS || stores.shows(phrase) !== 'nowhere') continue;
             const taken = [place, glued(first, last, place)].flatMap((at): Found[] => { const tag = stores.holds(written(at.start, at.end)); return tag === undefined ? [] : [{ ...at, tag }]; })[0];
-            if (taken === undefined || (first === last && taken.over.length === 0 && isName(taken.tag.type) && !amongShown(first))) continue;
+            if (taken === undefined || (first === last && isName(taken.tag.type) && !amongShown(first))) continue;
             found.push(taken);
             next = last + 1;
             break;

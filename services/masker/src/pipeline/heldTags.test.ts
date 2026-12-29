@@ -14,7 +14,7 @@ import { detectWindowed } from '../ner/windows.ts';
 import { identify } from '../tags/identity.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
-import { maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
+import { maskedTextEntries, PHRASE_MOST_UNITS, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { assertLinearAwaited } from '../testing/cost.ts';
 import { byHeldTags, storesOf } from './heldTags.ts';
 import { type MaskDeps, type MaskPlan, planMask, planWhole, writeOfPlan } from './mask.ts';
@@ -96,14 +96,13 @@ test('@lesson a name takes the type that the registry saved, and no tag where th
 
 // @lesson -- red with a name of one word taken wherever the stores show it nowhere (heldTags.ts, amongShown): in a project whose texts are all in one
 // language, `is` and `to` of a question in another would be asked as the provinces of its addresses, IS and TO.
-test('@lesson a name of one word that nothing covers is taken beside a word that the stores show, or alone; among words they never show, which may be another language\'s, it stays; a reading of the model\'s, a code and a name of two words take their tags there too', async () => {
+test('@lesson a name of one word is taken beside a word that the stores show, or alone; among words they never show, which may be another language\'s, it stays; a code and a name of two words take their tags there too', async () => {
     const known: Known = [[nameId('TO', 'LOCATION'), 'LOCATION'], [nameId('Rose Quay', 'LOCATION'), 'LOCATION']];
     const held = stores(['La fattura di marzo resta da pagare'], [...known.map(([id]) => id), codeId('sud')]);
     const [to, both] = [name('TO', 'LOCATION'), name('Rose Quay', 'LOCATION')];
-    for (const [text, asked, reads] of [
-        ['What is the total to pay?', 'What is the total to pay?', []], ['What is the total to pay?', `What is the total ${to} pay?`, [{ surface: 'to', as: 'person' }]],
-        ['La fattura TO?', `La fattura ${to}?`, []], ['TO', to, []], ['What goes sud of Rose Quay?', `What goes ${code('sud')} of ${both}?`, []],
-    ] as const) assert.equal(await ask(text, held, reads, known), asked, `${text}, ${reads.length} read`);
+    for (const [text, asked] of [
+        ['What is the total to pay?', 'What is the total to pay?'], ['La fattura TO?', `La fattura ${to}?`], ['TO', to], ['What goes sud of Rose Quay?', `What goes ${code('sud')} of ${both}?`],
+    ] as const) assert.equal(await ask(text, held, [], known), asked, text);
 });
 
 // @lesson -- red with a value that a sign begins or ends passed by, since it is no phrase (heldTags.ts, byHeldTags): `#644` is asked in clear while its rows
@@ -144,6 +143,9 @@ test('@lesson a cut summary says that a phrase stands nowhere where all its one-
     const ids = [codeId('Rose Quay'), ...Array.from({ length: VOCABULARY_MOST_IDS - 2 }, (_, i) => i.toString(16).padStart(16, '0'))];
     assert.equal(await ask('Is Rose Quay open?', stores([], ids)), `Is ${code('Rose Quay')} open?`, 'one below the bound');
     assert.equal(await ask('Is Rose Quay open?', stores([], [...ids, 'f'.repeat(16)])), 'Is Rose Quay open?');
+    // Of a word past a phrase's units no entry tells, shown or not.
+    const [longest, past] = [PHRASE_MOST_UNITS, PHRASE_MOST_UNITS + 1].map((units) => 'Q'.repeat(units)) as [string, string];
+    assert.deepEqual([await ask(`Is ${longest} open?`, stores([], [codeId(longest)])), await ask(`Is ${past} open?`, stores([], [codeId(past)]))], [`Is ${code(longest)} open?`, `Is ${past} open?`]);
 });
 
 // @lesson -- red with an identity's two writings in one text both under its tag (heldTags.ts, byHeldTags): a turn read in clear gives the first for the

@@ -195,7 +195,7 @@ test('@lesson words taken for a card with no card\'s number in them are read aga
     for (const [text, context, why] of [
         ['PAID BY VISA 4444 TODAY', [['VISA 4444', 'card']], 'a card\'s number'],
         [line, [both, ['ZORVANE LEEDS 12.50', 'organization']], 'held whole by a reading that masks'],
-        [line, [['12.50', 'card']], 'of no letter'],
+        ['PAID 3.50 TODAY', [['3.50', 'card']], 'of no letter'],
     ] as const) assert.deepEqual((await alone(text, context, [['VISA 4444', 'organization'], ...reads], undefined, false)).sent, [], why);
     // A word that the context read is no part of what is asked, and parts it; so do a line's end and a cell's.
     const three = 'DEBIT ZORVANE LEEDS ZENITH OUTLET  OSTRELLE\tVELDT\nNORRIS 3';
@@ -203,8 +203,9 @@ test('@lesson words taken for a card with no card\'s number in them are read aga
     // What the model reads there as no name -- an amount, a card again -- names nothing.
     assert.deepEqual((await alone(line, [both], [['ZORVANE', 'card'], ['LEEDS', 'amount']])).names, [both]);
     // Past the tokens of one text, no reading of the model's: not asked.
-    const long = Array.from({ length: MAX_MODEL_TOKENS }, () => 'ZQ').join(' ');
-    assert.deepEqual((await alone(`TO ${long}`, [[long, 'card']], [['ZQ', 'organization']], undefined, false)).sent, []);
+    const [within, past] = [380, 420].map((units) => Array.from({ length: 7 }, () => String.fromCharCode(0xfb2d).repeat(units)).join(' ')) as [string, string];
+    assert.ok(past.length <= nerDouble().maxChars && modelTokens(past) > MAX_MODEL_TOKENS && modelTokens(within) <= MAX_MODEL_TOKENS, 'the case');
+    assert.deepEqual([(await alone(`TO ${within}`, [[within, 'card']], [], undefined, false)).sent, (await alone(`TO ${past}`, [[past, 'card']], [], undefined, false)).sent], [[within], []]);
 });
 
 // @lesson -- red with a text asked twice, or the counts left untold (alone.ts, namesAlone): a page's runs that read one text sent once each,
