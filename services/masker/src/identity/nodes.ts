@@ -12,6 +12,7 @@
 import { createHash } from 'node:crypto';
 import { FUNCTION_WORDS } from '../detectors/words.ts';
 import type { NameType } from '../entities.ts';
+import { canonicalName } from '../tags/normalize.ts';
 import { Units, type Work } from '../../../../packages/identity-classes/src/paced.ts';
 import { PACE_MENTIONS, PACE_PLACED, pacedSort } from './pace.ts';
 import type { Mention, RebuiltPage } from './pages.ts';
@@ -211,16 +212,19 @@ const asOneWord = (canonical: string): string => canonical.replace(/(?<!\p{N}) |
 /** Whether a passage shows the name `id` beside its own: a mention of it stands, whole or in part, in the stretch the window reads. */
 const shows = (e: Evidence, id: string): boolean => e.page.mentions.some((m) => m.id === id && m.start < e.to && m.end > e.from);
 
+/** Whether two names, as the judge is shown them, are the same letters and numbers: with the title of a person's, which its canonical drops, and Mr is no Mrs. */
+const sameLetters = (x: NodeView, y: NodeView): boolean => asOneWord(canonicalName(x.shown, 'LOCATION')) === asOneWord(canonicalName(y.shown, 'LOCATION'));
+
 /**
  * What the judge is told of two names besides their passages, `px` and `py`, by their canonicals: of two whose letters and numbers are the same,
- * that their writing alone parts them; of two organizations one of which is the other with words more at an end, which words, and that a legal
- * form alone says nothing of what they name. Of any other two, nothing; nor where one passage shows both: a text that writes two names side by
- * side lists two things, or says by itself that they are one. It joins none: the judge reads the passages, and decides.
+ * and as they are shown too, that their writing alone parts them; of two organizations one of which is the other with words more at an end, which
+ * words, and that a legal form alone says nothing of what they name. Of any other two, nothing; nor where one passage shows both: a text that
+ * writes two names side by side lists two things, or says by itself that they are one. It joins none: the judge reads the passages, and decides.
  */
 export function toldOf(x: NodeView, px: readonly Evidence[], y: NodeView, py: readonly Evidence[], canonicals: ReadonlyMap<string, string>): string | null {
     const [a, b] = [canonicals.get(x.id), canonicals.get(y.id)];
     if (a === undefined || b === undefined) return null;
-    const writing = asOneWord(a) === asOneWord(b);
+    const writing = asOneWord(a) === asOneWord(b) && sameLetters(x, y);
     const [short, long] = a.length < b.length ? [a, b] : [b, a];
     const words = long.startsWith(`${short} `) ? long.slice(short.length + 1) : long.endsWith(` ${short}`) ? long.slice(0, -short.length - 1) : null;
     if (!writing && (words === null || x.type !== 'ORGANIZATION' || y.type !== 'ORGANIZATION')) return null;

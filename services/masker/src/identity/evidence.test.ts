@@ -369,7 +369,8 @@ test('the two readings of a pair: name 1 the smaller id, then the other way, eac
 });
 
 // @lesson -- red with words that stand within a longer word, or in the middle of a name, taken for words more (nodes.ts, toldOf); red with a person's
-// name told of so, where a title or a second surname is no company's legal form; red with two numbers told of as one written two ways.
+// name told of so, where a title or a second surname is no company's legal form; red with two numbers told of as one written two ways; red with
+// Mrs Jean Leblanc and Mr Jean Le Blanc said to differ in their writing alone, since no canonical keeps a title.
 test('@lesson the judge is told of two names by their canonicals: that their writing alone parts them; of two organizations, the words that one has more at an end; of any other two, nothing', () => {
     const writing = 'The two names differ only in capitals, spaces, punctuation or accents, which alone do not make two entities.';
     const more = (words: string) => `The two names differ only in «${words}», which one of them leaves out. An article or a legal form alone does not make two entities; any other word may.`;
@@ -384,6 +385,10 @@ test('@lesson the judge is told of two names by their canonicals: that their wri
         const [x, y] = [viewOf(A, types[0], a), viewOf(B, types[1], b)];
         const canonicals = new Map([[A, a], [B, b]]);
         assert.deepEqual([toldOf(x, [], y, [], canonicals), toldOf(y, [], x, [], canonicals)], [told, told], `${a} | ${b}`);
+    }
+    for (const [a, b, told] of [['Jean Leblanc', 'Jean Le Blanc', writing], ['Mr Jean Leblanc', 'MR JEAN LE BLANC', writing], ['Mrs Jean Leblanc', 'Mr Jean Le Blanc', null], ['Jean Leblanc', 'Mr Jean Le Blanc', null]] as const) {
+        const canonicals = new Map([[A, 'jean leblanc'], [B, 'jean le blanc']]);
+        assert.equal(toldOf(viewOf(A, person, a), [], viewOf(B, person, b), [], canonicals), told, `${a} | ${b}`);
     }
     const [x, y] = [viewOf(A, org, 'Varnholt'), viewOf(B, org, 'Varnholt SRL')];
     for (const known of [[], [[A, 'varnholt']], [[B, 'varnholt srl']]] as const) assert.equal(toldOf(x, [], y, [], new Map(known.map(([id, canonical]) => [id, canonical]))), null, 'a canonical that the core did not hand');
