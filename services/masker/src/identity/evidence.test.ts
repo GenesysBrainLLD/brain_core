@@ -390,8 +390,8 @@ test('@lesson the judge is told of two names by their canonicals: that their wri
         const canonicals = new Map([[A, 'jean leblanc'], [B, 'jean le blanc']]);
         assert.equal(toldOf(viewOf(A, person, a), [], viewOf(B, person, b), [], canonicals), told, `${a} | ${b}`);
     }
-    const [x, y] = [viewOf(A, org, 'Varnholt'), viewOf(B, org, 'Varnholt SRL')];
-    for (const known of [[], [[A, 'varnholt']], [[B, 'varnholt srl']]] as const) assert.equal(toldOf(x, [], y, [], new Map(known.map(([id, canonical]) => [id, canonical]))), null, 'a canonical that the core did not hand');
+    const [x, y] = [viewOf(A, org, 'Varnholt S.r.l.'), viewOf(B, org, 'Varnholt SRL')];
+    for (const known of [[], [[A, 'varnholt s r l']], [[B, 'varnholt srl']]] as const) assert.equal(toldOf(x, [], y, [], new Map(known.map(([id, canonical]) => [id, canonical]))), null, 'a canonical that the core did not hand');
 });
 
 // @lesson -- red with the judge told so of two names that one text writes side by side (nodes.ts, toldOf): of `Present: D. Amory, D'Amory and the
