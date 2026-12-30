@@ -25,7 +25,7 @@
 {"path":"apps/cli/src/nextLine.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":21,"is_test":false}
 {"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":452,"is_test":false}
 {"path":"apps/cli/src/profile.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":442,"is_test":false}
-{"path":"apps/cli/src/store.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":816,"is_test":false}
+{"path":"apps/cli/src/store.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":817,"is_test":false}
 {"path":"apps/cli/src/text.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":76,"is_test":false}
 {"path":"packages/anchor/src/canonicalJson.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":55,"is_test":false}
 {"path":"packages/anchor/src/gbkey.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":256,"is_test":false}
