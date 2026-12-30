@@ -116,27 +116,30 @@ export async function signIn(ctx: Context, key: KeyHeld, use: 'data' | 'admin', 
     return { created, person: personOf(issuer, subject) };
 }
 
-/**
- * The administrator's session of a command, opened once the command it runs for is prepared (main.ts): the one the keychain keeps for the
- * profile, with no browser, or one signed in for and kept there. Where no keychain keeps it, said once with why, or under --no-keep, which
- * asks the keychain nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory.
- */
-export async function openAdminSession(ctx: Context): Promise<Credential> {
-    let why: string | null = null;
-    let keeps = !ctx.globals.has('no-keep');
-    if (keeps && ctx.adminKeychain === null) [keeps, why] = [false, 'this system has no keychain gb keeps one in'];
-    if (keeps) {
-        try {
-            const kept = await keptAdminSession(ctx);
-            if (kept !== null) {
-                printDiagnostic(ctx.io.streams)`gb: the administrator's session the keychain keeps is taken up, until ${kept.until}`;
-                return kept.credential;
-            }
-        } catch (error) {
-            // A keychain that refuses to say what it keeps, or did not answer in its bound, is asked to keep nothing: it would refuse again.
-            [keeps, why] = [false, failureSaid(error)];
-        }
+/** Whether the keychain is to keep the session a command signs in for; and why not, where --no-keep did not ask for that. */
+type Keeping = { readonly keeps: boolean; readonly why: string | null };
+
+/** The administrator's session the keychain keeps for the profile, taken up with no browser, and said; or, where it gives none, whether it is to keep the next. */
+async function takenUp(ctx: Context): Promise<Credential | Keeping> {
+    if (ctx.globals.has('no-keep')) return { keeps: false, why: null };
+    if (ctx.adminKeychain === null) return { keeps: false, why: 'this system has no keychain gb keeps one in' };
+    try {
+        const kept = await keptAdminSession(ctx);
+        if (kept === null) return { keeps: true, why: null };
+        printDiagnostic(ctx.io.streams)`gb: the administrator's session is open, the one the keychain keeps, until ${kept.until}`;
+        return kept.credential;
+    } catch (error) {
+        // A keychain that refuses to say what it keeps, or did not answer in its bound, is asked to keep nothing: it would refuse again.
+        return { keeps: false, why: failureSaid(error) };
     }
+}
+
+/**
+ * The administrator's session signed in for, and kept in the keychain. Where no keychain keeps it, said once with why, or under --no-keep,
+ * which asks the keychain nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory.
+ */
+async function signedInFor(ctx: Context, { keeps, why: unkept }: Keeping): Promise<Credential> {
+    let why = unkept;
     let key = await generateClientKey({ extractable: keeps });
     const { created, person } = await signIn(ctx, key, 'admin', false);
     if (keeps) {
@@ -153,20 +156,37 @@ export async function openAdminSession(ctx: Context): Promise<Credential> {
     return { kind: 'session', bearer: created.bearer, clientKey: key, use: 'admin' };
 }
 
+/** The administrator's session of a command, opened once the command it runs for is prepared (main.ts): the one the keychain keeps, or one signed in for. */
+export async function openAdminSession(ctx: Context): Promise<Credential> {
+    const kept = await takenUp(ctx);
+    return 'keeps' in kept ? signedInFor(ctx, kept) : kept;
+}
+
 /**
- * What a client of `gb --admin`'s does where the core takes its session no more (againClient.ts): one the keychain kept -- past its end, or
- * ended elsewhere since, by a logout, a closure or an installation made again -- is taken away and signed in for again, said; the refusal of
- * one that was this process's alone is the command's, as of any session. The core says it by one code, whatever ended the session.
+ * What a client of `gb --admin`'s calls with where the core takes its session no more (againClient.ts): one the keychain kept -- past its
+ * end, or ended elsewhere since, by a logout, a closure or an installation made again -- is taken away, and the command goes on with another
+ * the keychain keeps, since what ended one of a person's may have ended all, or, none left, with one it signs in for, ONCE A COMMAND, each
+ * step said. The refusal of a session that was this process's alone is the command's, as of any. The core says it by one code, whatever ended
+ * the session.
  */
-export const signsInAgain = (ctx: Context): Again => async (refused) => {
-    const ended = ctx.admin;
-    if (ended === null || !isKept(ended) || refused.code !== 'unauthorized' || refused.status !== 401) return null;
-    printDiagnostic(ctx.io.streams)`gb: the core takes the administrator's session the keychain kept no more: signing in again, once`;
-    await takeAway(ctx, ended);
-    ctx.admin = null;
-    ctx.admin = await openAdminSession(ctx);
-    return ctx.admin;
-};
+export function signsInAgain(ctx: Context): Again {
+    let signedIn = false;
+    return async (refused) => {
+        const ended = ctx.admin;
+        if (signedIn || ended === null || !isKept(ended) || refused.code !== 'unauthorized' || refused.status !== 401) return null;
+        const say = printDiagnostic(ctx.io.streams);
+        say`gb: the core takes the administrator's session the keychain kept no more: it is taken away`;
+        await takeAway(ctx, ended);
+        ctx.admin = null;
+        const kept = await takenUp(ctx);
+        if ('keeps' in kept) {
+            signedIn = true;
+            say`gb: signing in again, once`;
+            ctx.admin = await signedInFor(ctx, kept);
+        } else ctx.admin = kept;
+        return ctx.admin;
+    };
+}
 
 /**
  * The administrator's session of a command that ended, whatever ended it: one the keychain keeps left to its end, for the next; one that was

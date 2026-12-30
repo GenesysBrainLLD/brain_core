@@ -1,16 +1,17 @@
-// The SDK's client of a command whose session was kept from another command's sign-in: where the core takes that session no more, a call signs
-// in again and is made once more, under one Idempotency-Key, and the command goes on -- a walk of pages from the page refused, never from its
-// first. ONCE A COMMAND, a client being one command's: a session refused a second time is the refusal the command answers.
+// The SDK's client of a command whose session was kept from another command's sign-in: where the core takes that session no more, a call is
+// made again with the credential its command finds instead -- another session kept, or one signed in for --, under one Idempotency-Key, and the
+// command goes on -- a walk of pages from the page refused, never from its first. Whoever makes the client says when there is none: the refusal
+// is then the command's answer (commands/auth.ts, signsInAgain).
 
 import {
     GenesysBrain, GenesysBrainError, OPERATIONS, type CallOptions, type ClientOperation, type ClientOptions, type Credential, type Inputs, type OperationId, type Outputs,
 } from '../../../packages/sdk/src/index.ts';
 
-/** What signs in again for a call `refused`: the credential it is made with again, or null where the refusal is none of the session's. */
+/** What a call `refused` is made again with: a credential, another at each call of it, or null where there is none, or the refusal is none of the session's. */
 export type Again = (refused: GenesysBrainError) => Promise<Credential | null>;
 
 export class AgainClient extends GenesysBrain {
-    #again: Again | null;
+    readonly #again: Again;
 
     constructor(options: ClientOptions, again: Again) {
         super(options);
@@ -22,16 +23,14 @@ export class AgainClient extends GenesysBrain {
         // written, and the call made again is then answered what that one made.
         const keyed = (OPERATIONS[operationId] as ClientOperation).idempotency === 'required' && (input as { readonly idempotencyKey?: string }).idempotencyKey === undefined;
         const given = keyed ? { ...input, idempotencyKey: globalThis.crypto.randomUUID() } : input;
-        try {
-            return await super.call(operationId, given, options);
-        } catch (error) {
-            const again = this.#again;
-            if (again === null || options.credential !== undefined || !(error instanceof GenesysBrainError)) throw error;
-            const credential = await again(error);
-            if (credential === null) throw error;
-            this.#again = null;
-            this.credential = credential;
-            return super.call(operationId, given, options);
+        for (;;) {
+            try {
+                return await super.call(operationId, given, options);
+            } catch (error) {
+                const credential = options.credential === undefined && error instanceof GenesysBrainError ? await this.#again(error) : null;
+                if (credential === null) throw error;
+                this.credential = credential;
+            }
         }
     }
 }

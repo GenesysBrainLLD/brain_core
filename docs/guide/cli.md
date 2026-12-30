@@ -115,7 +115,8 @@ takes it no more, the next command takes it away, signs in again, once, and says
 read your keychain can act as the administrator**, as they can act as you with the session of `gb auth login`. `gb --admin auth logout` ends
 it sooner, at the core and in the keychain; so do `gb auth logout`, with the data plane's, and `gb auth login --close-compromise`. `gb auth
 status` says on the standard error that one is kept, and until when. Beside those, no command without `--admin` reads it; it is never
-printed, and never written in a file. Each profile has its own, and of two commands that sign in at once each keeps the session it made.
+printed, and never written in a file. Each profile has its own, and of two commands that sign in at once each keeps the session it made, the
+next taking up either.
 
 `gb --admin --no-keep` keeps no session and takes none up: the one it opens has its key in the process's memory, never written anywhere, and
 is logged out as the command ends; where that logout fails, the CLI says so and the session lasts to its end. It is for a machine whose

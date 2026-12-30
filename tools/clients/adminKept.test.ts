@@ -9,6 +9,7 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -65,9 +66,12 @@ const rows = (world: ClientsWorld) => world.h.scratch.sql<Row[]>`
 const said = (run: CliRun): string[] => run.stderr.split('\n').filter((line) => /administrator's session|signing in again/u.test(line) && !/^gb: (?:[a-z_]+|next step): /u.test(line)).map((line) => line.replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, '<instant>'));
 
 const OPENED = 'gb: the administrator\'s session is open, and kept in the keychain for the next gb --admin, until <instant>; gb --admin auth logout ends it before';
-const TAKEN_UP = 'gb: the administrator\'s session the keychain keeps is taken up, until <instant>';
+const TAKEN_UP = 'gb: the administrator\'s session is open, the one the keychain keeps, until <instant>';
 const PAST_ITS_END = 'gb: the administrator\'s session the keychain kept is past its end, <instant>: it is taken away';
-const NO_MORE = 'gb: the core takes the administrator\'s session the keychain kept no more: signing in again, once';
+const NO_MORE = 'gb: the core takes the administrator\'s session the keychain kept no more: it is taken away';
+const AGAIN = 'gb: signing in again, once';
+/** The bound of a lesson whose command, taking up again a session the core refused it, would never end. */
+const NEVER_ENDS = { timeout: 120_000 };
 const ALONE = 'gb: the administrator\'s session is open, in this process\'s memory alone, until <instant>';
 const CLOSED = 'gb: the administrator\'s session is closed';
 
@@ -118,10 +122,14 @@ test('@lesson an administrator signs in once: the commands of gb --admin that fo
 
 // @lesson -- red with a kept session the core takes no more left the command's refusal, or signed in for at every refusal, or a creation made
 // twice by the call made again (apps/cli/src/againClient.ts): ended elsewhere, a session would stand in the way for the rest of its quarter of
-// an hour.
-test('@lesson a kept session the core takes no more -- ended elsewhere by the closure of a compromise, or unknown to it -- is signed in for again, once, and said, its item taken away, the command answered; the creation whose answer was lost before is made once; a second refusal, and a session in memory alone, are the command\'s', async (t) => {
-    const { world, admin, gb, sessions, kept, signIns } = await keptWorld(t);
-    ok(await admin(['projects', 'list']), 'the first');
+// an hour; or with the command's answer the refusal of the second of two kept that ended together (commands/auth.ts, signsInAgain).
+test('@lesson a kept session the core takes no more -- ended elsewhere by the closure of a compromise, or unknown to it -- is signed in for again, once, and said, its item taken away, the command answered; the creation whose answer was lost before is made once; a second refusal, and a session in memory alone, are the command\'s', NEVER_ENDS, async (t) => {
+    const { world, tool, admin, gb, sessions, kept, signIns } = await keptWorld(t);
+    // Two kept, by two commands that had both looked before either signed in.
+    tool.answers('in pairs', ['lookup']);
+    for (const run of await Promise.all([admin(['projects', 'list']), admin(['apps', 'list'])])) ok(run, 'one of the first two');
+    tool.answers('as it does');
+    assert.equal(kept().length, 2, 'the control: an item each');
     // Ended from another machine of the person's: every session of theirs closed at the core, this machine's keychain knowing nothing.
     const elsewhere = await world.gb(['auth', 'login', '--close-compromise', '--out', join(world.home, 'elsewhere.env')], { env: { XDG_CONFIG_HOME: world.configHome, PATH: `${join(world.home, 'no-tool')}:/usr/bin:/bin` } });
     ok(elsewhere, 'gb auth login --close-compromise');
@@ -129,7 +137,7 @@ test('@lesson a kept session the core takes no more -- ended elsewhere by the cl
     const flows = signIns();
     const run = await admin(['apps', 'create', 'TEST-after', '--kind', 'agent']);
     ok(run, 'the command after the closure');
-    assert.deepEqual([said(run), signIns() - flows], [[TAKEN_UP, NO_MORE, OPENED], 1]);
+    assert.deepEqual([said(run), signIns() - flows], [[TAKEN_UP, NO_MORE, TAKEN_UP, NO_MORE, AGAIN, OPENED], 1], 'each taken away, and one sign-in');
     const alive = (await sessions()).filter((row) => row.revoked_at === null).map((row) => row.token_hash);
     assert.deepEqual(kept().map((item) => digest(item.held?.bearer)), alive, 'the new session\'s item alone');
     // A creation whose first try the core made, its answer lost, and whose second it refused for the session: the call made again is that one.
@@ -140,9 +148,17 @@ test('@lesson a kept session the core takes no more -- ended elsewhere by the cl
     const [projectId] = [ok<{ data: Array<{ projectId: string }> }>(await gb(['--profile', 'front', '--admin', 'projects', 'list']), 'projects list').data[0]!.projectId];
     const twice = await gb(['--profile', 'front', '--admin', 'apps', 'create', 'TEST-once', '--kind', 'agent', '--project', projectId]);
     ok(twice, 'the creation made again');
-    assert.deepEqual(said(twice).slice(1), [NO_MORE, OPENED]);
+    assert.deepEqual(said(twice).slice(1), [NO_MORE, AGAIN, OPENED]);
     const named = ok<{ data: Array<{ name: string }> }>(await gb(['--profile', 'front', '--admin', 'apps', 'list', '--project', projectId]), 'apps list').data.filter((app) => app.name === 'TEST-once');
     assert.equal(named.length, 1, 'made once');
+    // A core that takes no session at all: signed in for again once, and the refusal of that session is the command's.
+    const refuses = () => front.arm((method, path) => method === 'GET' && path.startsWith('/v1/projects'), {
+        rewrite: () => { refuses(); return { status: 401, type: 'application/problem+json', body: JSON.stringify(problemOf('unauthorized')) }; },
+    });
+    refuses();
+    const before = signIns();
+    const never = await gb(['--profile', 'front', '--admin', 'projects', 'list']);
+    assert.deepEqual([never.status, said(never), signIns() - before], [3, [TAKEN_UP, NO_MORE, AGAIN, OPENED], 1], never.stderr);
 });
 
 const ENDED = 'gb: the administrator\'s session is ended, and the keychain keeps it no more';
@@ -277,7 +293,7 @@ test('@lesson with no keychain to keep it -- none on the system, no tool, one it
 
 // @lesson -- red with an item taken up by its place alone (apps/cli/src/adminSession.ts, keptIn): whoever writes one in the person's keychain
 // has the person's own command call with it, or send a session of the data plane, or another installation's, where it does not belong.
-test('@lesson an item in the administrator\'s place that is none of this profile\'s -- no JSON, another form, a session of the data plane\'s, one of another endpoint, one with no end or with a key that does not load -- is never sent, is taken away and said, and the command signs in for itself; a logout and gb auth status take it away too', async (t) => {
+test('@lesson an item in the administrator\'s place that is none of this profile\'s -- no JSON, another form, a session of the data plane\'s, one of another endpoint, one with no end or with a key that does not load -- is never sent, is taken away and said, and the command signs in for itself; a logout and gb auth status take it away too', NEVER_ENDS, async (t) => {
     const { world, tool, admin, gb, kept, signIns, sessions } = await keptWorld(t);
     ok(await admin(['projects', 'list']), 'one kept');
     const good = kept()[0]!.held!;
@@ -302,6 +318,15 @@ test('@lesson an item in the administrator\'s place that is none of this profile
         if (signsIn) ok(await admin(['auth', 'logout']), 'ended');
     }
     assert.ok((await sessions()).every((row) => row.revoked_at !== null));
+    // One of this profile's form under an account gb gives none: taken away all the same, not met again by every command to come.
+    for (const [what, item, lines] of [
+        ['a session that ended', good, [TAKEN_UP, NO_MORE, AGAIN, OPENED]], ['one past its end', { ...good, expiresAt: '2026-01-01T00:00:00.000Z' }, [PAST_ITS_END, OPENED]],
+    ] as const) {
+        tool.put(SERVICE, 'TEST-another-account', text(item));
+        const run = await admin(['projects', 'list']);
+        assert.deepEqual([run.status, said(run), kept().length, kept().some(({ account }) => account === 'TEST-another-account')], [0, lines, 1, false], `${what}: ${run.stderr}`);
+        ok(await admin(['auth', 'logout']), 'ended');
+    }
 });
 
 // @lesson -- red with the administrator's shell closing the session it leaves to the next command, or calling with one a logout in it ended
@@ -315,7 +340,7 @@ test('@lesson the administrator\'s shell takes up the kept session and leaves it
     assert.deepEqual([second.status, said(second), signIns()], [0, [TAKEN_UP, ENDED, OPENED], 2], second.stderr);
     assert.deepEqual([kept().map((item) => digest(item.held?.bearer)), kept().length], [await alive(), 1], 'the one it signed in for left to its end');
     const waiting = world.start(['--admin'], { env: tool.env });
-    await waiting.stderrMatching(/administrator's session the keychain keeps is taken up/u);
+    await waiting.stderrMatching(/administrator's session is open, the one the keychain keeps/u);
     waiting.child.kill('SIGTERM');
     const ended = await waiting.done;
     assert.deepEqual([ended.status, said(ended), (await alive()).length, kept().length], [143, [TAKEN_UP], 1, 1], 'left at a signal too');
@@ -359,4 +384,9 @@ test('on macOS the session is kept in the profile\'s keychain file, in an item o
     assert.equal(keychainItems(world).filter(({ service }) => service === SERVICE).length, alive.length, 'an item a session');
     ok(await world.gb(['auth', 'logout']), 'gb auth logout');
     assert.deepEqual([keychainItems(world), (await rows(world)).filter((one) => one.revoked_at === null)], [[], []], 'each ended, nothing left in the keychain');
+    // The session that ended, put back under an account gb gives none: taken away, and not met again.
+    spawnSync('/usr/bin/security', ['add-generic-password', '-a', 'TEST-another-account', '-s', SERVICE, '-w', Buffer.from(JSON.stringify(item), 'utf8').toString('base64url'), world.keychain!]);
+    assert.equal(keychainItems(world).length, 1, 'the control: put there');
+    const after = await world.gb(['--admin', 'projects', 'list']);
+    assert.deepEqual([after.status, said(after), keychainItems(world).filter(({ account }) => account === 'TEST-another-account')], [0, [TAKEN_UP, NO_MORE, AGAIN, OPENED], []], after.stderr);
 });

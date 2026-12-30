@@ -48,7 +48,7 @@ export async function beforeCore(t: TestContext) {
             streams: { out: (text) => { said.out += text; }, err: (text) => { said.err += text; } },
             stdin: async () => '', lines: async function* () {}, input: async function* () {}, read: (file) => readFileSync(file),
         });
-        return { status, out: said.out, lines: said.err.split('\n').filter((line) => line !== '' && !line.endsWith(` is taken up, until ${UNTIL}`)) };
+        return { status, out: said.out, lines: said.err.split('\n').filter((line) => line !== '' && !line.endsWith(` is open, the one the keychain keeps, until ${UNTIL}`)) };
     };
     const connect = `http://127.0.0.1:${(core.address() as AddressInfo).port}`;
     const added = await gb(['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--connect', connect, '--environment', 'dev', '--issuer', 'https://idp.test.example', '--client-id', 'TEST', '--anchor', anchor]);

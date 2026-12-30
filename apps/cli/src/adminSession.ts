@@ -3,12 +3,12 @@
 // act as the administrator, as whoever reads it acts as the person with the data plane's session; `--no-keep` keeps none and takes none up.
 // AN ITEM A SESSION: each under a service of its profile's own, `genesysbrain/<profile>/admin-session`, and an account made of its bearer, for
 // a keychain's tool writes over an item and removes one by those two names alone, holding it to no value (measured on `security`). So two
-// commands that sign in at once keep two items, neither written over; what a command takes away is the item it read, never one another
-// command kept since; and whoever ends the sessions ends each that the keychain gives until it gives none.
+// commands that sign in at once keep two items, neither written over; what a command takes away is the item of the session it read, never one
+// another command kept since; and whoever ends the sessions ends each that the keychain gives until it gives none.
 // WHAT IS TAKEN UP: an item of the CLI's form, an administrator's session, of this profile's endpoint, before its end; any other is never sent
-// to anyone and is taken away. The end is this machine's clock's to read and the core's to say: one the core takes no more is signed in for
-// again by whoever calls (commands/auth.ts, signsInAgain). No command but `gb --admin`'s takes one up: `gb auth logout`, a sign-in that
-// closes a compromise and `gb auth status` read it, to end it and to say it.
+// to anyone and is taken away. The end is this machine's clock's to read and the core's to say: one the core takes no more is taken away by
+// whoever calls, who takes up another that is kept, or signs in again (commands/auth.ts, signsInAgain). No command but `gb --admin`'s takes
+// one up: `gb auth logout`, a sign-in that closes a compromise and `gb auth status` read it, to end it and to say it.
 
 import { createHash } from 'node:crypto';
 import { GenesysBrainError, refusedHere, type Credential } from '../../../packages/sdk/src/index.ts';
@@ -28,6 +28,9 @@ export type AdminSession = { readonly bearer: string; readonly clientKey: string
 
 /** The credentials of this process that the keychain keeps, each by its item's account: the others are this process's alone. */
 const KEPT = new WeakMap<Credential, string>();
+
+/** The sessions the core took no more in this process, each by its item's account: none is taken up again, whatever the keychain still gives. */
+const ENDED = new Set<string>();
 
 /** Whether `credential` is a session the keychain keeps, which is left to its end, never closed with the process that called with it. */
 export const isKept = (credential: Credential): boolean => KEPT.has(credential);
@@ -61,20 +64,23 @@ async function keptIn(ctx: Context, value: string): Promise<Kept | null> {
 
 /**
  * The items the keychain gives, one after the other, each taken away once whoever walks them is done with it: null for one that is none of
- * this profile's administrator's sessions. A walk that stops at an item leaves it there. One the tool does not remove ends the walk refused,
- * and one it gives again once it said it did: the keychain keeps no session for a command that cannot take it away.
+ * this profile's administrator's sessions. A walk that stops at an item leaves it there. An item is taken away by its session's account, so
+ * that it is no other's; one that is no such session, or given again all the same, under an account gb gives none, goes by the service alone,
+ * which on Linux takes each item of it with it, at worst one more sign-in; and one given a third time ends the walk refused: the keychain
+ * keeps no session for a command that cannot take it away. What the tool says of a removal is not asked: another command may have made it
+ * first.
  */
 async function* walk(ctx: Context, keychain: ServiceKeychain): AsyncGenerator<Kept | null> {
-    const removed = new Set<string>();
+    const met = new Map<string, number>();
     for (;;) {
         const value = await keychain.read(null);
         if (value === null) return;
-        const kept = await keptIn(ctx, value);
-        if (!removed.has(value)) yield kept;
-        if (removed.has(value) || !(await keychain.remove(kept?.account ?? null))) {
-            throw refusedHere('keychain_failed', 'none', 'The keychain did not take an item away', 'the item of the administrator\'s session');
-        }
-        removed.add(value);
+        const times = (met.get(value) ?? 0) + 1;
+        if (times > 2) throw refusedHere('keychain_failed', 'none', 'The keychain did not take an item away', 'the item of the administrator\'s session');
+        met.set(value, times);
+        const kept = times === 1 ? await keptIn(ctx, value) : null;
+        if (times === 1) yield kept;
+        await keychain.remove(kept?.account ?? null);
     }
 }
 
@@ -83,12 +89,14 @@ const sayForeign = (ctx: Context): void => printDiagnostic(ctx.io.streams)`gb: t
 
 /**
  * The session kept for this profile that this machine's clock has before its end, or null: each past it, and each that is none, taken away
- * and said. A keychain that refuses, or does not answer in its bound, refuses here.
+ * and said, and each the core took no more in this process, said already. A keychain that refuses, or does not answer in its bound, refuses
+ * here.
  */
 export async function keptAdminSession(ctx: Context): Promise<{ readonly credential: Credential; readonly until: string } | null> {
     if (ctx.adminKeychain === null) return null;
     for await (const kept of walk(ctx, ctx.adminKeychain)) {
         if (kept === null) sayForeign(ctx);
+        else if (ENDED.has(kept.account)) continue;
         else if (Date.parse(kept.until) > clockOf(ctx.io.env)()) {
             KEPT.set(kept.credential, kept.account);
             return kept;
@@ -119,17 +127,19 @@ export async function keepAdminSession(ctx: Context, session: AdminSession): Pro
     return { credential };
 }
 
-/** The item of a kept session taken away, by its own account alone; a keychain that does not take it away said, the session in it ended already. */
+/**
+ * A kept session the core takes no more: never taken up again by this process, and its item taken away wherever it stands among the others, by
+ * its own account, so that no other's is. A keychain that does not answer is said, the session in it ended already.
+ */
 export async function takeAway(ctx: Context, credential: Credential): Promise<void> {
     const account = KEPT.get(credential);
     if (account === undefined) return;
-    let left: string | null = null;
+    ENDED.add(account);
     try {
-        if (await ctx.adminKeychain?.remove(account) === false) left = 'the keychain\'s tool did not remove it';
+        await ctx.adminKeychain?.remove(account);
     } catch (error) {
-        left = failureSaid(error);
+        printDiagnostic(ctx.io.streams)`gb: the keychain may still hold the administrator's session that ended, of no use now: ${failureSaid(error)}`;
     }
-    if (left !== null) printDiagnostic(ctx.io.streams)`gb: the keychain may still hold the administrator's session that ended, of no use now: ${left}`;
 }
 
 /** One kept session ended at the core, called with itself; false where the core knows none by its bearer and its key, which no one can call with. */
