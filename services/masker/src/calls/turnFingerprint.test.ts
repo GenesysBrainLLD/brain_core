@@ -180,7 +180,7 @@ test('@lesson a turn asked again is rendered under its envelope: its consent in 
             envelope, context: context(world), replyKey: over.replyKey ?? world.reply.jwk, proof: proofOf(envelope, world.client), operationId: 'sendMessage',
             result: over.answer === true ? JSON.stringify({ ...JSON.parse(rows), answer }) : rows,
             read: over.answer === true ? { data: [], answer: answer as never } : { data: [] },
-            rendering: { policy: POLICY, rows: [], writings: [], wraps: [], released: null, ...(over.answer === true ? { answer: { cited: [], results: [], cards: [] } } : {}) },
+            rendering: { policy: POLICY, rows: [], writings: [], wraps: [], names: [], released: null, ...(over.answer === true ? { answer: { cited: [], results: [], cards: [] } } : {}) },
             handles: [],
         }, { custody: world.custody, clock: world.clock, releases: { part: () => null } });
     };
@@ -202,7 +202,7 @@ test('@lesson a rendering\'s body under a turn\'s envelope is read with its cont
     const body = {
         envelope: turnEnvelope(world, { consent: { mode: 'clear' }, want: 'rows' }), context: context(world), replyKey: world.reply.jwk, proof: 'p', operationId: 'sendMessage',
         result: JSON.stringify({ conversationId: CONVERSATION, message: MESSAGE, data: [], partial: false, presentation, memory: { offered: false, remembered: [] } }),
-        rendering: { policy, rows: [], writings: [], wraps: [], released: null },
+        rendering: { policy, rows: [], writings: [], wraps: [], names: [], released: null },
     };
     const read = readReplyRender(body);
     assert.ok('envelope' in read && read.operationId === 'sendMessage', 'the control: read');

@@ -30,7 +30,7 @@ import { knownOf, sessionOf, vocabularyOfCall, wrapOf } from '../server/readers.
 import { DEADLINE_PASSED, invalidRequest, isProblemCode, markRefused, problem, unavailable, type EdgeAnswer } from './answers.ts';
 import { CoreUnavailable, type CoreRefusal, type EdgeCore } from './core.ts';
 import type { EdgeLimits, Limited } from './limits.ts';
-import { materialOf, renderAnswer, renderRows, shownAtTheEdge, type QuestionMaterial, type TagValue } from './render.ts';
+import { leaving, materialOf, renderAnswer, renderRows, shownAtTheEdge, type QuestionMaterial, type TagValue } from './render.ts';
 import { sha256Hex } from './request.ts';
 
 /** What a masking's refusal answers at the edge, the masker's own: the client's content, the model, the time, or the core's defect. */
@@ -320,10 +320,11 @@ export async function edgeIdentities(work: EdgeWork, request: EdgeIdentityListQu
         const out = listedFamilies(rendering);
         const spaces = [...new Set(rendering.writings.map((writing) => writing.space))];
         const material = materialOf({ custody: work.question.custody, workspace: request.projectId, spaces, out }, rendering);
+        const leaves = leaving(out, rendering.names);
         try {
-            const data = page.data.map((identity, at) => ({ ...identity, values: identityForms({ id: identity.identity, type: identity.type, forms: identity.forms }, forms[at]!, material, out) }));
+            const data = page.data.map((identity, at) => ({ ...identity, values: identityForms({ id: identity.identity, type: identity.type, forms: identity.forms }, forms[at]!, material, leaves) }));
             const asked = pairs === null ? null : { state: pairs.state, roots: pairs.roots.map(wrapOf), inputs: pairs.inputs, firsts: new Map(pairs.firsts) };
-            const unsure = asked === null ? {} : unsureOf(namedPairs(work.question.custody, request.projectId, asked, page.pairs, material, out));
+            const unsure = asked === null ? {} : unsureOf(namedPairs(work.question.custody, request.projectId, asked, page.pairs, material, leaves));
             return done({ status: 200, body: { ...page, data, ...unsure } });
         } finally {
             material.forget();

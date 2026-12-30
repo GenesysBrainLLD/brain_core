@@ -134,6 +134,10 @@ Asked in clear, each family of tags leaves in clear only where every level allow
 issuer, the key's app, and, for an MCP host, the administrators' approval of that host; any one of them forbidding it keeps the family
 masked, and the reply says why. Every level allows it unless an administrator forbids it, but two that start closed: a key's read
 cone, and an MCP host no administrator approved.
+A name leaves only where the family its tag writes and the one its project holds it under both do: a statement's line, read before the
+contract that says what a shop is, may keep the shop's name under a place's tag
+([Limits](limits.md#what-is-masked-that-names-no-one-or-as-another-kind)). A name that only such a line has given yet leaves only where the
+three families of names do.
 A key reads the rows others published in its read cone in clear only where its issuer gave that cone the clear. Without it each tag of
 theirs stays a tag, `not_held`, whether or not a value stands behind it, so that the key does not learn which; `gb auth status` tells a key
 its cone's level, `readClear`.
@@ -166,7 +170,8 @@ level and approval it had in its line `app_deleted`, as long as the project. A k
 A search, or a turn, that asks for an answer in clear may mark up to eight names, each once, that its answer's model is shown in clear at
 its last step; a name the masker reads as a card, an amount or another identifier, or one with no letter, is refused.
 Only the names of persons, organizations and places may be released, and only where the project's switch releases that family, which it
-does not until an administrator says so, and where the deployment configures the model that sees them.
+does not until an administrator says so, and where the deployment configures the model that sees them. A name whose tag writes another family
+than its project holds it under is released where both are, and one that only a card's line has given yet where the three are.
 A mark is shown only as the name of a tag the prompt holds, of a family released: a mark that matches none goes unused, and where none
 matches, no name is released.
 The marked names never reach the core, which reads their tags; what the model writes passes the core sealed, and reaches the asker as it

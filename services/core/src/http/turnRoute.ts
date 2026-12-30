@@ -761,9 +761,10 @@ export function replayNames(again: OperationRow, member: ServedAnswer['member'] 
     const supports = again.shown.flatMap((row) => [...keptLinks(row[5] ?? null).flatMap(([, , , , record]) => (record === null ? [] : [record])),
         ...(row[6] ?? []).flatMap(([, , , space, record]) => (space === null || record === null ? [] : [[space, record] as const]))]);
     const seen = new SeenVersions();
+    const written = identitiesOf(JSON.stringify([again.rows, again.answer]));
     if (member === null) {
         seen.saw(shownAt.map(([documentId, , version]) => [documentId, version] as const));
-        return { shown, restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: beside, supports, versions: seen.stable, beside: records };
+        return { shown, restsOn: [], namespaces: [], cards: [], identities: [], written, results: [], documents: beside, supports, versions: seen.stable, beside: records };
     }
     seen.saw((again.versions ?? []).map((at) => [at.slice(0, at.lastIndexOf(':')), Number(at.slice(at.lastIndexOf(':') + 1))] as const));
     const [restsOn, text] = 'released' in member ? [member.released.restsOn, member.released.tags.join(' ')] : [member.restsOn, member.text];
@@ -771,7 +772,7 @@ export function replayNames(again: OperationRow, member: ServedAnswer['member'] 
     const rested = restedOnOfRow(again.answer).flatMap(([, support]) => support);
     return {
         shown: [...shown, ...rested.flatMap((s) => (s.kind === 'passage' ? [{ documentId: s.documentId, ordinal: s.ordinal }] : []))], restsOn,
-        ...namedBy(text, again.namespace), own: [again.namespace],
+        ...namedBy(text, again.namespace), written, own: [again.namespace],
         results: (again.results ?? []).map(({ handle, writes, documents }) => ({ handle, writes, documents })),
         documents: [...beside, ...restedOnOfRow(again.answer).flatMap(([, , documents]) => documents)],
         supports: [...supports, ...rested.flatMap((s) => (s.kind === 'record' ? [[s.clusterId, s.memoryId] as const] : []))], versions: seen.stable, beside: records,
@@ -923,7 +924,7 @@ export function createHistoryRoute(options: HistoryRouteOptions): Handler {
             const shown = [...new Map(all.flatMap((n) => n.shown).map((r) => [`${r.documentId} ${r.ordinal}`, r])).values()];
             const names: AnswerNames = {
                 shown, restsOn: all.flatMap((n) => n.restsOn), namespaces: [...new Set(all.flatMap((n) => n.namespaces))], cards: [...new Set(all.flatMap((n) => n.cards))],
-                identities: [...new Set(all.flatMap((n) => n.identities))],
+                identities: [...new Set(all.flatMap((n) => n.identities))], written: identitiesOf(JSON.stringify(page.messages)),
                 results: all.flatMap((n) => n.results), documents: all.flatMap((n) => n.documents), supports: all.flatMap((n) => n.supports ?? []),
                 versions: all.flatMap((n) => n.versions), own: ownWords ? [...pageOwn] : [], served: page.messages.length,
             };
@@ -964,7 +965,7 @@ export function createHistoryRoute(options: HistoryRouteOptions): Handler {
             try {
                 answer = await masker.replyRender({
                     envelope: read.call.envelope, context: read.call.context, replyKey: read.replyKey, proof: read.call.proof, operationId: HISTORY_RENDERED, result: plaintext,
-                    rendering: { policy: second.material.policy, writings: material.writings, wraps, released: second.material.released, messages: rendered },
+                    rendering: { policy: second.material.policy, writings: material.writings, wraps, names: material.names, released: second.material.released, messages: rendered },
                 }, signal, traceId, budget);
             } catch (error) {
                 return withReleased(readFailure(error, now), second.material.released ?? undefined);

@@ -1192,6 +1192,8 @@ export type AnswerNames = {
     readonly cards: readonly string[];
     /** The identities its text names, each by its tag: a record of `supports` that names one is read again, as `beside` is, for the write it is rendered by. */
     readonly identities: readonly string[];
+    /** The id of every identity whose tag its reply writes, its rows' among them: of its names, the type each is held under is read where a tag may write another. */
+    readonly written: readonly string[];
     readonly documents: readonly ReadDocument[];
     /**
      * The records the rows it shows or rests on rested on -- a link of what displaced a row, what stood beside a row or a record, what closed a
@@ -1263,7 +1265,7 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
     const read: StoreRead = { reader, scope };
     checkRead(read, [...passageKeys.map((p) => p.documentId), ...lineKeys.map((l) => l.documentId), ...recordKeys.flatMap((r) => [r.spaceId, r.recordId]), ...briefKeys,
         ...besideKeys.flatMap((r) => [r.spaceId, r.recordId]), ...supportKeys.flat(), ...names.namespaces,
-        ...names.results.map((r) => r.handle), ...resultWrites.map(([, ns]) => ns), ...names.cards, ...names.identities, ...documentIds, ...names.versions.map(([documentId]) => documentId),
+        ...names.results.map((r) => r.handle), ...resultWrites.map(([, ns]) => ns), ...names.cards, ...names.identities, ...names.written, ...documentIds, ...names.versions.map(([documentId]) => documentId),
         ...(names.own ?? [])]);
     const projectId = read.scope.projectId;
     const texts = (values: readonly string[]) => sql`${sql.param([...values])}::pg_catalog.text[]`;
@@ -1365,8 +1367,8 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
                 WHERE (pg_catalog.strpos(p.text, c.tag) > 0 OR pg_catalog.strpos(coalesce(p.brief_text, ''), c.tag) > 0)${also('p')}
                 UNION SELECT b.document_id || ' 0', b.version FROM ${briefsRead} b WHERE pg_catalog.strpos(coalesce(b.brief_text, ''), c.tag) > 0${also('b')}
                 UNION SELECT r.cluster_id || ' ' || r.memory_id, NULL FROM ${recordsRead} r WHERE pg_catalog.strpos(r.record_texts, c.tag) > 0${also('r')}) h)`,
-        rendering: renderingColumn(projectId, sql`${writings}`, sql`${audit}`, [read.scope.clusterIds[0]!]),
-        released: clear.release === undefined ? sql<string[] | null>`NULL` : releasedTags({ ...clear, release: clear.release }),
+        rendering: renderingColumn(projectId, sql`${writings}`, sql`${audit}`, sql`SELECT pg_catalog.unnest(${texts(names.written)})`, [read.scope.clusterIds[0]!]),
+        released: clear.release === undefined ? sql<string[] | null>`NULL` : releasedTags(projectId, { ...clear, release: clear.release }),
         releaseLine: releaseLine === null ? sql<string | null>`NULL` : sql<string | null>`(SELECT a.id FROM ${releaseLine} a)`,
     }).from(sql`${levels} AS l`);
     const passagesFound = clearHeldRows((row?.passages ?? []).map(([pid, space, documentId, ownerKind, ownerId, publication, ordinal, textNs, briefNs, isClear, version]) => ({

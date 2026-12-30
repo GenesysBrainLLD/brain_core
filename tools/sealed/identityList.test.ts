@@ -78,8 +78,9 @@ async function listed(w: SealedWorld, url: string, subject: string, mode: 'maske
 const auditOf = (w: SealedWorld) => w.h.scratch.sql<Array<{ actor_id: string; target_collection: string; target_doc_path: string; after_state: string }>>`
     SELECT actor_id, target_collection, target_doc_path, after_state FROM core.audit_logs WHERE project_id = ${PROJECT} AND action = 'served_in_clear'`;
 
-// @lesson -- red with the masker rendering no form (services/masker/src/calls/identityList.ts): the forms' slots empty.
-test('@lesson an administrator lists the identities in clear: each identity its forms beside its tag, the masker\'s rendering sealed for the body\'s reply key, one audit line', { timeout: 120_000 }, async (t) => {
+// @lesson -- red with the masker rendering no form (services/masker/src/calls/identityList.ts): the forms' slots empty; red with a name of no context yet
+// let out by the type its words read alone (identityListRoute.ts, `names`): a place its project keeps, listed as a person.
+test('@lesson an administrator lists the identities in clear: each identity its forms beside its tag, the masker\'s rendering sealed for the body\'s reply key, one audit line; a name that no context typed yet a tag while its project keeps any kind of name', { timeout: 120_000 }, async (t) => {
     const { w, url, calls, greta, oskar } = await world(t);
     const { status, body, opened } = await listed(w, url, 'owner', 'clear');
     assert.equal(status, 200, JSON.stringify(body));
@@ -88,12 +89,16 @@ test('@lesson an administrator lists the identities in clear: each identity its 
     const byId = new Map((page.data as Array<Record<string, unknown>>).map((row) => [row.identity, row]));
     assert.deepEqual([...byId.keys()].sort(), [greta, oskar].sort());
     assert.deepEqual([byId.get(greta)!.writings, byId.get(greta)!.forms, byId.get(oskar)!.writings, byId.get(oskar)!.forms], [2, 2, 1, 1]);
-    const values = (frame ?? []).filter((s) => s.place === 'form').map((s) => [s.slots[0]!.tag, s.slots[0]!.value ?? s.slots[0]!.code]);
+    const formsIn = (of: typeof frame) => (of ?? []).filter((s) => s.place === 'form').map((s) => [s.slots[0]!.tag, s.slots[0]!.value ?? s.slots[0]!.code]);
+    const values = formsIn(frame);
     assert.deepEqual(values.filter(([tag]) => tag === `[PERSON_${greta}]`).map(([, v]) => v).sort(), ['GRETA LINDQVIST', 'Greta Lindqvist']);
     assert.deepEqual(values.filter(([tag]) => tag === `[PERSON_${oskar}]`).map(([, v]) => v), ['Oskar Brandt']);
     assert.equal(calls.list, 1, 'one call of the masker');
     const lines = await auditOf(w);
     assert.deepEqual(lines.map((l) => [l.actor_id, l.target_collection, l.after_state]), [['owner', 'identities', 'rows 2 writings 3 results 0']]);
+    await w.h.scratch.sql`INSERT INTO core.exit_switches (project_id, family, clear_policy) VALUES (${PROJECT}, 'LOCATION', 'forbidden')`;
+    await w.h.scratch.sql`UPDATE core.entity_identity SET parts_only = true WHERE project_id = ${PROJECT} AND entity_id = ${oskar}`;
+    assert.deepEqual(formsIn((await listed(w, url, 'owner', 'clear')).opened!.frame).sort(), [[`[PERSON_${greta}]`, 'GRETA LINDQVIST'], [`[PERSON_${greta}]`, 'Greta Lindqvist'], [`[PERSON_${oskar}]`, 'not_output']].sort());
 });
 
 // @lesson -- red with the list read for any caller of the project (services/core/src/http/identityListRoute.ts, callerRefused): a member reads it.

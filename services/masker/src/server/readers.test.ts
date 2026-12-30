@@ -577,7 +577,7 @@ const LISTED = { identity: LA, type: 'PERSON', tag: `[PERSON_${LA}]`, root: LA, 
 const LIST_PAGE = { generation: 1, data: [LISTED], nextCursor: null, pairs: 2, presentation: { requested: 'clear', effective: 'app_encrypted.v1' } };
 const LIST_CALL = {
     workspace: 'prj_a', proof: 'p.r.s', body: Buffer.from('{"consent":{"mode":"clear"}}').toString('base64url'), clientKey: 'A'.repeat(43), result: JSON.stringify(LIST_PAGE),
-    forms: [[LN]], rendering: { policy: { forbidden: [], released: [], key: null, app: null, host: null }, rows: [], writings: [], wraps: [], released: null },
+    forms: [[LN]], rendering: { policy: { forbidden: [], released: [], key: null, app: null, host: null }, rows: [], writings: [], wraps: [], names: [], released: null },
     pairs: { count: 2, state: 'c3RhdGU', roots: [], inputs: [[LA, LB]], firsts: [[LA, LN]] },
 };
 

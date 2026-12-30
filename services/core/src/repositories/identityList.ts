@@ -227,7 +227,8 @@ writings AS (SELECT d.ns, d.memory_id, d.cluster_id, pg_catalog.array_agg(pg_cat
 levels AS (SELECT l.switches, l.host, l.key, l.live, ${administers} AS reads FROM (${levelsRead(db, projectId, read, [])}) l),
 served_audit AS (${servedInClear(projectId, read, sql`levels`, servedCounts(sql`(SELECT pg_catalog.count(*) FROM listed)`, sql`(SELECT pg_catalog.count(*) FROM writings)`, sql`0`))})
 SELECT ${head(sql`(SELECT coalesce(pg_catalog.jsonb_agg(k.ns ORDER BY k.ns), '[]'::pg_catalog.jsonb) FROM kept k WHERE k.entity_id = l.entity_id)`)},
-    ${renderingColumn(projectId, sql`writings`, sql`served_audit`)} AS rendering, ${pairs} AS pairs FROM levels l`;
+    ${renderingColumn(projectId, sql`writings`, sql`served_audit`, sql`SELECT p.entity_id FROM page p${paired ? sql` UNION ALL SELECT f.id FROM firsts_kept f` : sql``}`)} AS rendering,
+    ${pairs} AS pairs FROM levels l`;
     let row: { generation: string; page: ListedRow[]; more: boolean; rendering?: unknown; pairs?: { state: string; roots: WrapRow[]; inputs: Array<[string, string]>; firsts: Array<[string, string]> } | null } | undefined;
     try {
         [row] = await db.execute(statement) as unknown as Array<typeof row & object>;

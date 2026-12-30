@@ -2,13 +2,15 @@
 // statement more: the writings its rows name, each once, by its namespace; the wraps, in service or retired, of their Spaces; the levels of
 // the clear read again once, in one row the statement hands back whatever it finds -- the project's switches, an MCP host's apps', a key's
 // own and its app's, and whether the credential that asked still holds and its subject still reads the request's Spaces --, which only
-// narrow what the first statement let out; and the audit line, naming who it is released to, its counts known before a value opens. The
-// core opens none of it: the masker renders. tools/edge/edgeRender.test.ts, tools/sealed/sealedRender.test.ts.
+// narrow what the first statement let out; the type the registry holds a name of its texts under, where its tag may write another; and the
+// audit line, naming who it is released to, its counts known before a value opens. The core opens none of it: the masker renders.
+// tools/edge/edgeRender.test.ts, tools/sealed/sealedRender.test.ts.
 
 import { and, eq, isNull, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import type { ClearLevel, ClearWriting, EdgeWrap, ExitFamily, ExitPolicy, HostApproval } from '../../../../packages/masker-wire/src/index.ts';
+import type { ClearLevel, ClearWriting, EdgeWrap, ExitFamily, ExitPolicy, HeldName, HostApproval } from '../../../../packages/masker-wire/src/index.ts';
 import { blobEpochOf } from '../ingest/contract.ts';
+import { NAME_TYPES } from '../schema/columns.ts';
 import { clusterMembers } from '../schema/index.ts';
 import { administersLiveProject, heldKeyLevels } from './apiKeys.ts';
 import { edgeCredentialHolds } from './edgeCredential.ts';
@@ -133,14 +135,17 @@ function recipientOf(read: ClearRead): { readonly actorKind: 'subject' | 'api_ke
 
 /**
  * The tags of a release the levels read again still let out, in the order its admission named them: each of a family the first statement
- * let out that no switch of the project forbids and that its switches release to a model. Read off the levels' row, `l`.
+ * let out that no switch of the project forbids and that its switches release to a model; a name's, the family its project holds it under
+ * too, each of a name's three where no context typed it yet, for its tag may write another. Read off the levels' row, `l`.
  */
-export function releasedTags(read: ClearRead & { readonly release: NonNullable<ClearRead['release']> }): SQL<string[]> {
-    const family = sql`pg_catalog.split_part(pg_catalog.substr(t.tag, 2), '_', 1)`;
+export function releasedTags(projectId: string, read: ClearRead & { readonly release: NonNullable<ClearRead['release']> }): SQL<string[]> {
+    const families = sql`SELECT pg_catalog.split_part(pg_catalog.substr(t.tag, 2), '_', 1) AS family UNION ALL SELECT n.type FROM core.entity_identity e
+            CROSS JOIN LATERAL pg_catalog.unnest(CASE WHEN e.parts_only THEN ${sql.param([...NAME_TYPES])}::pg_catalog.text[] ELSE ARRAY[e.entity_type] END) AS n (type)
+            WHERE e.project_id = ${projectId} AND e.entity_id = ${tagEntity(sql`t.tag`)}`;
     return sql<string[]>`(SELECT coalesce(pg_catalog.array_agg(t.tag ORDER BY t.n), '{}') FROM pg_catalog.unnest(${sql.param([...read.release.tags])}::pg_catalog.text[])
-        WITH ORDINALITY AS t (tag, n) WHERE ${family} = ANY(${sql.param([...read.clear])}::pg_catalog.text[])
-        AND NOT coalesce((l.switches -> 'forbidden') OPERATOR(pg_catalog.@>) pg_catalog.to_jsonb(${family}), false)
-        AND coalesce((l.switches -> 'released') OPERATOR(pg_catalog.@>) pg_catalog.to_jsonb(${family}), false))`;
+        WITH ORDINALITY AS t (tag, n) WHERE NOT EXISTS (SELECT 1 FROM (${families}) AS f WHERE NOT (f.family = ANY(${sql.param([...read.clear])}::pg_catalog.text[])
+        AND NOT coalesce((l.switches -> 'forbidden') OPERATOR(pg_catalog.@>) pg_catalog.to_jsonb(f.family), false)
+        AND coalesce((l.switches -> 'released') OPERATOR(pg_catalog.@>) pg_catalog.to_jsonb(f.family), false))))`;
 }
 
 /**
@@ -162,7 +167,7 @@ export function servedInClear(projectId: string, read: ClearRead, levels: SQLWra
  */
 export function releaseLineOf(projectId: string, read: ClearRead & { readonly release: NonNullable<ClearRead['release']> }, levels: SQLWrapper): SQL {
     const { actorKind, path } = recipientOf(read);
-    const tags = releasedTags(read);
+    const tags = releasedTags(projectId, read);
     return releaseAudited({
         project: { id: projectId, incarnation: read.release.incarnation }, actor: { kind: actorKind, id: read.subject }, releasedTo: path, tags,
         destination: read.release.destination, retentionDays: read.release.retentionDays,
@@ -170,16 +175,27 @@ export function releaseLineOf(projectId: string, read: ClearRead & { readonly re
 }
 
 /**
- * The rendering's column, one jsonb: the writings the statement read, the wraps of their Spaces and of the Spaces `also` names, the levels'
- * row `l` as read, and the audit line's id where the statement wrote one. `writings` and `audit` name the statement's expressions.
+ * Of the identities `written` yields, the names whose tag may write another type than the one the registry holds them under, each its id
+ * beside that type, none where no context typed it yet (HeldName): each by a probe of the registry's key, for a join would read the project's.
  */
-export function renderingColumn(projectId: string, writings: SQL, audit: SQL, also: readonly string[] = []): SQL {
+const heldNames = (projectId: string, written: SQL): SQL => sql`(SELECT coalesce(pg_catalog.jsonb_agg(n.held ORDER BY n.id), '[]'::pg_catalog.jsonb) FROM (
+            SELECT i.id, (SELECT pg_catalog.jsonb_build_array(e.entity_id, CASE WHEN NOT e.parts_only THEN e.entity_type END) FROM core.entity_identity e
+                WHERE e.project_id = ${projectId} AND e.entity_id = i.id AND (e.parts_only OR e.type_version > 1)) AS held
+            FROM (${written}) AS i (id) GROUP BY i.id) AS n WHERE n.held IS NOT NULL)`;
+
+/**
+ * The rendering's column, one jsonb: the writings the statement read, the wraps of their Spaces and of the Spaces `also` names, the names of
+ * its texts whose tags do not say their type (heldNames), the levels' row `l` as read, and the audit line's id where the statement wrote one.
+ * `writings` and `audit` name the statement's expressions; `written` yields the id of every identity whose tag its texts write.
+ */
+export function renderingColumn(projectId: string, writings: SQL, audit: SQL, written: SQL, also: readonly string[] = []): SQL {
     return sql`pg_catalog.jsonb_build_object(
         'writings', coalesce((SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_array(w.ns, w.memory_id, w.cluster_id, w.pieces) ORDER BY w.ns) FROM ${writings} w), '[]'::pg_catalog.jsonb),
         'wraps', coalesce((SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_array(e.purpose, e.cluster_id, e.counter, e.key_id, pg_catalog.encode(e.ciphertext, 'hex'))
                 ORDER BY e.scope, e.counter, e.key_id) FROM core.enclave_wraps e
             WHERE e.project_id = ${projectId} AND e.purpose IN (2, 4) AND e.scope IN (SELECT w.cluster_id FROM ${writings} w
                 UNION SELECT pg_catalog.unnest(${sql.param([...also])}::pg_catalog.text[]))), '[]'::pg_catalog.jsonb),
+        'names', ${heldNames(projectId, written)},
         'switches', l.switches,
         'host', l.host,
         'key', l.key,
@@ -192,6 +208,7 @@ export function renderingColumn(projectId: string, writings: SQL, audit: SQL, al
 type RenderingColumn = {
     readonly writings: ReadonlyArray<readonly [string, string, string, readonly string[]]>;
     readonly wraps: ReadonlyArray<readonly [number, string, number, string, string]>;
+    readonly names: readonly HeldName[];
     readonly switches: Parameters<typeof exitSwitchesOf>[0];
     readonly host: Parameters<typeof hostAppsOf>[0];
     readonly key: readonly [string, string, string | null] | null;
@@ -202,12 +219,13 @@ type RenderingColumn = {
 
 /**
  * What the rendering's column held, read: the levels read again, the writings with their pieces in base64url, every wrap of their Spaces,
- * and the id of the audit line the statement wrote, none where the levels left no family out.
+ * the names whose tags do not say their type, and the id of the audit line the statement wrote, none where the levels left no family out.
  */
 export type ClearMaterial = {
     readonly policy: ExitPolicy;
     readonly writings: readonly ClearWriting[];
     readonly wraps: ReadonlyArray<EdgeWrap & { readonly space: string }>;
+    readonly names: readonly HeldName[];
     readonly released: string | null;
 };
 
@@ -249,15 +267,16 @@ export function clearMaterialOf(column: unknown, read: ClearRead): ClearMaterial
         ...releaseOf(c, read),
         writings: c.writings.map(([namespace, family, space, pieces]) => ({ namespace, family, space, pieces: pieces.map(base64url) })),
         wraps: c.wraps.map(([purpose, space, counter, kid, blob]) => ({ purpose, space, counter, kid, blob: base64url(blob) })),
+        names: c.names,
     };
 }
 
 /**
  * The part of the material a reply's rendering opens: the writings of `namespaces`, and the wraps of the epochs their pieces are under,
- * each once -- nothing a row the reply does not serve names.
+ * each once -- nothing a row the reply does not serve names --, beside the names whose tags do not say their type, all.
  */
-export function materialFor(material: ClearMaterial, namespaces: ReadonlySet<string>): Pick<ClearMaterial, 'writings' | 'wraps'> {
+export function materialFor(material: ClearMaterial, namespaces: ReadonlySet<string>): Pick<ClearMaterial, 'writings' | 'wraps' | 'names'> {
     const writings = material.writings.filter((w) => namespaces.has(w.namespace));
     const epochs = new Set(writings.flatMap((w) => w.pieces.map((piece) => `${w.space} ${blobEpochOf(Buffer.from(piece, 'base64url'))}`)));
-    return { writings, wraps: material.wraps.filter((w) => epochs.has(`${w.space} ${w.counter}`)) };
+    return { writings, wraps: material.wraps.filter((w) => epochs.has(`${w.space} ${w.counter}`)), names: material.names };
 }

@@ -824,14 +824,19 @@ and the levels of the clear. It reads them in the statement that reads the rows 
 `services/core/src/repositories/passageSearch.ts`) or, for an answer, in one statement after the model (`readAnswerMaterial`,
 `services/core/src/repositories/storeReads.ts`). That statement writes the audit line `served_in_clear` where those levels let a family
 out, before a value opens (`SERVED_IN_CLEAR`, `services/core/src/repositories/clearMaterial.ts`). A credential or a membership withdrawn
-meanwhile gets nothing in clear and no audit line (`CredentialWithdrawn`: `no_live_key`, `no_live_session`, `not_a_member`).
+meanwhile gets nothing in clear and no audit line (`CredentialWithdrawn`: `no_live_key`, `no_live_session`, `not_a_member`). It reads
+too, of each name its texts tag, the type the registry holds it under where a row may write another (`heldNames`): one held in part, or
+typed by a context after such a reading ([the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)).
 
 The masker renders the values: at the edge, in its own TLS (`tls_clear`, `services/masker/src/edge/render.ts`); on the sealed path,
 framed and sealed for the client's reply key (`app_encrypted.v1`, `gbreply/1`, `services/masker/src/calls/replyRender.ts`), which the
 core relays. It holds each material to the request's workspace and Spaces. Each family's exit follows the policy the first statement
 read -- the project's switches, the key's and the app's levels, an MCP host's approval -- and each level only narrows, none making a
 consent (`services/masker/src/calls/exit.ts`). The masker narrows the first read's policy by the second (`narrowedPolicy`,
-`packages/masker-wire/src/policy.ts`): a family forbidden by either, a family released by both. A later read never widens.
+`packages/masker-wire/src/policy.ts`): a family forbidden by either, a family released by both. A later read never widens. A name's value
+leaves where the family its tag writes and the one the registry holds it under both do, and where the three families of names do while no
+context typed it (`leaving` in `services/masker/src/edge/render.ts`). Its two tags show one id: the one let out would say whom the other
+keeps. The statement of a release holds its tags to the same (`releasedTags`).
 
 A turn asked again, a history in clear and an answer's second read show a displaced row only where they read every link of what
 displaced it, each link's passage and record, at that read (`allowedFound` in `passageSearch.ts`, `stillRead` in

@@ -486,6 +486,10 @@ export function searchAnsweringStatement(db: Executor, search: PassageSearch, be
     }).from(sql`(SELECT 1) AS one`).leftJoin(found, sql`true`).orderBy(asc(found.place));
 }
 
+/** The id of each identity whose tag the rows found write, `f`, in their texts, their briefs and what stands beside them, once a tag. */
+const writtenBy = (found: SQLWrapper) => sql`SELECT pg_catalog.substr(t.m[1], pg_catalog.length(t.m[1]) - 16, 16) FROM ${found} f
+            CROSS JOIN LATERAL pg_catalog.regexp_matches(pg_catalog.concat_ws(' ', f.text, f.brief, f.besides), ${sql.raw(`'(${IDENTITY_TAG_ANYWHERE})'`)}, 'g') AS t(m)`;
+
 /**
  * The root of each identity that is not its own in the search's generation, by its id, of those whose tags the rows found or the question
  * show and those of `beside`: each by a probe of identity_roots' key, for a join would read the generation's.
@@ -493,8 +497,7 @@ export function searchAnsweringStatement(db: Executor, search: PassageSearch, be
 const classesShown = (found: SQLWrapper, search: PassageSearch, beside: readonly string[]) => sql`(SELECT pg_catalog.jsonb_object_agg(c.id, c.root) FROM (
     SELECT i.id, (SELECT r.root_id FROM core.identity_roots r WHERE r.project_id = ${search.scope.projectId}::pg_catalog.text
         AND r.generation = ${search.generation}::pg_catalog.int8 AND r.entity_id = i.id) AS root
-    FROM (SELECT pg_catalog.substr(t.m[1], pg_catalog.length(t.m[1]) - 16, 16) FROM ${found} f
-            CROSS JOIN LATERAL pg_catalog.regexp_matches(pg_catalog.concat_ws(' ', f.text, f.brief, f.besides), ${sql.raw(`'(${IDENTITY_TAG_ANYWHERE})'`)}, 'g') AS t(m)
+    FROM (${writtenBy(found)}
         UNION SELECT b.id FROM pg_catalog.unnest(${sql.param([...identitiesOf(search.question), ...beside])}::pg_catalog.text[]) AS b(id)) AS i(id)) AS c WHERE c.root IS NOT NULL)`;
 
 /** The same of `ids`, the identities that an agent's step shows and no statement of its request asked of yet (answer/serve.ts): one statement, by that key. */
@@ -638,7 +641,7 @@ function inClearStatement(db: Executor, source: RowsSource, search: StoreRead, c
     const columns = Object.fromEntries(FOUND_ROW.map((key) => [key, found[key]])) as Pick<typeof found, (typeof FOUND_ROW)[number]>;
     return db.with(...ctes, levels, found, writings, audit).select({
         ...columns,
-        rendering: sql<unknown>`CASE WHEN coalesce(${found.place}, 1) = 1 THEN ${renderingColumn(projectId, sql`${writings}`, sql`${audit}`)} END`,
+        rendering: sql<unknown>`CASE WHEN coalesce(${found.place}, 1) = 1 THEN ${renderingColumn(projectId, sql`${writings}`, sql`${audit}`, sql`${writtenBy(found)} WHERE ${servedClear}`)} END`,
     }).from(sql`${levels} AS l`).leftJoin(found, sql`${found.place} <= ${clear.limit}::pg_catalog.int8`).orderBy(asc(found.place));
 }
 

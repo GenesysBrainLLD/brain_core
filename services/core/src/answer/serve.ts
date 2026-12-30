@@ -336,7 +336,7 @@ async function readAgainInClear(asked: AnswerAsked, member: AnswerMember, ledger
     const again = namesAgain(asked.found, member.restsOn, shown);
     const read = await readAnswerMaterial(asked.db, asked.read, {
         ...again, documents: [...linesAgain(member, ledger.lines), ...again.documents], restsOn: member.restsOn,
-        ...namedBy(member.text, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null),
+        ...namedBy(member.text, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null), written: identitiesOf(JSON.stringify([asked.found, member.text])),
         results: member.handles.map((handle) => ({ handle, writes: ledger.writes.get(handle) ?? [], documents: ledger.documents.get(handle) ?? [] })),
         versions: seen.stable,
     }, { ...clear, at: (asked.now ?? Date.now)() });
@@ -624,7 +624,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         const again = namesAgain(asked.found, all.restsOn, shown);
         const read = await readAnswerMaterial(asked.db, asked.read, {
             ...again, documents: [...linesAgain(all, results.lines), ...again.documents], restsOn: all.restsOn,
-            ...namedBy(model.prompt, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null),
+            ...namedBy(model.prompt, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null), written: identitiesOf(JSON.stringify([asked.found, model.prompt])),
             results: returned.map((handle) => ({ handle, writes: results.writes.get(handle) ?? [], documents: results.documents.get(handle) ?? [] })),
             versions: seen.stable,
         }, { ...asked.clear, at: (asked.now ?? Date.now)(), release: { tags: admitted.tags, destination: admitted.destination, retentionDays: admitted.retentionDays, incarnation: project.incarnation } });
