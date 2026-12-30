@@ -488,8 +488,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   reads the catalog further.
 - **A question asks a value as the project's stores have it**: in clear where they show it and hold no tag of it, but for the floor; by its
   tag, for one to three words that they hold so and show nowhere: `to` can become the name it spells beside addresses in `(TO)`. What may
-  be the question's own stays as written, and finds no key by itself: a number, unless a key writes it with a sign, as `#78938`; a code
-  with a space; a word among words that they do not show. Ask the records tool for these, by the field.
+  be the question's own stays as written, and finds no key by itself: a number, unless a key writes it with a sign, as `#78938`, in a
+  record written by 1.0.3 or later; a code with a space; a word among words that they do not show. Ask the records tool for these, by the
+  field.
 - **A question's "I", "me" and "my" name no one the memory holds**: no account is tied to an identity the memory holds, so the masker
   leaves them as written, and every answer's prompt tells its model they are the asker's words, never a person, an organization or a party
   the memory holds. The search ranks no passage higher for naming the asker: a question about the asker's own facts has to name them.
