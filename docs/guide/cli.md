@@ -167,7 +167,8 @@ width; piped, or with `--format json`, it is JSON, with the refusals each comman
 text` prints for a person, help among the rest, `--format ndjson` a line a JSON value: a job followed with `--wait` or `--wait-all` prints
 each state it is seen in, and `--all` -- on a command whose operation answers a page -- each item of every page. A page of a list in NDJSON
 -- `gb keys list`, `apps list`, `administrators list`, `members list`, `projects list`, `requests list`, `closing-grants list` or `types
-list` -- prints its items, one a line, and not its `nextCursor`: a program reads those lists whole with `--all`. `gb identities list` and `gb chat history` print the page's other
+list` -- prints its items, one a line, and not its `nextCursor`, which the standard error says as the flag that asks for the next page,
+`--cursor <nextCursor>`: a program reads those lists whole with `--all`. `gb identities list` and `gb chat history` print the page's other
 members, its cursor among them, on a last line. An answer that carries a secret, a key's or a session's, prints its metadata and where the
 secret went, never the secret.
 

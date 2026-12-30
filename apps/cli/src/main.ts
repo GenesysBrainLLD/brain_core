@@ -16,7 +16,7 @@ import {
     CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
 } from '../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
-import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type Split } from './args.ts';
+import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type FlagSpec, type Split } from './args.ts';
 import { adminKeychainOf } from './adminSession.ts';
 import { bannerOf, unicodeOf } from './banner.ts';
 import { closeAdminSession, edgeToken, login, logout, openAdminSession, rotateKey, signsInAgain, status } from './commands/auth.ts';
@@ -33,7 +33,7 @@ import {
     type CommandLine, type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
-import { sayChosen, sayGone } from './done.ts';
+import { sayChosen, sayGone, sayNextPage } from './done.ts';
 import { columnsOf, listForPerson } from './help.ts';
 import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
@@ -152,6 +152,7 @@ async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
     // A decrypted answer is printed as the SDK opened and held it to its plaintext's schema.
     if (output.kind === 'response' || output.kind === 'decrypted') printResult(ctx.io.streams, ctx.format, answer);
     else sayGone(ctx, line, prepared as Readonly<Record<string, unknown>>);
+    sayNextPage(ctx, answer);
     sayChosen(ctx, line);
     return EXIT.ok;
 }
@@ -284,12 +285,13 @@ export function shellIo(io: Io): Io {
     return { ...io, stdin: async () => refused(), lines: refused, input: refused, read: shellRead };
 }
 
-/** The flags whose value is JSON of the command a shell's line names by its words as its blanks part them: each value one word of the line (shellWords). */
-function jsonFlagsOf(line: string): ReadonlySet<string> {
+/** A shell's line as its words (shellWords): a value of JSON one word, by the flags of the command its words name as its blanks part them. */
+function wordsOfLine(line: string): string[] {
     const { words, rest } = readArgv(shellWords(line, new Set()));
     const pattern = commandOf(words, rest);
     const flags = pattern === null ? [] : [...flagsOf(OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation, ownFlags(pattern))];
-    return new Set(flags.filter(([, spec]) => spec.json === true).map(([flag]) => `--${flag}`));
+    const named = (read: (spec: FlagSpec) => boolean) => new Set(flags.filter(([, spec]) => read(spec)).map(([flag]) => `--${flag}`));
+    return shellWords(line, named((spec) => spec.json === true), named((spec) => spec.kind === 'list'));
 }
 
 /**
@@ -329,7 +331,7 @@ async function runShell(ctx: Context): Promise<number> {
         let command: string | null = null;
         try {
             if (line === null) usage(`a line of more than ${SHELL_LINE_BYTES} bytes: no command of the shell is that long; it is not read, and the next line is read as its own`);
-            const argv = shellWords(line, jsonFlagsOf(line));
+            const argv = wordsOfLine(line);
             if (argv.length === 0) continue;
             const split = splitArgv(argv);
             command = commandNamed(split.words, split.rest);

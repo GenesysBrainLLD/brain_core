@@ -104,6 +104,8 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     'gb apps update --clear': { says: CLEAR_LEVEL },
     'gb apps create --limits': { says: 'The app\'s limits, as {"requestsPerMinute":600}.' },
     'gb jobs get --fields': { takes: '<field>,...', says: 'The members of the job to answer, in place of all of them.' },
+    'gb types declare --unit-key': { takes: '<field>,...' },
+    'gb types declare --subject': { takes: '<field>,...', says: 'What a record is about: a group of the key\'s fields, each whole enough, a flag a group; \'[]\' with no key.' },
     'gb types state --type-id': { says: 'The type, by its id.' },
     'gb init --project': { says: 'The project the folder\'s commands act in, by its id.' },
     'gb init --app': { says: 'The app whose key the folder\'s commands call with, by its id.' },
@@ -180,7 +182,7 @@ export const EXAMPLES: Readonly<Record<string, string>> = Object.freeze({
     'gb tools records': 'echo \'{"type":"depot_lease"}\' | GB_CREDENTIALS="$HOME/keys/reader.env" gb tools records --spaces <shared spaceId> --file -',
     'gb types declare': `gb --admin types declare --name depot_lease --description 'A lease of a depot: who holds it and until when.' \\
   --fields '[{"name":"depot","type":"string","description":"The depot leased","required":true},{"name":"tenant","type":"entity","description":"Who holds the lease","required":true},{"name":"ends","type":"date","description":"The day the lease ends","required":false}]' \\
-  --unit-key depot --subject '[["depot"]]' --succession state`,
+  --unit-key depot --subject depot --succession state`,
     'gb types list': 'gb types list',
 });
 

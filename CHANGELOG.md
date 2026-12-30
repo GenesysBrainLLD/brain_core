@@ -35,6 +35,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   `gb auth rotate-key` -- says it in a line on the standard error, by the id of the thing and of its Space, or its project. And
   `gb memories ingest`, `gb chat new` and `gb chat send`, where their line names no Space and the folder's manifest names several, say which
   one they wrote in, the first. The local MCP server's ingest says it in its result, in a text after its answer's.
+- **Lists on a line.** A flag whose value is a list of single values, such as `--unit-key`, `--operations` or `--spaces`, takes one JSON list
+  too, `--unit-key '["berth","pilot"]'`, beside values parted by commas, which it takes as before. `--subject` takes a list a flag, its
+  fields parted by commas, `--subject berth --subject pilot`, beside its one JSON value. The refusal of a list of `gb types declare` that is
+  no JSON, or is off its schema, shows a right one.
+- A page of a list in NDJSON, which prints the list's items alone, says on the standard error that the list goes on, by the flag that asks
+  for the next page, `--cursor`.
 
 ### Changed
 

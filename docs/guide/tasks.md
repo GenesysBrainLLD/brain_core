@@ -43,7 +43,7 @@ The writer publishes its records to the Space, which the reader's read cone hold
 ```sh
 gb --admin types declare --name depot_lease --description 'A lease of a depot: who holds it and until when.' \
   --fields '[{"name":"depot","type":"string","description":"The depot leased","required":true},{"name":"tenant","type":"entity","description":"Who holds the lease","required":true},{"name":"ends","type":"date","description":"The day the lease ends","required":false}]' \
-  --unit-key depot --subject '[["depot"]]' --succession state
+  --unit-key depot --subject depot --succession state
 printf '%s\n' '[{"depot":"Harbour Road","tenant":"Ostrava Freight","ends":"2030-03-31"}]' > lease.json
 GB_CREDENTIALS="$HOME/keys/writer.env" gb memories ingest --space <shared spaceId> --type <typeId>@1 --records lease.json --publish --wait-all
 echo '{"type":"depot_lease"}' | GB_CREDENTIALS="$HOME/keys/reader.env" gb tools records --spaces <shared spaceId> --file -

@@ -27,7 +27,7 @@ gb --admin types declare --name ticket \
     {"name":"status","type":"string","description":"Where the ticket stands: open, answered or closed","required":true},
     {"name":"severity","type":"string","description":"How urgent the ticket is","required":false,"default":"normal"},
     {"name":"customer","type":"entity","description":"Who opened the ticket","required":false}]' \
-  --unit-key ticket --subject '[["ticket"]]' --succession state
+  --unit-key ticket --subject ticket --succession state
 ```
 
 ```json

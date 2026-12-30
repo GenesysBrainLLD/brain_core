@@ -41,10 +41,12 @@ output it reads to no secret's form.
   cause, its arguments given again by its input schema, and a call that may be made again in the server's own words ([The local
   server](mcp.md#the-local-server)).
 - A flag gives the argument the help names it for: a text or a number as written; a boolean, `--common-order` or `--no-common-order`; a
-  list of single values, the flag repeated or the values parted by commas, `--unit-key berth,pilot`, an empty one `--unit-key=`; an object,
-  one JSON value; a list of objects or of lists, one JSON value too, the whole list: `--subject '[["berth"],["pilot"]]'`, an empty one
-  `--subject '[]'`. A flag left out gives nothing. Such a list is held to the argument's schema before any request, and refused by its flag
-  and the place in it, never by what it holds (`--fields[0]: lacks description`), exit 2.
+  list of single values, the flag repeated, its values parted by commas or one JSON list, `--unit-key berth,pilot` or
+  `--unit-key '["berth","pilot"]'`, an empty one `--unit-key=` or `--unit-key '[]'`; an object, one JSON value; a list of objects, one JSON
+  value too, the whole list; a list of lists, one JSON value, `--subject '[["berth"],["pilot"]]'`, or a list a flag, its values parted by
+  commas, `--subject berth --subject pilot`, an empty one `--subject '[]'`. A flag left out gives nothing. A list of objects or of lists is
+  held to the argument's schema before any request, and refused by its flag and the place in it, never by what it holds, with a right one
+  (`--fields[0]: lacks description; a right one: --fields '[{"name":"depot", ...}]'`), exit 2.
 - The global flags are taken first wherever they stand on the line, so an argument whose name one of them holds has a flag of another
   name: a type's version is `--type-version`, `--version` is the CLI's own.
 

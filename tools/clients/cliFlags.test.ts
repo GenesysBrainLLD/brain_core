@@ -1,7 +1,8 @@
 // The CLI's flags over its whole table (apps/cli/src/args.ts, main.ts): each flag of a command reaches it, no global flag taking it first, and
-// gives the input its help says; a list of objects or of lists is one JSON value, known by its input's schema and held to it before any
-// request, every other list repeated or parted at its commas; and a shell's line gives a flag's JSON as one word, its blanks and its quotes in
-// it. No core here: a type declared, closed and opened again through these flags, read back from the core, is typedWrites.test.ts's.
+// gives the input its help says; a list of objects is one JSON value, known by its input's schema and held to it before any request, a list of
+// lists of names that or a list a flag, every other list repeated, parted at its commas or one JSON list; and a shell's line gives a flag's
+// JSON as one word, its blanks and its quotes in it. No core here: a type declared, closed and opened again through these flags, read back from
+// the core, is typedWrites.test.ts's.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -129,7 +130,7 @@ const FIELDS = [
 
 // @lesson -- red with a list of objects or of lists parted at its commas (apps/cli/src/args.ts, flagOf and valueOf): every `gb types declare`
 // refused by the core, each field a text. Red too with the form decided by a flag's name, or by a schema whose component or branch is not read.
-test('@lesson a list whose schema holds objects or lists is one JSON value, over the whole table and in every form a schema says it; any other list is repeated or parted at its commas; `[]` is an empty list, the flag left out none', () => {
+test('@lesson a list whose schema holds objects or lists is one JSON value, over the whole table and in every form a schema says it; any other list is repeated, or parted at its commas; `[]` is an empty list, the flag left out none', () => {
     const declare = patternOf('gb types declare');
     const read: Record<'json' | 'commas', string[]> = { json: [], commas: [] };
     for (const pattern of PATTERNS) for (const [flag, spec] of flagsIn(pattern)) {
@@ -166,12 +167,61 @@ test('@lesson a list whose schema holds objects or lists is one JSON value, over
     assert.deepEqual([given(declare, ['--subject', '[]', '--personal-values=[]', '--unit-key=']), given(declare, [])], [{ subject: [], personalValues: [], unitKey: [] }, {}], 'an empty list, and none');
 });
 
-// @lesson -- red with a JSON list handed on as it is read (apps/cli/src/args.ts, jsonList): the core's refusal after an administrator's session was
-// opened for it. Red too with a refusal that quotes what the list holds, a name of the caller's among it.
-test('@lesson a JSON list is refused as the line, by its flag and each place off its schema, three at most, never by what it holds: no JSON, another value, an item\'s member, a list\'s item, a flag given twice', () => {
+// @lesson -- red with a list of single values parted at its commas alone (apps/cli/src/args.ts, itemsOf): `--unit-key '["berth"]'`, as a
+// program writes a list and as the guide writes --fields beside it, declared a key of a field called `["berth"]`. Red too with a value that
+// opens a list and is none handed on, its commas parting it, or with a name between brackets, a masked tag, refused.
+test('@lesson a flag of a list of single values takes one JSON list of texts too, over the whole table, each text whole, beside the values of the same flag its commas part; one that opens a list and is none is refused by its flag, never by what it holds, but of a flag that holds names, whose value it is', () => {
+    const texts = ['berth, north', '[a]', ''];
+    const read: string[] = [];
+    for (const pattern of PATTERNS) for (const [flag, spec] of flagsIn(pattern)) {
+        if (spec.kind !== 'list') continue;
+        const at = `${pattern.view.command} --${flag}`;
+        read.push(at);
+        const parsed = (...values: string[]) => parseFlags(values.flatMap((value) => [`--${flag}`, value]), flagsIn(pattern)).flags.get(flag);
+        assert.deepEqual([parsed(JSON.stringify(texts)), parsed('[]')], [texts, []], at);
+        assert.deepEqual(parsed('berth', '["a","b"]', 'pilot'), ['berth', 'a', 'b', 'pilot'], `${at}: given more than once`);
+        for (const value of ['[a,b]', '["TEST-value"', '["TEST-value",]', '[7]', '[["TEST-value"]]', '[null]', '[PERSON_00000000000000000000000000000001]']) {
+            if (spec.whole === true) assert.deepEqual(parsed(value), [value], `${at} ${value}: a name`);
+            else assert.equal(refusal(() => parsed(value)), `--${flag} takes its values parted by commas, a,b, or one JSON list of texts in single quotes, '["a","b"]': what it was given opens a list and is no JSON list of texts`, `${at} ${value}`);
+        }
+        // Its JSON list is one word of a shell's line, as any JSON is; a value between brackets that is no list ends at its blank.
+        const [lists, json] = [new Set([`--${flag}`]), new Set<string>()];
+        assert.deepEqual(shellWords(`--${flag} ["a", "b c"] --x`, json, lists), [`--${flag}`, '["a", "b c"]', '--x'], at);
+        assert.deepEqual(shellWords(`--${flag}='["a", "b c"]' [a b]`, json, lists), [`--${flag}=["a", "b c"]`, '[a', 'b]'], at);
+        assert.deepEqual(shellWords(`--${flag} [a, b]`, json, lists), [`--${flag}`, '[a,', 'b]'], at);
+    }
+    for (const flag of ['gb types declare --unit-key', 'gb keys create --operations', 'gb search --spaces', 'gb search --clear', 'gb jobs get --fields']) assert.ok(read.includes(flag), read.join(', '));
+    assert.deepEqual(given(patternOf('gb types declare'), ['--unit-key', '["berth","tags"]']), { unitKey: ['berth', 'tags'] });
+    assert.deepEqual(given(patternOf('gb jobs get'), ['--fields', '["state","jobId"]']), { fields: 'state,jobId' }, 'one text, as its route takes it');
+});
+
+// @lesson -- red with a list of lists given as JSON alone (apps/cli/src/args.ts, parseFlags and jsonList): the group of one field that most
+// types have, `--subject berth`, refused as no JSON. Red too with its groups joined in one, or with one JSON value and a list a flag taken
+// together.
+test('@lesson a list of lists of names, `--subject`, is given a list a flag, its names parted by commas, or whole as one JSON value: the same groups, held alike to the schema; the two never on one line', () => {
+    const declare = patternOf('gb types declare');
+    assert.deepEqual([...flagsIn(declare)].filter(([, spec]) => spec.lists === true).map(([flag]) => flag), ['subject'], 'the lists of lists the declaration has');
+    for (const groups of [[['berth']], [['berth', 'pilot']], [['berth'], ['pilot', 'berth']]]) {
+        const forms = [groups.flatMap((group) => ['--subject', group.join(',')]), groups.map((group) => `--subject=${group.join(',')}`), ['--subject', JSON.stringify(groups)]];
+        assert.deepEqual(forms.map((form) => given(declare, form)), forms.map(() => ({ subject: groups })), JSON.stringify(groups));
+    }
+    const refused = (...tokens: string[]) => refusal(() => given(declare, tokens)).replace(/; a right one: .*$/u, '');
+    assert.deepEqual([refused('--subject', ''), refused('--subject', 'berth', '--subject', ','), refused('--subject', 'TEST value')],
+        ['--subject[0]: fewer than 1 items', '--subject[1]: fewer than 1 items', '--subject[0][0]: does not match ^[a-z][a-z0-9_]{0,62}$']);
+    for (const two of [['berth', '[["pilot"]]'], ['[["pilot"]]', 'berth'], ['[["pilot"]]', '[["pilot"]]']]) assert.equal(refused(...two.flatMap((value) => ['--subject', value])), '--subject is given twice');
+});
+
+// @lesson -- red with a JSON list handed on as it is read (apps/cli/src/args.ts, jsonList): the core's refusal after an administrator's session
+// was opened for it. Red too with a refusal that quotes what the list holds, a name of the caller's among it, or that shows no list the command
+// takes.
+test('@lesson a JSON list is refused as the line, by its flag and each place off its schema, three at most, never by what it holds, and with a right one, which the command takes: no JSON, another value, an item\'s member, a list\'s item, a flag given twice', () => {
     const [berth] = FIELDS;
     const { description: _description, ...undescribed } = berth!;
     const noJson = '--fields is a JSON list, the whole list as one value: what it was given is no JSON';
+    const right: Readonly<Record<string, string>> = {
+        '--fields': '--fields \'[{"name":"depot","type":"string","description":"The depot leased","required":true}]\'',
+        '--personal-values': '--personal-values \'[{"field":"iban","person":"tenant"}]\'', '--subject': '--subject depot,tenant',
+    };
     // Each a field its schema takes, but for a number past a double's range: JSON.parse reads it, and no JSON writes it back.
     const infinite = ['1e999', '-1e999'].map((number) => JSON.stringify([{ ...berth, default: 7 }]).replace('7', number));
     const kinds = "not one of ['string', 'number', 'date', 'entity', 'amount', 'identifier', 'boolean', 'list']";
@@ -187,8 +237,14 @@ test('@lesson a JSON list is refused as the line, by its flag and each place off
     for (const [flag, value, detail] of cases) {
         const text = typeof value === 'string' ? value : JSON.stringify(value);
         const said = [[flag, text], [`${flag}=${text}`]].map((tokens) => refusal(() => given(patternOf('gb types declare'), tokens)));
-        assert.deepEqual(said, [detail, detail], `${flag} ${text}`);
+        assert.deepEqual(said, Array.from({ length: 2 }, () => `${detail}; a right one: ${right[flag]}`), `${flag} ${text}`);
     }
+    // What a refusal shows is a line the command takes, typed as it stands in its shell and in a person's: each member of it is the
+    // declaration's.
+    const taken = Object.entries(right).map(([flag, line]) => given(patternOf('gb types declare'), shellWords(line, new Set([flag]))));
+    assert.deepEqual(taken, [
+        { fields: [{ name: 'depot', type: 'string', description: 'The depot leased', required: true }] }, { personalValues: [{ field: 'iban', person: 'tenant' }] }, { subject: [['depot', 'tenant']] },
+    ]);
     assert.equal(refusal(() => given(patternOf('gb types declare'), ['--subject', '[]', '--subject', '[]'])), '--subject is given twice');
 });
 
@@ -215,10 +271,11 @@ test('@lesson a project, a Space, an app, a key and a job are each named by two 
 
 // @lesson -- red with the help of a JSON list's flag saying a list alone (apps/cli/src/commands/describe.ts; args.ts, the flag's syntax): the form
 // a line takes and its items' schema, the component's, said nowhere.
-test('@lesson the help of `gb types declare` says each list of objects or of lists is one JSON value, `[]` an empty one, its items\' schema whole beside it; a list of single values its schema alone', () => {
+test('@lesson the help of `gb types declare` says each list of objects or of lists is one JSON value, `[]` an empty one, its items\' schema whole beside it, and that a list of lists is given a list a flag too; a list of single values its schema alone', () => {
     const { arguments: args } = helpOf(patternOf('gb types declare'));
     const of = (name: string) => args.find((a) => a.name === name)!;
-    for (const name of ['fields', 'personalValues', 'subject']) assert.match(of(name).syntax ?? '', /^'\[\.\.\.\]', the whole list as one JSON value, each item of the schema beside it; '\[\]' is an empty list, the flag left out none$/u, name);
+    const whole = '\'[...]\', the whole list as one JSON value, each item of the schema beside it; \'[]\' is an empty list, the flag left out none';
+    assert.deepEqual(['fields', 'personalValues', 'subject'].map((name) => of(name).syntax), [whole, whole, `${whole}; or a list a flag, its values parted by commas`]);
     assert.deepEqual(of('fields').schema.items, { $ref: '#/components/schemas/TypeField', ...(SCHEMAS.TypeField as object) }, 'the component, its members beside its name');
     assert.deepEqual(args.filter((a) => a.syntax !== undefined).map((a) => a.name).sort(), ['fields', 'personalValues', 'subject'], 'no other argument');
     const operations = helpOf(patternOf('gb keys create')).arguments.find((a) => a.name === 'operations')!;

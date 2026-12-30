@@ -2,11 +2,12 @@
 // reached nothing: what is deleted or revoked is said by its id and by its Space's, or its project's where it is of none. And the Space a
 // write was made in, where the call names none and the working folder's manifest names several, whose first it is (docs/guide/cli.md, "The
 // working folder's manifest"). BY THEIR IDS ALONE: what a thing is called or holds is never said, since a log or a shared terminal keeps it.
+// And that a list goes on, where its page in NDJSON holds its items alone.
 
 import type { ClientOperation } from '../../../packages/sdk/src/index.ts';
 import { kebab } from './args.ts';
-import { deletedOf, ofTheSpaceSaid, type CommandLine, type Context } from './context.ts';
-import { printDiagnostic } from './output.ts';
+import { commandLine, deletedOf, ofTheSpaceSaid, type CommandLine, type Context } from './context.ts';
+import { printDiagnostic, whole } from './output.ts';
 import type { Manifest } from './profile.ts';
 
 /** What an id of a path names, as a person reads it: the words of its own name, but for these. */
@@ -19,6 +20,16 @@ export function sayGone(ctx: Context, { pattern, operation }: Pick<CommandLine, 
     const of = ids.slice(0, -1).filter((id) => id !== 'projectId' || deletedOf(operation) === 'spaceId' || !ids.includes('spaceId'));
     const verb = pattern.words.at(-1) as string;
     printDiagnostic(ctx.io.streams)`gb: ${[ids.at(-1) as string, ...of.reverse()].map((id) => named(id, input)).join(' of ')} is ${verb}d`;
+}
+
+/**
+ * What a list's page leaves out in NDJSON, where its items stand alone on the stdout: that the list goes on, by the flag that asks for its next
+ * page, as a line gives it. A list the CLI prints with its other members, on a last line of their own, has its cursor there.
+ */
+export function sayNextPage(ctx: Context, answer: unknown): void {
+    const { data, nextCursor } = (answer ?? {}) as { readonly data?: unknown; readonly nextCursor?: unknown };
+    if (ctx.format !== 'ndjson' || !Array.isArray(data) || typeof nextCursor !== 'string') return;
+    printDiagnostic(ctx.io.streams)`gb: the list goes on: ${whole(commandLine(['--cursor', nextCursor]))} asks for its next page, --all for all of it`;
 }
 
 /** The Space a write was made in, and of how many it is the first: null where the call names one, or the manifest names no other. */

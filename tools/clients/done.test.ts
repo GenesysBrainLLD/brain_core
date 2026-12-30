@@ -1,6 +1,7 @@
 // What a command says it did (apps/cli/src/done.ts), on its stderr: every command by the declaration whose answer is empty, against a core that
-// answers it 204 and nothing, the CLI in this process with its sessions in a stand-in of Linux's keychain (testing/secretTool.ts); and on the
-// real core and the real masker the writes whose Space the working folder's manifest chose among several, the local MCP server's among them.
+// answers it 204 and nothing, and every list by its pages, whose cursor NDJSON leaves out, the CLI in this process with its sessions in a
+// stand-in of Linux's keychain (testing/secretTool.ts); and on the real core and the real masker the writes whose Space the working folder's
+// manifest chose among several, the local MCP server's among them.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,10 +13,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { kebab } from '../../apps/cli/src/args.ts';
 import { PATTERNS, deletedOf, ofTheSpaceSaid, type Pattern } from '../../apps/cli/src/context.ts';
-import { main, ownFlags } from '../../apps/cli/src/main.ts';
+import { handlerOf, main, ownFlags } from '../../apps/cli/src/main.ts';
 import { sessionAccount } from '../../apps/cli/src/store.ts';
 import { mintTestAnchor } from '../../packages/anchor/src/testing/testAnchor.ts';
-import { MCP_PROTOCOL_VERSION, OPERATIONS, exportClientKey, generateClientKey, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
+import { MCP_PROTOCOL_VERSION, OPERATIONS, answersPage, exportClientKey, generateClientKey, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
 import { problemOf } from '../../packages/surface/src/problems.ts';
 import { maskerGoneAt } from './testing/documents.ts';
 import { ok, personMakesWorkspace } from './testing/person.ts';
@@ -44,9 +45,11 @@ async function beforeCore(t: TestContext) {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gb-done-')));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const answer = { status: 204, body: '' };
+    const asked: string[] = [];
     const core = createServer((request, response) => {
+        asked.push(String(request.url));
         request.resume();
-        request.on('end', () => response.writeHead(answer.status, { 'content-type': 'application/problem+json' }).end(answer.body));
+        request.on('end', () => response.writeHead(answer.status, { 'content-type': answer.status === 200 ? 'application/json' : 'application/problem+json' }).end(answer.body));
     });
     await new Promise<void>((resolve) => { core.listen(0, '127.0.0.1', resolve); });
     t.after(() => { core.closeAllConnections(); core.close(); });
@@ -73,7 +76,7 @@ async function beforeCore(t: TestContext) {
     assert.equal(added.status, 0, added.out + added.lines.join('\n'));
     const item = (bearer: string, more: object) => Buffer.from(JSON.stringify({ format: 'gb-credential/1', kind: 'session', bearer, clientKey, expiresAt: UNTIL, ...more }), 'utf8').toString('base64url');
     return {
-        gb, answer, key: { GB_API_KEY: `gbk_${'K'.repeat(43)}`, GB_CLIENT_KEY: clientKey },
+        gb, answer, asked, key: { GB_API_KEY: `gbk_${'K'.repeat(43)}`, GB_CLIENT_KEY: clientKey },
         /** The two sessions the keychain keeps, put back as a sign-in leaves them. */
         kept: () => {
             tool.put('genesysbrain', sessionAccount('TEST'), item(`gbs_${'D'.repeat(43)}`, { use: 'data' }));
@@ -121,6 +124,34 @@ test('@lesson each command whose answer is empty, by the declaration, says on it
         'gb projects delete': [`gb: the project ${project} is deleted`],
         'gb spaces delete': [`gb: the Space ${space} of the project ${project} is deleted`],
     });
+});
+
+// @lesson -- red with a page of a list in NDJSON that ends in silence (apps/cli/src/done.ts, sayNextPage): twenty-five keys a line each, and
+// nothing that says there are more. Red too with a cursor that its shell parts in two words, or that another flag than its own asks for.
+test('@lesson each list printed an item a line, by the declaration, says on its stderr in NDJSON that it goes on, by the flag that asks for its next page, which the core is then asked for; nothing of its last page, nor in the formats that print the cursor; a list with a last line of its own has it there', async (t) => {
+    const { gb, answer, asked, key, kept } = await beforeCore(t);
+    const lists = PATTERNS.filter((pattern) => answersPage(operationOf(pattern)));
+    const plain = lists.filter((pattern) => handlerOf(pattern) === undefined);
+    // Each of these prints its cursor among its page's other members, on its last line: their own suites read it there (cliClear.test.ts).
+    assert.deepEqual(lists.filter((pattern) => !plain.includes(pattern)).map(({ view }) => view.command), ['gb chat history', 'gb chat history --clear', 'gb identities list']);
+    assert.ok(plain.length >= 8, plain.map(({ view }) => view.command).join(', '));
+    const cursor = 'TEST \'cursor\'';
+    for (const pattern of plain) {
+        const { command } = pattern.view;
+        const run = (format: string, nextCursor: string | null, ...more: string[]) => {
+            Object.assign(answer, { status: 200, body: JSON.stringify({ data: [], nextCursor }) });
+            kept();
+            return gb([...lineOf(pattern), '--format', format, ...more], pattern.view.session === null ? key : {});
+        };
+        const page = await run('ndjson', cursor);
+        assert.deepEqual([page.status, page.out, page.lines], [0, '', [`gb: the list goes on: --cursor 'TEST '\\''cursor'\\''' asks for its next page, --all for all of it`]], command);
+        const last = await run('ndjson', null, '--cursor', cursor);
+        assert.deepEqual([last.status, last.out, last.lines, new URL(asked.at(-1)!, 'http://core').searchParams.get('cursor')], [0, '', [], cursor], `${command}: its next page, the last`);
+        for (const format of ['json', 'text']) {
+            const whole = await run(format, cursor);
+            assert.deepEqual([whole.status, whole.out.includes('TEST'), whole.lines], [0, true, []], `${command}, ${format}`);
+        }
+    }
 });
 
 // @lesson -- red with a write made in the first of the manifest's Spaces in silence (apps/cli/src/done.ts, chosenFor): what was meant for
