@@ -34,7 +34,8 @@ The masker finds them two ways: rules, for closed forms -- e-mail addresses, dom
 codes and account numbers, cards, amounts, IP addresses, and the United States' Social Security numbers and the United Kingdom's National
 Insurance and VAT numbers, by their shape and check --; and a named-entity model, read over the text in windows, which reads names and
 most other categories, and alone reads phones, streets, postcodes, whole addresses, dates of birth, ages, usernames, passports and
-driving licences.
+driving licences. A question, a turn of the chat and a tool's words are read, besides, by the tags that the stores hold
+([Limits](limits.md#search-answers-and-days)).
 A bank code, a routing number, a sort code or an account number is read by its rule only where an English label names it; another
 country's national or tax identifier, or a number labelled in another language, is masked only where the model reads it
 ([Limits](limits.md#numbers-amounts-dates-and-identifiers)).
