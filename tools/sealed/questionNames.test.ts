@@ -15,6 +15,8 @@ import type { NerPort, NerSpan } from '../../services/masker/src/ner/port.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { TAG_TYPE, type Reading } from '../../services/masker/src/categories.ts';
 import { releaseNames } from '../../services/core/src/repositories/testing/releaseSwitches.ts';
+import { standingIn } from '../../services/core/src/repositories/testing/columnScan.ts';
+import { confirmedErasure } from './testing/erasures.ts';
 import { PROJECT, SPACE, sealedWorld } from './testing/world.ts';
 
 // @lesson -- red with a write's identities proposed with no keys of its persons' words, the core keeping or handing none, or a question's
@@ -193,4 +195,24 @@ test('@lesson a released answer that a chat keeps is opened again, in its histor
         }
         await kept([]);
     }
+});
+
+// @lesson -- red with her rows taken under the registry's type of each of her names alone (services/core/src/worker/erasureRunner.ts, handles; nameTags.ts,
+// tagsOfIdentity): the card's line, written before a sentence said that she is a person, keeps her tag past her erasure.
+test('@lesson a person whom a card\'s line names first, as a place, and then a sentence is taken out of both by her erasure: no column holds her tag of either kind', { timeout: 120_000 }, async (t) => {
+    const world = await sealedWorld(t, { ner: cards('city', 'person') });
+    const session = await world.signIn();
+    const worker = await world.worker(t);
+    for (const [content, stages] of [[`Statement of March. BY CARD ${SHOP} 9.50.`, 3], [`${SHOP} lives by the old mill and pays her rent.`, 6]] as const) {
+        assert.equal((await world.ingest(session, content, { publishToSpace: true })).status, 202);
+        await worker.ended(stages);
+    }
+    await worker.settled();
+    await worker.atRest();
+    const id = world.identityOfName('PERSON', SHOP);
+    const standing = async () => Promise.all(['LOCATION', 'PERSON'].map((type) => standingIn(world.h.scratch, [`[${type}_${id}]`], PROJECT)));
+    assert.deepEqual((await standing()).map((columns) => columns.includes('passages.text')), [true, true], 'the control: a passage under each');
+    const { runner } = await confirmedErasure(t, world, [id]);
+    assert.equal(await runner.pass(), 1);
+    assert.deepEqual(await standing(), [[], []], 'neither tag anywhere');
 });
