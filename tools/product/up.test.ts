@@ -331,7 +331,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     const again = turnedOn(t, { ...environment, [DATABASE_NAME_VARIABLE]: 'none_but_the_folder_s', ...ownRuntimes() });
     await again.until(new RegExp(`^up: the database ${scratch.name} on \\S+, found$`, 'm'));
     assert.equal(readFileSync(join(folder, 'database'), 'utf8'), `${scratch.name}\n`, 'its name kept again');
-    await again.until(/^up: the models: yours, as .*OPENAI_API_KEY_FILE.* says; none set, a double$/m);
+    await again.until(/^up: the models: yours, as .*OPENAI_API_KEY_FILE.* says$/m);
     assert.equal((await again.until(/^gb (profile add .+)$/m))[1], profileLine, 'the same profile');
     assert.ok((await again.until(TERM))[1]! > until, 'their new term');
     const second = await gb<Found>(['search', '--file', '-', '--want', 'answer'], QUESTION);
