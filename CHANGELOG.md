@@ -39,8 +39,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   `gb auth rotate-key` -- says it in a line on the standard error, by the id of the thing and of its Space, or its project. And
   `gb memories ingest`, `gb chat new` and `gb chat send`, where their line names no Space and the folder's manifest names several, say which
   one they wrote in, the first. The local MCP server's ingest says it in its result, in a text after its answer's.
-- **Lists on a line.** A flag whose value is a list of single values, such as `--unit-key`, `--operations` or `--spaces`, takes one JSON list
-  too, `--unit-key '["berth","pilot"]'`, beside values parted by commas, which it takes as before. `--subject` takes a list a flag, its
+- **Lists on a line.** A flag whose value is a list of single values, such as `--unit-key`, `--operations` or `--spaces`, takes one JSON
+  list too, `--unit-key '["berth","pilot"]'`, beside values parted by commas, which it takes as before. A value that begins with `[` is so
+  read as JSON, and refused by `gb` where it is no such list; a name of `--clear` may still begin so. `--subject` takes a list a flag, its
   fields parted by commas, `--subject berth --subject pilot`, beside its one JSON value. The refusal of a list of `gb types declare` that is
   no JSON, or is off its schema, shows a right one.
 - **The erasures of a project, listed.** `gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures, the first

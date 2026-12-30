@@ -40,13 +40,14 @@ output it reads to no secret's form.
   does not finish is `restart_login`, exit 3, by its cause, never the provider's words. The local MCP's tool says the step of the same
   cause, its arguments given again by its input schema, and a call that may be made again in the server's own words ([The local
   server](mcp.md#the-local-server)).
-- A flag gives the argument the help names it for: a text or a number as written; a boolean, `--common-order` or `--no-common-order`; a
-  list of single values, the flag repeated, its values parted by commas or one JSON list, `--unit-key berth,pilot` or
-  `--unit-key '["berth","pilot"]'`, an empty one `--unit-key=` or `--unit-key '[]'`; an object, one JSON value; a list of objects, one JSON
-  value too, the whole list; a list of lists, one JSON value, `--subject '[["berth"],["pilot"]]'`, or a list a flag, its values parted by
-  commas, `--subject berth --subject pilot`, an empty one `--subject '[]'`. A flag left out gives nothing. A list of objects or of lists is
-  held to the argument's schema before any request, and refused by its flag and the place in it, never by what it holds, with a right one
-  (`--fields[0]: lacks description; a right one: --fields '[{"name":"depot", ...}]'`), exit 2.
+- A flag gives the argument the help names it for: a text or a number as written; a boolean, `--common-order` or `--no-common-order`; a list
+  of single values, the flag repeated, its values parted by commas or one JSON list, `--unit-key berth,pilot` or `--unit-key
+  '["berth","pilot"]'`, an empty one `--unit-key=` or `--unit-key '[]'`, so that a value that begins with `[` and is no such list is
+  refused, but for a name of `--clear`, which may begin so; an object, one JSON value; a list of objects, one JSON value too, the whole
+  list; a list of lists, one JSON value, `--subject '[["berth"],["pilot"]]'`, or a list a flag, its values parted by commas, `--subject
+  berth --subject pilot`, an empty one `--subject '[]'`. A flag left out gives nothing. A list of objects or of lists is held to the
+  argument's schema before any request, and refused by its flag and the place in it, never by what it holds, with a right one (`--fields[0]:
+  lacks description; a right one: --fields '[{"name":"depot", ...}]'`), exit 2.
 - The global flags are taken first wherever they stand on the line, so an argument whose name one of them holds has a flag of another
   name: a type's version is `--type-version`, `--version` is the CLI's own.
 
