@@ -543,8 +543,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **In a large project a question and a filter may miss a name or a key**: the masker is told what the stores hold up to a bound, the
   most shown first: 2,048 names; 65,536 tags, some 17,000 pages, or 65,000 records each with a hidden key; and 32,768 entries of the
   records' keys, more where the phrases leave room: one for a key in clear, two for a hidden one, those that give a value first. Past the
-  names' bound and the keys', it is the rare ones; once the tags reach theirs, a question asks no writing by the tag that the stores hold
-  of it, a common one's neither, and only what it reads by itself.
+  names' bound and the keys', it is the rare ones; once the tags reach theirs, a question takes for no writing the tag that the stores hold
+  of it, not even for a common one, and asks only what it reads by itself.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where
