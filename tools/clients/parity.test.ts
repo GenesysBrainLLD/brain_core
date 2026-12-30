@@ -19,6 +19,7 @@ import { GenesysBrain, LOCAL_COMMANDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIO
 import { commandOf, PATTERNS } from '../../apps/cli/src/context.ts';
 import { ownFlags } from '../../apps/cli/src/main.ts';
 import { toolDefinition } from '../../apps/cli/src/mcp/server.ts';
+import { systemKeychain } from '../../apps/cli/src/store.ts';
 import { MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { forTheSdks } from './generate.ts';
@@ -53,6 +54,15 @@ test('the CLI\'s commands are the view\'s over the operations the core serves: e
     assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), (view.localCommands as Array<{ command: string }>).map((c) => c.command).sort(), 'the CLI\'s own commands, the view\'s closed set');
     const admin = LOCAL_COMMANDS.find((c) => c.command === 'gb --admin');
     assert.deepEqual({ calls: admin?.calls, use: admin?.use, stores: admin?.stores }, { calls: 'createSession', use: 'admin', stores: ['keychain', 'memory'] });
+});
+
+// @lesson -- red with a keychain that the declaration names on a system where the CLI has none, or none named where it has one
+// (packages/surface/src/declaration.ts, the CLI's stores; apps/cli/src/store.ts, systemKeychain).
+test('@lesson the keychains the declaration names are those of the CLI, each on its own system', () => {
+    const { keychain } = emitted('cli.json').stores as { readonly keychain: string };
+    for (const [platform, named] of Object.entries({ darwin: /\bmacOS\b/, linux: /\bLinux\b/, win32: /\bWindows\b/, freebsd: /\bFreeBSD\b/ })) {
+        assert.equal(named.test(keychain), systemKeychain(platform, null) !== null, `${platform}: ${keychain}`);
+    }
 });
 
 // @lesson -- red with a method of the SDK's for an operation the core does not serve for the SDKs (packages/sdk/src/client.ts, the methods

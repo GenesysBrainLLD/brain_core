@@ -68,6 +68,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `gb mcp serve` ends at a `SIGTERM`, a `SIGINT` or a `SIGHUP` though its host leaves its input open: it waited for the next line. And any
   `gb` sent one, whose output is there to read and nobody reads it, ends a second later: it waited for as long as its reader was there.
 - On a Mac, a `gb` whose terminal closed as it opened it never ended.
+- `./tools/up` says of the identity provider and of the models which one holds, yours or the double: the line of yours named the double too.
+- The declared command line (`packages/surface/emitted/cli.json`) names no keychain on Windows any more, which `gb` has never had.
 - On Linux, where the keychain's tool failed at once, `gb mcp serve` gave its host the list of tools to keep for five minutes, as where
   there is no key: the host may now ask for it again at once.
 

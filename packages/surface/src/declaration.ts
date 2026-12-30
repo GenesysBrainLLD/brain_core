@@ -247,7 +247,7 @@ export const SURFACE: Declaration = {
             + "store alone. An operation whose answer carries a secret declares its projected output (x-gb-cli-output). An "
             + "encrypted reply the CLI opens with the ephemeral private key it holds in memory: its view is on the plaintext.",
         stores: {
-            keychain: "The system's keychain: Keychain on macOS, Secret Service on Linux, Credential Manager on Windows.",
+            keychain: "The system's keychain: Keychain on macOS, Secret Service on Linux. On any other system there is none, and a credential goes to a file.",
             'file-0600': 'A file at 0600, created from nothing (O_CREAT, O_EXCL, O_NOFOLLOW), never overwritten, at the explicit destination of --out <path>.',
             memory: "The memory of gb --admin's process alone, where no keychain keeps the administrator's session or --no-keep asks for none: the session and its key, never on disk nor in the keychain; they end with the process, which closes the session.",
         },
