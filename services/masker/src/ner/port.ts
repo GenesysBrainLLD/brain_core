@@ -22,6 +22,11 @@ export type NerSpan = {
      * nothing else stands and moves nothing outside its URL (pipeline/spans.ts, THE NAMES INSIDE URLS).
      */
     readonly fromUrl?: true;
+    /**
+     * Read of the words of a card by themselves (pipeline/alone.ts): a name, whose type no text around it says. Any reading in a context types
+     * its identity over it, and where none does, that type settles nothing for the project (pipeline/spans.ts, `unsettled`).
+     */
+    readonly ofCard?: true;
 };
 
 /** What masked_by records of the model: a change of any of these is another masker. */

@@ -162,6 +162,38 @@ const unpublished = (world: SealedWorld) => world.h.scratch.sql.begin(async (tx)
     await tx`UPDATE core.documents SET space_publication = NULL WHERE project_id = ${PROJECT}`;
 });
 
+// @lesson -- red with a tool's second read told no name that its reply writes, or those of its rows alone (services/core/src/http/toolRoute.ts, `written`),
+// or with the masker reading a tool's rendering without them (packages/masker-wire/src/edge.ts, isToolRendering): the tag that one type lets out says whom
+// the other type's keeps.
+test('@lesson a name that its rows tag as one type and its project holds as another is read in clear in the type\'s records, the unit\'s history, a page and a table\'s first line beside no row only where both types are let out, and while no context has typed it only where every kind of name is; else it stays a tag, not_output', WAITS, async (t) => {
+    const world = await sealedWorld(t, { ner: nerDouble({ names: [{ surface: PERSON, category: 'person' as const }] }) });
+    const reader = await world.signIn();
+    const worker = await world.worker(t, { models: { ...berthModels(), transport: providerDouble(letStages) } });
+    for (const page of [LET, `| Paid by ${PERSON} | Due |\n| --- | --- |\n| the harbour office | none |`]) assert.equal((await world.ingest(reader, page)).status, 202);
+    await worker.settled();
+    const { sql } = world.h.scratch;
+    const [record] = await sql<Array<{ id: string; doc: string }>>`SELECT memory_id AS id, document_id AS doc FROM core.memories WHERE project_id = ${PROJECT} AND extracted_fields ? 'tenant'`;
+    const calls: ReadonlyArray<readonly [OpenedToolName, Record<string, unknown>]> = [['records', { type: LET_TYPE }], ['unit_history', { record: [SPACE, record!.id] }],
+        ['read', { doc: record!.doc, page: 1 }], ['records', { type: 'table_line', where: { cell: { Berth: 'none' } } }]];
+    const id = world.identityOfName('PERSON', PERSON);
+    const read = async () => {
+        const replies = [];
+        for (const [tool, call] of calls) replies.push(((await called(world, reader, tool, call, 'clear')).result.data.values ?? []).filter((v) => v.tag === `[PERSON_${id}]`).map((v) => v.value ?? v.reason));
+        return replies;
+    };
+    const names = ['PERSON', 'ORGANIZATION', 'LOCATION'];
+    // As a context types it after its rows were written, or none has yet (services/core/src/repositories/registryWrite.ts, promotion).
+    for (const [type, inPart, keptBy] of [['ORGANIZATION', false, ['PERSON', 'ORGANIZATION']], ['PERSON', true, names]] as const) {
+        await sql`UPDATE core.entity_identity SET entity_type = ${type}, type_version = 2, parts_only = ${inPart} WHERE project_id = ${PROJECT} AND entity_id = ${id}`;
+        for (const kept of [null, ...names]) {
+            await sql`DELETE FROM core.exit_switches WHERE project_id = ${PROJECT}`;
+            if (kept !== null) await sql`INSERT INTO core.exit_switches (project_id, family, clear_policy) VALUES (${PROJECT}, ${kept}, 'forbidden')`;
+            const shown = kept !== null && (keptBy as readonly string[]).includes(kept) ? 'not_output' : PERSON;
+            assert.deepEqual(await read(), calls.map(() => [shown]), `${inPart ? 'of no context yet' : `held as ${type}`}, ${kept ?? 'nothing'} kept`);
+        }
+    }
+});
+
 // @lesson -- red with the first line of a table that names no column asked left out of the rows shown, or its document's version not told
 // (services/core/src/search/tools.ts, tableLines). It holds a name and no amount, whose tag would name the write that holds the name.
 test('@lesson the first line of a table that names no column asked, shown beside no line of it, in clear by its passage\'s write', WAITS, async (t) => {

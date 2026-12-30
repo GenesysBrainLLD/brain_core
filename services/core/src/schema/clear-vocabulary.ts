@@ -1,4 +1,4 @@
-// The clear vocabulary of a project's stored texts (packages/gbtag, vocabulary.ts): what the masker drops a question's reading on. One row a
+// The clear vocabulary of a project's stored texts (packages/gbtag, vocabulary.ts): what the masker reads a question by. One row a
 // unit the masker answered a vocabulary for -- a page of a document's version, the document's brief, a record, a type's version --, each
 // with its owner's key and cascade and its audience, copied at its insert from its owner's row; and the counts, by part of the readers
 // they are shown to, each part's generation from one sequence, kept by the database at the commit of the units it counts, so that a

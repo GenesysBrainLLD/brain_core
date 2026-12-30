@@ -35,7 +35,7 @@ import { publishGeneration, retireGenerations } from '../../services/core/src/re
 import { readIdentityInputs, writeIdentityInputs, type InputsWrite } from '../../services/core/src/repositories/identityInputs.ts';
 import { eraseIdentities, writeClasses } from '../../services/core/src/repositories/identityClasses.ts';
 import { CredentialWithdrawn } from '../../services/core/src/repositories/clearMaterial.ts';
-import { RRF_K, searchPassages, searchPassagesAnswering, searchPassagesInClear, shownRowsColumn } from '../../services/core/src/repositories/passageSearch.ts';
+import { RRF_K, readClasses, searchPassages, searchPassagesAnswering, searchPassagesInClear, shownRowsColumn } from '../../services/core/src/repositories/passageSearch.ts';
 import { candidatePassages, eraseDocument, erasePerson, erasePersonRows, erasureUpkeep, NOTHING_FOUND, type OthersBeside } from '../../services/core/src/repositories/storeErasure.ts';
 import { ERASURE_STEPS, stepsBefore } from '../../services/core/src/repositories/erasureInventory.ts';
 import { EVERY_ROW, readLot, readingEnded, readingOf } from '../../services/core/src/repositories/erasureReading.ts';
@@ -154,6 +154,7 @@ const DOCUMENT_ID = `doc_${'5e'.repeat(16)}`;
 const SOURCE_DOC = `pdf_${'5e'.repeat(8)}`;
 const LONG_FORM = `[ORGANIZATION_${'5e'.repeat(8)}]`;
 const PARTICIPANT = `[PERSON_${'5e'.repeat(8)}]`;
+const MAIL = `[EMAIL_${'5e'.repeat(8)}]`;
 /** The computation's step: a document of its own, its page's write, an amount of it, and a retired wrap of its epoch, all deleted after. */
 const COMPUTE_DOCUMENT = `doc_${'5a'.repeat(16)}`;
 const COMPUTE_SOURCE = `pdf_${'5a'.repeat(8)}`;
@@ -617,6 +618,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none((await readPassages(db, { ...read, documentIds, pages: [1], ordinals: [1], tag: LONG_FORM })).rows),
             (await readPassages(db, { ...read, take: { rows: 1 } })).rows.length === 1 ? undefined : 'the passages of the scope are not the document\'s one',
             none((await readTableLines(db, { ...read, ...lines })).rows),
+            none((await readTableLines(db, { ...read, containsAll: [PARTICIPANT] })).rows),
             all.length === 1 && JSON.stringify(all[0]!.head) === JSON.stringify(['The gate', 'The role']) ? undefined : 'the table\'s line is not read beside its first',
             (await readCountedTableLines(db, read)).counts.matching === 1 ? undefined : 'the one line is not counted',
             none((await readTypes(db, { ...read, typeNames: ['gate_no_type'] })).rows),
@@ -668,6 +670,9 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none((await readPassagePlaces(db, { ...read, tags: [LONG_FORM] })).rows),
             none((await readRecordPlaces(db, { ...read, tags: [PARTICIPANT] })).rows),
             none((await readNamePairs(db, { ...read, tag: PARTICIPANT })).rows),
+            // An identity that is no name has one tag, asked as it is where no generation is published.
+            none((await readNamePairs(db, { ...read, tag: MAIL })).rows),
+            none((await readCountedRecords(db, { ...read, participant: MAIL })).rows),
             none(unfiltered.rows),
             countsOf(unfiltered.counts) === nothingFrom([1]) ? undefined : `a traversal of the graph counted a record: ${countsOf(unfiltered.counts)}`,
             histories.every((h) => !h.found && h.total === 0 && h.statements.length === 0 && h.generation === 0) ? undefined
@@ -732,7 +737,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [{ documentId: DOCUMENT_ID, ordinal: 1 }, { documentId: DOCUMENT_ID, table: 1, line: 1 }, { spaceId: SPACE, recordId: MEMORY_ID },
                 { documentId: DOCUMENT_ID }],
             namespaces: ['0123456789abcdef'], results: [{ handle: '[RESULT_0123456789abcdef_1]', writes: ['0123456789abcdef'], documents: [[DOCUMENT_ID, 1]] }], cards: ['[CARD_*1111]'],
-            identities: [], documents: [[DOCUMENT_ID, null]], versions: [[DOCUMENT_ID, 1]],
+            identities: [], written: ['0123456789abcdef'], documents: [[DOCUMENT_ID, null]], versions: [[DOCUMENT_ID, 1]],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'answer', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000 });
         const lines = await db.execute(sql`SELECT pg_catalog.count(*)::pg_catalog.int4 AS n FROM core.audit_logs WHERE action = 'served_in_clear' AND target_doc_path = ${`key:${KEY_ID}:answer`}`) as unknown as Array<{ n: number }>;
         // The same read by a key's read cone under its forbidden level, the form whose every arm takes the clear's predicate: another
@@ -742,7 +747,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const [project] = await db.execute(sql`SELECT incarnation_id::pg_catalog.text AS incarnation FROM core.projects WHERE project_id = ${PROJECT}`) as unknown as Array<{ incarnation: string }>;
         const held = await readAnswerMaterial(db, { reader: coned, scope }, {
             shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [{ documentId: DOCUMENT_ID, ordinal: 1 }], namespaces: [], results: [], cards: ['[CARD_*1111]'],
-            identities: [], documents: [], versions: [[DOCUMENT_ID, 1]],
+            identities: [], written: [], documents: [], versions: [[DOCUMENT_ID, 1]],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'reason', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000,
             release: { tags: ['[ORGANIZATION_0123456789abcdef]'], destination: 'test-destination', retentionDays: 400, incarnation: project!.incarnation } });
         // The release's line, its own beside the request's: its tags and destination, kept exactly its destination's days and an access request's time.
@@ -1753,7 +1758,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const rowsAgain = await readSearchFactsUnderSession(db, { projectId: PROJECT }, proof, { turn: { ...asked, keyDigest: 'da'.repeat(32), message: '4e'.repeat(16), thread: false } });
         const at = SESSION_AT.getTime() + 1_000;
         const inClear = await readAnswerMaterial(db, { reader, scope }, {
-            shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)],
+            shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [], namespaces: [], cards: [], identities: [], written: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'answer', clear: EXIT_FAMILIES, at });
         // A turn's gesture naming a fact its conversation does not hold: its column read, and none.
         const gestured = await readSearchFactsUnderSession(db, { projectId: PROJECT }, proof, { turn: { ...asked, publish: 'd8'.repeat(16) } });
@@ -1769,7 +1774,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const clearKeyed = await readSearchFactsUnderApiKey(db, { projectId: PROJECT }, keyProof, { history: { ...history, clear: true } });
         const clearPage = clearRead.session === null ? null : clearRead.history;
         const named = await readAnswerMaterial(db, { reader, scope }, {
-            shown: [], restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)], served: 2,
+            shown: [], restsOn: [], namespaces: [], cards: [], identities: [], written: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)], served: 2,
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'history', clear: EXIT_FAMILIES, at });
         const historyLines = await db.execute(sql`SELECT after_state AS counts FROM core.audit_logs
             WHERE action = 'served_in_clear' AND target_collection = 'history' AND target_doc_path = ${`key:${KEY_ID}:history`}`) as unknown as Array<{ counts: string }>;
@@ -2695,10 +2700,10 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
     await run(STEP.registryReads, async () => {
         const [written] = await db.execute<{ inserted: number }>(sql`WITH inserted AS (INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment)
             VALUES (${PROJECT}, ${registryId}, 'name', 'PERSON', ${`${registryId}${'d'.repeat(48)}`}) RETURNING 1) SELECT count(*)::int AS inserted FROM inserted`);
-        const map = await readTypeMap(db, PROJECT, [registryId]);
+        const [map, whole] = [await readTypeMap(db, PROJECT, [registryId]), await readTypeMap(db, PROJECT, [registryId], [registryId])];
         const wraps = await readResealWraps(db, PROJECT, SPACE, 0);
         return first(
-            written.inserted === 1 && map[registryId] === 'PERSON' ? undefined : `read the map ${JSON.stringify(map)}`,
+            written.inserted === 1 && map[registryId] === 'PERSON' && whole[registryId] === 'PERSON' ? undefined : `read the map ${JSON.stringify([map, whole])}`,
             wraps === null || wraps.to.every((wrap) => wrap.purpose === 2) ? undefined : `read the wraps of a reseal ${JSON.stringify({ to: wraps.to.map((wrap) => wrap.purpose) })}, where the Space's epoch key is in service`,
         );
     });
@@ -2850,7 +2855,12 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             // A type's units formed at the generation with no class asked, held to the generation as a class's read is.
             await readUnitPage(db, { ...read, day: '2026-06-30', typeId: `typ_${'0a'.repeat(12)}`, keyFields: ['role'], rows: 25, walkMost: WALK_US_MOST }),
         ];
-        return first(ran.length === 9 && read.generation >= 1 ? undefined : `the class's reads ran at generation ${read.generation}`);
+        // The classes a model is told, at the first generation, which linked two: by the search it answers from and by a step's own read.
+        const [linked, itsRoot] = ['b1'.repeat(8), 'b0'.repeat(8)];
+        const told = [(await searchPassagesAnswering(db, { ...read, generation: 1, question: `Who is [PERSON_${linked}]?`, vector: [1, ...new Array<number>(1535).fill(0)],
+            embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()) })).classes, await readClasses(db, { ...read, generation: 1 }, [linked, itsRoot])];
+        return first(ran.length === 9 && read.generation >= 1 ? undefined : `the class's reads ran at generation ${read.generation}`,
+            ...told.map((classes) => (JSON.stringify([...classes]) === JSON.stringify([[linked, itsRoot]]) ? undefined : `the classes a model is told are ${JSON.stringify([...classes])}`)));
     });
     // What the masker reads of a person's stores, as the role (erasureMaterial.ts): an identity of its own with its value and a write's
     // dictionary written here, so that no other step's rows are read; the value read with its wraps, the dictionary held, then replaced.

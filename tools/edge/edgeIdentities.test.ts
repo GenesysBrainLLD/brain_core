@@ -179,9 +179,10 @@ test('@lesson asked masked, or with no consent, the page is the core\'s alone, t
 
 // @lesson -- red with the forms rendered by every family whatever the levels the core read again (services/masker/src/edge/work.ts,
 // listedFamilies): a name of a family the project switched off rendered; and with the pairs' material answered where the page stays masked
-// (services/core/src/http/identityListRoute.ts, pairs): the masker refusing the core's answer.
-test('@lesson a family the project switches off stays a tag beside each of its identities, not_output, the families still let out said rendered; every family switched off, the page stays masked and its presentation says why, asked with pairs as well: no pair, no material handed, no audit line', WAITS, async (t) => {
-    const { world, maren } = await withThePages(t);
+// (services/core/src/http/identityListRoute.ts, pairs): the masker refusing the core's answer; and with the names of no context yet left out of
+// what the core hands (services/core/src/repositories/identityList.ts, `written`).
+test('@lesson a family the project switches off stays a tag beside each of its identities, not_output, as a name of no context yet beside whichever family of names, the families still let out said rendered; every family switched off, the page stays masked and its presentation says why, asked with pairs as well: no pair, no material handed, no audit line', WAITS, async (t) => {
+    const { world, maren, edvin } = await withThePages(t);
     const { bearer } = await world.child(OWNER);
     await world.h.scratch.sql`INSERT INTO core.exit_switches (project_id, family, clear_policy) VALUES (${PROJECT}, 'PERSON', 'forbidden')`;
     const switched = await list(world, bearer, { consent: { mode: 'clear' } });
@@ -189,6 +190,11 @@ test('@lesson a family the project switches off stays a tag beside each of its i
     const page = switched.body as Page;
     assert.deepEqual(page.presentation, { requested: 'tls_clear', effective: 'tls_clear', families: familyExits({ forbidden: ['PERSON'], key: null, app: null, host: null }) });
     assert.deepEqual(page.data.find((row) => row.identity === maren)?.values, [{ tag: `[PERSON_${maren}]`, reason: 'not_output' }, { tag: `[PERSON_${maren}]`, reason: 'not_output' }]);
+    // Places kept and persons let out: a name that no context typed yet may be a place's.
+    await world.h.scratch.sql`UPDATE core.exit_switches SET family = 'LOCATION' WHERE project_id = ${PROJECT} AND family = 'PERSON'`;
+    await world.h.scratch.sql`UPDATE core.entity_identity SET parts_only = true WHERE project_id = ${PROJECT} AND entity_id = ${edvin}`;
+    const guessed = (await list(world, bearer, { consent: { mode: 'clear' } })).body as Page;
+    assert.deepEqual([edvin, maren].map((id) => guessed.data.find((row) => row.identity === id)?.values?.map((v) => v.value ?? v.reason).sort()), [['not_output'], ['MAREN HOLTSBY', 'Maren Holtsby']]);
     await world.h.scratch.sql`DELETE FROM core.audit_logs WHERE action = 'served_in_clear'`;
     await world.h.scratch.sql`INSERT INTO core.exit_switches (project_id, family, clear_policy) SELECT ${PROJECT}, f.family, 'forbidden' FROM pg_catalog.unnest(${[...EXIT_FAMILIES]}::text[]) AS f (family)
         ON CONFLICT DO NOTHING`;

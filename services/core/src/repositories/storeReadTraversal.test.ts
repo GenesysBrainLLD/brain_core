@@ -128,7 +128,10 @@ test('@lesson a traversal narrowed to its reader\'s own rows ranks its documents
     const planned = held(root);
     const ranked = planned.filter((p) => p.node['Relation Name'] === 'documents' && p.inWindow);
     assert.ok(ranked.length > 0 && ranked.every((p) => !p.windowInSubPlan), JSON.stringify(ranked.map((p) => [p.node['Index Name'], p.windowInSubPlan])));
-    const links = planned.map((p) => p.node).filter((n) => n['Index Name'] === 'record_participants_participant_idx' && /participant = (ANY|next_)/u.test(String(n['Index Cond'])));
+    // The start, a name's, is asked under each type its rows may write: the index read through a bitmap, whose heap scan holds the filter.
+    const links = planned.map((p) => p.node).flatMap((n) => (n['Node Type'] === 'Bitmap Heap Scan' ? (n.Plans ?? []).map((index) => ({ ...index, Filter: n.Filter }))
+        : n['Node Type'] === 'Bitmap Index Scan' ? [] : [n]))
+        .filter((n) => n['Index Name'] === 'record_participants_participant_idx' && /participant = (ANY|next_)/u.test(String(n['Index Cond'])));
     assert.ok(links.length >= 3 && links.every((n) => /cluster_id = ANY/u.test(String(n.Filter))), JSON.stringify(links.map((n) => [n['Index Cond'], n.Filter])));
     const records = planned.map((p) => p.node).filter((n) => n['Relation Name'] === 'memories' || String(n['Index Name']).startsWith('memories'));
     assert.equal(records.filter((n) => n['Index Name'] === BY_ID && /memory_id = ANY/u.test(String(n['Index Cond']))).length, 3,

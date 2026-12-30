@@ -167,8 +167,10 @@ export async function factOf(place: number, text: string, from: FactSource, seal
     }
     const { identities, values } = sealedIdentities(key, epoch, { workspace, space }, result.identities, random);
     const proposed = new Set(identities.map((i) => i.id));
-    // The names it keeps of the registry's, which its sources tagged: anchors it proposes not, each its type as its tag writes it.
-    const kept = result.anchors.flatMap((anchor) => parseTags(anchor).flatMap((tag) => (tag.kind === 'tier12' && !proposed.has(tag.id) ? [{ id: tag.id, type: tag.type }] : [])));
+    // The names it keeps of the registry's, which its sources tagged: anchors it proposes not, each once, its type as a tag of it writes it,
+    // since two sources may write one name under two types, one of them before a context gave it its own.
+    const kept = [...new Map(result.anchors.flatMap((anchor) => parseTags(anchor)).flatMap((tag) => (
+        tag.kind === 'tier12' && !proposed.has(tag.id) ? [[tag.id, { id: tag.id, type: tag.type }] as const] : []))).values()];
     const tier3Tags: Tier3Mark[] = [...result.tier3Tags.filter((mark) => shows.has(mark.tag)), ...own.tags];
     const { vocabulary, uncounted } = maskedTextEntries(keys, own.text);
     return {

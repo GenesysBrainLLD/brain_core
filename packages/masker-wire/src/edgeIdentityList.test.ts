@@ -11,7 +11,7 @@ const ID = '0123456789abcdef';
 const LEVELS = { forbidden: [], key: null, app: null, host: null };
 const REQUEST = { credentialDigest: 'e'.repeat(64), audience: 'edge-rest', projectId: `prj_${'a'.repeat(24)}`, limit: null, cursor: null, clear: true, pairs: 0 };
 const RENDERING = {
-    policy: { ...LEVELS, released: [] }, rows: [], wraps: [], released: null,
+    policy: { ...LEVELS, released: [] }, rows: [], wraps: [], names: [], released: null,
     writings: [{ namespace: '1'.repeat(16), family: 'PERSON', space: `space_${'b'.repeat(24)}`, pieces: ['AAAA'] }, { namespace: '2'.repeat(16), family: 'PERSON', space: `space_${'b'.repeat(24)}`, pieces: ['AAAA'] }],
 };
 const IDENTITY = { identity: ID, type: 'PERSON', tag: `[PERSON_${ID}]`, root: ID, members: [ID], documents: 2, passages: 2, writings: 2, forms: 2 };

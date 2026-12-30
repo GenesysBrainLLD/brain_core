@@ -727,7 +727,10 @@ export const SealedMaterialSchema = z.object({
         commitment: z.string().regex(HEX64),
         // A person's name's word keys (mw1_), which the claim keeps with the identity: WORD_KEYS_MOST, each once.
         words: withinBound(z.array(z.string().regex(WORD_KEY_FORM)).length(WORD_KEYS_MOST)).refine((keys) => new Set(keys).size === keys.length).optional(),
-    }).strict().refine((i) => i.words === undefined || (i.class === 'name' && i.type === 'PERSON'), 'a person\'s name alone carries its words\' keys'))
+        // A name whose type no context gave (packages/masker-wire, WireIdentity): claimed as one read in part (registryWrite.ts, promotion).
+        partsOnly: z.literal(true).optional(),
+    }).strict().refine((i) => i.words === undefined || (i.class === 'name' && i.type === 'PERSON'), 'a person\'s name alone carries its words\' keys')
+        .refine((i) => i.partsOnly === undefined || i.class === 'name', 'a name alone is read in part'))
         .max(MAX_ENTITY_ANCHORS)),
     namespace: z.string().regex(HEX16),
     dictionary: withinBound(z.array(blobText(GBC_LEAST_BYTES, MAX_DICTIONARY_BLOB_BYTES)).min(1).max(MAX_DICTIONARY_PIECES)),

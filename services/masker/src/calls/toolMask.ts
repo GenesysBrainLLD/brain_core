@@ -19,7 +19,7 @@ import { planDigest, sealContinuation } from '../custody/gbcap.ts';
 import { admitTool, type AdmittedTool } from '../envelope/admission.ts';
 import { boundConsent, exitsOf, type Exits } from './exit.ts';
 import { mintNamespace } from '../tags/namespace.ts';
-import type { QuestionVocabulary } from '../pipeline/question.ts';
+import type { QuestionVocabulary } from '../tags/vocabulary.ts';
 import type { SelfWrap } from '../custody/types.ts';
 import { maskQuestionTexts, type QuestionCallDeps, type QuestionMaskCall, type ToolText } from './questionMask.ts';
 import { refused } from './refusal.ts';

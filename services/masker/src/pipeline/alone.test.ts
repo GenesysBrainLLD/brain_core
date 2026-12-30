@@ -1,6 +1,7 @@
 // The names read alone (alone.ts): a reading's run of names read again by the model, the longer name it reads there taken whole, a run past
-// the model's widest span, the longest text it takes or the tokens of one not read; a person's reading never held by another name's; each text asked once and
-// counted, a document's cache answering a text read before. Every name is invented.
+// the model's widest span, the longest text it takes or the tokens of one not read; a person's reading never held by another name's; the words
+// taken for a card, with none's number in them, read again by themselves; each text asked once and counted, a document's cache answering a
+// text read before. Every name is invented.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,10 +30,10 @@ function model(alone: Surfaces): NerPort & { readonly sent: string[] } {
 }
 
 /** The names a text's context readings `context` leave once read alone by a model that reads `aloneReads`, what it was sent and the counts. */
-async function alone(text: string, context: Surfaces, aloneReads: Surfaces, secondary?: SecondaryCache) {
+async function alone(text: string, context: Surfaces, aloneReads: Surfaces, secondary?: SecondaryCache, longer = true) {
     const port = model(aloneReads);
     const count = { texts: 0, sent: 0 };
-    const out = await namesAlone(port, text, readingsOf(text, context), new AbortController().signal, secondary, count);
+    const out = await namesAlone(port, text, readingsOf(text, context), new AbortController().signal, secondary, count, undefined, longer);
     return { names: out.map((s) => [text.slice(s.start, s.end), s.category] as const), sent: port.sent, count };
 }
 
@@ -178,6 +179,33 @@ test('@lesson a run is read where it may say more -- a word with a capital no re
     assert.deepEqual(group.names.map(([name]) => name), ['Kestrel Holdings', 'Kestrel Holdings and its Associated Companies', 'Associated Companies'], 'more than a conjunction: one name');
     const over = await alone('Paid Kestrel Anna Weber Lock today.', [['Kestrel', 'organization'], ['Anna Weber', 'person']], [['Kestrel Anna Weber Lock', 'organization']]);
     assert.deepEqual(over.names, [['Kestrel', 'organization'], ['Anna Weber', 'person']], 'a name over a person\'s reading');
+});
+
+// @lesson -- red with the words that the model took for a card left as they stand (alone.ts, cardWords): a shop's name on a statement's line goes out in
+// clear, since its reading, with no card's number in it, is dropped; red with what is no name there hidden, a card that is one asked, or a word
+// that another reading masks already, whose name the context settled.
+test('@lesson words taken for a card with no card\'s number in them are read again by themselves, beside no run: the names read there are names, each at its place, and what is read as none stays; a card\'s number, and a word that another reading masks, are not asked', async () => {
+    const line = 'DEBIT CARD PURCHASE ZORVANE LEEDS 12.50';
+    const reads: Surfaces = [['ZORVANE', 'organization'], ['LEEDS', 'city']], [card, both] = [['DEBIT CARD', 'card'], ['ZORVANE LEEDS', 'card']] as const;
+    const read = await alone(line, [card, both], reads);
+    assert.deepEqual([read.names, read.sent, read.count], [[card, both, ...reads].toSorted((a, b) => line.indexOf(a[0]) - line.indexOf(b[0]) || a[0].length - b[0].length), ['DEBIT CARD', 'ZORVANE LEEDS'], { texts: 2, sent: 2 }]);
+    assert.deepEqual((await alone(line, [both], reads, undefined, false)).sent, ['ZORVANE LEEDS'], 'where no run is read too');
+    const twice = await alone(`${line}\n${line}`, [both], reads);
+    assert.deepEqual([twice.sent.length, twice.names.filter(([name]) => name === 'ZORVANE').length], [1, 2], 'one text, asked once, a name at each of its places');
+    for (const [text, context, why] of [
+        ['PAID BY VISA 4444 TODAY', [['VISA 4444', 'card']], 'a card\'s number'],
+        [line, [both, ['ZORVANE LEEDS 12.50', 'organization']], 'held whole by a reading that masks'],
+        ['PAID 3.50 TODAY', [['3.50', 'card']], 'of no letter'],
+    ] as const) assert.deepEqual((await alone(text, context, [['VISA 4444', 'organization'], ...reads], undefined, false)).sent, [], why);
+    // A word that the context read is no part of what is asked, and parts it; so do a line's end and a cell's.
+    const three = 'DEBIT ZORVANE LEEDS ZENITH OUTLET  OSTRELLE\tVELDT\nNORRIS 3';
+    assert.deepEqual((await alone(three, [[three, 'card'], ['LEEDS', 'city']], reads, undefined, false)).sent, ['DEBIT ZORVANE', 'ZENITH OUTLET', 'OSTRELLE', 'VELDT', 'NORRIS 3']);
+    // What the model reads there as no name -- an amount, a card again -- names nothing.
+    assert.deepEqual((await alone(line, [both], [['ZORVANE', 'card'], ['LEEDS', 'amount']])).names, [both]);
+    // Past the tokens of one text, no reading of the model's: not asked.
+    const [within, past] = [380, 420].map((units) => Array.from({ length: 7 }, () => String.fromCharCode(0xfb2d).repeat(units)).join(' ')) as [string, string];
+    assert.ok(past.length <= nerDouble().maxChars && modelTokens(past) > MAX_MODEL_TOKENS && modelTokens(within) <= MAX_MODEL_TOKENS, 'the case');
+    assert.deepEqual([(await alone(`TO ${within}`, [[within, 'card']], [], undefined, false)).sent, (await alone(`TO ${past}`, [[past, 'card']], [], undefined, false)).sent], [[within], []]);
 });
 
 // @lesson -- red with a text asked twice, or the counts left untold (alone.ts, namesAlone): a page's runs that read one text sent once each,

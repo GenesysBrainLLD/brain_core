@@ -12,7 +12,7 @@ import { MASKED_TEXT_RULES } from '../ingest/document/derived.ts';
 import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import { ANSWER_CALL_MS, directAnswer, type Complete, type DirectInput } from './direct.ts';
 import {
-    BESIDE_RULE, HOLDS_MORE_RULE, HOLDS_RULE, KEPT_HEAD, LEFT_NOTE, READ_DAY_RULE, WRITTEN_RULES, agentPrompt, contextText, directLength, directPrompt, numberedRows, tagsIn, threadLength, threadLines,
+    BESIDE_RULE, HOLDS_MORE_RULE, HOLDS_RULE, KEPT_HEAD, LEFT_NOTE, ONE_THING_RULE, READ_DAY_RULE, WRITTEN_RULES, agentPrompt, contextText, directLength, directPrompt, numberedRows, tagsIn, threadLength, threadLines,
     type MovedForModel, type PromptMessage, type PromptRow,
 } from './prompts.ts';
 
@@ -221,6 +221,39 @@ test('@lesson where the question writes an amount, the direct answer\'s prompt l
     await ask(born, 'Who was born on [DOB_0c1d2e3f4a5b6c7d_1]?');
     assert.ok(born.calls[0]!.amountsAt === undefined, 'a date of birth is no amount: none');
     assert.equal(prompt.replace(`\n\n${QUESTION_AMOUNTS_HEAD}`, '').replace(amount, 'TEST'), without.calls[0]!.prompt, 'the head the one line more');
+});
+
+// @lesson -- red with nothing said of the tags of one class, or said at each row that shows one (prompts.ts, oneThings and directPrompt): an
+// act its rows write twice names two firms; with a class's root or a member that no row shows written there: a tag the answer may copy and
+// no row holds; with the identities read by their whole tags: one read as a person here and as a company there is two.
+test('@lesson the direct answer\'s prompt says once, past its rows, which of the tags it shows are one thing, in the order it shows them, wherever they stand in it: those of one class and those of one identity under two types; a class\'s tag that it does not show is named nowhere, and a tag alone of its class in no line', () => {
+    const [firm, again, brief, other, asked, before] = ['a1', 'b2', 'c3', 'd4', 'e5', 'f6'].map((b) => `[ORGANIZATION_${b.repeat(8)}]`) as [string, string, string, string, string, string];
+    const idOf = (tag: string) => tag.slice(-17, -1);
+    const root = '0123456789abcdef';
+    const rows: PromptRow[] = [{ ...ROWS[0]!, text: `${firm} let the mill to ${PERSON}, and ${PERSON.replace('PERSON', 'ORGANIZATION')} paid ${other}.` },
+        { ...ROWS[2]!, brief: { title: `The act of ${brief}`, kind: 'deed' }, displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: `${again} let the mill; ${firm} did.` } }];
+    const thread: PromptMessage[] = [{ role: 'turn', text: `Did ${before} sign?` }];
+    const classes = new Map([...[firm, again, brief, before].map((tag) => [idOf(tag), root] as const), [idOf(asked), idOf(other)], ['9'.repeat(16), root]]);
+    const told = (lines: readonly string[]) => ['', '', ONE_THING_RULE, ...lines.map((line) => `- ${line}`), '', 'Answer with one JSON object'].join('\n');
+    const of = (question: string, over: { readonly released?: boolean; readonly classes?: ReadonlyMap<string, string> | null }) =>
+        directPrompt(question, rows, DAY, [], false, false, [], over.released ?? false, over.classes).prompt;
+    const person = `${PERSON}, ${PERSON.replace('PERSON', 'ORGANIZATION')}`;
+    const { prompt } = directPrompt(`Whom did ${asked} pay?`, rows, DAY, thread, false, false, ['A fact.'], false, classes);
+    assert.ok(prompt.includes(`- A fact.${told([`${before}, ${firm}, ${brief}, ${again}`, `${asked}, ${other}`, person])}`), prompt.slice(prompt.indexOf('- A fact.')));
+    assert.deepEqual([prompt.split(ONE_THING_RULE).length - 1, prompt.includes(root), prompt.includes('9'.repeat(16))], [1, false, false], 'once, and no identity it does not show');
+    assert.ok(of('Who paid?', { classes }).includes(told([`${firm}, ${brief}, ${again}`, person])), 'neither asked of nor said before: those of its rows');
+    // Where no class is published, two types of one identity alone; where nothing is to be said of classes, nothing, and the rest of it the same.
+    const untold = of('Who paid?', {});
+    assert.equal(of('Who paid?', { classes: new Map() }), untold.replace('\n\nAnswer with one JSON object', told([person])));
+    assert.ok(!untold.includes(ONE_THING_RULE) && of('Who paid?', { classes: null }) === untold);
+    const plain = directPrompt('Who paid?', ROWS, DAY).prompt;
+    assert.equal(directPrompt('Who paid?', ROWS, DAY, [], false, false, [], false, classes).prompt, plain, 'rows that show no two tags of a thing: not a byte more');
+    // A release's prompt, in which a marked name takes its tag's place: nothing that would tie another tag to the name.
+    assert.equal(of('Who paid?', { classes, released: true }), of('Who paid?', { released: true }));
+    // The amounts' place stays past everything it is told, and what a release keeps masked stays the thread.
+    const amounts = directPrompt('Who paid [AMOUNT_0c1d2e3f4a5b6c7d_1]?', rows, DAY, thread, false, false, [], false, classes);
+    assert.ok(amounts.prompt.slice(0, amounts.amountsAt).endsWith(`- ${person}\n\n${QUESTION_AMOUNTS_HEAD}`) && amounts.prompt.slice(amounts.amountsAt).startsWith('\n\nAnswer with one JSON object'));
+    assert.deepEqual(amounts.maskedAt!.map(({ from, to }) => amounts.prompt.slice(from, to)), [threadLines(thread).slice(0, -1).join('\n')]);
 });
 
 // @lesson -- red with a tag the masker wrote for words of the model's that the sources hold read as the model's (direct.ts, `sourced`): an

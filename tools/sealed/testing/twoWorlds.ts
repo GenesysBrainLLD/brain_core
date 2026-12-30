@@ -714,7 +714,7 @@ export type ViewCounts = ReadonlyMap<string, number>;
 export type CountsOf = (exchange: Exchange) => ViewCounts | string | undefined;
 
 /** The summary a body carries, where it carries one, of the wire's shape (packages/masker-wire): a tool's call that masks nothing is handed none. */
-type Summary = { readonly entries: readonly string[]; readonly ids: readonly string[] };
+type Summary = { readonly entries: readonly string[]; readonly keys: readonly string[]; readonly ids: readonly string[] };
 const summaryIn = (body: Buffer): Summary | null => {
     try {
         const vocabulary = (JSON.parse(body.toString('utf8')) as { vocabulary?: unknown }).vocabulary;
@@ -733,7 +733,7 @@ function summaryRead(read: unknown, summary: Summary, counts: ViewCounts | strin
     if (counts === undefined || typeof counts === 'string') throw new Error(`a summary at ${target} without its view's counts: ${counts ?? 'none read beside it'}`);
     const kept = (entry: boolean) => new Map([...counts].filter(([value]) => (value.length === VOCABULARY_ENTRY_LENGTH) === entry));
     const given = summaryOf(kept(true), kept(false));
-    if (JSON.stringify(given) !== JSON.stringify({ entries: summary.entries, ids: summary.ids })) {
+    if (JSON.stringify(given) !== JSON.stringify({ entries: summary.entries, keys: summary.keys, ids: summary.ids })) {
         throw new Error(`a summary at ${target} its view's counts do not give: ${JSON.stringify({ ids: summary.ids, given: given.ids })}`);
     }
     const ranks: Array<{ readonly units: number; readonly ids: string[] }> = [];
@@ -742,8 +742,8 @@ function summaryRead(read: unknown, summary: Summary, counts: ViewCounts | strin
         if (ranks.at(-1)?.units === units) ranks.at(-1)!.ids.push(id);
         else ranks.push({ units, ids: [id] });
     }
-    const { json } = read as { readonly json: { readonly vocabulary: { readonly entries: unknown } } };
-    return { ...(read as object), json: { ...json, vocabulary: { entries: json.vocabulary.entries, ranks } } };
+    const { json } = read as { readonly json: { readonly vocabulary: { readonly entries: unknown; readonly keys: unknown } } };
+    return { ...(read as object), json: { ...json, vocabulary: { entries: json.vocabulary.entries, keys: json.vocabulary.keys, ranks } } };
 }
 
 /**

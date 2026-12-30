@@ -646,8 +646,10 @@ another stage took, or of a base type a declared type took (`CatalogMoved`). A c
 ### The masked registry and the codes of raise_gb
 
 The masked registry holds no clear and no key (`services/core/src/schema/masking-registry.ts`):
-- `core.entity_identity`, a project's, holds an identity's class, its type decided at its first claim, and a commitment that tells two
-  canonicals of one 64-bit id apart; it holds no ciphertext;
+- `core.entity_identity`, a project's, holds an identity's class, its type and a commitment that tells two canonicals of one 64-bit id
+  apart; it holds no ciphertext. A name read off a card's line alone, or minted of its parts, is held in part (`parts_only`), and its
+  first whole reading gives it its type (`promotion` in `services/core/src/repositories/registryWrite.ts`). The rows written before keep
+  the type they were written with, so a read by a name's tag looks for its id under each type a name takes (`nameTags.ts`);
 - `core.entity_values`, a Space's, holds the canonical alone, sealed under the Space's epoch key;
 - a write's Tier 3 values and the forms to show are one dictionary in `core.family_tier3_dictionaries`, 1 to 151 `gbc/1` pieces of at most
   18,000 bytes (`DICTIONARY_PIECES_MAX`, `DICTIONARY_BLOB_MAX_BYTES`), under the namespace the write reserved in `core.tier3_namespaces`,

@@ -1,6 +1,7 @@
 // A slice of a project's identity step: from the documents present alone, every
 // time from the candidates -- the nodes, their evidence, their equality keys, the pages' proposals --, each pair read in both orders and
-// scored by the lower but the pairs the documents prove (documents.ts), the same while the judge's readings agree; the classes computed by
+// scored by the lower, one not so joined read again with what the judge is told of its names, where something is (nodes.ts, toldOf), and
+// scored by the better; but the pairs the documents prove (documents.ts), the same while the judge's readings agree; the classes computed by
 // the one function with the nodes' detected types and the scores, the pairs the closure names judged, round after round, until it names
 // none; the generation published with its classes' keys (names.ts). A score is reused only under its own key, and only for a pair this
 // state asks: the cache is memory, the state is f(S). The model is taken one pass at a time, the step yielding to a question that
@@ -22,7 +23,7 @@ import { Units, ascending, collected, paced } from '../../../../packages/identit
 import { definedPairs, definitionsOf } from './documents.ts';
 import { candidatesOf, keysOf, pairKey, type CandidateNode, type NodeKeys } from './keys.ts';
 import { publishedNames, shapeWork } from './names.ts';
-import { nodeViews, pairSources, passagesFor, readings, type NodeView, type WindowSource } from './nodes.ts';
+import { nodeViews, pairSources, passagesFor, readings, toldOf, type NodeView, type WindowSource } from './nodes.ts';
 import { PACE_MENTIONS, pacedSort, questionsPace, type QuestionsFirst } from './pace.ts';
 import type { RebuiltPage } from './pages.ts';
 import { longQuestion, pageQuestion, proposedPairs } from './proposals.ts';
@@ -286,26 +287,33 @@ export async function identityStep(call: StepCall, deps: StepDeps, signal: Abort
         const read = x !== undefined && y !== undefined && (await namesApart(x, y));
         if (read) apart.add(pair);
         if (x === undefined || y === undefined || (read && person(x) && person(y))) { scores.set(pair, 0); await pace(); return true; }
-        let lowest = Number.POSITIVE_INFINITY;
         const [px, py] = [await paced(passagesFor(x, y), pace), await paced(passagesFor(y, x), pace)];
-        for (const user of readings(x, px, y, py)) {
-            const key = judgeMac(keys, 'judgment', fingerprint, identity.instructions.judge, user);
-            let row = judgments.open.get(key);
-            if (row === undefined) {
-                const answer = await model(() => deps.judge.score(user, signal));
-                if (answer === null) return false;
-                row = { a, b, score: answer === 'refused' ? 0 : answer.score, runtime: fingerprint, sources: pairSources(px, py) };
-                if (answer !== 'refused') {
-                    judgments.open.set(key, row);
-                    newJudgments.push(seal('judgment', key, row));
+        // Read as any other pair and, where that does not join them and something is told of the two, again with it: what is told parts no
+        // names, and a pair read as the same without it keeps its score, by which the classes choose.
+        let score = 0;
+        for (const told of new Set([null, toldOf(x, px, y, py, call.canonicals)])) {
+            let lowest = Number.POSITIVE_INFINITY;
+            for (const user of readings(x, px, y, py, told)) {
+                const key = judgeMac(keys, 'judgment', fingerprint, identity.instructions.judge, user);
+                let row = judgments.open.get(key);
+                if (row === undefined) {
+                    const answer = await model(() => deps.judge.score(user, signal));
+                    if (answer === null) return false;
+                    row = { a, b, score: answer === 'refused' ? 0 : answer.score, runtime: fingerprint, sources: pairSources(px, py) };
+                    if (answer !== 'refused') {
+                        judgments.open.set(key, row);
+                        newJudgments.push(seal('judgment', key, row));
+                    }
+                } else {
+                    cached += 1;
+                    await pace();
                 }
-            } else {
-                cached += 1;
-                await pace();
+                lowest = Math.min(lowest, row.score);
             }
-            lowest = Math.min(lowest, row.score);
+            score = Math.max(score, lowest);
+            if (score > identity.threshold) break;
         }
-        scores.set(pair, lowest);
+        scores.set(pair, score);
         return true;
     };
     // A group the documents make is read as one while the judge's readings of its names agree against every other name: one of them read

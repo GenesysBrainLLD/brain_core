@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NO_ANSWER_TEXTS, isSearchAnswerMember } from './answer.ts';
-import { isEdgeSearchAnswer, isKeptReleased } from './edge.ts';
+import { isEdgeSearchAnswer, isHistoryRendering, isKeptReleased, isToolRendering } from './edge.ts';
 
 const ANSWER = Object.freeze({
     want: 'reason', text: 'TEST [PERSON_0123456789abcdef] paid [RESULT_0123456789abcdef_1].', stated: true, from: 'memory', complete: false,
@@ -102,7 +102,7 @@ test('@lesson the search\'s rows read at the edge: a row holding values or brief
     const rows = [{ documentId: 'doc_TEST', text: 'TEST [PERSON_0123456789abcdef] signed.' }, { documentId: 'doc_TEST' }];
     const rendering = {
         policy: { forbidden: [], released: [], key: null, app: null, host: null }, rows: rows.map(() => ({ space: 'space-TEST', text: null, brief: null, now: null, beside: [] })),
-        writings: [], wraps: [], released: null,
+        writings: [], wraps: [], names: [], released: null,
     };
     assert.equal(isEdgeSearchAnswer({ data: rows, partial: false }, false), true, 'the control');
     assert.equal(isEdgeSearchAnswer({ data: rows, partial: true, answer: ANSWER }, false), true, 'the control, an answer beside the rows');
@@ -151,12 +151,28 @@ test('@lesson a member that names a release\'s part\'s place: its tags alone, ta
 test('@lesson an answer\'s rendering may name the workspace\'s roots, a list of wraps, one at least; roots of none, of another shape or no list, refused; none named, the control', () => {
     const rows = [{ documentId: 'doc_TEST', text: 'TEST [PERSON_0123456789abcdef] signed.' }];
     const base = { policy: { forbidden: [], released: [], key: null, app: null, host: null }, rows: rows.map(() => ({ space: 'space-TEST', text: null, brief: null, now: null, beside: [] })),
-        writings: [], wraps: [], released: null };
+        writings: [], wraps: [], names: [], released: null };
     const cited = { cited: ANSWER.restsOn.map(() => null), results: [], cards: [] };
     const wrap = { purpose: 1, space: null, counter: 0, kid: 'TEST', blob: 'TEST' };
     const asked = (answer: unknown) => isEdgeSearchAnswer({ data: rows, partial: false, answer: ANSWER, rendering: { ...base, answer } }, true);
     assert.deepEqual([asked(cited), asked({ ...cited, roots: [wrap] })], [true, true], 'none named; a wrap');
     for (const roots of [[], [{ ...wrap, kid: 1 }], [{ ...wrap, more: 1 }], wrap]) assert.equal(asked({ ...cited, roots }), false, JSON.stringify(roots));
+});
+
+// @lesson -- red with a rendering read with no list of the names its project holds under a type of their own, or with one read loosely (edge.ts, isMaterial,
+// isHeldName): the masker lets a name out by its tag alone, or by one of two types.
+test('@lesson a rendering, a history\'s too, names each name whose tag may write another type once, by its identity\'s id, beside a name\'s type or none; no list, a name twice, a type of no name, an id of another grammar, a member more: refused', () => {
+    const policy = { forbidden: [], released: [], key: null, app: null, host: null };
+    const read = (names: unknown) => [
+        isEdgeSearchAnswer({ data: [{ documentId: 'doc_TEST' }], partial: false, rendering: { policy, rows: [null], writings: [], wraps: [], released: null, ...(names === undefined ? {} : { names }) } }, true),
+        isHistoryRendering({ policy, writings: [], wraps: [], released: null, messages: [], ...(names === undefined ? {} : { names }) }, []),
+        isToolRendering({ policy, rows: [], writings: [], wraps: [], released: null, answer: { cited: [], results: [], cards: [] }, ...(names === undefined ? {} : { names }) }, []),
+    ];
+    const [one, two] = ['0123456789abcdef', 'fedcba9876543210'];
+    for (const names of [[], [[one, 'PERSON'], [two, null]], [[one, 'LOCATION'], [two, 'ORGANIZATION']]]) assert.deepEqual(read(names), [true, true, true], JSON.stringify(names));
+    for (const names of [undefined, null, [one], [[one]], [[one, 'PERSON'], [one, null]], [[one, 'EMAIL']], [[one, 'person']], [['TEST', 'PERSON']], [[one, 'PERSON', 1]], [[one, undefined]]]) {
+        assert.deepEqual(read(names), [false, false, false], JSON.stringify(names));
+    }
 });
 
 // @lesson -- red with a rendering read with what stands beside its rows loosely (edge.ts, isRowWritings' `beside`, isClearRendering's count):
@@ -166,7 +182,7 @@ test('@lesson a rendering\'s row names one writing, or none, for each value besi
     const rows = [{ documentId: 'doc_TEST', text: 'TEST the fee.', not_compared: [entry('[AMOUNT_0123456789abcdef_1]')], challenged: [entry(null)] }, { documentId: 'doc_TEST' }];
     const writing = { space: 'space-TEST', writing: '0123456789abcdef', also: 'fedcba9876543210' };
     const asked = (beside: unknown) => isEdgeSearchAnswer({ data: rows, partial: false, rendering: { policy: { forbidden: [], released: [], key: null, app: null, host: null },
-        rows: [{ space: 'space-TEST', text: null, brief: null, now: null, beside }, null], writings: [], wraps: [], released: null } }, true);
+        rows: [{ space: 'space-TEST', text: null, brief: null, now: null, beside }, null], writings: [], wraps: [], names: [], released: null } }, true);
     assert.deepEqual([asked([writing, null]), asked([null, null])], [true, true], 'the control: a writing or none for each of the two values beside the row');
     for (const [what, beside] of [['one too few', [writing]], ['one too many', [writing, null, null]], ['no list', undefined],
         ['a writing of no page\'s', [{ space: 'space-TEST', writing: '0123456789abcdef' }, null]], ['a write of no namespace\'s form', [{ ...writing, writing: 'TEST' }, null]]] as const) {

@@ -45,20 +45,20 @@ export const DICTIONARY_BLOB_MAX_BYTES = 18_000;
 const list = (values: readonly string[]) => `(${values.map((v) => `'${v}'`).join(',')})`;
 
 /**
- * An identity of a project: its class, its type, decided once at the first claim, and the 256-bit commitment that
- * tells two canonicals whose 64-bit ids collide apart. No ciphertext. The claim in the statement that enqueues a job writes
- * it; the claim and the commit read it, the commit FOR SHARE in the order of the ids.
+ * An identity of a project: its class, its type, a name's the one that its first whole reading gave (repositories/registryWrite.ts,
+ * promotion), and the 256-bit commitment that tells two canonicals whose 64-bit ids collide apart. No ciphertext. The claim in the
+ * statement that enqueues a job writes it; the claim and the commit read it, the commit FOR SHARE in the order of the ids.
  */
 export const entityIdentity = core.table("entity_identity", {
     projectId: holds('id', text("project_id")).notNull(), // Half of the key; FK to projects ON DELETE CASCADE, the erasure's way.
     entityId: holds('person', text("entity_id")).notNull(), // 16 lowercase hex: the commitment's first 8 bytes, the tag's id.
     entityClass: holds('closed', text("entity_class")).notNull(), // The class in the HMAC's message: every name is 'name', so that a type does not split an identity.
-    entityType: holds('closed', text("entity_type")).notNull(), // The winning type, the prefix of the tag every row carries.
+    entityType: holds('closed', text("entity_type")).notNull(), // The winning type, the prefix of its tag: a row written while its name was held in part may carry another (repositories/nameTags.ts).
     commitment: holds('person', text("commitment")).notNull(), // 64 lowercase hex: HMAC-SHA256 under K_tag. Another commitment under one id is a collision: GB001, the request refused whole.
-    typeVersion: integer("type_version").notNull().default(1), // Moved by a correction of the type, which nothing writes yet.
+    typeVersion: integer("type_version").notNull().default(1), // From 1, one more where a name held in part takes another type from its first whole reading.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the claim inserted it: the names a page's masking is handed are those its document's pages proposed first, then the project's newest, 2,048 in all; a question's are those the Spaces its asker reads show, the most shown; a chat turn's, the project's newest.
-    wordKeys: holds('person', text("word_keys").array()).notNull().default(sql`'{}'::text[]`), // A person's name's words' keys (mw1_, the masker's docs/architecture/formats/tags.md), as its first claim proposed them, each once: what a question's word is read as the name of, handed with the names of the Spaces its asker reads, a chat turn's with the project's newest. None for another class, or a claim that proposed none.
-    partsOnly: boolean("parts_only").notNull().default(false), // A name the masker minted of its parts alone, its whole never read: no known identity an ingest's masking is handed, until a whole reading of it promotes it; a question's view hands it whatever the mark. Never marked again once whole.
+    wordKeys: holds('person', text("word_keys").array()).notNull().default(sql`'{}'::text[]`), // A person's name's words' keys (mw1_, the masker's docs/architecture/formats/tags.md), as the claim that gave its type proposed them, each once: what a question's word is read as the name of, handed with the names of the Spaces its asker reads, a chat turn's with the project's newest. None for another class, or a claim that proposed none.
+    partsOnly: boolean("parts_only").notNull().default(false), // A name the masker minted of its parts alone, its whole never read, or read off a card's words alone: no known identity an ingest's masking is handed, until a whole reading of it promotes it and gives it its type; a question's view hands it whatever the mark. Never marked again once whole.
 }, (t) => [
     primaryKey({ name: "entity_identity_pk", columns: [t.projectId, t.entityId] }),
     foreignKey({

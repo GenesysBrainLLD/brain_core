@@ -16,7 +16,7 @@ import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
-import { ANSWER_K, CHANNEL_K, RRF_K, searchPassages, searchPassagesAnswering, searchStatement, type PassageSearch } from './passageSearch.ts';
+import { ANSWER_K, CHANNEL_K, RRF_K, readClasses, searchAnsweringStatement, searchPassages, searchPassagesAnswering, searchStatement, type PassageSearch } from './passageSearch.ts';
 import { lexicalChannel, vectorChannel } from './testing/passageChannels.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { searchWorld } from './testing/searchWorld.ts';
@@ -591,6 +591,25 @@ test('@lesson a question\'s identity reads the words of its class in the generat
     assert.deepEqual(await found(`Who is ${tag(a)}?`, two), new Set([ofA.documentId, ofC.documentId]), 'each request its own generation\'s class');
 });
 
+// @lesson -- red with a question's name read under its own tag's type alone (nameTags.ts, askedUnderTypes), or the names of its class under the type the
+// registry holds alone (passageSearch.ts, expansionOf): a statement, written before a context gave the shop its type, is found by no question.
+test('@lesson a question that names a name finds the passages that write it under each type a name takes, whichever type the question writes, at no generation and in its class\'s; a value\'s tag, its own alone', WAITS, async () => {
+    const w = await stageWorld(s);
+    const [shop, firm] = [hex(8), hex(8)];
+    const line = await receive(s, w, { content: `TEST CARD [LOCATION_${shop}] paid for the heron.`, inPart: [shop], publish: true });
+    const [job] = await claimed(s, [stageJob(line, 1)]);
+    assert.equal((await runStageOne(firstPorts(w, s.db, embedder()), job!)).kind, 'committed');
+    await claimed(s, [stageJob(line, 2)]);
+    const [contract, other] = [await written(w, `TEST [ORGANIZATION_${shop}] sells the osprey.`), await written(w, `TEST [ORGANIZATION_${firm}] keeps the plover.`)];
+    const texts = await s.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE project_id = ${w.projectId} ORDER BY text`;
+    assert.ok(texts.some((p) => p.text.includes(`[LOCATION_${shop}]`)) && texts.some((p) => p.text.includes(`[ORGANIZATION_${shop}]`)), 'the control: one name, two types');
+    const found = async (question: string, generation: number) => new Set(documentsOf(await lexicalChannel(s.db, { ...asked(w, subject(w.writer), question), generation })));
+    for (const type of ['LOCATION', 'ORGANIZATION', 'PERSON']) assert.deepEqual(await found(`Who is [${type}_${shop}]?`, 0), new Set([line.documentId, contract.documentId]), type);
+    assert.deepEqual(await found(`Who is [EMAIL_${shop}]?`, 0), new Set(), 'another class\'s tag');
+    const linked = await published(w, [{ id: firm, root: shop }]);
+    assert.deepEqual(await found(`Who is [ORGANIZATION_${firm}]?`, linked), new Set([line.documentId, contract.documentId, other.documentId]), 'by the class');
+});
+
 // @lesson -- red with the keys unread (passageSearch.ts, expansionOf without core.identity_names), or read at another generation than its
 // request's: a question's partial name, an identity of its own that no document writes, finds none of the class its documents wrote it in.
 test('@lesson a question\'s keys read the words of the class its request\'s generation publishes each for, by the key\'s identity\'s root; a key of another generation, nothing; the keys read by their index', WAITS, async () => {
@@ -616,6 +635,61 @@ test('@lesson a question\'s keys read the words of the class its request\'s gene
     const nodes = (node: Node): Node[] => [node, ...(node.Plans ?? []).flatMap(nodes)];
     const all = nodes(await planOf(s, searchStatement(s.db, search([key], one)).toSQL()) as Node);
     assert.deepEqual(all.filter((n) => n['Relation Name'] === 'identity_names').map((n) => n['Index Name']), ['identity_names_pk'], 'by the key, never a scan');
+});
+
+/** Identities of `w`'s project that no passage of it writes, in its registry. */
+const registered = async (w: StageWorld, ids: readonly string[]) => {
+    for (const id of ids) {
+        await s.sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment) VALUES (${w.projectId}, ${id}, 'name', 'ORGANIZATION', ${id + hex(24)})`;
+    }
+};
+
+// @lesson -- red with the classes of the rows' words alone read, their briefs', the question's or a conversation's left out (passageSearch.ts,
+// classesShown), or read past their project or the request's generation: a model is not told that two names it is shown are one firm's, or is
+// told so of two that its request's generation holds apart. And with the classes read on a row found alone (searchAnsweringStatement): a question that
+// finds none, of two names its conversation shows, was counted as of two firms.
+test('@lesson a search to be answered reads in its one statement the root of each identity that its rows, their briefs, its question or what is shown beside them name, whether a row is found or none, in the generation its request fixed, and of no other; none of one that is its own root, none where no generation is published; a plain search asks for none', WAITS, async () => {
+    const [w, elsewhere] = [await stageWorld(s), await stageWorld(s)];
+    const tag = (id: string) => `[ORGANIZATION_${id}]`;
+    const [root, inWords, inBrief, inQuestion, inThread, unshown, alone] = Array.from({ length: 7 }, () => hex(8)) as [string, string, string, string, string, string, string];
+    const one = await written(w, `TEST ${tag(inWords)} signed the avocet lease with ${tag(alone)}, ${tag(inWords)} the avocet deed.`);
+    const ns = hex(8);
+    await s.sql`INSERT INTO core.tier3_namespaces ${s.sql({ project_id: w.projectId, ns, owner_kind: 'family', cluster_id: w.clusterId, memory_id: ns.repeat(2), masked_by: 'TEST' })}`;
+    await s.sql`UPDATE core.documents SET stage = 2, erasure_mark = ${[1, 2, 0]}, brief = ${s.sql.json({ title: `The lease of ${tag(inBrief)}` })}, brief_ns = ${ns},
+        tags = (SELECT pg_catalog.array_agg(t.tag ORDER BY t.tag) FROM pg_catalog.unnest(tags || ${tag(inBrief)}::pg_catalog.text) AS t(tag)),
+        brief_residue = ${s.sql.json({ unread: 0, dropped: 0, tooLong: 0, bare: 0, cut: 0, said: 0 })} WHERE project_id = ${w.projectId} AND document_id = ${one.documentId}`;
+    await registered(w, [root, inBrief, inQuestion, inThread, unshown]);
+    await registered(elsewhere, [root, alone]);
+    const members = [inWords, inBrief, inQuestion, inThread, unshown];
+    const first = await published(w, members.map((id) => ({ id, root })));
+    const second = await published(w, [{ id: inWords, root: alone }]);
+    const search = (generation: number): PassageSearch => ({ ...asked(w, subject(w.writer), `Which avocet lease did ${tag(inQuestion)} sign?`), generation });
+    const read = async (generation: number, beside: readonly string[] = []) => {
+        const { rows, classes } = await searchPassagesAnswering(s.db, search(generation), beside);
+        assert.deepEqual([rows.map((row) => row.documentId), rows.some((row) => 'classes' in row)], [[one.documentId], false], 'the fixture: its row, which says nothing of classes');
+        return [...classes].sort();
+    };
+    const under = (ids: readonly string[]) => ids.map((id) => [id, root]).sort();
+    assert.deepEqual(await read(first, [inThread, alone]), under([inWords, inBrief, inQuestion, inThread]), 'each shown, by its root, which nothing shows; never one unshown');
+    assert.deepEqual(await read(first), under([inWords, inBrief, inQuestion]), 'nothing shown beside them');
+    assert.deepEqual(await read(second, [inThread]), [[inWords, alone]], 'the request\'s own generation\'s');
+    assert.deepEqual(await read(0, [inThread]), [], 'none published');
+    // A Space that holds no passage: no row, and the question's and the conversation's all the same.
+    const quiet = await otherSpace(w, 'space-avocet-quiet');
+    const empty = async (generation: number) => {
+        const { rows, classes, memories, source } = await searchPassagesAnswering(s.db, { ...search(generation), scope: { projectId: w.projectId, clusterIds: [quiet.clusterId] } }, [inThread, alone]);
+        assert.deepEqual([rows, [...memories], source], [[], [], { passages: [], briefs: [], writes: [], sourceKeys: [] }], 'nothing found, and nothing of its source');
+        return [...classes].sort();
+    };
+    assert.deepEqual([await empty(first), await empty(second), await empty(0)], [under([inQuestion, inThread]), [], []], 'no row, and each shown by its root all the same');
+    // The same links in another project alone: nothing of theirs here.
+    const other = await published(elsewhere, [{ id: alone, root }]);
+    assert.ok(other === first && !(await read(first, [alone])).some(([id]) => id === alone), 'another project\'s, at a generation of one number: none');
+    // What a step of an agent asks beside them (answer/serve.ts): those asked, and no other.
+    assert.deepEqual([...await readClasses(s.db, { scope: search(first).scope, generation: first }, [unshown, alone])], [[unshown, root]]);
+    const asks = (statement: { toSQL: () => { readonly sql: string } }) => /jsonb_object_agg\(c\.id, c\.root\)/u.test(statement.toSQL().sql);
+    assert.deepEqual([asks(searchAnsweringStatement(s.db, search(first))), asks(searchStatement(s.db, search(first))), asks(searchAnsweringStatement(s.db, search(0), [inThread]))],
+        [true, false, false], 'a plain search, and one where no generation is published, look for none');
 });
 
 // @lesson -- red with the expansion reading a generation gone as one that links nothing (passageSearch.ts, no GB013): its request answered
@@ -674,7 +748,8 @@ test('a search\'s expansion is bounded by a class of 257 identities, the most on
     const read = nodes(all.find((n) => n['Subplan Name'] === 'CTE expanded')!).filter((n) => n['Index Name']?.startsWith('identity_roots') === true);
     assert.deepEqual(read.map((n) => [n['Index Name'], /generation = /.test(String(n['Index Cond'])), /(entity_id|root_id) = /.exec(String(n['Index Cond']))?.[1]]).sort(),
         [['identity_roots_pk', true, 'entity_id'], ['identity_roots_root_idx', true, 'root_id']], 'an identity\'s root by the whole key, once; its root\'s class by its index');
-    assert.ok(!all.some((n) => n['Relation Name'] === 'identity_roots' && n['Node Type'] === 'Seq Scan'), 'no scan of the generations\' rows');
+    const answering = nodes(await planOf(s, searchAnsweringStatement(s.db, member, others.slice(0, 40)).toSQL()) as Node);
+    assert.ok(![...all, ...answering].some((n) => n['Relation Name'] === 'identity_roots' && n['Node Type'] === 'Seq Scan'), 'no scan of the generations\' rows, nor for the classes a model is told');
     assert.ok(all.some((n) => n['Relation Name'] === 'entity_identity' && n['Index Name'] === 'entity_identity_pk'), 'the types by the registry\'s key');
     // The time of the search asked of a member of the class of 257, beside one asked of an identity of no class: what the machine gives, said.
     const median = async (search: PassageSearch) => {

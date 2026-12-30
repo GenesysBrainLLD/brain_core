@@ -2,7 +2,8 @@
 // with its mark and its value; no masking is handed it among the known identities, by any of the four reads (sealedIngestFacts.ts,
 // carriedParts), nor among a document's session's names at any door (sessionColumn); a whole reading of it, a page's or a derived
 // write's, promotes it, data that moves no generation of the registry's, and a whole one is never marked again, whichever of two claims
-// commits first (registryWrite.ts, claimIdentities; maskedIngest.ts, claimed). Every value invented. Needs a server, as the other suites here.
+// commits first (registryWrite.ts, claimIdentities; maskedIngest.ts, claimed). A name that a card's words alone read is saved so too, and its
+// type is the first whole reading's. Every value invented. Needs a server, as the other suites here.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DerivedMaskAnswer, DerivedMaskRequest, NamedPage } from '../../../../packages/masker-wire/src/index.ts';
 import { bearerSecretHash, mintBearerSecret } from '../bearer/bearerSecret.ts';
+import { WORD_KEYS_MOST } from '../schema/columns.ts';
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
 import type { ModelCall } from '../model/ports.ts';
@@ -17,7 +19,7 @@ import { SESSION_KEY } from '../session/testing/boundClient.ts';
 import { PostgresSessionStore } from './authenticationSessions.ts';
 import { readStageLaterSource } from './documentStages.ts';
 import { readEdgeAdmission, type EdgeAdmissionFacts } from './edgeAdmission.ts';
-import { claimIdentities, type ProposedIdentity } from './registryWrite.ts';
+import { claimIdentities, promotion, type ProposedIdentity } from './registryWrite.ts';
 import {
     carriedParts, readSealedIngestFacts, readSealedIngestFactsUnderApiKey, registryGenerationOf, type SealedIngestFacts, type SealedIngestFactsUnderKey,
 } from './sealedIngestFacts.ts';
@@ -181,6 +183,51 @@ test('a page that names whole a name born of its parts promotes it: every read t
     assert.deepEqual(await knownByEveryRead(w, written), { stage: [x, y].sort(), session: [x, y].sort(), key: [x, y].sort(), edge: [x, y].sort() });
 });
 
+/** The registry's type of a name, its version, whether it is held in part and how many keys of its words it keeps. */
+async function typeOf(w: StageWorld, id: string): Promise<readonly unknown[]> {
+    const [row] = await s.sql<Array<{ entity_type: string; type_version: number; parts_only: boolean; words: number }>>`SELECT entity_type, type_version, parts_only,
+        pg_catalog.cardinality(word_keys)::int AS words FROM core.entity_identity WHERE project_id = ${w.projectId} AND entity_id = ${id}`;
+    return row === undefined ? [] : [row.entity_type, row.type_version, row.parts_only, row.words];
+}
+const WORDS = Array.from({ length: WORD_KEYS_MOST }, (_, i) => `mw1_${String(i).padStart(64, '0')}`);
+
+// @lesson -- red with a card's reading claimed whole (maskedIngest.ts, proposed; contract.ts, partsOnly), or a promotion that keeps the type or the
+// words' keys that the card's words gave (registryWrite.ts, promotion): the first line on which a bank writes a shop says for good what it is.
+test('@lesson a name\'s type is the first whole reading\'s, a page\'s or a derived write\'s, whatever type a card\'s words gave it before; no later reading moves it, and its version counts the change; its words\' keys go with its type', WAITS, async () => {
+    const w = await stageWorld(s);
+    const [shop, her, same] = [hex(8), hex(8), hex(8)];
+    const written = async (id: string) => (await s.sql<Array<{ ctid: string }>>`SELECT ctid::text FROM core.entity_identity WHERE project_id = ${w.projectId} AND entity_id = ${id}`)[0]?.ctid;
+    const paid = async (type: string, id: string, whole = false, words?: readonly string[]) => {
+        await receive(s, w, { content: `TEST CARD [${type}_${id}] 9.50.`, inPart: whole ? [] : [id], ...(words === undefined ? {} : { identityWords: { [id]: words } }) });
+        return typeOf(w, id);
+    };
+    const lined = await paid('PERSON', shop, false, WORDS), row = await written(shop);
+    assert.deepEqual([lined, await paid('LOCATION', shop)], [['PERSON', 1, true, WORD_KEYS_MOST], ['PERSON', 1, true, WORD_KEYS_MOST]], 'two lines settle nothing');
+    // Nor where the second waited for the first to commit, having seen no row of it.
+    const second = (partsOnly: boolean) => s.db.execute(sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment, parts_only)
+        VALUES (${w.projectId}, ${shop}, 'name', 'LOCATION', ${commitmentOf(shop)}, ${partsOnly}) ON CONFLICT (project_id, entity_id) DO UPDATE SET ${promotion}`);
+    assert.equal(await written(shop), row, 'and the second writes nothing over the first');
+    await second(true);
+    assert.deepEqual(await typeOf(w, shop), ['PERSON', 1, true, WORD_KEYS_MOST], 'two lines at once');
+    assert.deepEqual([await paid('ORGANIZATION', shop, true), await paid('PERSON', shop, true, WORDS), await paid('LOCATION', shop)],
+        [['ORGANIZATION', 2, false, 0], ['ORGANIZATION', 2, false, 0], ['ORGANIZATION', 2, false, 0]], 'the first context, and no other');
+    assert.deepEqual([await paid('LOCATION', her), await paid('PERSON', her, true, WORDS)], [['LOCATION', 1, true, 0], ['PERSON', 2, false, WORD_KEYS_MOST]]);
+    assert.deepEqual([await paid('PERSON', same, false, WORDS), await paid('PERSON', same, true)], [['PERSON', 1, true, WORD_KEYS_MOST], ['PERSON', 1, false, WORD_KEYS_MOST]], 'of one type: no change, the keys kept');
+    // A derived write's claim, its verdict the type its texts are written by.
+    const [firm, other] = [hex(8), hex(8)];
+    const claim = (id: string, type: string, partsOnly: boolean) => s.db.transaction((tx) => claimIdentities(tx, w.projectId, [{ ...proposed(id, partsOnly), type }]));
+    const claimed = async (id: string, type: string, partsOnly: boolean) => { const { types, rewritten } = await claim(id, type, partsOnly); return [types.get(id), rewritten.has(id)]; };
+    assert.deepEqual([await claimed(firm, 'PERSON', true), await claimed(firm, 'ORGANIZATION', false), await claimed(firm, 'LOCATION', false), await typeOf(w, firm)],
+        [['PERSON', true], ['ORGANIZATION', true], ['ORGANIZATION', true], ['ORGANIZATION', 2, false, 0]]);
+    await claim(other, 'LOCATION', true);
+    const at = await written(other);
+    await claim(other, 'PERSON', true);
+    assert.equal(await written(other), at, 'read in part again: nothing written');
+    assert.deepEqual([await claimed(other, 'ORGANIZATION', false), await claimed(other, 'PERSON', true)], [['ORGANIZATION', true], ['ORGANIZATION', true]], 'a whole one, read in part after');
+    const plain = hex(8);
+    assert.deepEqual([await claimed(plain, 'PERSON', false), await claimed(plain, 'LOCATION', false), await claimed(plain, 'LOCATION', true)], [['PERSON', false], ['PERSON', false], ['PERSON', false]], 'one read whole from the first: no row of it writes another type');
+});
+
 // A derived write's claim of a name born of its parts, then another's of it whole: promoted, its type the verdict; a whole one, then a
 // claim of it born of its parts: whole still, and no change of the registry. @lesson -- red with the derived claim promoting nothing
 // (registryWrite.ts, claimed taking no seen identity), and with a whole one marked again (DO UPDATE SET parts_only = EXCLUDED.parts_only).
@@ -190,7 +237,7 @@ test('a derived write\'s whole claim promotes a name born of its parts; a claim 
     await s.db.transaction(async (tx) => { await claimIdentities(tx, w.projectId, [proposed(x, true), proposed(y)]); });
     assert.deepEqual([await marksOf(w, [x, y]), (await carried(w)).generation], [{ [x]: { partsOnly: true, values: 0 }, [y]: { partsOnly: false, values: 0 } }, 0]);
     const verdict = await s.db.transaction((tx) => claimIdentities(tx, w.projectId, [proposed(x, false)]));
-    assert.deepEqual([[...verdict], (await marksOf(w, [x]))[x]?.partsOnly, (await carried(w)).generation], [[[x, 'PERSON']], false, 0], 'promoted, publishing nothing');
+    assert.deepEqual([[...verdict.types], (await marksOf(w, [x]))[x]?.partsOnly, (await carried(w)).generation], [[[x, 'PERSON']], false, 0], 'promoted, publishing nothing');
     await s.db.transaction(async (tx) => { await claimIdentities(tx, w.projectId, [proposed(y, true), proposed(x, true)]); });
     assert.deepEqual([await marksOf(w, [x, y]), (await carried(w)).generation], [{ [x]: { partsOnly: false, values: 0 }, [y]: { partsOnly: false, values: 0 } }, 0],
         'whole names claimed of their parts: whole still, no change');

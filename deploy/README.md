@@ -288,7 +288,7 @@ on, the schema's step evolves the schema of its database at each upgrade, its ro
 ## 2. A single host
 
 On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root. The source is
-a clone of the repository at the release to install, checked out by its tag, `v1.0.2` for release 1.0.2, in a folder named `genesysbrain`:
+a clone of the repository at the release to install, checked out by its tag, `v1.0.3` for release 1.0.3, in a folder named `genesysbrain`:
 the example of section 4 looks for it by that name, beside the installation's own folder:
 
 ```sh
@@ -398,8 +398,8 @@ systemctl daemon-reload && systemctl enable --now genesysbrain-node-ports.servic
 ## 3. The images
 
 From the root of the source, at the release to install, on the build host. The images' tag, the same for the six, is the name git gives
-what is checked out, by the releases' tags alone: a release's own, `v1.0.2`; between two, the last release's, the commits since and the
-commit's first twelve digits, `v1.0.2-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
+what is checked out, by the releases' tags alone: a release's own, `v1.0.3`; between two, the last release's, the commits since and the
+commit's first twelve digits, `v1.0.3-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
 the commit it names, so that a restore checks out the source by it (section 10). A tag of your own takes no part in it, on whatever
 commit, but for one the pattern takes for a release's: a `v`, then three parts with a point between them, each begun by a digit, whatever
 follows it, such as `v2-ours.1.0`. Keep such a one out of the clone you build from: it would name the images in the release's place, and a
@@ -672,10 +672,10 @@ The database starts, initialized empty; then each of the core's pods runs the sc
 and the service's role, the others keeping it, each setting that role's password to the one the core's address holds; then the API, two
 replicas (up to eight: section 7), and the worker. Until the database answers, some seconds, that step ends and is started again, its pods
 shown as `Init:Error` and `Init:CrashLoopBackOff`. The masker's pod starts its two runtimes first and waits for each to say it is ready, the
-judge compiling its kernels on a GPU the first time, about a minute, kept on the pod's volume; then the masker reads their identities and
-starts. Each step says what it did on its standard output, one JSON line: `schema_ready`, `core_started`, `masker_started`,
-`masker_edge_started`; a refusal names its setting and why (`core_start_refused`, `masker_start_refused`), and a runtime whose model did not
-load says why on its last line and ends, Kubernetes starting it again.
+judge compiling its kernels, over a minute, at this start and at each one after; then the masker reads their identities and starts. Each
+step says what it did on its standard output, one JSON line: `schema_ready`, `core_started`, `masker_started`, `masker_edge_started`; a
+refusal names its setting and why (`core_start_refused`, `masker_start_refused`), and a runtime whose model did not load says why on its
+last line and ends, Kubernetes starting it again.
 
 **The models, before users come.** The start knows a few model names, and only to refuse one put on a surface that does not serve it:
 any other name passes as given, `gpt-6.1-terra` and `gpt-6.2-sol` among them, a gateway's `auto`, a `provider/model` name. Only the
@@ -804,34 +804,35 @@ kubectl apply -k <installation> &&
 The core's two processes have ended, within their 27 s, a request in flight answered or refused as at any end, before the first apply. It
 takes every object of the installation but the core's: the database, the pooler, the masker and the front are replaced by the new release's,
 each waited for until its pods are the new revision's and ready -- the masker's once its runtimes have said their identities, the judge
-compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two Deployments back, at the new
-release, their pods' schema's step bringing the schema to that release's with no process of the one before on it, its rows kept. Then the
-folder, which names the new tags, is copied at once where the installation makes copies (section 9): the watch's `copies.<name>.folder`
-stays red until the folder's newest whole copy names the version the database runs. A restore to a moment between the second apply and that
-copy finds the older release's folder with the newer's data, and asks for one thing more ([section 10](#10-the-restore), step 1). The
-database keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
+compiling its kernels as at each start. Only then does the second apply put the core's two Deployments back, at the new release, their pods'
+schema's step bringing the schema to that release's with no process of the one before on it, its rows kept. Then the folder, which names the
+new tags, is copied at once where the installation makes copies (section 9): the watch's `copies.<name>.folder` stays red until the folder's
+newest whole copy names the version the database runs. A restore to a moment between the second apply and that copy finds the older
+release's folder with the newer's data, and asks for one thing more ([section 10](#10-the-restore), step 1). The database keeps its volume:
+a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 **The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
-words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some six seconds for every 100,000 passages on
-a Mac of fifteen cores, 65 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. It waits
-for a transaction open elsewhere that has read the core's tables, as in a `psql` of yours; and an index or a view of your own that uses
-pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`: drop yours, and make it again once the
-core is back. Past some ten million passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says
-`schema_ready`, type the two `rollout status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first
-([section 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume,
-the older one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
+words with it, by itself, before the core's pods are ready. It asks nothing of you but time: for every 100,000 passages, some nineteen
+seconds on a server of eight processors and six on a Mac of fifteen cores, by one process, however many processors the host has. Cut short,
+it is undone whole or done whole, and the pod's next try goes on from there. It waits for a transaction open elsewhere that has read the
+core's tables, as in a `psql` of yours; and an index or a view of your own that uses pg_textsearch stops it, `cannot drop extension
+pg_textsearch because other objects depend on it`: drop yours, and make it again once the core is back. Past some three million passages on
+such a server it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says `schema_ready`, type the two
+`rollout status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first ([section
+7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume, the older
+one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
 
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
-and its reading are within that time, and so are the rebuilds, where they are due: each lasts as long as the database is large. Each `rollout
-status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks (section
-7), and, where that pod is of 1.0.0 or 1.0.1, as long as its runtimes take, which may be the whole of it. On one host tried, of one NVIDIA
-L4, its database of some megabytes, the core was away between four minutes and five minutes and twenty seconds where the pod that ended was
-of 1.0.0 or 1.0.1, the whole of that grace among them, and two minutes and ten seconds where it was of a later release, whose pod ended in a
-second; nearly two minutes of either were the models' load. The front finds the core's new pods some seconds after the last command ends,
-and answers 503 until then: `front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their
-models again, the judge's kernels kept on its volume; where the GPU's driver changed, the judge's start compiles mlx's kernels before it
-says it is ready, which its startup probe allows 300 s (`kubernetes/masker.yaml`), and the masker's pod waits for it.
+and its reading are within that time, and so are the rebuilds, where they are due: each lasts as long as the database is large. Each
+`rollout status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks
+(section 7), and, where that pod is of 1.0.0 or 1.0.1, as long as its runtimes take, which may be the whole of it. On one host tried, of one
+NVIDIA L4, its database of some 200 MB at the most, the core was away between four minutes and five minutes and twenty seconds where the pod
+that ended was of 1.0.0 or 1.0.1, the whole of that grace among them, and between two minutes and ten seconds and three minutes and twenty
+seconds where it was of a later release, whose pod ended in a second; nearly two minutes of either were the models' load. The way back from
+the copy, below, took no longer. The front finds the core's new pods some seconds after the last command ends, and answers 503 until then:
+`front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their models again, the judge
+compiling its kernels before it says it is ready, as at each start, which its startup probe allows 300 s (`kubernetes/masker.yaml`).
 
 **Going back.** The notes of a release say how far back its data goes: `Way back:` names the oldest release that starts again on the
 database as the new one leaves it, or says `a copy alone`. Read this section as the new release holds it, since an older one may not say how

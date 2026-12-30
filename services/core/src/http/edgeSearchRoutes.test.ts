@@ -148,7 +148,7 @@ test('@lesson the search\'s admission reads the credential, its project and the 
     const answer = reply.body as Record<string, unknown>;
     assert.deepEqual(Object.keys(answer).sort(), ['currentEpoch', 'host', 'knownIdentities', 'limits', 'policy', 'profile', 'registryGeneration', 'roots', 'subject', 'ticket', 'ticketExpiresAt', 'vetoes', 'vocabulary']);
     assert.deepEqual([answer.subject, answer.limits, answer.host, answer.knownIdentities, answer.vetoes, answer.registryGeneration, answer.vocabulary, (answer.roots as unknown[]).length, answer.currentEpoch],
-        ['member', null, null, [], { pairs: [], past: false }, 0, { entries: [], ids: [] }, 1, 0]);
+        ['member', null, null, [], { pairs: [], past: false }, 0, { entries: [], keys: [], ids: [] }, 1, 0]);
     assert.deepEqual(answer.policy, { forbidden: [], released: [], key: null, app: null, host: null }, 'the policy, read in the same statement: no switch set, no key\'s level at the edge');
     const claims = claimsOf(String(answer.ticket));
     assert.deepEqual([claims.op, claims.sub, claims.aud, claims.ws, claims.sps, claims.exp, claims.rg], ['search', 'member', 'edge-rest', 'prj', ['default', 'second'], Math.floor(h.clock.now() / 1000) + 300, 0]);
@@ -159,7 +159,7 @@ test('@lesson the search\'s admission reads the credential, its project and the 
     assert.match(reply.statements[1]!, /"vocabulary_counts"/, 'the summary, once the gate admitted the read');
     assert.deepEqual(reply.outcome, { spaces: 2 });
     const kept = await admitSearch(bearer, ['default']);
-    assert.deepEqual([kept.status, kept.statements.length, (kept.body as Record<string, unknown>).vocabulary], [200, 1, { entries: [], ids: [] }],
+    assert.deepEqual([kept.status, kept.statements.length, (kept.body as Record<string, unknown>).vocabulary], [200, 1, { entries: [], keys: [], ids: [] }],
         'the same view, whatever the Spaces asked, its summary kept: the one statement');
 });
 

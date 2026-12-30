@@ -2,21 +2,31 @@
 // only the masker holds (services/masker/src/tags/vocabulary.ts), and the ids of the write's Tier 1 and 2 tags. An entry is of a phrase
 // that the write shows in clear, its word count then 20 characters of base64url; or of how a typed record writes a field of its key
 // (VOCABULARY_KEY_ENTRY). An id is 16 lowercase hex. The core counts each per stored text, lowers the counts when a text is removed or
-// rewritten, and hands the masker, with each question, those above zero, ranked and cut to the bounds below
-// (services/core/src/repositories/vocabularySummary.ts). Every entry and every id of one length, a summary's bytes follow from its counts
-// (vocabularyBytes): its readers bound the counts.
+// rewritten, and hands the masker, with each question, those above zero, ranked and cut to the bounds below, the keys' entries in a list
+// apart (services/core/src/repositories/vocabularySummary.ts). Every entry and every id of one length, a summary's bytes follow from its
+// counts (vocabularyBytes): its readers bound the counts.
 
 /** The characters of an entry, each ASCII: the first 1 to 3, the others base64url's. */
 export const VOCABULARY_ENTRY_LENGTH = 21;
 
 /**
- * How the entry of a field of a typed record's key begins, as the text of a pattern: `2` and an identity's id, where the row holds its tag
- * there, or `2word`, where it shows a word, each before a digest. The entry of a phrase of two words begins so once in 2^24.
+ * How the entry of a field of a typed record's key begins, as the text of a pattern: `2word`, where the row shows a word there; `2` and an
+ * identity's id, where it holds its tag for a value; and `3` and the id, which says of that tag no value; each before a digest. The entry of a
+ * phrase of two words begins so once in 2^24.
  */
-export const VOCABULARY_KEY_ENTRY = '^2([0-9a-f]{16}|word)';
+export const VOCABULARY_KEY_ENTRY = '^(2word|[23][0-9a-f]{16})';
 
-/** The most entries a summary carries to the masker: a project's past it hands the first of its ranking. Provisional. */
+/** The most phrases' entries a summary carries to the masker: a project's past it hands the first of its ranking. Provisional. */
 export const VOCABULARY_MOST_ENTRIES = 65_536;
+
+/** The room that the entries of typed records' keys have of their own in a summary, which no phrase takes, however many a project's pages show. Provisional. */
+export const VOCABULARY_MOST_KEYS = 32_768;
+
+/**
+ * The most entries of keys a summary carries beside so many phrases' entries: their own room, and what the phrases leave of theirs. Past it those that
+ * say how a value is written are kept first, then the most shown.
+ */
+export const vocabularyKeysRoom = (phrases: number): number => VOCABULARY_MOST_KEYS + VOCABULARY_MOST_ENTRIES - phrases;
 
 /** The most identity ids a summary carries: the project's tags past it are cut, the most shown kept. Provisional. */
 export const VOCABULARY_MOST_IDS = 65_536;
@@ -48,8 +58,8 @@ export function isVocabularyId(value: unknown): value is string {
     return typeof value === 'string' && ID.test(value);
 }
 
-/** The bytes of a summary's two lists as JSON in UTF-8, for so many entries and ids: each entry its length and three, each id 19, two brackets each. */
-export function vocabularyBytes(entries: number, ids: number): number {
+/** The bytes of a summary's three lists as JSON in UTF-8, for so many phrases' entries, keys' and ids: each entry its length and three, each id 19, two brackets each. */
+export function vocabularyBytes(entries: number, keys: number, ids: number): number {
     const list = (n: number, width: number) => (n === 0 ? 2 : n * (width + 3) + 1);
-    return list(entries, VOCABULARY_ENTRY_LENGTH) + list(ids, 16);
+    return list(entries, VOCABULARY_ENTRY_LENGTH) + list(keys, VOCABULARY_ENTRY_LENGTH) + list(ids, 16);
 }

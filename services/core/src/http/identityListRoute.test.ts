@@ -178,7 +178,7 @@ test('a list\'s call holds beside its material no more than LIST_CALL_OTHERS_BYT
     const call: IdentityListRequest = {
         workspace: projectIdOf('lists-others'), proof: 'p'.repeat(SERVER_BOUNDS.maxHeaderBytes), body: Buffer.alloc(LIST_BODY_MOST_BYTES).toString('base64url'), clientKey: 'k'.repeat(43),
         result: JSON.stringify(page), forms: Array.from({ length: PAGE_MOST }, () => Array.from({ length: PAGE_MOST }, (_, k) => id(k))),
-        rendering: { policy: { forbidden: [...EXIT_FAMILIES], released: [...EXIT_FAMILIES], key: 'on_request', app: 'on_request', host: 'unverified' }, rows: [], writings: [], wraps: [], released: randomUUID() },
+        rendering: { policy: { forbidden: [...EXIT_FAMILIES], released: [...EXIT_FAMILIES], key: 'on_request', app: 'on_request', host: 'unverified' }, rows: [], writings: [], wraps: [], names: [], released: randomUUID() },
         pairs: { count: LIST_PAIRS_MOST, state: '', roots: [], inputs: [], firsts: [] },
     };
     const others = Buffer.byteLength(JSON.stringify(call));

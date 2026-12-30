@@ -34,16 +34,17 @@ The masker finds them two ways: rules, for closed forms -- e-mail addresses, dom
 codes and account numbers, cards, amounts, IP addresses, and the United States' Social Security numbers and the United Kingdom's National
 Insurance and VAT numbers, by their shape and check --; and a named-entity model, read over the text in windows, which reads names and
 most other categories, and alone reads phones, streets, postcodes, whole addresses, dates of birth, ages, usernames, passports and
-driving licences.
+driving licences. A question, a turn of the chat and a tool's words are read, besides, by the tags that the stores hold
+([Limits](limits.md#search-answers-and-days)).
 A bank code, a routing number, a sort code or an account number is read by its rule only where an English label names it; another
 country's national or tax identifier, or a number labelled in another language, is masked only where the model reads it
 ([Limits](limits.md#numbers-amounts-dates-and-identifiers)).
 Then the project's profile decides what of it is masked, and each name and value is given its tag.
 The model alone reads a text in pieces of it: windows of at most 3,000 units and 2,304 of its tokens, overlapping, and, read again alone,
-stretches of it -- a name's words, those of a link, a label and its number, a container the profile leaves in clear --, each within 8,192 of
-its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units: the rules, a name carried to its
-other occurrences written with a capital or in a script with no capitals, a value's copies, the identities and their partial names, and the
-tags, so that a page past the model's tokens is masked as any page.
+stretches of it -- a name's words, those of a link or of a card with no number, a label and its number, a container the profile leaves in
+clear --, each within 8,192 of its tokens, a longer one not read again. Everything else reads the text whole, a page to its 20,000 units:
+the rules, a name carried to its other occurrences written with a capital or in a script with no capitals, a value's copies, the identities
+and their partial names, and the tags, so that a page past the model's tokens is masked as any page.
 A typed write's records are read together, each value with the ones beside it, and a new value of their key is then written one way in all
 of them ([What holds now](what-holds-now.md#a-records-unit)).
 A text that holds a literal looking like a tag is escaped first, so that no writer can forge one.
@@ -68,7 +69,8 @@ tag.
 ## Identities
 
 A name's identity is its canonical form in the project: the names of persons, organizations and places are one class, so that a name the
-model reads as a person in one text and as a company in another is one identity.
+model reads as a person in one text and as a company in another is one identity, but where the two kinds write it in two canonical forms
+([the forms](../architecture/formats/tags.md#the-canonical-of-a-name)): `Dr Jane Smith`, whose title a person's leaves out.
 In one text -- a page, a memory, a turn --, a partial name -- a first name, a surname, a titled surname, an initial and a surname --
 takes the identity of a full name the text wrote before it first wrote that part, where one full name alone has that part and no veto
 keeps the two apart; a word alone is read as a first name where it is a common one, else as a surname
@@ -76,14 +78,18 @@ keeps the two apart; a word alone is read as a first name where it is a common o
 In a turn, a partial name no full name of its text has takes the identity of the one person of the conversation's last messages whose
 name has that part, where there is one alone; a first name or surname of fewer than three characters, such as "Li" or "Wu", takes none
 from the conversation ([Limits](limits.md#the-chat)).
-Across pages, the identity step joins the forms of one entity into a class: a judge model, run inside the masker, reads two names with the
-passages they stand in and says how likely they are one, and the step publishes the project's classes as a generation. A project whose
-inputs to the step pass 256 MiB, name more than 20,000 identities of names, or hold an item longer than one call to the masker carries,
-gets no new generation from the step while they do; an administrator's link, veto or removal from a class, and an erasure, still publish
-one.
+Across pages, the identity step joins the forms of one entity into a class: a judge model, run inside the masker, reads two names with
+the passages they stand in and says how likely they are one, and the step publishes the project's classes as a generation. Where the
+judge does not take two names for one and only their writing parts them (`S.r.l.` and `SRL`), or, between two organizations, words that
+one of them leaves out at an end (`Ltd`), it is asked again, told what parts them and that a writing, an article or a legal form alone
+makes no other thing; it still decides by the passages, and is told nothing of two names that one of them shows side by side, nor of two
+persons' that a space between words alone parts, who may be two. A project whose inputs to the step pass 256 MiB, name more than 20,000
+identities of names, or hold an item longer than one call to the masker carries, gets no new generation from the step while they do; an
+administrator's link, veto or removal from a class, and an erasure, still publish one.
 The step never makes one person of two persons' full names that share no word: it reads them as apart without asking the judge, and only
 an administrator's link joins them ([Limits](limits.md#identities-one-for-two-and-two-for-one)).
-A search for a name reads every identity of its class.
+A search for a name reads every identity of its class, and a model that writes an answer is told which of the tags it is shown are one,
+but in a request that marks a name to be shown to it in clear.
 An administrator may say that two identities are one, a link that holds against the judge; that two are not, a veto no class crosses; or
 take identities out of a class. Past 2,048 vetoes in a project, a masking carries none and keeps every two names apart instead: a partial
 name then takes no full name's identity.
@@ -129,6 +135,10 @@ Asked in clear, each family of tags leaves in clear only where every level allow
 issuer, the key's app, and, for an MCP host, the administrators' approval of that host; any one of them forbidding it keeps the family
 masked, and the reply says why. Every level allows it unless an administrator forbids it, but two that start closed: a key's read
 cone, and an MCP host no administrator approved.
+A name leaves only where the family its tag writes and the one its project holds it under both do: a statement's line, read before the
+contract that says what a shop is, may keep the shop's name under a place's tag
+([Limits](limits.md#what-is-masked-that-names-no-one-or-as-another-kind)). A name that only such a line has given yet leaves only where the
+three families of names do.
 A key reads the rows others published in its read cone in clear only where its issuer gave that cone the clear. Without it each tag of
 theirs stays a tag, `not_held`, whether or not a value stands behind it, so that the key does not learn which; `gb auth status` tells a key
 its cone's level, `readClear`.
@@ -163,7 +173,8 @@ level and approval it had in its line `app_deleted`, as long as the project. A k
 A search, or a turn, that asks for an answer in clear may mark up to eight names, each once, that its answer's model is shown in clear at
 its last step; a name the masker reads as a card, an amount or another identifier, or one with no letter, is refused.
 Only the names of persons, organizations and places may be released, and only where the project's switch releases that family, which it
-does not until an administrator says so, and where the deployment configures the model that sees them.
+does not until an administrator says so, and where the deployment configures the model that sees them. A name whose tag writes another family
+than its project holds it under is released where both are, and one that only a card's line has given yet where the three are.
 A mark is shown only as the name of a tag the prompt holds, of a family released: a mark that matches none goes unused, and where none
 matches, no name is released.
 The marked names never reach the core, which reads their tags; what the model writes passes the core sealed, and reaches the asker as it

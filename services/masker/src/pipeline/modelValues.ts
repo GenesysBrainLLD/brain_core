@@ -355,7 +355,8 @@ function spokenRun(text: string, start: number, end: number): string {
 /**
  * Whether a span the model read as a value holds what its reading must: a letter or a digit; a phone, a digit or a spoken number as long as
  * the shortest phone; a card, the four digits its tag keeps. One that holds none, "Tel." as a phone, "Visa" as a card, is no value: dropped,
- * it never evicts a span that is one (ner/windows.ts, readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts).
+ * it never evicts a span that is one (ner/windows.ts, readingMasks), and a losing piece is kept only where it holds it (pipeline/readings.ts);
+ * the words of such a card are read again, as a name's may be (pipeline/alone.ts).
  */
 export function holdsItsKind(reading: Reading, text: string, span: { readonly start: number; readonly end: number }): boolean {
     const surface = text.slice(span.start, span.end);
@@ -380,6 +381,12 @@ function wholeOf(spans: ReadonlyArray<{ readonly start: number; readonly end: nu
     length: number): string | undefined {
     return spans.length === 1 && spans[0]!.start === 0 && spans[0]!.end === length ? spans[0]!.canonical : undefined;
 }
+
+/** The readings of a number by which numberKey asks a rule of their own. */
+const OF_A_RULE: ReadonlySet<Reading> = new Set(['national_id', 'tax_id', 'bank_code', 'bank_account']);
+/** Which reading keys a value as this one does, whatever the value: one of all those of a number that no rule of its own keys, an invoice's as a passport's. */
+export const keyedAs = (reading: Reading): Reading =>
+    (TAG_TYPE[reading] !== 'IDENTIFIER' || reading === 'username' || reading === 'ip_address' || OF_A_RULE.has(reading) ? reading : 'other_reference');
 
 /** A number of the floor under its rule's key, where the rule's shape and check hold; else its letters and digits under "id:". */
 function numberKey(reading: Reading, read: string): string {

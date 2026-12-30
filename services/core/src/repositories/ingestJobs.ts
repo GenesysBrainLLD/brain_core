@@ -9,7 +9,7 @@
 // recovery, never a success. The time is the caller's, but a job's arrival and its waits' horizon are the server's clock, one for all
 // processes; a failure is the driver's error, which the worker reduces to its code. ingestJobs.test.ts holds the queue.
 
-import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, lt, lte, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/pg-core';
 import type { Executor, Transaction } from '../../../../packages/db/src/index.ts';
 import type { Namespace, NamespaceKind } from '../../../../packages/kernel-authorization/src/index.ts';
@@ -602,12 +602,14 @@ export async function nextIngestJobDue(db: Executor, at: Date, leasesEndedAfter:
 /**
  * The winning types the registry holds now for the identities of a job's map: what a first stage reads again after GB002, and a later
  * stage as soon as derived.mask answers (derivedWrite.ts, THE REGISTRY'S TYPES). One statement, on those paths alone. An identity the
- * registry does not hold is left out: the value's foreign key refuses the commit, 23503, the writer's error, never a GB002.
+ * registry does not hold is left out: the value's foreign key refuses the commit, 23503, the writer's error, never a GB002. Of `whole`, the ids
+ * a write proposes whole, one it holds of parts alone is left out too: that write's claim gives it the write's type (registryWrite.ts, promotion).
  */
-export async function readTypeMap(db: Executor, projectId: string, ids: readonly string[]): Promise<Readonly<Record<string, string>>> {
+export async function readTypeMap(db: Executor, projectId: string, ids: readonly string[], whole: readonly string[] = []): Promise<Readonly<Record<string, string>>> {
     if (ids.length === 0) return {};
     const rows = await db.select({ id: entityIdentity.entityId, type: entityIdentity.entityType }).from(entityIdentity)
-        .where(and(eq(entityIdentity.projectId, projectId), inArray(entityIdentity.entityId, [...ids])));
+        .where(and(eq(entityIdentity.projectId, projectId), inArray(entityIdentity.entityId, [...ids]),
+            whole.length === 0 ? undefined : or(eq(entityIdentity.partsOnly, false), notInArray(entityIdentity.entityId, [...whole]))));
     return Object.fromEntries(rows.map((row) => [row.id, row.type]));
 }
 

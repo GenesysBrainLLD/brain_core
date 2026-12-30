@@ -1,7 +1,7 @@
 // The rendering of the clear: at the edge in the masker's own TLS, on the sealed path sealed for the reader's reply key
 // (calls/replyRender.ts); the reply kept masked and, beside each distinct tag, its value or the code of why it stays a tag (the frame).
-// A family's value only where the request's exits, narrowed by the levels the core read again, let it out. Each row by its
-// own writings, never merged; a name by the first form in order -- a row's writing, or an answer's cited rows', then the question's --, else
+// A family's value only where the request's exits, narrowed by the levels the core read again, let it out, a name's where they let out the
+// type its project holds it under too (leaving). Each row by its own writings, never merged; a name by the first form in order -- a row's writing, or an answer's cited rows', then the question's --, else
 // the first a writing of its Space holds -- a page's, a brief's or a record's the reader reads, or, for an answer its thread kept, its turn's
 // own --, or one whose shared tag the answer's masking wrote: a name shows as it was written there, never folded to the registry's canonical;
 // a Tier 3 value by the writing a readable row names as its own, or by the question's; a card by its last four digits; no link of the
@@ -12,7 +12,7 @@ import { decodeBase64url } from '../../../../packages/anchor/src/index.ts';
 import { handleShown, type HandleResult, type UndefinedResult } from '../../../../packages/seal/src/index.ts';
 import { parseTags, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
 import {
-    RESULT_TAG, besideValuesOf, type ClearRendering, type ClearRowWritings, type ClearWriting, type ExitFamily, type HeldReason, type SearchAnswerMember,
+    RESULT_TAG, besideValuesOf, type ClearRendering, type ClearRowWritings, type ClearWriting, type ExitFamily, type HeldName, type HeldReason, type SearchAnswerMember,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { CodecRefused, blobEpoch, openComputationResult, openFamilyDictionary } from '../codec/gbc1.ts';
 import type { ComputationResult, ComputedRow } from '../codec/result.ts';
@@ -22,7 +22,7 @@ import { openRootHeld } from '../calls/wraps.ts';
 import { sharedTagOf } from '../pipeline/derived.ts';
 import { forgetTagKeys, type TagKeys } from '../tags/keys.ts';
 import type { Custody } from '../custody/custody.ts';
-import type { FamilyDictionary, HeldForm } from '../entities.ts';
+import { NAME_TYPES, type FamilyDictionary, type HeldForm } from '../entities.ts';
 
 /** A tag of a rendered reply beside its value, or the code of why it stays a tag: a handle not defined with what it read and its branch beside it. */
 export type TagValue = { readonly tag: string; readonly value: string } | { readonly tag: string; readonly reason: HeldReason; readonly result?: UndefinedResult };
@@ -115,10 +115,26 @@ function tagsOf(member: unknown): string[] {
     return [...new Set(seen)];
 }
 
-/** What a tag's family is: its type, a card's CARD; none for one that is no tag a rendering shows. */
-function familyOf(tag: ReturnType<typeof parseTags>[number]): ExitFamily | null {
-    if (tag.kind === 'tier12' || tag.kind === 'tier3') return tag.type;
-    return tag.kind === 'card' ? 'CARD' : null;
+/** Whether a value of a family leaves, of the identity `id` where it is one's. */
+export type Leaves = (family: ExitFamily, id?: string) => boolean;
+
+/**
+ * What leaves of the families `out`: a value of one of them; and a name whose tag may write another type than the one its project holds it
+ * under (`names`, HeldName) where that one is out too, each of a name's three where no context typed it yet. A row written before a context
+ * typed a name keeps the tag it had, of the same id: let out by that tag alone, it would name whom the other tag keeps.
+ */
+export function leaving(out: ReadonlySet<ExitFamily>, names: readonly HeldName[]): Leaves {
+    const held = new Map(names);
+    return (family, id) => {
+        const type = id === undefined ? undefined : held.get(id);
+        return out.has(family) && (type === undefined || (type === null ? NAME_TYPES : [type]).every((one) => out.has(one)));
+    };
+}
+
+/** Whether a tag's value leaves: by its type, a card's CARD, and its identity; never one that is no tag a rendering shows. */
+function tagLeaves(tag: ReturnType<typeof parseTags>[number], leaves: Leaves): boolean {
+    if (tag.kind === 'tier12') return leaves(tag.type, tag.id);
+    return tag.kind === 'tier3' ? leaves(tag.type) : tag.kind === 'card' && leaves('CARD');
 }
 
 type Material = ReturnType<typeof materialOf>;
@@ -128,11 +144,10 @@ type Material = ReturnType<typeof materialOf>;
  * holds; a Tier 3 value by the one of them its namespace names, no other -- a brief's by the brief's write or by its page's, the row's own
  * both. The writing opened for the first tag that needs it, never for a member none of whose tags does.
  */
-function valuesOf(member: unknown, own: { readonly namespace: string | null; readonly also: string | null; readonly space: string }, scope: RenderScope, material: Material): TagValue[] {
+function valuesOf(member: unknown, own: { readonly namespace: string | null; readonly also: string | null; readonly space: string }, leaves: Leaves, material: Material): TagValue[] {
     return tagsOf(member).map((text): TagValue => {
         const tag = parseTags(text)[0]!;
-        const family = familyOf(tag);
-        if (family === null || !scope.out.has(family)) return { tag: text, reason: 'not_output' };
+        if (!tagLeaves(tag, leaves)) return { tag: text, reason: 'not_output' };
         if (tag.kind === 'card') return { tag: text, value: cardShown(tag.last4) };
         if (tag.kind === 'tier12') {
             const held = material.dictionary(own.namespace, own.space)?.forms.find((f) => f.id === tag.id) ?? material.form(own.space, tag.id);
@@ -147,12 +162,9 @@ function valuesOf(member: unknown, own: { readonly namespace: string | null; rea
 /** A value a dictionary holds, beside its tag: null, one past its family's cap, too_long, as its slot holds it. */
 const heldOf = (tag: string, value: string | null): TagValue => (value === null ? { tag, reason: 'too_long' } : { tag, value });
 
-/** A row the clear does not take, its writings none: every tag of it held, a card's too, not_output first where its family stays in. */
-function heldValues(member: unknown, scope: RenderScope): TagValue[] {
-    return tagsOf(member).map((text): TagValue => {
-        const family = familyOf(parseTags(text)[0]!);
-        return { tag: text, reason: family === null || !scope.out.has(family) ? 'not_output' : 'not_held' };
-    });
+/** A row the clear does not take, its writings none: every tag of it held, a card's too, not_output first where it does not leave. */
+function heldValues(member: unknown, leaves: Leaves): TagValue[] {
+    return tagsOf(member).map((text): TagValue => ({ tag: text, reason: tagLeaves(parseTags(text)[0]!, leaves) ? 'not_held' : 'not_output' }));
 }
 
 /**
@@ -198,6 +210,7 @@ function firstOf<T, V>(items: readonly T[], find: (item: T) => V | null | undefi
  */
 export function renderAnswer(scope: RenderScope, member: Pick<SearchAnswerMember, 'text'>, rendering: ClearRendering, question: QuestionMaterial): readonly Rendered[] {
     const material = materialOf(scope, rendering);
+    const leaves = leaving(scope.out, rendering.names);
     const cited = rendering.answer?.cited ?? [];
     const cards = new Set(rendering.answer?.cards ?? []);
     const results = new Map((rendering.answer?.results ?? []).map((result) => [result.handle, result]));
@@ -215,8 +228,7 @@ export function renderAnswer(scope: RenderScope, member: Pick<SearchAnswerMember
         const handles = [...new Set([...member.text.matchAll(/\[RESULT_[0-9a-f]{16}_[1-9][0-9]{0,5}\]/gu)].map((m) => m[0]))];
         const tagged = tagsOf(member.text).map((text): TagValue => {
             const tag = parseTags(text)[0]!;
-            const family = familyOf(tag);
-            if (family === null || !scope.out.has(family)) return { tag: text, reason: 'not_output' };
+            if (!tagLeaves(tag, leaves)) return { tag: text, reason: 'not_output' };
             if (tag.kind === 'card') return cards.has(text) ? { tag: text, value: cardShown(tag.last4) } : { tag: text, reason: 'not_held' };
             if (tag.kind === 'tier12') {
                 // The first writing that holds the name gives it, as too_long where its form is past its family's cap.
@@ -260,12 +272,12 @@ export const nowOf = (row: Readonly<Record<string, unknown>>): string | undefine
  * its record's writes -- its own, or the page's it rests on (ClearRowWritings' `beside`, in besideValuesOf's order) --, and a name that neither
  * holds by the first of its Space that does (valuesOf); one the clear does not take, held.
  */
-function besideRendered(values: readonly (string | null)[], writings: ClearRowWritings, scope: RenderScope, material: Material): TagValue[] {
+function besideRendered(values: readonly (string | null)[], writings: ClearRowWritings, leaves: Leaves, material: Material): TagValue[] {
     const rendered = new Map<string, TagValue>();
     values.forEach((value, at) => {
         const tags = value === null ? [] : tagsOf(value).filter((tag) => !rendered.has(tag));
         const own = writings?.beside[at] ?? null;
-        const shown = own === null ? heldValues(tags, scope) : valuesOf(tags, { namespace: own.writing, also: own.also, space: own.space }, scope, material);
+        const shown = own === null ? heldValues(tags, leaves) : valuesOf(tags, { namespace: own.writing, also: own.also, space: own.space }, leaves, material);
         for (const v of shown) rendered.set(v.tag, v);
     });
     return [...rendered.values()];
@@ -279,10 +291,11 @@ function besideRendered(values: readonly (string | null)[], writings: ClearRowWr
  */
 export function renderRows(scope: RenderScope, data: ReadonlyArray<Readonly<Record<string, unknown>>>, rendering: ClearRendering): Array<Readonly<Record<string, unknown>>> {
     const material = materialOf(scope, rendering);
+    const leaves = leaving(scope.out, rendering.names);
     try {
         return data.map((row, at) => {
             const writings = rendering.rows[at] ?? null;
-            const text = (member: unknown, own: Parameters<typeof valuesOf>[1] | null) => (own === null ? heldValues(member, scope) : valuesOf(member, own, scope, material));
+            const text = (member: unknown, own: Parameters<typeof valuesOf>[1] | null) => (own === null ? heldValues(member, leaves) : valuesOf(member, own, leaves, material));
             const now = nowOf(row);
             const beside = besideValuesOf(row);
             return {
@@ -292,7 +305,7 @@ export function renderRows(scope: RenderScope, data: ReadonlyArray<Readonly<Reco
                     ? { briefValues: text(row.brief, writings && { namespace: writings.brief, also: writings.text, space: writings.space }) } : {}),
                 ...(now === undefined ? {} : { nowValues: text(now, writings === null || writings.now === null ? null
                     : { namespace: writings.now.writing, also: null, space: writings.now.space }) }),
-                ...(beside.every((value) => value === null) ? {} : { besideValues: besideRendered(beside, writings, scope, material) }),
+                ...(beside.every((value) => value === null) ? {} : { besideValues: besideRendered(beside, writings, leaves, material) }),
             };
         });
     } finally {

@@ -10,11 +10,11 @@ import { EXIT_FAMILIES } from '../../../../packages/masker-wire/src/index.ts';
 import { decodeFrame, encodeFrame, type FramePair, type PairSide } from '../../../../packages/seal/src/index.ts';
 import { unsureAt } from '../../../../packages/identity-classes/src/classes.ts';
 import { sealFamilyDictionary } from '../codec/gbc1.ts';
-import { materialOf } from '../edge/render.ts';
+import { leaving, materialOf } from '../edge/render.ts';
 import { sealArchive } from '../identity/archives.ts';
 import { STATE_KEY } from '../identity/step.ts';
 import { assertAlike } from '../testing/cost.ts';
-import { namedPairs, unsurePairs } from './identityList.ts';
+import { identityForms, namedPairs, unsurePairs } from './identityList.ts';
 import { SPACE, WORKSPACE, random, sealedWorld, wireWrap } from './testing/world.ts';
 import { openRootHeld } from './wraps.ts';
 
@@ -128,8 +128,9 @@ test('@lesson each slot asked names two sides, a pair\'s or none\'s: as many sid
 });
 
 // @lesson -- red with a side named off another writing than its own first, by another form than its first there, or held to its cap by
-// another measure than its UTF-8 bytes (identityList.ts, firstForms and sideOf): a side named by a form its first writing does not begin.
-test('@lesson a pair\'s sides are named by each name\'s first form in its own first writing, not a later form nor another writing\'s; a value at its family\'s cap in UTF-8 bytes named, one past it in bytes and within it in characters too_long', async () => {
+// another measure than its UTF-8 bytes (identityList.ts, firstForms and sideOf): a side named by a form its first writing does not begin. Red with a side or
+// a form let out by the type its tag says alone (sideOf, identityForms): a name that its project keeps as another's.
+test('@lesson a pair\'s sides are named by each name\'s first form in its own first writing, not a later form nor another writing\'s; a value at its family\'s cap in UTF-8 bytes named, one past it in bytes and within it in characters too_long; one whose project holds it under a family that stays, or under none yet, not_output, beside its forms too', async () => {
     const world = await sealedWorld();
     const key = world.custody.openEpochKey(WORKSPACE, SPACE, world.epoch, 'encrypt');
     const [W1, W2, W3, W4] = ['1a', '2b', '3c', '4d'].map((h) => h.repeat(8)) as [string, string, string, string];
@@ -154,12 +155,19 @@ test('@lesson a pair\'s sides are named by each name\'s first form in its own fi
     const material = materialOf({ custody: world.custody, workspace: WORKSPACE, spaces: [SPACE], out }, { writings, wraps: [wireWrap(world.epoch)] });
     try {
         const firsts = new Map([[A, W1], [B, W2], [C, W3], [D, W4]]);
-        const named = namedPairs(world.custody, WORKSPACE, { state: sealed, roots: [world.root], inputs: [], firsts }, 2, material, out);
+        const named = namedPairs(world.custody, WORKSPACE, { state: sealed, roots: [world.root], inputs: [], firsts }, 2, material, leaving(out, []));
         const side = (id: string, value: string | null): PairSide => (value === null ? { id, type: 'PERSON', code: 'too_long' } : { id, type: 'PERSON', code: 'value', value });
         assert.deepEqual(named.pairs, [
             { held: true, of: 2, threshold: 0.5, score: 0.5, a: side(C, 'x'.repeat(64)), b: side(D, null) },
             { held: true, of: 2, threshold: 0.5, score: 0.45, a: side(A, 'Greta Lindqvist'), b: side(B, 'Bosse Ekberg') },
         ]);
+        // The judge read A and B as persons; their project holds A as an organization by now, and says no type of B yet: what leaves asks those too.
+        const [some, kept] = [new Set([...out].filter((family) => family !== 'ORGANIZATION')), { code: 'not_output', type: 'PERSON' } as const];
+        const since = namedPairs(world.custody, WORKSPACE, { state: sealed, roots: [world.root], inputs: [], firsts }, 2, material, leaving(some, [[A, 'ORGANIZATION'], [B, null], [C, 'PERSON']]));
+        assert.deepEqual(since.pairs.flatMap((pair) => (pair.held ? [pair.a, pair.b] : [])), [side(C, 'x'.repeat(64)), side(D, null), { id: A, ...kept }, { id: B, ...kept }]);
+        const shown = leaving(out, [[A, 'ORGANIZATION'], [B, null]]);
+        const forms = (leaves: typeof shown) => [A, B].map((id, i) => identityForms({ id, type: 'PERSON', forms: 1 }, [[W1, W2][i]!], material, leaves).map((form) => ('value' in form ? form.value : form.reason)));
+        assert.deepEqual([forms(shown), forms(leaving(some, [[A, 'ORGANIZATION'], [B, null]])), forms(leaving(some, []))], [[['Greta Lindqvist'], ['Bosse Ekberg']], [['not_output'], ['not_output']], [['Greta Lindqvist'], ['Bosse Ekberg']]]);
     } finally {
         material.forget();
     }

@@ -423,8 +423,8 @@ function accepteds(c: Series): Json[] {
         sealParts(c, [[...formsHead(1, 0, 2), ...entry(ORLA, TYPE_CODE.PERSON, 2, [undefined, undefined], WIDTH.PERSON),
             ...entry(BRENNICK, TYPE_CODE.ORGANIZATION, 1, ['Brennick Foundry'], WIDTH.ORGANIZATION)]], []),
         { tier3: [], forms: [{ id: BRENNICK, form: 'Brennick Foundry' }] }, writeShape([tag(ORLA, 'PERSON', 2), tag(BRENNICK, 'ORGANIZATION', 1)], [], false)));
-    list.push(accepted('an occurrence detected as a type of another class', 'a person\'s occurrence detected as none, an e-mail\'s as a person: the masker writes neither, and '
-        + 'whether a reading may is the reader\'s to judge',
+    list.push(accepted('an occurrence detected as a type of another class', 'a person\'s occurrence detected as none, as a card\'s words alone read one, and an e-mail\'s as a person: '
+        + 'the masker writes no such second one, and whether a reading may is the reader\'s to judge',
     sealParts(c, [[...formsHead(1, 1, 2), ...entry(ORLA, TYPE_CODE.PERSON, 1, ['Orla Fenwick'], WIDTH.PERSON), ...occurrence(0, DETECTED.none, false), ...pairs([], 1),
         ...entry(ORLA_MAIL, TYPE_CODE.EMAIL, 1, ['orla@brennick.example'], WIDTH.EMAIL), ...occurrence(0, DETECTED.PERSON, false), ...pairs([], 1)]], []), {
         tier3: [], forms: [{ id: ORLA, form: 'Orla Fenwick' }, { id: ORLA_MAIL, form: 'orla@brennick.example' }],

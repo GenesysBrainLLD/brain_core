@@ -381,7 +381,7 @@ lesson('what the masker is handed: the envelope and its proof, the credential\'s
             subject, workspace: PROJECT, spaces: [SPACE], operation: route.operation, phase: 'create', sid: bearerSecretHash(by.bearer), currentEpoch: 2,
             clientKey: by.key.publicJwk.x, policy: { locale: 'en', forbidden: [], released: [], key: by === agent ? 'on_request' : null, app: by === agent ? 'on_request' : null, host: null },
         });
-        assert.deepEqual([handedProof, envelope.split('.').length, roots.length, vocabulary], [proof, 5, 1, { entries: [], ids: [] }]);
+        assert.deepEqual([handedProof, envelope.split('.').length, roots.length, vocabulary], [proof, 5, 1, { entries: [], keys: [], ids: [] }]);
         assert.equal(answer.headers.get('cache-control'), 'no-store');
         const opened = await openReply(JSON.stringify(answer.body), { replyKey, operationId: route.operationId, proof });
         assert.ok(opened.ok, JSON.stringify(opened));

@@ -17,7 +17,7 @@ import {
 } from '../../../../packages/seal/src/index.ts';
 import type { Clock } from '../custody/cache.ts';
 import type { Custody } from '../custody/custody.ts';
-import { materialOf } from '../edge/render.ts';
+import { leaving, materialOf, type Leaves } from '../edge/render.ts';
 import { ArchiveUnopenable, openArchive } from '../identity/archives.ts';
 import { STATE_KEY, type StepState } from '../identity/step.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
@@ -71,9 +71,9 @@ export type ListedForm = { readonly tag: string; readonly value: string } | { re
  * first to stand; one too_long where a writing holds a form past its family's cap; not_held after them; not_output each, its family held
  * back. The edge shows them as they are; the sealed path writes each in a slot at its family's cap, too_long past it.
  */
-export function identityForms(identity: ListedSlots, namespaces: readonly string[], material: ReturnType<typeof materialOf>, out: ReadonlySet<ExitFamily>): ListedForm[] {
+export function identityForms(identity: ListedSlots, namespaces: readonly string[], material: ReturnType<typeof materialOf>, leaves: Leaves): ListedForm[] {
     const tag = `[${identity.type}_${identity.id}]`;
-    if (!out.has(identity.type)) return namespaces.map(() => ({ tag, reason: 'not_output' }));
+    if (!leaves(identity.type, identity.id)) return namespaces.map(() => ({ tag, reason: 'not_output' }));
     const held = new Map<string, number>();
     let past = false;
     for (const namespace of namespaces) {
@@ -187,8 +187,8 @@ function firstForms(firsts: ReadonlyMap<string, string>, material: ReturnType<ty
 }
 
 /** A side of a pair: its identity's type as the state read it, and its first form (firstForms), or why it stays a tag. */
-function sideOf(id: string, type: PairType, forms: ReadonlyMap<string, FirstForm>, out: ReadonlySet<ExitFamily>): PairSide {
-    if (!out.has(type)) return { id, type, code: 'not_output' };
+function sideOf(id: string, type: PairType, forms: ReadonlyMap<string, FirstForm>, leaves: Leaves): PairSide {
+    if (!leaves(type, id)) return { id, type, code: 'not_output' };
     const held = forms.get(id);
     if (held === undefined) return { id, type, code: 'not_held' };
     if (held.form === null || held.bytes > (FAMILY_CAPS[type] as number)) return { id, type, code: 'too_long' };
@@ -199,7 +199,7 @@ function sideOf(id: string, type: PairType, forms: ReadonlyMap<string, FirstForm
  * The pairs a list renders, the sealed call's and the edge's: the state opened under the workspace's roots, their keys forgotten at once;
  * every first writing opened (firstForms); `count` records of the pairs the judge is unsure of past the inputs (unsurePairs).
  */
-export function namedPairs(custody: Custody, workspace: string, pairs: ListPairs, count: number, material: ReturnType<typeof materialOf>, out: ReadonlySet<ExitFamily>): NamedPairs {
+export function namedPairs(custody: Custody, workspace: string, pairs: ListPairs, count: number, material: ReturnType<typeof materialOf>, leaves: Leaves): NamedPairs {
     const { keys } = openRootHeld(custody, workspace, pairs.roots);
     let state: StepState;
     try {
@@ -212,7 +212,7 @@ export function namedPairs(custody: Custody, workspace: string, pairs: ListPairs
     }
     const forms = firstForms(pairs.firsts, material);
     const types = new Map(state.types);
-    return unsurePairs(state, pairs.inputs, count, (id) => sideOf(id, types.get(id) as PairType, forms, out));
+    return unsurePairs(state, pairs.inputs, count, (id) => sideOf(id, types.get(id) as PairType, forms, leaves));
 }
 
 /** A side of a pair as a reader takes it beside its tag, [TYPE_<id>]: its value, or why it stays a tag. */
@@ -238,13 +238,14 @@ export function identityList(call: IdentityListCall, deps: { readonly custody: C
     const out = listedFamilies(call.rendering);
     const spaces = [...new Set(call.rendering.writings.map((writing) => writing.space))];
     const material = materialOf({ custody: deps.custody, workspace: call.workspace, spaces, out }, call.rendering);
+    const leaves = leaving(out, call.rendering.names);
     try {
         const sections: FrameSection[] = [];
         call.page.forEach((identity, i) => {
-            for (const form of identityForms(identity, call.forms[i]!, material, out)) sections.push({ place: 'form', index: sections.length, slots: [slotOf(form.tag, form)] });
+            for (const form of identityForms(identity, call.forms[i]!, material, leaves)) sections.push({ place: 'form', index: sections.length, slots: [slotOf(form.tag, form)] });
         });
         if (call.pairs !== null) {
-            namedPairs(deps.custody, call.workspace, call.pairs, call.pairs.count, material, out).pairs.forEach((pair, index) => sections.push({ place: 'pair', index, slots: [], pair }));
+            namedPairs(deps.custody, call.workspace, call.pairs, call.pairs.count, material, leaves).pairs.forEach((pair, index) => sections.push({ place: 'pair', index, slots: [], pair }));
         }
         const frame = encodeFrame(sections);
         const answer = sealRendered({ replyKey: asked.replyKey, operationId: 'listIdentities', proof: call.proof, result: call.result, frame }, deps.custody.currentReplySigner());

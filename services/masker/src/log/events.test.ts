@@ -44,7 +44,7 @@ test('the permission: a lawful line of each event is written whole, a request\'s
     writer.request(TRACE, 'WARNING', 'masker_call_answered', { call: 'ingest_fingerprint', status: 422, durationMs: 1, refusal: 'envelope_expired' });
     writer.request(TRACE, 'INFO', 'masker_call_answered', {
         call: 'question_mask', status: 200, durationMs: 2, readings: 3, masked: 2, droppedValueWords: 1, droppedSurface: 0, keptHeld: 1, keptSplit: 0, keptNested: 0,
-        vocabularyEntries: 120, vocabularyIds: 7, known: 4,
+        takenHeld: 2, vocabularyEntries: 120, vocabularyKeys: 9, vocabularyIds: 7, known: 4,
     });
     writer.request(TRACE, 'ERROR', 'masker_call_answered', { call: 'no_route', status: 404, durationMs: 0, failure: 'not_found' });
     writer.request(TRACE, 'INFO', 'masker_call_unanswered', { call: 'epoch_reseal', durationMs: 2 });
@@ -53,7 +53,7 @@ test('the permission: a lawful line of each event is written whole, a request\'s
     const lines = parsed();
     assert.equal(lines.length, 13);
     assert.deepEqual([lines[12]!.route, lines[12]!.problem, lines[12]!.refusal, lines[12]!.coreCalls], ['edge_ingest', 'unavailable', 'masker_busy', 1]);
-    assert.deepEqual([lines[8]!.call, lines[8]!.droppedValueWords, lines[8]!.vocabularyEntries], ['question_mask', 1, 120]);
+    assert.deepEqual([lines[8]!.call, lines[8]!.droppedValueWords, lines[8]!.takenHeld, lines[8]!.vocabularyEntries, lines[8]!.vocabularyKeys], ['question_mask', 1, 2, 120, 9]);
     assert.equal(writer.refusals().total, 0);
     assert.equal(lines[6]!['logging.googleapis.com/trace'], TRACE);
     assert.equal(lines[0]!['logging.googleapis.com/trace'], undefined);

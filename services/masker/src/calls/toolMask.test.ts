@@ -110,7 +110,7 @@ test('@lesson a filter\'s value is masked as the rows of the field that asks it 
     const keys = world.custody.openRoot(WORKSPACE, world.root);
     const code = 'LB-1042';
     const read: QuestionCallDeps = { ...deps(world), ner: nerDouble({ names: [{ surface: code, category: 'driving_licence' }] }) };
-    const vocabulary = { entries: new Set([keyWordEntry(keys, { type: 'agreement', field: 'terms' }, code, true), ...maskedTextEntries(keys, 'Code: #435').vocabulary.entries]), ids: new Set<string>() };
+    const vocabulary = { entries: new Set(maskedTextEntries(keys, 'Code: #435').vocabulary.entries), keys: new Set([keyWordEntry(keys, { type: 'agreement', field: 'terms' }, code, true)]), ids: new Set<string>() };
     const ask = async (type: string, where: unknown) => (await toolMask({ ...toolCall(world, 'records', { spaces: [SPACE], type, where }), vocabulary }, read, new AbortController().signal)).answer.call.where;
     const tag = (await ask('agreement', { role: code }) as { role: string }).role;
     assert.match(tag, /^\[IDENTIFIER_[0-9a-f]{16}\]$/u, 'as a question');
@@ -130,10 +130,11 @@ test('@lesson a name that a key\'s rows hold under a tag, and other texts show, 
     const world = await sealedWorld();
     const keys = world.custody.openRoot(WORKSPACE, world.root);
     const name = 'Corvina', id = identify(keys, 'LOCATION', canonicalName(name, 'LOCATION')).id;
-    const entries = new Set([keyTagEntry(keys, { type: 'agreement', field: 'terms' }, { type: 'LOCATION', id }, name, true), ...maskedTextEntries(keys, 'Corvina is out').vocabulary.entries]);
+    const entries = new Set(maskedTextEntries(keys, 'Corvina is out').vocabulary.entries);
+    const ofKeys = new Set([keyTagEntry(keys, { type: 'agreement', field: 'terms' }, { type: 'LOCATION', id }, name, true)]);
     const read: QuestionCallDeps = { ...deps(world), ner: nerDouble({ names: [{ surface: name, category: 'person' }] }) };
     const where = { field: { terms: name }, terms: name, contains: { terms: name } };
-    const { answer } = await toolMask({ ...toolCall(world, 'records', { spaces: [SPACE], type: 'agreement', where }), vocabulary: { entries, ids: new Set() } }, read, new AbortController().signal);
+    const { answer } = await toolMask({ ...toolCall(world, 'records', { spaces: [SPACE], type: 'agreement', where }), vocabulary: { entries, keys: ofKeys, ids: new Set() } }, read, new AbortController().signal);
     const tag = `[LOCATION_${id}]`;
     assert.deepEqual(answer.call.where, { field: { terms: tag }, terms: tag, contains: { terms: name } });
 });
@@ -247,7 +248,7 @@ test('the channel\'s body of a tool: its operation an opened tool\'s, its vocabu
     const catalog = [{ type: 'agreement', fields: ['object', 'terms'] }];
     const wire = (call: ToolMaskCall): Record<string, unknown> => ({
         envelope: call.envelope, proof: call.proof, context: { ...call.context, policy: { locale: 'en', forbidden: [], released: [], key: null, app: null, host: null } }, roots: call.roots.map(wireWrap),
-        knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: call.vocabulary === null ? null : { entries: [], ids: [] }, catalog: call.catalog === null ? null : catalog,
+        knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: call.vocabulary === null ? null : { entries: [], keys: [], ids: [] }, catalog: call.catalog === null ? null : catalog,
     });
     for (const tool of OPENED_TOOL_NAMES) {
         const body = wire(toolCall(world, tool, { spaces: [SPACE] }));
@@ -255,7 +256,7 @@ test('the channel\'s body of a tool: its operation an opened tool\'s, its vocabu
         // The project's profile, read as every masking call reads it; none, or one of another form, the core's defect.
         assert.deepEqual(readToolMask({ ...body, profile: { version: 2, off: ['person'] } }).profile, { version: 2, off: ['person'] }, tool);
         for (const odd of [undefined, { version: 0, off: ['person'] }]) assert.throws(() => readToolMask({ ...body, profile: odd }), MalformedCall, `${tool}: ${JSON.stringify(odd)}`);
-        const flipped = { ...body, vocabulary: body.vocabulary === null ? { entries: [], ids: [] } : null };
+        const flipped = { ...body, vocabulary: body.vocabulary === null ? { entries: [], keys: [], ids: [] } : null };
         assert.throws(() => readToolMask(flipped), MalformedCall, `${tool}: its vocabulary ${toolMasks(tool) ? 'missing' : 'sent'}`);
         assert.throws(() => readToolMask({ ...body, catalog: body.catalog === null ? catalog : null }), MalformedCall, `${tool}: its catalog ${namesTheCatalog(tool) ? 'missing' : 'sent'}`);
     }

@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VOCABULARY_ENTRY_LENGTH, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, vocabularyBytes } from './vocabulary.ts';
+import { VOCABULARY_ENTRY_LENGTH, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, isVocabularyEntry, isVocabularyId, vocabularyBytes, vocabularyKeysRoom } from './vocabulary.ts';
 
 const UTF8 = new TextEncoder();
 const ID = 'c3178abc5bb4c827';
@@ -19,12 +19,19 @@ test('@lesson an entry is its phrase\'s word count, 1 to 3, then 20 base64url ch
 });
 
 test('@lesson a summary\'s bytes follow from its counts: every entry and every id of one length, its JSON is vocabularyBytes, at most at the bounds', () => {
-    for (const [e, i] of [[0, 0], [1, 0], [0, 1], [3, 2], [500, 70]] as const) {
-        const summary = { entries: Array.from({ length: e }, (_, n) => entry(1, n)), ids: Array.from({ length: i }, (_, n) => n.toString(16).padStart(16, '0')) };
-        const bytes = UTF8.encode(JSON.stringify(summary.entries)).length + UTF8.encode(JSON.stringify(summary.ids)).length;
-        assert.equal(vocabularyBytes(e, i), bytes, `${e} entries, ${i} ids`);
+    for (const [e, k, i] of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [3, 5, 2], [500, 30, 70]] as const) {
+        const summary = {
+            entries: Array.from({ length: e }, (_, n) => entry(1, n)), keys: Array.from({ length: k }, (_, n) => entry(2, n)),
+            ids: Array.from({ length: i }, (_, n) => n.toString(16).padStart(16, '0')),
+        };
+        const bytes = [summary.entries, summary.keys, summary.ids].reduce((sum, list) => sum + UTF8.encode(JSON.stringify(list)).length, 0);
+        assert.equal(vocabularyBytes(e, k, i), bytes, `${e} entries, ${k} keys', ${i} ids`);
     }
-    // At the bounds: 65,536 entries of 21 characters and 65,536 ids of 16, under 3 MB of the masker's 32 MiB body.
-    assert.equal(vocabularyBytes(VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS), 65_536 * 24 + 1 + 65_536 * 19 + 1);
-    assert.ok(vocabularyBytes(VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS) < 3_000_000);
+    // At the bounds: 65,536 entries of 21 characters, the keys' in their own room and 65,536 ids of 16, under 4 MB of the masker's 32 MiB body.
+    const most = vocabularyBytes(VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_KEYS, VOCABULARY_MOST_IDS);
+    assert.equal(most, 65_536 * 24 + 1 + VOCABULARY_MOST_KEYS * 24 + 1 + 65_536 * 19 + 1);
+    assert.ok(most < 4_000_000);
+    // The room that fewer phrases leave is the keys', and the bytes at the bounds the same.
+    assert.deepEqual([0, 1, VOCABULARY_MOST_ENTRIES].map(vocabularyKeysRoom), [VOCABULARY_MOST_KEYS + VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_KEYS + VOCABULARY_MOST_ENTRIES - 1, VOCABULARY_MOST_KEYS]);
+    for (const phrases of [1, 1_000, VOCABULARY_MOST_ENTRIES]) assert.equal(vocabularyBytes(phrases, vocabularyKeysRoom(phrases), VOCABULARY_MOST_IDS), most);
 });

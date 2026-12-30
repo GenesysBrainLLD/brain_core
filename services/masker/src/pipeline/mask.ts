@@ -28,7 +28,7 @@ import { mintNamespace } from '../tags/namespace.ts';
 import { canonicalName, softHyphensApart } from '../tags/normalize.ts';
 import { CANONICAL_BYTES, capOf } from '../codec/content.ts';
 import { maskedBy, type MaskedBy, type WindowPlan } from '../maskedBy.ts';
-import type { Candidate, ValueCandidate } from './candidate.ts';
+import type { Candidate, NameCandidate, ValueCandidate } from './candidate.ts';
 import { corefer, lookupParts } from './coreference.ts';
 import type { GateName } from './gates.ts';
 import { utf8Length } from './largeValue.ts';
@@ -179,6 +179,11 @@ export type MaskDeps = {
      * carry two tags.
      */
     readonly knownTypes?: ReadonlyMap<string, NameType>;
+    /**
+     * A turn's (calls/turnMask.ts): the types that the stores' tags stand under of the names its asker's view shows and `knownTypes` lacks, those
+     * whose type no context gave among them: what a word that takes such a tag is written as (heldTags.ts), and no name's type anywhere else.
+     */
+    readonly shownTypes?: ReadonlyMap<string, NameType>;
     /** The project's vetoes the core read beside the generation: no join of two names this masking makes crosses one (tags/vetoes.ts). None, every join. */
     readonly vetoes?: Vetoes;
     /**
@@ -228,6 +233,8 @@ export type IdentityProposal = {
     readonly commitment: string;
     readonly canonical: string;
     readonly words?: readonly string[];
+    /** A name whose type no reading in a context gives (pipeline/candidate.ts): the registry keeps it as one read in part. */
+    readonly unsettled?: true;
 };
 
 export type MaskCounts = {
@@ -491,10 +498,12 @@ export async function maskInStretches(clear: string, stretches: ReadonlyArray<{ 
 
 /**
  * A page's registry (docs/architecture/formats/codec.md, "A page's registry"), from its spans and their tags in their order: each Tier 1 and 2 tag's occurrences,
- * each the place of the surface that stood there among its identity's surfaces, whether the coreference linked it and a name's span's own type;
- * and each identity given a writing inside a URL in place of another, with that one's id under its span's type. None where the write names no entity.
+ * each the place of the surface that stood there among its identity's surfaces, whether the coreference linked it and a name's span's own type,
+ * none where no context gave it (`unsettled`, the canonicals whose type none did); and each identity given a writing inside a URL in place of
+ * another, with that one's id under its span's type. None where the write names no entity.
  */
-export function registryOf(planned: readonly Planned[], tagged: ReadonlyArray<{ readonly tag: string }>, forms: readonly DisplayForm[], keys: TagKeys): Pick<FamilyDictionary, 'occurrences' | 'urlWritings'> {
+export function registryOf(planned: readonly Planned[], tagged: ReadonlyArray<{ readonly tag: string }>, forms: readonly DisplayForm[], keys: TagKeys,
+    unsettled: ReadonlySet<string> = new Set()): Pick<FamilyDictionary, 'occurrences' | 'urlWritings'> {
     const places = new Map<string, Map<string, number>>();
     for (const f of forms) {
         const surfaces = places.get(f.id) ?? new Map<string, number>();
@@ -507,7 +516,8 @@ export function registryOf(planned: readonly Planned[], tagged: ReadonlyArray<{ 
         const read = tagAt(tag, 0);
         if (read === null || read.kind !== 'tier12') return;
         const p = planned[i] as Planned;
-        occurrences.push({ id: read.id, place: places.get(read.id)!.get(p.value)!, linked: p.linked === true, detected: isName(p.span.type) ? p.span.type : null });
+        const guessed = (p.span as NameCandidate).ofCard === true || unsettled.has(p.canonical!);
+        occurrences.push({ id: read.id, place: places.get(read.id)!.get(p.value)!, linked: p.linked === true, detected: isName(p.span.type) && !guessed ? p.span.type : null });
         if (p.inPlaceOf === undefined) return;
         const inPlaceOf = identify(keys, p.inPlaceOf.type, p.inPlaceOf.canonical).id;
         pairs.set(`${read.id}${inPlaceOf}`, { writing: read.id, inPlaceOf });
@@ -755,7 +765,11 @@ export function writeOfPlan(planned_: WholePlan, deps: MaskDeps) {
     const namespace = mintNamespace(deps.random);
     const { tagged, identities, tier3, forms, anchors, cards, redactedLarge } = tagSpans(planned, savedTypes, deps.keys, namespace);
     const masked = writeMasked(escaped, tagged);
-    const registry = registryOf(planned, tagged, forms, deps.keys);
+    // The names whose type no context gives, at no place of the text.
+    const names = planned.filter((p) => isName(p.span.type));
+    const settled = new Set(names.filter((p) => (p.span as NameCandidate).unsettled !== true).map((p) => p.canonical));
+    const unsettled = new Set(names.map((p) => p.canonical!).filter((canonical) => !settled.has(canonical)));
+    const registry = registryOf(planned, tagged, forms, deps.keys, unsettled);
     lap('tags');
 
     const all = [...identities.values()];
@@ -780,7 +794,7 @@ export function writeOfPlan(planned_: WholePlan, deps: MaskDeps) {
         namespace,
         anchors,
         identities: all.map((i) => ({ id: i.id, class: i.class, type: i.type, commitment: i.commitment, canonical: i.canonical,
-            ...(i.class === 'name' && i.type === 'PERSON' ? { words: nameWordKeys(deps.keys, i) } : {}) })),
+            ...(i.class === 'name' && i.type === 'PERSON' ? { words: nameWordKeys(deps.keys, i) } : {}), ...(i.class === 'name' && unsettled.has(i.canonical) ? { unsettled: true as const } : {}) })),
         mentionLookup,
         urlWritings,
         dictionary: { tier3, forms: heldForms(forms, all), ...registry },
@@ -832,7 +846,7 @@ function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, a
     let resolved = first;
     let { places, writings } = written(resolved.spans, new Map());
     const named = places.flatMap(({ start, own, writing }) => writing.flatMap((s): NerSpan[] => (isName(s.type) && !own.some((o) => o.start === s.start && o.end === s.end)
-        ? [{ start: start + s.start, end: start + s.end, type: s.type, category: KNOWN_READING[s.type], score: 1 }] : [])));
+        ? [{ start: start + s.start, end: start + s.end, type: s.type, category: KNOWN_READING[s.type], score: 1, ...((s as NameCandidate).unsettled === true ? { ofCard: true as const } : {}) }] : [])));
     const keyed = takenBy(places);
     const others = keys.words.map((s) => ({ ...s, start: at(s.start), end: at(s.end) })).filter((s) => !keyed.overlaps(s));
     const copies = writtenAgain(escaped, spansOf(places), resolved.spans, others)
@@ -867,8 +881,9 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     const detected = deps.detect === undefined ? detectAll(pinned(escaped), undefined, true) : deps.detect(pinned(escaped));
     lap('detectors');
     const read = escaped === '' ? [] : await deps.findNames(deps.ner, escaped, signal);
-    // The names read alone (pipeline/alone.ts): a name's longer run read whole; not where the profile leaves every name they add in clear and
-    // the registry knows no name, which would keep one masked. The sums a free label may name asked in the same call (askedSums).
+    // The names read alone (pipeline/alone.ts): a name's longer run read whole, and the words the model took for a card; neither where the profile
+    // leaves every name it adds in clear and the registry knows no name, which would keep one masked. The sums a free label may name asked in
+    // the same call (askedSums).
     const alone = { texts: 0, sent: 0 };
     // A sum the model read in its context is one, unasked; one it read as another value, or as none, is asked (askedSums).
     const amountAt = new Uint8Array(escaped.length + 1);
@@ -877,11 +892,11 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     // Each within the tokens of one text, as every text the model reads: a label past them, on a page past them, is not asked.
     const labels = [...new Set(detected.flatMap((s) => (s.ask === undefined || readAsASum(s) ? [] : [modelView(s.ask.text)])))].filter((t) => modelTokens(t) <= MAX_MODEL_TOKENS);
     const sums: AlsoAsked = { texts: labels.slice(0, LABELS_ASKED_MOST), answers: new Map() };
-    const releasesAll = READ_ALONE.every((c) => (deps.profile ?? DEFAULT_PROFILE).off.has(c as Category)) && (deps.knownTypes === undefined || deps.knownTypes.size === 0);
+    const releases = (names: readonly Reading[]) => names.every((c) => (deps.profile ?? DEFAULT_PROFILE).off.has(c as Category)) && (deps.knownTypes === undefined || deps.knownTypes.size === 0);
     let aloneSpans: readonly NerSpan[] = read;
-    if (deps.identifiersAsWords === true || releasesAll) {
+    if (deps.identifiersAsWords === true || releases([...READ_ALONE, 'person'])) {
         for (const [text, spans] of await askedAlone(deps.ner, sums.texts, signal, deps.secondary, alone)) sums.answers.set(text, spans);
-    } else aloneSpans = await namesAlone(deps.ner, escaped, read, signal, deps.secondary, alone, sums);
+    } else aloneSpans = await namesAlone(deps.ner, escaped, read, signal, deps.secondary, alone, sums, !releases(READ_ALONE));
     const detectorSpans = askedSums(detected, sums.answers, readAsASum);
     const escapedAt = copies.length === 0 && words.length === 0 ? [] : escapedOffsets(clear, escaped);
     const inEscaped = (s: { readonly start: number; readonly end: number }) => ({ start: escapedAt[s.start]!, end: escapedAt[s.end]! });
@@ -898,7 +913,7 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     // A value's reading of letters alone -- a handle, a code the model guessed --, of a name the registry knows, is that name: its identity and
     // its saved type, as a name's reading of it would take them, so that one person is one identity whichever way the model reads the name;
     // and one a person the model read in this text writes -- the name, a word of it, its initials --, that person (personForms).
-    const ofPersons = personForms(escaped, aloneSpans, deps.profile ?? DEFAULT_PROFILE);
+    const ofPersons = personForms(escaped, read, deps.profile ?? DEFAULT_PROFILE);
     const mapped = aloneSpans.map((s) => {
         if (isNameReading(s.category) || s.category === 'address') return s;
         const written = unescapeLiterals(escaped.slice(s.start, s.end));
@@ -1001,7 +1016,7 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     }
     lap('canonicals');
     // The registry's saved type of each name's canonical it knows: the identity is one under any name's type, its class `name`
-    // (tags/identity.ts), and it keeps the first type the project gave it.
+    // (tags/identity.ts), and it keeps the first type that a reading in a context gave it in the project.
     const known = new Map<string, NameType>();
     const nameCanonicals = [...new Set(planned.filter((p) => !p.redact && isName(p.span.type)).map((p) => p.canonical!))].filter((canonical) => {
         const saved = deps.knownTypes === undefined ? undefined : deps.knownTypes.get(identify(deps.keys, 'PERSON', canonical).id);
@@ -1010,18 +1025,20 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     });
     // Each canonical's saved type, decided once and before the coreference rewrites any canonical, so that a full name keeps its own
     // reading's type, never a partial name's linked to it: the registry's, or the type its identity's readings vote for in their context
-    // (pipeline/spans.ts). The windows' readings first: a reading of the URLs' own text, read out of the text's context, types only an
-    // identity none of theirs holds.
+    // (pipeline/spans.ts). The windows' readings first, a copied tag's or a card's words' after those a context gave: a reading of the URLs'
+    // own text, read out of the text's context, types only an identity none of theirs holds.
     const savedTypes = new Map<string, NameType>();
     // Asked of a name's span alone (isName below).
     const typeOf = (p: Planned): NameType => known.get(p.canonical!) ?? (p.span as { readonly tagType?: NameType }).tagType ?? p.span.type as NameType;
     const urlTexts: Planned[] = [];
+    const unsettled: Planned[] = [];
     for (const p of planned) {
         if (p.redact || !isName(p.span.type)) continue;
         if (isFromUrl(p)) urlTexts.push(p);
+        else if ((p.span as NameCandidate).unsettled === true) unsettled.push(p);
         else if (!savedTypes.has(p.canonical!)) savedTypes.set(p.canonical!, typeOf(p));
     }
-    for (const p of urlTexts) if (!savedTypes.has(p.canonical!)) savedTypes.set(p.canonical!, typeOf(p));
+    for (const p of [...unsettled, ...urlTexts]) if (!savedTypes.has(p.canonical!)) savedTypes.set(p.canonical!, typeOf(p));
     lap('types');
     // The coreference of persons (coreference.ts), by the type each identity is saved under, in the text's order. A name the scan found
     // inside a URL is read by none, so that a full name the registry knows, found there, moves no surname of the prose; nor a reading of

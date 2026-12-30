@@ -243,7 +243,8 @@ consent a search's: `spaces` as a search's, then the tool's call as the agent wr
 required ones present, each of its kind. Every tool's entry holds `writers` and `source` beside its own members, which narrow its read as
 a search's do, of their grammar (`READ_FILTERS`). Where the agent's call holds a tag or masked words, the payload holds names and words in
 clear -- an identity as one text, a name or the tag a reply wrote; a role; the values a filter matches and a column's name; a question
---, which the masker masks as it masks a search's question, an identity's name it takes for no one whole tag reaching the tool as no
+--, which the masker masks as it masks a search's question, but the value asked of a field or of a column as its rows write it
+(`maskFieldValue`, `services/masker/src/pipeline/question.ts`); an identity's name it takes for no one whole tag reaches the tool as no
 text, which the tool refuses. A document's id (`doc_` and 32 hex), a type's or a field's name (snake case), a whole number, a day
 (`YYYY-MM-DD`), a choice, a list of writers, a record's id as a reply writes it (`[its Space, its id]`, the Space one of `spaces`) and a cursor (the
 keys a reply's `next_cursor` writes) pass as written, each held by the masker to its form:

@@ -24,6 +24,7 @@ import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { filtersOf } from '../repositories/readRule.ts';
+import { identitiesOf } from '../search/lexical.ts';
 import { TOOLS, recordSearch, unknownNames } from '../search/tools.ts';
 import { readAnswerMaterial, type CitedRow, type ClassRead, type StoreRead } from '../repositories/storeReads.ts';
 import { maskerDeadline, noVector, statementFailure, thrown, withdrawn } from './answers.ts';
@@ -157,13 +158,14 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             }
             if ('answer' in ran) return ran.answer;
             // A rendered tool's reply asked in clear and let out, holding a tag: what its rows' rendering reads read again under its own read, the levels and the
-            // credential with it, its audit line written; then its tags rendered under its envelope. One that holds none is served as it is.
+            // credential with it, and of each name it tags, in a row or beside them, the type it is held under, its audit line written; then its tags rendered
+            // under its envelope. One that holds none is served as it is.
             const tags = toolRenders(tool) ? toolTagsIn(ran.reply) : [];
             if (toolRenders(tool) && tags.length > 0 && presentation.effective === SEALED_CLEAR) {
                 try {
                     const second = await readAnswerMaterial(read.db, store, {
-                        shown: rows.flatMap((row) => ('ordinal' in row ? [row] : [])), restsOn: rows, ...namedBy(tags.join(' '), null), results: [], documents: [], versions: seen.stable,
-                        served: rows.length,
+                        shown: rows.flatMap((row) => ('ordinal' in row ? [row] : [])), restsOn: rows, ...namedBy(tags.join(' '), null), written: identitiesOf(tags.join(' ')), results: [], documents: [],
+                        versions: seen.stable, served: rows.length,
                     }, {
                         subject: read.recipient.subject, recipient: read.recipient.via, want: tool, at: now(),
                         clear: EXIT_FAMILIES.filter((family) => presentation.families[family].exit === 'on_request'),

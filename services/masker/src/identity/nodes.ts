@@ -1,17 +1,20 @@
-// The step's nodes and what the judge reads of each, functions of the documents present alone and never of their order:
-// a node is a name's identity, the tag of its written form; its type the majority of the types its mentions were detected as, at a tie
-// the type's name first, never the type the registry saved, which is the first one saved; its shown name the surface the most pages give
-// it, at a tie the string; its evidence, a window of each of its mentions, 160 code points of the rebuilt page on each side and the
-// mention between « and ». A pair's passages are chosen for the pair: of a node's windows, the one holding the most of the other name's
-// words, at a tie the one of the most words, then the smallest SHA-256; beside it the one adding the most words that one lacks, none where
-// none adds. A word is three letters or more, past the window's own mention, no function word. What the judge reads is a function of the
-// documents' text, the same in every store that holds them. The judge's user text is a node's name and passages, then the other's, then
-// the question: one reading with the smaller id first, one the other way.
+// The step's nodes and what the judge reads of each, functions of the documents present alone and never of their order: a node is a name's
+// identity, the tag of its written form; its type the majority of the types its mentions were detected as, at a tie the type's name first,
+// one no context gave counted only where none did, never the type the registry saved; its shown name the surface the most pages give it, at
+// a tie the string; its evidence, a window of each of its mentions, 160 code points of the rebuilt page on each side and the mention
+// between « and ». A pair's passages are chosen for the pair: of a node's windows, the one holding the most of the other name's words, at a
+// tie the one of the most words, then the smallest SHA-256; beside it the one adding the most words that one lacks, none where none adds. A
+// word is three letters or more, past the window's own mention, no function word. What the judge reads is a function of the documents'
+// text, the same in every store that holds them. The judge's user text is a node's name and passages, then the other's, then what is told
+// of two names that their writing or a legal form alone may part, then the question: one reading with the smaller id first, one the other
+// way.
 
 import { createHash } from 'node:crypto';
 import { FUNCTION_WORDS } from '../detectors/words.ts';
 import type { NameType } from '../entities.ts';
+import { canonicalName } from '../tags/normalize.ts';
 import { Units, type Work } from '../../../../packages/identity-classes/src/paced.ts';
+import { joinedUnspaced } from '../../../../packages/masker-wire/src/erasureText.ts';
 import { PACE_MENTIONS, PACE_PLACED, pacedSort } from './pace.ts';
 import type { Mention, RebuiltPage } from './pages.ts';
 
@@ -21,8 +24,11 @@ export const WINDOW_CODE_POINTS = 160;
 /** Where a window was rebuilt from: its document's version, its page's write and the passages it reads. */
 export type WindowSource = { readonly document: string; readonly version: number; readonly write: string; readonly ordinals: readonly number[] };
 
-/** A mention's window, its SHA-256, its words past the mention and where it was rebuilt from. */
-export type Evidence = { readonly window: string; readonly digest: string; readonly words: ReadonlySet<string>; readonly source: WindowSource };
+/** A mention's window, its SHA-256, its words past the mention, where it was rebuilt from and the stretch of its page it reads, in UTF-16 units. */
+export type Evidence = {
+    readonly window: string; readonly digest: string; readonly words: ReadonlySet<string>; readonly source: WindowSource;
+    readonly page: Pick<RebuiltPage, 'mentions'>; readonly from: number; readonly to: number;
+};
 
 /**
  * What the judge reads of a node: its type for the classes, its shown name and a window of each of its mentions, in the order of their text;
@@ -134,7 +140,8 @@ export async function nodeViews(pages: readonly RebuiltPage[], pace: () => Promi
     let read = 0;
     for (const [id, all] of await pacedSort([...mentions], ([a], [b]) => (a < b ? -1 : 1), pace)) {
         const types = new Map<NameType, number>();
-        for (const { m } of all) types.set(m.detected, (types.get(m.detected) ?? 0) + 1);
+        const settled = all.some(({ m }) => m.unsettled !== true);
+        for (const { m } of all) if (!settled || m.unsettled !== true) types.set(m.detected, (types.get(m.detected) ?? 0) + 1);
         const type = [...types].sort(([s, n], [t, k]) => k - n || (s < t ? -1 : s > t ? 1 : 0))[0]![0];
         // The surface written most, the first by its code points of those written as often: one pass over the node's surfaces.
         let [shown, most] = ['', -1];
@@ -144,7 +151,7 @@ export async function nodeViews(pages: readonly RebuiltPage[], pace: () => Promi
             const { window, from, to } = windowOf(page.text, m);
             const ordinals = ordinalsOf(page.passages, from, to);
             evidence.push({ window, digest: sha256(window), words: wordsOf(`${page.text.slice(from, m.start)} ${page.text.slice(m.end, to)}`),
-                source: { document: m.document, version: page.version, write: page.write, ordinals } });
+                source: { document: m.document, version: page.version, write: page.write, ordinals }, page, from, to });
             read += 1;
             if (read % PACE_MENTIONS === 0) await pace();
         }
@@ -201,22 +208,70 @@ export function pairSources(px: readonly Evidence[], py: readonly Evidence[]): r
     return [...px, ...py].map((e) => e.source);
 }
 
-/** A pair's user text with `first` as name 1, each name with its passages for the pair. */
-function userText(first: NodeView, mine: readonly Evidence[], second: NodeView, theirs: readonly Evidence[]): string {
+/** A canonical's words as one, but where a space parts two digits: `1 12` and `11 2` are other numbers, not another writing of one. */
+const asOneWord = (canonical: string): string => canonical.replace(/(?<!\p{N}) | (?!\p{N})/gu, '');
+
+/** Whether a passage shows the name `id` beside its own: a mention of it stands, whole or in part, in the stretch the window reads. */
+const shows = (e: Evidence, id: string): boolean => e.page.mentions.some((m) => m.id === id && m.start < e.to && m.end > e.from);
+
+/** Whether two names, as the judge is shown them, are the same letters and numbers: with the title of a person's, which its canonical drops, and Mr is no Mrs. */
+const sameLetters = (x: NodeView, y: NodeView): boolean => asOneWord(canonicalName(x.shown, 'LOCATION')) === asOneWord(canonicalName(y.shown, 'LOCATION'));
+
+/** Where a name as it is shown is cut in words, by the letters before each cut, and whether white space alone cuts it there; none of a script that writes no space between words. */
+function cutsOf(shown: string): ReadonlyMap<number, boolean> {
+    const cuts = new Map<number, boolean>();
+    let letters = 0;
+    // Any other sign as a full stop, before a compatibility form of one opens with a space.
+    const signed = shown.replace(/\p{Cf}/gu, '').replace(/[^\p{L}\p{N}\p{M}\s]/gu, '.');
+    for (const [run] of joinedUnspaced(signed.normalize('NFKD').replace(/\p{M}/gu, '')).matchAll(/[\s.]+|[^\s.]+/gu)) {
+        if (/^[\s.]/u.test(run)) cuts.set(letters, run.trim() === '');
+        else letters += run.length;
+    }
+    return cuts;
+}
+
+/** Whether white space alone parts two names of the same letters: one writes it where the other writes nothing. */
+function spacedApart(x: NodeView, y: NodeView): boolean {
+    const [a, b] = [cutsOf(x.shown), cutsOf(y.shown)];
+    return [[a, b], [b, a]].some(([own, other]) => [...own!].some(([at, space]) => space && !other!.has(at)));
+}
+
+/**
+ * What the judge is told of two names besides their passages, `px` and `py`, by their canonicals: of two whose letters and numbers are the same,
+ * and as they are shown too, that their writing alone parts them; of two organizations one of which is the other with words more at an end, which
+ * words, and that a legal form alone says nothing of what they name. Of any other two, nothing: nor of two persons whom a space parts, since `Yun Seo`
+ * and `Yunseo` may be two; nor where one passage shows both: a text that writes two names side by side lists two things, or says by itself that they
+ * are one. It joins none: the judge reads the passages, and decides.
+ */
+export function toldOf(x: NodeView, px: readonly Evidence[], y: NodeView, py: readonly Evidence[], canonicals: ReadonlyMap<string, string>): string | null {
+    const [a, b] = [canonicals.get(x.id), canonicals.get(y.id)];
+    if (a === undefined || b === undefined) return null;
+    const writing = asOneWord(a) === asOneWord(b) && sameLetters(x, y) && !(x.type === 'PERSON' && y.type === 'PERSON' && spacedApart(x, y));
+    const [short, long] = a.length < b.length ? [a, b] : [b, a];
+    const words = long.startsWith(`${short} `) ? long.slice(short.length + 1) : long.endsWith(` ${short}`) ? long.slice(0, -short.length - 1) : null;
+    if (!writing && (words === null || x.type !== 'ORGANIZATION' || y.type !== 'ORGANIZATION')) return null;
+    if (px.some((e) => shows(e, y.id)) || py.some((e) => shows(e, x.id))) return null;
+    return writing ? 'The two names differ only in capitals, spaces, punctuation or accents, which alone do not make two entities.'
+        : `The two names differ only in «${words}», which one of them leaves out. An article or a legal form alone does not make two entities; any other word may.`;
+}
+
+/** A pair's user text with `first` as name 1, each name with its passages for the pair, then what is told of the two. */
+function userText(first: NodeView, mine: readonly Evidence[], second: NodeView, theirs: readonly Evidence[], told: string | null): string {
     const lines: string[] = [];
     for (const [k, n, passages] of [[1, first, mine], [2, second, theirs]] as const) {
         lines.push(`Name ${k}: ${n.shown}`);
         passages.forEach((e, j) => lines.push(`Passage ${k}${'ab'[j]}: ${e.window}`));
     }
+    if (told !== null) lines.push(told);
     lines.push('Same entity? Answer A or B.');
     return lines.join('\n');
 }
 
 /**
- * The judge's two readings of a pair, `px` and `py` its names' passages for it: its smaller id as name 1, then the other way; the pair's
- * score is the lower of the two.
+ * The judge's two readings of a pair, `px` and `py` its names' passages for it and `told` what it is told of the two: its smaller id as name 1,
+ * then the other way; the pair's score is the lower of the two.
  */
-export function readings(x: NodeView, px: readonly Evidence[], y: NodeView, py: readonly Evidence[]): readonly [string, string] {
+export function readings(x: NodeView, px: readonly Evidence[], y: NodeView, py: readonly Evidence[], told: string | null): readonly [string, string] {
     const [a, pa, b, pb] = x.id < y.id ? [x, px, y, py] : [y, py, x, px];
-    return [userText(a, pa, b, pb), userText(b, pb, a, pa)];
+    return [userText(a, pa, b, pb, told), userText(b, pb, a, pa, told)];
 }

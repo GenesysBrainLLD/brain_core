@@ -14,7 +14,7 @@ Each is a package, `genesysbrain`, among the files of [each release on GitHub](h
 1.0.2 on, and one command adds it to a program, with no clone. It is installed from its address there, or from the file fetched from that
 address, and never by its name alone.
 
-`RELEASE`, in the commands, is the release whose SDK the program takes, by its number alone, `1.0.2` for one. Each terminal is given it
+`RELEASE`, in the commands, is the release whose SDK the program takes, by its number alone, `1.0.3` for one. Each terminal is given it
 first:
 
 ```sh
@@ -90,7 +90,7 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
   ```sh
   gh attestation verify "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
   ```
-- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.2` is release 1.0.2 --, each is used too, to the end of
+- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.3` is release 1.0.3 --, each is used too, to the end of
   1.x. A TypeScript program imports `packages/sdk/src/index.ts` of the clone, whose packages are installed (`npm ci`), on
   Node 24, which runs it as it is. A Python one puts the clone's `packages/anchor/python` on its path (`sys.path`), in an environment made
   from that folder's lock:
@@ -356,8 +356,8 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   waits to be indexed, so one that is not found may be there all the same: look again later. Look first too where the write takes no key, as
   a deletion.
 
-- **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.2` or
-  `genesysbrain-python/1.0.2`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
+- **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.3` or
+  `genesysbrain-python/1.0.3`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
   on it, and the core keeps it on the request's own line, for whoever runs the installation; under a person's session, never beside an id
   that leads to that person ([the installation's guide](../../deploy/README.md), section 7). A transport of the program's own is handed it
   among the request's headers.
@@ -439,8 +439,8 @@ type, a unit's history and a computation can be asked in clear: `consent: { mode
 `values`: each tag with its value, or with the reason it stays a tag ([Masking and the clear](masking.md#who-may-see-what-in-clear)).
 A tool's `values` stand once for the whole reply, beside its rows. `toolEntity` and `toolRecordSearch` answer masked, even asked in clear.
 
-- `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag that no result holds
-  (`not_held`) followed by "(not available in this search)", and every other tag as it stands.
+- `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag whose reason is
+  `not_held` followed by "(not available in this search)", and every other tag as it stands.
 - `render(text, received)` (`render`) gives the values of a text of the program's own -- a value a tool answered masked, or a text
   it wrote -- from the results it already received in clear, with no request: each tag with the first value one of them carries, else the
   first reason one of them gives, else `not_held`.

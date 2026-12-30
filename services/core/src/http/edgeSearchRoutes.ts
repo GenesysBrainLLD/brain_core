@@ -200,7 +200,7 @@ export function createEdgeSearchRoutes(options: EdgeSearchRoutesOptions): { read
             const answers = want !== 'rows' && body.continuation !== null && carry !== null;
             let found;
             try {
-                found = answers ? await searchPassagesAnswering(db, search) : { rows: await searchPassages(db, search), source: null };
+                found = answers ? await searchPassagesAnswering(db, search) : { rows: await searchPassages(db, search), source: null, classes: new Map<string, string>() };
             } catch (error) {
                 return error instanceof PassageSearchFailure ? statementFailure(error.name, error.code) : thrown(error);
             }
@@ -209,7 +209,7 @@ export function createEdgeSearchRoutes(options: EdgeSearchRoutesOptions): { read
             if (want !== 'rows' && body.continuation !== null && carry !== null && found.source !== null) {
                 try {
                     answered = await serveAnswer(answering, {
-                        want, db, read: searched, question: { masked: body.question, anchors: anchorsOf(body.question), continuation: body.continuation }, found: rows,
+                        want, db, read: searched, question: { masked: body.question, anchors: anchorsOf(body.question), continuation: body.continuation }, found: rows, classes: found.classes,
                         day: search.day, source: found.source, project,
                         roots: carry.roots.map((w) => ({ ...w, purpose: w.purpose as 1 })), knownIdentities: carry.knownIdentities, vetoes: carry.vetoes,
                         registryGeneration: ticket.rg, profile: ticket.pf, marks: body.marks,
