@@ -364,73 +364,6 @@
         "changelog": "The masking profile's description says which names a call is handed"
     },
     {
-        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
-        "says": [
-            "gb describe prints the served document",
-            "…: description: \"...among the project's newest masked names a write is handed stays masked where its category is now left in clear...\" -> \"...that a call is handed stays masked where its category is now left in clear: a page is handed the names its document's pages proposed first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads...\""
-        ],
-        "changelog": "The masking profile's description says which names a call is handed"
-    },
-    {
-        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
-        "says": [
-            "components.schemas.Certificates: description: '...anchor its release compiles...' -> \"...installation's anchor...\"",
-            "components.schemas.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\"",
-            "components.schemas.SearchRow.properties.besideValues: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the page its record rests on too...'",
-            "components.schemas.SearchRow.properties.briefValues: description: '...' -> \"..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the row's page too...\"",
-            "components.schemas.SearchRow.properties.nowValues: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it...'",
-            "components.schemas.SearchRow.properties.values: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it...'",
-            "components.schemas.TurnMemory.properties.forget: description: \"...every copy its writer wrote of the row's words, which its model is never shown; what displaces a row it names; then each document beside a row it names, in its order, those past the bound left out (forgetLeftOut)...\" -> \"...the same writer's copies of its words that the search found, which its model is never shown -- a copy the search did not find is not proposed, and stays --; what it names that displaces a row; then each document it names that stands beside a row or states what holds now in the place of a row's value, in its order, those past the bound left out (forgetLeftOut). An id stands once, with the text of the first of these that it is. A document of pages may be among them: its confirmation answers not_found, since only a memory is forgotten so...\"",
-            "components.schemas.TurnMemory.properties.forget.items.properties.id: description: '...' -> \"..., one that states what holds now in the place of a row's value...\"",
-            "components.schemas.TurnMemory.properties.forget.items.properties.text: description: '...' -> \"...; of one that states what holds now in the place of a row's value, the value that holds now...\"",
-            "components.schemas.TurnMemory.properties.forgetLeftOut: description: '...beside its rows ...' -> '...'",
-            "components.schemas.TurnMemory.properties.forgetLeftOut.properties.count: description: 'How many documents beside its rows its model named past the 6090 the answer proposes.' -> 'How many documents its model named past the 6090 memories the answer proposes.'",
-            "paths./v1/masker/certificates.get: x-gb-next-step: '...release...' -> '...installation...'",
-            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}.delete: description: \"...every answer, in any thread and any Space, whose completions were shown one of those writes or whose reads saw one of those documents' versions retired, with...\" -> \"...retired, every answer, in any thread and any Space, whose completions were shown one of those writes or one of those documents' versions, or that rests on a version of the catalog that goes with them or loses its texts, and...\"",
-            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages.post: description: '...every copy its writer wrote of its words, what displaces a row, a document beside one --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents beside its rows...' -> \"...the same writer's copies of its words that the search found, what displaces a row, a document that stands beside one or states what holds now in the place of a row's value --, its answer listing each with what it says and who may forget it, within a bound past which it says how many documents...\"",
-            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}/forget.post: description: \"...and no turn deletes a memory by itself. Each proposed is deleted where its asker may forget it: its own, or any where she owns or administers the project, whose forgetting of another's writes its audit line; else not_permitted. One transaction, the Space's deletion counter moved first where one may be forgotten, so that a turn of the Space in flight writes nothing and answers 503: the memories deleted as one set, as documents are, every answer whose completions were shown one or whose thread listed one...\" -> \"...a document of pages it proposed not_found, since only a memory is forgotten so, and no turn deletes a memory by itself. Each memory proposed is deleted where its asker may forget it: its own, or any where she owns or administers the project, whose forgetting of another's writes its audit line; else not_permitted. One transaction, the Space's deletion counter moved first where one may be forgotten, so that a turn of the Space in flight writes nothing and answers 503: the memories deleted as one set, as documents are, every answer whose completions were shown one, whose thread listed one, or that rests on a version of the catalog that goes with them or loses its texts,...\""
-        ],
-        "changelog": "Four things that the API's document and the refusals say are put right"
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
-        "says": [
-            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\"",
-            "[8].outputSchema.$defs.SearchRow.properties.besideValues: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the page its record rests on too...'",
-            "[8].outputSchema.$defs.SearchRow.properties.briefValues: description: '...' -> \"..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the row's page too...\"",
-            "[8].outputSchema.$defs.SearchRow.properties.nowValues: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it...'",
-            "[8].outputSchema.$defs.SearchRow.properties.values: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it...'"
-        ],
-        "changelog": "Four things that the API's document and the refusals say are put right"
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/nextSteps.test.ts:128: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
-        "says": [
-            "gb masker certificates: the table's step, the declaration's",
-            "'...release...' -> '...installation...'"
-        ],
-        "changelog": "Four things that the API's document and the refusals say are put right"
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/nextSteps.test.ts:816: @lesson a file the CLI reads that does not open or read is refused by that cause, with its next step, in JSON and in text: named by its flag, its setting or its place among the CLI's folders and the system's code alone, never its path, written in four scripts; never internal",
-        "says": [
-            "velmorande: --anchor, no anchor",
-            "[2]: 'the file --anchor names is no anchor a release compiles' -> 'the file --anchor names is no anchor'"
-        ],
-        "changelog": "Four things that the API's document and the refusals say are put right"
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
-        "says": [
-            "[8].outputSchema.$defs.SearchAnswer.properties.values: description: \"...the question's, else as a page the reader reads wrote it; a Tier 3 value by the writing...\" -> \"...as the question, or a page, a brief or a record the reader reads, wrote it; a Tier 3 value by the question's writing, or by the one that...\"",
-            "[8].outputSchema.$defs.SearchRow.properties.besideValues: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the page its record rests on too...'",
-            "[8].outputSchema.$defs.SearchRow.properties.briefValues: description: '...' -> \"..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it; a Tier 3 value by the write of the row's page too...\"",
-            "[8].outputSchema.$defs.SearchRow.properties.nowValues: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it...'",
-            "[8].outputSchema.$defs.SearchRow.properties.values: description: '...' -> '..., else, a name or an identifier, by the first writing of the same Space, of those the reply reads in clear, that holds it...'"
-        ],
-        "changelog": "Four things that the API's document and the refusals say are put right"
-    },
-    {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
             "components.schemas.Certificates: description: '...anchor its release compiles...' -> \"...installation's anchor...\"",
@@ -494,64 +427,6 @@
         "says": [
             "rate_limited",
             "'...sent again as it was, under the same Idempotency-Key,...' -> '...under the same Idempotency-Key...'"
-        ],
-        "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
-    },
-    {
-        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
-        "says": [
-            "components.schemas.TagValue.oneOf[1].properties.reason: description: '...the search may read holds it, a value only another Space of the reader holds among them...' -> \"...its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
-        ],
-        "changelog": "What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its Space's."
-    },
-    {
-        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
-        "says": [
-            "paths./v1/projects/{projectId}/tools/records.post: description: '...' -> '...the value of a field or of a column as its rows write it, ...'"
-        ],
-        "changelog": "A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one way."
-    },
-    {
-        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/providerRefused.test.ts:127: @lesson at each route that needs a question's vector, the search, the records' and a turn's: a rate, an overload, a call unanswered, a quota and an answer with no vector are a wait; the key, the scope, the address and the account refused are model_provider_refused, whoever runs the installation the next step; another lasting refusal and a model not served keep the wait's code, their detail saying so; each cause on the core's line alone; and the operations that declare the refusal are those, at the core and at the edge",
-        "says": [
-            "search, a rate limit: its code's step",
-            "'...under the same Idempotency-Key...' -> '...sent again as it was, under the same Idempotency-Key,...'"
-        ],
-        "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
-    },
-    {
-        "lesson": "the clients of v1.0.2 on this tree's server: tools/clients/providerRefused.test.ts:210: @lesson the provider's refusal is the same at every door: the REST edge, the hosted MCP's tool and the local one's, `gb search`, its exit status an administrator's to be asked; a lasting refusal's detail with it, and a wait still a wait, exit 7",
-        "says": [
-            "…gb: next step: Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.…"
-        ],
-        "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
-        "says": [
-            "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...the search may read holds it, a value only another Space of the reader holds among them...' -> \"...its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
-        ],
-        "changelog": "What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its Space's."
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
-        "says": [
-            "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...the search may read holds it, a value only another Space of the reader holds among them...' -> \"...its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
-        ],
-        "changelog": "What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its Space's."
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/keysStore.test.ts:362: @lesson gb auth login whose store fails once the session is minted is said -- --out's file holding none of it, the session live and held by nothing once the command ends, its use and expiry --, its recovery a sign-in into a new file the CLI chose in its state folder, which run as printed stores the session there; no secret; its destination reserved before the exchange",
-        "says": [
-            "both other ways named, a file in the detail and the profile's keychain file, its whole line given again, in the step",
-            "[1]: true -> false"
-        ],
-        "changelog": "On a Mac, where the keychain refuses a credential, the next step is a line that the CLI takes"
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.2: tools/clients/nextSteps.test.ts:391: @lesson the table's step of a request the core stopped or failed in -- its deadline passed, a failure of its own, what it needs down -- says of a write that under the same Idempotency-Key it is the same write; any other code whose action is retry is one the clients take for a request that wrote nothing",
-        "says": [
-            "- 'unavailable'"
         ],
         "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
     },
