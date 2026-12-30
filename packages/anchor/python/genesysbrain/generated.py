@@ -23403,7 +23403,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Report it to the operator: a certificate certifies its key for another use.",
     },
     "another_credential_named": {
-        "nextStep": "Run it naming no other credential in the environment, or for gb auth logout a session's own file (GB_CREDENTIALS).",
+        "nextStep": "Run it naming no other credential in the environment, or for gb auth logout and gb auth rotate-key a session's own file (GB_CREDENTIALS), the rotation's with --out a new file.",
     },
     "config_busy": {
         "nextStep": "Add the profile again once the other gb profile add of this machine has ended: one writes the configuration at a time.",

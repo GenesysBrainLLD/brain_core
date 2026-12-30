@@ -901,13 +901,16 @@ test('@lesson a file the CLI reads that does not open or read is refused by that
             chmodSync(shut.state, 0o700);
             assert.deepEqual([save.code, save.detail], ['anchor_state_invalid', 'anchor-<profile>.json in the CLI\'s state folder: EACCES'], `${name}: a state not written`);
         }
-        // gb auth logout's own read of the file GB_CREDENTIALS names: not there, or holding no session.
+        // The read of the file GB_CREDENTIALS names by the commands that act on its session: not there, or holding none.
         const keyFile = join(named, 'key.env');
         writeFileSync(keyFile, `GB_API_KEY=${key.GB_API_KEY}\nGB_CLIENT_KEY=${key.GB_CLIENT_KEY}\n`, { mode: 0o600 });
         await expect('gb auth logout, GB_CREDENTIALS not there', refusedAs(at, ['auth', 'logout'], { GB_CREDENTIALS: missing }), 'file_unreadable', 2,
             'the file GB_CREDENTIALS names does not open or read: ENOENT', fileStep);
         await expect('gb auth logout, GB_CREDENTIALS of no session', refusedAs(at, ['auth', 'logout'], { GB_CREDENTIALS: keyFile }), 'another_credential_named', 2,
             'the file GB_CREDENTIALS names holds no session for gb auth logout to end; without GB_CREDENTIALS it ends the session this profile keeps in the keychain',
+            CLIENT_PROBLEMS.another_credential_named!.nextStep);
+        await expect('gb auth rotate-key, GB_CREDENTIALS of no session', refusedAs(at, ['auth', 'rotate-key', '--out', join(named, 'TEST-new.env')], { GB_CREDENTIALS: keyFile }), 'another_credential_named', 2,
+            'the file GB_CREDENTIALS names holds no session for gb auth rotate-key to rotate; without GB_CREDENTIALS it rotates the session this profile keeps in the keychain',
             CLIENT_PROBLEMS.another_credential_named!.nextStep);
     }
     // A refusal of the CLI's own a reader makes, a path that opens to gb --admin's stdin, passes the reader as it is.

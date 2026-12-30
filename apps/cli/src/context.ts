@@ -492,9 +492,10 @@ export class CredentialNotStored extends GenesysBrainError {
         const outside = "run under this command's profile outside an app's folder, GB_CREDENTIALS, GB_API_KEY and GB_CLIENT_KEY unset";
         const ends = credential.kind === 'apiKey' ? '' : ' until its expiry';
         const known = held === 'unconfirmed' && store.kind === 'file-0600'
-            ? `${made} was made at the core and written into --out's file, which another process then moved: that file may hold it${ends}.`
+            ? `${made} was ${said.rotation === true ? 'bound to a new key' : 'made'} at the core and written into --out's file, which another process then moved: that file may hold it${ends}.`
             : said.rotation === true
-                ? (held === 'none' ? `${made} was bound to a new key at the core, and the keychain did not take that key: the key it holds proves the session no more, and nothing holds the new one once this command ends.`
+                ? (store.kind === 'file-0600' ? `${made} was bound to a new key at the core, and --out's file does not hold that key: the key of the file GB_CREDENTIALS names proves the session no more, and nothing holds the new one once this command ends.`
+                    : held === 'none' ? `${made} was bound to a new key at the core, and the keychain did not take that key: the key it holds proves the session no more, and nothing holds the new one once this command ends.`
                     : `${made} was bound to a new key at the core, handed to the keychain, which did not confirm the store: it may hold that key or the one before, which proves the session no more; gb auth status says which, ${outside}.`)
                 : held === 'none'
                     ? `${made} was made at the core, and ${store.kind === 'file-0600' ? "--out's file does not hold its secret" : 'the keychain did not take its secret'}`

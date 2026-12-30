@@ -330,7 +330,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     credential_file_exposed: client("Make the file it names the user's alone, at 0600, with no ACL that lets another read it."),
     credential_not_stored: client(
         "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS can use a keychain file of the profile's own: give its whole gb profile add line again, its --keychain that file, and --force."),
-    another_credential_named: client("Run it naming no other credential in the environment, or for gb auth logout a session's own file (GB_CREDENTIALS)."),
+    another_credential_named: client("Run it naming no other credential in the environment, or for gb auth logout and gb auth rotate-key a session's own file (GB_CREDENTIALS), the rotation's with --out a new file."),
     keychain_failed: client('Unlock the keychain and run the command again, or store the secret in a file (--out <path>).'),
     keychain_item_exists: client('Rotate the key the keychain holds (--replaces <keyId>), or store the new one in a file (--out <path>).'),
     keychain_missing: client("Create the profile's keychain, or give its whole gb profile add line again, its --keychain a file that exists, and --force."),

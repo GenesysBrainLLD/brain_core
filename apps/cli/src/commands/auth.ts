@@ -70,7 +70,6 @@ async function keptSession(ctx: Context, command: string): Promise<{ readonly ac
     return { account, stored, credential: await credentialOf(stored) };
 }
 
-/**
 /** The session the file GB_CREDENTIALS names keeps, at `path`, for the command that acts on it, `act` what it does to one; a file that holds none refused. */
 async function fileSession(path: string, command: string, act: 'end' | 'rotate'): Promise<{ readonly stored: StoredCredential; readonly credential: Credential }> {
     const { GB_SESSION: bearer, GB_CLIENT_KEY: clientKey, GB_PERSON: person } = credentialLines(path);
@@ -81,6 +80,7 @@ async function fileSession(path: string, command: string, act: 'end' | 'rotate')
     return { stored, credential: await credentialOf(stored) };
 }
 
+/**
  * The system's browser opened on `url`: $BROWSER when set, else the system's opener, handed the CLI's environment without its credentials
  * (children.ts); with --no-browser the URL is handed to the person.
  */
@@ -340,33 +340,68 @@ export const logout: Handler = {
 };
 
 /**
- * `gb auth rotate-key`: the data plane's session this profile keeps in the keychain bound to a new key, proved by the old one and the new,
- * called with that session, its item rewritten with the new key -- a store that fails said with a new sign-in, the old key proving it no more.
- * Refused before any request under `gb --admin`, and where the environment names another credential: GB_CREDENTIALS, GB_API_KEY or GB_CLIENT_KEY.
+ * A session bound to a new key at the core, proved by the old one and the new, and called with itself; then kept by `store`, at `where`, with
+ * that key, which this process alone holds until then: a store that fails is said with a new sign-in, the old key proving the session no more.
+ */
+async function rotated(ctx: Context, run: CommandRun, session: Awaited<ReturnType<typeof fileSession>>, where: Stored, store: (next: StoredCredential) => Promise<unknown>): Promise<void> {
+    const { stored, credential } = session;
+    const next = await generateClientKey({ extractable: true });
+    const clientKey = await exportClientKey(next);
+    await run.client.rotateClientKey({ newClientKey: next }, { ...run.options, credential });
+    try {
+        await store({ ...stored, clientKey });
+    } catch (error) {
+        const { said, ...recovery } = recoveryInto(ctx, 'login');
+        throw new CredentialNotStored({ credential: { kind: 'session', use: stored.use ?? 'data', expiresAt: instantOf(stored.expiresAt) }, replaced: null, ...recovery }, where, error, { ...said, rotation: true });
+    }
+}
+
+/**
+ * The rotation of the session a file keeps, `file` the one GB_CREDENTIALS names: into the new file `--out` names, reserved before the request,
+ * and never over the one that kept it, which is left to the person to delete.
+ */
+async function rotateFile(ctx: Context, run: CommandRun, file: string): Promise<number> {
+    const out = run.parsed.flags.get('out');
+    if (typeof out !== 'string') {
+        throw refusedHere('another_credential_named', 'fix_request', 'The session is a file\'s, and no new file is named for it',
+            'GB_CREDENTIALS: gb auth rotate-key writes over no file, and puts the session under its new key in a new one, --out <path>; without GB_CREDENTIALS it rotates the session this profile keeps in the keychain');
+    }
+    const session = await fileSession(file, 'auth rotate-key', 'rotate');
+    const destination = reserveDestination(ctx, run.parsed);
+    try {
+        const where = destination.where('');
+        await rotated(ctx, run, session, where, (next) => destination.store('', next));
+        printDiagnostic(ctx.io.streams)`gb: the session's key is rotated: name ${whole(where.location)}, which keeps the session with the new one, in GB_CREDENTIALS from now on, and delete ${whole(file)}, whose key proves the session no more`;
+        return EXIT.ok;
+    } finally {
+        destination.release();
+    }
+}
+
+/**
+ * `gb auth rotate-key [--out <path>]`: a session of the data plane bound to a new key: the one a file keeps, which GB_CREDENTIALS names, into
+ * a new file (rotateFile), or the one this profile keeps in the keychain, its item rewritten with the new key. Refused before any request
+ * under `gb --admin`, where the environment names an API key, and with `--out` where no file keeps the session.
  */
 export const rotateKey: Handler = {
-    prepare(ctx) {
+    flags: { out: { kind: 'value' } },
+    prepare(ctx, line) {
         if (ctx.globals.has('admin')) refusedUnderAdmin('auth rotate-key');
+        if (line.parsed.flags.has('out') && !setIn(ctx.io.env, 'GB_CREDENTIALS')) {
+            usage('--out is the new file of a session that a file keeps, which GB_CREDENTIALS names: the session the keychain keeps is rotated in its item');
+        }
     },
     async run(ctx: Context, run: CommandRun): Promise<number> {
-        const others = ['GB_CREDENTIALS', 'GB_API_KEY', 'GB_CLIENT_KEY'].filter((name) => setIn(ctx.io.env, name));
-        if (others.length > 0) {
+        const keys = ['GB_API_KEY', 'GB_CLIENT_KEY'].filter((name) => setIn(ctx.io.env, name));
+        if (keys.length > 0) {
             throw refusedHere('another_credential_named', 'fix_request', 'The environment names another credential',
-                `${others.join(', ')}: gb auth rotate-key rotates the session this profile keeps in the keychain alone, and writes over no file; run it without them`);
+                `${keys.join(', ')}: gb auth rotate-key rotates a session, the one this profile keeps in the keychain or the one of the file GB_CREDENTIALS names: run it without them`);
         }
-        // Before the request a keychain that refuses refuses the command, nothing changed; once the core answered the session is bound to the
-        // new key, which this process alone holds until the keychain takes it.
-        const { account, stored, credential } = await keptSession(ctx, 'auth rotate-key');
-        const next = await generateClientKey({ extractable: true });
-        const nextKey = await exportClientKey(next);
-        await run.client.rotateClientKey({ newClientKey: next }, { ...run.options, credential });
-        try {
-            await storeInKeychain(ctx.keychain, account, { ...stored, clientKey: nextKey });
-        } catch (error) {
-            const { said, ...recovery } = recoveryInto(ctx, 'login');
-            throw new CredentialNotStored({ credential: { kind: 'session', use: stored.use ?? 'data', expiresAt: instantOf(stored.expiresAt) }, replaced: null, ...recovery },
-                { kind: 'keychain', location: `${KEYCHAIN_SERVICE}/${account}` }, error, { ...said, rotation: true });
-        }
+        const file = ctx.io.env.GB_CREDENTIALS;
+        if (file !== undefined && file !== '') return rotateFile(ctx, run, file);
+        // Before the request a keychain that refuses refuses the command, nothing changed.
+        const { account, ...session } = await keptSession(ctx, 'auth rotate-key');
+        await rotated(ctx, run, session, { kind: 'keychain', location: `${KEYCHAIN_SERVICE}/${account}` }, (next) => storeInKeychain(ctx.keychain, account, next));
         printDiagnostic(ctx.io.streams)`gb: the session's key is rotated: the keychain keeps the new one, and the old one proves the session no more`;
         return EXIT.ok;
     },

@@ -3841,13 +3841,11 @@
 {"test_file":"tools/clients/done.test.ts","module":"apps/cli/src/args.ts","kind":"lesson"}
 {"test_file":"tools/clients/done.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
 {"test_file":"tools/clients/done.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
-{"test_file":"tools/clients/done.test.ts","module":"apps/cli/src/store.ts","kind":"lesson"}
-{"test_file":"tools/clients/done.test.ts","module":"packages/anchor/src/testing/testAnchor.ts","kind":"lesson"}
 {"test_file":"tools/clients/done.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/done.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
+{"test_file":"tools/clients/done.test.ts","module":"tools/clients/testing/beforeCore.ts","kind":"lesson"}
 {"test_file":"tools/clients/done.test.ts","module":"tools/clients/testing/documents.ts","kind":"lesson"}
 {"test_file":"tools/clients/done.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
-{"test_file":"tools/clients/done.test.ts","module":"tools/clients/testing/secretTool.ts","kind":"lesson"}
 {"test_file":"tools/clients/done.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/edgeToken.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/edgeToken.test.ts","module":"packages/surface/src/jsonSchema.ts","kind":"lesson"}
@@ -3856,6 +3854,8 @@
 {"test_file":"tools/clients/edgeToken.test.ts","module":"tools/clients/testing/front.ts","kind":"lesson"}
 {"test_file":"tools/clients/edgeToken.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/edgeToken.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/clients/emptyKeys.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
+{"test_file":"tools/clients/emptyKeys.test.ts","module":"tools/clients/testing/beforeCore.ts","kind":"lesson"}
 {"test_file":"tools/clients/endUsers.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/endUsers.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/endUsers.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}

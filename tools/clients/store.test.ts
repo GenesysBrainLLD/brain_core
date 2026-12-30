@@ -532,6 +532,9 @@ test('@lesson a credential the core made is said as the CLI knows its store: ref
     for (const [store, error] of [['refused', refused], ['unconfirmed', unconfirmed]] as const) {
         say(`rotation, ${store}`, new CredentialNotStored({ credential: session, replaced: null, recovery: 'TEST-recovery' }, { kind: 'keychain', location: 'TEST' }, error, { rotation: true }));
     }
+    for (const [store, error] of [['file refused', taken], ['file moved', moved]] as const) {
+        say(`rotation, ${store}`, new CredentialNotStored({ credential: { ...session, expiresAt: null }, replaced: null, recovery: 'TEST-recovery' }, { kind: 'file-0600', location: 'TEST' }, error, { rotation: true }));
+    }
     // The longest reason a state folder refuses a file -- folderProblem's longest, of a folder three digits above --, and a key's members all of
     // no form: what keeps each form within its bound. A session of no expiry said has no check by its end.
     const longest = "the CLI's state folder cannot take a file (the folder 999 above --out's carries an ACL entry the CLI cannot read)";
@@ -572,6 +575,10 @@ test('@lesson a credential the core made is said as the CLI knows its store: ref
             detail: "a session (data, until 2026-12-21T10:00:00.000Z) was bound to a new key at the core, and the keychain did not take that key: the key it holds proves the session no more, and nothing holds the new one once this command ends. A new sign-in recovers it into a new file the CLI chose, which GB_CREDENTIALS then names." },
         "rotation, unconfirmed": { title: "The core bound the session to a new key and its store did not confirm it", held: "unconfirmed",
             detail: "a session (data, until 2026-12-21T10:00:00.000Z) was bound to a new key at the core, handed to the keychain, which did not confirm the store: it may hold that key or the one before, which proves the session no more; gb auth status says which, run under this command's profile outside an app's folder, GB_CREDENTIALS, GB_API_KEY and GB_CLIENT_KEY unset. Where the session is refused, a new sign-in recovers it into a new file the CLI chose, which GB_CREDENTIALS then names." },
+        "rotation, file refused": { title: "The core bound the session to a new key and its store did not take it", held: "none",
+            detail: "a session (data) was bound to a new key at the core, and --out's file does not hold that key: the key of the file GB_CREDENTIALS names proves the session no more, and nothing holds the new one once this command ends. A new sign-in recovers it into a new file the CLI chose, which GB_CREDENTIALS then names." },
+        "rotation, file moved": { title: "The core bound the session to a new key and its store did not confirm it", held: "unconfirmed",
+            detail: "a session (data) was bound to a new key at the core and written into --out's file, which another process then moved: that file may hold it until its expiry. Where the session is refused, a new sign-in recovers it into a new file the CLI chose, which GB_CREDENTIALS then names." },
         "session, unconfirmed, a template": { title: "The core made the credential and its store did not confirm it", held: "unconfirmed",
             detail: "a session (data, until 2026-12-21T10:00:00.000Z) was made at the core and handed to the keychain, which did not confirm the store: gb auth status shows the one it holds, this one only if it ends then, and gb auth logout ends that one, each run under this command's profile outside an app's folder, GB_CREDENTIALS, GB_API_KEY and GB_CLIENT_KEY unset. No ready command recovers it: the CLI's state folder cannot take a file (the folder 999 above --out's carries an ACL entry the CLI cannot read)." },
         "rotation, unconfirmed, a template": { title: "The core bound the session to a new key and its store did not confirm it", held: "unconfirmed",

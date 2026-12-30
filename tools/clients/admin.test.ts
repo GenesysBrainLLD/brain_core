@@ -6,12 +6,13 @@
 // with another use: it mints a session bound to the honest key, of no use without that key's private half. THE DATA PLANE'S SESSION beside
 // it: `gb auth rotate-key` acts on the one session the profile stores, never the administrator's, refused before any request under
 // `gb --admin`; the rotation leaves the core's row and the keychain's item naming one key; `gb auth logout` ends at the core the session whose
-// item it removes; and a credential the environment names instead is never the one rotated, nor a file written over.
+// item it removes; a key the environment names is never what is rotated, and a session a file keeps is rotated into a new file, none written
+// over.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { exchangeProof, generateClientKey, importClientKeyPkcs8, newNonceSalt, nonceCommitment } from '../../packages/client/src/index.ts';
 import { GenesysBrainError, MCP_TOOLS, PROBLEMS, type Credential } from '../../packages/sdk/src/index.ts';
@@ -245,6 +246,51 @@ test('gb auth rotate-key with GB_CREDENTIALS or GB_API_KEY naming another creden
     assert.equal(others[0]!.revoked_at, null, 'the stored session live');
     assert.deepEqual(storedSession(world), stored, 'its item kept');
     assert.equal(readFileSync(file, 'utf8'), fileText, 'the file as it was, for the person to delete');
+});
+
+// @lesson -- red with the rotation of the keychain's session alone (apps/cli/src/commands/auth.ts, rotateKey): whoever keeps their session in a
+// file, as on a host with no keychain, cannot change its key without signing in again. Red too with the new key written over the old file,
+// which a kill or a full disk would leave holding neither; with the keychain's session rotated in the file's place; or with a new file left
+// behind by a rotation the core refused.
+test('@lesson gb auth rotate-key --out puts the session of the file GB_CREDENTIALS names under a new key in a new file, which calls from then on where the old one is refused, the old file and the keychain\'s session as they were; refused before any request, and nothing made, with a file that is there, a key\'s file, an API key beside it, or no file named; a rotation the core refuses leaves no new file', async (t) => {
+    const world = await clientsWorld(t);
+    await personMakesWorkspace(world);
+    const [file, next] = [join(world.home, 'second-session.env'), join(world.home, 'rotated.env')];
+    ok(await world.gb(['auth', 'login', '--out', file]), 'a second session, to a file');
+    const valuesOf = (path: string) => Object.fromEntries(readFileSync(path, 'utf8').split('\n').filter((line) => /^[A-Z_]+=/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+    const [text, held, stored, rows] = [readFileSync(file, 'utf8'), valuesOf(file), storedSession(world), await sessionsOf(world)];
+    const theirs = sha256(held.GB_SESSION!);
+    const run = await world.gb(['auth', 'rotate-key', '--out', next], { env: { GB_CREDENTIALS: file } });
+    assert.deepEqual([run.status, run.stdout, run.stderr], [0, '', `gb: the session's key is rotated: name ${next}, which keeps the session with the new one, in GB_CREDENTIALS from now on, and delete ${file}, whose key proves the session no more\n`]);
+    const fresh = valuesOf(next);
+    assert.deepEqual([{ ...fresh, GB_CLIENT_KEY: '' }, statSync(next).mode & 0o777], [{ ...held, GB_CLIENT_KEY: '' }, 0o600], 'the same session, of the same person');
+    const after = await sessionsOf(world);
+    const thumbprint = async (values: Record<string, string>) => (await importClientKeyPkcs8(values.GB_CLIENT_KEY!)).thumbprint;
+    assert.notEqual(await thumbprint(fresh), await thumbprint(held));
+    assert.deepEqual([...after], rows.map((row) => (row.token_hash === theirs ? { ...row, client_key_thumbprint: after.find((one) => one.token_hash === theirs)!.client_key_thumbprint } : row)), 'every other session as it was');
+    assert.equal(after.find((row) => row.token_hash === theirs)!.client_key_thumbprint, await thumbprint(fresh), 'the core binds the key the new file holds');
+    assert.deepEqual([readFileSync(file, 'utf8'), storedSession(world)], [text, stored], 'the old file and the stored session as they were');
+    ok(await world.gb(['auth', 'status'], { env: { GB_CREDENTIALS: next } }), 'gb auth status, by the new file');
+    const old = await world.gb(['auth', 'status'], { env: { GB_CREDENTIALS: file } });
+    assert.deepEqual([old.status, (JSON.parse(old.stdout) as { status: number }).status], [3, 401], 'the old key proves the session no more');
+    // Refused before any request, no file made and none written over.
+    const key = join(world.home, 'TEST-key.env');
+    writeFileSync(key, `GB_API_KEY=gbk_${'K'.repeat(43)}\nGB_CLIENT_KEY=${held.GB_CLIENT_KEY}\n`, { mode: 0o600 });
+    const third = join(world.home, 'third.env');
+    const answered = world.h.answered.length;
+    for (const [what, args, env, code] of [
+        ['the file itself', ['--out', next], { GB_CREDENTIALS: next }, 'out_exists'], ['a file that is there', ['--out', file], { GB_CREDENTIALS: next }, 'out_exists'],
+        ['no new file named', [], { GB_CREDENTIALS: next }, 'another_credential_named'], ['a key\'s file', ['--out', third], { GB_CREDENTIALS: key }, 'another_credential_named'],
+        ['an API key beside it', ['--out', third], { GB_CREDENTIALS: next, GB_API_KEY: 'TEST', GB_CLIENT_KEY: 'TEST' }, 'another_credential_named'], ['no file\'s session', ['--out', third], {}, 'usage'],
+    ] as const) {
+        const refused = await world.gb(['auth', 'rotate-key', ...args], { env });
+        assert.deepEqual([refused.status, (JSON.parse(refused.stdout) as { code: string }).code], [2, code], `${what}: ${refused.stdout}`);
+    }
+    assert.equal(world.h.answered.length, answered, 'no request reached the core');
+    assert.deepEqual([valuesOf(next), readFileSync(file, 'utf8'), storedSession(world), await sessionsOf(world)], [fresh, text, stored, after]);
+    // By the old key the core refuses the rotation: the new file reserved for it is taken away.
+    const refused = await world.gb(['auth', 'rotate-key', '--out', third], { env: { GB_CREDENTIALS: file } });
+    assert.deepEqual([refused.status, (JSON.parse(refused.stdout) as { status: number }).status, existsSync(third)], [3, 401, false]);
 });
 
 // @lesson -- red with the CLI's project's update reading its --masking otherwise than as the JSON the declaration holds (apps/cli/src/args.ts,

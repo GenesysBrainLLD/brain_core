@@ -58,11 +58,14 @@ and where it was stored, never its secret. `gb auth status` says who calls and w
 auth logout` ends the data plane's session the profile keeps in the keychain, or, where `GB_CREDENTIALS` names a session's file, that file's
 session, the file left to you, and with it the administrator's session the keychain keeps (below); it removes the keychain's item only where
 it still holds the session the logout ended, and a session a sign-in stored meanwhile is kept, which the command says on the standard error.
-`gb auth rotate-key` binds the profile's keychain session to a new key, and is refused where the environment names another credential and
-under `gb --admin`. `gb auth edge-token` mints a credential for the REST edge (`gbe_`, audience `edge-rest`), 15 minutes at most and never
-past the session it comes from, and is refused under `gb --admin` too. It never prints the credential: it stores it in the keychain, as an
-item of its own, `<profile>/edge-token`, or, with `--out <path>`, in a new file under the same rules as a session's file, which holds one
-line, `Authorization: Bearer gbe_…`, for `curl -H @<path>`, so that the credential never stands as an argument on a command line.
+`gb auth rotate-key` binds the profile's keychain session to a new key, its item rewritten; with `GB_CREDENTIALS` naming a session's file
+and `--out <path>`, that file's session, which it puts under the new key in a new file, under the rules above: the old file is left to you,
+its key proving the session no more, and no file is ever written over. It is refused where the environment names an API key, where the file
+it names holds no session, or with no `--out` for it, and under `gb --admin`. `gb auth edge-token` mints a credential for the REST edge
+(`gbe_`, audience `edge-rest`), 15 minutes at most and never past the session it comes from, and is refused under `gb --admin` too. It never
+prints the credential: it stores it in the keychain, as an item of its own, `<profile>/edge-token`, or, with `--out <path>`, in a new file
+under the same rules as a session's file, which holds one line, `Authorization: Bearer gbe_…`, for `curl -H @<path>`, so that the credential
+never stands as an argument on a command line.
 
 Each run of the keychain's tool, a write, a read or a removal, has 5 seconds, or two where the local MCP server's list of tools reads a key
 ([The MCP](mcp.md#what-a-key-lets-them-do)), a budget for a tool that answers by itself, not a measure of

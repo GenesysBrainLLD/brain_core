@@ -14,6 +14,7 @@
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/auth/authClient.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/children.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
+{"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/emptyKeys.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
@@ -80,6 +81,7 @@
 {"from_module":"apps/cli/src/commands/tools.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/againClient.ts","kind":"import"}
 {"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
+{"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/emptyKeys.ts","kind":"import"}
 {"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/output.ts","kind":"import-type"}
 {"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/profile.ts","kind":"import"}
 {"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
@@ -94,6 +96,9 @@
 {"from_module":"apps/cli/src/done.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/done.ts","to_module":"apps/cli/src/profile.ts","kind":"import-type"}
 {"from_module":"apps/cli/src/done.ts","to_module":"packages/sdk/src/index.ts","kind":"import-type"}
+{"from_module":"apps/cli/src/emptyKeys.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
+{"from_module":"apps/cli/src/emptyKeys.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
+{"from_module":"apps/cli/src/emptyKeys.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/gb.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
 {"from_module":"apps/cli/src/help.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"apps/cli/src/help.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
@@ -117,6 +122,7 @@
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/context.ts","kind":"re-export"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/done.ts","kind":"import"}
+{"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/emptyKeys.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/help.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/mcp/server.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
@@ -7762,13 +7768,11 @@
 {"from_module":"tools/clients/done.test.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"tools/clients/done.test.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
 {"from_module":"tools/clients/done.test.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
-{"from_module":"tools/clients/done.test.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
-{"from_module":"tools/clients/done.test.ts","to_module":"packages/anchor/src/testing/testAnchor.ts","kind":"import"}
 {"from_module":"tools/clients/done.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/done.test.ts","to_module":"packages/surface/src/problems.ts","kind":"import"}
+{"from_module":"tools/clients/done.test.ts","to_module":"tools/clients/testing/beforeCore.ts","kind":"import"}
 {"from_module":"tools/clients/done.test.ts","to_module":"tools/clients/testing/documents.ts","kind":"import"}
 {"from_module":"tools/clients/done.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
-{"from_module":"tools/clients/done.test.ts","to_module":"tools/clients/testing/secretTool.ts","kind":"import"}
 {"from_module":"tools/clients/done.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/clients/edgeToken.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/edgeToken.test.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
@@ -7777,6 +7781,8 @@
 {"from_module":"tools/clients/edgeToken.test.ts","to_module":"tools/clients/testing/front.ts","kind":"import"}
 {"from_module":"tools/clients/edgeToken.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
 {"from_module":"tools/clients/edgeToken.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
+{"from_module":"tools/clients/emptyKeys.test.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
+{"from_module":"tools/clients/emptyKeys.test.ts","to_module":"tools/clients/testing/beforeCore.ts","kind":"import"}
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"packages/client/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
@@ -8098,6 +8104,11 @@
 {"from_module":"tools/clients/store.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/store.test.ts","to_module":"packages/seal/src/testing/ids.ts","kind":"import"}
 {"from_module":"tools/clients/store.test.ts","to_module":"tools/tests/testing/within.ts","kind":"import"}
+{"from_module":"tools/clients/testing/beforeCore.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
+{"from_module":"tools/clients/testing/beforeCore.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
+{"from_module":"tools/clients/testing/beforeCore.ts","to_module":"packages/anchor/src/testing/testAnchor.ts","kind":"import"}
+{"from_module":"tools/clients/testing/beforeCore.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/testing/beforeCore.ts","to_module":"tools/clients/testing/secretTool.ts","kind":"import"}
 {"from_module":"tools/clients/testing/catalog.ts","to_module":"tools/clients/testing/world.ts","kind":"import-type"}
 {"from_module":"tools/clients/testing/documents.ts","to_module":"tools/clients/testing/world.ts","kind":"import-type"}
 {"from_module":"tools/clients/testing/documents.ts","to_module":"tools/tests/run.ts","kind":"import"}

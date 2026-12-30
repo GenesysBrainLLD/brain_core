@@ -44,6 +44,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   or several: `--state confirmed,erasing` lists those not finished, which the guide says to let end before you go back to an older release.
 - A page of a list in NDJSON, which prints the list's items alone, says on the standard error that the list goes on, by the flag that asks
   for the next page, `--cursor`.
+- `gb auth rotate-key` rotates a session kept in a file too, the one `GB_CREDENTIALS` names, into a new file, `--out <path>`. No file is
+  written over: the one that kept the session is left to you to delete, and its key proves the session no more.
 
 ### Changed
 
@@ -53,8 +55,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - The help of `gb auth login` lists what its line reads alone. `--nonce-salt`, `--provider-token` and `--use`, which it named and never read,
   since the command makes each by itself, are still taken, and the standard error says that they do nothing.
 
-## [1.0.3] - 2026-12-30
-
 ### Fixed
 
 - **An empty `GB_API_KEY` or `GB_CLIENT_KEY` never makes a command act as somebody else.** Every command that asks the core for anything
@@ -63,6 +63,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A session's item in the keychain that is for neither `data` nor `admin`, which no sign-in writes, is refused, `keychain_failed`.
 - `gb profile add` refuses as its `--client-id` the guide's own word for an id, between `<` and `>`, which made a profile no one could sign in
   with.
+
+## [1.0.3] - 2026-12-30
 
 ### Upgrade notes
 
