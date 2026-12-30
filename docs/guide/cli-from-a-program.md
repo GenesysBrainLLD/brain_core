@@ -18,7 +18,7 @@ output it reads to no secret's form.
 
 ## What `gb` says of itself
 
-- `gb --version` prints `{"name":"gb","version":"<version>"}`, its version the CLI's release, `1.0.2`. A program reads it first, and calls
+- `gb --version` prints `{"name":"gb","version":"<version>"}`, its version the CLI's release, `1.0.3`. A program reads it first, and calls
   no command its version lacks. The release the installation runs is `info.version` of what `gb describe` prints; 1.0.0's says `2026-10-25`.
 - `gb --help` prints every command, with no profile and no request: the core's each with its summary, its next step and the session it
   wants, and the CLI's own each with the line it reads and its next step, and the global flags. After words that begin commands,

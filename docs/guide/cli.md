@@ -162,7 +162,7 @@ The four commands whose answer carries a secret -- `gb auth login`, `gb auth edg
 members this CLI knows and no other, since what it does not know may be a secret: the standard error says how many it left out, never a
 name nor a value, and to bring the CLI to the release the installation runs, the `version` that `gb describe` prints under `info`. A CLI
 of 1.0.0 refuses such an answer, the credential already made. `gb --version` prints the CLI's own release; each of its requests says it
-too, `gb/1.0.2`, in the standard `User-Agent`, and nothing of the system or the person.
+too, `gb/1.0.3`, in the standard `User-Agent`, and nothing of the system or the person.
 
 A reply the masker renders -- a search, a turn, a thread, a tool -- is masked unless the command asks the clear: `--consent clear`, or
 `--clear` on `gb chat history`. In a person's shell (`gb --format text shell`, or `gb --admin`'s) whose text a terminal reads, a line that

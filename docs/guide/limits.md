@@ -488,9 +488,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   ([Agents working together](agents-together.md)), in every step's prompt: past them, an answer resting on the list is partial, and no tool
   reads the catalog further.
 - **A question asks a value as the project's stores have it**: in clear where they show it and hold no tag of it, but for the floor; by its
-  tag, for one to three words that they hold so and show nowhere: `to` can become the name it spells beside addresses in `(TO)`. What may be
-  the question's own stays as written, and finds no key by itself: a number, unless a key writes it with a sign, as `#78938`, in a typed
-  write of 1.0.3 or later; a code with a space; a word among words that they do not show. Ask the records tool for these, by the field.
+  tag, for one to three words that they hold so and show nowhere: `to` can become the name it spells beside addresses in `(TO)`. Written in
+  two ways in one question, as `ZHF-52` and `zhf-52`, they take that tag at neither place: write them in one. What may be the question's own
+  stays as written, and finds no key by itself: a number, unless a key writes it with a sign, as `#78938`, in a typed write of 1.0.3 or
+  later; a code with a space; a word among words that they do not show. Ask the records tool for these, by the field.
 - **A question's "I", "me" and "my" name no one the memory holds**: no account is tied to an identity the memory holds, so the masker
   leaves them as written, and every answer's prompt tells its model they are the asker's words, never a person, an organization or a party
   the memory holds. The search ranks no passage higher for naming the asker: a question about the asker's own facts has to name them.
@@ -541,10 +542,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   older release's write, by a document, or in a field that is not the key's. A value of more than three names is asked by the tags their
   project gives them now, and misses a row that keeps a shop's under the tag of a card's line.
 - **In a large project a question and a filter may miss a name or a key**: the masker is told what the stores hold up to a bound, the
-  most shown first: 2,048 names; 65,536 tags, some 17,000 pages, or 65,000 records each with a hidden key; and 32,768 entries of the
-  records' keys, more where the phrases leave room: one for a key in clear, two for a hidden one, those that give a value first. Past the
-  names' bound and the keys', it is the rare ones; once the tags reach theirs, a question takes for no writing the tag that the stores hold
-  of it, not even for a common one, and asks only what it reads by itself.
+  most shown first: 2,048 names; 65,536 tags, some 17,000 pages, or 65,000 records each with a hidden key; 65,536 phrases in clear, some 115
+  pages; and 32,768 entries of the records' keys, more where the phrases leave room: one for a key in clear, two for a hidden one, those
+  that give a value first. Past the names' bound and the keys', it is the rare ones. Past the phrases', a question no longer takes the tag
+  held of two or three words that the stores show in clear one by one, as `Rose Quay` beside a rose and a quay. Once the tags reach theirs,
+  it takes none that the stores hold, not even of a common writing. What takes no tag so is asked as the question reads it by itself.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where
