@@ -1,5 +1,5 @@
 {
- "head": {"commit":"6f3acc1c5ca1fc7b9a2038f4477c85c943d20652","clean":true,"bench":"3bed7a0530be77c4313c50584d093b321a9d5c9e3de283c786387330fed30f52","judge":{"fingerprint":"d4939ab6cbc65edcbad8fa832525953101fd7f4a196d59a818764cc1e3b53285","threshold":0.5}},
+ "head": {"commit":"ed69002df341c33027bfa2b725212f394d0ee6ee","clean":true,"bench":"3bed7a0530be77c4313c50584d093b321a9d5c9e3de283c786387330fed30f52","judge":{"fingerprint":"d4939ab6cbc65edcbad8fa832525953101fd7f4a196d59a818764cc1e3b53285","threshold":0.5}},
  "corpus": {"side":"dev","projects":34,"documents":126,"pages":426,"questions":60,"sha256":"26a6b4dd05c9511202d4019e87548bb4ec74895402130fbb9657dd0327d9bf89"},
  "orders": {
   "forward": {
