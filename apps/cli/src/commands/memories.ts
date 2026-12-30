@@ -423,8 +423,7 @@ async function followed(ctx: Context, run: CommandRun, projectId: string, jobId:
 
 /** `gb jobs get <jobId> [--fields f] [--wait | --wait-all]`. */
 export const getJob: Handler<Record<string, unknown>> = {
-    // A list as a line gives any other, which its route takes as one text, its commas between them.
-    flags: { ...WAIT_FLAGS, fields: { input: 'fields', kind: 'list', empties: true } },
+    flags: WAIT_FLAGS,
     /** Its inputs, the fields asked held to their closed list. */
     prepare(ctx: Context, line: CommandLine): Record<string, unknown> {
         const input = inputsOf(ctx, line.pattern, line.operation, line.parsed);

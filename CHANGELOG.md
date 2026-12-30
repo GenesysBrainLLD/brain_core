@@ -39,6 +39,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   too, `--unit-key '["berth","pilot"]'`, beside values parted by commas, which it takes as before. `--subject` takes a list a flag, its
   fields parted by commas, `--subject berth --subject pilot`, beside its one JSON value. The refusal of a list of `gb types declare` that is
   no JSON, or is off its schema, shows a right one.
+- **The erasures of a project, listed.** `gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures, the first
+  confirmed first: each by its id, its state and its instants, as `getErasure` says them, and never whom it is of. `--state` takes one state
+  or several: `--state confirmed,erasing` lists those not finished, which the guide says to let end before you go back to an older release.
 - A page of a list in NDJSON, which prints the list's items alone, says on the standard error that the list goes on, by the flag that asks
   for the next page, `--cursor`.
 

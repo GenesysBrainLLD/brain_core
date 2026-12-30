@@ -166,11 +166,11 @@ deletion, a revocation, a logout, a session's new key -- prints nothing there, a
 width; piped, or with `--format json`, it is JSON, with the refusals each command may answer and the schema of each argument. `--format
 text` prints for a person, help among the rest, `--format ndjson` a line a JSON value: a job followed with `--wait` or `--wait-all` prints
 each state it is seen in, and `--all` -- on a command whose operation answers a page -- each item of every page. A page of a list in NDJSON
--- `gb keys list`, `apps list`, `administrators list`, `members list`, `projects list`, `requests list`, `closing-grants list` or `types
-list` -- prints its items, one a line, and not its `nextCursor`, which the standard error says as the flag that asks for the next page,
-`--cursor <nextCursor>`: a program reads those lists whole with `--all`. `gb identities list` and `gb chat history` print the page's other
-members, its cursor among them, on a last line. An answer that carries a secret, a key's or a session's, prints its metadata and where the
-secret went, never the secret.
+-- `gb keys list`, `apps list`, `administrators list`, `members list`, `projects list`, `requests list`, `erasures list`, `closing-grants
+list` or `types list` -- prints its items, one a line, and not its `nextCursor`, which the standard error says as the flag that asks for the
+next page, `--cursor <nextCursor>`: a program reads those lists whole with `--all`. `gb identities list` and `gb chat history` print the
+page's other members, its cursor among them, on a last line. An answer that carries a secret, a key's or a session's, prints its metadata
+and where the secret went, never the secret.
 
 A CLI of 1.0.1 or later takes what a later release's core adds to an answer, as [the SDKs](sdks.md#what-a-later-release-may-answer) do,
 and in JSON prints it as it came. In NDJSON the lists above that leave out their `nextCursor`, and `gb spaces list`, print each item as it
@@ -242,7 +242,7 @@ on the session [Signing in](#signing-in-and-the-administrators-session) names, w
 | `changes` | `changes` | The feed: what changed in the reader's Spaces since its cursor. |
 | `policy` | `get`, `set` | The project's policy of the clear: a family's exit, and a name's release to a model. |
 | `identities` | `list`, `link`, `veto`, `unmerge`, `remove-unmerge` | The project's identities and their classes, for an administrator. |
-| `erasures` | `propose`, `confirm`, `get`, `recipients` | A person's erasure, proposed from an identity and confirmed by an administrator. |
+| `erasures` | `propose`, `confirm`, `list`, `get`, `recipients` | A person's erasure, proposed from an identity and confirmed by an administrator; `list` gives the project's, each by its id, its state and its instants, with `--state confirmed,erasing` those not finished. |
 | `requests` | `erasure`, `veto`, `get`, `list`, `close` | A person's requests to the administrators, and their closing. |
 | `end-users` | `create`, `delete` | The end users of a key's app. |
 | `masker` | `certificates` | The masker's certificates, which the CLI verifies with the profile's anchor before it seals. |

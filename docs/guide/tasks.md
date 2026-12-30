@@ -118,19 +118,21 @@ gb erasures propose <identity>
 gb --admin erasures confirm <identity> --generation <generation> --identities <identity>
 gb erasures get <erasureId>
 gb erasures recipients <erasureId>
+gb erasures list --state confirmed,erasing
 ```
 
-The operations are proposeErasure, confirmErasure, getErasure and getErasureRecipients. The proposal lists its `candidates`, the
-identities that may be the person's, each with a masked passage it stands in or `null` where none is read, and says `truncated` where it
+The operations are proposeErasure, confirmErasure, getErasure, getErasureRecipients and listErasures. The proposal lists its `candidates`,
+the identities that may be the person's, each with a masked passage it stands in or `null` where none is read, and says `truncated` where it
 holds not all of them; it writes nothing. Each candidate says why it is listed, in its `relation`: `class`, an identity an administrator's
 links reach from the person's; `step`, one the identity step linked to their class, a model's reading no administrator made; `url`, a
-writing inside a page's URL that stands for one of them; `seen`, an identifier, a domain, an e-mail address or a phone a write holds
-beside one of them; `unlinked`, an identity the step read beside theirs and did not link, a name of theirs its judge scored below the
-threshold or another entity's. Nothing is erased unless the confirmation names it. Where the list is cut, the person's class comes first,
-then the step's links, then the writings, the values and the identities unlinked. The confirmation takes the ids you have checked are
-the person's, the one the proposal started from always among them: the example confirms that one alone. `erasures get` answers the
-record's state and steps until its state is `erased`; `recipients`, the destinations a release showed the person's names to, for whoever
-erases them to decide whom to tell.
+writing inside a page's URL that stands for one of them; `seen`, an identifier, a domain, an e-mail address or a phone a write holds beside
+one of them; `unlinked`, an identity the step read beside theirs and did not link, a name of theirs its judge scored below the threshold or
+another entity's. Nothing is erased unless the confirmation names it. Where the list is cut, the person's class comes first, then the step's
+links, then the writings, the values and the identities unlinked. The confirmation takes the ids you have checked are the person's, the one
+the proposal started from always among them: the example confirms that one alone. `erasures get` answers the record's state and steps until
+its state is `erased`; `recipients`, the destinations a release showed the person's names to, for whoever erases them to decide whom to
+tell; and `list`, the project's erasures, each by its id, its state and its instants and never by whom it is of: here those not finished,
+and with no `--state` all of them.
 
 ## A key rotated
 

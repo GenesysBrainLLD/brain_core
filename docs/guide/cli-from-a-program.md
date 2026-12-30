@@ -173,10 +173,15 @@ output it reads to no secret's form.
   then `{"unsure", "unsureOf"}` on a line of its own where the pairs are read, then a last line holding `generation`, `nextCursor`, `pairs`
   and `presentation`. `--all` beside `--pairs` past 0 is refused as a usage error before any request: the pairs are the project's, not a
   page's.
+- `gb erasures list` lists the project's erasures for its administrator, the first confirmed first: a page of `--limit` of them (25 unless
+  given) from `--cursor`, each `{ erasureId, state, confirmedAt, finishedAt }`, `finishedAt` null until its state is `erased`, and never whom
+  it is of. `--state` takes one state or several, `--state confirmed,erasing` those not finished: read with `--all`, a list of none says that
+  the project waits for no erasure.
 - Every command whose operation answers a page -- `data` and `nextCursor` -- takes `--all`, and no other: `gb administrators list`, `apps
-  list`, `chat history`, `closing-grants list`, `identities list`, `keys list`, `members list`, `projects list`, `requests list` and `types
-  list`. A walk is no snapshot: each page is read as the core holds it when it is asked. No format of a walk prints a page's presentation:
-  where its pages were asked in clear and came masked by a level, the standard error says so once, with each level's next step.
+  list`, `chat history`, `closing-grants list`, `erasures list`, `identities list`, `keys list`, `members list`, `projects list`, `requests
+  list` and `types list`. A walk is no snapshot: each page is read as the core holds it when it is asked. No format of a walk prints a
+  page's presentation: where its pages were asked in clear and came masked by a level, the standard error says so once, with each level's
+  next step.
 
 ### A refusal
 

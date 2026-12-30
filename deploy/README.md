@@ -839,12 +839,12 @@ database as the new one leaves it, or says `a copy alone`. Read this section as 
 to go back: `git show <its tag>:deploy/README.md`.
 
 **Where the data stays as it is, each person's erasure ends first.** The release that runs ends an erasure by its own rules, and none runs
-it again: an older one may leave what the newer takes away. So the core is stopped only once the watch's `deletions.erasures` says
-`none unfinished` (section 11) or, without the watch, `gb erasures get <erasureId>` says `erased`, to an administrator of its project, of
-every one confirmed. The same command tells the one that is not waited for, though the watch goes on counting it: its `lastFailure` is
-`handles_missing`, it has taken nothing, and it may never end ([Deletion](../docs/guide/deletion.md#a-persons-erasure)). Where the newer
-release cannot end one, as while its masker does not start, go back all the same: the older one ends it, and the notes say what that may
-leave.
+it again: an older one may leave what the newer takes away. So the core is stopped only once the watch's `deletions.erasures` says `none
+unfinished` (section 11) or, without the watch, `gb erasures list --state confirmed,erasing --all` lists none, to an administrator of each
+project. `gb erasures get <erasureId>` tells the one that is not waited for, though the watch and the list go on giving it: its
+`lastFailure` is `handles_missing`, it has taken nothing, and it may never end ([Deletion](../docs/guide/deletion.md#a-persons-erasure)).
+Where the newer release cannot end one, as while its masker does not start, go back all the same: the older one ends it, and the notes say
+what that may leave.
 
 Either way the source goes back to the older release's tag (`git checkout`), and the images' tags in the kustomization, and any setting that
 an upgrade has changed since, to what the folder's copy holds that was made as that release was left, `<installation>-<that release>`: after
@@ -1992,7 +1992,7 @@ the issuer's, where the issuer runs:
 | `worker.health` | the worker listens on each of its five channels | the worker's pod and its lines: a worker that does not listen takes no job and no deletion |
 | `worker.queue` | the ingest's oldest ready job taken within 15 minutes | the worker's lines; the model provider's answers (the ingest's stages wait on them) |
 | `deletions.spaces`, `deletions.projects`, `deletions.endUsers` | a mark purged within 10 minutes past its kept period (120 s a Space's and a project's, 232 s an end user's) | the worker's lines (`work_put_off` names a step put off); a deletion held is data kept past its promise |
-| `deletions.erasures` | an erasure finished within an hour of its due: its confirmation, or, for an account's erasure that waits by design for the reads of its sign-ins, that wait's end | `gb erasures get <erasureId>`, whose `lastFailure` keeps the last attempt's code; the worker's and the masker's lines |
+| `deletions.erasures` | an erasure finished within an hour of its due: its confirmation, or, for an account's erasure that waits by design for the reads of its sign-ins, that wait's end | `gb erasures list --state confirmed,erasing`, which gives the ids, and `gb erasures get <erasureId>`, whose `lastFailure` keeps the last attempt's code; the worker's and the masker's lines |
 | `host.memory`, `host.disk.node`, `host.disk.database` | a tenth free | the node's disk holds the pods' own folders; the database's volume its data, and its log waiting for the archive where it makes copies |
 | `host.gpu.<n>.memory`, `host.gpu.<n>.temperature`, `host.gpu` | 98 % of its memory, 85 °C; the driver answering, each round; none where `GENESYSBRAIN_WATCH_GPU` is `off` | the runtimes' lines; the host's cooling; the driver's code; `unresolved`, a watch's pod not given NVIDIA's runtime: its runtime class (section 1) |
 | `front.certificate`, `edge.certificate`, `issuer.certificate`, `channel-ca.certificate`, `core-channel.certificate`, `masker-channel.certificate`, `masker-keys.certificate` | 14 days left; the front's, the edge's and the issuer's one a client takes, whatever its days | the certificate renewed in the folder and `kubectl apply -k` (section 7), the issuer's where the issuer runs; the masker's key certificates by their ceremony; one refused, by its reason above: `certificate_expired`, `certificate_not_yet_valid`, `certificate_authority`, `certificate_name`, `certificate_refused` |

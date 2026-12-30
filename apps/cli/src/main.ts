@@ -73,11 +73,17 @@ export const handlerOf = (pattern: Pattern): Handler | undefined => HANDLERS[pat
  */
 const RENAMED: Readonly<Record<string, OwnFlags>> = Object.freeze({ 'types state': { version: null, 'type-version': { input: 'version', kind: 'value' } } });
 
-/** The flags of a command's own besides its operation's inputs: an input's under another name, its handler's, `--all` where its operation answers a page (answersPage). */
+/** The inputs that are several values and that their routes take as one text, commas between them: a line gives each as it gives any list. By a command's words. */
+const TEXT_LISTS: Readonly<Record<string, OwnFlags>> = Object.freeze({
+    'jobs get': { fields: { input: 'fields', kind: 'list', empties: true } },
+    'erasures list': { state: { input: 'state', kind: 'list', empties: true } },
+});
+
+/** The flags of a command's own besides its operation's inputs: an input's under another name or as a list, its handler's, `--all` where its operation answers a page (answersPage). */
 export function ownFlags(pattern: Pattern): OwnFlags {
     const words = pattern.words.join(' ');
     const paged = answersPage(OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation);
-    return { ...RENAMED[words], ...handlerOf(pattern)?.flags, ...(paged ? { all: { kind: 'switch' } } : {}) };
+    return { ...RENAMED[words], ...TEXT_LISTS[words], ...handlerOf(pattern)?.flags, ...(paged ? { all: { kind: 'switch' } } : {}) };
 }
 
 /** A line split as the CLI reads it, each word's and each token's place on it kept. */

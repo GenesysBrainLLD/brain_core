@@ -190,7 +190,7 @@ test('@lesson a flag of a list of single values takes one JSON list of texts too
         assert.deepEqual(shellWords(`--${flag}='["a", "b c"]' [a b]`, json, lists), [`--${flag}=["a", "b c"]`, '[a', 'b]'], at);
         assert.deepEqual(shellWords(`--${flag} [a, b]`, json, lists), [`--${flag}`, '[a,', 'b]'], at);
     }
-    for (const flag of ['gb types declare --unit-key', 'gb keys create --operations', 'gb search --spaces', 'gb search --clear', 'gb jobs get --fields']) assert.ok(read.includes(flag), read.join(', '));
+    for (const flag of ['gb types declare --unit-key', 'gb keys create --operations', 'gb search --spaces', 'gb search --clear', 'gb jobs get --fields', 'gb erasures list --state']) assert.ok(read.includes(flag), read.join(', '));
     assert.deepEqual(given(patternOf('gb types declare'), ['--unit-key', '["berth","tags"]']), { unitKey: ['berth', 'tags'] });
     assert.deepEqual(given(patternOf('gb jobs get'), ['--fields', '["state","jobId"]']), { fields: 'state,jobId' }, 'one text, as its route takes it');
 });
