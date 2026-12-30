@@ -17,8 +17,20 @@ export type ExitFamily = (typeof EXIT_FAMILIES)[number];
 export const RELEASE_FAMILIES = Object.freeze(['PERSON', 'ORGANIZATION', 'LOCATION'] as const);
 export type ReleaseFamily = (typeof RELEASE_FAMILIES)[number];
 
-/** The families a release showed, of the tags it showed, in RELEASE_FAMILIES' order: what its answer kept in a thread is bound to. */
-export const releasedFamiliesOf = (tags: readonly string[]): ReleaseFamily[] => RELEASE_FAMILIES.filter((family) => tags.some((tag) => tag.startsWith(`[${family}_`)));
+/**
+ * A name whose tag may write another type than the one its project holds it under, by its identity's id, beside that type: none where no
+ * context typed it yet. Its value leaves where both types' families do, each of a name's three where it has none (masker's edge/render.ts).
+ */
+export type HeldName = readonly [id: string, type: ReleaseFamily | null];
+
+/**
+ * The families a release showed, in RELEASE_FAMILIES' order: those its tags write and those their names are held under (`names`), each of
+ * the three for a name of no type yet. What its answer kept in a thread is bound to, which opens only where they all still leave.
+ */
+export function releasedFamiliesOf(tags: readonly string[], names: readonly HeldName[]): ReleaseFamily[] {
+    const held = names.filter(([id]) => tags.some((tag) => tag.endsWith(`_${id}]`))).map(([, type]) => type);
+    return RELEASE_FAMILIES.filter((family) => held.includes(null) || held.includes(family) || tags.some((tag) => tag.startsWith(`[${family}_`)));
+}
 
 /** A level of the clear, the same two at every level: on request, the default, or forbidden. */
 export const CLEAR_LEVELS = Object.freeze(['on_request', 'forbidden'] as const);

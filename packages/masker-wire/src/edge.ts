@@ -22,7 +22,7 @@ import { COPIES_MOST, isCopies, isStrictTag } from './copies.ts';
 import { isNameKeyList, isVetoes, type Vetoes } from './identity.ts';
 import { isMaskingProfile, type MaskingProfile } from './profile.ts';
 import { isWordKeys } from './wordKeys.ts';
-import { RELEASE_FAMILIES, TLS_CLEAR, isExitPolicy, isFamilies, isNameRelease, isPresentation, type ExitFamily, type ExitPolicy, type NameRelease, type Presentation, type ReleaseFamily } from './policy.ts';
+import { RELEASE_FAMILIES, TLS_CLEAR, isExitPolicy, isFamilies, isNameRelease, isPresentation, type ExitFamily, type ExitPolicy, type HeldName, type NameRelease, type Presentation } from './policy.ts';
 
 /** Each call's path on the core's internal listener. */
 export const EDGE_CORE_PATHS = Object.freeze({
@@ -395,12 +395,6 @@ export type ClearAnswerRendering = {
     /** The workspace's roots in service, wrapped for the masker: a tag its masking of the answer wrote for a form two names share is known again by them. */
     readonly roots?: readonly EdgeWrap[];
 };
-
-/**
- * A name whose tag may write another type than the one its project holds it under, by its identity's id, beside that type: none where no
- * context typed it yet. Its value leaves where both types' families do, each of a name's three where it has none (masker's edge/render.ts).
- */
-export type HeldName = readonly [id: string, type: ReleaseFamily | null];
 
 /**
  * What the core hands the masker to render a request in clear, read in the statement that reads its rows or follows its model: the levels

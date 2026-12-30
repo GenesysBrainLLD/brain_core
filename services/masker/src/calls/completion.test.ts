@@ -1137,6 +1137,13 @@ test('@lesson a released answer a chat\'s thread keeps is sealed under the Space
             assert.throws(() => openReleasedAnswer(key, { ...bound, ...other }, Buffer.from(short.blob, 'base64url')), `bound to its ${what}`);
         }
         assert.equal(Buffer.from(short.blob, 'base64url').length, Buffer.from(long.blob, 'base64url').length, 'one length whatever it holds');
+        // A name whose tag may write another type than its project's: bound to both; to each a name has where no context typed it yet; another name's to none.
+        for (const [names, families] of [[[[m.freight.slice(-17, -1), 'PERSON']], ['PERSON', 'ORGANIZATION']], [[[m.freight.slice(-17, -1), null]], ['PERSON', 'ORGANIZATION', 'LOCATION']],
+            [[['0'.repeat(16), null]], ['ORGANIZATION']]] as const) {
+            const reply = { rendering: { names } } as unknown as ReleaseCall['release']['reply'];
+            const { blob } = keptOf({ ...call, release: { ...call.release, reply } }, m.deps, keep, tail('TEST'), shown, turn);
+            assert.equal(openReleasedAnswer(key, { ...bound, families }, Buffer.from(blob, 'base64url')).text, 'TEST', families.join());
+        }
     } finally {
         key.fill(0);
         forgetTagKeys(keys);

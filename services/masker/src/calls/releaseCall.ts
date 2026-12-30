@@ -171,12 +171,13 @@ export function keptOf(call: ReleaseCall, deps: Pick<CompletionDeps, 'custody' |
     // Its conversation and its turn as the turn's envelope named them, which its continuation holds: a release of no turn keeps nothing.
     if (body.cv === undefined || body.mg === undefined) refused('operation_mismatch');
     const { keys } = openRootHeld(deps.custody, call.workspace, call.roots);
+    const { reply, tags } = call.release;
     try {
         const { key, epoch } = openEpochKeyToSeal(deps.custody, call.workspace, call.space, keep.epochKeys, keep.currentEpoch);
         try {
             const context = {
                 workspace: call.workspace, space: call.space, family: keep.answerId, conversation: body.cv!, message: body.mg!, owner: keep.owner,
-                families: releasedFamiliesOf(call.release.tags),
+                families: releasedFamiliesOf(tags, 'edge' in reply ? [] : (reply as SealedReply).rendering.names),
             };
             const blob = sealReleasedAnswer(key, epoch, context, tail, deps.random);
             // A name shown is one its admission tied by its canonical (release.ts): never blank.

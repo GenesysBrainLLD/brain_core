@@ -164,3 +164,33 @@ test('@lesson a release shows its model no name that the project holds as a pers
     await releaseNames(world.h.scratch, PROJECT);
     assert.deepEqual(await asked(), [[true, true]], 'persons released too: the control');
 });
+
+// @lesson -- red with what a thread keeps of a release bound to its tags alone (packages/masker-wire/src/policy.ts, releasedFamiliesOf, of the core's
+// answer/serve.ts and the masker's calls/releaseCall.ts, keptOf): the card's line shows its asker again a name whose other kind the project holds back.
+test('@lesson a released answer that a chat keeps is opened again, in its history and in its turn asked again, only where the project lets out both what a tag it showed says and what a context said the name is; every kind of name while none has', { timeout: 120_000 }, async (t) => {
+    const release = releaseDouble(() => ({ answer: directWritten('Paid on the ninth.', [1]), json: true }));
+    const world = await sealedWorld(t, { ner: cards('city', 'person'), release, relays: true });
+    const session = await world.signIn();
+    const worker = await world.worker(t);
+    world.model.script = () => undefined;
+    await releaseNames(world.h.scratch, PROJECT);
+    const kept = (families: readonly string[]) => world.h.scratch.sql`UPDATE core.exit_switches
+        SET clear_policy = CASE WHEN family = ANY(${[...families]}::text[]) THEN 'forbidden' ELSE 'on_request' END WHERE project_id = ${PROJECT}`;
+    const marked = { clear: [SHOP], pad: '0'.repeat(CLEAR_WIDTH - Buffer.byteLength(JSON.stringify([SHOP]), 'utf8')) };
+    for (const [content, stages, shuts] of [[`Statement of March. BY CARD ${SHOP} 9.50.`, 3, [...FAMILIES]], [`${SHOP} lives by the old mill and pays her rent.`, 6, ['PERSON', 'LOCATION']]] as const) {
+        assert.equal((await world.ingest(session, content, { publishToSpace: true })).status, 202);
+        await worker.ended(stages);
+        const conversation = await world.conversation(session);
+        const turn = { text: 'What was paid by card in March, and when?', ...marked };
+        const { answer, message, idempotencyKey } = await world.chatted(session, conversation, turn, { want: 'answer', consent: 'clear' });
+        assert.equal(answer.status, 200, JSON.stringify(answer.body));
+        const opened = async () => [await world.history(session, conversation), await world.chatted(session, conversation, turn, { want: 'answer', consent: 'clear', message, idempotencyKey })]
+            .map(({ rendered }) => JSON.stringify(rendered).includes('Paid on the ninth.'));
+        assert.deepEqual(await opened(), [true, true], `the control, after ${content}`);
+        for (const family of FAMILIES) {
+            await kept([family]);
+            assert.deepEqual(await opened(), shuts.some((shut) => shut === family) ? [false, false] : [true, true], `${family} kept, after ${content}`);
+        }
+        await kept([]);
+    }
+});

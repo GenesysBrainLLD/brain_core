@@ -865,13 +865,13 @@ an address's or a date of birth's (`namespaces` in `readAnswerMaterial`); the wr
 shows, whatever the text names (`beside`); and, of the other records its rows rested on, the write of those that name an identity the text
 names, and of no other (`identities`). By these each is rendered, in the reply, for the turn asked again and in the thread's history.
 
-A released answer a thread keeps is sealed by the masker for its workspace, Space, answer, conversation, turn, owner and the families
-its release showed (`gbc/1` kind 7, `services/masker/src/codec/gbc1.ts`). It opens (`keptTail`, `replyRender.ts`) only for the
-conversation the reader's envelope names, at a turn asked again for that turn too, and only where the levels it is handed let out every
-family it showed. What the envelope does not prove rests on the core's word: the owner, read of the credential (`ownerOf` in
-`services/core/src/http/turnRoute.ts`), the answer's id, a history block's place in its thread, the levels it hands on, and the released
-answer's member. A core in error could so show one of a thread's answers at another of its places, never another thread's or another
-owner's.
+A released answer a thread keeps is sealed by the masker for its workspace, Space, answer, conversation, turn, owner and the families its
+release showed, of each name its tag's and the one the registry holds it under (`releasedFamiliesOf`, `packages/masker-wire/src/policy.ts`;
+`gbc/1` kind 7, `services/masker/src/codec/gbc1.ts`). It opens (`keptTail`, `replyRender.ts`) only for the conversation the reader's
+envelope names, at a turn asked again for that turn too, and only where the levels it is handed let out every family it showed. What the
+envelope does not prove rests on the core's word: the owner, read of the credential (`ownerOf` in `services/core/src/http/turnRoute.ts`),
+the answer's id, a history block's place in its thread, the levels it hands on, and the released answer's member. A core in error could so
+show one of a thread's answers at another of its places, never another thread's or another owner's.
 
 A history page asked in clear is read in two statements (`createHistoryRoute`, `turnRoute.ts`): the page, in the sealed read's entry;
 then what each message names, with the levels and the audit line (`readAnswerMaterial`); then one `reply.render`. The levels are the

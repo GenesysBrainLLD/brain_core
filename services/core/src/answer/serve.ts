@@ -634,7 +634,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         const handled = keptOf(returned, results);
         const answer: ServedAnswer = {
             member, counts, ...(handled.length === 0 ? {} : { handled }), ...restedOn(member.released.restsOn, shown),
-            releasedFamilies: releasedFamiliesOf(read.releasedTags),
+            releasedFamilies: releasedFamiliesOf(read.releasedTags, read.material.names),
             rendering: {
                 ...read, results: returned.flatMap((handle) => (read.handed.has(handle) ? results.results.get(handle) ?? [] : [])),
                 handles: returned.flatMap((handle) => { const result = results.results.get(handle); return result === undefined ? [] : [{ handle, kind: result.kind, of: result.of }]; }),
