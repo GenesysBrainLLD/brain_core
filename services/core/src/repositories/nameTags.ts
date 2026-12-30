@@ -23,15 +23,21 @@ export function tagsOfTag(tag: string): readonly string[] {
     return one?.kind !== 'tier12' || one.start !== 0 || one.end !== tag.length ? [tag] : tagsOfIdentity(one.type, one.id);
 }
 
+/** The ids of the names whose tags a text holds, each once. */
+const namesIn = (text: string): readonly string[] => [...new Set(parseTags(text).flatMap((tag) => (tag.kind === 'tier12' && isName(tag.type) ? [tag.id] : [])))];
+
 /** The names a filter's text may hold and still be asked under every type of each: past them it is asked as it is. */
 const NAMES_ASKED_MOST = 3;
 
 /** A filter's text as the rows may write it, itself first: each name's tag in it under every type. */
 export function asRowsWrite(text: string): readonly string[] {
-    const names = [...new Set(parseTags(text).flatMap((tag) => (tag.kind === 'tier12' && isName(tag.type) ? [tag.id] : [])))];
+    const names = namesIn(text);
     if (names.length > NAMES_ASKED_MOST) return [text];
     return [...new Set(names.reduce<string[]>((texts, id) => texts.flatMap((one) => [one, ...NAME_TYPES.map((type) => retyped(one, new Map([[id, type]])))]), [text]))];
 }
+
+/** The id of the first name whose tag a filter's text holds, which each of its writings holds: none where it holds no name's. */
+export const nameIn = (text: string): string | undefined => namesIn(text)[0];
 
 /** The tags of an identity's row, its type and its id two columns of a statement: a list of text. */
 export const tagsOfRow = (type: SQL, id: SQL): SQL => sql`CASE WHEN ${type} IN (${sql.join(NAME_TYPES.map((name) => sql`${name}`), sql`, `)})

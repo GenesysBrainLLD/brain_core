@@ -36,7 +36,7 @@ import { catalogColumn, catalogOf } from './catalogNames.ts';
 import { instantOf } from './instants.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf } from './listParameter.ts';
-import { asRowsWrite, tagsOfRow, tagsOfTag } from './nameTags.ts';
+import { asRowsWrite, nameIn, tagsOfRow, tagsOfTag } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, ruleNames, type ReadFactColumns, type ReadFilters } from './readRule.ts';
 import { unitWords } from './writtenKeys.ts';
 import { recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
@@ -382,15 +382,17 @@ const sameText = (column: Column, value: string): SQL => {
     return written.length > 1 ? lowerIn(column, written) : sql`(pg_catalog.lower(${column}) = pg_catalog.lower(${value}::pg_catalog.text))`;
 };
 /** A list of texts one of which holds one of the texts asked, letters' case aside. */
-const someHoldsOne = (texts: Column | SQL, asked: readonly string[]): SQL =>
+const someHoldsOne = (texts: Column, asked: readonly string[]): SQL =>
     sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text), pg_catalog.unnest(${sql.param(asked.flatMap(asRowsWrite))}::pg_catalog.text[]) AS asked(text)
         WHERE pg_catalog.strpos(pg_catalog.lower(held.text), pg_catalog.lower(asked.text)) > 0)`;
-/** A text column holding a text, letters' case aside. */
-const holdsText = (column: Column, text: string): SQL => (asRowsWrite(text).length > 1 ? someHoldsOne(sql`ARRAY[${column}]`, [text])
-    : sql`(pg_catalog.strpos(pg_catalog.lower(${column}), pg_catalog.lower(${text}::pg_catalog.text)) > 0)`);
+/** A text holding a text, letters' case aside: a name's tag in it by the name's id first, which few rows hold, then under each type. */
+const holdsText = (held: Column | SQL, text: string): SQL => {
+    const holds = (one: string) => sql`(pg_catalog.strpos(pg_catalog.lower(${held}), pg_catalog.lower(${one}::pg_catalog.text)) > 0)`;
+    const written = asRowsWrite(text);
+    return written.length === 1 ? holds(text) : sql`(${holds(nameIn(text)!)} AND (${sql.join(written.map(holds), sql` OR `)}))`;
+};
 /** A list of texts one of which holds a text, letters' case aside. */
-const someHolds = (texts: Column, text: string): SQL => (asRowsWrite(text).length > 1 ? someHoldsOne(texts, [text])
-    : sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text) WHERE pg_catalog.strpos(pg_catalog.lower(held.text), pg_catalog.lower(${text}::pg_catalog.text)) > 0)`);
+const someHolds = (texts: Column, text: string): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text) WHERE ${holdsText(sql`held.text`, text)})`;
 /** A list of handles holding one, through the list's GIN index, whose predicate the first term states. */
 const holdsTag = (tags: Column, tag: string): SQL => sql`(pg_catalog.cardinality(${tags}) > 0 AND ${tags} OPERATOR(pg_catalog.@>) ARRAY[${tag}::pg_catalog.text])`;
 /** A list of handles holding one of a list's, through the same index. */
