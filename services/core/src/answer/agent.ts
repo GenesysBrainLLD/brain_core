@@ -17,7 +17,8 @@ import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import type { ToolCall } from '../search/tools.ts';
 import type { AnswerMember, RestingRow, ResultLedger } from './contract.ts';
 import type { Complete } from './direct.ts';
-import { agentPrompt, contextText, directLength, handlesIn, tagFormsIn, tagsIn, threadLength, writesAmount, type AnswerPrompt, type FirstContext } from './prompts.ts';
+import { agentPrompt, contextText, directLength, handlesIn, tagFormsIn, tagsIn, threadLength, writesAmount, type AnswerPrompt, type Classes, type FirstContext } from './prompts.ts';
+import { identitiesOf } from '../search/lexical.ts';
 import { RESTS_ON_NO_READ, ReadLedger, type Completeness, type PartialRead, type ReadSets, type Resting, type ShownRows } from './reads.ts';
 
 /** The characters of the steps so far a step's prompt holds at most: the oldest left out past them, a line saying how many. */
@@ -114,6 +115,8 @@ export type AgentInput<R = unknown> = {
     readonly remember?: boolean;
     /** The release a step that asks for it ends the agent with. */
     readonly release?: Released<R>;
+    /** The classes of the identities a step's prompt shows (serve.ts); absent, no step is told which of its tags are one thing. */
+    readonly classes?: (ids: readonly string[]) => Promise<Classes>;
     /** A direct answer of the memory that leaves parts of its question: kept from the start, as an answer a note sent back is. */
     readonly kept?: Omit<AgentAnswer<R>, 'steps' | 'toolCalls'>;
 };
@@ -212,6 +215,9 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
     let values = input.values === true && input.release !== undefined;
     let lastAsked = false;
     for (let step = 1; step <= AGENT_MOST_STEPS; step++) {
+        const held = keptSteps(history);
+        // Read before the step's budget is taken, so that its time is the request's and not the model's.
+        const classes = await input.classes?.(identitiesOf([context, ...held.lines, ...notes].join('\n'))) ?? null;
         const toolTime = input.timeLeft() - AGENT_STEP_MS - REPLY_MARGIN_MS;
         const last = step === AGENT_MOST_STEPS || toolTime < 1 || lastAsked;
         const budget = Math.floor(last ? Math.min(AGENT_STEP_MS, input.timeLeft() - REPLY_MARGIN_MS) : Math.min(AGENT_STEP_MS, toolTime));
@@ -219,10 +225,9 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
             cause = 'time_ran_out';
             break;
         }
-        const held = keptSteps(history);
         // The breaks are where the next step's prompt repeats this one's, the provider's cache read back there: the last step and the
         // first to leave a step out repeat fewer (prompts.ts).
-        const { prompt, breaks, stepsAt, amountsAt } = agentPrompt({ context, steps: held.lines, whole: held.whole, notes, last, amounts, values, remember: input.remember === true });
+        const { prompt, breaks, stepsAt, amountsAt } = agentPrompt({ context, steps: held.lines, whole: held.whole, notes, last, amounts, values, remember: input.remember === true, classes });
         notes = [];
         steps += 1;
         let answered: CompletionStep;
@@ -260,7 +265,7 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
             // where it answers; where no name ties, or it could not answer, the next step is the last, asked as any.
             const shown = keptSteps(history);
             const final = agentPrompt({
-                context, steps: shown.lines, whole: true, notes: [], last: true, amounts, released: true, remembers: input.remember === true, threadLength: threadLength(input.context.thread ?? []),
+                context: contextText(input.context, true), steps: shown.lines, whole: true, notes: [], last: true, amounts, released: true, remembers: input.remember === true, threadLength: threadLength(input.context.thread ?? []),
                 directLength: directLength(input.context),
             });
             const released = await input.release!({

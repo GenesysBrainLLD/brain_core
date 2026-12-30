@@ -10,14 +10,14 @@ import { decodeMasked, escapeLiterals, parseTags, type ParsedTag } from '../../.
 import { detectIbans, detectNinos, detectRoutingNumbers, detectSsns, detectUkVat } from '../detectors/identifiers.ts';
 import type { DetectorSpan } from '../detectors/types.ts';
 import { detectAll } from '../detectors/index.ts';
-import type { Reading } from '../categories.ts';
+import { type Reading, TAG_TYPE } from '../categories.ts';
 import { WINDOW_PLAN } from '../ner/model.ts';
 import { nerDouble, type DoubleName } from '../ner/testing/nerDouble.ts';
 import { detectWindowed } from '../ner/windows.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
 import { assertLinear } from '../testing/cost.ts';
 import { mask } from './mask.ts';
-import { holdsItsKind, holdsSpokenNumber, lastFourOf, modelValueCanonical, nationalCanonical, openingAt, spokenDigits } from './modelValues.ts';
+import { holdsItsKind, holdsSpokenNumber, keyedAs, lastFourOf, modelValueCanonical, nationalCanonical, openingAt, spokenDigits } from './modelValues.ts';
 import { escapePositions } from './spans.ts';
 import { INERT } from '../detectors/separators.ts';
 import { Prng } from '../testing/corpus/prng.ts';
@@ -38,6 +38,19 @@ function holds(reading: Parameters<typeof holdsItsKind>[0], text: string, surfac
     assert.ok(start >= 0, `${surface} in "${text}"`);
     return holdsItsKind(reading, text, { start, end: start + surface.length });
 }
+
+// @lesson -- red with a reading that a rule of its own keys told as one keyed alike (modelValues.ts, keyedAs): the tag of a stored account, of a VAT number or of a
+// sort code never looked for by the writing that a question gives of it (recordKeys.ts, identitiesOf).
+test('@lesson each reading that keyedAs puts under another keys every value as that one does, and each that it leaves by itself some value otherwise', () => {
+    const values = ['12345678', '20-30-40', '021000021', 'GB82 WEST 1234 5698 7654 32', 'GB 980 7806 84', 'QQ 12 34 56 C', 'IN-2026/07', 'v1xh4-45', '#78938', '10.0.0.1', '@Quillonr', 'Quay', '...'];
+    const own = new Set<Reading>();
+    for (const reading of (Object.keys(TAG_TYPE) as Reading[]).filter((one) => TAG_TYPE[one] === 'IDENTIFIER')) {
+        const otherwise = values.filter((value) => modelValueCanonical(reading, value) !== modelValueCanonical('other_reference', value));
+        assert.equal(keyedAs(reading), otherwise.length > 0 ? reading : 'other_reference', `${reading}: ${otherwise.join(', ')}`);
+        if (otherwise.length > 0) own.add(reading);
+    }
+    assert.deepEqual([own.size, ...(['email', 'phone', 'domain'] as const).map((reading) => keyedAs(reading))], [6, 'email', 'phone', 'domain']);
+});
 
 test('@lesson a phone read out in words is a value: its digits from its words, one identity with the same phone written in digits', () => {
     for (const [spoken, digits] of [

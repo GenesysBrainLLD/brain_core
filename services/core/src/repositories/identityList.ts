@@ -19,6 +19,7 @@ import { blob, wires } from './identityInputs.ts';
 import { boundUnder } from './edgeAdmission.ts';
 import { liveEdgeCredential, type EdgeCredentialProof } from './edgeCredential.ts';
 import { errorChain } from './postgresError.ts';
+import { tagsOfRow } from './nameTags.ts';
 import { carriedParts, type WrapRow } from './sealedIngestFacts.ts';
 
 /** A LIMIT no project's passages reach: a planner's fence, so that the passages holding a tag are found by the tags' index, never by the key. */
@@ -119,13 +120,8 @@ export type IdentityListRead = {
  */
 export type ListAsked = { readonly limit: number; readonly after: string; readonly clear: ClearRead | null; readonly pairs: number; readonly materialBytes: number };
 
-/**
- * The tags of the page's identity `l`, every type its class takes -- a name's each of the names' types (PAIR_TYPES), any other its own --:
- * the expression the passages' tags overlap, by the tags' index.
- */
-const tagsOf = (): SQL => sql`CASE WHEN l.entity_type IN (${sql.join(PAIR_TYPES.map((t) => sql`${t}`), sql`, `)})
-    THEN ARRAY[${sql.join(PAIR_TYPES.map((t) => sql`'[' || ${t}::pg_catalog.text || '_' || l.entity_id || ']'`), sql`, `)}]
-    ELSE ARRAY['[' || l.entity_type || '_' || l.entity_id || ']'] END`;
+/** The tags of the page's identity `l` (nameTags.ts): the expression the passages' tags overlap, by the tags' index. */
+const tagsOf = (): SQL => tagsOfRow(sql`l.entity_type`, sql`l.entity_id`);
 
 /** A passage of a Space its deletion has not marked: a marked Space (`gone`, the statement's) is read as none, as a search reads it (spaceReadFacts.ts). */
 const live = (spaceKey: SQLWrapper): SQL => sql`${spaceKey} NOT IN (SELECT g.space_key FROM gone g)`;
@@ -231,7 +227,8 @@ writings AS (SELECT d.ns, d.memory_id, d.cluster_id, pg_catalog.array_agg(pg_cat
 levels AS (SELECT l.switches, l.host, l.key, l.live, ${administers} AS reads FROM (${levelsRead(db, projectId, read, [])}) l),
 served_audit AS (${servedInClear(projectId, read, sql`levels`, servedCounts(sql`(SELECT pg_catalog.count(*) FROM listed)`, sql`(SELECT pg_catalog.count(*) FROM writings)`, sql`0`))})
 SELECT ${head(sql`(SELECT coalesce(pg_catalog.jsonb_agg(k.ns ORDER BY k.ns), '[]'::pg_catalog.jsonb) FROM kept k WHERE k.entity_id = l.entity_id)`)},
-    ${renderingColumn(projectId, sql`writings`, sql`served_audit`)} AS rendering, ${pairs} AS pairs FROM levels l`;
+    ${renderingColumn(projectId, sql`writings`, sql`served_audit`, sql`SELECT p.entity_id FROM page p${paired ? sql` UNION ALL SELECT f.id FROM firsts_kept f` : sql``}`)} AS rendering,
+    ${pairs} AS pairs FROM levels l`;
     let row: { generation: string; page: ListedRow[]; more: boolean; rendering?: unknown; pairs?: { state: string; roots: WrapRow[]; inputs: Array<[string, string]>; firsts: Array<[string, string]> } | null } | undefined;
     try {
         [row] = await db.execute(statement) as unknown as Array<typeof row & object>;

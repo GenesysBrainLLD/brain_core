@@ -10,7 +10,7 @@ import { detectAll } from '../detectors/index.ts';
 import { openFamilyDictionary, sealFamilyDictionary, shapeOf } from '../codec/gbc1.ts';
 import { TEST_EPOCH_KEY, FAMILY } from '../codec/testing/raw.ts';
 import { NER_CONFIGURATION, NER_MODEL, WINDOW_PLAN } from '../ner/model.ts';
-import { NerRefused, NerTimedOut, NerUnavailable, type NerPort } from '../ner/port.ts';
+import { NerRefused, NerTimedOut, NerUnavailable, type NerPort, type NerSpan } from '../ner/port.ts';
 import { nameOf, nerDouble, type NerDoubleOptions } from '../ner/testing/nerDouble.ts';
 import { windowsOf, type WindowPlan } from '../ner/windows.ts';
 import { detectSpaced, wordsSpaced } from '../ner/spaced.ts';
@@ -448,12 +448,42 @@ test('@lesson a username\'s reading of words a name writes -- letters alone, or 
 });
 
 // @lesson -- red with the names read alone asked where the profile releases every name they add and the registry knows none (mask.ts,
-// releasesAll): a model's call more on a request's path for nothing; red with them never asked where the registry knows a name.
+// plan): a model's call more on a request's path for nothing; red with them never asked where the registry knows a name.
 test('@lesson the names read alone are not asked where the profile leaves organizations and places in clear and the registry knows no name; asked where it masks them or knows one', async () => {
     const asked = async (extra: Partial<MaskDeps>) => (await mask('Paid Kestrel Holdings Group today.', { ...deps({ names: [{ surface: 'Kestrel', category: 'organization' }] }), ...extra },
         signal())).counts.aloneTexts;
     const off = profileOf(READ_ALONE);
     assert.deepEqual([await asked({}), await asked({ profile: off }), await asked({ profile: off, knownTypes: new Map([['0'.repeat(16), 'ORGANIZATION']]) })], [1, 0, 1]);
+});
+
+// @lesson -- red with the words that the model took for a card read again where a run is alone (mask.ts, plan; alone.ts): the shop on a statement's line
+// in clear; red with a call of their own; red with them unread where the profile masks persons alone, a person's name among them in clear; red with
+// a kind read with no context weighed beside the text's (score), or taken for a person the text reads (personForms): a company's name a person's.
+test('@lesson a name on a statement\'s line that the model took for a card with no number is masked, in the one call that reads names alone, wherever the profile masks a name it may be', async () => {
+    const base = nerDouble();
+    const calls: string[][] = [];
+    const port = (as: Reading): NerPort => ({
+        identity: base.identity, maxChars: base.maxChars,
+        detect: async (texts) => (calls.push([...texts]), texts.map((t) => ['ZORVANE', 'Kestrel', 'Kestrel Holdings Group'].flatMap((surface) => {
+            const at = t.indexOf(surface), category: Reading = surface !== 'ZORVANE' ? 'organization' : t === surface ? as : 'card';
+            return at < 0 || (surface.length > 7 && t !== surface) ? [] : [{ start: at, end: at + surface.length, type: TAG_TYPE[category], category, score: 0.9 }];
+        }))),
+    });
+    const masked = async (as: Reading, extra: Partial<MaskDeps> = {}) => { calls.length = 0; const { masked: text, counts } = await mask('DEBIT CARD PURCHASE ZORVANE; paid Kestrel Holdings Group', { ...deps(), ner: port(as), ...extra }, signal()); return { types: typesOf(text), alone: counts.aloneTexts, asked: calls.filter((texts) => texts.includes('ZORVANE')) }; };
+    assert.deepEqual(await masked('organization'), { types: ['ORGANIZATION', 'ORGANIZATION'], alone: 2, asked: [['Kestrel Holdings Group', 'ZORVANE']] });
+    assert.deepEqual((await masked('card')).types, ['ORGANIZATION'], 'read as no name, it stays');
+    // Read with no context, it settles no name's kind: one that the text reads elsewhere as a company's keeps that kind at every place, however often
+    // its card's words are read as a person's; where nothing else reads it, that reading's is its kind.
+    const twice = async (text: string) => typesOf((await mask(text, {
+        ...deps(), ner: { ...base, detect: async (texts) => texts.map((t) => [...t.matchAll(/ZORVANE/g)].map(({ index: at }): NerSpan => {
+            const category: Reading = t === 'ZORVANE' ? 'person' : t.startsWith('CARD ', at - 5) ? 'card' : 'organization';
+            return { start: at, end: at + 7, type: TAG_TYPE[category], category, score: category === 'organization' ? 0.1 : 0.9 };
+        })) },
+    }, signal())).masked);
+    assert.deepEqual([await twice('BY CARD ZORVANE 9.50. BY CARD ZORVANE 8.10. Refund by ZORVANE.'), await twice('BY CARD ZORVANE 9.50. BY CARD ZORVANE 8.10.')],
+        [['ORGANIZATION', 'ORGANIZATION', 'ORGANIZATION'], ['PERSON', 'PERSON']]);
+    const [placesOff, namesOff] = [profileOf(READ_ALONE), profileOf([...READ_ALONE, 'person'])];
+    assert.deepEqual([await masked('person', { profile: placesOff }), await masked('person', { profile: namesOff })], [{ types: ['PERSON'], alone: 1, asked: [['ZORVANE']] }, { types: [], alone: 0, asked: [] }]);
 });
 
 // @lesson -- red with the names read alone asked only where the context read something (mask.ts, plan): a society's name of ten words, in a

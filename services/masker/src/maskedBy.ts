@@ -21,7 +21,7 @@ import { profileStamp, type Profile } from './categories.ts';
  * a change made before its version reaches `main`, no write masked under it yet, keeps it. The profile a write was masked under is stamped
  * beside it, its version and the categories it switched off.
  */
-export const PIPELINE_VERSION = 'pipeline/11';
+export const PIPELINE_VERSION = 'pipeline/12';
 
 /** The one locale this masker reads. */
 export const LOCALE = 'en';
@@ -50,8 +50,8 @@ export type MaskedBy = {
     /** The project's masking profile the masking ran under, as the core handed it: its version, and the categories it switches off. */
     readonly profile: { readonly version: number; readonly off: readonly string[] };
     /**
-     * A question's rules (pipeline/question.ts, QUESTION_RULES): the reconciliation's; and the digest of the summary of
-     * entries the core handed, which decided its drops ('none' where none came). A write has none.
+     * A question's rules (pipeline/question.ts, QUESTION_RULES), and the digest of the summary the core handed, which decided what of it
+     * stands in clear and under which tag ('none' where none came). A write has none.
      */
     readonly question?: { readonly rules: string; readonly summary: string };
 };

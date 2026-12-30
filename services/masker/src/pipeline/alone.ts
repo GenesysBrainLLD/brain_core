@@ -4,20 +4,23 @@
 // where a reading covers it -- is read again with them, its run; a name the model reads there that holds the reading and is longer is the
 // name, masked whole. A run past the model's widest span is read in pieces of that span, each half the one before, the readings that meet
 // joined (widened): a name longer than the model reads at once, its seed or none -- a run that long no reading covers is read too. One past
-// twice the span or the longest text the model takes, or holding a text past the tokens of one, is not read. alone.test.ts holds each rule.
+// twice the span or the longest text the model takes, or holding a text past the tokens of one, is not read. And the words that the model
+// took for a card, with no card's number in them -- a shop's or a town's name in a statement's line --, are read again, themselves alone,
+// where nothing else the context read hides them: a name the model reads there is one, and what it reads as none stays as it is.
+// alone.test.ts holds each rule.
 
 import { TAG_TYPE, type Reading } from '../categories.ts';
 import { LIST_CONJUNCTIONS } from '../detectors/cldrTables.ts';
 import type { NerPort, NerSpan } from '../ner/port.ts';
 import { MAX_MODEL_TOKENS, modelTokens } from '../ner/tokens.ts';
-import { modelView } from '../ner/windows.ts';
+import { modelView, readingMasks } from '../ner/windows.ts';
 import type { SecondaryCache } from './secondaryCache.ts';
 
 /** The widest span the model reads, in words: the pinned weights' own (config.json's max_width, its sha256 in ner-runtime/model.json). */
 export const SPAN_WORDS = 8;
 
 const NAMES: ReadonlySet<Reading> = new Set<Reading>(['person', 'organization', 'country', 'region', 'city', 'site']);
-/** What the names read alone add: an organization's or a place's reading. */
+/** What a run read alone adds: an organization's or a place's reading. */
 export const READ_ALONE: readonly Reading[] = Object.freeze(['organization', 'country', 'region', 'city', 'site']);
 /** The conjunctions the runtime's CLDR writes between a list's two items, in small letters: what parts two names the context read apart (cldrTables.ts). */
 const CONJUNCTIONS: ReadonlySet<string> = new Set(LIST_CONJUNCTIONS);
@@ -226,12 +229,39 @@ export async function askedAlone(port: NerPort, texts: readonly string[], signal
     return new Map(texts.map((t, i) => [t, answers[i] ?? []]));
 }
 
+/** What parts the words taken for a card besides another reading: a line's end, or a cell's. */
+const APART = /[\n\r\t]|[^\S\n\r]{2}/u;
+
 /**
- * The context's readings `spans` of `escaped`, with the longer names their runs read added; `count` told the texts asked and those the model
- * was sent; `also`'s texts asked in the same call.
+ * The words of a text that the model took for a card, with no card's number in them, each run of them once: within a line and a cell, a
+ * letter in it, and no word of it one that a reading that masks touches, which the context read already.
+ */
+function cardWords(escaped: string, spans: readonly NerSpan[]): Array<{ readonly start: number; readonly end: number }> {
+    const cards = spans.filter((s) => s.category === 'card');
+    if (cards.length === 0) return [];
+    // What a reading that masks covers, a card with its number's too.
+    const masked = new Uint8Array(escaped.length);
+    for (const s of spans) if (readingMasks(escaped, s)) masked.fill(1, s.start, s.end);
+    const runs: Array<{ start: number; end: number }> = [];
+    for (const card of cards) {
+        let run: { start: number; end: number } | null = null;
+        for (const m of escaped.slice(card.start, card.end).matchAll(WORD)) {
+            const start = card.start + m.index;
+            const end = start + m[0].length;
+            if (masked.subarray(start, end).includes(1)) run = null;
+            else if (run !== null && !APART.test(escaped.slice(run.end, start))) run.end = end;
+            else runs.push(run = { start, end });
+        }
+    }
+    return [...new Map(runs.filter((r) => /\p{L}/u.test(escaped.slice(r.start, r.end))).map((r) => [`${r.start}:${r.end}`, r])).values()];
+}
+
+/**
+ * The context's readings `spans` of `escaped`, with the names read alone added: the longer names their runs read, none where not `longer`,
+ * and those of the words taken for a card; `count` told the texts asked and those the model was sent; `also`'s texts asked in the same call.
  */
 export async function namesAlone(port: NerPort, escaped: string, spans: readonly NerSpan[], signal: AbortSignal, secondary: SecondaryCache | undefined,
-    count: { texts: number; sent: number }, also: AlsoAsked = { texts: [], answers: new Map() }): Promise<NerSpan[]> {
+    count: { texts: number; sent: number }, also: AlsoAsked = { texts: [], answers: new Map() }, longer = true): Promise<NerSpan[]> {
     const names = spans.filter((s) => s.fromUrl !== true && NAMES.has(s.category));
     const persons = names.filter((s) => s.category === 'person').sort((a, b) => a.start - b.start);
     const holdsAPerson = (name: { readonly start: number; readonly end: number }) => {
@@ -272,7 +302,7 @@ export async function namesAlone(port: NerPort, escaped: string, spans: readonly
         runs += 1;
         for (const piece of texts) asks.push({ ...piece, run: runs, seed });
     };
-    for (const seed of names) {
+    for (const seed of longer ? names : []) {
         if (seed.category === 'person' || ACROSS_CELLS.test(escaped.slice(seed.start, seed.end))) continue;
         // The run within the span, read whole; else the one past it, its small words in a row a piece's at most.
         const run = runOf(escaped, seed, covered, lines) ?? runOf(escaped, seed, covered, lines, RUN_WORDS);
@@ -285,12 +315,21 @@ export async function namesAlone(port: NerPort, escaped: string, spans: readonly
     const held = new Uint8Array(escaped.length);
     for (const s of spans) held.fill(1, s.start, s.end);
     const touched = (start: number, end: number) => held.subarray(start, end).includes(1);
-    for (const run of longRuns(escaped, lines, covered, touched)) ask(run, null);
-    const byText = await askedAlone(port, [...new Set([...asks.map((a) => a.text), ...also.texts])], signal, secondary, count);
+    for (const run of longer ? longRuns(escaped, lines, covered, touched) : []) ask(run, null);
+    const cards = cardWords(escaped, spans).flatMap(({ start, end }) => {
+        const text = modelView(escaped.slice(start, end));
+        return text.length > port.maxChars || modelTokens(text) > MAX_MODEL_TOKENS ? [] : [{ start, text }];
+    });
+    const byText = await askedAlone(port, [...new Set([...asks, ...cards].map((a) => a.text).concat(also.texts))], signal, secondary, count);
     for (const t of also.texts) also.answers.set(t, byText.get(t) ?? []);
-    if (asks.length === 0) return [...spans];
     const out = [...spans];
     const added = new Set<string>();
+    const add = (name: NerSpan) => {
+        const key = `${name.start}:${name.end}:${name.category}`;
+        if (added.has(key) || given.has(key)) return;
+        added.add(key);
+        out.push(name);
+    };
     const byRun = new Map<number, Ask[]>();
     for (const a of asks) byRun.set(a.run, [...byRun.get(a.run) ?? [], a]);
     for (const pieces of byRun.values()) {
@@ -301,11 +340,13 @@ export async function namesAlone(port: NerPort, escaped: string, spans: readonly
         const names = seed === null ? joinedOrganizations(read) : [widened(seed, read), ...(PLACES.has(seed.category) ? joinedOrganizations(read) : [])];
         for (const name of names) {
             // A person's reading is never held by another name's: an organization read over a person's is the run's guess, not the person's name.
-            if (name === null || holdsAPerson(name) || joinsTwo(name)) continue;
-            const key = `${name.start}:${name.end}:${name.category}`;
-            if (added.has(key) || given.has(key)) continue;
-            added.add(key);
-            out.push(name);
+            if (name !== null && !holdsAPerson(name) && !joinsTwo(name)) add(name);
+        }
+    }
+    // Read with no context, such a name weighs nothing where the text's readings vote its type: any of them settles it (pipeline/spans.ts).
+    for (const card of cards) {
+        for (const r of byText.get(card.text) ?? []) {
+            if (NAMES.has(r.category)) add({ ...r, start: r.start + card.start, end: r.end + card.start, score: 0, ofCard: true });
         }
     }
     return out.sort((a, b) => a.start - b.start || a.end - b.end);

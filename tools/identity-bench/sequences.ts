@@ -1,6 +1,6 @@
 // Invented sequences of documents, each a small project that holds one kind of identity the bench must see: homonyms, a chain across
-// documents, partial names, titles, a name's order on its page, and a surname whose passage names a third person of it; and one a
-// person's erasure runs across while a step is in flight.
+// documents, partial names, titles, a name's order on its page, a surname whose passage names a third person of it, and one name in two
+// writings; and one a person's erasure runs across while a step is in flight.
 // Each page is written as parts -- plain text, and a name with the entity it is -- so the truth's offsets are the text's own. The
 // masker's model double reads every name of the sequence and nothing else, so what the product does with identity is all that varies.
 // Every name here is invented.
@@ -96,6 +96,23 @@ export const SEQUENCES: readonly Sequence[] = [
         ],
         questions: [{ id: 'third-q1', parts: ['Who wrote the report that ', person('Arlo Whitfield', 'arlo'), ' was asked for?'] }],
         names: reads('person', 'Dana Whitfield', 'Arlo Whitfield', 'Whitfield'),
+    },
+    {
+        // One company with its legal form in full stops, in capitals and left out, in texts that tie nothing; and two persons whose names have the same
+        // letters, and a harbour and its trust.
+        kind: 'one name in two writings',
+        documents: [
+            { id: 'writings-d1', pages: [['The lease of the depot in ', place('Ostervale', 'town'), ' was signed in March by ', org('Brightmoor Tiles S.r.l.', 'tiles'), '.']] },
+            { id: 'writings-d2', pages: [['To be paid by the end of May: ', org('BRIGHTMOOR TILES SRL', 'tiles'), ', two invoices.']] },
+            { id: 'writings-d3', pages: [['The new catalogue of ', org('Brightmoor Tiles', 'tiles'), ' came out in the autumn.']] },
+            { id: 'writings-d4', pages: [[person('O. Drane', 'surveyor'), ', the surveyor of the harbour, retired after forty years.']] },
+            { id: 'writings-d5', pages: [[person('Odrane', 'pupil'), ', nine years old, won the school race on Sunday.']] },
+            { id: 'writings-d6', pages: [[org('Tarrow Harbour', 'harbour'), ' was closed to ships by the storm.']] },
+            { id: 'writings-d7', pages: [['The ', org('Tarrow Harbour Trust', 'trust'), ' gave out nine grants.']] },
+        ],
+        questions: [{ id: 'writings-q1', parts: ['What do we owe to ', org('Brightmoor Tiles S.r.l.', 'tiles'), '?'] }],
+        names: [...reads('organization', 'Brightmoor Tiles S.r.l.', 'BRIGHTMOOR TILES SRL', 'Brightmoor Tiles', 'Tarrow Harbour Trust', 'Tarrow Harbour'), ...reads('person', 'O. Drane', 'Odrane'),
+            ...reads('city', 'Ostervale')],
     },
 ];
 

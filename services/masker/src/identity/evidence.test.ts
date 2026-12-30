@@ -14,9 +14,10 @@ import { ESCAPE } from '../../../../packages/gbtag/src/index.ts';
 import { rebuiltPages, type StepPassage, type WriteRegistry } from './pages.ts';
 import { PACE_UNITS } from '../../../../packages/identity-classes/src/paced.ts';
 import { whole } from '../../../../packages/identity-classes/src/testing/whole.ts';
-import { WINDOW_CODE_POINTS, nodeViews, pairSources, passagesFor, readings, type Evidence, type NodeView } from './nodes.ts';
+import { WINDOW_CODE_POINTS, nodeViews, pairSources, passagesFor, readings, toldOf, type Evidence, type NodeView } from './nodes.ts';
 import { PACE_MENTIONS, PACE_PLACED, pacedSort } from './pace.ts';
 import { LEAST_ROOM, PROPOSAL_CODE_POINTS, PROPOSAL_QUESTION_UNITS, WINDOW_QUESTION_CODE_POINTS, longQuestion, pageQuestion, proposedPairs, type PageQuestion } from './proposals.ts';
+import { canonicalName } from '../tags/normalize.ts';
 import { assertLinear, assertLinearAwaited } from '../testing/cost.ts';
 
 const A = 'a1'.repeat(8);
@@ -244,11 +245,14 @@ test('a judgment of a pair stands on the windows its readings show, and on no ot
     const shown = [...mine, ...theirs];
     assert.deepEqual(pairSources(mine, theirs), shown.map((e) => e.source));
     assert.deepEqual(shown.map((e) => e.source.document), [doc(2), doc(3), doc(5)], 'her two windows for him, then his');
-    for (const reading of readings(ann, mine, bob, theirs)) for (const e of shown) assert.ok(reading.includes(e.window), 'each window it stands on, shown');
+    for (const reading of readings(ann, mine, bob, theirs, null)) for (const e of shown) assert.ok(reading.includes(e.window), 'each window it stands on, shown');
 });
 
+/** The stretch of a window made by hand, of no page. */
+const NOWHERE = { page: { mentions: [] }, from: 0, to: 0 } as const;
+
 /** A window of the given words, for the lessons of a pair's passages: its text and digest its number's, its source its own. */
-const windowOf = (i: number, words: ReadonlySet<string>): Evidence => ({ window: `w${i}`, digest: `d${i}`, words, source: { document: doc(1), version: 1, write: NS, ordinals: [i] } });
+const windowOf = (i: number, words: ReadonlySet<string>): Evidence => ({ window: `w${i}`, digest: `d${i}`, words, source: { document: doc(1), version: 1, write: NS, ordinals: [i] }, ...NOWHERE });
 
 /**
  * A pair's passages as the head of nodes.ts defines them, by a sort: the windows ranked by the name's words each holds, then by their
@@ -351,14 +355,84 @@ test('a word is three letters or more, past the window\'s own mention, no functi
         ['«Ann» met Quill.', '«Ann Quill» signed the lease twice.'], 'the window\'s own mention no word of it: her surname written beside her, first');
 });
 
-test('the two readings of a pair: name 1 the smaller id, then the other way, each a name and its passages, then the question', () => {
-    const ev = (window: string, words: string[]): Evidence => ({ window, digest: window, words: new Set(words), source: { document: window, version: 1, write: NS, ordinals: [1] } });
-    const x: NodeView = { id: A, type: 'PERSON', shown: 'Alice', evidence: [ev('w1', ['alpha']), ev('w2', ['beta'])], documents: new Set<string>(), forms: [], short: new Set<number>() };
-    const y: NodeView = { id: B, type: 'PERSON', shown: 'Bob', evidence: [ev('v1', ['gamma'])], documents: new Set<string>(), forms: [], short: new Set<number>() };
-    assert.deepEqual(readings(y, whole(passagesFor(y, x)), x, whole(passagesFor(x, y))), [
-        'Name 1: Alice\nPassage 1a: w1\nPassage 1b: w2\nName 2: Bob\nPassage 2a: v1\nSame entity? Answer A or B.',
-        'Name 1: Bob\nPassage 1a: v1\nName 2: Alice\nPassage 2a: w1\nPassage 2b: w2\nSame entity? Answer A or B.',
-    ]);
+/** A name as the judge is shown it, of no page. */
+const viewOf = (id: string, type: NodeView['type'], shown: string, evidence: readonly Evidence[] = []): NodeView => ({ id, type, shown, evidence, documents: new Set<string>(), forms: [], short: new Set<number>() });
+
+test('the two readings of a pair: name 1 the smaller id, then the other way, each a name and its passages, then what is told of the two, then the question', () => {
+    const ev = (window: string, words: string[]): Evidence => ({ window, digest: window, words: new Set(words), source: { document: window, version: 1, write: NS, ordinals: [1] }, ...NOWHERE });
+    const [x, y] = [viewOf(A, 'PERSON', 'Alice', [ev('w1', ['alpha']), ev('w2', ['beta'])]), viewOf(B, 'PERSON', 'Bob', [ev('v1', ['gamma'])])];
+    for (const [told, line] of [[null, ''], ['What parts them.', 'What parts them.\n']] as const) {
+        assert.deepEqual(readings(y, whole(passagesFor(y, x)), x, whole(passagesFor(x, y)), told), [
+            `Name 1: Alice\nPassage 1a: w1\nPassage 1b: w2\nName 2: Bob\nPassage 2a: v1\n${line}Same entity? Answer A or B.`,
+            `Name 1: Bob\nPassage 1a: v1\nName 2: Alice\nPassage 2a: w1\nPassage 2b: w2\n${line}Same entity? Answer A or B.`,
+        ]);
+    }
+});
+
+// @lesson -- red with words that stand within a longer word, or in the middle of a name, taken for words more (nodes.ts, toldOf); red with a person's
+// name told of so, where a title or a second surname is no company's legal form; red with two numbers told of as one written two ways; red with
+// Mrs Jean Leblanc and Mr Jean Le Blanc said to differ in their writing alone, since no canonical keeps a title.
+test('@lesson the judge is told of two names by their canonicals: that their writing alone parts them; of two organizations, the words that one has more at an end; of any other two, nothing', () => {
+    const writing = 'The two names differ only in capitals, spaces, punctuation or accents, which alone do not make two entities.';
+    const more = (words: string) => `The two names differ only in «${words}», which one of them leaves out. An article or a legal form alone does not make two entities; any other word may.`;
+    const [org, person, place] = ['ORGANIZATION', 'PERSON', 'LOCATION'] as const;
+    for (const [types, a, b, told] of [
+        [[org, org], 'varnholt s r l', 'varnholt srl', writing], [[place, place], 'east quay', 'eastquay', writing], [[place, place], '東 山', '東山', writing],
+        [[place, place], 'quay 7 b', 'quay 7b', writing], [[place, place], 'quay 1 12', 'quay 11 2', null], [[place, place], 'quay 1 12', 'quay 112', null],
+        [[org, org], 'varnholt', 'varnholt srl', more('srl')], [[org, org], 'varnholt', 'varnholt quarry s r l', more('quarry s r l')], [[org, org], 'quay trust', 'the quay trust', more('the')],
+        [[org, org], 'varnholt', 'varnholts', null], [[org, org], 'holt', 'varnholt', null], [[org, org], 'quay', 'old quay trust', null], [[org, org], 'varnholt srl', 'varnholt ltd', null],
+        [[person, person], 'drane', 'dr drane', null], [[place, place], 'quay', 'the quay', null], [[org, place], 'quay', 'the quay', null], [[place, org], 'quay', 'the quay', null],
+    ] as const) {
+        const [x, y] = [viewOf(A, types[0], a), viewOf(B, types[1], b)];
+        const canonicals = new Map([[A, a], [B, b]]);
+        assert.deepEqual([toldOf(x, [], y, [], canonicals), toldOf(y, [], x, [], canonicals)], [told, told], `${a} | ${b}`);
+    }
+    for (const [a, b, told] of [['Jean Leblanc', 'Jean Le-Blanc', writing], ['Mr Jean Leblanc', 'MR JEAN LE-BLANC', writing], ['Mrs Jean Leblanc', 'Mr Jean Le-Blanc', null], ['Jean Leblanc', 'Mr Jean Le-Blanc', null]] as const) {
+        const canonicals = new Map([[A, 'jean leblanc'], [B, 'jean le blanc']]);
+        assert.equal(toldOf(viewOf(A, person, a), [], viewOf(B, person, b), [], canonicals), told, `${a} | ${b}`);
+    }
+    const [x, y] = [viewOf(A, org, 'Varnholt S.r.l.'), viewOf(B, org, 'Varnholt SRL')];
+    for (const known of [[], [[A, 'varnholt s r l']], [[B, 'varnholt srl']]] as const) assert.equal(toldOf(x, [], y, [], new Map(known.map(([id, canonical]) => [id, canonical]))), null, 'a canonical that the core did not hand');
+});
+
+// @lesson -- red with two persons said to differ in their writing alone where a space parts them (nodes.ts, spacedApart): Yun Seo and Yunseo may be two, and
+// a bare signature does not say; red with a firm's, a place's, or a name's parted by any other sign, or of a script that writes no space, told of no more.
+test('@lesson the judge is told nothing of two persons where one writes a space and the other nothing, whatever else parts them; of a full stop, a hyphen, an apostrophe, capitals and accents, of a script that writes no space, and of firms and places, that their writing alone does', () => {
+    const told = (type: 'PERSON' | 'ORGANIZATION' | 'LOCATION', a: string, b: string, other = type) => {
+        const canonicals = new Map([[A, canonicalName(a, type)], [B, canonicalName(b, other)]]);
+        const [x, y] = [viewOf(A, type, a), viewOf(B, other, b)];
+        const both = [toldOf(x, [], y, [], canonicals), toldOf(y, [], x, [], canonicals)];
+        assert.equal(both[0], both[1], `${a} | ${b}`);
+        return both[0] !== null;
+    };
+    const spaced = [['Yun Seo Nolvessa', 'Yunseo Nolvessa'], ['Min Ah Dunverra', 'Mina H Dunverra'], ['YUN SEO NOLVESSA', 'Yunseo Nólvessa'], ['Yun\u00A0Seo Nolvessa', 'Yunseo Nolvessa'], ['J. T. De Lorme', 'JT Delorme'],
+        ['Анна Мария Орлова', 'Аннамария Орлова'], ['Yun Seo Nolvessa', 'Yun\u00ADseo Nolvessa']] as const;
+    const signed = [['J.T. Penrose', 'JT Penrose'], ['J. T. Penrose', 'JT Penrose'], ['Yun-Seo Nolvessa', 'Yunseo Nolvessa'], ['Yun-Seo Nolvessa', 'Yun Seo Nolvessa'], ['D. Amory', "D'Amory"], ['D Amory', "D'Amory"],
+        ['Yun-Seo NOLVESSA', 'yunseo Nólvessa'], ['星宮 恵菜', '星宮恵菜'], ['김 민수', '김민수'], ['สมชาย ใจดี', 'สมชายใจดี'], ['ณัฐวุฒิ แสงดาว', 'ณัฐวุฒิแสงดาว'], ['Dara O\u00B4Velline', 'Dara OVelline'],
+        ['Ra\uFB01 Nolvessa', 'Rafi-Nolvessa']] as const;
+    assert.deepEqual([spaced.filter(([a, b]) => told('PERSON', a, b)), signed.filter(([a, b]) => !told('PERSON', a, b))], [[], []]);
+    for (const type of ['ORGANIZATION', 'LOCATION'] as const) assert.deepEqual([...spaced, ...signed].filter(([a, b]) => canonicalName(a, type) !== canonicalName(b, type) && !told(type, a, b)), [], type);
+    assert.deepEqual(spaced.filter(([a, b]) => !told('PERSON', a, b, 'ORGANIZATION')), [], 'a person and a firm');
+});
+
+// @lesson -- red with the judge told so of two names that one text writes side by side (nodes.ts, toldOf): of `Present: D. Amory, D'Amory and the
+// clerk`, or of a table's row that holds a bank and its holding company, it makes one.
+test('@lesson nothing is told of two names where a passage of either shows the other, whole or in part: a text that writes both lists two things, or says by itself that they are one', async () => {
+    const registry: WriteRegistry = { forms: [{ id: A, form: 'D. Amory' }, { id: B, form: "D'Amory" }], occurrences: [] };
+    const canonicals = new Map([[A, 'd amory'], [B, 'damory']]);
+    const told = async (...texts: string[]) => {
+        const { pages } = await rebuiltPages(texts.map((text, k) => passage(doc(k + 1), 1, text)), new Map([[NS, registry]]));
+        const views = await nodeViews(pages);
+        const [x, y] = [views.get(A)!, views.get(B)!];
+        const [px, py] = [whole(passagesFor(x, y)), whole(passagesFor(y, x))];
+        return [toldOf(x, px, y, py, canonicals), toldOf(y, py, x, px, canonicals)].map((line) => line !== null);
+    };
+    const apart = (n: number) => `${tag(A)}${' '.repeat(n)}${tag(B)}`;
+    assert.deepEqual(await told(`${tag(A)} signed the lease.`, `${tag(B)} is nine years old.`), [true, true], 'each in a text of its own');
+    assert.deepEqual(await told(`Present: ${tag(A)}, ${tag(B)} and the clerk.`), [false, false], 'side by side');
+    assert.deepEqual([await told(apart(WINDOW_CODE_POINTS - 1)), await told(apart(WINDOW_CODE_POINTS))], [[false, false], [true, true]], 'its first character shown, or none');
+    const rich = (word: string) => `${tag(B)} won the ${word} race in Quayside harbour on Sunday morning.`;
+    assert.deepEqual(await told(apart(WINDOW_CODE_POINTS - 1), rich('school'), rich('county')), [false, false], 'shown by one of the two alone');
 });
 
 test('a page\'s question lists each node once in the order it first stands, the page read to where its own text\'s first code points end and the list the names within it; fewer than two names ask nothing', async () => {
@@ -607,7 +681,7 @@ test('@lesson a reply\'s object is read from its first { to its last } in time l
 
 test('@lesson a pair\'s passages yield as its windows are read: a name in thousands of windows holds no loop for them all', () => {
     // @lesson -- red with the windows read in one go: a name of tens of thousands of mentions holds the step for each pair asked of it.
-    const ev = (k: number): Evidence => ({ window: `w${k}`, digest: `w${k}`, words: new Set([`word${k % 7}`]), source: { document: `w${k}`, version: 1, write: NS, ordinals: [1] } });
+    const ev = (k: number): Evidence => ({ window: `w${k}`, digest: `w${k}`, words: new Set([`word${k % 7}`]), source: { document: `w${k}`, version: 1, write: NS, ordinals: [1] }, ...NOWHERE });
     const x: NodeView = { id: A, type: 'PERSON', shown: 'Alice', evidence: Array.from({ length: 3 * PACE_UNITS }, (_, k) => ev(k)), documents: new Set<string>(), forms: [], short: new Set<number>() };
     const y: NodeView = { id: B, type: 'PERSON', shown: 'Bob', evidence: [ev(0)], documents: new Set<string>(), forms: [], short: new Set<number>() };
     const work = passagesFor(x, y);

@@ -1,14 +1,15 @@
 // The rows the opened tools read, written as the stages write them into the sealed world's scratch database (as
 // services/core/src/search/tools.test.ts writes its own): the catalog's types, a document at its third stage published to a Space -- its
 // passages, a table's lines, its records and their participants and vectors --, so that a lesson calls a tool through its sealed route on
-// rows that name an invented person by the tag the masker mints for her name; and what a records reply's rows, a unit each, show of the
-// records that state them. Every value is invented.
+// rows that name an invented person by the tag the masker mints for her name; the classes of its names, published; and what a records
+// reply's rows, a unit each, show of the records that state them. Every value is invented.
 
 import { createHash } from 'node:crypto';
 import { spacePublicationOf } from '../../../packages/kernel-authorization/src/index.ts';
 import { BASE_VOCABULARY } from '../../../services/core/src/catalog/typeContract.ts';
 import { EMBEDDING_SPACE_STAMP } from '../../../services/core/src/embedding/space.ts';
 import { vectorOf } from '../../../services/core/src/embedding/testing/transport.ts';
+import { publishGeneration } from '../../../services/core/src/repositories/identityGenerations.ts';
 import { EMBEDDING_DIMENSIONS, IDENTITY_TAG_ANYWHERE } from '../../../services/core/src/schema/columns.ts';
 import type { UnitRow } from '../../../services/core/src/search/tools.ts';
 import type { SealedWorld } from './world.ts';
@@ -48,6 +49,25 @@ export async function catalogOf(world: SealedWorld, project: string): Promise<vo
         })}`;
     }
 }
+
+/** The identity's id that a tag writes. */
+export const idIn = (tag: string): string => tag.slice(-17, -1);
+
+/** The names of `tags` in the project's registry, written outside the counted pool; a generation published with `links`, through it: its number. */
+export async function publishedOver(world: SealedWorld, project: string, tags: readonly string[], links: ReadonlyArray<{ readonly id: string; readonly root: string }>): Promise<number> {
+    for (const tag of tags) {
+        const id = idIn(tag);
+        await world.h.scratch.sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment)
+            VALUES (${project}, ${id}, 'name', ${tag.slice(1, -18)}, ${id.repeat(4)}) ON CONFLICT DO NOTHING`;
+    }
+    return world.h.database.db.transaction((tx) => publishGeneration(tx, project, links));
+}
+
+/** The same with every name of `tags` in one class: its number. */
+export const asOneClass = (world: SealedWorld, project: string, tags: readonly string[]): Promise<number> => {
+    const [root, ...members] = tags.map(idIn).sort();
+    return publishedOver(world, project, tags, members.map((id) => ({ id, root: root! })));
+};
 
 /** A document at its third stage, published to its Space: its receipt, then its rows in one transaction. The records' ids, in order. */
 export async function documentOf(world: SealedWorld, project: string, spec: ToolDocument): Promise<string[]> {

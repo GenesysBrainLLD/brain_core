@@ -18,18 +18,19 @@ import {
 import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { refusalAnswer } from '../masker/refusals.ts';
-import type { FoundSource } from '../repositories/passageSearch.ts';
+import { readClasses, type FoundSource } from '../repositories/passageSearch.ts';
 import type { ClearMaterial, ClearRead } from '../repositories/clearMaterial.ts';
 import { readAgentContext, readAnswerMaterial, type AnswerRows, type ClassRead, type KeptResult, type ReadDocument, type SaidIn, type StoreRead } from '../repositories/storeReads.ts';
+import { identitiesOf } from '../search/lexical.ts';
 import type { FoundPassage } from '../search/rows.ts';
 import { TOOLS, spanOf, type ReadSet, type ToolOptions } from '../search/tools.ts';
 import { REPLY_MARGIN_MS, memberOf, runAgent, type AgentInput, type Declined, type Released } from './agent.ts';
 import type { AnswerMember, MadeOf, PrivateDeps, RestingRow, ResultLedger } from './contract.ts';
 import { ANSWER_CALL_MS, directAnswer, type Complete, type DirectAnswer } from './direct.ts';
 import { MASKED_TEXT_RULES } from '../ingest/document/derived.ts';
-import { callOf, contextDay, directPrompt } from './prompts.ts';
+import { callOf, contextDay, directPrompt, numberedRows, threadLines } from './prompts.ts';
 import { privateTool } from './private.ts';
-import type { AnswerPrompt, ContextDocument, ContextType, ContextVersion, FirstContext, PromptMessage, PromptRow } from './prompts.ts';
+import type { AnswerPrompt, Classes, ContextDocument, ContextType, ContextVersion, FirstContext, PromptMessage, PromptRow } from './prompts.ts';
 import { agentWrote, creatorForModel, creatorOf, placesIn, writerIn, type Fragment } from '../search/written.ts';
 import { promptRowOf } from '../search/rows.ts';
 import { ReadLedger, ShownRows, restedOnOf, restingShown, stillReads, type RestedOn, type ShownRow } from './reads.ts';
@@ -65,6 +66,8 @@ export type AnswerAsked = {
     readonly found: readonly FoundPassage[];
     /** The day the memory is read at, the request's in UTC, taken once (prompts.ts, READ_DAY_RULE): its first search's, every prompt's and every tool's. */
     readonly day: string;
+    /** The classes, at the registry's generation, of the identities whose tags the first prompt shows: its search's statement read them (searchPassagesAnswering). */
+    readonly classes: Classes;
     /** A chat turn's: the fact's id a row is shown by where its document is a fact its thread lists, by the document's id (turnRoute.ts). */
     readonly shownAs?: ReadonlyMap<string, string>;
     readonly source: FoundSource;
@@ -333,7 +336,7 @@ async function readAgainInClear(asked: AnswerAsked, member: AnswerMember, ledger
     const again = namesAgain(asked.found, member.restsOn, shown);
     const read = await readAnswerMaterial(asked.db, asked.read, {
         ...again, documents: [...linesAgain(member, ledger.lines), ...again.documents], restsOn: member.restsOn,
-        ...namedBy(member.text, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null),
+        ...namedBy(member.text, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null), written: identitiesOf(JSON.stringify([asked.found, member.text])),
         results: member.handles.map((handle) => ({ handle, writes: ledger.writes.get(handle) ?? [], documents: ledger.documents.get(handle) ?? [] })),
         versions: seen.stable,
     }, { ...clear, at: (asked.now ?? Date.now)() });
@@ -498,6 +501,9 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         return { ...row, ...(shown === undefined ? {} : { shown }), displaced: row.displaced === null ? null : { ...row.displaced, by: factOf(row.displaced.by) },
             beside: row.beside.map((b) => ({ ...b, by: factOf(b.by) })), moved: row.moved.map((m) => ({ ...m, now: m.now.map((n) => ({ ...n, by: factOf(n.by) })) })) };
     });
+    // The classes its prompts say their tags by (prompts.ts, oneThings), as the first search's statement read them. None where the request marks names: its
+    // release shows a name in its tag's place among the words that a masked step shows too, and whoever holds both would tie the class's other tags to it.
+    const classes = asked.marks > 0 ? null : new Map(asked.classes);
     const project = { id: asked.project.id, incarnation: asked.project.incarnation };
     const space = asked.read.scope.clusterIds[0]!;
     const source = new RequestSource(asked.source, asked.thread?.source);
@@ -618,7 +624,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         const again = namesAgain(asked.found, all.restsOn, shown);
         const read = await readAnswerMaterial(asked.db, asked.read, {
             ...again, documents: [...linesAgain(all, results.lines), ...again.documents], restsOn: all.restsOn,
-            ...namedBy(model.prompt, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null),
+            ...namedBy(model.prompt, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null), written: identitiesOf(JSON.stringify([asked.found, model.prompt])),
             results: returned.map((handle) => ({ handle, writes: results.writes.get(handle) ?? [], documents: results.documents.get(handle) ?? [] })),
             versions: seen.stable,
         }, { ...asked.clear, at: (asked.now ?? Date.now)(), release: { tags: admitted.tags, destination: admitted.destination, retentionDays: admitted.retentionDays, incarnation: project.incarnation } });
@@ -628,7 +634,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         const handled = keptOf(returned, results);
         const answer: ServedAnswer = {
             member, counts, ...(handled.length === 0 ? {} : { handled }), ...restedOn(member.released.restsOn, shown),
-            releasedFamilies: releasedFamiliesOf(read.releasedTags),
+            releasedFamilies: releasedFamiliesOf(read.releasedTags, read.material.names),
             rendering: {
                 ...read, results: returned.flatMap((handle) => (read.handed.has(handle) ? results.results.get(handle) ?? [] : [])),
                 handles: returned.flatMap((handle) => { const result = results.results.get(handle); return result === undefined ? [] : [{ handle, kind: result.kind, of: result.of }]; }),
@@ -690,7 +696,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         // its release ends the request; where it could not answer, the agent reads on, masked, the direct answer not asked again. The release
         // is offered no tool: a chat turn's remember tool is the masked answer's alone.
         const thread = asked.thread?.lines ?? [];
-        const prompt = directPrompt(asked.question.masked, numbered, asked.day, thread, asked.remember !== undefined);
+        const prompt = directPrompt(asked.question.masked, numbered, asked.day, thread, asked.remember !== undefined, false, [], false, classes);
         const releasedAtOnce = () => {
             const { givenAt: _, ...call } = directPrompt(asked.question.masked, numbered, asked.day, thread, false, asked.remember !== undefined, [], true);
             return releaseAt(first, null, { purpose: 'answer', ...call }, new ReadLedger(numbered),
@@ -771,8 +777,20 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     // name ties or it could not answer.
     const release: Released<ServedAnswer> = async (model, reads, steps) => releaseAt(tools.shown, first.catalog, { purpose: 'release', ...model }, reads, ledger,
         { want: asked.want, reasoned: true, steps }, AGENT_STEP_MS);
+    // The classes of the identities a step shows: of each that the first search's statement did not ask of, by a small statement of its own at the step
+    // that shows it first, for no statement before knows what a tool's reply will show.
+    const sought = new Set(identitiesOf([...threadLines(asked.thread?.lines ?? []), asked.question.masked, numberedRows(rows)].join('\n')));
+    const classesOf = classes === null ? {} : {
+        classes: async (ids: readonly string[]): Promise<Classes> => {
+            const more = asked.registryGeneration === 0 ? [] : ids.filter((id) => !sought.has(id));
+            if (more.length === 0) return classes;
+            for (const [id, root] of await readClasses(asked.db, { scope: asked.read.scope, generation: asked.registryGeneration }, more)) classes.set(id, root);
+            for (const id of more) sought.add(id);
+            return classes;
+        },
+    };
     const agent = await runAgent({
-        complete: completeOn(tools.shown, first.catalog), context, tools, ledger, signal: asked.signal, timeLeft: asked.timeLeft, values: asked.marks > 0 && !held && asked.clear !== undefined, release,
+        complete: completeOn(tools.shown, first.catalog), context, tools, ledger, ...classesOf, signal: asked.signal, timeLeft: asked.timeLeft, values: asked.marks > 0 && !held && asked.clear !== undefined, release,
         ...(asked.remember === undefined ? {} : { remember: true }),
         ...(partial === null ? {} : { kept: partial.kept }),
     });

@@ -17,10 +17,11 @@ import { releaseDouble } from '../../services/masker/src/model/testing/releaseDo
 import type { ReleasePort } from '../../services/masker/src/model/port.ts';
 import { RELEASE_OPENING_BYTES, readRelease } from '../../services/masker/src/model/release.ts';
 import { ANSWER_CALL_MS } from '../../services/core/src/answer/direct.ts';
-import { RELEASED_RULE } from '../../services/core/src/answer/prompts.ts';
+import { ONE_THING_RULE, RELEASED_RULE } from '../../services/core/src/answer/prompts.ts';
 import { chatAnswer, openaiDouble } from '../../packages/model-client/src/testing/openaiDouble.ts';
 import { RELEASE_SETTINGS } from '../../packages/model-client/src/index.ts';
 import { releaseNames } from '../../services/core/src/repositories/testing/releaseSwitches.ts';
+import { asOneClass } from './testing/toolRows.ts';
 import { PROJECT, SEARCH_TARGET, SPACE, sealedWorld, type SealedWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 120_000 };
@@ -33,10 +34,10 @@ const markOf = (names: readonly string[]) => ({ clear: names, pad: '0'.repeat(CL
 
 type Session = Awaited<ReturnType<SealedWorld['signIn']>>;
 
-/** A world with the page committed and the release on `release`, the names' families released. */
-async function pagedWorld(t: TestContext, release: ReleasePort) {
+/** A world with the page committed and the release on `release`, the names' families released; `firms`, others its masker's model reads. */
+async function pagedWorld(t: TestContext, release: ReleasePort, firms: readonly string[] = []) {
     const world = await sealedWorld(t, {
-        ner: nerDouble({ names: [{ surface: ORG, category: 'organization' }, { surface: 'Wendeline Okkerby', category: 'person' }] }), release, relays: true,
+        ner: nerDouble({ names: [...[ORG, ...firms].map((surface) => ({ surface, category: 'organization' as const })), { surface: 'Wendeline Okkerby', category: 'person' }] }), release, relays: true,
     });
     const session = await world.signIn();
     await releaseNames(world.h.scratch, PROJECT);
@@ -45,7 +46,7 @@ async function pagedWorld(t: TestContext, release: ReleasePort) {
     await worker.ended(3);
     const [passage] = await world.h.scratch.sql<Array<{ text: string }>>`SELECT text FROM core.passages`;
     const org = /\[ORGANIZATION_[0-9a-f]{16}\]/u.exec(passage!.text)![0];
-    return { world, session, org };
+    return { world, session, org, worker };
 }
 
 /** A world with the page committed, a release double answering `answered`, and the chat model's script by purpose. */
@@ -162,6 +163,38 @@ test('@lesson each release its own line, written in the statement that reads wha
         assert.equal(masker.length, 1);
         assert.ok(masker[0]!.includes(`"releasedTags":"${org}"`) && masker[0]!.includes('"destination":"test-destination"') && masker[0]!.includes('"model":"test-release-model"'), masker[0]);
         assert.equal(holds([JSON.stringify(lines), JSON.stringify(releases), ...world.maskerLines].join('\n'), ORG), false, 'never the name');
+    }
+});
+
+// @lesson -- red with a release told which of its tags are one thing, or a masked step of a request that marks a name told it (services/core/src/
+// answer/serve.ts, `classes`): the name stands in clear where its tag did, so that whoever reads the prompt, or both, holds another tag of its
+// thing beside the name, which its asker marked nowhere.
+test('@lesson a request that marks a name is told at no prompt which of its tags are one thing, neither a masked step\'s nor its release\'s, by the direct answer or by the agent; the same request that marks none is told', WAITS, async (t) => {
+    const OTHER = 'Lettings of Halvercombe';
+    let asks: 'answer' | 'reason' = 'answer';
+    const release = releaseDouble(() => ({ answer: (asks === 'answer' ? directWritten : releaseWritten)(`${ORG} signed it.`, [1]), json: true }));
+    const { world, session, org, worker } = await pagedWorld(t, release, [OTHER]);
+    assert.equal((await world.ingest(session, `${OTHER} keeps the key of the boathouse and its lease.`)).status, 202);
+    await worker.ended(6);
+    const [row] = await world.h.scratch.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE text LIKE '%keeps the key%'`;
+    const other = /\[ORGANIZATION_[0-9a-f]{16}\]/u.exec(row!.text)![0];
+    await asOneClass(world, PROJECT, [org, other]);
+    const ask = async (want: 'answer' | 'reason', marks: Record<string, unknown>) => {
+        const before = [world.model.attempts.length, release.calls.length] as const;
+        let steps = 0;
+        asks = want;
+        world.model.script = (attempt) => (attempt.purpose === 'answer' ? { text: JSON.stringify(directWritten(`${org} signed it.`, [1])) }
+            : { text: JSON.stringify((steps += 1) === 1 ? callWritten('records', { type: 'event' }) : Object.keys(marks).length === 0 ? answerWritten(`${org} signed it.`, [1]) : valuesWritten()) });
+        await world.searched(session, { question: QUESTION, spaces: [SPACE], want, ...marks });
+        return { masked: world.model.attempts.slice(before[0]).map((a) => a.prompt), released: release.calls.slice(before[1]).map((c) => c.prompt) };
+    };
+    for (const [want, masked] of [['answer', 0], ['reason', 2]] as const) {
+        const marked = await ask(want, markOf([ORG]));
+        assert.deepEqual([marked.masked.length, marked.released.length], [masked, 1], `${want}: the control, its masked steps and its release`);
+        assert.ok(marked.released[0]!.includes(ORG) && marked.released[0]!.includes(other) && !marked.released[0]!.includes(org), `${want}: the control, the name shown, and its other tag in its own row`);
+        for (const prompt of [...marked.masked, ...marked.released]) assert.ok(!prompt.includes(ONE_THING_RULE), want);
+        const unmarked = await ask(want, {});
+        assert.ok(unmarked.masked.length > 0 && unmarked.released.length === 0 && unmarked.masked.every((prompt) => prompt.includes(ONE_THING_RULE) && prompt.includes(org) && prompt.includes(other)), `${want}: none marked, told`);
     }
 });
 

@@ -15,7 +15,7 @@ import { spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { AGENT_MOST_STEPS } from '../../packages/masker-wire/src/index.ts';
 import { REPLY_MARGIN_MS, UNSUPPORTED_NOTE } from '../../services/core/src/answer/agent.ts';
 import { ANSWER_CALL_MS } from '../../services/core/src/answer/direct.ts';
-import { PROMPT_DIGEST } from '../../services/core/src/answer/prompts.ts';
+import { ONE_THING_RULE, PROMPT_DIGEST } from '../../services/core/src/answer/prompts.ts';
 import { CREDENTIAL_LIMITS } from '../../services/core/src/http/credentialLimits.ts';
 import { AFTER_THE_MASKER_MS } from '../../services/core/src/http/sealedRead.ts';
 import { REQUEST_DEADLINE_MS } from '../../services/core/src/http/server.ts';
@@ -29,6 +29,7 @@ import { forgetTagKeys } from '../../services/masker/src/tags/keys.ts';
 import { EMBEDDING_DIMENSIONS } from '../../services/core/src/schema/columns.ts';
 import { vectorOf } from '../../services/core/src/embedding/testing/transport.ts';
 import { dictionariesOf, writesOf } from './testing/otherValues.ts';
+import { asOneClass } from './testing/toolRows.ts';
 import { PROJECT, SEARCH_TARGET, SPACE, newMemoryId, sealedWorld, type SealedWorld } from './testing/world.ts';
 import { answerWritten, callWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 
@@ -333,6 +334,51 @@ test('@lesson a step\'s completion reads the source of the rows shown that no re
     assert.deepEqual([recorded.steps, recorded.reads], [3, [1, 1]], 'the record\'s texts and its writes, read once for its three steps');
     const record = 'A meeting took place.';
     assert.deepEqual(recorded.sources.map((texts) => texts.includes(record)), [false, true, true], 'the record a source from the step after the tool that showed it');
+});
+
+// @lesson -- red with no class read for a prompt, or read in a statement of its own beside the first search's (passageSearch.ts,
+// classesShown), with a tool's reply left untold or each step asking again of what one asked before (services/core/src/answer/serve.ts,
+// `sought`), or with a reply that says of its rows what its model is told: an act its rows write twice names two firms.
+test('@lesson at a generation that makes two names one, each prompt says which of the tags it shows are one thing: the direct answer\'s in the statement its search sends, an agent\'s step by one more for the identities that a tool\'s reply showed first, and none for those asked of before; the client\'s reply is the same to a byte', WAITS, async (t) => {
+    const [AGAIN, THIRD] = ['Moorings of Brackwater', 'The Brackwater Haven'];
+    const names = [[PERSON_NAME, 'person'], ['Brackwater Moorings', 'organization'], [AGAIN, 'organization'], [THIRD, 'organization']] as const;
+    const { world, session, worker, person, amount } = await withThePage(t, { ner: nerDouble({ names: names.map(([surface, category]) => ({ surface, category })) }) });
+    for (const page of [`${AGAIN} sent ${PERSON_NAME} the receipt of the harbour fee.`, `${THIRD} keeps the ledger.`]) assert.equal((await world.ingest(session, page)).status, 202);
+    await worker.ended(9);
+    const written = async (words: string) => {
+        const [row] = await world.h.scratch.sql<Array<{ document_id: string; text: string }>>`SELECT document_id, text FROM core.passages WHERE text LIKE ${`%${words}%`}`;
+        return { document: row!.document_id, firm: /\[ORGANIZATION_[0-9a-f]{16}\]/u.exec(row!.text)![0] };
+    };
+    const [{ firm }, { firm: again }, { firm: third, document: ledger }] = [await written('paid the harbour fee'), await written('the receipt of'), await written('keeps the ledger')];
+    // The ledger's words in no lexicon: no search finds it, and an agent's read of it shows the class's third name first.
+    await world.h.scratch.sql`DELETE FROM core.passage_lexicon WHERE document_id = ${ledger}`;
+    const read = callWritten('read', { doc: ledger, page: 1 });
+    const run = async (want: 'answer' | 'reason') => {
+        scripted(world, { direct: directWritten(`${person} paid ${amount}.`, [1]), steps: [read, read, answerStep(`${person} paid ${amount}.`, [1])] });
+        const before = world.model.attempts.length;
+        world.h.log.clear();
+        // A question that names nobody: its class brings no row to the search.
+        const { answer, result } = await asked(world, session, { question: 'What was the harbour fee, and who paid it?', spaces: [SPACE], want });
+        assert.equal(answer.status, 200, JSON.stringify(answer.body));
+        return { prompts: world.model.attempts.slice(before).map((a) => a.prompt), result, sent: statements(world) };
+    };
+    assert.equal((await asked(world, session, { question: QUESTION, spaces: [SPACE], want: 'rows' })).answer.status, 200);
+    // At no generation, as before a project's first step ends, no class is read.
+    await world.h.scratch.sql`DELETE FROM core.identity_generations`;
+    const [direct, agent] = [await run('answer'), await run('reason')];
+    await asOneClass(world, PROJECT, [firm, again, third]);
+    const [told, steps] = [await run('answer'), await run('reason')];
+    const line = (prompt: string, tags: readonly string[]) =>
+        `\n\n${ONE_THING_RULE}\n- ${[...tags].sort((a, b) => prompt.indexOf(a) - prompt.indexOf(b)).join(', ')}\n\n`;
+    assert.ok([...direct.prompts, ...agent.prompts].every((prompt) => !prompt.includes(ONE_THING_RULE)), 'no generation published: nothing said');
+    // The statements that read an identity's root by its key alone: an agent's, at the step after a reply that shows one the first search did not ask of.
+    const byKey = (sent: readonly string[]) => sent.filter((text) => /^select "entity_id", "root_id" from "core"\."identity_roots"/u.test(text)).length;
+    assert.deepEqual([told.prompts.length, told.prompts[0]!.includes(line(told.prompts[0]!, [firm, again])), told.sent.length - direct.sent.length, byKey(told.sent)], [1, true, 0, 0], 'the direct answer');
+    assert.deepEqual(steps.prompts.map((prompt) => [[firm, again], [firm, again, third]].map((tags) => prompt.includes(line(prompt, tags)))),
+        [[true, false], [false, true], [false, true], ...steps.prompts.slice(3).map(() => [false, true])], 'the agent\'s steps, each of what it shows');
+    assert.ok(steps.prompts.every((prompt) => prompt.split(ONE_THING_RULE).length === 2), 'once each');
+    assert.deepEqual([steps.prompts.length > 3, byKey(steps.sent), steps.sent.length - agent.sent.length, byKey(agent.sent)], [true, 1, 1, 0], 'one, whatever its steps; none at no generation');
+    for (const [now, then] of [[told, direct], [steps, agent]] as const) assert.equal(JSON.stringify(now.result), JSON.stringify(then.result), 'the reply');
 });
 
 // @lesson -- red with the model's step handed to the core as the model wrote it (services/masker/src/calls/completion.ts): her name in

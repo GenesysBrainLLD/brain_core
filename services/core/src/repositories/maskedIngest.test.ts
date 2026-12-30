@@ -1366,20 +1366,23 @@ test('the invariant, at the end of the suite: every Tier 1 and 2 tag a row of th
 });
 
 // @lesson -- red with a name a fact keeps of the registry's left unread (maskedIngest.ts, claimPart's guard and job_row's type map): a kept
-// name the registry holds not, or holds of another type, written; or the job's map without it, which its first stage reads its anchors by.
-test('a name a write keeps of the registry\'s is held to it in the statement: one the registry holds not, or holds of another type, refused as a collision, nothing written; one it holds, in its job\'s map beside the identities it proposes', WAITS, async () => {
+// name the registry holds not, or holds of another class, written; or the job's map without it, which its first stage reads its anchors by.
+test('a name a write keeps of the registry\'s is held to it in the statement: one the registry holds not, or holds of another class, refused as a collision, nothing written; one it holds, in its job\'s map beside the identities it proposes, under the registry\'s type whatever its own', WAITS, async () => {
     const w = await world();
     const known = hex(8);
     assert.equal((await enqueueMaskedIngest(s.db, enqueued(w, sealedFor([person(known)])))).ok, true);
     const before = [await identitiesOf(w), await jobsOf(w), await namespacesOf(w)];
     const keeping = (kept: SealedMaterial['kept']) => enqueued(w, { ...sealedFor([person(hex(8))]), kept });
     assert.deepEqual(await enqueueMaskedIngest(s.db, keeping([{ id: hex(8), type: 'PERSON' }])), { ok: false, refusal: 'entity_collision' }, 'one the registry holds not');
-    assert.deepEqual(await enqueueMaskedIngest(s.db, keeping([{ id: known, type: 'ORGANIZATION' }])), { ok: false, refusal: 'entity_collision' }, 'one of another type');
+    assert.deepEqual(await enqueueMaskedIngest(s.db, keeping([{ id: known, type: 'EMAIL' }])), { ok: false, refusal: 'entity_collision' }, 'one of another class');
     assert.deepEqual([await identitiesOf(w), await jobsOf(w), await namespacesOf(w)], before, 'nothing written');
-    const input = keeping([{ id: known, type: 'PERSON' }]);
-    assert.equal((await enqueueMaskedIngest(s.db, input)).ok, true);
-    const proposed = input.sealed.identities[0]!.id;
-    assert.deepEqual((await jobOf(input.jobId))!.type_map, { [known]: 'PERSON', [proposed]: 'PERSON' }, 'the kept name beside the one it proposes, no other');
+    // One its source wrote before a context gave its type (registryWrite.ts, promotion) stands under another of the names'.
+    for (const type of ['PERSON', 'LOCATION'] as const) {
+        const input = keeping([{ id: known, type }]);
+        assert.equal((await enqueueMaskedIngest(s.db, input)).ok, true);
+        const proposed = input.sealed.identities[0]!.id;
+        assert.deepEqual((await jobOf(input.jobId))!.type_map, { [known]: 'PERSON', [proposed]: 'PERSON' }, 'the kept name beside the one it proposes, no other');
+    }
 });
 
 // ------------------------------------------------------------------------------------------------ the replacement

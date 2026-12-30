@@ -685,9 +685,9 @@ The stages are synchronous code on the masker's one thread; only the model's req
 request, not the stages, and a call that arrives meanwhile waits for them whole.
 
 After the windows, one call more reads names alone (`services/masker/src/pipeline/alone.ts`): each run of capitalized words around an
-organization's or a place's reading, read alone, and each free label of a table, asked whether it names money. Each text is read once,
-a document session's cache answering what its earlier pages read. Where the profile leaves organizations and places in clear and the
-registry knows no name (`releasesAll`), no run is read, and the labels alone are asked (`askedAlone`); otherwise `namesAlone` runs.
+organization's or a place's reading, each stretch read as a card with no card's number in it, and each free label of a table, asked
+whether it names money. Each text is read once, a document session's cache answering what its earlier pages read. Where the registry
+knows no name, a profile that leaves organizations and places in clear has no run read, and one that leaves persons in clear too no card.
 
 A typed write's records are masked as one text, and the values of its type's key -- the fields its unit's key names, and its reference, but
 for days -- then take one writing each, in every record (`services/masker/src/pipeline/recordKeys.ts`, `keyWritings`): the tag of the whole
@@ -701,7 +701,7 @@ record's own reading hides, and never a tag that no other write could give: a va
 of birth or a card, or inside a link, stays as that record reads it. The word `self`, by which the core reads a key as its writer's own
 ([What holds now](../guide/what-holds-now.md#a-records-unit)), is under no tag. What a key hides so is hidden wherever else the write's
 values of words write it whole, but a name in small letters (`writtenAgain`), whatever the project's profile leaves in clear. What the
-records then show in each field of the key goes with the write's vocabulary, an entry each
+records then show in each field of the key goes with the write's vocabulary, by entries of its own
 ([the entries](formats/tags.md#the-vocabularys-entries)).
 
 ### Turns, tokens and windows
@@ -772,22 +772,31 @@ the request's time (`services/core/src/http/erasureRoutes.ts`).
 
 ### A question, a derived text and a completion
 
-`question.mask` masks a search's question (`services/masker/src/pipeline/question.ts`): `mask()`'s first stages under the project's
-profile, the registry read and never written, no session and no cache. Then it reconciles the question with the summary of the reader's
-view of the project's clear vocabulary, which the core hands in. The summary holds the entries the masker answered for the texts that
-view reads, counted by the core: one-word entries first, a record's key's last, then the most shown, cut at 65,536 entries and 65,536 ids
-(`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in `packages/gbtag/src/testing/summary.ts`;
-`VOCABULARY_MOST_ENTRIES` and `VOCABULARY_MOST_IDS` in `packages/gbtag/src/vocabulary.ts`). So the core never learns which phrase a
-question holds. An entry the cut leaves out keeps its reading masked in the question.
+`question.mask` masks a search's question (`services/masker/src/pipeline/question.ts`): `mask()`'s first stages under the project's profile,
+the registry read and never written, no session and no cache. Then it reads the question by the summary of the reader's view of the
+project's clear vocabulary, which the core hands in: the entries that the masker answered for the texts of that view, counted by the core,
+the most shown first, in three lists of their own bounds -- the phrases', 65,536, one-word entries first; the records' keys', 32,768 and
+what the phrases leave of theirs, those that say how a value is written first; and the ids of the tags, 65,536
+(`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in `packages/gbtag/src/testing/summary.ts`; the bounds in
+`packages/gbtag/src/vocabulary.ts`). A reading, but one of the floor, whose words the stores show and whose tag they do not hold leaves the
+question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
+or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag
+words. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a day, but for one that a
+record's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers them,
+words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do not
+show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what it
+hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in [the security
+model](../guide/security-model.md). Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing
+where every word is told; an entry left out keeps its reading masked.
 
 `tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
 takes the writing of that field's rows where their entries say one (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag,
-where none says the word; the word, where none says a tag; and one of two tags, where the stores hold none of the question's own. A line of
-that field, `field: value`, among the stores' phrases is a row's that says nothing of its key, as those of 1.0.2 and before are: beside one,
-where the entries say both, or where they are of rows not told to the end, the value is asked as a question of it alone, unless the stores
-hold no tag of that question's and show the value, or hold a tag of another reading of it and show not even the words it begins with. So is
-a part of a value, in `contains`, that the stores show anywhere. In a summary cut at its bound no missing entry tells anything, and a value
-is asked in clear only where what stands there shows it.
+where none says the word; the word, where none says a tag of it, or holds the very text that a question of it alone would ask; and one of
+two tags, or another spelling's, where the stores hold not all of that question's. A line of that field, `field: value`, among the stores'
+phrases is a row's that says nothing of its key, as those of 1.0.2 and before are: beside one, where the entries say both, or where they
+are of rows not told to the end, the value is asked as a question of it alone, unless the stores hold no tag of that question's and show
+the value, or hold a tag of the whole of it and show not even the words it begins with. So is a part of a value, in `contains`, that the
+stores show anywhere.
 
 The masker keeps no summary between requests. The core keeps each reader's view's summary in its process, bounded by bytes, the least
 recently used out, and reads it again only where a commit moved one of the view's parts (`services/core/src/search/readerView.ts`).
@@ -815,14 +824,19 @@ and the levels of the clear. It reads them in the statement that reads the rows 
 `services/core/src/repositories/passageSearch.ts`) or, for an answer, in one statement after the model (`readAnswerMaterial`,
 `services/core/src/repositories/storeReads.ts`). That statement writes the audit line `served_in_clear` where those levels let a family
 out, before a value opens (`SERVED_IN_CLEAR`, `services/core/src/repositories/clearMaterial.ts`). A credential or a membership withdrawn
-meanwhile gets nothing in clear and no audit line (`CredentialWithdrawn`: `no_live_key`, `no_live_session`, `not_a_member`).
+meanwhile gets nothing in clear and no audit line (`CredentialWithdrawn`: `no_live_key`, `no_live_session`, `not_a_member`). It reads
+too, of each name its texts tag, the type the registry holds it under where a row may write another (`heldNames`): one held in part, or
+typed by a context after such a reading ([the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)).
 
 The masker renders the values: at the edge, in its own TLS (`tls_clear`, `services/masker/src/edge/render.ts`); on the sealed path,
 framed and sealed for the client's reply key (`app_encrypted.v1`, `gbreply/1`, `services/masker/src/calls/replyRender.ts`), which the
 core relays. It holds each material to the request's workspace and Spaces. Each family's exit follows the policy the first statement
 read -- the project's switches, the key's and the app's levels, an MCP host's approval -- and each level only narrows, none making a
 consent (`services/masker/src/calls/exit.ts`). The masker narrows the first read's policy by the second (`narrowedPolicy`,
-`packages/masker-wire/src/policy.ts`): a family forbidden by either, a family released by both. A later read never widens.
+`packages/masker-wire/src/policy.ts`): a family forbidden by either, a family released by both. A later read never widens. A name's value
+leaves where the family its tag writes and the one the registry holds it under both do, and where the three families of names do while no
+context typed it (`leaving` in `services/masker/src/edge/render.ts`). Its two tags show one id: the one let out would say whom the other
+keeps. The statement of a release holds its tags to the same (`releasedTags`).
 
 A turn asked again, a history in clear and an answer's second read show a displaced row only where they read every link of what
 displaced it, each link's passage and record, at that read (`allowedFound` in `passageSearch.ts`, `stillRead` in
@@ -837,6 +851,13 @@ row where its second read no longer reads one. And each is among the answer's so
 (`movedFragments` in `search/rows.ts`), so the deletion of any of them retires the answer, with every later one of its thread ([What an
 answer goes with](#what-an-answer-goes-with)).
 
+A model is told, too, which of the tags that a prompt shows are one thing (`oneThings` in `answer/prompts.ts`): once, past everything that
+shows them, by those tags alone and no other of their class. The classes are those of the request's generation. The first prompt's are read
+in the search's own statement (`classesShown` in `passageSearch.ts`), those of a name that a tool's reply shows an agent first by one small
+statement at its next step (`readClasses`). None of it stands in a reply. A request that marks a name is told it at no prompt, and its
+release's prompt lists no entities of the question, whose summaries say as much (`contextText`): the release shows the name in its tag's
+place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name.
+
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its
 place was shown whoever wrote it. The second read reads the write of each value the answer's text gives by a tag of its own, an amount's,
@@ -844,13 +865,13 @@ an address's or a date of birth's (`namespaces` in `readAnswerMaterial`); the wr
 shows, whatever the text names (`beside`); and, of the other records its rows rested on, the write of those that name an identity the text
 names, and of no other (`identities`). By these each is rendered, in the reply, for the turn asked again and in the thread's history.
 
-A released answer a thread keeps is sealed by the masker for its workspace, Space, answer, conversation, turn, owner and the families
-its release showed (`gbc/1` kind 7, `services/masker/src/codec/gbc1.ts`). It opens (`keptTail`, `replyRender.ts`) only for the
-conversation the reader's envelope names, at a turn asked again for that turn too, and only where the levels it is handed let out every
-family it showed. What the envelope does not prove rests on the core's word: the owner, read of the credential (`ownerOf` in
-`services/core/src/http/turnRoute.ts`), the answer's id, a history block's place in its thread, the levels it hands on, and the released
-answer's member. A core in error could so show one of a thread's answers at another of its places, never another thread's or another
-owner's.
+A released answer a thread keeps is sealed by the masker for its workspace, Space, answer, conversation, turn, owner and the families its
+release showed, of each name its tag's and the one the registry holds it under (`releasedFamiliesOf`, `packages/masker-wire/src/policy.ts`;
+`gbc/1` kind 7, `services/masker/src/codec/gbc1.ts`). It opens (`keptTail`, `replyRender.ts`) only for the conversation the reader's
+envelope names, at a turn asked again for that turn too, and only where the levels it is handed let out every family it showed. What the
+envelope does not prove rests on the core's word: the owner, read of the credential (`ownerOf` in `services/core/src/http/turnRoute.ts`),
+the answer's id, a history block's place in its thread, the levels it hands on, and the released answer's member. A core in error could so
+show one of a thread's answers at another of its places, never another thread's or another owner's.
 
 A history page asked in clear is read in two statements (`createHistoryRoute`, `turnRoute.ts`): the page, in the sealed read's entry;
 then what each message names, with the levels and the audit line (`readAnswerMaterial`); then one `reply.render`. The levels are the
@@ -986,9 +1007,10 @@ Each Space's lexical branch orders by its score alone before its `LIMIT` (`lexic
 order a Space takes where its HNSW scan gives fewer than K rows orders by the address. Where more than K passages of a Space share a
 score, which of them reach the fusion is the index's choice, and it can change when rows are written again, vacuumed or merged.
 
-The search expands a question's identity tags to their classes by the id alone (`expansionOf`): a tag written with another type than
-its id's saved type expands to the other identities of its id's class. The store's tools expand a tag only where its type is
-its id's saved type, and read any other as written (`askedClassCte`, `services/core/src/repositories/storeReads.ts`).
+The search expands a question's identity tags to their classes by the id alone (`expansionOf`). The store's tools expand a tag where its
+id is saved in the tag's class, and read any other as written (`askedClassCte`, `services/core/src/repositories/storeReads.ts`). Both look
+for a name under each type a name takes, since a row may keep a type that a card's line gave it before a context gave it its own
+(`nameTags.ts`, [the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)).
 
 ## The model provider
 
@@ -1053,6 +1075,7 @@ the core can observe by timing a call or counting its rows, is below; a change n
 | The identity step's rows | a name's form past its family's cap is held `too_long`, and its page writes the identity's canonical in its place, whose words the judge and the proposer read: `core.identity_judgments` and `core.identity_roots` can show that a name is past its cap | `services/masker/src/identity/pages.ts`, `FAMILY_CAPS` |
 | An erasure's time | the pieces' keys of each of her names made word by word (`piecesOfWord`): as many keys whatever her names hold, but a time that follows their words and bytes | `services/masker/src/tags/erasure.ts` |
 | The proposals' count | the proposer asked only where a pair of a page's names stays open (`open`), which the masker decides on how the names are written: `core.identity_proposals`' rows and a slice's counts follow it | `services/masker/src/identity/step.ts` |
+| The judgments' count | a pair of names that their writing alone parts, but for two persons that a space does, or of organizations of which one has words more at an end, and that no passage shows side by side, is read twice more, with what the judge is told of it (`toldOf`), where the judge does not join it untold: `core.identity_judgments`' rows and a slice's counts follow it | `services/masker/src/identity/step.ts` |
 | A list's time | `unsurePairs`: how many scores one padded length holds, how often a pair it keeps is nearer than the farthest held, and each held record's two values, written at their UTF-8 length | `services/masker/src/calls/identityList.ts` |
 | A question's name key | one key sent: what the name writes alone, else its node's own (`askedText`); a short text's key meets no class where two classes claim it, and two names of one short text send one key | `services/masker/src/identity/names.ts` |
 | A step's time | the keys it publishes laid out in steps the nodes, their types and their classes count (`publishedNames`, `CLASS_KEYS`, `CLAIM_STEPS`, `WALK_STEPS`), but each step's work follows its name | `services/masker/src/identity/names.ts` |

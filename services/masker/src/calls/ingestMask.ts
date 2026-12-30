@@ -108,9 +108,10 @@ export function pastWriteBounds(result: Pick<MaskResult, 'anchors' | 'mentionLoo
  * seals carries beside its dictionary -- a page's, a turn's, a fact's --, prepared in one place.
  */
 export function sealedIdentities(key: Uint8Array, epoch: number, scope: { readonly workspace: string; readonly space: string },
-    identities: ReadonlyArray<WireIdentity & { readonly canonical: string }>, random: Random): { readonly identities: WireIdentity[]; readonly values: Array<{ readonly id: string; readonly blob: string }> } {
+    identities: ReadonlyArray<Omit<WireIdentity, 'partsOnly'> & { readonly canonical: string; readonly unsettled?: true }>, random: Random): { readonly identities: WireIdentity[]; readonly values: Array<{ readonly id: string; readonly blob: string }> } {
     return {
-        identities: identities.map((i) => ({ id: i.id, class: i.class, type: i.type, commitment: i.commitment, ...(i.words === undefined ? {} : { words: i.words }) })),
+        identities: identities.map((i) => ({ id: i.id, class: i.class, type: i.type, commitment: i.commitment, ...(i.words === undefined ? {} : { words: i.words }),
+            ...(i.unsettled === true ? { partsOnly: true as const } : {}) })),
         values: identities.map((i) => ({ id: i.id, blob: encodeBase64url(sealRegistryValue(key, epoch, { ...scope, entity: i.id }, i.canonical, random)) })),
     };
 }
@@ -386,14 +387,15 @@ const typeOf = (tag: ParsedTag): string | null => (tag.kind === 'tier12' || tag.
 
 /**
  * Whether a made value stands masked again where it stood: one tag of its type, a Tier 3 value's of the write's namespace as every one a
- * masking writes, which copies it (copyingMarks); or a name inside one name of its type, a longer name read whole. Else some is in clear.
+ * masking writes, which copies it (copyingMarks), or its identity's under the type its project holds it under by now, `known`, or this write
+ * gives it; or a name inside one name of its type or of that one, a longer name read whole. Else some is in clear.
  */
-function maskedAgain(value: Made, masked: string | null, within: string | null): boolean {
+function maskedAgain(value: Made, masked: string | null, within: string | null, known: ReadonlyMap<string, string>): boolean {
     const of = tagAt(value.tag, 0)!;
     const one = masked === null ? null : tagAt(masked, 0);
-    if (one !== null && one.end === masked!.length && typeOf(one) === typeOf(of)) return true;
+    if (one !== null && one.end === masked!.length && (typeOf(one) === typeOf(of) || (one.kind === 'tier12' && of.kind === 'tier12' && one.id === of.id))) return true;
     const holding = within === null ? null : tagAt(within, 0);
-    return of.kind === 'tier12' && holding !== null && typeOf(holding) === typeOf(of);
+    return of.kind === 'tier12' && holding !== null && [typeOf(of), known.get(of.id)].includes(typeOf(holding) ?? undefined);
 }
 
 /** A typed write's records held to their contract, and the text they render with each value's stretch. */
@@ -416,26 +418,26 @@ async function masking(input: MaskingInput, deps: IngestCallDeps, signal: AbortS
                 ...(secondary === undefined ? {} : { secondary }),
             });
             // A typed write's text masked once, each value its stretch of it: the records the answer carries are the masked text's own parts.
-            // Each made value a stretch too, its interval one span of its tag's type in the one masking, whatever the words glued to it read
-            // as (pipeline/spans.ts, withCopies): where a Tier 3 value stands as one tag of the write's, that tag copies it.
+            // Each made value a stretch too, its interval one span of its tag's type, or of the one its project holds its name under by now, in the one
+            // masking, whatever the words glued to it read as (pipeline/spans.ts, withCopies): where a Tier 3 value stands as one tag of the write's, that tag copies it.
             const fields = typed === null ? [] : typed.rendered.stretches.flat();
             const copied = madeStretches(write.made, typed);
             const intervals = copied.flatMap((value): CopiedValue[] => {
                 const of = tagAt(value.tag, 0);
                 if (of?.kind === 'tier3') return [{ start: value.start, end: value.end, type: of.type }];
-                return of?.kind === 'tier12' ? [{ start: value.start, end: value.end, type: of.type, id: of.id }] : [];
+                return of?.kind === 'tier12' ? [{ start: value.start, end: value.end, type: knownTypes.get(of.id) ?? of.type, id: of.id }] : [];
             });
             const rows = new Map((typed?.contract.key ?? []).map((key) => [key.field, readRows(keys, key)]));
             const stretched = typed === null && copied.length === 0 ? null
                 : await maskInStretches(write.content, [...fields, ...copied], maskDeps, signal, intervals, typed === null ? [] : wordsOf(typed),
                     typed === null ? undefined : keysOf(typed, copied, rows)).catch((error: unknown) => maskRefusal(error, signal));
             const result = stretched?.result ?? await mask(write.content, maskDeps, signal).catch((error: unknown) => maskRefusal(error, signal));
-            // A made value the masking does not write as one tag of its type -- an identifier its tag's identity proves no reading of; one a
+            // A made value the masking does not write as one tag of its type or its identity -- an identifier its tag's identity proves no reading of; one a
             // rule's value crosses -- would stand in clear in a Space whose readers may not read it so, its lineage lost; two copied tags it
             // writes as one tag, one value of two writes, would have a copy that names one alone, which an erasure of the other's leaves: the
             // write is refused, each typed path, no value.
             const at = (k: number) => stretched!.masked[fields.length + k]!;
-            const kept = copied.map((value, k) => maskedAgain(value, at(k), stretched!.within[fields.length + k]!));
+            const kept = copied.map((value, k) => maskedAgain(value, at(k), stretched!.within[fields.length + k]!, knownTypes));
             const sources = new Map<string, Set<string>>();
             const made = new Map<string, number>();
             copied.forEach((value, k) => {

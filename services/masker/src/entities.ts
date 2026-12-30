@@ -60,7 +60,8 @@ export type HeldForm = { readonly id: string; readonly form: string | null; read
 /**
  * An occurrence of a Tier 1 or 2 tag in a page's masked text: its identity, the place among the identity's surfaces of the surface that stood
  * there, its first 0; whether the coreference linked it, its canonical not the one its own span gave; and the type its reading detected there,
- * a name's own, not the type the identity is saved under and its tag carries: none for an identity of another class, whose type is its tag's.
+ * a name's own, not the type the identity is saved under and its tag carries: none for a name that a card's words alone gave a type, and for an
+ * identity of another class, whose type is its tag's.
  */
 export type Occurrence = { readonly id: string; readonly place: number; readonly linked: boolean; readonly detected: NameType | null };
 

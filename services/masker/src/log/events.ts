@@ -100,9 +100,9 @@ export const MASKER_EVENTS = Object.freeze({
         texts: COUNT, identifierNames: COUNT, sourceWrites: COUNT, sourceForms: COUNT, keptTags: COUNT, inventedTags: COUNT, nameForms: COUNT, namePieces: COUNT,
         sourceClear: COUNT, newTags: COUNT, maskedIdentifiers: COUNT, clearIdentifiers: COUNT, alone: COUNT, partIdentities: COUNT,
         // A question's masking (services/masker/src/calls/questionMask.ts, QuestionMaskCounts): its readings, what the reconciliation dropped and
-        // kept and by which rule, the vocabulary's size; a write's entries too.
-        readings: COUNT, masked: COUNT, droppedValueWords: COUNT, droppedSurface: COUNT, keptHeld: COUNT, keptSplit: COUNT, keptNested: COUNT,
-        vocabularyEntries: COUNT, vocabularyIds: COUNT,
+        // kept and by which rule, the writings that took a tag the stores hold, the vocabulary's size; a write's entries too.
+        readings: COUNT, masked: COUNT, droppedValueWords: COUNT, droppedSurface: COUNT, keptHeld: COUNT, keptSplit: COUNT, keptNested: COUNT, takenHeld: COUNT,
+        vocabularyEntries: COUNT, vocabularyKeys: COUNT, vocabularyIds: COUNT,
         // An opened tool's call (services/masker/src/calls/toolMask.ts, ToolMaskCounts): its texts masked, their readings and those masked, by the names above.
         // A computation (services/masker/src/calls/compute.ts, ComputeCounts): its plan's operands and the earlier results it opened, never a value read;
         // a plan's (calls/planCompute.ts), its steps' operands and the steps it computed.

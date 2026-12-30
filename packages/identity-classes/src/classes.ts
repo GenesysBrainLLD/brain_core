@@ -38,7 +38,7 @@ export function unsureAt(threshold: number): (score: number) => boolean {
     return (score) => score > below && !(score > above);
 }
 
-/** A pair the judge read, its score the lower of its two orders. */
+/** A pair the judge read, its score the lower of its two orders; of one read again with what is told of it, the better of the two (services/masker/src/identity/step.ts). */
 export type JudgedPair = { readonly a: string; readonly b: string; readonly score: number };
 
 /** An administrator's input on a pair, at the version of the project's inputs it was written at; a link names the class's type across two. */

@@ -35,9 +35,17 @@ export function vocabularyForm(clear: string): string {
     return clear.toLowerCase().replace(/ς/gu, 'σ').replace(SPACES, ' ').trim();
 }
 
+/** A value as the store compares a field with a filter's text (services/core/src/repositories/storeReads.ts, sameText): each letter small by itself, whatever stands beside it, and nothing else folded. */
+export const storedForm = (clear: string): string => Array.from(clear, (c) => String.fromCodePoint(c.toLowerCase().codePointAt(0)!)).join('');
+
 /** The words of a clear text in lower case, in their order: what rule 1 of a question's reconciliation looks up one by one. */
 export function vocabularyWords(clear: string): string[] {
     return [...vocabularyForm(clear).matchAll(WORD_RUN)].map((m) => m[0]);
+}
+
+/** Where each word of a text stands in it, in their order: a run of letters, marks and numbers, as a phrase reads one. */
+export function wordRuns(text: string): Array<{ readonly start: number; readonly end: number }> {
+    return [...text.matchAll(WORD_RUN)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
 }
 
 /** How many words a phrase holds. */
@@ -105,18 +113,18 @@ export function entryOf(keys: TagKeys, phrase: string): string {
 /** What a field of a type's key holds: the type's name, and the field's. */
 export type KeyField = { readonly type: string; readonly field: string };
 
-function keyDigest(keys: TagKeys, of: KeyField, plain: boolean, held: string, bytes: number): string {
+function keyDigest(keys: TagKeys, of: KeyField, held: readonly string[], bytes: number): string {
     const mac = createHmac('sha256', keys.vocab);
-    for (const text of ['vk1', TAG_SCHEMA, of.type, of.field, plain ? held : `mixed ${held}`]) part(mac, text);
+    for (const text of ['vk1', TAG_SCHEMA, of.type, of.field, ...held]) part(mac, text);
     return mac.digest().subarray(0, bytes).toString('base64url');
 }
 
 /**
- * The entry of a word that a row shows whole in a field of its key: by it a filter of the field asks the word, whatever tag another text gives it.
+ * The entry of a word that a row shows whole in a field of its key, as it writes it: by it a filter of the field asks that writing, whatever tag another text gives it.
  * Another one where the type's rows were not `told` to the end, and that alone: an entry that changed where a tag of the word comes into the
  * field would tell the core, which stores them beside the rows, which tag hides the word.
  */
-export const keyWordEntry = (keys: TagKeys, of: KeyField, clear: string, told: boolean): string => `2word${keyDigest(keys, of, told, `word ${vocabularyForm(clear)}`, 12)}`;
+export const keyWordEntry = (keys: TagKeys, of: KeyField, clear: string, told: boolean): string => `2word${keyDigest(keys, of, [`${told ? '' : 'mixed '}word ${storedForm(clear)}`], 12)}`;
 
 /**
  * The entry of an identity's tag that a row holds whole in a field of its key for a value: by it a filter of the field by that value asks the tag,
@@ -126,7 +134,24 @@ export const keyWordEntry = (keys: TagKeys, of: KeyField, clear: string, told: b
  * and the value, which nobody without the key can hold beside a word's: no entry of a row ties a tag to a word.
  */
 export const keyTagEntry = (keys: TagKeys, of: KeyField, { type, id }: { readonly type: Tier12Type; readonly id: string }, clear: string, alone: boolean): string =>
-    `2${id}${keyDigest(keys, of, alone, `tag ${type} ${id} ${vocabularyForm(clear)}`, 3)}`;
+    `2${id}${keyDigest(keys, of, [`${alone ? '' : 'mixed '}tag ${type} ${id} ${vocabularyForm(clear)}`], 3)}`;
+
+/** What stands in clear before a tag and after it. */
+export type Around = readonly [string, string];
+
+/**
+ * The entry of an identity's tag that a row holds in a field of its key, with what stands `around` it there, whatever value it hides: what the core
+ * reads in the row itself. By it a filter of the field knows that a row holds the very text it would ask: another spelling's tag, or one beside the
+ * signs or the words that the masking leaves in clear.
+ */
+export const keyFieldEntry = (keys: TagKeys, of: KeyField, { type, id }: { readonly type: Tier12Type; readonly id: string }, around: Around = ['', '']): string =>
+    `3${id}${keyDigest(keys, of, [`field ${type} ${id}`, ...around], 3)}`;
+
+/**
+ * What a project's stores show in clear and hold, as the core's summary hands it with a question: the entries of their phrases, those of their
+ * typed records' keys, and the ids of their tags, each list the most shown first and cut at its bound (packages/gbtag, vocabulary.ts).
+ */
+export type QuestionVocabulary = { readonly entries: ReadonlySet<string>; readonly keys: ReadonlySet<string>; readonly ids: ReadonlySet<string> };
 
 /** What one text shows in clear: its phrases' entries and its Tier 1 and 2 tags' ids, each once, in UTF-16 order. */
 export type TextVocabulary = { readonly entries: string[]; readonly ids: string[] };

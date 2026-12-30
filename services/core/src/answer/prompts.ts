@@ -122,6 +122,33 @@ export const threadLength = (thread: readonly PromptMessage[]): number => (threa
 /** The strict tags of a text, each once, as written. */
 export const tagsIn = (text: string): string[] => [...new Set(parseTags(text).map((tag) => text.slice(tag.start, tag.end)))];
 
+/** The root of each identity that is not its own in the classes of a request's generation, by its id (repositories/passageSearch.ts, classesShown). */
+export type Classes = ReadonlyMap<string, string>;
+
+/**
+ * What stands before the tags that a prompt shows of one thing, and what its model is to make of them: said once, past the rows and the
+ * replies that show them.
+ */
+export const ONE_THING_RULE = 'The tags of each line below are one thing, its name written above in more than one way. Speak of it as one, count it once, and name '
+    + 'it by the tag that the row your answer rests on writes:';
+
+/**
+ * The tags of `text` that are one thing, a line for each such thing, in the order the text shows them: those of one identity, whatever type
+ * each writes, and those of one class. Tags alone, and none that the text does not show, be it a class's root; none for no such tags, or
+ * where nothing is to be said of classes (`classes` null).
+ */
+function oneThings(text: string, classes: Classes | null): string[] {
+    if (classes === null) return [];
+    const things = new Map<string, Set<string>>();
+    for (const tag of parseTags(text)) {
+        if (tag.kind !== 'tier12') continue;
+        const root = classes.get(tag.id) ?? tag.id;
+        things.set(root, (things.get(root) ?? new Set()).add(text.slice(tag.start, tag.end)));
+    }
+    const lines = [...things.values()].filter((tags) => tags.size > 1).map((tags) => `- ${[...tags].join(', ')}`);
+    return lines.length === 0 ? [] : ['', ONE_THING_RULE, ...lines];
+}
+
 /** A computation's handle wherever it stands in a text (packages/masker-wire, RESULT_TAG), and where one begins. */
 const RESULT_ANYWHERE = new RegExp(RESULT_TAG.source.replace(/^\^/, '').replace(/\$$/, ''), 'g');
 const RESULT_AT = new RegExp(RESULT_ANYWHERE.source, 'y');
@@ -327,11 +354,12 @@ export const RELEASED_RULE = `In this prompt ${releasedNames('below')}: no tag c
     + 'a tag; a name in clear is no part the answer leaves unanswered.';
 
 /**
- * The direct answer's prompt: a turn's conversation, the day the memory is read at, the question and the rows, numbered, the amounts' place
- * where the question writes one, and the answer's shape; `released`, its release's, which shows the names the asker marked in clear (RELEASED_RULE).
+ * The direct answer's prompt: a turn's conversation, the day the memory is read at, the question and the rows, numbered, the tags they show
+ * of one thing (`classes`), the amounts' place where the question writes one, and the answer's shape; `released`, its release's, which shows
+ * the names the asker marked in clear (RELEASED_RULE).
  */
 export function directPrompt(question: string, rows: readonly PromptRow[], day: string, thread: readonly PromptMessage[] = [], remember = false,
-    remembers = false, kept: readonly string[] = [], released = false): DirectPrompt {
+    remembers = false, kept: readonly string[] = [], released = false, classes: Classes | null = null): DirectPrompt {
     const amounts = writesAmount(question);
     const rules = [
         'You answer a question from the rows a search of a memory found, and from nothing else.',
@@ -354,8 +382,7 @@ export function directPrompt(question: string, rows: readonly PromptRow[], day: 
         '',
     ];
     const givenAt = rules.join('\n').length + 1;
-    const head = [
-        ...rules,
+    const given = [
         ...threadLines(thread),
         readAtLine(day),
         `The question: ${question}`,
@@ -363,8 +390,8 @@ export function directPrompt(question: string, rows: readonly PromptRow[], day: 
         'The rows, numbered:',
         numberedRows(rows),
         ...(kept.length === 0 ? [] : ['', ...keptLines(kept)]),
-        ...(amounts ? ['', QUESTION_AMOUNTS_HEAD] : []),
     ].join('\n');
+    const head = [...rules, given, ...oneThings(given, released ? null : classes), ...(amounts ? ['', QUESTION_AMOUNTS_HEAD] : [])].join('\n');
     const prompt = `${head}\n\nAnswer with one JSON object: {"text": ..., "rows": [numbers], "from": "memory", "knowledge" or "unknown", "unanswered": [parts]`
         + `${remember ? `, ${REMEMBER_SHAPE}` : ''}${remembers ? `, ${REMEMBERS_SHAPE}` : ''}}.`;
     const maskedAt = thread.length === 0 ? {} : { maskedAt: [{ from: givenAt, to: givenAt + threadLength(thread) }] };
@@ -422,12 +449,13 @@ export const TOOL_DESCRIPTIONS = [
 
 /** How an agent reads the memory so that a set, a path or an entity comes out whole: what each tool's replies mean for its answer. */
 export const WORKING_RULES = [
-    'Two different tags are two different things unless the texts say otherwise, or "entity", "records" and "graph" read them as one class. An amount, an address or a date of birth has another tag in each '
+    'Two different tags are two different things unless the texts say otherwise, a line past the steps lists them as one thing, or "entity", "records" and "graph" read them as one class. '
+        + 'An amount, an address or a date of birth has another tag in each '
         + 'write that holds it: whether two amounts are equal is a computation ("private", "compare" with "eq"); for two addresses or two dates no tool '
         + 'tells, and your answer says so.',
     'An entity may stand in the memory under another tag than the question\'s, or in plain words. "entity" names the forms the documents write as one '
         + 'with it ("written_as_one_with": the same entity) and the tags that share a part of its name ("likely_same_entity", "shares_one_word"): '
-        + 'candidates, the same entity only where the texts tie them: one identifier\'s tag both carry -- a company\'s or a registration\'s number -- '
+        + 'candidates, the same entity only where such a line or the texts tie them: one identifier\'s tag both carry -- a company\'s or a registration\'s number -- '
         + 'makes them one; otherwise the same role, body, place or event. Read every form in one call ("contains_any" '
         + 'with the tag, its forms and its likely candidates); never merge two entities on a name alone.',
     'A tag of the question that the memory holds nowhere -- its summary found nothing -- is an entity the documents write under another tag: read '
@@ -524,8 +552,11 @@ export type FirstContext = {
 export const LEFT_NOTE = 'Read the memory for what it does not give, then answer the whole question: what this answer gives, with its rows, '
     + 'and what you find of the rest.';
 
-/** The first context as the agent's prompt writes it. */
-export function contextText(context: FirstContext): string {
+/**
+ * The first context as the agent's prompt writes it: at its release (`released`), whose marked names stand in clear, without the question's entities,
+ * whose summaries say which tags are other writings of them.
+ */
+export function contextText(context: FirstContext, released = false): string {
     const documents = context.documents.map((d) => `${d.documentId} | ${d.title ?? '(no title)'} | ${d.kind ?? '(no kind)'} | ${d.period ?? '(no period)'} | `
         + `${d.day ?? '(no day)'} | ${d.lastPage === null ? 'no page' : `pages 1 to ${d.lastPage}`}`);
     const more = context.documentsTotal - context.documents.length;
@@ -552,9 +583,11 @@ export function contextText(context: FirstContext): string {
                 + `${v.creator ?? 'no one'} | ${v.state}`)),
             '',
         ]),
-        'The entities of the question, each tag with where the memory holds it:',
-        ...(context.entities.length === 0 ? ['(none)'] : context.entities.map((e) => `${e.tag}: ${JSON.stringify(e.summary)}`)),
-        '',
+        ...(released ? [] : [
+            'The entities of the question, each tag with where the memory holds it:',
+            ...(context.entities.length === 0 ? ['(none)'] : context.entities.map((e) => `${e.tag}: ${JSON.stringify(e.summary)}`)),
+            '',
+        ]),
         'The first search, its rows numbered:',
         numberedRows(context.rows),
         ...(written(context).length === 0 ? [] : ['', ...written(context)]),
@@ -629,10 +662,12 @@ export type AgentPromptInput = {
     readonly threadLength?: number;
     /** How long a direct answer's lines are at the context's end (directLength): kept masked with the thread where its thread is. */
     readonly directLength?: number;
+    /** The classes of the identities it shows (oneThings); absent or null, nothing said of them, as at a release. */
+    readonly classes?: Classes | null;
 };
 
 /**
- * A step's prompt, where each step's line starts in it, its amounts' place past them all, and its breaks: the rules', the first context's
+ * A step's prompt, where each step's line starts in it, the tags it shows of one thing past them, its amounts' place, and its breaks: the rules', the first context's
  * and, off the last step, the steps' opening line's and, none left out, every step's but the newest, whose end runs into the blank line
  * before the closing words. The next step repeats each, but the last the first two alone and the first to leave a step out the first three.
  */
@@ -667,6 +702,7 @@ export function agentPrompt(input: AgentPromptInput): AnswerPrompt & { readonly 
     });
     if (input.notes.length > 0) add('', ...input.notes);
     const stepsTo = length - 1;
+    if (input.released !== true) add(...oneThings([input.context, ...input.steps, ...input.notes].join('\n'), input.classes ?? null));
     if (input.amounts === true) add('', QUESTION_AMOUNTS_HEAD);
     const amountsAt = input.amounts === true ? length - 1 : undefined;
     const values = input.values === true
@@ -704,5 +740,5 @@ export const PROMPT_DIGEST = createHash('sha256').update(JSON.stringify([
     ...[false, true].map((remembers) => directPrompt('', [], '', [], false, remembers, [], true).prompt), LEFT_NOTE, THREAD_HEAD,
     ...[false, true].flatMap((last) => [false, true].flatMap((values) => [false, true].map((remember) => agentPrompt({ context: '', steps: [], whole: true, notes: [], last, values, remember }).prompt))),
     ...[false, true].map((remembers) => agentPrompt({ context: '', steps: [], whole: true, notes: [], last: true, released: true, remembers }).prompt),
-    QUESTION_AMOUNTS_HEAD, KEPT_HEAD,
+    QUESTION_AMOUNTS_HEAD, KEPT_HEAD, ONE_THING_RULE,
 ])).digest('hex').slice(0, 16);

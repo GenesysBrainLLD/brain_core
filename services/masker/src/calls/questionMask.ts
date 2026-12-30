@@ -1,6 +1,6 @@
 // The call question.mask: a search's envelope admitted (envelope/admission.ts, admitQuestion), its question masked as its project's
-// documents were, under the profile the core read for it as every write is, against its registry read and never written, reconciled with
-// the vocabulary's entries the masker made (pipeline/question.ts); its first person as written, no name of the asker's read. Out goes only
+// documents were, under the profile the core read for it as every write is, against its registry read and never written, then read by what
+// the project's stores show and hold (pipeline/question.ts); its first person as written, no name of the asker's read. Out goes only
 // what the core may hold: the masked question, its anchors and its names' keys, the continuation that seals its Tier 3 values, its tags'
 // forms and its mark's names (calls/mark.ts) and binds the request -- its phase by what the payload wants, the Spaces the client signed, the
 // masked question's digest, a results namespace, the consent its policy narrows family by family (calls/exit.ts) --, its stamp, its counts
@@ -24,9 +24,10 @@ import { markRefusal } from './mark.ts';
 import { stampText } from '../maskedBy.ts';
 import type { NerPort, NerSpan } from '../ner/port.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
-import { maskFieldValue, maskQuestion, questionDeps, type AskedField, type MaskedText, type QuestionResult, type QuestionVocabulary } from '../pipeline/question.ts';
+import { maskFieldValue, maskQuestion, questionDeps, type AskedField, type MaskedText, type QuestionResult } from '../pipeline/question.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
 import { mintNamespace } from '../tags/namespace.ts';
+import type { QuestionVocabulary } from '../tags/vocabulary.ts';
 import { maskRefusal, withinModelBounds } from './ingestMask.ts';
 import { refused } from './refusal.ts';
 import type { Turns } from './turns.ts';

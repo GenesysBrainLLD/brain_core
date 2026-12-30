@@ -4,9 +4,10 @@
 // write they come from with its whole dictionary, the context the caller chooses, the workspace's roots and the Space's epochs' keys.
 // Kept of the answer: its texts, each with its keys, and the write to save, with the provenance the core names, never the answer's echo.
 // THE REGISTRY'S TYPES: the registry's type of each identity the answer proposes is read as soon as derived.mask answers, in one
-// statement or none, and the texts retyped by it, since a claim keeps the type the registry holds; what the generation computes after is
+// statement or none, and the texts retyped by it, since a claim keeps the type the registry holds, but of a name it holds of parts alone,
+// which takes the type of the first that proposes it whole (registryWrite.ts, promotion); what the generation computes after is
 // computed of the texts as stored, and a correction committed between that read and the claim makes the stage read again
-// (TypesCorrected), as a GB002 does.
+// (TypesCorrected), as a GB002 does; never such a name's, whose rows may write any of its types (heldAsRead).
 
 import { createHash } from 'node:crypto';
 import { parseTags } from '../../../../../packages/gbtag/src/index.ts';
@@ -15,6 +16,7 @@ import {
 } from '../../../../../packages/masker-wire/src/index.ts';
 import { MaskerRefused, type MaskerChannel } from '../../masker/channel.ts';
 import type { DerivedMaterial, DerivedWriteToSave, StageJob } from '../../repositories/documentStages.ts';
+import type { Claimed } from '../../repositories/registryWrite.ts';
 import { retyped, sealedFamilyOf } from '../contract.ts';
 import { DerivedPastBounds, type DerivedResult, type DerivedSource } from './types.ts';
 
@@ -27,8 +29,8 @@ const PAST_BOUNDS: ReadonlySet<MaskerRefusal> = new Set(['content_too_long', 'co
  */
 export type MaskedDerivedWrite = DerivedWriteToSave & { readonly types: ReadonlyMap<string, string>; readonly personal: readonly string[] };
 
-/** The registry's types of the identities given, by id, an identity it does not hold left out (repositories/ingestJobs.ts, readTypeMap). */
-export type TypesHeld = (ids: readonly string[]) => Promise<Readonly<Record<string, string>>>;
+/** The registry's types of the identities given, by id, left out one it does not hold, or whose type its claim changes, proposed `whole` (repositories/ingestJobs.ts, readTypeMap). */
+export type TypesHeld = (ids: readonly string[], whole: readonly string[]) => Promise<Readonly<Record<string, string>>>;
 
 /** The family of a version's derived write: of the core's reserved form, its own for each write of the version (`what`). */
 export function derivedFamily(documentId: string, version: number, what: string): string {
@@ -109,7 +111,8 @@ export function derivedMasker(channel: Pick<MaskerChannel, 'derivedMask'>, job: 
         });
         if (answer.derived.length !== derived.length) throw new TypeError('derived.mask answered another number of texts than it was sent');
         // The registry's type of each identity proposed, the proposed one where it holds none: the answer's texts and identities retyped.
-        const held = answer.identities.length === 0 ? {} : await typesHeld([...new Set(answer.identities.map((identity) => identity.id))]);
+        const held = answer.identities.length === 0 ? {} : await typesHeld([...new Set(answer.identities.map((identity) => identity.id))],
+            answer.identities.filter((identity) => !identity.partsOnly).map((identity) => identity.id));
         const types = new Map(answer.identities.map((identity) => [identity.id, held[identity.id] ?? identity.type]));
         // The ciphertexts as the stage saves them, their epoch read off their headers (contract.ts, sealedFamilyOf).
         const sealed = sealedFamilyOf({ epoch: answer.epoch, dictionary: answer.dictionary, values: answer.values, redactedLarge: answer.redactedLarge }, answer.namespace, {});
@@ -139,9 +142,12 @@ export function namedOnly(write: MaskedDerivedWrite, tags: readonly string[]): M
     return { ...write, identities: write.identities.filter((identity) => ids.has(identity.id)), values: write.values.filter((value) => ids.has(value.id)) };
 }
 
-/** Whether a claim's verdict is the types the port read of the registry (above): every identity claimed of the type its texts were retyped by. */
-export function heldAsRead(write: MaskedDerivedWrite, verdict: ReadonlyMap<string, string>): boolean {
-    return [...verdict].every(([id, type]) => write.types.get(id) === type);
+/**
+ * Whether a claim's verdict is the types the port read of the registry (above): every identity claimed of the type its texts were retyped by, but a name
+ * whose rows may write another. Two writes of one commit may read it apart, one in a context and one in a card's words: each stands as composed.
+ */
+export function heldAsRead(write: MaskedDerivedWrite, { types, rewritten }: Claimed): boolean {
+    return [...types].every(([id, type]) => rewritten.has(id) || write.types.get(id) === type);
 }
 
 /** Each text's MAC as the wire carries it (packages/masker-wire, SourceMacs): each unit's list once, by its entries, and each text's index. */

@@ -19,7 +19,7 @@ import {
 } from '../../../../packages/masker-wire/src/index.ts';
 import { ecPublicKey } from '../../../../packages/anchor/src/index.ts';
 import { holdsRendered } from '../../../../packages/seal/src/index.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, tagAt } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, tagAt, vocabularyKeysRoom } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_EPOCH } from '../codec/gbc1.ts';
 import { wrapOf } from '../calls/material.ts';
 import type { CompletionCall } from '../calls/completion.ts';
@@ -46,7 +46,7 @@ import type { TurnMaskCall } from '../calls/turnMask.ts';
 import type { HistoryMessage, HistoryRenderCall, ReleaseCall, RenderedResult, ReplyRenderCall } from '../calls/replyRenderCall.ts';
 import { canonicalJson } from '../canonicalJson.ts';
 import type { ToolMaskCall } from '../calls/toolMask.ts';
-import type { QuestionVocabulary } from '../pipeline/question.ts';
+import type { QuestionVocabulary } from '../tags/vocabulary.ts';
 import { MalformedCall, refused } from '../calls/refusal.ts';
 import { SCOPE_ID } from '../custody/gbwrap.ts';
 import type { SelfWrap, WrapPurpose } from '../custody/types.ts';
@@ -803,27 +803,20 @@ function questionContextOf(value: unknown): QuestionMaskCall['context'] {
 }
 
 /**
- * The project's clear vocabulary as the core hands it: entries and ids of gbtag's grammar, each once, within their counts' bounds. Each of
- * one length, the counts bound its bytes too (gbtag's vocabularyBytes). Anything else is the core's defect, a MalformedCall.
+ * The project's clear vocabulary as the core hands it: entries and ids of gbtag's grammar, each once in its list, within their counts' bounds.
+ * Each of one length, the counts bound its bytes too (gbtag's vocabularyBytes). Anything else is the core's defect, a MalformedCall.
  */
 export function vocabularyOfCall(value: unknown): QuestionVocabulary {
-    const summary = exactly(value, ['entries', 'ids']);
-    const entryList = listOf(summary.entries);
-    const idList = listOf(summary.ids);
-    if (entryList.length > VOCABULARY_MOST_ENTRIES || idList.length > VOCABULARY_MOST_IDS) malformed();
-    const entries = new Set<string>();
-    for (const item of entryList) {
-        const entry = isVocabularyEntry(item) ? item : malformed();
-        if (entries.has(entry)) malformed();
-        entries.add(entry);
-    }
-    const ids = new Set<string>();
-    for (const item of idList) {
-        const id = isVocabularyId(item) ? item : malformed();
-        if (ids.has(id)) malformed();
-        ids.add(id);
-    }
-    return { entries, ids };
+    const summary = exactly(value, ['entries', 'keys', 'ids']);
+    const setOf = (list: unknown, most: number, isOne: (item: unknown) => item is string): ReadonlySet<string> => {
+        const items = listOf(list);
+        if (items.length > most) malformed();
+        const set = new Set<string>();
+        for (const item of items) set.add(isOne(item) ? item : malformed());
+        return set.size === items.length ? set : malformed();
+    };
+    const entries = setOf(summary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry);
+    return { entries, keys: setOf(summary.keys, vocabularyKeysRoom(entries.size), isVocabularyEntry), ids: setOf(summary.ids, VOCABULARY_MOST_IDS, isVocabularyId) };
 }
 
 /** A question's body: an ingest's envelope, proof and context, the roots, the registry read and its generation, the masking profile and the vocabulary. */
@@ -844,7 +837,7 @@ export function readQuestionMask(body: unknown): QuestionMaskCall {
 
 /** A turn's body: a question's, and the wraps of its Space's current epoch the write is sealed under. */
 export function readTurnMask(body: unknown): TurnMaskCall {
-    const call = exactly(body, ['envelope', 'proof', 'context', 'roots', 'epochKeys', 'knownIdentities', 'vetoes', 'registryGeneration', 'profile', 'vocabulary', 'anchors'], ['publish']);
+    const call = exactly(body, ['envelope', 'proof', 'context', 'roots', 'epochKeys', 'knownIdentities', 'vetoes', 'registryGeneration', 'profile', 'vocabulary', 'anchors'], ['publish', 'shownIdentities']);
     // Its conversation's anchors: at most its last messages' pairs, each a pair's key and a person's id, each pair once.
     const anchors = listOf(call.anchors).map((item) => {
         const a = exactly(item, ['key', 'id']);
@@ -867,6 +860,7 @@ export function readTurnMask(body: unknown): TurnMaskCall {
         roots: listOf(call.roots).map(wrapOf),
         epochKeys: listOf(call.epochKeys).map(wrapOf),
         knownIdentities: knownOf(call.knownIdentities),
+        ...(call.shownIdentities === undefined ? {} : { shownIdentities: knownOf(call.shownIdentities) }),
         vetoes: vetoesOf(call.vetoes),
         registryGeneration: countOf(call.registryGeneration),
         profile: profileOfCall(call.profile),

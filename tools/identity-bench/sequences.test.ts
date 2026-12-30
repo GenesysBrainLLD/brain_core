@@ -66,6 +66,14 @@ const EXPECT: Record<string, Expect> = {
             assert.deepEqual([project(o[order]).persons_in_merged_class, o[order].replay.persons.any_step, project(o[order]).entities_split], [0, 0, 1], order);
         }
     },
+    // A company with the full stops of its legal form, without them and without the form is one class, which a question by one writing reaches whole;
+    // two persons whose names have the same letters stay two, and so do a harbour and its trust.
+    'one name in two writings': (o) => {
+        for (const order of ['forward', 'reversed'] as const) {
+            assert.deepEqual([project(o[order]).entities_2plus, project(o[order]).entities_split, project(o[order]).persons_in_merged_class], [1, 0, 0], order);
+            assert.equal(o[order].questions.reaches_entity, 1, order);
+        }
+    },
 };
 
 for (const s of SEQUENCES) {

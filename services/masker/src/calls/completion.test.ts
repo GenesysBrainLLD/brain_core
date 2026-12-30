@@ -342,7 +342,7 @@ test('@lesson the request\'s handles stay handles: one of its results\' namespac
 
 // @lesson -- red with a model's value of rule 3 masked under a tag minted for it, or REDACTED (pipeline/derived.ts, RequestMasking): the
 // user reads a tag, or REDACTED, for a name, an address or an amount the model knows and the user's data does not hold.
-test('@lesson a value the model writes that no source shows and the user\'s data does not hold stays as written -- a name, an email address, an amount, a postal address, a name past a canonical\'s bound --, under the rules derived/11; one of the user\'s data takes its tag: a form a source shows, an identity the registry knows, an amount of the same value in the same currency, an address a source\'s write holds; a part a hyphen joins to her name as written beside her tag; a name sharing a given name alone with the user\'s, an organization its legal suffix, or an amount in another currency, a sign several share or none, as written; a card masked, whoever wrote it', async () => {
+test('@lesson a value the model writes that no source shows and the user\'s data does not hold stays as written -- a name, an email address, an amount, a postal address, a name past a canonical\'s bound --, under the rules derived/12; one of the user\'s data takes its tag: a form a source shows, an identity the registry knows, an amount of the same value in the same currency, an address a source\'s write holds; a part a hyphen joins to her name as written beside her tag; a name sharing a given name alone with the user\'s, an organization its legal suffix, or an amount in another currency, a sign several share or none, as written; a card masked, whoever wrote it', async () => {
     const r = await completionWorld();
     const names = [nameOf('Maribel Quanstrom', 'PERSON'), nameOf('Halloran Tidewater', 'ORGANIZATION'), nameOf('Elspeth Varrow', 'PERSON')];
     const own = 'Maribel Quanstrom of maribel@quanstrom.example paid Halloran Tidewater EUR 1,200';
@@ -1137,6 +1137,13 @@ test('@lesson a released answer a chat\'s thread keeps is sealed under the Space
             assert.throws(() => openReleasedAnswer(key, { ...bound, ...other }, Buffer.from(short.blob, 'base64url')), `bound to its ${what}`);
         }
         assert.equal(Buffer.from(short.blob, 'base64url').length, Buffer.from(long.blob, 'base64url').length, 'one length whatever it holds');
+        // A name whose tag may write another type than its project's: bound to both; to each a name has where no context typed it yet; another name's to none.
+        for (const [names, families] of [[[[m.freight.slice(-17, -1), 'PERSON']], ['PERSON', 'ORGANIZATION']], [[[m.freight.slice(-17, -1), null]], ['PERSON', 'ORGANIZATION', 'LOCATION']],
+            [[['0'.repeat(16), null]], ['ORGANIZATION']]] as const) {
+            const reply = { rendering: { names } } as unknown as ReleaseCall['release']['reply'];
+            const { blob } = keptOf({ ...call, release: { ...call.release, reply } }, m.deps, keep, tail('TEST'), shown, turn);
+            assert.equal(openReleasedAnswer(key, { ...bound, families }, Buffer.from(blob, 'base64url')).text, 'TEST', families.join());
+        }
     } finally {
         key.fill(0);
         forgetTagKeys(keys);
@@ -1750,6 +1757,22 @@ test('@lesson each fact its model wrote is answered by its place: one kept maske
     const opened = openFamilyDictionary(key, { workspace: WORKSPACE, space: SPACE, family: fact!.memoryId, namespace: fact!.namespace }, fact!.dictionary.map((piece) => decodeBase64url(piece)!));
     key.fill(0);
     assert.deepEqual(opened.tier3.map((v) => [v.type, v.counter, v.value]), [['AMOUNT', 1, '$9,100.00']], 'its value sealed with it, as the question holds it');
+});
+
+// @lesson -- red with a name that two of its sources write under two types kept twice (calls/facts.ts, `kept`): the core takes a kept name once, and
+// refuses the fact, whose turn the thread then keeps without it.
+test('@lesson a fact that names one identity by two sources\' tags, one written before a context gave the name its type, keeps it once', async () => {
+    const r = await completionWorld();
+    const tag = parseTags(r.tobias)[0] as { readonly id: string };
+    const other = `[ORGANIZATION_${tag.id}]`;
+    const said = `${r.person} pays ${r.tobias}, not ${other}.`;
+    const { deps } = depsOf(r.world, chatWritten('Noted.', [], [{ fact: said, said: [said, r.person] }] as never, [], 'knowledge'));
+    const facts = { epochKeys: [r.world.epoch], currentEpoch: r.world.epoch.counter, speaker: 'person' as const, spoken: { turns: [], offers: [said] }, personal: [] };
+    const source = { texts: [r.page.masked, r.otherText, `TEST ${other} sold it.`], writes: [r.write, r.otherWrite] };
+    const { answer } = await completion(r.call({ purpose: 'answer', prompt: 'TEST', cacheBreaks: [], remember: true }, { facts, source }), deps, signal(), 20_000);
+    const step = answer.step as Extract<Step, { kind: 'answer' }>;
+    assert.equal(step.remembered?.length, 1, JSON.stringify(answer.step));
+    assert.deepEqual(step.remembered![0]!.kept.map((k) => k.id).filter((id) => id === tag.id), [tag.id]);
 });
 
 // @lesson -- red with the remember item read without its replacement (calls/completion.ts, rememberOf), one of no form taken, a fact's id as

@@ -111,9 +111,9 @@ export type ViewVocabularyCache = {
 };
 
 /**
- * The most bytes the kept entries hold, counted as the summary's and the known identities' JSON and the view's key: some eleven views at
- * their bounds (VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, KNOWN_IDENTITIES_BOUND), thousands of small ones. Provisional, the final
- * benchmark's to move.
+ * The most bytes the kept entries hold, counted as the summary's and the known identities' JSON and the view's key: some nine views at
+ * their bounds (VOCABULARY_MOST_ENTRIES, vocabularyKeysRoom, VOCABULARY_MOST_IDS, KNOWN_IDENTITIES_BOUND), thousands of small ones.
+ * Provisional, the final benchmark's to move.
  */
 export const VIEW_VOCABULARY_BYTES = 32 * 1024 * 1024;
 
@@ -144,7 +144,8 @@ export function createViewVocabularyCache(options: { readonly bytes?: number; re
             }
             const fresh = await read(db, view.projectId, view.parts);
             const handed: ViewVocabularyHanded = { summary: fresh.summary, known: fresh.known };
-            const bytes = vocabularyBytes(handed.summary.entries.length, handed.summary.ids.length) + Buffer.byteLength(JSON.stringify(handed.known)) + view.key.length
+            const { entries, keys, ids } = handed.summary;
+            const bytes = vocabularyBytes(entries.length, keys.length, ids.length) + Buffer.byteLength(JSON.stringify(handed.known)) + view.key.length
                 + KEPT_ENTRY_BYTES;
             forget(view.key);
             if (bytes <= bound) {

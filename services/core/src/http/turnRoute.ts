@@ -34,9 +34,11 @@ import { filtersOf } from '../repositories/readRule.ts';
 import { PassageSearchFailure } from '../repositories/statementFailures.ts';
 import { keptLinks, keptRowOf, type HistoryRow, type OperationRow, type ThreadMessageRead, type TurnRead } from '../repositories/conversationTurns.ts';
 import type { CarriedWrap } from '../repositories/sealedIngestFacts.ts';
+import { threadLines, type Classes } from '../answer/prompts.ts';
 import { SeenVersions, namedBy, serveAnswer, type ServedAnswer } from '../answer/serve.ts';
 import type { RestedOn } from '../answer/reads.ts';
 import type { ThreadSource } from '../answer/source.ts';
+import { identitiesOf } from '../search/lexical.ts';
 import { STATE_ITSELF, rowOf, type FoundBeside, type FoundDisplacement, type FoundNow, type FoundPassage } from '../search/rows.ts';
 import { internal, maskerDeadline, noVector, rateLimited, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
 import { answerMemberOf, answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
@@ -317,10 +319,13 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                 if (extendDeadline?.() !== true) return internal({ failure: 'deadline_exceeded' });
             }
             let masked: TurnMaskAnswer;
+            // The names its asker's view shows that the project's newest leave out, one whose type no context gave among them (registryWrite.ts, promotion).
+            const known = new Set(turn.read.carried.known.map((k) => k.id));
+            const viewed = call.knownIdentities.filter((k) => !known.has(k.id)).map(({ id, type }) => ({ id, type }));
             try {
                 masked = await masker.turnMask({
                     envelope: call.envelope, proof: call.proof, context: call.context, roots: call.roots, epochKeys: turn.read.carried.epochKeys.map(wireOf),
-                    knownIdentities: turn.read.carried.known, vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile, vocabulary: read.vocabulary as VocabularySummary,
+                    knownIdentities: turn.read.carried.known, ...(viewed.length === 0 ? {} : { shownIdentities: viewed }), vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile, vocabulary: read.vocabulary as VocabularySummary,
                     anchors: anchorsOf(want, turn.read, presented),
                     ...(gesture === null ? {} : {
                         publish: { memoryId: header.pub!, namespace: gesture.namespace!, text: gesture.text!, dictionary: gesture.pieces.map((hex) => Buffer.from(hex, 'hex').toString('base64url')) },
@@ -368,6 +373,8 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
             let material: ClearMaterial | null = null;
             let source: FoundSource | null = null;
             let memories: ReadonlyMap<string, string> = new Map();
+            let classes: Classes = new Map();
+            const before = threadOf(presented, spaceId, masked.epoch, turn.read.carried.epochKeys, ownWordsOf(reader, scope.clusterIds));
             try {
                 if (want === 'rows' && clear !== null) {
                     const inClear = await searchPassagesInClear(db, search, { ...clear, limit: ANSWER_K });
@@ -376,10 +383,11 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                 } else if (want === 'rows') {
                     rows = (await searchPassages(db, search)).slice(0, ANSWER_K);
                 } else {
-                    const answering = await searchPassagesAnswering(db, search);
+                    const answering = await searchPassagesAnswering(db, search, identitiesOf(threadLines(before.lines).join('\n')));
                     rows = answering.rows.slice(0, ANSWER_K);
                     source = answering.source;
                     memories = answering.memories;
+                    classes = answering.classes;
                 }
             } catch (error) {
                 if (error instanceof CredentialWithdrawn) return withdrawn(error);
@@ -463,11 +471,11 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
             if (want !== 'rows' && source !== null) {
                 try {
                     answered = await serveAnswer({ ...options.answers, masker, embed: options.embed, embeddingModel: options.embeddingModel }, {
-                        want, db, read: { reader, scope, filters: search.filters }, question, found: rows, day: search.day, shownAs: factOf, source, project, roots: call.roots,
+                        want, db, read: { reader, scope, filters: search.filters }, question, found: rows, classes, day: search.day, shownAs: factOf, source, project, roots: call.roots,
                         listsCatalog: lists,
                         knownIdentities: call.knownIdentities, vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile, signal, timeLeft, now, marks: masked.marks,
                         ...(traceId === undefined ? {} : { traceId }), ...(lines === undefined ? {} : { lines }), ...(clear === null ? {} : { clear }),
-                        thread: threadOf(presented, spaceId, masked.epoch, turn.read.carried.epochKeys, ownWordsOf(reader, scope.clusterIds)),
+                        thread: before,
                         ...(offered ? {
                             remember: {
                                 epochKeys: turn.read.carried.epochKeys.map(wireOf), currentEpoch: masked.epoch, speaker: writing.speaker,
@@ -753,9 +761,10 @@ export function replayNames(again: OperationRow, member: ServedAnswer['member'] 
     const supports = again.shown.flatMap((row) => [...keptLinks(row[5] ?? null).flatMap(([, , , , record]) => (record === null ? [] : [record])),
         ...(row[6] ?? []).flatMap(([, , , space, record]) => (space === null || record === null ? [] : [[space, record] as const]))]);
     const seen = new SeenVersions();
+    const written = identitiesOf(JSON.stringify([again.rows, again.answer]));
     if (member === null) {
         seen.saw(shownAt.map(([documentId, , version]) => [documentId, version] as const));
-        return { shown, restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: beside, supports, versions: seen.stable, beside: records };
+        return { shown, restsOn: [], namespaces: [], cards: [], identities: [], written, results: [], documents: beside, supports, versions: seen.stable, beside: records };
     }
     seen.saw((again.versions ?? []).map((at) => [at.slice(0, at.lastIndexOf(':')), Number(at.slice(at.lastIndexOf(':') + 1))] as const));
     const [restsOn, text] = 'released' in member ? [member.released.restsOn, member.released.tags.join(' ')] : [member.restsOn, member.text];
@@ -763,7 +772,7 @@ export function replayNames(again: OperationRow, member: ServedAnswer['member'] 
     const rested = restedOnOfRow(again.answer).flatMap(([, support]) => support);
     return {
         shown: [...shown, ...rested.flatMap((s) => (s.kind === 'passage' ? [{ documentId: s.documentId, ordinal: s.ordinal }] : []))], restsOn,
-        ...namedBy(text, again.namespace), own: [again.namespace],
+        ...namedBy(text, again.namespace), written, own: [again.namespace],
         results: (again.results ?? []).map(({ handle, writes, documents }) => ({ handle, writes, documents })),
         documents: [...beside, ...restedOnOfRow(again.answer).flatMap(([, , documents]) => documents)],
         supports: [...supports, ...rested.flatMap((s) => (s.kind === 'record' ? [[s.clusterId, s.memoryId] as const] : []))], versions: seen.stable, beside: records,
@@ -915,7 +924,7 @@ export function createHistoryRoute(options: HistoryRouteOptions): Handler {
             const shown = [...new Map(all.flatMap((n) => n.shown).map((r) => [`${r.documentId} ${r.ordinal}`, r])).values()];
             const names: AnswerNames = {
                 shown, restsOn: all.flatMap((n) => n.restsOn), namespaces: [...new Set(all.flatMap((n) => n.namespaces))], cards: [...new Set(all.flatMap((n) => n.cards))],
-                identities: [...new Set(all.flatMap((n) => n.identities))],
+                identities: [...new Set(all.flatMap((n) => n.identities))], written: identitiesOf(JSON.stringify(page.messages)),
                 results: all.flatMap((n) => n.results), documents: all.flatMap((n) => n.documents), supports: all.flatMap((n) => n.supports ?? []),
                 versions: all.flatMap((n) => n.versions), own: ownWords ? [...pageOwn] : [], served: page.messages.length,
             };
@@ -956,7 +965,7 @@ export function createHistoryRoute(options: HistoryRouteOptions): Handler {
             try {
                 answer = await masker.replyRender({
                     envelope: read.call.envelope, context: read.call.context, replyKey: read.replyKey, proof: read.call.proof, operationId: HISTORY_RENDERED, result: plaintext,
-                    rendering: { policy: second.material.policy, writings: material.writings, wraps, released: second.material.released, messages: rendered },
+                    rendering: { policy: second.material.policy, writings: material.writings, wraps, names: material.names, released: second.material.released, messages: rendered },
                 }, signal, traceId, budget);
             } catch (error) {
                 return withReleased(readFailure(error, now), second.material.released ?? undefined);

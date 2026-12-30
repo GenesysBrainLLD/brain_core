@@ -26,6 +26,8 @@ import { INGEST_JOBS_CHANNEL, publicJobState, replacedThere, replacementOf, type
 import { errorChain, postgresError } from './postgresError.ts';
 import { ErasureMarkMissing, erasureMarkHeld } from './sealedIngestFacts.ts';
 import type { ShownRow } from './conversationTurns.ts';
+import { classOfType } from './nameTags.ts';
+import { promotion, type ProposedIdentity } from './registryWrite.ts';
 import { replacedDocuments, versionStamp, type KeptResult } from './storeReads.ts';
 
 /** Who enqueues: the subject the first statement vouched for; or a key, read again off its row in this statement. */
@@ -236,19 +238,20 @@ received AS (
  */
 function proposedPart(projectId: string, turn: TurnWrite | null, documents: readonly Received[]): SQL {
     const rows = [...(turn === null ? [] : turn.turn.identities.map((i) => ({ i, ord: 0 }))), ...documents.flatMap((d, at) => d.sealed.identities.map((i) => ({ i, ord: at + 1 })))]
-        .map(({ i, ord }) => ({ ord, entity_id: i.id, entity_class: i.class, entity_type: i.type, commitment: i.commitment, word_keys: i.words ?? [] }));
-    const kept = documents.flatMap((d, at) => (d.sealed.kept ?? []).map((k) => ({ ord: at + 1, entity_id: k.id, entity_type: k.type })));
+        .map(({ i, ord }) => ({ ord, entity_id: i.id, entity_class: i.class, entity_type: i.type, commitment: i.commitment, parts_only: i.partsOnly === true, word_keys: i.words ?? [] }));
+    const kept = documents.flatMap((d, at) => (d.sealed.kept ?? []).map((k) => ({ ord: at + 1, entity_id: k.id, entity_class: classOfType(k.type) })));
     return sql`,
 proposed AS (
-    SELECT p.ord, p.entity_id, p.entity_class, p.entity_type, p.commitment, p.word_keys FROM pg_catalog.jsonb_to_recordset(${JSON.stringify(rows)}::pg_catalog.jsonb)
-        AS p(ord pg_catalog.int4, entity_id pg_catalog.text, entity_class pg_catalog.text, entity_type pg_catalog.text, commitment pg_catalog.text, word_keys pg_catalog.text[])
+    SELECT p.ord, p.entity_id, p.entity_class, p.entity_type, p.commitment, p.parts_only, p.word_keys FROM pg_catalog.jsonb_to_recordset(${JSON.stringify(rows)}::pg_catalog.jsonb)
+        AS p(ord pg_catalog.int4, entity_id pg_catalog.text, entity_class pg_catalog.text, entity_type pg_catalog.text, commitment pg_catalog.text, parts_only pg_catalog.bool,
+            word_keys pg_catalog.text[])
 ),
 kept AS (
-    SELECT k.ord, k.entity_id, k.entity_type FROM pg_catalog.jsonb_to_recordset(${JSON.stringify(kept)}::pg_catalog.jsonb)
-        AS k(ord pg_catalog.int4, entity_id pg_catalog.text, entity_type pg_catalog.text)
+    SELECT k.ord, k.entity_id, k.entity_class FROM pg_catalog.jsonb_to_recordset(${JSON.stringify(kept)}::pg_catalog.jsonb)
+        AS k(ord pg_catalog.int4, entity_id pg_catalog.text, entity_class pg_catalog.text)
 ),
 seen AS (
-    SELECT e.entity_id, e.entity_type, e.commitment, e.parts_only FROM core.entity_identity e
+    SELECT e.entity_id, e.entity_class, e.entity_type, e.commitment, e.parts_only FROM core.entity_identity e
     WHERE e.project_id = ${projectId} AND e.entity_id = ANY(${texts([...new Set([...rows, ...kept].map((r) => r.entity_id))])})
 )`;
 }
@@ -705,33 +708,34 @@ function receiptPart(db: Executor, head: Head, documents: readonly Received[]): 
 }
 
 /**
- * One claim of every identity the writes propose, each once, in the ids' order, as the commit's FOR SHARE, so that no two statements
- * deadlock: claimed where its write holds and its document overtook it not; then the guard, GB001 where a proposal is another identity's,
- * or a name a fact keeps of the registry's is no identity of its type there.
+ * One claim of every identity the writes propose, each once, a whole reading of a name before one in part, in the ids' order, as the commit's
+ * FOR SHARE, so that no two statements deadlock: claimed where its write holds and its document overtook it not, one held in part by a whole one
+ * alone (registryWrite.ts, promotion); then the guard, GB001 where a proposal is another identity's, or a name a fact keeps of the registry's is
+ * no identity of its class there: its type may have moved since its source was written.
  */
 function claimPart(projectId: string, holds: SQL, guardFrom: SQL): SQL {
     const claimable = (alias: string) => sql`${holds} AND NOT EXISTS (SELECT 1 FROM arrival a WHERE a.ord = ${sql.raw(alias)}.ord AND a.overtaken)`;
     return sql`,
 claimed AS (
     INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment, parts_only, word_keys)
-    SELECT DISTINCT ON (p.entity_id) ${projectId}::pg_catalog.text, p.entity_id, p.entity_class, p.entity_type, p.commitment, false, p.word_keys FROM proposed p
-    WHERE (NOT EXISTS (SELECT 1 FROM seen s WHERE s.entity_id = p.entity_id) OR EXISTS (SELECT 1 FROM seen s WHERE s.entity_id = p.entity_id AND s.parts_only))
-        AND ${claimable('p')}
-    ORDER BY p.entity_id, p.ord
-    ON CONFLICT (project_id, entity_id) DO UPDATE SET parts_only = core.entity_identity.parts_only AND EXCLUDED.parts_only
-    RETURNING entity_id, entity_type, commitment
+    SELECT DISTINCT ON (p.entity_id) ${projectId}::pg_catalog.text, p.entity_id, p.entity_class, p.entity_type, p.commitment, p.parts_only, p.word_keys FROM proposed p
+    WHERE (NOT EXISTS (SELECT 1 FROM seen s WHERE s.entity_id = p.entity_id)
+        OR EXISTS (SELECT 1 FROM seen s WHERE s.entity_id = p.entity_id AND s.parts_only AND NOT p.parts_only)) AND ${claimable('p')}
+    ORDER BY p.entity_id, p.parts_only, p.ord
+    ON CONFLICT (project_id, entity_id) DO UPDATE SET ${promotion}
+    RETURNING entity_id, entity_class, entity_type, commitment
 ),
 verdict AS (
-    SELECT entity_id, entity_type, commitment FROM seen s WHERE NOT EXISTS (SELECT 1 FROM claimed c WHERE c.entity_id = s.entity_id)
-    UNION ALL SELECT entity_id, entity_type, commitment FROM claimed
+    SELECT entity_id, entity_class, entity_type, commitment FROM seen s WHERE NOT EXISTS (SELECT 1 FROM claimed c WHERE c.entity_id = s.entity_id)
+    UNION ALL SELECT entity_id, entity_class, entity_type, commitment FROM claimed
 ),
 guard AS (
     SELECT CASE WHEN EXISTS (
         SELECT entity_id, commitment FROM proposed p WHERE (${claimable('p')}) OR EXISTS (SELECT 1 FROM seen s WHERE s.entity_id = p.entity_id)
         EXCEPT SELECT entity_id, commitment FROM verdict
     ) OR EXISTS (
-        SELECT entity_id, entity_type FROM kept k WHERE ${claimable('k')}
-        EXCEPT SELECT entity_id, entity_type FROM verdict
+        SELECT entity_id, entity_class FROM kept k WHERE ${claimable('k')}
+        EXCEPT SELECT entity_id, entity_class FROM verdict
     ) THEN core.raise_gb('GB001', NULL) ELSE true END AS ok
     FROM ${guardFrom}
 )`;
@@ -1103,7 +1107,7 @@ export type TurnWrite = {
     readonly generation: number | null;
     readonly turn: ThreadMessage & {
         readonly namespace: string; readonly maskedBy: string; readonly dictionary: readonly string[]; readonly values: ReadonlyArray<{ readonly id: string; readonly blob: string }>;
-        readonly identities: ReadonlyArray<{ readonly id: string; readonly class: string; readonly type: string; readonly commitment: string; readonly words?: readonly string[] }>;
+        readonly identities: readonly ProposedIdentity[];
         /** F of what the turn asked, and the rows its reply shows: what the turn asked again under its key is compared by and reads again. */
         readonly fingerprint: string; readonly shown: readonly ShownRow[];
     };

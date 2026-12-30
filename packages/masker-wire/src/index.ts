@@ -690,8 +690,8 @@ export type FactSealing = {
 /** The keys of the names a derived text keeps in clear (rule 2: its source shows them so), each once: as an ingest's (IngestMaskAnswer). */
 export type DerivedTextKeys = { readonly erasureKeys: readonly string[]; readonly pieceKeys: readonly string[] };
 
-/** An identity a derived write proposes, and of a name whether only the parts of readings made it: the core decides whether its registry learns such a one. */
-export type DerivedIdentity = WireIdentity & { readonly partsOnly: boolean };
+/** An identity a derived write proposes, and of a name whether only the parts of readings or a card's words made it: the core decides whether its registry learns such a one. */
+export type DerivedIdentity = Omit<WireIdentity, 'partsOnly'> & { readonly partsOnly: boolean };
 
 export type DerivedMaskAnswer = {
     /**
@@ -725,10 +725,12 @@ export type DerivedMaskAnswer = {
 
 /**
  * A project's clear vocabulary as the core hands it whole with each question: the entries and ids its stored texts' answers carried, each
- * once, ranked and cut by the core (at most VOCABULARY_MOST_ENTRIES and VOCABULARY_MOST_IDS, so at most vocabularyBytes of them). The
- * masker drops a reading only on an entry it made under the project's root; the core never learns which entry a question looks up.
+ * once, the entries of their typed records' keys in a list apart, ranked and cut by the core (at most VOCABULARY_MOST_ENTRIES,
+ * vocabularyKeysRoom and VOCABULARY_MOST_IDS, so at most vocabularyBytes of them). The masker drops a reading only on an entry it made
+ * under the project's root, and never tells the core which entry a question looks up; what a core that leaves entries out may learn is told in
+ * docs/guide/security-model.md.
  */
-export type VocabularySummary = VocabularyEntries;
+export type VocabularySummary = VocabularyEntries & { readonly keys: readonly string[] };
 
 export type QuestionMaskRequest = {
     readonly envelope: string;
@@ -763,8 +765,11 @@ export type QuestionMaskCounts = {
     readonly keptHeld: number;
     readonly keptSplit: number;
     readonly keptNested: number;
-    /** The vocabulary as handed in: its entries and its ids. */
+    /** The writings that took the tag the stores hold of them: words no reading covered, counted as readings, and readings whose own tag no store holds. */
+    readonly takenHeld: number;
+    /** The vocabulary as handed in: its phrases' entries, its keys' and its ids. */
     readonly vocabularyEntries: number;
+    readonly vocabularyKeys: number;
     readonly vocabularyIds: number;
 };
 
@@ -828,6 +833,8 @@ export type TurnMaskRequest = {
     /** Every wrap of the Space's current epoch in service, one per kid: the write's dictionary and values are sealed under it. */
     readonly epochKeys: readonly WireWrap[];
     readonly knownIdentities: readonly KnownIdentity[];
+    /** The names its asker's view shows past those, one of no context's type among them, each with the type its tag stands under: what a tag the stores hold is written as, and no more. */
+    readonly shownIdentities?: readonly KnownIdentity[];
     readonly vetoes: Vetoes;
     readonly registryGeneration: RegistryGeneration;
     /** The project's masking profile, read beside the generation (profile.ts): what the masking runs under, and what its stamp names. */
@@ -1421,11 +1428,16 @@ const isTypedRecords = (t: unknown): boolean => isRecord(t) && holdsExactly(t, [
     && t.at.every(isCount) && Array.isArray(t.macs) && t.macs.length === t.records.length && t.macs.every((mac) => isText(mac) && RECORD_MAC.test(mac));
 const IDENTITY_CLASSES: ReadonlySet<unknown> = new Set(['name', 'email', 'phone', 'identifier', 'domain']);
 const IDENTITY_TYPES: ReadonlySet<unknown> = new Set(['PERSON', 'ORGANIZATION', 'LOCATION', 'EMAIL', 'PHONE', 'IDENTIFIER', 'DOMAIN']);
-/** An identity as a write proposes it (WireIdentity), its members and no other: never a canonical, which the masker keeps; a person's name's word keys, where it carries them. */
-const isIdentity = (i: unknown, more: readonly string[] = []): i is Readonly<Record<string, unknown>> => isRecord(i)
-    && holdsExactly(i, ['id', 'class', 'type', 'commitment', ...more, ...(Object.hasOwn(i, 'words') ? ['words'] : [])]) && isText(i.id) && /^[0-9a-f]{16}$/u.test(i.id)
+/**
+ * An identity as a write proposes it (WireIdentity), its members and no other: never a canonical, which the masker keeps; a person's name's word
+ * keys and a name's mark of no context's type, where it carries them; a `derived` one's mark said of each.
+ */
+const isIdentity = (i: unknown, derived = false): i is Readonly<Record<string, unknown>> => isRecord(i)
+    && holdsExactly(i, ['id', 'class', 'type', 'commitment', ...['words', 'partsOnly'].filter((name) => Object.hasOwn(i, name))])
+    && isText(i.id) && /^[0-9a-f]{16}$/u.test(i.id)
     && IDENTITY_CLASSES.has(i.class) && IDENTITY_TYPES.has(i.type) && isText(i.commitment) && /^[0-9a-f]{64}$/u.test(i.commitment)
-    && (!Object.hasOwn(i, 'words') || (i.class === 'name' && i.type === 'PERSON' && isWordKeys(i.words)));
+    && (!Object.hasOwn(i, 'words') || (i.class === 'name' && i.type === 'PERSON' && isWordKeys(i.words)))
+    && (derived ? typeof i.partsOnly === 'boolean' : !Object.hasOwn(i, 'partsOnly') || (i.class === 'name' && i.partsOnly === true));
 /** A text's vocabulary (VocabularyEntries): its entries and its ids, each of its grammar and each once; no other member. */
 const isVocabulary = (v: unknown): boolean => isRecord(v) && holdsExactly(v, ['entries', 'ids'])
     && Array.isArray(v.entries) && v.entries.every(isVocabularyEntry) && new Set(v.entries).size === v.entries.length
@@ -1465,7 +1477,7 @@ function isDerivedText(d: unknown): boolean {
 }
 export function isDerivedMaskAnswer(body: unknown): body is DerivedMaskAnswer {
     const provenance = (p: unknown) => isRecord(p) && isText(p.call) && Array.isArray(p.sources) && p.sources.every((s) => isRecord(s) && isText(s.memoryId) && isText(s.namespace));
-    const isIdentities = (value: unknown) => Array.isArray(value) && value.every((i) => isIdentity(i, ['partsOnly']) && typeof i.partsOnly === 'boolean');
+    const isIdentities = (value: unknown) => Array.isArray(value) && value.every((i) => isIdentity(i, true));
     return isRecord(body) && holdsExactly(body, DERIVED_ANSWER_MEMBERS) && Array.isArray(body.derived) && body.derived.every(isDerivedText) && isText(body.namespace) && isTexts(body.anchors)
         && isIdentities(body.identities) && isTier3Marks(body.tier3Tags, body.namespace) && isTexts(body.dictionary)
         && isValues(body.values)
@@ -1487,7 +1499,7 @@ export function isQuestionSearchOptions(value: unknown): value is QuestionSearch
         && (limit === null || (Number.isSafeInteger(limit) && (limit as number) >= 1 && (limit as number) <= SEARCH_MOST_ROWS))
         && (fields === null || fieldsOf(fields, SEARCH_FIELDS, SEARCH_MOST_FIELDS)) && (writers === null || isWriters(writers)) && (source === null || isSource(source));
 }
-const QUESTION_COUNT_MEMBERS = ['readings', 'masked', 'droppedValueWords', 'droppedSurface', 'keptHeld', 'keptSplit', 'keptNested', 'vocabularyEntries', 'vocabularyIds'];
+const QUESTION_COUNT_MEMBERS = ['readings', 'masked', 'droppedValueWords', 'droppedSurface', 'keptHeld', 'keptSplit', 'keptNested', 'takenHeld', 'vocabularyEntries', 'vocabularyKeys', 'vocabularyIds'];
 /** A Tier 1 or 2 tag of the strict grammar (packages/gbtag/src/grammar.ts): what an anchor is. */
 const ANCHOR = /^\[(?:PERSON|ORGANIZATION|LOCATION|EMAIL|PHONE|IDENTIFIER|DOMAIN)_[0-9a-f]{16}\]$/;
 export function isQuestionMaskAnswer(body: unknown): body is QuestionMaskAnswer {

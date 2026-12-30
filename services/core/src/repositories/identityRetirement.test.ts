@@ -121,6 +121,15 @@ test('@lesson a candidate a thread\'s row holds by an erasure key of its name, w
     assert.deepEqual(await batchOf(w), { retiring: [], due: null, attempts: 0, available: null }, 'let go: no deletion added to the batch since it was read');
 });
 
+// @lesson -- red with a candidate tested under the registry's type alone (identityRetirement.ts, servePart; nameTags.ts, tagsOfIdentity): a name that a
+// statement's row writes under the type its line gave is retired while that row still holds it, its writing left with no identity.
+test('@lesson a candidate that a row holds under another of the names\' types than the registry\'s is held', async () => {
+    const w = await withABatch([H]);
+    await threadOf(s, { projectId: w.projectId, clusterId: 's1' } as StageWorld, { kind: 'subject', id: w.member }, [{ text: `TEST CARD [LOCATION_${H}].`, row: { tags: [`[LOCATION_${H}]`] } }]);
+    assert.deepEqual(await retireBatch(s.db, MASKER, (await owedRetirement(s.db, '', new Date(AT)))!, new Date(AT), signal()), { retired: 0, held: 1 });
+    assert.equal(await registered(w, H), true);
+});
+
 // @lesson -- red with a confirmation adding the identities of a fact its asker may not forget (chatDeletions.ts, forgetProposed's `permitted`),
 // none of its units' (bornOf), or the deletions' runner told nothing of the batch, or told twice.
 test('@lesson a fact forgotten adds the identities its units name to the day\'s batch, of the facts its asker may forget alone, the deletions\' runner told', async (t) => {

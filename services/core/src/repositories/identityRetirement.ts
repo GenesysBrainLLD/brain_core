@@ -9,7 +9,6 @@
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database, Executor, Transaction } from '../../../../packages/db/src/index.ts';
-import { tier12Tag } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_ERASURE_IDENTITIES, type WireWrap } from '../../../../packages/masker-wire/src/index.ts';
 import type { MaskerChannel } from '../masker/channel.ts';
 import { instant } from './administration.ts';
@@ -18,6 +17,7 @@ import { eraseIdentities } from './identityClasses.ts';
 import type { CarriedWrap } from './sealedIngestFacts.ts';
 import { RETIREMENT_PERIOD_MS } from './stepAsks.ts';
 import { holdsPerson, type PersonErasure } from './storeErasure.ts';
+import { tagsOfIdentity } from './nameTags.ts';
 import { textList } from './registryWrite.ts';
 import { upkeepAsk } from './upkeep.ts';
 
@@ -127,7 +127,7 @@ async function servePart(db: Database, masker: RetirementMasker, projectId: stri
         : { identities: [] };
     const keys = new Map(answered.identities.map((i) => [i.id, i]));
     const handles = testable.map((i): PersonErasure => ({
-        projectId, tags: [tier12Tag(i.type as Parameters<typeof tier12Tag>[0], i.id)], erasureKeys: keys.get(i.id)?.erasureKeys ?? [], pieceKeys: keys.get(i.id)?.pieceKeys ?? [],
+        projectId, tags: tagsOfIdentity(i.type, i.id), erasureKeys: keys.get(i.id)?.erasureKeys ?? [], pieceKeys: keys.get(i.id)?.pieceKeys ?? [],
     }));
     const tested = handles.length === 0 ? null : await db.transaction(async (tx: Transaction) => ({
         held: await heldOf(tx, handles), elsewhere: await heldElsewhere(tx, projectId, handles.map(idOf)),

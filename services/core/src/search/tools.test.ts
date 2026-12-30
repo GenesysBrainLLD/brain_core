@@ -1824,13 +1824,55 @@ test('@lesson records, entity and graph read the class of the tag they are asked
     assert.deepEqual([long.places.find((p) => p.document === D3)?.records, long.roles], [3, [{ role: 'party', records: 3 }]], 'its places and its roles, of its class\'s records');
     const reached = await answered<GraphReply>(graph(s.db, atGeneration(g), { start: LONG }));
     assert.deepEqual([reached.hops[0]!.records, reached.entities_reached], [3, 3], 'the class\'s three records, three identities reached past it');
-    // A tag of another type than its id was saved under is no tag of the id's class: read as itself, as at no generation.
-    const mistyped = `[PERSON_${LONG.slice(-17, -1)}]`;
+    // A tag of another class than its id was saved under is no tag of the id's class: read as itself, as at no generation.
+    const mistyped = `[EMAIL_${LONG.slice(-17, -1)}]`;
     assert.deepEqual([(await answered<EntityReply>(entity(s.db, atGeneration(g), { tag: mistyped }))).found, (await byParticipant(atGeneration(g), mistyped)).total], [false, 0]);
     assert.ok(reached.hops[0]!.shown.every((edge) => JSON.stringify(edge.via) === JSON.stringify([LONG])), 'each record reached through the tag asked');
     const none = await publishedClasses([]);
     assert.deepEqual(unitRecords((await byParticipant(atGeneration(none), LONG)).rows), unitRecords(ofLong.rows), 'a generation that links it to none');
     assert.deepEqual((await answered<GraphReply>(graph(s.db, atGeneration(none), { start: LONG }))).hops[0]!.records, 1);
+});
+
+// @lesson -- red with a tool reading a name under the type of the tag it is asked by alone (storeReads.ts, askedClass, askedClassCte, sameText, someHoldsOne;
+// nameTags.ts): a statement's lines, written before a context gave the shop its type, answer no question that names it; red with a unit's statements found
+// by its names' own type alone (TAGS_OF_E): of a fair that a record states under each, half is told.
+test('@lesson each tool reads a name\'s rows under each type they write it by, whichever of them it is asked by, at no generation and at one that links it to nothing; a tag of another class, its own rows alone', async () => {
+    const id = hex(0x7a5, 16);
+    const [asPlace, asPerson, asFirm] = [`[LOCATION_${id}]`, `[PERSON_${id}]`, `[ORGANIZATION_${id}]`];
+    const doc = documentId(0xe1);
+    const paid = (as: string, day: string): RecordSpec => ({ type: 'agreement', passage: 1, statement: `${as} was paid.`, fields: { parties: [as], object: `Card, ${as}`, date: day }, participants: [[as, 'supplier']], event: [day, day] });
+    await writeDocument({ id: doc, owner: WREN, published: true, passages: [{ page: 1, text: `${asFirm} sells quills.` },
+        { page: 2, table: { no: 1, lines: [['Day', 'Shop'], ['1', asPlace], ['2', asPerson], ['3', `Card ${asPlace}`], ['4', supplier(1)]] } }], records: [paid(asPlace, '2023-11-01'), paid(asFirm, '2023-11-02')] });
+    await publishedClasses([[asFirm]]);
+    const other = documentId(0xe2);
+    const fair = (as: string): RecordSpec => ({ type: 'event', passage: 1, statement: `${as} held the quill fair.`, fields: { name: 'the quill fair' }, participants: [[as, 'party']], unit: { name: 'the quill fair' } });
+    const [asked] = await writeDocument({ id: other, owner: WREN, published: true, passages: [{ page: 1, text: `${asFirm} held the quill fair.` }], records: [fair(asFirm)] });
+    const [beside] = await writeDocument({ id: documentId(0xe3), owner: WREN, published: true, passages: [{ page: 1, text: `${asPlace} held the quill fair.` }], records: [fair(asPlace)] });
+    const g = await publishedClasses([[LONG, SHORT]]);
+    const read = async (from: StoreRead, tag: string) => {
+        const where = async (call: Record<string, unknown>) => (await answered<Reply>(records(s.db, from, { type: 'agreement', where: { doc, ...call } }))).total;
+        const lines = async (call: Record<string, unknown>) => (await answered<Reply>(records(s.db, from, { type: 'table_line', where: { doc, ...call } }))).total;
+        const summary = await answered<EntityReply>(entity(s.db, from, { tag }));
+        return [await where({ participant: tag }), await where({ mentions: tag }), await where({ field: { object: `Card, ${tag}` } }), await where({ contains: { object: tag } }),
+            await lines({ contains: tag }), await lines({ contains_any: [tag] }), await lines({ cell: { Shop: tag } }),
+            summary.found, summary.places.find((p) => p.document === doc)?.records, (await answered<Reply>(entity(s.db, from, { tag, list: 'records' }))).total,
+            (await answered<Reply>(entity(s.db, from, { tag, list: 'passages' }))).total, (await answered<GraphReply>(graph(s.db, from, { start: tag }))).hops[0]?.records];
+    };
+    try {
+        for (const from of [AS_QUILL, atGeneration(g)]) {
+            for (const tag of [asPlace, asPerson, asFirm]) assert.deepEqual(await read(from, tag), [2, 2, 2, 2, 3, 3, 3, true, 2, 4, 4, 4], `${tag} at ${String((from as { generation?: number }).generation ?? 0)}`);
+            assert.deepEqual((await read(from, `[EMAIL_${id}]`)).slice(0, 8), [0, 0, 0, 0, 0, 0, 0, false], 'another class');
+            // Asked beside another's class, as an identity's candidates are, or with none, each name its own places.
+            for (const places of [readPassagePlaces, readRecordPlaces]) for (const tag of [asPlace, asPerson]) for (const named of [{ classOf: LONG }, {}]) {
+                const { rows } = await places(s.db, { ...from, tags: [LONG, tag], ...named });
+                assert.deepEqual(rows.filter((row) => row.tag === tag).map((row) => row.documentId).sort(), [doc, other, documentId(0xe3)].sort(), `${places.name}, ${tag}, ${JSON.stringify(named)}`);
+            }
+            const { rows } = await answered<RecordsReply>(records(s.db, from, { type: 'event', where: { doc: other } }));
+            assert.deepEqual(rows.map((row) => recordsOfRow(row).sort()), [[asked, beside]], 'a unit chosen by the record that writes the name under one type, the other\'s told with it');
+        }
+    } finally {
+        for (const one of [doc, other, documentId(0xe3)]) await deleteDocument(one);
+    }
 });
 
 // @lesson -- red with the graph's cap counted by each tag of the start's class (storeReads.ts, stepLinks' via), and with a page of a

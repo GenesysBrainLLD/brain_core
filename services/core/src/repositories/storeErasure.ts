@@ -2436,7 +2436,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 const vectorSpaces = new Set<string>([...spacesTouched, ...alone.map((r) => r.clusterId)]);
                 for (const space of await clearRecordVectors(tx, erasure.projectId, rewrittenVectors)) vectorSpaces.add(space);
                 // The units of the texts it rewrote lose the ids of her tags, and the entries that say where such a tag stands as a record's key
-                // (services/masker/src/tags/vocabulary.ts, keyTagEntry): each holds the id after its first character.
+                // (services/masker/src/tags/vocabulary.ts, keyTagEntry, keyFieldEntry): each holds the id after its first character.
                 const goneIds = idsOf(erasure.tags);
                 if (goneIds.length > 0) {
                     const ofDocuments = [...pages.values(), ...docs.map((d) => ({ documentId: d.documentId, page: 0 }))];

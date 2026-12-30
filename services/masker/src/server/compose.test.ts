@@ -297,7 +297,7 @@ async function markedQuestionCall(provision: Awaited<ReturnType<typeof filesFor>
     const pad = '0'.repeat(CLEAR_WIDTH - Buffer.byteLength(JSON.stringify(marked), 'utf8'));
     const envelope = sealEnvelope({ to, header, payload: { question: `Did ${ORGANIZATION} sign?`, spaces: [SPACE], want: 'answer', clear: marked, pad } });
     return JSON.stringify({
-        envelope, proof: proofOf(envelope, client), roots: [wireWrap(root)], knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: { entries: [], ids: [] },
+        envelope, proof: proofOf(envelope, client), roots: [wireWrap(root)], knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: { entries: [], keys: [], ids: [] },
         context: { subject: 'usr_test', workspace: WORKSPACE, spaces: [SPACE], operation: 'search', phase: 'create', sid: BEARER_DIGEST, currentEpoch: 0, clientKey: client.jwk,
             policy: { locale: 'en', forbidden: [], released: ['PERSON', 'ORGANIZATION', 'LOCATION'], key: null, app: null, host: null } },
     });

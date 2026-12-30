@@ -47,7 +47,7 @@ test('@lesson a question through the call: masked, read-only, its answer the cha
     assert.equal(counts.readings, 4);
     assert.equal(answer.epoch, world.epoch.counter);
     const stamp = JSON.parse(answer.maskedBy);
-    assert.deepEqual([stamp.profile, stamp.question.rules, stamp.registryGeneration], [{ version: 0, off: [] }, 'question/2', 0]);
+    assert.deepEqual([stamp.profile, stamp.question.rules, stamp.registryGeneration], [{ version: 0, off: [] }, 'question/3', 0]);
     assert.match(stamp.question.summary, /^sha256:[0-9a-f]{64}$/u, 'the summary the core handed, named by its digest');
     // The continuation: opened under K_cont, bound to this envelope's scope, consent and epoch, holding the question's values and forms.
     const opened = openContinuation(answer.continuation, (kid) => world.custody.continuationKey(kid), world.clock(), { op: 'search', ph: 'rehydrate' });
@@ -187,7 +187,7 @@ test('@lesson an entry the masker did not make for this project finds nothing: o
     const question = 'Which file names Velma Ardquist?';
     const call = world.questionCall({}, { payload: { question, spaces: [SPACE] } });
     const reads = { ...deps(world), ner: nerDouble({ names: [nameOf('Velma Ardquist', 'PERSON')] }) };
-    const ask = async (entries: Iterable<string>) => (await questionMask({ ...call, vocabulary: { entries: new Set(entries), ids: new Set() } }, reads, new AbortController().signal)).answer.masked;
+    const ask = async (entries: Iterable<string>) => (await questionMask({ ...call, vocabulary: { entries: new Set(entries), keys: new Set(), ids: new Set() } }, reads, new AbortController().signal)).answer.masked;
     // The core's own entries, without the masker's key: a digest of the phrase in the entry's form.
     const coreEntry = (phrase: string) => `${phrase.split(' ').length}${createHash('sha256').update(phrase).digest().subarray(0, 15).toString('base64url')}`;
     for (const summary of [[], ['riven quenfeld'], ['velma ardquist']]) assert.match(await ask(summary.map(coreEntry)), /^Which file names \[PERSON_[0-9a-f]{16}\]\?$/u, JSON.stringify(summary));

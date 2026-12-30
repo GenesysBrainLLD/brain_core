@@ -1,11 +1,11 @@
 // The call turn.mask: a chat's turn (packages/masker-wire, TurnMaskRequest), admitted (envelope/admission.ts, admitTurn), its mark held
-// before any model reads a word, its text read ONCE (pipeline/mask.ts, planWhole) for its two uses, in one interactive turn: the write the
-// thread keeps, masked and sealed as an ingest's is under the Space's current epoch, its family the turn's own id; and the question its
-// search reads, reconciled with the reader's view (pipeline/question.ts, questionOfPlan) and holding the write's own tags, so that a value
-// the answer copies from the question is the write's and renders wherever the thread does. In the same turn, the fact its envelope's
-// gesture names, its dictionary opened and its text masked again as its speaker's write (facts.ts); and F of what it asks, which its row
-// keeps (envelope/fingerprint.ts). Then the continuation, operation chat, its phase by what the turn wants. A refusal is one code; nothing
-// is stored, and nothing is logged but counts.
+// before any model reads a word, its text read ONCE (pipeline/mask.ts, planWhole; pipeline/question.ts, askedPlan) for its two uses, in one
+// interactive turn: the write the thread keeps, masked and sealed as an ingest's is under the Space's current epoch, its family the turn's
+// own id; and the question its search reads, reconciled with the reader's view (pipeline/question.ts, questionOfPlan) and holding the
+// write's own tags, so that a value the answer copies from the question is the write's and renders wherever the thread does. In the same
+// turn, the fact its envelope's gesture names, its dictionary opened and its text masked again as its speaker's write (facts.ts); and F of
+// what it asks, which its row keeps (envelope/fingerprint.ts). Then the continuation, operation chat, its phase by what the turn wants. A
+// refusal is one code; nothing is stored, and nothing is logged but counts.
 
 import {
     MAX_ENTITY_ANCHORS, NAME_KEYS_MOST, SEALED_CLEAR, type ExitPolicy, type TurnMaskAnswer, type TurnMaskRequest,
@@ -18,10 +18,10 @@ import { idempotencyFingerprint, turnFingerprintInput } from '../envelope/finger
 import { stampText } from '../maskedBy.ts';
 import { planWhole, writeOfPlan, type MaskDeps } from '../pipeline/mask.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
-import { questionDeps, questionOfPlan, type QuestionVocabulary, type WrittenTags } from '../pipeline/question.ts';
+import { askedPlan, questionDeps, questionOfPlan, type WrittenTags } from '../pipeline/question.ts';
 import type { Identity } from '../tags/identity.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
-import { maskedTextEntries } from '../tags/vocabulary.ts';
+import { maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { boundConsent, exitsOf } from './exit.ts';
 import { factSourceOf, sourceHeld } from './completion.ts';
 import { factOf } from './facts.ts';
@@ -52,7 +52,7 @@ export async function turnMask(call: TurnMaskCall, deps: QuestionCallDeps, signa
     if (current === undefined || !Number.isInteger(current) || current < 0 || current > MAX_EPOCH) refused('epoch_context_missing');
     const knownTypes = new Map(call.knownIdentities.map((k) => [k.id, k.type]));
     const turn = await deps.turns.take(signal);
-    let done: Omit<TurnMaskAnswer, 'question' | 'presentation' | 'marks' | 'fingerprint'> & { readonly question: Awaited<ReturnType<typeof questionOfPlan>> };
+    let done: Omit<TurnMaskAnswer, 'question' | 'presentation' | 'marks' | 'fingerprint'> & { readonly question: ReturnType<typeof questionOfPlan> };
     let fingerprint: string;
     let counts: TurnMaskCounts;
     try {
@@ -62,22 +62,24 @@ export async function turnMask(call: TurnMaskCall, deps: QuestionCallDeps, signa
             const { key, epoch } = openEpochKeyToSeal(deps.custody, workspace, space, call.epochKeys, current);
             try {
                 // A turn is a question (pipeline/question.ts, questionDeps): its words read as a question's.
-                const maskDeps: MaskDeps = questionDeps(productMaskDeps({
+                const maskDeps: MaskDeps = { ...questionDeps(productMaskDeps({
                     keys, ner: deps.ner, random: deps.random, rootGeneration: generation, knownTypes, vetoes: call.vetoes, registryGeneration: call.registryGeneration,
                     profile: call.profile, anchors: call.anchors,
-                }), call.knownIdentities, call.vocabulary);
-                const plan = await planWhole(payload.text, maskDeps, signal).catch((error: unknown) => maskRefusal(error, signal));
-                const { result, tagged, tier3 } = writeOfPlan(plan, maskDeps);
+                }), call.knownIdentities, call.vocabulary), shownTypes: new Map((call.shownIdentities ?? []).map((k) => [k.id, k.type])) };
+                // One plan, as the question asks it, for the write too: a word that takes the tag the stores hold is that tag in both.
+                const asked = await planWhole(payload.text, maskDeps, signal).then((plan) => askedPlan(plan, maskDeps, { vocabulary: call.vocabulary }, signal))
+                    .catch((error: unknown) => maskRefusal(error, signal));
+                const { result, tagged, tier3 } = writeOfPlan(asked.plan, maskDeps);
                 if (pastWriteBounds(result)) refused('too_many_identities');
                 const pieces = sealDictionary(result, key, epoch, { workspace, space, family: header.msg }, deps.random);
                 const { identities, values } = sealedIdentities(key, epoch, { workspace, space }, result.identities, deps.random);
                 const { vocabulary, uncounted } = maskedTextEntries(keys, result.masked);
                 // The question holds the write's tags: each span the plan masked by the tag the write gave it, its values the write's numbers.
                 const written: WrittenTags = {
-                    namespace: result.namespace, tagOf: new Map(plan.planned.map((p, at) => [p, tagged[at]!.tag])),
+                    namespace: result.namespace, tagOf: new Map(asked.plan.planned.map((p, at) => [p, tagged[at]!.tag])),
                     identities: new Map(result.identities.map((i): [string, Identity] => [i.id, i])), tier3,
                 };
-                const question = await questionOfPlan(plan, maskDeps, { vocabulary: call.vocabulary }, signal, written).catch((error: unknown) => maskRefusal(error, signal));
+                const question = questionOfPlan(asked, maskDeps, { vocabulary: call.vocabulary }, written);
                 if (question.anchors.length > MAX_ENTITY_ANCHORS || question.nameKeys.length > NAME_KEYS_MOST) refused('too_many_identities');
                 // The fact its asker's gesture names, and no other: its dictionary opened, its text masked again under a family of its own.
                 const published = call.publish === undefined ? undefined : await (async () => {

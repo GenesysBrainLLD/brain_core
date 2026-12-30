@@ -1242,22 +1242,25 @@ test('@lesson a turn\'s write holds the erasure mark before the deletion counter
 const factsOf = (answer: CompletionAnswer) => ((answer.step as { readonly remembered?: RememberedFact[] }).remembered ?? []) as Array<RememberedFact & Record<string, unknown>>;
 
 // @lesson -- red with one identity claimed twice in a statement, or its proposals read apart (services/core/src/repositories/maskedIngest.ts,
-// claimPart's DISTINCT ON and the turn's proposals at place 0): a turn and its facts that propose one identity, refused or failing.
-test('@lesson a turn and its two facts that each propose one identity claim it once, in one statement: the turn written, each fact\'s job its name among its own', WAITS, async (t) => {
+// claimPart's DISTINCT ON and the turn's proposals at place 0): a turn and its facts that propose one identity, refused or failing; red with the first
+// proposal of a statement claimed though it reads the name in part and another whole: the registry keeps the type that no context gave.
+test('@lesson a turn and its two facts that each propose one identity claim it once, in one statement: the turn written, each fact\'s job its name among its own; of a name that one fact reads in part and the next whole, the whole\'s type', WAITS, async (t) => {
     const { world, session, worker, sister, place } = await world_(t);
     // No stage of its facts before the read: a fact's first stage ends its page's job, its type map cleared.
     await worker.close();
     const conversationId = await world.conversation(session);
     answering(world, [{ fact: `${sister} moves to ${place} in May.` }, { fact: `${sister} moves to ${place}.` }]);
-    const id = sister.slice('[PERSON_'.length, -1);
+    const id = sister.slice('[PERSON_'.length, -1), shop = 'e7'.repeat(8);
     let write: TurnMaskAnswer['write'] | undefined;
     world.hooks.onTurn = (_request, answer) => { write = answer.write; };
     // Each fact proposing the sister the turn proposes, her value beside it, as a masking that mints her would.
     world.hooks.onCompletion = (_request, answer) => {
-        for (const fact of factsOf(answer)) {
-            Object.assign(fact, { kept: fact.kept.filter((k) => k.id !== id), identities: [...fact.identities, write!.identities.find((i) => i.id === id)!],
-                values: [...fact.values, write!.values.find((v) => v.id === id)!] });
-        }
+        const [her, hers] = [write!.identities.find((i) => i.id === id)!, write!.values.find((v) => v.id === id)!];
+        factsOf(answer).forEach((fact, at) => {
+            const type = at === 0 ? 'LOCATION' : 'ORGANIZATION';
+            Object.assign(fact, { kept: fact.kept.filter((k) => k.id !== id), values: [...fact.values, hers, { ...hers, id: shop }], anchors: [...fact.anchors, `[${type}_${shop}]`],
+                identities: [...fact.identities, her, { id: shop, class: 'name', type, commitment: shop + her.commitment.slice(16), ...(at === 0 ? { partsOnly: true } : {}) }] });
+        });
     };
     const asked = await world.chatted(session, conversationId, { text: TURN });
     assert.equal(asked.answer.status, 200, JSON.stringify([asked.answer.body, asked.answer.outcome]));
@@ -1265,6 +1268,7 @@ test('@lesson a turn and its two facts that each propose one identity claim it o
     assert.equal(remembered.length, 2);
     const maps = await world.h.scratch.sql<Array<{ type_map: Record<string, string> }>>`
         SELECT type_map FROM core.ingest_jobs WHERE kind = 'page' AND memory_id IN ${world.h.scratch.sql(remembered.map((r) => r.memoryId))}`;
-    assert.deepEqual(maps.map((m) => m.type_map[id]), ['PERSON', 'PERSON']);
-    assert.deepEqual((await world.h.scratch.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.entity_identity WHERE entity_id = ${id}`)[0]!.n, 1);
+    assert.deepEqual(maps.map((m) => [m.type_map[id], m.type_map[shop]]), [['PERSON', 'ORGANIZATION'], ['PERSON', 'ORGANIZATION']]);
+    assert.deepEqual((await world.h.scratch.sql<Array<{ of: string }>>`SELECT entity_type || ' ' || type_version || ' ' || parts_only AS of FROM core.entity_identity
+        WHERE entity_id IN (${id}, ${shop}) ORDER BY entity_type`).map((row) => row.of), ['ORGANIZATION 1 false', 'PERSON 1 false']);
 });

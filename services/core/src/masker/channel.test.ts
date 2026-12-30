@@ -284,13 +284,15 @@ test('@lesson a derived answer carries, for each text, the keys of the names it 
     }
 });
 
-test('@lesson an answer of either masking is read exactly: a member more or one missing at its top, an identity carrying a canonical, a member more or of no shape, is the channel\'s failure', WAITS, async (t) => {
+test('@lesson an answer of either masking is read exactly: a member more or one missing at its top, an identity carrying a canonical, a member more or of no shape, a page\'s mark of a name in part on a value or saying no, is the channel\'s failure', WAITS, async (t) => {
     const signal = new AbortController().signal;
     const identity = { id: '0123456789abcdef', class: 'name', type: 'PERSON', commitment: 'c'.repeat(64) };
     const ingest = { ...MASKED, identities: [identity] };
     assert.deepEqual(await (await channelTo(t, () => ({ status: 200, body: ingest }))).ingestMask(NOTHING, signal), ingest);
+    const inPart = { ...ingest, identities: [{ ...identity, partsOnly: true }] };
+    assert.deepEqual(await (await channelTo(t, () => ({ status: 200, body: inPart }))).ingestMask(NOTHING, signal), inPart, 'a name whose type no context gave');
     const { redactedLarge: _r, ...short } = ingest;
-    for (const wrong of [{ ...ingest, clearNames: [] }, short, { ...ingest, identities: [{ ...identity, canonical: 'odalys quenfeld' }] }, { ...ingest, identities: [{}] },
+    for (const wrong of [{ ...ingest, identities: [{ ...identity, partsOnly: false }] }, { ...ingest, identities: [{ ...identity, class: 'email', type: 'EMAIL', partsOnly: true }] }, { ...ingest, clearNames: [] }, short, { ...ingest, identities: [{ ...identity, canonical: 'odalys quenfeld' }] }, { ...ingest, identities: [{}] },
         { ...ingest, identities: [{ ...identity, id: '0123' }] }, { ...ingest, identities: [{ ...identity, class: 'person' }] }, { ...ingest, identities: [{ ...identity, commitment: 'C'.repeat(64) }] }]) {
         await assert.rejects((await channelTo(t, () => ({ status: 200, body: wrong }))).ingestMask(NOTHING, signal), MaskerUnavailable, JSON.stringify(wrong).slice(0, 160));
     }
@@ -324,7 +326,7 @@ const QUESTION: QuestionMaskAnswer = {
     masked: 'Did [PERSON_0123456789abcdef] pay [AMOUNT_fedcba9876543210_1] for the donations?', anchors: ['[PERSON_0123456789abcdef]'],
     nameKeys: [{ id: '0123456789abcdef', key: `nk1_${'a'.repeat(64)}` }],
     continuation: 'eyJ2IjoxfQ.bm9uY2U.c2VhbGVk.dGFn', epoch: 0, maskedBy: '{}',
-    counts: { readings: 3, masked: 2, droppedValueWords: 1, droppedSurface: 0, keptHeld: 1, keptSplit: 0, keptNested: 0, vocabularyEntries: 12, vocabularyIds: 1 },
+    counts: { readings: 3, masked: 2, droppedValueWords: 1, droppedSurface: 0, keptHeld: 1, keptSplit: 0, keptNested: 0, takenHeld: 0, vocabularyEntries: 12, vocabularyKeys: 2, vocabularyIds: 1 },
     options: { spaces: ['space-1'], want: 'rows', limit: null, fields: null, writers: null, source: null },
     presentation: { requested: 'masked', effective: 'masked' }, marks: 0,
 };

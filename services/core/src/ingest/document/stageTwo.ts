@@ -43,7 +43,7 @@ export async function runStageTwo(ports: StageLaterPorts, job: StageJob): Promis
         if (document.stage !== 1 || document.sourceFingerprint === null) return endedUnwritten(ports, job, 'left');
         const { mark } = document;
         const fingerprint = document.sourceFingerprint;
-        const masker = derivedMasker(ports.masker, job, source.material, ports.signal, (ids) => readTypeMap(ports.db, job.projectId, ids));
+        const masker = derivedMasker(ports.masker, job, source.material, ports.signal, (ids, whole) => readTypeMap(ports.db, job.projectId, ids, whole));
         const family = derivedFamily(job.documentId, job.version, 'brief');
         const generated = await generateBrief({
             model: ports.model,

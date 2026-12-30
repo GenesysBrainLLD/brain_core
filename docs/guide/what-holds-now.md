@@ -13,7 +13,8 @@ participants do not make it another unit. Two records of one key, in one documen
 A key is compared as the masker wrote it. A typed write writes a value of its key one way in all its records, whatever stands beside it, so
 that one thing is one unit whoever writes it: under the tag that the type's records in the project hold of it already, in any Space; else
 under the one by which a record of the write hides the whole of it; else as a word. A value that those records show as a word, or of which
-one hides a part alone, stays as each record reads it. A filter of the records tool by that field asks it as the records write it.
+one hides a part alone, stays as each record reads it. A filter of the records tool by that field asks it as the records write it, where
+they write it one way.
 [Limits](limits.md#identities-one-for-two-and-two-for-one) says what can still make two units of one thing; where the rows that the tool
 lists may hold such a case, its reply says so.
 A type whose key names no field makes each record a unit of its own, and so does a record whose key's fields are not stated, or are
@@ -119,8 +120,8 @@ The words that displace a row are told of in the same way, every fact they state
 What they give as what holds is not said again of the row, but where the row's own value never held, or where nobody compared the two.
 The rule above decides it, field by field, for the reader and on the day of the request, from every statement that reader may read: the
 writers or the source that a request names narrow the rows and the records the model is shown, never what each is judged by. Nothing is
-said where nothing was closed: of two sources that disagree, of a challenge without the mandate, of a value planned for a day to come, of
-another name of the same identity. Of an occurrence nothing is said either, not even that it was called off: the records tool says it.
+said where nothing was closed: of two sources that disagree, of a challenge without the mandate, of a value planned for a day to come. Of
+an occurrence nothing is said either, not even that it was called off: the records tool says it.
 An amount, an address or a date of birth that its writer states again in another write takes the place of the earlier one, equal to it or
 not: the model is told that nobody compared the two.
 The lines that say so take 12,000 characters of a prompt at the most. Past them the rows all stay, and each says, beyond that bound, how

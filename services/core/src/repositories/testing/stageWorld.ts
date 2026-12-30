@@ -151,6 +151,8 @@ export type StageWrite = {
     readonly generation?: number;
     /** The keys of a person's name's words its identity's claim proposes (mw1_), by the identity's id: none unless given. */
     readonly identityWords?: Readonly<Record<string, readonly string[]>>;
+    /** The ids of its names that no context gave a type, proposed as read in part: none unless given. */
+    readonly inPart?: readonly string[];
     /** Its arrival, AT unless given: what a held page's horizon counts from. */
     readonly at?: Date;
     /** The masker's lookup pairs of its partial names, each by its identity's id, as the masked request carries them. */
@@ -243,9 +245,9 @@ export async function receive(s: ScratchDatabase, w: StageWorld, write: StageWri
 }
 
 /** A write through the route's second statement, as `receive` sends it: the statement's answer, received or refused, its job's id and its memory id. */
-/** A write's sealed material, each identity `words` names proposing those keys of its name's words. */
-const withWords = (sealed: SealedMaterial, words: Readonly<Record<string, readonly string[]>>): SealedMaterial => ({
-    ...sealed, identities: sealed.identities.map((i) => (words[i.id] === undefined ? i : { ...i, words: [...words[i.id]!] })),
+/** A write's sealed material, each identity `words` names proposing those keys of its name's words, each of `inPart` proposed as read in part. */
+const withWords = (sealed: SealedMaterial, words: Readonly<Record<string, readonly string[]>>, inPart: readonly string[]): SealedMaterial => ({
+    ...sealed, identities: sealed.identities.map((i) => ({ ...i, ...(words[i.id] === undefined ? {} : { words: [...words[i.id]!] }), ...(inPart.includes(i.id) ? { partsOnly: true as const } : {}) })),
 });
 
 export async function admitted(s: ScratchDatabase, w: StageWorld, write: StageWrite): Promise<{ readonly answer: MaskedEnqueued; readonly jobId: string; readonly memoryId: string }> {
@@ -264,7 +266,7 @@ export async function admitted(s: ScratchDatabase, w: StageWorld, write: StageWr
         projectIncarnationId: w.incarnation, at: write.at ?? AT, sealed: withWords(sealedFor(anchors, {
             ...(write.namespace === undefined ? {} : { namespace: write.namespace }),
             ...(write.maskedOff === undefined ? {} : { maskedBy: JSON.stringify({ profile: { off: write.maskedOff, version: 1 }, schema: 'gbtag/1', suite: true }) }),
-        }), write.identityWords ?? {}),
+        }), write.identityWords ?? {}, write.inPart ?? []),
         erasureMark: write.mark ?? await markOf(s, w), registryGeneration: write.generation ?? 0, receiptTicket: write.ticket ?? await receiptTicketOf(s.db),
         request: {
             source: { type: 'text', content: write.content, memoryId, entityAnchors: anchors, ...pageMetadata,

@@ -16,7 +16,7 @@ import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import { AGENT_HISTORY_CHARACTERS, REPLY_MARGIN_MS, UNSUPPORTED_NOTE, memberOf, partialNote, runAgent, type AgentInput, type Released } from './agent.ts';
 import type { PrivateDeps, ResultLedger } from './contract.ts';
 import type { Complete } from './direct.ts';
-import { LEFT_NOTE, PROMPT_DIGEST, contextDay, contextText, directPrompt, threadLines, type FirstContext, TOOL_DESCRIPTIONS } from './prompts.ts';
+import { LEFT_NOTE, ONE_THING_RULE, PROMPT_DIGEST, agentPrompt, contextDay, contextText, directPrompt, threadLines, type FirstContext, TOOL_DESCRIPTIONS } from './prompts.ts';
 import { privateTool } from './private.ts';
 import { ReadLedger, ShownRows, keepShown, readOf } from './reads.ts';
 import { agentTools, type SearchVectors } from './tools.ts';
@@ -1320,17 +1320,49 @@ test('@lesson every break of every step ends a line, and the part after it start
 // step was asked under by a digest that stays where the words of that rule moved, the note on what a direct answer leaves and the words
 // before the question's amounts among them.
 test('@lesson the prompts\' digest is these bytes: every rule they tell the model, the note on what a direct answer leaves and the words before the question\'s amounts among them', () => {
-    assert.equal(PROMPT_DIGEST, '0c06909e22cee84a');
+    assert.equal(PROMPT_DIGEST, '307196176aee09a6');
+});
+
+// @lesson -- red with the classes read of the first context alone (agent.ts, stepsOf), with a line inside the reply that showed a tag, which
+// stays where the reply it was tied to is left out, or with the release told as its steps are: a firm that two replies write in two ways is
+// two to the model; a line names a tag that its prompt no longer shows; a name in clear stands beside the class's other tag.
+test('@lesson each step is told once, past its steps and its notes, which of the tags that it shows are one thing: those of its first context and of the replies it still holds; one that a step left out alone showed is named no more; the release after them is told nothing', async () => {
+    const [firm, again] = ['[ORGANIZATION_a1a1a1a1a1a1a1a1]', '[ORGANIZATION_b2b2b2b2b2b2b2b2]'];
+    const idOf = (tag: string) => tag.slice(-17, -1);
+    const asked: Array<readonly string[]> = [];
+    const roots = new Map([[idOf(again!), idOf(firm!)], [idOf(PERSON), '0123456789abcdef']]);
+    const classes = async (ids: readonly string[]) => { asked.push(ids); return roots; };
+    const context = { ...CONTEXT, rows: [{ ...CONTEXT.rows[0]!, text: `${PERSON} paid ${firm} for the boathouse.` }] };
+    const replies = [`${again} built it.`, 'x'.repeat(30_000), 'x'.repeat(30_000), 'x'.repeat(30_000)];
+    let read = 0;
+    const model = scripted((_call, n) => (n <= 4 ? toolCall('records', { type: 'payment', cursor: `c${n}` }) : { kind: 'values' }));
+    const { release, asked: released } = releasing('released');
+    await runAgent(input({ model, tools: tools(() => ({ rows: [{ statement: replies[read++] }] })), context, classes, values: true, release }));
+    const line = `\n\n${ONE_THING_RULE}\n- ${firm}, ${again}\n\n`;
+    assert.deepEqual(model.calls.map((call) => [call.prompt.includes(line), call.prompt.split(ONE_THING_RULE).length - 1]), [[false, 0], [true, 1], [true, 1], [true, 1], [false, 0]],
+        'from the reply that shows the other tag to the step that leaves it out');
+    assert.ok(model.calls[4]!.prompt.includes('left out here') && !model.calls[4]!.prompt.includes(again!), 'the fixture: its reply is left out');
+    assert.ok(model.calls[1]!.prompt.indexOf(ONE_THING_RULE) > model.calls[1]!.prompt.indexOf(`${again} built it.`), 'past the steps');
+    assert.deepEqual(asked.map((ids) => ids.includes(idOf(again!))), [false, true, true, true, false], 'asked of what each step shows');
+    assert.ok(model.calls.every((call) => call.cacheBreaks.every((at) => at <= call.prompt.lastIndexOf('\nStep ') + 1 || !call.prompt.includes('\nStep '))), 'no break past it');
+    assert.ok(released[0]!.prompt.includes(firm!) && !released[0]!.prompt.includes(ONE_THING_RULE), 'the release: nothing');
+    // Wherever the prompt shows the two, its context, a step's line or a note; at a release nothing, whatever classes it is handed.
+    const says = (over: Partial<Parameters<typeof agentPrompt>[0]>) => agentPrompt({ context: firm!, steps: [], whole: true, notes: [], last: false, classes: roots, ...over }).prompt.includes(line);
+    assert.deepEqual([says({}), says({ context: `${firm} ${again}` }), says({ steps: [again!] }), says({ notes: [again!] }), says({ steps: [again!], released: true })], [false, true, true, true, false]);
+    // The control: a request that says no classes, whose prompts hold not a byte of it.
+    const untold = scripted(() => recordsCall);
+    await runAgent(input({ model: untold, tools: tools(() => ({ rows: [{ statement: `${again} built it, ${again!.replace('ORGANIZATION', 'PERSON')} too.` }] })), context }));
+    assert.ok(untold.calls.every((call) => !call.prompt.includes(ONE_THING_RULE)));
 });
 
 /** Each run's prompts, as their bytes' hash: what the model reads at every step, whatever the breaks. */
 const PROMPTS_READ = [
-    '07339512713ce3d9014f755013342e854f24b07bb0c26e2f75fd793eefc498dc',
-    'cd1ac066cc8d1b8abcf631e1e7db8344f09be613ba2fcf4fbe175c4d1cf35a39',
-    '1b5581aa1c1db4b87a85bec00d39f8d13a9a34567114e80c31d1686b91213ac6',
-    '60cb362268170bdc8a7c238c62e2991d0155b51531c2d6d93fd1fe7e0be13242',
-    'd087723e60447ae4eaf32c37c6cb8ecbe9bc5c333f93c9429d0408d606e253eb',
-    '52dfd179a3bc45beaccc52f81fc4002287a52ed04ceb8dd79df35cefefca6973',
+    '53a88d25accde808651c3a54b8f432e80d374383d0a5b79fceea01916c696daa',
+    '61fae1a043ed789f260fcb7b6cfb1058138061f1bf3ab0d9e0530592a9b4141a',
+    'f59d06f9ac6a9283382d336506bc99537cdc1d4d339e3f8d87071dccfdc7031b',
+    '62aca1957aca1ace3b267a237b98b5aaa79b8a9774dad702c9f285d249be6214',
+    'fa3c3f181e89b3a8b885570b39a7aedceeeeca6d1c225cb3f61999c55ee9563a',
+    'b4114de8b320fcab6354bf2d41d316a71adb45c579b7624a860104cd1922e266',
 ];
 
 // @lesson -- the prompt rebuilt to say where its breaks fall: one byte moved changes what the model reads at every step, and only the
@@ -1390,6 +1422,23 @@ test('@lesson the agent\'s release says where its thread stands in its prompt, w
         if (parts > 2) assert.ok(read[1]!.startsWith('An answer the first search\'s rows give') && read[1]!.includes(direct.text) && read[1]!.endsWith(LEFT_NOTE), `the direct answer's lines: ${read[1]}`);
         if (parts > 0) assert.equal(read.at(-1), 'The steps so far:\n(none)', 'its steps, none before its last answer');
     }
+});
+
+// @lesson -- red with the first context handed to a release whole (agent.ts, runAgent; prompts.ts, contextText): beside the marked name in clear, the
+// provider read which other tag of the memory is a writing of it.
+test('@lesson a release\'s prompt holds none of the question\'s entities, whose summaries say which tags are other writings of a name it shows in clear; each step\'s prompt does, and of the rest they hold the same', async () => {
+    const other = '[PERSON_9f8e7d6c5b4a3928]';
+    const model = scripted(() => ({ kind: 'values' }));
+    const { release, asked } = releasing('released');
+    await runAgent(input({ model, tools: tools(), values: true, release, context: { ...CONTEXT, entities: [{ tag: PERSON, summary: { tag: PERSON, written_as_one_with: [{ tag: other, records: 1 }] }, set: null }] } }));
+    const [step, last] = [model.calls[0]!.prompt.split('\n'), asked[0]!.prompt.split('\n')];
+    const listed = ['The entities of the question, each tag with where the memory holds it:', `${PERSON}: {"tag":"${PERSON}","written_as_one_with":[{"tag":"${other}","records":1}]}`, ''];
+    const at = step.indexOf(listed[0]!);
+    assert.deepEqual(step.slice(at, at + 3), listed, 'the control: a step\'s lists them');
+    assert.ok(!last.includes(listed[0]!) && !asked[0]!.prompt.includes(other), 'the release\'s none');
+    const [from, to] = [step.indexOf(`The question: ${CONTEXT.question}`), step.indexOf('The tools, each called as {"tool": its name, "call": its keys as one JSON object written as a text, "answer": null}:')];
+    assert.ok(from > 0 && to > at, 'the fixture: where the first context stands');
+    assert.deepEqual(last.slice(last.indexOf(step[from]!), last.indexOf('The steps so far:')), [...step.slice(from, at), ...step.slice(at + 3, to)], 'all the rest of it');
 });
 
 // @lesson -- red with the agent ending where its release ties no name, or offering it again (agent.ts, runAgent): the request answers no

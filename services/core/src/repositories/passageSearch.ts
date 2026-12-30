@@ -13,11 +13,13 @@ import { and, asc, desc, eq, sql, type SQL, type SQLWrapper, type Subquery, type
 import type { AnyPgColumn, WithSubqueryWithSelection } from 'drizzle-orm/pg-core';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import { identitiesOf, lexicalText, lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
-import { EMBEDDING_DIMENSIONS, PGVECTOR_SCHEMA } from '../schema/columns.ts';
-import { documents, passages } from '../schema/index.ts';
+import { EMBEDDING_DIMENSIONS, IDENTITY_TAG_ANYWHERE, PGVECTOR_SCHEMA } from '../schema/columns.ts';
+import { documents, identityRoots, passages } from '../schema/index.ts';
+import { anyOf } from './listParameter.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { failureCode } from './postgresError.ts';
 import { clearMaterialOf, levelsRead, renderingColumn, servedCounts, servedInClear, writingsRead, type ClearMaterial, type ClearRead } from './clearMaterial.ts';
+import { askedUnderTypes, tagsOfRow } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, readsNothing, ruleNames, type ReadFactColumns } from './readRule.ts';
 import { InvalidCandidateQuery, PassageSearchFailure } from './statementFailures.ts';
 import {
@@ -55,7 +57,8 @@ export type PassageSearch = StoreRead & {
 
 /**
  * The words a question's identities' classes add, in the search's generation, each by index: an identity's root by identity_roots' key,
- * the root's class by identity_roots_root_idx, each other identity's type by entity_identity's key, its word as lexicalText writes one;
+ * the root's class by identity_roots_root_idx, each other identity's type by entity_identity's key, its words as lexicalText writes one, a
+ * name's under each type (nameTags.ts);
  * GB013 where the generation is gone, refusing the statement rather than expanding to nothing.
  */
 function expansionOf(db: Executor, search: PassageSearch, ids: readonly string[]) {
@@ -66,14 +69,15 @@ function expansionOf(db: Executor, search: PassageSearch, ids: readonly string[]
     return db.$with('expanded', { words: sql<string>`words`.as('words') }).as(sql`SELECT CASE
         WHEN f.generation > 0 AND NOT EXISTS (SELECT 1 FROM core.identity_generations o WHERE o.project_id = ${projectId} AND o.generation = f.generation)
         THEN core.raise_gb('GB013', NULL)::pg_catalog.text
-        ELSE COALESCE((SELECT pg_catalog.string_agg(' ' || pg_catalog.lower(e.entity_type) || e.entity_id, '' ORDER BY e.entity_id)
+        ELSE COALESCE((SELECT pg_catalog.string_agg(' ' || pg_catalog.lower(pg_catalog.translate(n.tag, '[_]', '')), '' ORDER BY e.entity_id, n.tag)
             FROM (SELECT DISTINCT k.member FROM (SELECT q.id FROM pg_catalog.unnest(${asked}) AS q(id)
                     UNION SELECT n.entity_id FROM core.identity_names n WHERE n.project_id = ${projectId} AND n.generation = f.generation AND n.key = ANY(${keys})) AS a(id)
                 LEFT JOIN core.identity_roots r ON r.project_id = ${projectId} AND r.generation = f.generation AND r.entity_id = a.id
                 CROSS JOIN LATERAL (SELECT COALESCE(r.root_id, a.id) AS member UNION ALL SELECT m.entity_id FROM core.identity_roots m
                     WHERE m.project_id = ${projectId} AND m.generation = f.generation AND m.root_id = COALESCE(r.root_id, a.id)) AS k
                 WHERE k.member <> ALL (${asked})) AS w
-            JOIN core.entity_identity e ON e.project_id = ${projectId} AND e.entity_id = w.member), '') END AS words
+            JOIN core.entity_identity e ON e.project_id = ${projectId} AND e.entity_id = w.member
+            CROSS JOIN LATERAL pg_catalog.unnest(${tagsOfRow(sql`e.entity_type`, sql`e.entity_id`)}) AS n(tag)), '') END AS words
         FROM (SELECT ${generation} AS generation) AS f`);
 }
 
@@ -161,7 +165,7 @@ export function channels(db: Executor, search: PassageSearch) {
     // nothing (readsNothing) expands nothing, its rule folded to false before any guard is read.
     const ids = identitiesOf(search.question);
     const expanded = (ids.length === 0 && (search.nameKeys ?? []).length === 0) || search.generation === 0 || readsNothing(search.reader, search.scope) ? null : expansionOf(db, search, ids);
-    const words = sql`core.lexical_query(${lexicalText(search.question)}::pg_catalog.text${expanded === null ? sql`` : sql` || (SELECT x.words FROM ${expanded} AS x)`})`;
+    const words = sql`core.lexical_query(${lexicalText(askedUnderTypes(search.question))}::pg_catalog.text${expanded === null ? sql`` : sql` || (SELECT x.words FROM ${expanded} AS x)`})`;
     const computed = expanded === null ? null : db.$with('lexical_words', { words: sql<string>`words`.as('words') }).as(sql`SELECT ${words} AS words`);
     const branches = spaces.length === 0
         ? sql`(SELECT NULL::pg_catalog.text AS document_id, NULL::pg_catalog.int4 AS ordinal, NULL::pg_catalog.float8 AS s WHERE false)`
@@ -440,10 +444,11 @@ export async function searchPassages(db: Executor, search: PassageSearch) {
 /**
  * The search's one statement for a request to be answered, unrun: its rows as the masked form finds them, each with its source as an answer's
  * masking reads it (answer/source.ts), its page's unit's entries and write's namespace, its brief's entries, namespace and sources; on the
- * first row, the writes those name (a brief's, those its document's pages write), their dictionaries in the read's Spaces and their Spaces' wraps.
+ * first row, the writes those name (a brief's, those its document's pages write), their dictionaries in the read's Spaces and their Spaces' wraps,
+ * and the classes of the identities its model is shown, in the rows or `beside` them, which a row of nothing else answers where none is found.
  * A model reads its rows: each says what of its records no longer holds, the passages that state what does among its source.
  */
-export function searchAnsweringStatement(db: Executor, search: PassageSearch) {
+export function searchAnsweringStatement(db: Executor, search: PassageSearch, beside: readonly string[] = []) {
     const source = fusedOf(db, search, { moved: true, sourced: true });
     const place = placeOf(db, source.passageOf, source.ofTheDocument, {
         entries: sql<string[] | null>`(${pageUnitEntries(db)})`.as('entries'),
@@ -476,13 +481,40 @@ export function searchAnsweringStatement(db: Executor, search: PassageSearch) {
     return db.with(...ctes, found, dictionaries).select({
         ...Object.fromEntries(FOUND_ANSWERING.map((key) => [key, found[key]])) as Pick<typeof found, (typeof FOUND_ANSWERING)[number]>,
         writes: sql<NamedWriteRow[] | null>`CASE WHEN ${found.place} = 1 THEN ${writes} END`,
-    }).from(found).orderBy(asc(found.place));
+        classes: search.generation === 0 ? sql<null>`NULL::pg_catalog.jsonb`
+            : sql<Record<string, string> | null>`CASE WHEN COALESCE(${found.place}, 1) = 1 THEN ${classesShown(found, search, beside)} END`,
+    }).from(sql`(SELECT 1) AS one`).leftJoin(found, sql`true`).orderBy(asc(found.place));
+}
+
+/** The id of each identity whose tag the rows found write, `f`, in their texts, their briefs and what stands beside them, once a tag. */
+const writtenBy = (found: SQLWrapper) => sql`SELECT pg_catalog.substr(t.m[1], pg_catalog.length(t.m[1]) - 16, 16) FROM ${found} f
+            CROSS JOIN LATERAL pg_catalog.regexp_matches(pg_catalog.concat_ws(' ', f.text, f.brief, f.besides), ${sql.raw(`'(${IDENTITY_TAG_ANYWHERE})'`)}, 'g') AS t(m)`;
+
+/**
+ * The root of each identity that is not its own in the search's generation, by its id, of those whose tags the rows found or the question
+ * show and those of `beside`: each by a probe of identity_roots' key, for a join would read the generation's.
+ */
+const classesShown = (found: SQLWrapper, search: PassageSearch, beside: readonly string[]) => sql`(SELECT pg_catalog.jsonb_object_agg(c.id, c.root) FROM (
+    SELECT i.id, (SELECT r.root_id FROM core.identity_roots r WHERE r.project_id = ${search.scope.projectId}::pg_catalog.text
+        AND r.generation = ${search.generation}::pg_catalog.int8 AND r.entity_id = i.id) AS root
+    FROM (${writtenBy(found)}
+        UNION SELECT b.id FROM pg_catalog.unnest(${sql.param([...identitiesOf(search.question), ...beside])}::pg_catalog.text[]) AS b(id)) AS i(id)) AS c WHERE c.root IS NOT NULL)`;
+
+/** The same of `ids`, the identities that an agent's step shows and no statement of its request asked of yet (answer/serve.ts): one statement, by that key. */
+export async function readClasses(db: Executor, { scope, generation }: Pick<PassageSearch, 'scope' | 'generation'>, ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    const rows = await db.select({ id: identityRoots.entityId, root: identityRoots.rootId }).from(identityRoots)
+        .where(and(eq(identityRoots.projectId, scope.projectId), eq(identityRoots.generation, generation), anyOf(identityRoots.entityId, ids)));
+    return new Map(rows.map(({ id, root }) => [id, root]));
 }
 
 /** The columns of a row found for a request to be answered: a row's, and its source's. */
 const FOUND_ANSWERING = ['projectId', 'clusterId', 'documentId', 'ownerKind', 'ownerId', 'spacePublication', 'version', 'ordinal', 'page', 'text', 'isTable', 'score', 'brief',
     'documentPeriod', 'documentPeriodLabel', 'versionAt', 'speaker', 'source', 'host', 'dayOrder', 'day', 'dayStated', 'alsoSaid', 'besides', 'textNs', 'entries', 'briefNs',
     'briefEntries', 'briefSources', 'sourceDoc'] as const;
+
+/** A row found for a request to be answered, as searchAnsweringStatement answers it where one is. */
+type FoundAnswering = Awaited<ReturnType<typeof rowsStatement>>[number] & Pick<Awaited<ReturnType<typeof searchAnsweringStatement>>[number], 'entries' | 'briefEntries' | 'briefSources' | 'writes' | 'classes'>
+    & { readonly sourceDoc: string };
 
 /**
  * What an answer's masking reads of the rows found as its source: each row's and its brief's units' entries and namespaces, whether its
@@ -500,18 +532,20 @@ export type FoundSource = NamedWrites & {
 
 /**
  * The search's passages for a request to be answered, best first, each decided again by the kernel, and their source (searchAnsweringStatement);
- * and the memory each document they show is, by its id, where it is one (`mem_` and its id, documents_source_doc_chk): a row's, each copy its
- * fold kept, the one that displaces it, those of what stands beside it and those of what holds now in the place of what of it no longer does.
+ * the memory each document they show is, by its id, where it is one (`mem_` and its id, documents_source_doc_chk): a row's, each copy its
+ * fold kept, the one that displaces it, those of what stands beside it and those of what holds now in the place of what of it no longer does;
+ * and the classes, in the search's generation, of the identities whose tags the rows or the question show, and of those shown `beside` them.
  */
-export async function searchPassagesAnswering(db: Executor, search: PassageSearch)
-    : Promise<{ readonly rows: Awaited<ReturnType<typeof searchPassages>>; readonly memories: ReadonlyMap<string, string>; readonly source: FoundSource }> {
+export async function searchPassagesAnswering(db: Executor, search: PassageSearch, beside: readonly string[] = []): Promise<{
+    readonly rows: Awaited<ReturnType<typeof searchPassages>>; readonly memories: ReadonlyMap<string, string>; readonly source: FoundSource; readonly classes: ReadonlyMap<string, string>;
+}> {
     let read: Awaited<ReturnType<typeof searchAnsweringStatement>>;
     try {
-        read = await searchAnsweringStatement(db, search);
+        read = await searchAnsweringStatement(db, search, beside);
     } catch (error) {
         throw error instanceof InvalidCandidateQuery ? error : new PassageSearchFailure(failureCode(error));
     }
-    const readable = decidedRows(read, search);
+    const readable = decidedRows(read.filter((row) => row.documentId !== null) as FoundAnswering[], search);
     const briefs = new Map<string, FoundSource['briefs'][number]>();
     for (const row of readable) {
         if (row.brief !== null && !briefs.has(row.documentId)) {
@@ -520,7 +554,7 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
             });
         }
     }
-    const rows = readable.map(({ entries: _e, briefEntries: _be, briefSources: _bs, writes: _w, sourceDoc: _d, ...row }) => row);
+    const rows = readable.map(({ entries: _e, briefEntries: _be, briefSources: _bs, writes: _w, classes: _c, sourceDoc: _d, ...row }) => row);
     // The rows' passages, then each displacing passage the model is shown beside its row, then each that states what holds now, each once.
     const passagesOf = new Map<string, FoundSource['passages'][number]>();
     for (const row of readable) {
@@ -549,10 +583,11 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
     return {
         rows,
         memories,
+        classes: new Map(Object.entries(read[0]!.classes ?? {})),
         source: {
             passages: [...passagesOf.values()],
             briefs: [...briefs.values()],
-            ...namedWritesOf(read[0]?.writes ?? []),
+            ...namedWritesOf(read[0]!.writes ?? []),
         },
     };
 }
@@ -606,7 +641,7 @@ function inClearStatement(db: Executor, source: RowsSource, search: StoreRead, c
     const columns = Object.fromEntries(FOUND_ROW.map((key) => [key, found[key]])) as Pick<typeof found, (typeof FOUND_ROW)[number]>;
     return db.with(...ctes, levels, found, writings, audit).select({
         ...columns,
-        rendering: sql<unknown>`CASE WHEN coalesce(${found.place}, 1) = 1 THEN ${renderingColumn(projectId, sql`${writings}`, sql`${audit}`)} END`,
+        rendering: sql<unknown>`CASE WHEN coalesce(${found.place}, 1) = 1 THEN ${renderingColumn(projectId, sql`${writings}`, sql`${audit}`, sql`${writtenBy(found)} WHERE ${servedClear}`)} END`,
     }).from(sql`${levels} AS l`).leftJoin(found, sql`${found.place} <= ${clear.limit}::pg_catalog.int8`).orderBy(asc(found.place));
 }
 

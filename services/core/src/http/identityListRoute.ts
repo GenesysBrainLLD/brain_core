@@ -80,10 +80,10 @@ async function renderedOf(masker: ListMasker, request: RouteRequest, projectId: 
     const budgetMs = Math.floor(request.timeLeft() - AFTER_THE_RENDERING_MS);
     if (budgetMs < 1) throw new MaskerRefused('deadline_passed');
     const forms = read.page.map((row) => row.namespaces);
-    const { writings, wraps } = materialFor(material, new Set([...forms.flat(), ...(read.pairs?.firsts.map(([, ns]) => ns) ?? [])]));
+    const { writings, wraps, names } = materialFor(material, new Set([...forms.flat(), ...(read.pairs?.firsts.map(([, ns]) => ns) ?? [])]));
     return masker.identityList({
         workspace: projectId, proof: String(request.headers[REQUEST_PROOF_HEADER]), body: Buffer.from(request.bytes ?? new Uint8Array()).toString('base64url'),
-        clientKey: thumbprint, result: plaintext, forms, rendering: { policy: material.policy, rows: [], writings, wraps, released: material.released },
+        clientKey: thumbprint, result: plaintext, forms, rendering: { policy: material.policy, rows: [], writings, wraps, names, released: material.released },
         pairs: pairs === 0 || read.pairs === null ? null : { count: pairs, ...read.pairs },
     }, request.signal, request.traceId, budgetMs);
 }

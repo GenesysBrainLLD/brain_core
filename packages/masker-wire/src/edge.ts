@@ -10,7 +10,7 @@
 // (packages/seal, MINTED_PROJECT_ID and MINTED_SPACE_ID), and the channel carries them in its wider grammars, PROJECT_ID and SPACE_ID.
 
 import { TIER12_TYPES, type Tier12Type } from '../../gbtag/src/grammar.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId } from '../../gbtag/src/vocabulary.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, vocabularyKeysRoom } from '../../gbtag/src/vocabulary.ts';
 import { CLEAR_NAMES_MOST, UUID_V4, holdsRendered } from '../../seal/src/formats.ts';
 import {
     CONTINUATION_FORM, QUESTION_WANTS, RESULT_KINDS, RESULT_TAG, isReleasedAnswerMember, isSearchAnswerMember, type QuestionWant, type ReleasedAnswerMember, type ResultKind,
@@ -22,7 +22,7 @@ import { COPIES_MOST, isCopies, isStrictTag } from './copies.ts';
 import { isNameKeyList, isVetoes, type Vetoes } from './identity.ts';
 import { isMaskingProfile, type MaskingProfile } from './profile.ts';
 import { isWordKeys } from './wordKeys.ts';
-import { RELEASE_FAMILIES, TLS_CLEAR, isExitPolicy, isFamilies, isNameRelease, isPresentation, type ExitFamily, type ExitPolicy, type NameRelease, type Presentation } from './policy.ts';
+import { RELEASE_FAMILIES, TLS_CLEAR, isExitPolicy, isFamilies, isNameRelease, isPresentation, type ExitFamily, type ExitPolicy, type HeldName, type NameRelease, type Presentation } from './policy.ts';
 
 /** Each call's path on the core's internal listener. */
 export const EDGE_CORE_PATHS = Object.freeze({
@@ -311,8 +311,8 @@ export type EdgeIdentityListAnswer = EdgeCaller & {
 /** The search's admission: the bearer's SHA-256, the audience its route admits, the project and the Spaces the question reads, in its order. */
 export type EdgeSearchAdmitRequest = { readonly credentialDigest: string; readonly audience: EdgeAudience; readonly projectId: string; readonly spaceIds: readonly string[] };
 
-/** A project's vocabulary summary, as index.ts's VocabularySummary: the entries and the ids its stored texts show. */
-export type EdgeVocabulary = { readonly entries: readonly string[]; readonly ids: readonly string[] };
+/** A project's vocabulary summary, as index.ts's VocabularySummary: the entries, their keys' and the ids its stored texts show. */
+export type EdgeVocabulary = { readonly entries: readonly string[]; readonly keys: readonly string[]; readonly ids: readonly string[] };
 
 /** The search's admission answered: its caller, the ticket that names the read the gate admitted, and what the question's masking carries. */
 export type EdgeSearchAdmitAnswer = EdgeCaller & {
@@ -407,6 +407,8 @@ export type ClearRendering = {
     /** In the order of their namespaces: a name no row's own writing holds renders as the first that holds it. */
     readonly writings: readonly ClearWriting[];
     readonly wraps: readonly EdgeWrap[];
+    /** Of the names the rendered texts write, each whose tag does not say its type (HeldName), once. */
+    readonly names: readonly HeldName[];
     readonly released: string | null;
     readonly answer?: ClearAnswerRendering;
 };
@@ -442,6 +444,7 @@ export type HistoryRendering = {
     readonly policy: ExitPolicy;
     readonly writings: readonly ClearWriting[];
     readonly wraps: readonly EdgeWrap[];
+    readonly names: readonly HeldName[];
     readonly released: string | null;
     readonly messages: readonly HistoryMessageRendering[];
 };
@@ -690,7 +693,7 @@ export function isEdgeSearchAdmitRequest(body: unknown): body is EdgeSearchAdmit
 }
 
 /** A vocabulary's list: within its bound, each of its grammar and once. */
-const isVocabularyList = (list: unknown, most: number, form: (value: unknown) => boolean): boolean => Array.isArray(list) && list.length <= most
+const isVocabularyList = (list: unknown, most: number, form: (value: unknown) => boolean): list is readonly unknown[] => Array.isArray(list) && list.length <= most
     && list.every(form) && new Set(list).size === list.length;
 
 /** The search's admission answered, as the masker reads it: a member missing or of another shape is the channel failing, never a value. */
@@ -700,8 +703,9 @@ export function isEdgeSearchAdmitAnswer(body: unknown): body is EdgeSearchAdmitA
     return isCaller(body) && isText(body.ticket) && isCount(body.ticketExpiresAt) && isCount(body.currentEpoch) && isCount(body.registryGeneration) && isMaskingProfile(body.profile)
         && Array.isArray(body.roots) && body.roots.every(isWrap)
         && Array.isArray(body.knownIdentities) && body.knownIdentities.every((k) => isRecord(k) && isText(k.id) && isText(k.type)) && isVetoes(body.vetoes)
-        && isExitPolicy(body.policy) && isRecord(vocabulary) && holdsExactly(vocabulary, ['entries', 'ids'])
-        && isVocabularyList(vocabulary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry) && isVocabularyList(vocabulary.ids, VOCABULARY_MOST_IDS, isVocabularyId);
+        && isExitPolicy(body.policy) && isRecord(vocabulary) && holdsExactly(vocabulary, ['entries', 'keys', 'ids'])
+        && isVocabularyList(vocabulary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry) && isVocabularyList(vocabulary.keys, vocabularyKeysRoom(vocabulary.entries.length), isVocabularyEntry)
+        && isVocabularyList(vocabulary.ids, VOCABULARY_MOST_IDS, isVocabularyId);
 }
 
 const NAME_TYPES: ReadonlySet<unknown> = new Set(['PERSON', 'ORGANIZATION', 'LOCATION']);
@@ -763,7 +767,7 @@ const AUDIT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
  * on, its handles' results and the card tags its text holds, each once; for rows, none.
  */
 export function isClearRendering(value: unknown, rows: ReadonlyArray<Readonly<Record<string, unknown>>>, answer: SearchAnswerMember | undefined): value is ClearRendering {
-    if (!isRecord(value) || !holdsExactly(value, ['policy', 'rows', 'writings', 'wraps', 'released', ...(answer === undefined ? [] : ['answer'])])) return false;
+    if (!isRecord(value) || !holdsExactly(value, ['policy', 'rows', 'writings', 'wraps', 'names', 'released', ...(answer === undefined ? [] : ['answer'])])) return false;
     return isExitPolicy(value.policy) && Array.isArray(value.rows) && value.rows.length === rows.length && value.rows.every(isRowWritings) && isMaterial(value)
         && (value.rows as readonly ClearRowWritings[]).every((row, at) => row === null || row.beside.length === besideValuesOf(rows[at]!).length)
         && (answer === undefined || isAnswerRendering(value.answer, answer));
@@ -786,16 +790,21 @@ export type CopiedMaterial = {
  * once, COPIES_MOST at the most, beside the namespace of one of the writings.
  */
 export function isCopiedMaterial(value: unknown): value is CopiedMaterial {
-    if (!isRecord(value) || !holdsExactly(value, ['holders', 'writings', 'wraps', 'policy']) || !isExitPolicy(value.policy) || !isMaterial({ ...value, released: null })) return false;
+    if (!isRecord(value) || !holdsExactly(value, ['holders', 'writings', 'wraps', 'policy']) || !isExitPolicy(value.policy) || !isMaterial({ ...value, names: [], released: null })) return false;
     const namespaces = new Set((value.writings as readonly ClearWriting[]).map((w) => w.namespace));
     const holders = value.holders;
     return Array.isArray(holders) && holders.length <= COPIES_MOST && new Set(holders.map((h) => (Array.isArray(h) ? h[0] : null))).size === holders.length
         && holders.every((h) => Array.isArray(h) && h.length === 2 && isStrictTag(h[0]) && isText(h[1]) && namespaces.has(h[1]));
 }
 
-/** A rendering's material: the writings, each once, the wraps, an audit line's id or none. */
+/** A name beside the type its project holds it under, or none. */
+const isHeldName = (value: unknown): value is HeldName => Array.isArray(value) && value.length === 2 && isText(value[0]) && HEX16.test(value[0])
+    && (value[1] === null || NAME_TYPES.has(value[1]));
+
+/** A rendering's material: the writings, each once, the wraps, the names whose tags do not say their types, each once, an audit line's id or none. */
 const isMaterial = (value: Readonly<Record<string, unknown>>): boolean => Array.isArray(value.writings) && value.writings.every(isWriting)
     && new Set(value.writings.map((w) => (w as ClearWriting).namespace)).size === value.writings.length && Array.isArray(value.wraps) && value.wraps.every(isWrap)
+    && Array.isArray(value.names) && value.names.every(isHeldName) && new Set(value.names.map(([id]: HeldName) => id)).size === value.names.length
     && (value.released === null || (isText(value.released) && AUDIT_ID.test(value.released)));
 
 /** An answer's rendering, of `answer`'s: a row cited for each row it rests on, its handles' results, the card tags its text holds, each once. */
@@ -813,7 +822,7 @@ function isAnswerRendering(value: unknown, answer: SearchAnswerMember): value is
  * order, an answer's of its shape, a released one beside the answer its thread kept, a message of no member its writing's namespace or none.
  */
 export function isHistoryRendering(value: unknown, messages: ReadonlyArray<{ readonly cited: SearchAnswerMember | null; readonly released: boolean }>): value is HistoryRendering {
-    if (!isRecord(value) || !holdsExactly(value, ['policy', 'writings', 'wraps', 'released', 'messages']) || !isExitPolicy(value.policy) || !isMaterial(value)) return false;
+    if (!isRecord(value) || !holdsExactly(value, ['policy', 'writings', 'wraps', 'names', 'released', 'messages']) || !isExitPolicy(value.policy) || !isMaterial(value)) return false;
     const held = new Set((value.writings as readonly ClearWriting[]).map((w) => w.namespace));
     const rendered = value.messages;
     return Array.isArray(rendered) && rendered.length === messages.length && rendered.every((item, at) => {

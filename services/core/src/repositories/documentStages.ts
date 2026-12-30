@@ -36,7 +36,7 @@ import { anyOf } from './listParameter.ts';
 import { ATTEMPTS, postgresError, TRIED_AGAIN } from './postgresError.ts';
 import { publishedInItsSpace, type ReadFactColumns } from './readRule.ts';
 import { askedStepOf, keyed, requestKeyed, STEPS_TOLD, textsCounted } from './stepAsks.ts';
-import { claimIdentities, registryCtes, type ProposedIdentity } from './registryWrite.ts';
+import { claimIdentities, registryCtes, type Claimed, type ProposedIdentity } from './registryWrite.ts';
 import { ErasureMarkMissing, carried as wrapsOf, carriedOf, carriedParts, classRoot, erasureMarkColumn, erasureMarkHeld, type CarriedWrap, type WrapRow } from './sealedIngestFacts.ts';
 import { profileOfRow } from './maskingProfile.ts';
 import { readSpaceWriteFacts, readSpaceWriteFactsOfKeys } from './spaceWriteFacts.ts';
@@ -1095,7 +1095,7 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
      * writes the core sent as its source -- what the core read, never what the answer says --, its identities claimed (those the stored
      * rows name: derivedWrite.ts, namedOnly), then its registry, values and dictionary; the claim's verdict returned for the stage to hold.
      */
-    async saveDerivedWrite(write: DerivedWriteToSave): Promise<ReadonlyMap<string, string>> {
+    async saveDerivedWrite(write: DerivedWriteToSave): Promise<Claimed> {
         const job = this.#job;
         await this.#tx.insert(tier3Namespaces).values({
             projectId: job.projectId, ns: write.namespace, ownerKind: 'family', clusterId: job.clusterId, memoryId: write.memoryId, jobId: job.jobId,
@@ -1103,7 +1103,7 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
         });
         const verdict = await claimIdentities(this.#tx, job.projectId, write.identities);
         await this.saveRegistry(write.memoryId, {
-            namespace: write.namespace, typeMap: verdict, epoch: write.epoch, dictionary: write.dictionary, values: write.values, redactedLarge: write.redactedLarge,
+            namespace: write.namespace, typeMap: verdict.types, epoch: write.epoch, dictionary: write.dictionary, values: write.values, redactedLarge: write.redactedLarge,
         });
         return verdict;
     }

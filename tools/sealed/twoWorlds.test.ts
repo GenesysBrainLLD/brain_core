@@ -263,7 +263,7 @@ test('@lesson a reader\'s view\'s summary is read by its rule, proven on the vie
     const summarized = (ids: readonly string[], units: readonly number[], over: { readonly target?: string; readonly generation?: number; readonly given?: readonly string[] } = {}) => {
         const counts = new Map(ids.map((id, i) => [id, units[i]!]));
         const written = over.given ?? [...counts].filter(([, n]) => n > 0).sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1)).map(([id]) => id);
-        const body = { registryGeneration: over.generation ?? 1, vocabulary: { entries: [], ids: written } };
+        const body = { registryGeneration: over.generation ?? 1, vocabulary: { entries: [], keys: [], ids: written } };
         const target = over.target ?? MASKER_PATHS.turnMask;
         return {
             ...(readOf({ text: `[PERSON_${ids[0]}] paid [ORGANIZATION_${ids[1]}], [ORGANIZATION_${ids[2]}] and [LOCATION_${ids[3] ?? v}].` }) as Record<string, unknown>),
@@ -292,7 +292,7 @@ test('@lesson a reader\'s view\'s summary is read by its rule, proven on the vie
     // fault, thrown. A tool's call handed no summary needs none.
     assert.throws(() => summarized([x, y, z, v], [1, 1, 0, 0], { given: [x, y] }), /its view's counts do not give/u, 'ids that tie written otherwise than by their bytes');
     assert.throws(() => summarized([x, y, z, v], [1, 0, 0, 0], { given: [x, y] }), /its view's counts do not give/u, 'an id the counts do not show');
-    assert.throws(() => exchangesRead([exchange(EDGE_CORE_PATHS.searchAdmission, { vocabulary: { entries: [], ids: [x] } }, 'answer')], SEALED), /without its view's counts/u);
+    assert.throws(() => exchangesRead([exchange(EDGE_CORE_PATHS.searchAdmission, { vocabulary: { entries: [], keys: [], ids: [x] } }, 'answer')], SEALED), /without its view's counts/u);
     assert.doesNotThrow(() => exchangesRead([exchange(MASKER_PATHS.toolMask, { vocabulary: null })], SEALED));
 });
 

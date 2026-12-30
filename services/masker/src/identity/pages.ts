@@ -24,10 +24,13 @@ export type StepPassage = {
  */
 export type WriteRegistry = { readonly forms: readonly HeldForm[]; readonly occurrences: readonly Occurrence[] };
 
-/** A name's mention on a rebuilt page: where its form to show stands, in UTF-16 units, the surface the page wrote and the type read there. */
+/**
+ * A name's mention on a rebuilt page: where its form to show stands, in UTF-16 units, the surface the page wrote and the type read there, its
+ * tag's where no context gave one there (`unsettled`: a card's words alone, pipeline/candidate.ts).
+ */
 export type Mention = {
     readonly id: string; readonly document: string; readonly page: number; readonly start: number; readonly end: number;
-    readonly surface: string; readonly detected: NameType;
+    readonly surface: string; readonly detected: NameType; readonly unsettled?: true;
 };
 
 /**
@@ -151,7 +154,7 @@ async function rebuilt(document: string, page: number, passages: readonly StepPa
             if (windowed) values.push({ id: tag.id, start, end: text.length, name: NAMES.has(tag.type) });
             if (NAMES.has(tag.type)) {
                 const detected = at?.detected ?? (tag.type as NameType);
-                mentions.push({ id: tag.id, document, page, start, end: text.length, surface: shown[at?.place ?? 0] ?? form, detected });
+                mentions.push({ id: tag.id, document, page, start, end: text.length, surface: shown[at?.place ?? 0] ?? form, detected, ...(at?.detected === null ? { unsettled: true as const } : {}) });
             }
             i = tag.end;
         }
