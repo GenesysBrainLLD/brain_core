@@ -91,7 +91,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   as nothing, or as another kind of thing: it was asked in clear, or by a tag that no row holds, and none of its rows was found by it. A
   writing of one to three words that the stores hold under a tag, and show nowhere in clear, is now asked by that tag, in a question, in a
   turn of the chat and in the words of a tool; a number alone, and a few words more that may be the question's own, stay as written. Of
-  2,820 plain questions on 940 keys, beside 116 pages of documents, 538 meet no row of theirs, where 727 did. What still misses is told in
+  2,820 plain questions on 940 keys, beside 116 pages of documents, 566 meet no row of theirs, where 727 did. What still misses is told in
   [Limits](docs/guide/limits.md#search-answers-and-days).
 - The name of a shop or of a town in the line of a card payment, `CARD PURCHASE ZORVANE`, is masked more often. The model could take it for a
   card, which holds no number there, and the name stayed in clear. Those words are read again by themselves, and a name that is read there is
@@ -103,8 +103,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   decides by the passages. Of 656 invented pairs, in eight languages, it takes for one 146 of the 266 that are one thing, where it took 59,
   and none of the 390 that are two.
 - An answer takes one thing that its rows write in two ways for one. The model that answers was not told which names the identity step had
-  joined, so that where a deed wrote `Acme S.r.l.` in one place and `ACME SRL` in another it could say that two firms had signed. It is now
-  told which of the tags it is shown are one thing, by the tags alone, but in a request that marks a name to be shown to it in clear.
+  joined: of a deed with `Acme S.r.l.` and `ACME SRL` it could say that two firms had signed. It is now told, by the tags alone, which of
+  them are one thing; not where a request marks a name to be shown to it in clear, whose last prompt no longer lists the question's names
+  by their tags.
 - The word `self` in a record's key, by which its writer names itself, stays in clear. The masker could take it for a name or a user's
   handle, and then what two writers said of themselves was one unit. Records stored so stay as they are.
 - A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one
