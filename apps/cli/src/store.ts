@@ -310,6 +310,11 @@ export async function readFromKeychain(keychain: Keychain | null, account: strin
     if (credential === null || typeof credential !== 'object' || (credential as { format?: unknown }).format !== 'gb-credential/1') {
         throw refusedHere('keychain_failed', 'none', 'The keychain holds an item of the CLI it cannot read', `the item ${keychainItem(account)}`);
     }
+    // What a session is for is what a call is held to before it is sent: one that says neither plane is none a sign-in wrote.
+    const { kind, use } = credential as { readonly kind?: unknown; readonly use?: unknown };
+    if (kind === 'session' && use !== 'data' && use !== 'admin') {
+        throw refusedHere('keychain_failed', 'none', 'The keychain holds a session of no use the CLI knows', `the item ${keychainItem(account)} is for neither data nor admin: gb auth login writes it anew`);
+    }
     return credential as StoredCredential;
 }
 

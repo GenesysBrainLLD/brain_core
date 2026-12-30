@@ -439,6 +439,28 @@ test('@lesson gb auth logout: a keychain past its bound before the request refus
     });
 });
 
+// @lesson -- red with a session's item read whatever its use says (apps/cli/src/store.ts, readFromKeychain): an item no sign-in wrote is called
+// with, under a use the CLI then holds no call to.
+test('@lesson a session the keychain keeps is for data or for admin, or its item is refused by its place before any request, its words quoted nowhere: by a read, and by the commands that act on it; an API key\'s item says no use', async (t) => {
+    const session = await keptSession();
+    const holding = (item: object): Keychain => ({ read: async () => Buffer.from(JSON.stringify(item), 'utf8').toString('base64url'), write: async () => {}, remove: async () => true });
+    const place = 'the item genesysbrain/<profile>/session is for neither data nor admin: gb auth login writes it anew';
+    for (const use of [undefined, null, '', 'TEST-use', 'Data', 'admin ', 7, ['data']]) {
+        const item = { ...session, use };
+        const read = await readFromKeychain(holding(item), sessionAccount('TEST')).then(() => null, (error: unknown) => error) as GenesysBrainError;
+        assert.deepEqual([read?.code, read?.detail], ['keychain_failed', place], JSON.stringify(use));
+        for (const command of [logout, rotateKey]) {
+            let asked = 0;
+            const { ctx, run } = sessionCommand(t, holding(item), { deleteCurrentSession: async () => { asked += 1; }, rotateClientKey: async () => { asked += 1; } });
+            const refused = await command.run(ctx, run, undefined).then(() => null, (error: unknown) => error) as GenesysBrainError;
+            assert.deepEqual([refused?.code, refused?.detail, asked], ['keychain_failed', place, 0], JSON.stringify(use));
+        }
+    }
+    for (const use of ['data', 'admin']) assert.equal((await readFromKeychain(holding({ ...session, use }), sessionAccount('TEST')))?.use, use);
+    const key = { format: 'gb-credential/1', kind: 'apiKey', bearer: `gbk_${'K'.repeat(43)}`, clientKey: session.clientKey };
+    assert.deepEqual(await readFromKeychain(holding(key), 'TEST/key/TEST/TEST'), key, 'the control: a key\'s');
+});
+
 // @lesson -- red with gb auth rotate-key's refusal before its request said as a store after it, a store refused or not confirmed after the
 // core bound the session to the new key thrown as the keychain's own refusal, or with no new sign-in named (apps/cli/src/commands/auth.ts,
 // rotateKey): its step would have the person rotate again a session the core already moved to a key no one holds.
