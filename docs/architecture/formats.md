@@ -106,13 +106,14 @@ A counted tag, a Tier 3 value's, carries sixteen hexadecimal digits that name th
 keeps a counted tag its source shows unchanged, under the source write's namespace, and mints a namespace of its own only for the values it
 masks itself (`maskDerived` in `services/masker/src/pipeline/derived.ts`). Rendering opens a counted tag by the row's own write, or by the
 one write the core names beside it -- the row's passage for its brief, the page a record rests on (`valuesOf` in
-`services/masker/src/edge/render.ts`); any other stays a tag, `not_held`.
+`services/masker/src/edge/render.ts`) --, and an answer's by its question's write, or by the own write of a row its reader reads
+(`renderAnswer`, there); any other stays a tag, `not_held`.
 
 What a model writes is read for tags by the strict grammar (`tagFormEnd` in `packages/gbtag/src/escape.ts`). The derived masking writes
 `[REDACTED]` whole for a tag form that opens with one of the escape's brackets but is no strict tag -- a digit too few or too many,
-capitals, a bare counter, a run broken after twelve hexadecimal digits --, and for a strict tag the source does not show and the registry
-does not know. So a miscopied tag never passes as another. Any other run stays text: its bracket is the escape's literal, and its digits
-are a fragment of a keyed hash, not a value.
+capitals, a bare counter, a run broken after twelve hexadecimal digits --, and for a strict tag that the source does not show and that is of
+no name the masking is handed. So a miscopied tag never passes as another. Any other run stays text: its bracket is the escape's literal,
+and its digits are a fragment of a keyed hash, not a value.
 
 ## The stamp masked_by
 

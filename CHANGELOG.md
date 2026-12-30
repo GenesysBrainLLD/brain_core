@@ -12,9 +12,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   data once this release has. The guides make that copy at every upgrade, and put it back: [on a
   server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written
   after it is not in it, and what is deleted, erased or revoked after it is there again.
-- **The first start takes longer, once**: it rebuilds the index of every Space's words, by itself, some six seconds for every 100,000
-  passages (65 s for 1,122,000 on a Mac of fifteen cores), and nothing answers meanwhile. Cut short, it is undone whole or done whole: start
-  again either way.
+- **The first start takes longer, once**: it rebuilds the index of every Space's words, by itself, and nothing answers meanwhile: for every
+  100,000 passages, some nineteen seconds on a server of eight processors and six on a Mac of fifteen cores (65 s for 1,122,000), by one
+  process, however many processors the host has. Cut short, it is undone whole or done whole: start again either way.
 - **On a Postgres of your own**, bring pg_textsearch from 1.5.1 to 1.7.0, by `tools/db/textsearch.sh` of this release or by that server's
   own means, and start the server again, before the product starts: on an older one the start stops, says so, and changes nothing. To go
   back, bring 1.5.1 back first, then the copy.
@@ -53,10 +53,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   reads the `records` tool masked may find a tag there where it found a word. It names the key in clear in `where`, as it did, and finds its
   unit; a part of a key, in `contains`, finds none that stands under a tag: write the key whole.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
-  one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
-  alike, a question to the judge each, or two where their writing alone may part them (below), and not by the names: a question takes about
-  a third of a second on a Mac mini with an M6 and a tenth on an NVIDIA L4, and projects of some 450 names took from 20 seconds to 11
-  minutes on the Mac. Until its own are done, a project keeps the identities it had.
+  one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the questions that the judge is
+  asked: one at the most for each page that names two or more, and two for each pair of names that are alike, or four where their writing
+  alone may part them (below). A question takes about a third of a second on a Mac mini with an M6 and from a tenth to a sixth on an NVIDIA
+  L4, where a project of 185 names on 200 pages took 80 seconds; projects of some 450 names took from 20 seconds to 11 minutes on the Mac.
+  Until its own are done, a project keeps the identities it had.
 
 ### Changed
 
@@ -155,6 +156,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Security
 
+- A server's front runs on HAProxy 3.4.11, which corrects [six faults](https://www.mail-archive.com/haproxy@formilux.org/msg47941.html) by
+  each of which a client could crash HAProxy from outside. The front as this product sets it meets none of them: it speaks HTTP/1.1 alone,
+  and its rules read no body. An installation whose own `front.cfg` opens HTTP/2 or QUIC, or has rules that read a body (`req.body`), meets
+  them until it upgrades.
 - `transformers` 5.27.1 corrects its `serve` command
   ([CVE-2026-145808](https://github.com/advisories/GHSA-p9cj-vqc4-6qf6)), which nothing of this product runs.
 

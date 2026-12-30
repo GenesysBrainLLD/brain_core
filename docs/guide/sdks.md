@@ -387,8 +387,8 @@ clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Eac
 `values`: each tag with its value, or with the reason it stays a tag ([Masking and the clear](masking.md#who-may-see-what-in-clear)).
 The other tools answer masked, even asked in clear.
 
-- `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag that no result holds
-  (`not_held`) followed by "(not available in this search)", and every other tag as it stands.
+- `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag whose reason is
+  `not_held` followed by "(not available in this search)", and every other tag as it stands.
 - `render(text, received)` (`render`) gives the values of a text of the program's own -- a value the records tool answered masked, or a text
   it wrote -- from the results it already received in clear, with no request: each tag with the first value one of them carries, else the
   first reason one of them gives, else `not_held`.

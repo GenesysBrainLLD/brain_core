@@ -602,10 +602,11 @@ answers in one of three ways:
 - an empty answer with the channel's own status: 400, 404, 405, 413, 415, 500 or 503.
 
 The core takes a wire value as a value, a closed refusal as `MaskerRefused`, and anything else as `MaskerUnavailable`, which its route
-answers 503 `masker_unavailable`. There is no fallback. `services/core/src/masker/refusals.ts` classes each refusal: a problem the
-client can correct, answered as its own code; a defect of the core -- a refusal that says the core mixed requests, scopes or epochs up,
-as `wrap_unopenable` or `scope_mismatch` -- answered 500 with an alarm and never on the wire; the masker unavailable; or the budget run
-out.
+answers 503 `masker_unavailable`, or `unavailable` for a turn of the chat already written by then (`writtenAlready`,
+`services/core/src/http/turnRoute.ts`), since the first says that nothing was written. There is no fallback.
+`services/core/src/masker/refusals.ts` classes each refusal: a problem the client can correct, answered as its own code; a defect of the
+core -- a refusal that says the core mixed requests, scopes or epochs up, as `wrap_unopenable` or `scope_mismatch` -- answered 500 with an
+alarm and never on the wire; the masker unavailable; or the budget run out.
 
 A request's time is decided at the core. A route gives the masker the request's time left, less what it keeps for after the call, in
 `gb-budget-ms`: `AFTER_THE_CALL_MS` (1 s) for a sealed write, `AFTER_THE_MASKER_MS` (3 s) for a sealed read. With no time left it makes no
@@ -782,10 +783,10 @@ what the phrases leave of theirs, those that say how a value is written first; a
 question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
 or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag
 words. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a day, but for one that a
-record's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers them,
-words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do not
-show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what it
-hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in [the security
+typed write's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers
+them, words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do
+not show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what
+it hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in [the security
 model](../guide/security-model.md). Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing
 where every word is told; an entry left out keeps its reading masked.
 
