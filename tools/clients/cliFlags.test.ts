@@ -94,7 +94,8 @@ test('@lesson the flag a command\'s help gives an argument is the one whose valu
     for (const pattern of PATTERNS) {
         const { command } = pattern.view;
         const { arguments: args, flags } = helpOf(pattern);
-        assert.deepEqual([args.filter((a) => a.flag === null).map((a) => a.name), flags], [[], [...flagsIn(pattern).keys()].sort()], `${command}: each argument's flag, every flag listed`);
+        const read = [...flagsIn(pattern)].filter(([, spec]) => spec.idle !== true).map(([flag]) => flag);
+        assert.deepEqual([args.filter((a) => a.flag === null).map((a) => a.name), flags], [[], read.sort()], `${command}: each argument's flag, every flag it reads listed`);
         // What a deletion deletes stands on every line of it, or the line is refused (inputsOf).
         const deleted = operationOf(pattern).method === 'DELETE' ? args.find((a) => operationOf(pattern).path.endsWith(`{${a.name}}`)) : undefined;
         for (const [flag, spec] of flagsIn(pattern)) if (fills(command, `--${flag}`)) {

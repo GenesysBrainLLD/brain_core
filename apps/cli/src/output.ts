@@ -297,6 +297,11 @@ export function printResult(streams: Streams, format: Format, value: unknown): v
     streams.out(format === 'text' ? `${textOf(value)}\n` : `${jsonText(value)}\n`);
 }
 
+/** The lines of a help as a person reads it (help.ts), on the stdout, each printable. */
+export function printLines(streams: Pick<Streams, 'out'>, lines: readonly string[]): void {
+    streams.out(`${lines.map((line) => printable(line)).join('\n')}\n`);
+}
+
 /** A system call's name as the runtime writes it on the error of one, `open`, `rename`, `getaddrinfo`: one word of lowercase letters. */
 const SYSTEM_CALL = /^[a-z]+$/;
 

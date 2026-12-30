@@ -20,13 +20,17 @@ output it reads to no secret's form.
 
 - `gb --version` prints `{"name":"gb","version":"<version>"}`, its version the CLI's release, `1.0.3`. A program reads it first, and calls
   no command its version lacks. The release the installation runs is `info.version` of what `gb describe` prints; 1.0.0's says `2026-10-25`.
+- Help is JSON to a program: where the standard output is no terminal, or with `--format json`. Under a pseudo-terminal, which an agent's
+  host may give `gb`, help with no format asked prints for a person, and `--format json` asks the JSON; a command's answer is JSON there
+  too.
 - `gb --help` prints every command, with no profile and no request: the core's each with its summary, its next step and the session it
   wants, and the CLI's own each with the line it reads and its next step, and the global flags. After words that begin commands,
   `gb keys --help`, it prints those commands alone. `gb init --help` says the line it reads:
   `gb init --project <projectId> [--app <appId>] [--space <spaceId>]... [--spaces <spaceId>,...] [--force]`.
-- `gb describe <command>` prints the command as the CLI was built with it, with no request: its operation, its next step, its arguments
-  as JSON Schema with the flag of each, the outputs it declares, and every error code it may answer with that code's action and next step.
-  `gb describe` with no command prints the document the core serves. A command's next step (`nextStep`) is its operation's.
+- `gb describe <command>` prints the command as the CLI was built with it, with no request: its operation, its next step, its arguments as
+  JSON Schema with the flag of each, its flags and the global ones, the outputs it declares, and every error code it may answer with that
+  code's action and next step. `gb <command> --help` prints the same. `gb describe` with no command prints the document the core serves. A
+  command's next step (`nextStep`) is its operation's.
 - A refusal says the next step of its cause, in JSON and in text: a core's code, the step the core's answer carries, else the one the CLI's
   table holds for it, and of a write that one of its tries may have made, after that step or in its place, that it may have been made and how
   it is sent again ([The two SDKs](sdks.md#what-a-call-does)); no profile, the `gb profile add` line that adds one; a line it does not read or

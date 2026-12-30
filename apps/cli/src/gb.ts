@@ -40,7 +40,10 @@ const status = await main({
     read: (path) => readFileSync(path),
     lines: () => createInterface({ input: process.stdin, crlfDelay: Infinity }),
     input: () => process.stdin,
-    terminal: { out: process.stdout.isTTY === true, errColumns: process.stderr.isTTY === true ? process.stderr.columns : null },
+    terminal: {
+        out: process.stdout.isTTY === true, outColumns: process.stdout.isTTY === true ? process.stdout.columns : null,
+        errColumns: process.stderr.isTTY === true ? process.stderr.columns : null,
+    },
 });
 process.exitCode = caught !== null ? 128 + caught : piped ? EXIT_PIPE : status;
 // What is pending now is nobody's: a read of the stdin a signal interrupted, a connection still being made for a request given up, which the

@@ -19,6 +19,7 @@ import { SIGN_IN_ERRORS } from '../../apps/cli/src/auth/authClient.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
 import { documentPlanPath } from '../../apps/cli/src/commands/memories.ts';
 import { CredentialNotStored } from '../../apps/cli/src/context.ts';
+import { typed } from '../../apps/cli/src/help.ts';
 import { keysIssued, recordKeyIssued } from '../../apps/cli/src/keysHere.ts';
 import { main } from '../../apps/cli/src/main.ts';
 import { serveMcp } from '../../apps/cli/src/mcp/server.ts';
@@ -87,6 +88,9 @@ async function gb(at: Home, argv: readonly string[], stdin: () => Promise<string
 /** The value a text's line names, `name: value`, or undefined. */
 const lineOf = (text: string, name: string): string | undefined => text.split('\n').find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2);
 
+/** The next step a help in text says, its lines joined. */
+const nextIn = (help: string): string | undefined => /\n\nNext: (.*?)\n(?:\n|$)/s.exec(help)?.[1]?.replace(/\s+/g, ' ');
+
 /** A command's words as a line gives them: its own and its embedded flags, never a placeholder. */
 const wordsOf = (command: string): string[] => command.split(' ').slice(1).filter((word) => !word.startsWith('<'));
 
@@ -118,21 +122,18 @@ test('@lesson every operation declares its next step once, one sentence, door-ne
 
 // @lesson -- red with a command whose help, gb describe or gb --help's line says nextStep null (apps/cli/src/commands/describe.ts; the
 // generated table's OPERATIONS), whatever its operation declares.
-test('@lesson each of the CLI\'s commands says its operation\'s next step in its --help, gb describe and gb --help\'s line, in JSON and in text; a usage error of its line the step of its cause, never the operation\'s', async (t) => {
+test('@lesson each of the CLI\'s commands says its operation\'s next step in its --help and gb describe, in JSON and in text, the operations it names there the commands that call them, and in gb --help\'s JSON; a usage error of its line the step of its cause, never the operation\'s', async (t) => {
     const at = await home(t, true);
     const listed = await gb(at, ['--help']);
-    const text = await gb(at, ['--format', 'text', '--help']);
-    const linesOf = (said: string | undefined) => JSON.parse(said ?? '[]') as Array<{ command: string; nextStep: unknown }>;
     assert.equal(CLI_COMMANDS.length, 73);
     for (const view of CLI_COMMANDS) {
         const step = declared(view.operationId)['x-gb-next-step'];
         assert.equal(OPERATIONS[view.operationId as OperationId].nextStep, step, `${view.command}: the table's step, the declaration's`);
         assert.equal((listed.json?.commands as Array<{ command: string; nextStep: unknown }>).find((c) => c.command === view.command)?.nextStep, step, `gb --help, ${view.command}`);
-        assert.equal(linesOf(lineOf(text.out, 'commands')).find((c) => c.command === view.command)?.nextStep, step, `gb --help in text, ${view.command}`);
         const words = wordsOf(view.command);
         for (const args of [[...words, '--help'], ['describe', ...words]]) {
             assert.equal((await gb(at, args)).json?.nextStep, step, `gb ${args.join(' ')}, JSON`);
-            assert.equal(lineOf((await gb(at, ['--format', 'text', ...args])).out, 'nextStep'), step, `gb ${args.join(' ')}, text`);
+            assert.equal(nextIn((await gb(at, ['--format', 'text', ...args])).out), typed(step), `gb ${args.join(' ')}, text`);
         }
         const usage = lineStep(['gb', ...words].join(' '));
         const refused = await gb(at, [...lineOfCommand(view.command), '--TEST-no-flag']);
@@ -145,22 +146,20 @@ test('@lesson each of the CLI\'s commands says its operation\'s next step in its
 
 // @lesson -- red with the CLI's own commands, which call no operation, saying neither what they take nor what follows them (the
 // declaration's cli.localCommands): gb init's usage error sends its user to a help that lists none of its flags.
-test('@lesson each of the CLI\'s own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else', async (t) => {
+test('@lesson each of the CLI\'s own commands says the line it reads and its next step, in its --help and gb describe, in JSON and in text, and in gb --help\'s JSON; the line holds every flag its parser reads, and none else', async (t) => {
     const at = await home(t, true);
     const listed = (await gb(at, ['--help'])).json?.localCommands as Array<Record<string, unknown>>;
-    const text = lineOf((await gb(at, ['--format', 'text', '--help'])).out, 'localCommands');
     assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), ['gb --admin', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']);
     for (const local of LOCAL_COMMANDS) {
         const own = SURFACE.cli.localCommands.find((c) => c.command === local.command)!;
         assert.ok(own.usage.startsWith(local.command) && own.nextStep.length > 0 && !own.description.includes(own.nextStep), `${local.command}: its line and its step, once`);
         assert.deepEqual([local.usage, local.nextStep], [own.usage, own.nextStep], `${local.command}: the table's, the declaration's`);
         assert.deepEqual(listed.find((c) => c.command === local.command), local, `gb --help, ${local.command}`);
-        assert.deepEqual((JSON.parse(text ?? '[]') as Array<Record<string, unknown>>).find((c) => c.command === local.command), local, `gb --help in text, ${local.command}`);
         const helps = local.command === 'gb --admin' ? [['--admin', '--help'], ['--admin', 'describe']] : [[...wordsOf(local.command), '--help'], ['describe', ...wordsOf(local.command)]];
         for (const args of helps) {
             assert.deepEqual([(await gb(at, args)).json?.usage, (await gb(at, args)).json?.nextStep], [own.usage, own.nextStep], `gb ${args.join(' ')}, JSON`);
             const said = (await gb(at, ['--format', 'text', ...args])).out;
-            assert.deepEqual([lineOf(said, 'usage'), lineOf(said, 'nextStep')], [own.usage, own.nextStep], `gb ${args.join(' ')}, text`);
+            assert.deepEqual([said.split('\n\n')[0]!.replace(/\s+/g, ' '), nextIn(said)], [own.usage, own.nextStep], `gb ${args.join(' ')}, text`);
         }
     }
     const flagsIn = (line: string) => new Set([...line.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1]!));

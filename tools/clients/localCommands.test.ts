@@ -12,6 +12,7 @@ import fs, { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFil
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { typed } from '../../apps/cli/src/help.ts';
 import { main } from '../../apps/cli/src/main.ts';
 import { mintTestAnchor } from '../../packages/anchor/src/testing/testAnchor.ts';
 import { CLIENT_PROBLEMS, CLI_COMMANDS, LOCAL_COMMANDS, OPERATIONS } from '../../packages/sdk/src/index.ts';
@@ -239,8 +240,9 @@ const OF_THE_ROWS = ['getJob', ...OPENED_TOOL_NAMES.map((name) => toolOperationI
 const lineStep = (command: string) => `${command} --help prints what the command takes: give the line again by it.`;
 
 /**
- * An operation's next step as its declaration writes it once, said by its command's --help, gb describe and gb --help's line; a usage
- * error of its line says its own cause's, the command's help, and never the operation's.
+ * An operation's next step as its declaration writes it once, said by its command's --help and gb describe, in text with the operations it
+ * names as the commands that call them, and by gb --help's JSON; a usage error of its line says its own cause's, the command's help, and never
+ * the operation's.
  */
 function saysItsStep(at: Home, operationId: string) {
     const declared = SURFACE.operations.find((o) => o.operationId === operationId)!;
@@ -252,7 +254,7 @@ function saysItsStep(at: Home, operationId: string) {
     assert.equal(listed.find((c) => c.command === command)?.nextStep, step, `gb --help, ${command}`);
     for (const args of [[...words, '--help'], ['describe', ...words]]) {
         assert.equal(gb(at, args).json?.nextStep, step, `gb ${args.join(' ')}, JSON`);
-        assert.ok(gb(at, ['--format', 'text', ...args]).stdout.split('\n').includes(`nextStep: ${step}`), `gb ${args.join(' ')}, text`);
+        assert.ok(gb(at, ['--format', 'text', ...args]).stdout.replace(/\s+/g, ' ').includes(`Next: ${typed(step)} `), `gb ${args.join(' ')}, text`);
     }
     const usage = lineStep(['gb', ...words].join(' '));
     const refused = gb(at, [...words, '--TEST-no-flag']);
@@ -265,7 +267,7 @@ function saysItsStep(at: Home, operationId: string) {
 // @lesson -- red with a command's next step left to its operation's description, which the CLI's table does not carry, and said by none
 // of its help (apps/cli/src/commands/describe.ts, describeCommand; apps/cli/src/main.ts, helpOf): `gb keys get --help` saying a key's
 // metadata alone. A usage error of its line says the step of its cause all the same.
-test('@lesson each operation of a key\'s cones says its next step as its declaration writes it once, the core\'s refusals the same sentence: its command\'s --help, gb describe and gb --help\'s line, in JSON and in text; a usage error of its line the step of its cause', (t) => {
+test('@lesson each operation of a key\'s cones says its next step as its declaration writes it once, the core\'s refusals the same sentence: its command\'s --help and gb describe, in JSON and in text, and gb --help\'s JSON; a usage error of its line the step of its cause', (t) => {
     const at = home(t);
     assert.equal(profileAdd(at, 'TEST').status, 0);
     const declared = (id: string) => SURFACE.operations.find((o) => o.operationId === id)!;
@@ -275,7 +277,7 @@ test('@lesson each operation of a key\'s cones says its next step as its declara
 
 // @lesson -- red with a job's read or an opened tool declaring no next step (packages/surface/src/operations/jobs.ts, tools.ts): `gb jobs get`
 // said nothing of the document and the version a write is cited by, a tool's help nothing of the cones it reads through.
-test('@lesson a job\'s read and each opened tool say their next step as their declaration writes it once: their command\'s --help, gb describe and gb --help\'s line, in JSON and in text; a usage error of their line the step of its cause', (t) => {
+test('@lesson a job\'s read and each opened tool say their next step as their declaration writes it once: their command\'s --help and gb describe, in JSON and in text, and gb --help\'s JSON; a usage error of their line the step of its cause', (t) => {
     const at = home(t);
     assert.equal(profileAdd(at, 'TEST').status, 0);
     for (const operationId of OF_THE_ROWS) saysItsStep(at, operationId);

@@ -19,6 +19,17 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 - `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
   `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`.
+- **Help a person can read.** At a terminal, and with `--format text` anywhere, `gb --help` lists the commands by their groups, a line each
+  within the terminal's width, and `gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it
+  is required, and an example from the guide. Piped, or with `--format json`, help is JSON as before.
+- A command's help in JSON names the flags every command takes too, `globalFlags`.
+
+### Changed
+
+- **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: there, with no format asked, help is now a person's
+  text. Any other answer stays JSON at a terminal as well.
+- The help of `gb auth login` lists what its line reads alone. `--nonce-salt`, `--provider-token` and `--use`, which it named and never read,
+  since the command makes each by itself, are still taken, and the standard error says that they do nothing.
 
 ## [1.0.3] - 2026-12-30
 

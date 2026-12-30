@@ -3872,6 +3872,13 @@
 {"test_file":"tools/clients/growths.test.ts","module":"tools/clients/generate.ts","kind":"lesson"}
 {"test_file":"tools/clients/growths.test.ts","module":"tools/clients/testing/growths.ts","kind":"lesson"}
 {"test_file":"tools/clients/growths.test.ts","module":"tools/clients/vectors.ts","kind":"lesson"}
+{"test_file":"tools/clients/help.test.ts","module":"apps/cli/src/args.ts","kind":"lesson"}
+{"test_file":"tools/clients/help.test.ts","module":"apps/cli/src/commands/local.ts","kind":"lesson"}
+{"test_file":"tools/clients/help.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
+{"test_file":"tools/clients/help.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
+{"test_file":"tools/clients/help.test.ts","module":"apps/cli/src/profile.ts","kind":"lesson"}
+{"test_file":"tools/clients/help.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/help.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/identities.test.ts","module":"apps/cli/src/commands/identities.ts","kind":"lesson"}
 {"test_file":"tools/clients/identities.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/identities.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
@@ -3908,6 +3915,7 @@
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/deploy/testing/guide.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/release/packages.ts","kind":"lesson"}
+{"test_file":"tools/clients/localCommands.test.ts","module":"apps/cli/src/help.ts","kind":"lesson"}
 {"test_file":"tools/clients/localCommands.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
 {"test_file":"tools/clients/localCommands.test.ts","module":"packages/anchor/src/testing/testAnchor.ts","kind":"lesson"}
 {"test_file":"tools/clients/localCommands.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
@@ -3967,6 +3975,7 @@
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/commands/local.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/commands/memories.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
+{"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/help.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/keysHere.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/mcp/server.ts","kind":"lesson"}

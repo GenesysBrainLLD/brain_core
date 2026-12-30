@@ -13,7 +13,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '../../apps/cli/src/main.ts';
-import { MCP_PROTOCOL_VERSION } from '../../packages/sdk/src/index.ts';
+import { MCP_PROTOCOL_VERSION, RELEASE } from '../../packages/sdk/src/index.ts';
 import { GB_ENTRY } from './testing/world.ts';
 
 /** The SHA-256 of each fixed form, its lines joined by a newline, no newline after the last. */
@@ -21,6 +21,9 @@ const FORMS = Object.freeze({
     oneLine: '91c6ee55b0a86470eaf07586492c5a0a118927da1e0caf2ec816fa1ba3f415c1',
     twoLines: '3086ef13cc9de9005601e17d760a8f9f738d1b3dad47684207aa25f155682d77',
 });
+
+/** What the help in text begins with. */
+const HELP = `gb ${RELEASE}, the command line of GenesysBrain`;
 
 /** The plain line: the word alone. */
 const PLAIN = 'GENESYSBRAIN';
@@ -114,7 +117,7 @@ test('the help in text on a terminal\'s stderr is headed by the form of its colu
     const text = ['--help', '--format', 'text'];
     const plain = await seen(at, text, null, UTF8);
     assert.deepEqual([plain.status, plain.err], [0, ''], 'no terminal: no banner');
-    assert.ok(plain.out.startsWith('commands: '), 'the control: the help in text');
+    assert.ok(plain.out.startsWith(HELP), 'the control: the help in text');
     const cases: ReadonlyArray<readonly [string, readonly string[], number | null, Readonly<Record<string, string>>, string]> = [
         ['the help, 97 columns', text, 97, UTF8, 'oneLine'], ['the help, 96 columns', text, 96, UTF8, 'twoLines'],
         ['the help, 60 columns', text, 60, UTF8, 'twoLines'], ['the help, 59 columns', text, 59, UTF8, 'plain'], ['the help, a terminal of no size', text, 0, UTF8, 'plain'],
@@ -184,20 +187,23 @@ function underTerminal(at: Home, args: readonly string[], columns: number, local
     return { status: run.status, shown: run.stdout.replace('^D\x08\x08', '').replaceAll('\r\n', '\n') };
 }
 
-test('under a real pseudo-terminal, as an agent\'s host or a person\'s shell runs gb: the help in text headed by the form of the terminal\'s columns; the word alone below 60 and in the C locale; none where the stderr is a file, nor in JSON', async (t) => {
+test('under a real pseudo-terminal, as an agent\'s host or a person\'s shell runs gb: the help in text headed by the form of the terminal\'s columns; the word alone below 60 and in the C locale; none where the stderr is a file, nor in JSON; the help itself within its columns, and with no format asked the same', async (t) => {
     const at = await home(t);
     const text = ['--help', '--format', 'text'];
     for (const [what, columns, locale, form] of [['97 columns', 97, UTF8, 'oneLine'], ['60 columns', 60, UTF8, 'twoLines'], ['59 columns', 59, UTF8, 'plain'],
         ['the C locale', 97, C_LOCALE, 'plain']] as const) {
         const run = underTerminal(at, text, columns, locale);
-        const help = run.shown.indexOf('commands: ');
+        const help = run.shown.indexOf(HELP);
         assert.ok(run.status === 0 && help > 0, `${what}: ${run.shown.slice(0, 200)}`);
         assert.equal(formOf(run.shown.slice(0, help - 1)), form, `${what}: the banner, then its newline and the help`);
+        const widest = Math.max(...run.shown.slice(help).split('\n').map((line) => line.length));
+        assert.ok(widest <= columns && widest > columns - 12, `${what}: its lines as wide as the terminal: ${widest}`);
+        assert.equal(underTerminal(at, ['--help'], columns, locale).shown, run.shown, `${what}: with no format asked, the same`);
     }
     const file = join(at.dir, 'stderr.txt');
     const redirected = underTerminal(at, text, 97, UTF8, file);
-    assert.ok(redirected.status === 0 && redirected.shown.startsWith('commands: '), `the stderr a file: the help alone on the terminal: ${redirected.shown.slice(0, 200)}`);
+    assert.ok(redirected.status === 0 && redirected.shown.startsWith(HELP), `the stderr a file: the help alone on the terminal: ${redirected.shown.slice(0, 200)}`);
     assert.equal(readFileSync(file, 'utf8'), '', 'and none in the file');
-    const json = underTerminal(at, ['--help'], 97, UTF8);
+    const json = underTerminal(at, ['--help', '--format', 'json'], 97, UTF8);
     assert.ok(json.status === 0 && json.shown.startsWith('{"commands":'), `JSON on a terminal: ${json.shown.slice(0, 200)}`);
 });

@@ -1,10 +1,10 @@
 # The CLI
 
 This page covers `gb`, the command line of GenesysBrain: installing it, its profiles, signing in and the administrator's session, the
-credentials it calls with, the working folder's manifest, what it prints and how it fails, and each group of its commands with what it
-does. Every command but five is an operation of the API, and its help says what that operation says ([What an operation
-promises](promises.md)): `gb --help` lists them all, `gb <command> --help` gives one with its flags and the refusals it may answer. A program
-that calls `gb` reads [Calling the CLI from a program](cli-from-a-program.md).
+credentials it calls with, the working folder's manifest, what it prints and how it fails, and each group of its commands with what it does.
+Every command but five is an operation of the API ([What an operation promises](promises.md)). `gb --help` lists them all by their groups, a
+line each; `gb <command> --help` says of one the line it takes, what it does, each flag with what it is for and whether it is required, and
+an example. A program that calls `gb` reads [Calling the CLI from a program](cli-from-a-program.md).
 
 ## Installing it
 
@@ -158,13 +158,14 @@ another form is refused, `manifest_invalid`, and an `endpoint` that is not the p
 
 ## What it prints
 
-JSON by default, on the standard output, a program's; the diagnostics go to the standard error. `--format text` prints for a person,
-`--format ndjson` a line a JSON value: a job followed with `--wait` prints each state it is seen in, and `--all` -- on a command whose
-operation answers a page -- each item of every page. A page of a list in NDJSON -- `gb keys list`, `apps list`, `administrators list`,
-`members list`, `projects list`, `requests list`, `closing-grants list` or `types list` -- prints its items, one a line, and not its
-`nextCursor`: a program reads those lists whole with `--all`. `gb identities list` and `gb chat history` print the page's other members, its
-cursor among them, on a last line. An answer that carries a secret, a key's or a session's, prints its metadata and where the secret went,
-never the secret.
+JSON by default, on the standard output, a program's; the diagnostics go to the standard error. Help alone prints for a person where a
+terminal reads it, within its width; piped, or with `--format json`, it is JSON, with the refusals each command may answer and the schema of
+each argument. `--format text` prints for a person, help among the rest, `--format ndjson` a line a JSON value: a job followed with `--wait`
+prints each state it is seen in, and `--all` -- on a command whose operation answers a page -- each item of every page. A page of a list in
+NDJSON -- `gb keys list`, `apps list`, `administrators list`, `members list`, `projects list`, `requests list`, `closing-grants list` or
+`types list` -- prints its items, one a line, and not its `nextCursor`: a program reads those lists whole with `--all`. `gb identities list`
+and `gb chat history` print the page's other members, its cursor among them, on a last line. An answer that carries a secret, a key's or a
+session's, prints its metadata and where the secret went, never the secret.
 
 A CLI of 1.0.1 or later takes what a later release's core adds to an answer, as [the SDKs](sdks.md#what-a-later-release-may-answer) do,
 and in JSON prints it as it came. In NDJSON the lists above that leave out their `nextCursor`, and `gb spaces list`, print each item as it
@@ -181,9 +182,9 @@ A reply the masker renders -- a search, a turn, a thread, a tool -- is masked un
 `--clear` on `gb chat history`. In a person's shell (`gb --format text shell`, or `gb --admin`'s) whose text a terminal reads, a line that
 names no consent asks the clear, and `--consent masked` keeps it masked.
 
-In text (`--format text`), its standard error a terminal, the help and a person's shell open with a banner chosen by the terminal's
-width, each block and box character counted as one column: a terminal set to draw East Asian ambiguous characters wide, the default of
-some CJK locales, draws it wider and wraps it.
+Its standard error a terminal, the help a person reads and a shell in text (`--format text`) open with a banner chosen by the terminal's
+width, each block and box character counted as one column: a terminal set to draw East Asian ambiguous characters wide, the default of some
+CJK locales, draws it wider and wraps it.
 
 ## How it fails
 
@@ -210,11 +211,11 @@ masker's certificates. [What an operation promises](promises.md) says what each 
 
 ## Its commands
 
-Each group's commands and what they do. `gb --help` gives each command's session as its operation declares it -- `admin`, under `gb
---admin` alone; `data`, the data plane's session, or a key where its operation takes one; `any`, either session; none, for a command that
-takes no session -- `auth login`, `describe` and `masker certificates`, which need no credential, and the two of `end-users`, which an
-app's key alone calls --, and `gb <command> --help` its flags. `auth logout` and `auth rotate-key` act on the session [Signing
-in](#signing-in-and-the-administrators-session) names, whatever their label.
+Each group's commands and what they do. `gb --help` marks with a star the commands that `gb --admin` alone runs, and `gb --help --format
+json` gives each command's session as its operation declares it -- `admin`, under `gb --admin` alone; `data`, the data plane's session, or a
+key where its operation takes one; `any`, either session; none, for a command that takes no session -- `auth login`, `describe` and `masker
+certificates`, which need no credential, and the two of `end-users`, which an app's key alone calls. `auth logout` and `auth rotate-key` act
+on the session [Signing in](#signing-in-and-the-administrators-session) names, whatever their label.
 
 | Group | Commands | What they do |
 |---|---|---|

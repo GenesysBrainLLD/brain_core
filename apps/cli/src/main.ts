@@ -21,7 +21,7 @@ import { adminKeychainOf } from './adminSession.ts';
 import { bannerOf, unicodeOf } from './banner.ts';
 import { closeAdminSession, edgeToken, login, logout, openAdminSession, rotateKey, signsInAgain, status } from './commands/auth.ts';
 import { history, remove, send } from './commands/chat.ts';
-import { describe, describeCommand } from './commands/describe.ts';
+import { describe, printHelp } from './commands/describe.ts';
 import { listIdentities } from './commands/identities.ts';
 import { adoptKey, createKey } from './commands/keys.ts';
 import { init, profileAdd } from './commands/local.ts';
@@ -33,7 +33,8 @@ import {
     type CommandLine, type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
-import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printRefusal, printResult, type Format } from './output.ts';
+import { columnsOf, listForPerson } from './help.ts';
+import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
 import { systemKeychain } from './store.ts';
 import { textOf } from './text.ts';
@@ -62,6 +63,9 @@ const HANDLERS: Readonly<Record<string, Handler>> = Object.freeze({
     ...TOOL_HANDLERS,
 });
 
+/** What a command is called with more than its operation's inputs by; undefined for any other. */
+export const handlerOf = (pattern: Pattern): Handler | undefined => HANDLERS[pattern.words.join(' ')];
+
 /**
  * The inputs a command gives under another name than their own, by its words: one whose own a global flag holds, which the CLI takes first
  * wherever it stands on the line (args.ts, readArgv), so that the input would never be read.
@@ -72,7 +76,7 @@ const RENAMED: Readonly<Record<string, OwnFlags>> = Object.freeze({ 'types state
 export function ownFlags(pattern: Pattern): OwnFlags {
     const words = pattern.words.join(' ');
     const paged = answersPage(OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation);
-    return { ...RENAMED[words], ...HANDLERS[words]?.flags, ...(paged ? { all: { kind: 'switch' } } : {}) };
+    return { ...RENAMED[words], ...handlerOf(pattern)?.flags, ...(paged ? { all: { kind: 'switch' } } : {}) };
 }
 
 /** A line split as the CLI reads it, each word's and each token's place on it kept. */
@@ -101,7 +105,7 @@ function commandLineOf(ctx: Context, line: Line): CommandLine {
  * to it (spaceNamed). A command it refuses asks nothing of anyone.
  */
 async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
-    const handler = HANDLERS[line.pattern.words.join(' ')];
+    const handler = handlerOf(line.pattern);
     const prepared = handler !== undefined ? await handler.prepare?.(ctx, line)
         : line.pattern.view.operationId === 'getMaskerCertificates' ? undefined : inputsOf(ctx, line.pattern, line.operation, line.parsed);
     spaceNamed(ctx, line);
@@ -116,7 +120,6 @@ async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
 async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
     const { pattern, operation, parsed } = line;
     const view = pattern.view;
-    const key = pattern.words.join(' ');
     const administers = ctx.globals.has('admin') && takesAdminSession(operation);
     if (view.session === 'admin' && !administers) {
         throw refusedHere('admin_session_required', 'use_admin_session', 'An administrator\'s session is required',
@@ -132,7 +135,7 @@ async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
         pattern, operation, parsed, client, status: () => status,
         options: { signal: ctx.io.signal, answered: (s) => { status = s; } },
     };
-    const handler = HANDLERS[key];
+    const handler = handlerOf(pattern);
     if (parsed.flags.get('all') === true) return allPages(ctx, run, prepared, handler?.line);
     if (handler !== undefined) return handler.run(ctx, run, prepared);
     // The masker's certificates are what the anchor verifies, and the command prints the document it verified: the core's, read for the
@@ -342,7 +345,7 @@ async function runShell(ctx: Context): Promise<number> {
  * core's, each with its summary, its next step and the session it wants, and the CLI's own as their views --, and the global flags; off
  * the table, as a command's own help, so with no profile and no request.
  */
-function helpOf(words: readonly string[], at: readonly number[]): Readonly<Record<string, unknown>> {
+function helpOf(words: readonly string[], at: readonly number[]) {
     const begins = (command: string) => words.every((word, i) => command.split(' ')[i + 1] === word);
     const commands = CLI_COMMANDS.filter((c) => begins(c.command)).map((c) => {
         const { summary, nextStep } = OPERATIONS[c.operationId as OperationId] as ClientOperation;
@@ -428,11 +431,15 @@ export async function main(io: Io): Promise<number> {
         // view of `gb --admin`.
         const local = localCommandOf(words, globals.has('admin'));
         if (globals.has('help') || (local !== undefined && words[0] === 'describe' && words.length === 1)) {
-            const helped = local === undefined && words.length > 0 ? commandOf(words, rest) : null;
-            const view = local ?? (helped === null ? helpOf(words, read.at.words) : describeCommand(helped, ownFlags(helped)));
-            // Its view made first: a help refused prints no banner.
-            if (globals.has('help')) printBannerOf(io, format, mcpLine);
-            printResult(io.streams, format, view);
+            // A help prints for a person where text is asked, or at a terminal where no format is: every other output is JSON unless asked.
+            const shown: Format = given === undefined && globals.has('help') && io.terminal?.out === true ? 'text' : format;
+            const pattern = local === undefined && words.length > 0 ? commandOf(words, rest) : null;
+            const listed = local === undefined && pattern === null ? helpOf(words, read.at.words) : null;
+            // What it lists found first: a help refused prints no banner.
+            if (globals.has('help')) printBannerOf(io, shown, mcpLine);
+            if (listed === null) printHelp(io, shown, local ?? { pattern: pattern!, own: ownFlags(pattern!) });
+            else if (shown === 'text') printLines(io.streams, listForPerson(listed.commands, listed.localCommands, columnsOf(io)));
+            else printResult(io.streams, shown, listed);
             return EXIT.ok;
         }
         if (words[0] === 'profile' && words[1] === 'add') return profileAdd(io, places, format, tokensFrom(read, 2));

@@ -147,6 +147,8 @@ export type FlagSpec = {
     readonly whole?: true;
     /** How the command line gives it, where its argument's schema does not say: what the command's help says beside the argument. */
     readonly syntax?: string;
+    /** Taken on the line and never read, its input one the command makes by itself: a line that gives it is told so, and no help lists it. */
+    readonly idle?: true;
 };
 
 /** What a command's flags and bare words gave, `spec` what each flag was read by, and the place of each bare word on the line. */

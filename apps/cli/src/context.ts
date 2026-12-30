@@ -46,10 +46,10 @@ export type Io = {
     readonly signal: AbortSignal;
     /**
      * The terminals the process writes to, as gb.ts reads them: whether its stdout is one, where a shell's text is a person's
-     * (clearByDefault); its stderr's columns where the stderr is one, null where it is none, which the banner is chosen by (banner.ts).
-     * Absent, none, as in a suite's Io.
+     * (clearByDefault), and its columns, which a help is written in (help.ts); its stderr's columns where the stderr is one, null where it is
+     * none, which the banner is chosen by (banner.ts). Absent, none, as in a suite's Io.
      */
-    readonly terminal?: { readonly out: boolean; readonly errColumns: number | null };
+    readonly terminal?: { readonly out: boolean; readonly outColumns?: number | null; readonly errColumns: number | null };
 };
 
 /** What a command runs with once its profile is read. */
@@ -599,6 +599,15 @@ export function flagsOf(operation: ClientOperation, own: OwnFlags = {}): Map<str
     return spec;
 }
 
+/** What a command acts on, which a bare word of its line names: its view's placeholders first, then a path's parameters past the project and the Space. */
+export function targetsOf(pattern: Pattern, operation: ClientOperation): string[] {
+    const targets = operation.inputs.filter((i) => i.in === 'path' && i.name !== 'projectId' && i.name !== 'spaceId').map((i) => i.name);
+    return [...pattern.placeholders, ...targets.filter((t) => !pattern.placeholders.includes(t))];
+}
+
+/** What a DELETE deletes, its path's last parameter; undefined for any other operation. */
+export const deletedOf = (operation: ClientOperation): string | undefined => (operation.method === 'DELETE' ? /\{([A-Za-z]+)\}$/.exec(operation.path)?.[1] : undefined);
+
 /**
  * The inputs of an operation's command, from its flags, each the input its spec names, its bare words, the manifest, and with no consent given
  * the clear a shell's text asks (clearByDefault). What a DELETE deletes, its path's last parameter, comes from its line alone, never the manifest:
@@ -612,16 +621,14 @@ export function inputsOf(ctx: Context, pattern: Pattern, operation: ClientOperat
         if (declared !== undefined) input[declared.name] = valueOf(flag, declared, given);
     }
     const positionals = [...parsed.positionals];
-    // The resource the command acts on, by a bare word: a path's parameter past the project and the Space, the view's placeholders first.
-    const targets = operation.inputs.filter((i) => i.in === 'path' && i.name !== 'projectId' && i.name !== 'spaceId').map((i) => i.name);
-    for (const name of [...pattern.placeholders, ...targets.filter((t) => !pattern.placeholders.includes(t))]) {
+    for (const name of targetsOf(pattern, operation)) {
         if (positionals.length === 0 || input[name] !== undefined) continue;
         input[name] = positionals.shift();
     }
     const named = byName.get('name');
     if (positionals.length > 0 && named !== undefined && named.in === 'body' && input.name === undefined) input.name = positionals.shift();
     if (positionals.length > 0) usage(`the argument ${atPlace(parsed.positionalsAt[parsed.positionals.length - positionals.length]!)}, is one ${pattern.view.command} does not take`);
-    const deleted = operation.method === 'DELETE' ? /\{([A-Za-z]+)\}$/.exec(operation.path)?.[1] : undefined;
+    const deleted = deletedOf(operation);
     if (deleted !== undefined && input[deleted] === undefined) usage(`${pattern.view.command} deletes what its own line names, never the manifest's: give its --${kebab(deleted)}`);
     if (input.consent === undefined && rendersReply(operation) && clearByDefault(ctx)) input.consent = { mode: 'clear' };
     // The manifest gives what the operation requires: an optional member chooses among others, a closing grant's Space or its type, the line's alone.
@@ -634,6 +641,9 @@ export function inputsOf(ctx: Context, pattern: Pattern, operation: ClientOperat
  */
 const OF_THE_SPACE_SAID: ReadonlySet<string> = new Set<OperationId>(['deleteDocument', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'addMember', 'removeMember']);
 
+/** Whether an operation is one of these: its line names its Space, or its folder's manifest names one alone. */
+export const ofTheSpaceSaid = (operation: ClientOperation): boolean => OF_THE_SPACE_SAID.has(operation.operationId);
+
 /**
  * Refuses a line that takes a thing away from a Space, or gives or takes a person's access to it, and leaves the CLI to choose which: one that
  * names none has the manifest's where the manifest names one alone. Of several none is taken, since the first may not be the one meant: a thing
@@ -642,7 +652,7 @@ const OF_THE_SPACE_SAID: ReadonlySet<string> = new Set<OperationId>(['deleteDocu
  * opened for it, by the flag that names the Space.
  */
 export function spaceNamed(ctx: Context, { pattern, operation, parsed }: CommandLine): void {
-    if (!OF_THE_SPACE_SAID.has(operation.operationId) || [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId')) return;
+    if (!ofTheSpaceSaid(operation) || [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId')) return;
     const [command, spaces, named] = [pattern.view.command, new Set(ctx.manifest?.spaces), 'say which with --space <spaceId>'];
     if (spaces.size > 1) usage(`${command} names no Space, and this folder's manifest names ${spaces.size}: ${named}`);
     if (spaces.size === 0) throw refusedHere('invalid_request', 'fix_request', 'An input the operation requires is missing', `${command} names no Space, and no manifest of this folder names one: ${named}`);

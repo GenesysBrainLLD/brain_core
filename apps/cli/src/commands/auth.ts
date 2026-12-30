@@ -191,8 +191,14 @@ async function endAdministratorsToo(ctx: Context, run: CommandRun, kept: Awaited
  * --close-compromise the core ends every session of the person's, and the administrator's this machine keeps are ended and taken away.
  */
 export const login: Handler = {
-    flags: { out: { kind: 'value' }, keychain: { kind: 'switch' } },
+    // The exchange's own inputs, which the sign-in makes: a line that gives one is run, and told that it does nothing.
+    flags: {
+        out: { kind: 'value' }, keychain: { kind: 'switch' }, 'nonce-salt': { kind: 'value', idle: true }, 'provider-token': { kind: 'value', idle: true }, use: { kind: 'value', idle: true },
+    },
     async run(ctx: Context, run: CommandRun): Promise<number> {
+        for (const [flag, { idle }] of run.parsed.spec) {
+            if (idle === true && run.parsed.flags.has(flag)) printDiagnostic(ctx.io.streams)`gb: --${flag} does nothing here: gb auth login makes it by itself`;
+        }
         const destination = reserveDestination(ctx, run.parsed);
         try {
             const key = await generateClientKey({ extractable: true });
