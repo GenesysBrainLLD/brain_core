@@ -121,7 +121,7 @@
 {"path":"packages/masker-wire/src/copies.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":45,"is_test":false}
 {"path":"packages/masker-wire/src/derivedBounds.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":58,"is_test":true}
 {"path":"packages/masker-wire/src/derivedBounds.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":81,"is_test":false}
-{"path":"packages/masker-wire/src/edge.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":878,"is_test":false}
+{"path":"packages/masker-wire/src/edge.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":872,"is_test":false}
 {"path":"packages/masker-wire/src/edgeIdentityList.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":133,"is_test":true}
 {"path":"packages/masker-wire/src/edgeSearch.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":28,"is_test":true}
 {"path":"packages/masker-wire/src/erasureText.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":128,"is_test":true}
@@ -135,7 +135,7 @@
 {"path":"packages/masker-wire/src/memoryId.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":45,"is_test":true}
 {"path":"packages/masker-wire/src/pageList.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":80,"is_test":true}
 {"path":"packages/masker-wire/src/plan.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":172,"is_test":false}
-{"path":"packages/masker-wire/src/policy.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":212,"is_test":false}
+{"path":"packages/masker-wire/src/policy.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":224,"is_test":false}
 {"path":"packages/masker-wire/src/profile.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":59,"is_test":false}
 {"path":"packages/masker-wire/src/settingFiles.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":344,"is_test":true}
 {"path":"packages/masker-wire/src/settingFiles.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":575,"is_test":false}
@@ -780,7 +780,7 @@
 {"path":"services/core/src/worker/accountErasure.test.ts","service":"core","layer":"service","owner":"core/service","loc":808,"is_test":true}
 {"path":"services/core/src/worker/deletionRunner.ts","service":"core","layer":"service","owner":"core/service","loc":195,"is_test":false}
 {"path":"services/core/src/worker/endUserDeletion.test.ts","service":"core","layer":"service","owner":"core/service","loc":340,"is_test":true}
-{"path":"services/core/src/worker/erasureRunner.test.ts","service":"core","layer":"service","owner":"core/service","loc":1355,"is_test":true}
+{"path":"services/core/src/worker/erasureRunner.test.ts","service":"core","layer":"service","owner":"core/service","loc":1341,"is_test":true}
 {"path":"services/core/src/worker/erasureRunner.ts","service":"core","layer":"service","owner":"core/service","loc":487,"is_test":false}
 {"path":"services/core/src/worker/identityRunner.test.ts","service":"core","layer":"service","owner":"core/service","loc":914,"is_test":true}
 {"path":"services/core/src/worker/identityRunner.ts","service":"core","layer":"service","owner":"core/service","loc":332,"is_test":false}
@@ -790,7 +790,7 @@
 {"path":"services/core/src/worker/schedule.ts","service":"core","layer":"service","owner":"core/service","loc":114,"is_test":false}
 {"path":"services/core/src/worker/sealedJob.test.ts","service":"core","layer":"service","owner":"core/service","loc":394,"is_test":true}
 {"path":"services/core/src/worker/upkeepRunner.ts","service":"core","layer":"service","owner":"core/service","loc":132,"is_test":false}
-{"path":"services/masker/src/calls/completion.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":1970,"is_test":true}
+{"path":"services/masker/src/calls/completion.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":1977,"is_test":true}
 {"path":"services/masker/src/calls/completion.ts","service":"masker","layer":"service","owner":"masker/service","loc":689,"is_test":false}
 {"path":"services/masker/src/calls/compute.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":596,"is_test":true}
 {"path":"services/masker/src/calls/compute.ts","service":"masker","layer":"service","owner":"masker/service","loc":151,"is_test":false}
@@ -838,7 +838,7 @@
 {"path":"services/masker/src/calls/refusal.ts","service":"masker","layer":"service","owner":"masker/service","loc":34,"is_test":false}
 {"path":"services/masker/src/calls/release.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":120,"is_test":true}
 {"path":"services/masker/src/calls/release.ts","service":"masker","layer":"service","owner":"masker/service","loc":163,"is_test":false}
-{"path":"services/masker/src/calls/releaseCall.ts","service":"masker","layer":"service","owner":"masker/service","loc":244,"is_test":false}
+{"path":"services/masker/src/calls/releaseCall.ts","service":"masker","layer":"service","owner":"masker/service","loc":245,"is_test":false}
 {"path":"services/masker/src/calls/releaseCost.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":35,"is_test":true}
 {"path":"services/masker/src/calls/replyRender.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":61,"is_test":true}
 {"path":"services/masker/src/calls/replyRender.ts","service":"masker","layer":"service","owner":"masker/service","loc":230,"is_test":false}
@@ -1776,7 +1776,7 @@
 {"path":"tools/sealed/profileWithholding.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":377,"is_test":true}
 {"path":"tools/sealed/publication.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":35,"is_test":true}
 {"path":"tools/sealed/questionMask.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":92,"is_test":true}
-{"path":"tools/sealed/questionNames.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":166,"is_test":true}
+{"path":"tools/sealed/questionNames.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":218,"is_test":true}
 {"path":"tools/sealed/readerView.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":307,"is_test":true}
 {"path":"tools/sealed/recordKeys.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":113,"is_test":true}
 {"path":"tools/sealed/rings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":106,"is_test":true}

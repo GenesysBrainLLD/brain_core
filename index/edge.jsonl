@@ -10850,11 +10850,13 @@
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import-type"}
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"packages/masker-wire/src/testing/steps.ts","kind":"import"}
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
+{"from_module":"tools/sealed/questionNames.test.ts","to_module":"services/core/src/repositories/testing/columnScan.ts","kind":"import"}
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"services/core/src/repositories/testing/releaseSwitches.ts","kind":"import"}
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"services/masker/src/categories.ts","kind":"import"}
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"services/masker/src/model/testing/releaseDouble.ts","kind":"import"}
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"services/masker/src/ner/port.ts","kind":"import-type"}
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"services/masker/src/ner/testing/nerDouble.ts","kind":"import"}
+{"from_module":"tools/sealed/questionNames.test.ts","to_module":"tools/sealed/testing/erasures.ts","kind":"import"}
 {"from_module":"tools/sealed/questionNames.test.ts","to_module":"tools/sealed/testing/world.ts","kind":"import"}
 {"from_module":"tools/sealed/readerView.test.ts","to_module":"packages/client/src/index.ts","kind":"import"}
 {"from_module":"tools/sealed/readerView.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import-type"}
