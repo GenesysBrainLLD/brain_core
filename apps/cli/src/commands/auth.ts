@@ -23,9 +23,10 @@ import {
     CredentialNotStored, clientOf, commandLine, credentialOf, inputsOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context,
     type Handler, type Io,
 } from '../context.ts';
+import { credentialLines } from '../emptyKeys.ts';
 import { EXIT, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
 import {
-    CREDENTIALS_FILE, KEYCHAIN_SERVICE, edgeTokenAccount, readCredentialFile, readFromKeychain, sessionAccount, storeInKeychain, type Stored, type StoredCredential,
+    CREDENTIALS_FILE, KEYCHAIN_SERVICE, edgeTokenAccount, readFromKeychain, sessionAccount, storeInKeychain, type Stored, type StoredCredential,
 } from '../store.ts';
 
 /**
@@ -70,6 +71,16 @@ async function keptSession(ctx: Context, command: string): Promise<{ readonly ac
 }
 
 /**
+/** The session the file GB_CREDENTIALS names keeps, at `path`, for the command that acts on it, `act` what it does to one; a file that holds none refused. */
+async function fileSession(path: string, command: string, act: 'end' | 'rotate'): Promise<{ readonly stored: StoredCredential; readonly credential: Credential }> {
+    const { GB_SESSION: bearer, GB_CLIENT_KEY: clientKey, GB_PERSON: person } = credentialLines(path);
+    if (bearer === undefined || clientKey === undefined) {
+        throw refusedHere('another_credential_named', 'fix_request', 'GB_CREDENTIALS names no session', `${CREDENTIALS_FILE} holds no session for gb ${command} to ${act}; without GB_CREDENTIALS it ${act}s the session this profile keeps in the keychain`);
+    }
+    const stored: StoredCredential = { format: 'gb-credential/1', kind: 'session', bearer, clientKey, use: 'data', ...(person === undefined ? {} : { person }) };
+    return { stored, credential: await credentialOf(stored) };
+}
+
  * The system's browser opened on `url`: $BROWSER when set, else the system's opener, handed the CLI's environment without its credentials
  * (children.ts); with --no-browser the URL is handed to the person.
  */
@@ -299,12 +310,7 @@ export const logout: Handler = {
         if (ctx.globals.has('admin')) return endAdministrators(ctx, run);
         const file = ctx.io.env.GB_CREDENTIALS;
         if (file !== undefined && file !== '') {
-            const values = readCredentialFile(file, CREDENTIALS_FILE);
-            if (values.GB_SESSION === undefined || values.GB_CLIENT_KEY === undefined) {
-                throw refusedHere('another_credential_named', 'fix_request', 'GB_CREDENTIALS names no session',
-                    `${CREDENTIALS_FILE} holds no session for gb auth logout to end; without GB_CREDENTIALS it ends the session this profile keeps in the keychain`);
-            }
-            const credential = await credentialOf({ format: 'gb-credential/1', kind: 'session', bearer: values.GB_SESSION, clientKey: values.GB_CLIENT_KEY, use: 'data' });
+            const { credential } = await fileSession(file, 'auth logout', 'end');
             // The keychain is not where this session is: one that does not answer is said, and refuses nothing here.
             const kept = await adminSessionsKept(ctx).catch((error: unknown) => {
                 sayAdministratorsLeft(ctx, error);

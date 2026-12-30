@@ -55,6 +55,15 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ## [1.0.3] - 2026-12-30
 
+### Fixed
+
+- **An empty `GB_API_KEY` or `GB_CLIENT_KEY` never makes a command act as somebody else.** Every command that asks the core for anything
+  refuses it by its name, before any request, in the environment and in a credentials file. Until now a command that takes a session alone,
+  as `gb keys list` or `gb auth logout`, went on with the session it found next, and one that takes a key refused it without naming it.
+- A session's item in the keychain that is for neither `data` nor `admin`, which no sign-in writes, is refused, `keychain_failed`.
+- `gb profile add` refuses as its `--client-id` the guide's own word for an id, between `<` and `>`, which made a profile no one could sign in
+  with.
+
 ### Upgrade notes
 
 - **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.2 and older no longer start on the

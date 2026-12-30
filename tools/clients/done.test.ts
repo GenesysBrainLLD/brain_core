@@ -1,26 +1,20 @@
 // What a command says it did (apps/cli/src/done.ts), on its stderr: every command by the declaration whose answer is empty, against a core that
-// answers it 204 and nothing, and every list by its pages, whose cursor NDJSON leaves out, the CLI in this process with its sessions in a
-// stand-in of Linux's keychain (testing/secretTool.ts); and on the real core and the real masker the writes whose Space the working folder's
-// manifest chose among several, the local MCP server's among them.
+// answers it 204 and nothing, and every list by its pages, whose cursor NDJSON leaves out, the CLI in this process (testing/beforeCore.ts);
+// and on the real core and the real masker the writes whose Space the working folder's manifest chose among several, the local MCP server's
+// among them.
 
-import { test, type TestContext } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { kebab } from '../../apps/cli/src/args.ts';
 import { PATTERNS, deletedOf, ofTheSpaceSaid, type Pattern } from '../../apps/cli/src/context.ts';
-import { handlerOf, main, ownFlags } from '../../apps/cli/src/main.ts';
-import { sessionAccount } from '../../apps/cli/src/store.ts';
-import { mintTestAnchor } from '../../packages/anchor/src/testing/testAnchor.ts';
-import { MCP_PROTOCOL_VERSION, OPERATIONS, answersPage, exportClientKey, generateClientKey, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
+import { handlerOf, ownFlags } from '../../apps/cli/src/main.ts';
+import { MCP_PROTOCOL_VERSION, OPERATIONS, answersPage, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
 import { problemOf } from '../../packages/surface/src/problems.ts';
+import { beforeCore } from './testing/beforeCore.ts';
 import { maskerGoneAt } from './testing/documents.ts';
 import { ok, personMakesWorkspace } from './testing/person.ts';
-import { secretTool } from './testing/secretTool.ts';
 import { clientsWorld } from './testing/world.ts';
 
 const operationOf = (pattern: Pattern) => OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation;
@@ -39,55 +33,6 @@ function lineOf(pattern: Pattern): string[] {
     const others = operation.inputs.filter((input) => input.in === 'path' && !embedded.some(([, name]) => name === input.name));
     return [...pattern.words, ...embedded.flatMap(([flag, name]) => [`--${flag}`, idOf(operation, name)]), ...others.flatMap(({ name }) => [`--${kebab(name)}`, idOf(operation, name)])];
 }
-
-/** The CLI in this process before a core that answers every request `answer`, and the lines its stderr said past the one that takes the kept session up. */
-async function beforeCore(t: TestContext) {
-    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gb-done-')));
-    t.after(() => rmSync(dir, { recursive: true, force: true }));
-    const answer = { status: 204, body: '' };
-    const asked: string[] = [];
-    const core = createServer((request, response) => {
-        asked.push(String(request.url));
-        request.resume();
-        request.on('end', () => response.writeHead(answer.status, { 'content-type': answer.status === 200 ? 'application/json' : 'application/problem+json' }).end(answer.body));
-    });
-    await new Promise<void>((resolve) => { core.listen(0, '127.0.0.1', resolve); });
-    t.after(() => { core.closeAllConnections(); core.close(); });
-    const tool = secretTool(t);
-    const path = process.env.PATH;
-    process.env.PATH = tool.env.PATH;
-    t.after(() => { process.env.PATH = path; });
-    const work = join(dir, 'work');
-    mkdirSync(work);
-    const anchor = join(dir, 'anchor.json');
-    writeFileSync(anchor, JSON.stringify(mintTestAnchor().spec), { mode: 0o600 });
-    const clientKey = await exportClientKey(await generateClientKey({ extractable: true }));
-    const gb = async (argv: readonly string[], env: Readonly<Record<string, string>> = {}) => {
-        const said = { out: '', err: '' };
-        const status = await main({
-            argv, env: { HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_STATE_HOME: join(dir, 'state'), TZ: 'UTC', ...env }, cwd: work, platform: 'linux', signal: new AbortController().signal,
-            streams: { out: (text) => { said.out += text; }, err: (text) => { said.err += text; } },
-            stdin: async () => '', lines: async function* () {}, input: async function* () {}, read: (file) => readFileSync(file),
-        });
-        return { status, out: said.out, lines: said.err.split('\n').filter((line) => line !== '' && !line.endsWith(` is taken up, until ${UNTIL}`)) };
-    };
-    const connect = `http://127.0.0.1:${(core.address() as AddressInfo).port}`;
-    const added = await gb(['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--connect', connect, '--environment', 'dev', '--issuer', 'https://idp.test.example', '--client-id', 'TEST', '--anchor', anchor]);
-    assert.equal(added.status, 0, added.out + added.lines.join('\n'));
-    const item = (bearer: string, more: object) => Buffer.from(JSON.stringify({ format: 'gb-credential/1', kind: 'session', bearer, clientKey, expiresAt: UNTIL, ...more }), 'utf8').toString('base64url');
-    return {
-        gb, answer, asked, key: { GB_API_KEY: `gbk_${'K'.repeat(43)}`, GB_CLIENT_KEY: clientKey },
-        /** The two sessions the keychain keeps, put back as a sign-in leaves them. */
-        kept: () => {
-            tool.put('genesysbrain', sessionAccount('TEST'), item(`gbs_${'D'.repeat(43)}`, { use: 'data' }));
-            const bearer = `gbs_${'A'.repeat(43)}`;
-            tool.put('genesysbrain/TEST/admin-session', createHash('sha256').update(`gb-admin-session/1\0${bearer}`).digest('hex').slice(0, 32), item(bearer, { use: 'admin', endpoint: 'https://test.example' }));
-        },
-    };
-}
-
-/** An end no clock of a suite reaches. */
-const UNTIL = '2099-01-01T00:00:00.000Z';
 
 // @lesson -- red with a command that prints nothing where its answer is empty (apps/cli/src/main.ts, runOperation; commands/chat.ts, remove;
 // commands/auth.ts, logout and rotateKey): whoever typed a deletion cannot tell it from a line that did nothing. A command a later release

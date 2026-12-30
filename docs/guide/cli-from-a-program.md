@@ -279,15 +279,18 @@ The program never reads a credential. The CLI does, in the order [Which credenti
 with](cli.md#which-credential-a-command-calls-with) gives; for a program:
 
 1. `GB_API_KEY` and `GB_CLIENT_KEY`, a CI's variables: the API key, and the PKCS#8 of the client key it is bound to, base64 or PEM. One
-   without the other is refused (exit 2). `GB_APP` beside them, the key's app's id, names the writer a document's plan is bound to, so that
-   the key's heir resumes a document the key stopped; without it a document is refused before any request (`usage`, exit 2): a plan is
-   never a token's. A `GB_APP` that is no app's id is refused (exit 2). The CLI cannot tie `GB_APP` to the key without a request: a
-   `GB_APP` of another app resumes that app's plan, and the line of a resumption on the standard error names whose plan it follows.
+   without the other is refused (exit 2). One set and empty is refused by its name before any request, by every command that asks the core
+   for anything, whichever credential it takes: `usage`, exit 2, where the other is not set, `credential_invalid`, exit 3, where it is.
+   `GB_APP` beside them, the key's app's id, names the writer a document's plan is bound to, so that the key's heir resumes a document the
+   key stopped; without it a document is refused before any request (`usage`, exit 2): a plan is never a token's. A `GB_APP` that is no
+   app's id is refused (exit 2). The CLI cannot tie `GB_APP` to the key without a request: a `GB_APP` of another app resumes that app's
+   plan, and the line of a resumption on the standard error names whose plan it follows.
 2. `GB_CREDENTIALS`: a file of the user's at 0600, as `--out` writes one, read through one open: a regular file, the user's, at 0600 or
    tighter, and on macOS with no ACL entry that lets another read it; a link is followed, every check made of the file it reaches. A file
    others can read is refused (`credential_file_exposed`, exit 2), and one that does not open or read, or is no regular file, by its setting
    and the system's code alone (`file_unreadable`, exit 2). A key's file names its app (`GB_APP`), a session's who signed in (`GB_PERSON`):
-   what a document's plan is bound to. A session's file with no `GB_PERSON` sends no document (`usage`, exit 2).
+   what a document's plan is bound to. A session's file with no `GB_PERSON` sends no document (`usage`, exit 2). A file that holds an empty
+   `GB_API_KEY` or `GB_CLIENT_KEY` is refused by that name (`credential_invalid`, exit 3).
 3. The system's keychain -- macOS's Keychain, Linux's Secret Service --: the item of the manifest's project and app, where `gb keys create`
    put the key. A profile's keychain file (`--keychain` of `gb profile add`) is refused unless it is a keychain's file (exit 2), before
    `security` is run: given another file, `security` would write into the login keychain.

@@ -123,14 +123,16 @@ same by itself, and says so with the reason.
 ## Which credential a command calls with
 
 Under `gb --admin` an operation of the administration takes the administrator's session. Otherwise an operation an API key may call takes
-`GB_API_KEY` and `GB_CLIENT_KEY` from the environment, which go together. Where they are not set and `GB_CREDENTIALS` names a file, that
-file alone is read: its key where it holds one, else, where the operation also takes a session, its session; nothing else is tried. Only
-where no file is named does the CLI take the key the keychain holds for the manifest's project and app, then, where the operation also takes
-a session, the profile's session in the keychain. So a command given a session's file, or run with no file named where neither the
-environment nor the manifest's app gives a key, calls as the person who signed in, with their whole reach, and a file named that holds
-neither is refused, `credential_missing`: give an agent a key's file, and check with `gb auth status`, in the agent's environment, that it
-calls as that key. A key never administers: it issues no key, app or policy -- the CLI calls such an operation with a session alone, and the
-SDKs refuse a key there, `key_not_accepted`. A credentials file is the one `--out` writes, lines `NAME=value`, at 0600 and the user's alone.
+`GB_API_KEY` and `GB_CLIENT_KEY` from the environment, which go together: one of them set and empty, as a CI leaves a secret it was not
+given, is refused by its name, by every command that asks the core for anything, and never leaves the command to the next credential. Where
+they are not set and `GB_CREDENTIALS` names a file, that file alone is read: its key where it holds one, else, where the operation also
+takes a session, its session; nothing else is tried. Only where no file is named does the CLI take the key the keychain holds for the
+manifest's project and app, then, where the operation also takes a session, the profile's session in the keychain. So a command given a
+session's file, or run with no file named where neither the environment nor the manifest's app gives a key, calls as the person who signed
+in, with their whole reach, and a file named that holds neither is refused, `credential_missing`: give an agent a key's file, and check with
+`gb auth status`, in the agent's environment, that it calls as that key. A key never administers: it issues no key, app or policy -- the CLI
+calls such an operation with a session alone, and the SDKs refuse a key there, `key_not_accepted`. A credentials file is the one `--out`
+writes, lines `NAME=value`, at 0600 and the user's alone.
 
 ## The working folder's manifest
 

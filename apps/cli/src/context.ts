@@ -15,10 +15,11 @@ import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
 import { USER_AGENT, userAgentOf } from '../../../packages/surface/src/userAgent.ts';
 import { AgainClient, type Again } from './againClient.ts';
 import { flagOf, kebab, usage, valueOf, type FlagSpec, type Parsed } from './args.ts';
+import { credentialLines } from './emptyKeys.ts';
 import type { Format, Streams } from './output.ts';
 import { PROFILE_ANCHOR, anchorStateFile, callStores, certificatesFile, readAnchor, withManifest, type Manifest, type Places, type Profile } from './profile.ts';
 import {
-    CREDENTIALS_FILE, KEYCHAIN_SERVICE, PROFILE_KEYCHAIN, credentialFileText, edgeTokenFileText, keychainFileProblem, keyAccount, outcomeUnknown, readCredentialFile, readFromKeychain,
+    KEYCHAIN_SERVICE, PROFILE_KEYCHAIN, credentialFileText, edgeTokenFileText, keychainFileProblem, keyAccount, outcomeUnknown, readFromKeychain,
     reserveSecretFile, secretFileTarget, sessionAccount, storeInKeychain, type Keychain, type ServiceKeychain, type Stored, type StoredCredential, type StoredEdgeToken,
 } from './store.ts';
 import { platformCodeOf } from '../../../packages/sdk/src/client.ts';
@@ -236,7 +237,7 @@ type CredentialsFile = { readonly named: boolean; read(): Readonly<Record<string
 function credentialsFile(env: Readonly<Record<string, string | undefined>>): CredentialsFile {
     const path = env.GB_CREDENTIALS;
     let values: Readonly<Record<string, string>> | undefined;
-    return { named: path !== undefined && path !== '', read: () => (values ??= readCredentialFile(path!, CREDENTIALS_FILE)) };
+    return { named: path !== undefined && path !== '', read: () => (values ??= credentialLines(path!)) };
 }
 
 /**

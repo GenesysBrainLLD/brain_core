@@ -34,6 +34,7 @@ import {
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
 import { sayChosen, sayGone, sayNextPage } from './done.ts';
+import { noEmptyKey } from './emptyKeys.ts';
 import { columnsOf, listForPerson } from './help.ts';
 import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
@@ -466,6 +467,7 @@ export async function main(io: Io): Promise<number> {
             const parsed = parseFlags(tokens, new Map(), at);
             if (parsed.positionals.length > 0) usage(`the argument ${atPlace(parsed.positionalsAt[0]!)}, is one ${bare} does not take`);
         }
+        noEmptyKey(io.env);
         const manifest = readManifest(io.cwd, io.streams);
         const { name, profile } = selectProfile(places, named, manifest, typeof flagged === 'string' ? '--profile' : 'GB_PROFILE');
         const ctx: Context = {
