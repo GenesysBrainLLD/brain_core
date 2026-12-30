@@ -392,8 +392,7 @@ const holdsText = (column: Column, text: string): SQL => (asRowsWrite(text).leng
 const someHolds = (texts: Column, text: string): SQL => (asRowsWrite(text).length > 1 ? someHoldsOne(texts, [text])
     : sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text) WHERE pg_catalog.strpos(pg_catalog.lower(held.text), pg_catalog.lower(${text}::pg_catalog.text)) > 0)`);
 /** A list of handles holding one, through the list's GIN index, whose predicate the first term states. */
-const holdsTag = (tags: Column, tag: string | Column): SQL =>
-    sql`(pg_catalog.cardinality(${tags}) > 0 AND ${tags} OPERATOR(pg_catalog.@>) ARRAY[${typeof tag === 'string' ? sql`${tag}::pg_catalog.text` : tag}])`;
+const holdsTag = (tags: Column, tag: string): SQL => sql`(pg_catalog.cardinality(${tags}) > 0 AND ${tags} OPERATOR(pg_catalog.@>) ARRAY[${tag}::pg_catalog.text])`;
 /** A list of handles holding one of a list's, through the same index. */
 const holdsOne = (tags: Column | SQL, list: SQL): SQL => sql`(pg_catalog.cardinality(${tags}) > 0 AND ${tags} OPERATOR(pg_catalog.&&) ${list})`;
 

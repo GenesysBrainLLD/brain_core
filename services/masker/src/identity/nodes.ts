@@ -1,13 +1,13 @@
-// The step's nodes and what the judge reads of each, functions of the documents present alone and never of their order:
-// a node is a name's identity, the tag of its written form; its type the majority of the types its mentions were detected as, at a tie
-// the type's name first, one no context gave counted only where none did, never the type the registry saved; its shown name the surface the most pages give
-// it, at a tie the string; its evidence, a window of each of its mentions, 160 code points of the rebuilt page on each side and the
-// mention between « and ». A pair's passages are chosen for the pair: of a node's windows, the one holding the most of the other name's
-// words, at a tie the one of the most words, then the smallest SHA-256; beside it the one adding the most words that one lacks, none where
-// none adds. A word is three letters or more, past the window's own mention, no function word. What the judge reads is a function of the
-// documents' text, the same in every store that holds them. The judge's user text is a node's name and passages, then the other's, then
-// what is told of two names that their writing or a legal form alone may part, then the question: one reading with the smaller id first, one
-// the other way.
+// The step's nodes and what the judge reads of each, functions of the documents present alone and never of their order: a node is a name's
+// identity, the tag of its written form; its type the majority of the types its mentions were detected as, at a tie the type's name first,
+// one no context gave counted only where none did, never the type the registry saved; its shown name the surface the most pages give it, at
+// a tie the string; its evidence, a window of each of its mentions, 160 code points of the rebuilt page on each side and the mention
+// between « and ». A pair's passages are chosen for the pair: of a node's windows, the one holding the most of the other name's words, at a
+// tie the one of the most words, then the smallest SHA-256; beside it the one adding the most words that one lacks, none where none adds. A
+// word is three letters or more, past the window's own mention, no function word. What the judge reads is a function of the documents'
+// text, the same in every store that holds them. The judge's user text is a node's name and passages, then the other's, then what is told
+// of two names that their writing or a legal form alone may part, then the question: one reading with the smaller id first, one the other
+// way.
 
 import { createHash } from 'node:crypto';
 import { FUNCTION_WORDS } from '../detectors/words.ts';
