@@ -174,7 +174,8 @@ spec:
         # next, past which Kubernetes evicts the pod.
         - name: scratch
           emptyDir: { sizeLimit: 1Gi }
-  # The driver's cache of the judge's kernels, which mlx names anew at each start: 21 MB more each on a 24 GB card, up to the driver's bound.
+  # The driver's cache of the judge's kernels, which mlx names anew at each start: some 21 MB more each time on a 24 GB card, up to the 1 GiB
+  # that the driver keeps by default, half of what is asked here.
   volumeClaimTemplates:
     - metadata:
         name: judge-cache
