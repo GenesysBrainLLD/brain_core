@@ -106,7 +106,7 @@ spec:
             - { name: HOME, value: /tmp }
           resources:
             limits: { nvidia.com/gpu: 1 }
-          # Its first start on a GPU compiles mlx's kernels before it says it is ready: some 97 s, within its 300 s.
+          # Each start compiles mlx's kernels on the GPU before it says it is ready: some 97 s, within its 300 s.
           startupProbe:
             exec:
               command: ["python3", "-I", "/opt/genesysbrain/runtime-health.py", "/run/masker/runtimes/judge.sock"]
@@ -174,7 +174,7 @@ spec:
         # next, past which Kubernetes evicts the pod.
         - name: scratch
           emptyDir: { sizeLimit: 1Gi }
-  # The judge's compiled kernels, kept for its next start: 102 MB measured on a 24 GB card; 2 Gi, room for a driver's or a model's next.
+  # The driver's cache of the judge's kernels, which mlx names anew at each start: 21 MB more each on a 24 GB card, up to the driver's bound.
   volumeClaimTemplates:
     - metadata:
         name: judge-cache
