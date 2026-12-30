@@ -50,7 +50,8 @@ reach. Check the caller with `gb auth status` in the host's environment before a
 asks the core the same each time a host asks for its tools, and lists those the key may call ([What a key lets them
 do](#what-a-key-lets-them-do)). It seals for the masker each call of a sealed operation -- an ingest, a search, a tool --, as the CLI does;
 the job's state, the Spaces, the catalog and the feed are signed calls. It reads one message a line from its standard input, with no bound
-on a line's length: a host that never ends a line grows the server's memory until the host ends it.
+on a line's length: a host that never ends a line grows the server's memory until the host ends it. It ends when its input closes, and at a
+SIGTERM though its input is left open, a second later at the most where the host reads its output no more: what is under way is cancelled.
 
 A host runs it as a command in that folder, the key's file in its environment, and a `PATH` that holds the folders of `gb` and of Node and
 the system's own, `/usr/bin` and `/bin`, whose tools `gb`'s launcher calls. In a host's configuration, that is:
@@ -309,8 +310,8 @@ one project or another.
 
 A list so opens the system's keychain only where the working folder's manifest names an app and neither a variable nor a file gives the key,
 and for that app's key alone. Where the keychain is locked, its tool may ask for the password as the host starts: it is given those two
-seconds, or until the host closes the server's input, and is then ended, the twelve listed. Unlock the keychain before the host starts, or
-give the key in a file.
+seconds, or until the host ends the server, and is then ended, the twelve listed. Unlock the keychain before the host starts, or give the
+key in a file.
 
 - **`ingest`**: `genesysbrain_ingest`, in the key's write cone alone, and `genesysbrain_get_job` of the jobs its lineage wrote: its own,
   those of the keys it replaced, and, while it still holds after its rotation, its heir's. It reads neither the catalog nor the list of its

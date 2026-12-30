@@ -25,6 +25,7 @@ import {
     CLIENT_STEPS, GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
 } from '../../../../packages/sdk/src/index.ts';
 import { chosenText } from '../done.ts';
+import { interruption, nextLine } from '../nextLine.ts';
 import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf } from '../output.ts';
 import { withManifest, type Manifest } from '../profile.ts';
 
@@ -247,7 +248,7 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     }
 }
 
-/** The server, until its stdin closes: 0. */
+/** The server, until its stdin closes or its signal ends it, its host's input left open or not: 0. */
 export async function serveMcp(host: McpHost): Promise<number> {
     const mint = mintedFor(host.now ?? Date.now);
     const serverInfo = { name: 'genesysbrain', version: host.version };
@@ -331,12 +332,17 @@ export async function serveMcp(host: McpHost): Promise<number> {
         }
     };
 
-    for await (const line of host.lines()) {
+    const interrupted = interruption(host.signal);
+    const lines = host.lines()[Symbol.asyncIterator]();
+    for (;;) {
         if (host.signal.aborted) break;
         if (line.trim() === '') continue;
         let read: McpRead;
         try {
             read = readMessage(line);
+        const next = await nextLine(lines, interrupted);
+        if (next === null || next.done === true) break;
+        const line = next.value;
         } catch {
             fail(undefined, { code: RPC.parseError, refusal: MCP_REFUSALS.notJson });
             continue;
@@ -352,7 +358,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
         pending.add(running);
         void running.finally(() => pending.delete(running));
     }
-    // The stdin closed: what is in flight is cancelled, and the server ends (basic/transports/stdio).
+    // The stdin closed, or a signal came: what is in flight is cancelled, and the server ends (basic/transports/stdio).
     for (const controller of inFlight.values()) controller.abort();
     await Promise.allSettled([...pending]);
     return 0;

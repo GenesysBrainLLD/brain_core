@@ -36,6 +36,7 @@ import { serveMcp } from './mcp/server.ts';
 import { sayChosen, sayGone, sayNextPage } from './done.ts';
 import { noEmptyKey } from './emptyKeys.ts';
 import { columnsOf, listForPerson } from './help.ts';
+import { interruption, nextLine } from './nextLine.ts';
 import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
 import { systemKeychain } from './store.ts';
@@ -321,17 +322,11 @@ async function runShell(ctx: Context): Promise<number> {
     };
     // A signal ends the shell while it waits for a line as well as while a command runs: the read yields to it, and the session is
     // closed by the caller's finally.
-    const interrupted = new Promise<null>((resolve) => {
-        if (ctx.io.signal.aborted) resolve(null);
-        ctx.io.signal.addEventListener('abort', () => resolve(null), { once: true });
-    });
+    const interrupted = interruption(ctx.io.signal);
     const lines = boundedLines(ctx.io.input(), SHELL_LINE_BYTES);
     for (;;) {
         if (ctx.io.signal.aborted) break;
-        const next = lines.next();
-        // A read a signal overtook ends with the process (gb.ts), its outcome no one's.
-        next.catch(() => undefined);
-        const read = await Promise.race([next, interrupted]);
+        const read = await nextLine(lines, interrupted);
         if (read === null) return EXIT.other;
         if (read.done === true) break;
         const line = read.value;
