@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeMasked, parseTags, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_ENTITY_ANCHORS } from '../../../../packages/masker-wire/src/index.ts';
-import type { Reading } from '../categories.ts';
+import { type Reading, TAG_TYPE } from '../categories.ts';
 import type { NameType } from '../entities.ts';
 import { WINDOW_PLAN } from '../ner/model.ts';
 import { beside, modelBeside, type ReadBeside } from '../ner/testing/readBeside.ts';
@@ -96,7 +96,10 @@ test('@lesson a number takes the tag of a record\'s key where the tag hides the 
     for (const own of ['the last 40 orders', 'born in 1987', 'at 10:30', 'is it 521.88 long?', 'is 344/55 open?', '40% of it', 'by -40 points', 'by +40 points', 'some ~40 people', 'at 40\u00b0', '40', 'gone -40/', 'gone /40%']) {
         assert.equal(await ask(own, all), own);
         const [value] = /[-+~]?\d[\d:./]*[%\u00b0]?/u.exec(own)!;
-        for (const reading of ['amount', 'dob'] as const) assert.match(await ask(own, all, [{ surface: value.replace(/[%\u00b0]$/u, ''), as: reading }]), /\[(?:AMOUNT|DOB)_[0-9a-f]{16}_1\]/u, `${own}, read as ${reading}`);
+        for (const reading of ['amount', 'dob'] as const) {
+            const tags = parseTags(await ask(own, all, [{ surface: value.replace(/[%\u00b0]$/u, ''), as: reading }]));
+            assert.deepEqual(tags.map((tag) => (tag.kind === 'tier3' ? tag.type : tag.kind)), [TAG_TYPE[reading]], `${own}, read as ${reading}`);
+        }
     }
     const share = held([key('50 %')], [codeId('50 %', as)]);
     assert.match(await ask('with 50 % of it', share, [{ surface: '50 %', as: 'amount' }]), /with \[AMOUNT_[0-9a-f]{16}_1\] of it/u, 'a percentage whose sign a space parts, read whole');
