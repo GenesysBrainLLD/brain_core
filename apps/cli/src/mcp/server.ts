@@ -26,7 +26,7 @@ import {
 } from '../../../../packages/sdk/src/index.ts';
 import { chosenText } from '../done.ts';
 import { interruption, nextLine } from '../nextLine.ts';
-import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf } from '../output.ts';
+import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf, stepSaid } from '../output.ts';
 import { withManifest, type Manifest } from '../profile.ts';
 
 /** What the server runs with: the CLI's streams and stdin's lines, a signal, and a client for an operation's call. */
@@ -174,13 +174,13 @@ const wroteNothing = ({ code, nextStep }: GenesysBrainError): boolean => NOTHING
  * which no refusal of its client carries. `unwritten` where nothing was, by the call or by the same one before it: it is called again, however
  * long after. None where its code's step is its own.
  */
-function calledAgain(tool: string, reads: boolean, unwritten: boolean, { code, action, problem, nextStep }: GenesysBrainError): string | undefined {
+function calledAgain(tool: string, reads: boolean, unwritten: boolean, error: GenesysBrainError): string | undefined {
+    const { code, action, problem, nextStep } = error;
     const read = `Call ${tool} again`;
     const same = `the same call within ${KEPT} of the first, with the same arguments and while this server goes on running, is the same write. `
         + `Any other is another write: where you may not search, stop and tell your person; where you may, ${LOOK_FOR_A_WRITE}.`;
     // A write may have been made where the SDK says so, of an answer it refused or of a try that had none, and where the core failed inside.
-    const said = nextStep?.indexOf(CLIENT_STEPS.perhaps_written) ?? -1;
-    const perhaps = !reads && (code === 'internal' || said >= 0 || (code === 'unavailable' && problem === null));
+    const perhaps = !reads && (code === 'internal' || nextStep?.includes(CLIENT_STEPS.perhaps_written) === true || (code === 'unavailable' && problem === null));
     const steps: Readonly<Record<string, string>> = {
         ...doorSteps({ read, written: '', anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
         unavailable: `${read} in a minute.`,
@@ -202,7 +202,7 @@ function calledAgain(tool: string, reads: boolean, unwritten: boolean, { code, a
     };
     if (!perhaps) return own();
     // First its cause's own step, this server's or the one the SDK says before that of the write, where it says one.
-    const first = own() ?? nextStep?.slice(0, said).trimEnd() ?? '';
+    const first = own() ?? stepSaid(error)?.split(CLIENT_STEPS.perhaps_written, 1)[0]?.trimEnd() ?? '';
     return `${first}${first === '' ? '' : ' '}The write may have been made: ${same}`;
 }
 

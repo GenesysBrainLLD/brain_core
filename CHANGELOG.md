@@ -50,6 +50,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 ### Changed
 
 - `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records go on.
+- The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.
+  Every step that this project's core says is shorter.
 - **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: there, with no format asked, help is now a person's
   text. Any other answer stays JSON at a terminal as well.
 - The help of `gb auth login` lists what its line reads alone. `--nonce-salt`, `--provider-token` and `--use`, which it named and never read,

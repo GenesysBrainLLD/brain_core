@@ -7,9 +7,8 @@
 // (x-gb-cli-output): the members the view's stdout schema names, held to it before a byte is printed, and of what a later release's holds
 // beside, which may be a secret, how many members alone (printProjection). WHAT THE CLI PRINTS IS REDACTED, BOUNDED AND
 // PRINTABLE: every string redacted of each secret the process knows (packages/sdk/src/secret.ts), and before it is cut, so that no head
-// of a secret survives a cut inside it; a peer's text bounded, but for a refusal's next step, which may be the core's own words (printRefusal);
-// every line on the stderr printDiagnostic's, the one way the CLI writes there; a character a terminal acts on written as its escape, as
-// JSON writes its own.
+// of a secret survives a cut inside it; a peer's text bounded, the next step of its refusal among it (stepSaid); every line on the stderr
+// printDiagnostic's, the one way the CLI writes there; a character a terminal acts on written as its escape, as JSON writes its own.
 
 import { deref, isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../../packages/surface/src/jsonSchema.ts';
 import { opened } from '../../../packages/surface/src/opened.ts';
@@ -23,8 +22,8 @@ import type { Stored } from './store.ts';
 import { platformCodeOf } from '../../../packages/sdk/src/client.ts';
 
 /**
- * The most characters the CLI prints of one text a peer wrote, a refusal's next step aside (printRefusal): each value of a line on the
- * stderr, and each text of a problem past its code and action. The core's titles and details are a sentence and an issue's message 200
+ * The most characters the CLI prints of one text a peer wrote: each value of a line on the stderr, and each text of a problem past its code
+ * and action. The core's titles and details are a sentence, its next steps a few, shorter than this each, and an issue's message 200
  * characters at most by the declaration: a longer text is a peer's, or a failure's message main.ts hands over whole, which an agent's
  * transcript should not take whole.
  */
@@ -75,10 +74,9 @@ export function printable(text: string, max?: number): string {
 const cutMark = (left: number): string => `\u2026 ${left} more`;
 
 /**
- * A JSON value a peer wrote, as the CLI prints it -- a refusal's members, past the stop of a document a program resumes from and the next step,
- * which printRefusal puts in whole --: every string in it, a member's name among them, redacted and only then cut at PRINTED_TEXT_MAX, so
- * that no head of a secret survives a cut inside it; each list and object cut at its first PRINTED_ITEMS_MAX items, a last item counting what
- * the cut left out.
+ * A JSON value a peer wrote, as the CLI prints it -- a refusal's members, past the stop of a document a program resumes from --: every string
+ * in it, a member's name among them, redacted and only then cut at PRINTED_TEXT_MAX, so that no head of a secret survives a cut inside it; each
+ * list and object cut at its first PRINTED_ITEMS_MAX items, a last item counting what the cut left out.
  */
 function bounded(value: unknown): unknown {
     if (typeof value === 'string') return cut(redact(value), PRINTED_TEXT_MAX);
@@ -101,7 +99,7 @@ function bounded(value: unknown): unknown {
  */
 const PEER_MEMBERS: ReadonlySet<string> = new Set([...Object.keys((SCHEMAS.Problem as { readonly properties: Readonly<Record<string, unknown>> }).properties), 'requestId']);
 
-/** A refusal's problem as the CLI prints it and the MCP tool's result carries it, but for its next step, which each puts in whole: each member a peer could have written redacted, then bounded. */
+/** A refusal's problem as the CLI prints it and the MCP tool's result carries it, but for its next step, which each puts in (stepOf): each member a peer could have written redacted, then bounded. */
 export function printedProblem(error: GenesysBrainError): Readonly<Record<string, unknown>> {
     return Object.fromEntries(Object.entries(error.toProblem()).map(([name, member]) => [name, PEER_MEMBERS.has(name) ? bounded(member) : member]));
 }
@@ -330,11 +328,20 @@ export const failureSaid = (error: unknown): string => (error instanceof Genesys
 const OF_WHAT_WAS_GIVEN: ReadonlySet<string> = new Set(['usage', 'invalid_request', 'malformed_idempotency_key']);
 
 /**
+ * A refusal's next step as the SDK gives it, of which what the core wrote is cut as any text of a peer's, redacted before (GenesysBrainError):
+ * what the SDK says after it, that a write may have been made, is the client's own word, and whole.
+ */
+export function stepSaid({ nextStep, problem }: GenesysBrainError): string | null {
+    const core = problem?.nextStep;
+    return nextStep === null || typeof core !== 'string' || !nextStep.startsWith(core) ? nextStep : `${cut(core, PRINTED_TEXT_MAX)}${nextStep.slice(core.length)}`;
+}
+
+/**
  * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, the one
- * the SDK gives it, the core's refusals' among them (GenesysBrainError, nextStep). Never the operation's, which its help and gb describe say.
+ * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say.
  */
 export function stepOf(error: GenesysBrainError, given: string): string | null {
-    return error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : error.nextStep;
+    return error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : stepSaid(error);
 }
 
 /**
@@ -342,7 +349,8 @@ export function stepOf(error: GenesysBrainError, given: string): string | null {
  * where it has one; none of any other, which says none.
  */
 export function printStepOf(streams: Pick<Streams, 'err'>, error: unknown): void {
-    if (error instanceof GenesysBrainError && error.nextStep !== null) printDiagnostic(streams)`gb: next step: ${whole(error.nextStep)}`;
+    const step = error instanceof GenesysBrainError ? stepSaid(error) : null;
+    if (step !== null) printDiagnostic(streams)`gb: next step: ${whole(step)}`;
 }
 
 /** What a command line gives again: what the help of the command it names, `gb memories ingest`, prints; with none, every command's. */
@@ -350,9 +358,9 @@ const lineGiven = (command: string | null): string => (command === null ? 'gb --
     : `${command} --help prints what the command takes: give the line again by it.`);
 
 /**
- * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and whole, in the JSON and on a line of its
- * own, the command that recovers, which no peer writes and a person runs, and the next step of its cause (stepOf), which may be the core's
- * own words; `command` the one the refused line names, as its help is asked, or null.
+ * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and in the JSON and on a line of its own,
+ * past that bound where the client's own words are, the command that recovers, which no peer writes and a person runs, and the next step of
+ * its cause (stepOf); `command` the one the refused line names, as its help is asked, or null.
  */
 export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null): number {
     const step = stepOf(error, lineGiven(command));

@@ -23,7 +23,7 @@ import { typed } from '../../apps/cli/src/help.ts';
 import { keysIssued, recordKeyIssued } from '../../apps/cli/src/keysHere.ts';
 import { main } from '../../apps/cli/src/main.ts';
 import { serveMcp } from '../../apps/cli/src/mcp/server.ts';
-import { failureOf, failureSaid, printRefusal } from '../../apps/cli/src/output.ts';
+import { PRINTED_TEXT_MAX, failureOf, failureSaid, printRefusal, printStepOf } from '../../apps/cli/src/output.ts';
 import { anchorStateFile, certificatesFile } from '../../apps/cli/src/profile.ts';
 import { aclEntriesOf, folderProblem, localSecret, readFromKeychain, reserveSecretFile, runTool, sessionAccount, systemKeychain, writeStateFile } from '../../apps/cli/src/store.ts';
 import { readFile, unreadable, unwritable } from '../../apps/cli/src/text.ts';
@@ -274,6 +274,43 @@ test('@lesson the SDK says the step a problem the core answered carries, of a co
     const none = await answered(peer(404, 'job_not_found', 'none'));
     const own = await answered(peer(401, 'credential_invalid', 'reauthenticate'));
     assert.deepEqual([none.nextStep, own.nextStep], [PROBLEMS.job_not_found!.nextStep, null], 'the control: none carried');
+});
+
+// @lesson -- red with a refusal's next step printed whole, whoever wrote it (apps/cli/src/output.ts, stepSaid): one member of whatever stands
+// at the core's address fills a terminal, a log or an agent's transcript; with the cut taken over the client's own words after it, which say of
+// a write that it may have been made; or with a step of the core's own tables past the bound, cut in its middle.
+test('@lesson the next step a core wrote is cut as the rest of its refusal is, on both streams, in both formats, in a diagnostic and by the local MCP server; what the client says after it, that a write may have been made, is whole, and no step of the core\'s tables is long enough to be cut', async () => {
+    const clientKey = await generateClientKey();
+    const [long, project] = [`TEST step ${'of many words '.repeat(500)}end.`, projectIdOf('TEST')];
+    const refused = async (lost: boolean): Promise<GenesysBrainError> => {
+        let sent = 0;
+        const sdk = new GenesysBrain({
+            endpoint: 'https://api.test.example', retries: 1, sleep: async () => {}, credential: { kind: 'session', use: 'admin', bearer: new Secret(`gbs_${'a'.repeat(43)}`), clientKey },
+            fetch: async () => {
+                sent += 1;
+                if (lost && sent === 1) throw new TypeError('TEST: no answer');
+                return new Response(JSON.stringify({ type: '/v1/problems/not_a_member', title: 'TEST', status: 403, code: 'not_a_member', action: 'ask_admin', retryable: false, nextStep: long }),
+                    { status: 403, headers: { 'content-type': 'application/problem+json' } });
+            },
+        });
+        const error = await sdk.createSpace({ projectId: project, name: 'TEST Space' }).then(() => null, (thrown: unknown) => thrown);
+        assert.ok(error instanceof GenesysBrainError, String(error));
+        assert.equal(sent, lost ? 2 : 1, 'the control: a try with no answer, and the refusal');
+        return error;
+    };
+    const kept = `${long.slice(0, PRINTED_TEXT_MAX)}…`;
+    for (const [lost, after, atTheTool] of [[false, '', ''], [true, ` ${CLIENT_STEPS.perhaps_written}`, ` The write may have been made: ${SAME_WRITE}`]] as const) {
+        const error = await refused(lost);
+        assert.equal(error.nextStep, `${long}${after}`, 'the control: the SDK holds it whole, for a program');
+        const [json, text] = [printed(error, 'json'), printed(error, 'text')];
+        assert.equal((JSON.parse(json.out) as { nextStep?: string }).nextStep, `${kept}${after}`, 'JSON');
+        let diagnostic = '';
+        printStepOf({ err: (s) => { diagnostic += s; } }, error);
+        assert.deepEqual([lineOf(json.err, 'gb: next step'), lineOf(text.err, 'gb: next step'), lineOf(diagnostic, 'gb: next step')], [`${kept}${after}`, `${kept}${after}`, `${kept}${after}`], 'the stderr');
+        assert.equal(lineOf(text.out, 'nextStep'), kept, 'text, each member at the bound');
+        assert.equal((await localRefusal('genesysbrain_ingest', LOCAL_TOOLS.genesysbrain_ingest, error)).nextStep, `${kept}${atTheTool}`, 'the local MCP server');
+    }
+    assert.deepEqual(Object.entries(PROBLEMS).filter(([, { nextStep }]) => nextStep.length > PRINTED_TEXT_MAX).map(([code]) => code), [], 'the core\'s own steps');
 });
 
 /** The codes whose step reads an issue, which a refusal a client makes before any request carries none of. */

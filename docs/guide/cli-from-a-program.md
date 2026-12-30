@@ -195,9 +195,10 @@ output it reads to no secret's form.
   another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
   release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5
   for a 404 and 1 otherwise; a member more of an issue with its issue; and a member more of the problem's own left out.
-- No credential the CLI knows is ever in a refusal: a value of one is printed `[redacted]`. A member a peer could have written is cut at
-  500 characters, but for `nextStep`, whole in JSON and on the standard error; a list or an object at its first 64 items, the cut said by a
-  last item `… N more`. On the standard error and in the text format a character a terminal acts on is written as its `\uXXXX` escape.
+- No credential the CLI knows is ever in a refusal: a value of one is printed `[redacted]`. A member a peer could have written is cut at 500
+  characters, its `nextStep` among them, which is longer where the CLI's own words follow the core's: that a write may have been made, and
+  how it is sent again; a list or an object is cut at its first 64 items, the cut said by a last item `… N more`. On the standard error and
+  in the text format a character a terminal acts on is written as its `\uXXXX` escape.
 - A refusal of the command line names what it does not read by its place on the line, from 0, the global flags counted -- `the argument at
   place 3, from 0, is no flag of this command` -- never as written: a value pasted after a flag the command does not take is printed
   nowhere.
