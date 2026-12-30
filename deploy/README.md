@@ -812,26 +812,27 @@ release's folder with the newer's data, and asks for one thing more ([section 10
 a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 **The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
-words with it, by itself, before the core's pods are ready. It asks nothing of you but time: some six seconds for every 100,000 passages on
-a Mac of fifteen cores, 65 s for 1,122,000. Cut short, it is undone whole or done whole, and the pod's next try goes on from there. It waits
-for a transaction open elsewhere that has read the core's tables, as in a `psql` of yours; and an index or a view of your own that uses
-pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`: drop yours, and make it again once the
-core is back. Past some ten million passages it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says
-`schema_ready`, type the two `rollout status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first
-([section 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume,
-the older one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
+words with it, by itself, before the core's pods are ready. It asks nothing of you but time: for every 100,000 passages, some nineteen
+seconds on a server of eight processors and six on a Mac of fifteen cores. Cut short, it is undone whole or done whole, and the pod's next
+try goes on from there. It waits for a transaction open elsewhere that has read the core's tables, as in a `psql` of yours; and an index or
+a view of your own that uses pg_textsearch stops it, `cannot drop extension pg_textsearch because other objects depend on it`: drop yours,
+and make it again once the core is back. Past some three million passages on such a server, ten on such a Mac, it outlasts the block's wait:
+once `kubectl -n genesysbrain logs <the pod> -c schema` says `schema_ready`, type the two `rollout status` again. An installation of more
+than 12,000 Spaces raises `max_locks_per_transaction` first ([section 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock
+table"). And once the new image has started on the volume, the older one's pg_textsearch no longer opens an index that the new one has
+written in: from there only the copy goes back.
 
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
 and its reading are within that time, and so are the rebuilds, where they are due: each lasts as long as the database is large. Each
 `rollout status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks
 (section 7), and, where that pod is of 1.0.0 or 1.0.1, as long as its runtimes take, which may be the whole of it. On one host tried, of one
-NVIDIA L4, its database of some megabytes, the core was away between four minutes and five minutes and twenty seconds where the pod that
-ended was of 1.0.0 or 1.0.1, the whole of that grace among them, and two minutes and ten seconds where it was of a later release, whose pod
-ended in a second; nearly two minutes of either were the models' load. The front finds the core's new pods some seconds after the last
-command ends, and answers 503 until then: `front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have
-loaded their models again, the judge compiling its kernels before it says it is ready, as at each start, which its startup probe allows 300
-s (`kubernetes/masker.yaml`).
+NVIDIA L4, its database of less than 200 MB, the core was away between four minutes and five minutes and twenty seconds where the pod that
+ended was of 1.0.0 or 1.0.1, the whole of that grace among them, and between two minutes and ten seconds and three minutes and twenty
+seconds where it was of a later release, whose pod ended in a second; nearly two minutes of either were the models' load. The way back from
+the copy, below, took no longer. The front finds the core's new pods some seconds after the last command ends, and answers 503 until then:
+`front.health` (section 11) says when it has. The masker's pod is ready once its two runtimes have loaded their models again, the judge
+compiling its kernels before it says it is ready, as at each start, which its startup probe allows 300 s (`kubernetes/masker.yaml`).
 
 **Going back.** The notes of a release say how far back its data goes: `Way back:` names the oldest release that starts again on the
 database as the new one leaves it, or says `a copy alone`. Read this section as the new release holds it, since an older one may not say how
