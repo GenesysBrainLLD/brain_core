@@ -43,7 +43,8 @@ be authorized again, is an HTTP answer and no message of JSON-RPC's. A refusal o
 
 `gb mcp serve` is the local server, on its standard input and output: it writes nothing but MCP on its standard output, its logs on its
 standard error. It runs in a working folder, whose manifest (`gb init`) gives each input a call names none of, as [The
-CLI](cli.md#the-working-folders-manifest) says, and calls, at each call, with the credential the CLI would, as [The
+CLI](cli.md#the-working-folders-manifest) says -- an ingest that names no Space goes in the manifest's first, and where it names several the
+tool's result says which, in a text after its answer's --, and calls, at each call, with the credential the CLI would, as [The
 CLI](cli.md#which-credential-a-command-calls-with) says: where it finds no key, the session of the person who signed in, with their whole
 reach. Check the caller with `gb auth status` in the host's environment before a host's agent is given the tools: with a key, the server
 asks the core the same each time a host asks for its tools, and lists those the key may call ([What a key lets them

@@ -19,6 +19,7 @@ import { GenesysBrainError, fieldsRefused, refusedHere, resumptionProblem, type 
 import { sortedJson, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { kebab, usage } from '../args.ts';
 import { fileBytes, fileText, inputsOf, writerOf, type CommandLine, type CommandRun, type Context, type Handler } from '../context.ts';
+import { sayChosen } from '../done.ts';
 import { EXIT, failureSaid, jsonText, printDiagnostic, printResult, printStepOf } from '../output.ts';
 import { heldAt, localSecret, removeLeftovers, writeStateFile } from '../store.ts';
 import { codeOf, inState, pastMark, readTextIfThere, unwritable, written } from '../text.ts';
@@ -372,6 +373,8 @@ export const ingest: Handler<IngestPrepared> = {
                             printDiagnostic(ctx.io.streams)`gb: the document's stop is not in its plan, ${failureSaid(unkept)}: a run again resumes the document from its plan as it stands, each page sent as it was first sent`;
                             printStepOf(ctx.io.streams, unkept);
                         }
+                        // The pages the core admitted before the stop are written, and stay.
+                        if (error.document.ingested.length > 0) sayChosen(ctx, run);
                         // A page of the plan sent again and refused as another writer's: under another key of this app, the page a killed
                         // run admitted under its own key and left unrecorded (another lineage at the core). Never a new memory id: the page twice.
                         if (earlier && error.code === 'memory_id_taken') {
@@ -386,6 +389,7 @@ export const ingest: Handler<IngestPrepared> = {
                 closeSync(held);
             }
             printResult(ctx.io.streams, ctx.format, done);
+            sayChosen(ctx, run);
             if (wait === 'version') return followPages(ctx, run.client, projectId, done.pages);
             if (wait === 'job') {
                 let job;
@@ -400,11 +404,10 @@ export const ingest: Handler<IngestPrepared> = {
             });
         }
         const accepted = await run.client.ingestMemory(input as never, run.options) as JobAccepted;
-        if (wait === 'none') {
-            printResult(ctx.io.streams, ctx.format, accepted);
-            return EXIT.ok;
-        }
-        if (ctx.format === 'ndjson') ctx.io.streams.out(`${jsonText(accepted)}\n`);
+        if (wait === 'none') printResult(ctx.io.streams, ctx.format, accepted);
+        else if (ctx.format === 'ndjson') ctx.io.streams.out(`${jsonText(accepted)}\n`);
+        sayChosen(ctx, run);
+        if (wait === 'none') return EXIT.ok;
         return followed(ctx, run, String(input.projectId), accepted.jobId, undefined, wait);
     },
 };

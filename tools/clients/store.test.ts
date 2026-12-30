@@ -382,7 +382,8 @@ test('@lesson gb auth logout removes the profile\'s keychain item only while it 
         assert.equal(await logout.run(ctx, run, undefined), EXIT.ok, what);
         const left = await readFromKeychain(keychain, account);
         assert.deepEqual(left?.bearer ?? null, meanwhile === 'stored' ? newer.bearer : null, `${what}: the item ${meanwhile === 'stored' ? 'kept' : 'gone'}`);
-        assert.equal(err, meanwhile === 'stored' ? 'gb: the session is ended; the profile\'s keychain item holds another, stored since: it is kept\n' : '', `${what}: said`);
+        const said = meanwhile === 'stored' ? 'gb: the session is ended; the profile\'s keychain item holds another, stored since: it is kept\n' : 'gb: the session is ended, and the keychain keeps it no more\n';
+        assert.equal(err, said, `${what}: said`);
     }
 });
 

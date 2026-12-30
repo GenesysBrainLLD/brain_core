@@ -275,11 +275,15 @@ async function endStored(ctx: Context, run: CommandRun, { account, stored, crede
     try {
         const held = await readFromKeychain(ctx.keychain, account);
         if (held?.bearer === stored.bearer) left = await ctx.keychain?.remove(account) === false ? 'the keychain\'s tool did not remove it' : null;
-        else if (held !== null) printDiagnostic(ctx.io.streams)`gb: the session is ended; the profile's keychain item holds another, stored since: it is kept`;
+        else if (held !== null) {
+            printDiagnostic(ctx.io.streams)`gb: the session is ended; the profile's keychain item holds another, stored since: it is kept`;
+            return;
+        }
     } catch (error) {
         left = failureSaid(error);
     }
-    if (left !== null) {
+    if (left === null) printDiagnostic(ctx.io.streams)`gb: the session is ended, and the keychain keeps it no more`;
+    else {
         printDiagnostic(ctx.io.streams)`gb: the session is ended; its keychain item may still hold its bearer, of no use now, which a sign-in into the keychain writes over: ${left}`;
     }
 }
@@ -357,6 +361,7 @@ export const rotateKey: Handler = {
             throw new CredentialNotStored({ credential: { kind: 'session', use: stored.use ?? 'data', expiresAt: instantOf(stored.expiresAt) }, replaced: null, ...recovery },
                 { kind: 'keychain', location: `${KEYCHAIN_SERVICE}/${account}` }, error, { ...said, rotation: true });
         }
+        printDiagnostic(ctx.io.streams)`gb: the session's key is rotated: the keychain keeps the new one, and the old one proves the session no more`;
         return EXIT.ok;
     },
 };

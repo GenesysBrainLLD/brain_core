@@ -137,7 +137,9 @@ SDKs refuse a key there, `key_not_accepted`. A credentials file is the one `--ou
 `gb init --project <projectId> [--app <appId>] [--space <spaceId>]...` writes `genesysbrain.json` in the folder: the project, the app, up to
 50 Spaces and the profile, no secret. Every command run in that folder takes from it what its operation requires and its line names none of:
 the project (`--project`), the Space (`--space`, its first), the app (`--app`) and the Spaces (`--spaces`); `gb mcp serve` takes them for
-every input its tool's operation takes, required or not.
+every input its tool's operation takes, required or not. A write whose line names no Space goes in the first, and where the manifest names
+several `gb memories ingest`, `gb chat new` and `gb chat send` say which on the standard error, as the local MCP server's ingest does in its
+result.
 
 Two things the manifest never chooses for a line. What a deletion deletes is what its own line names -- `gb --admin projects delete
 --project-id <projectId>`, `gb --admin spaces delete --space-id <spaceId>` --, and one that names nothing is refused, `usage`. And a line
@@ -158,14 +160,16 @@ another form is refused, `manifest_invalid`, and an `endpoint` that is not the p
 
 ## What it prints
 
-JSON by default, on the standard output, a program's; the diagnostics go to the standard error. Help alone prints for a person where a
-terminal reads it, within its width; piped, or with `--format json`, it is JSON, with the refusals each command may answer and the schema of
-each argument. `--format text` prints for a person, help among the rest, `--format ndjson` a line a JSON value: a job followed with `--wait`
-or `--wait-all` prints each state it is seen in, and `--all` -- on a command whose operation answers a page -- each item of every page. A page of a list in
-NDJSON -- `gb keys list`, `apps list`, `administrators list`, `members list`, `projects list`, `requests list`, `closing-grants list` or
-`types list` -- prints its items, one a line, and not its `nextCursor`: a program reads those lists whole with `--all`. `gb identities list`
-and `gb chat history` print the page's other members, its cursor among them, on a last line. An answer that carries a secret, a key's or a
-session's, prints its metadata and where the secret went, never the secret.
+JSON by default, on the standard output, a program's; the diagnostics go to the standard error. A command whose answer is empty -- a
+deletion, a revocation, a logout, a session's new key -- prints nothing there, and says what it did on the standard error, by ids alone:
+`gb: the document <documentId> of the Space <spaceId> is deleted`. Help alone prints for a person where a terminal reads it, within its
+width; piped, or with `--format json`, it is JSON, with the refusals each command may answer and the schema of each argument. `--format
+text` prints for a person, help among the rest, `--format ndjson` a line a JSON value: a job followed with `--wait` or `--wait-all` prints
+each state it is seen in, and `--all` -- on a command whose operation answers a page -- each item of every page. A page of a list in NDJSON
+-- `gb keys list`, `apps list`, `administrators list`, `members list`, `projects list`, `requests list`, `closing-grants list` or `types
+list` -- prints its items, one a line, and not its `nextCursor`: a program reads those lists whole with `--all`. `gb identities list` and `gb chat history` print the page's other
+members, its cursor among them, on a last line. An answer that carries a secret, a key's or a session's, prints its metadata and where the
+secret went, never the secret.
 
 A CLI of 1.0.1 or later takes what a later release's core adds to an answer, as [the SDKs](sdks.md#what-a-later-release-may-answer) do,
 and in JSON prints it as it came. In NDJSON the lists above that leave out their `nextCursor`, and `gb spaces list`, print each item as it

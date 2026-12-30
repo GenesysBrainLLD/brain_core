@@ -14,6 +14,7 @@ import { inClientForm } from '../../../../packages/client/src/index.ts';
 import type { TurnMemory } from '../../../../packages/sdk/src/index.ts';
 import { usage } from '../args.ts';
 import { fileText, inputsOf, type CommandLine, type CommandRun, type Context, type Handler } from '../context.ts';
+import { sayChosen, sayGone } from '../done.ts';
 import { EXIT, printMaskedStep, printResult } from '../output.ts';
 import { machineSecret } from './memories.ts';
 import { printReply } from './search.ts';
@@ -60,6 +61,7 @@ export const send: Handler<Record<string, unknown>> = {
         // The memory's one line holds every memory proposed, thousands past the bound: what it left out and the next step, apart for a person.
         const leftOut = (reply.memory as TurnMemory | undefined)?.forgetLeftOut;
         if (ctx.format === 'text' && leftOut !== undefined) printResult(ctx.io.streams, ctx.format, { 'forget left out': leftOut.count, 'next step': leftOut.nextStep });
+        sayChosen(ctx, run);
         return EXIT.ok;
     },
 };
@@ -94,8 +96,8 @@ export const history: Handler<Record<string, unknown>> = {
 /**
  * `gb chat delete [<conversationId>] [--message <messageId>]`: the conversation deleted with its thread and the facts its turns remembered
  * (deleteConversation), or with --message its turn alone (deleteMessage), as its author or an administrator of the project deletes it; what it
- * deletes named on its own line, never by the manifest (context.ts, inputsOf), its Space --space, or the manifest's where it names one alone. A
- * 204 prints nothing.
+ * deletes named on its own line, never by the manifest (context.ts, inputsOf), its Space --space, or the manifest's where it names one alone.
+ * What is deleted is said on the stderr by its id (done.ts), since a 204 carries nothing.
  */
 export const remove: Handler<Record<string, unknown>> = {
     flags: { message: { input: 'messageId', kind: 'value' } },
@@ -109,8 +111,9 @@ export const remove: Handler<Record<string, unknown>> = {
         }
         return inputsOf(ctx, line.pattern, line.operation, { ...line.parsed, flags });
     },
-    async run(_ctx: Context, run: CommandRun, input: Record<string, unknown>): Promise<number> {
+    async run(ctx: Context, run: CommandRun, input: Record<string, unknown>): Promise<number> {
         await run.client.call(run.pattern.view.operationId as 'deleteConversation' | 'deleteMessage', input as never, run.options);
+        sayGone(ctx, run, input);
         return EXIT.ok;
     },
 };

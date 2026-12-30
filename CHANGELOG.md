@@ -31,6 +31,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `getJob` and `edgeGetJob`, and so `gb jobs get`, the SDKs' `getJob` and `get_job` and the tool `genesysbrain_get_job`, answer how far a
   write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records, each with its state, and its
   end and its outcome once it has ended. `fields` takes the name too, and so a list some characters longer.
+- **A command says what it did.** Each command whose answer is empty -- the deletions, `gb keys revoke`, `gb auth logout` and
+  `gb auth rotate-key` -- says it in a line on the standard error, by the id of the thing and of its Space, or its project. And
+  `gb memories ingest`, `gb chat new` and `gb chat send`, where their line names no Space and the folder's manifest names several, say which
+  one they wrote in, the first. The local MCP server's ingest says it in its result, in a text after its answer's.
 
 ### Changed
 

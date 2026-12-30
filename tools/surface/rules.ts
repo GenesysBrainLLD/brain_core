@@ -1321,7 +1321,8 @@ function checkJob(src: Source, outcomes: WorkerOutcomes, problem: Report): void 
         if (foreign.length > 0) {
             problem(src.name, w, `${oid}: the job ${of} names ${pyRepr(sorted(foreign))}, neither a field of the job status nor a member of an outcome the worker writes: never the job's body, under any name`);
         }
-        // A later stage says its own state and outcome as the job does: the same states, and the outcome the worker's branches are checked against.
+        // A later stage says its own state and outcome as the job does: the same states, and the outcome the worker's branches are checked
+        // against.
         const later = deref(props.laterStages, src.resolve);
         const stage = isObject(later) ? deref(later.items, src.resolve) : undefined;
         if (stage !== undefined && isObject(stage)) {

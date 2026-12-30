@@ -269,7 +269,8 @@ test('@lesson gb --admin before a command of the data plane opens no session, wi
         assert.ok(!alone.includes('POST /v1/sessions') && !run.stderr.includes('administrator\'s session'), `gb --admin ${args.join(' ')}, ${as}: no session, no word of one: ${run.stderr}`);
         if (args[0] === 'spaces') assert.deepEqual(JSON.parse(run.stdout), without, 'the same answer');
     }
-    // The controls: a command of the administration, and one any session calls, open the administrator's around their own request, under --no-keep, which closes it.
+    // The controls: a command of the administration, and one any session calls, open the administrator's around their own request, under
+    // --no-keep, which closes it.
     for (const [args, own] of [[['projects', 'list'], 'GET /v1/projects'], [['auth', 'status'], 'GET /v1/credentials/current']] as const) {
         const [authorized, from] = [world.provider.authorizations.length, world.h.answered.length];
         ok(await world.gb(['--admin', '--no-keep', ...args]), `gb --admin ${args.join(' ')}`);

@@ -33,6 +33,7 @@ import {
     type CommandLine, type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
+import { sayChosen, sayGone } from './done.ts';
 import { columnsOf, listForPerson } from './help.ts';
 import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
@@ -150,6 +151,8 @@ async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
     if (output.kind === 'projection') throw refusedHere('projection_invalid', 'none', 'A projection the CLI has no store for', view.command);
     // A decrypted answer is printed as the SDK opened and held it to its plaintext's schema.
     if (output.kind === 'response' || output.kind === 'decrypted') printResult(ctx.io.streams, ctx.format, answer);
+    else sayGone(ctx, line, prepared as Readonly<Record<string, unknown>>);
+    sayChosen(ctx, line);
     return EXIT.ok;
 }
 

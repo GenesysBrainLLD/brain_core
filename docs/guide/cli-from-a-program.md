@@ -50,16 +50,18 @@ output it reads to no secret's form.
 
 ## What it prints
 
-- `--format json`, the default even on a terminal: one JSON value and a newline on the standard output, of the schema the declaration
-  gives the answer. `--format ndjson`: a list's items, or the states of a wait, one a line. `--format text` is for a person.
+- `--format json`, the default even on a terminal: one JSON value and a newline on the standard output, of the schema the declaration gives
+  the answer; nothing where the answer is empty, a 204 -- a deletion, a revocation, a logout --, exit 0. `--format ndjson`: a list's items,
+  or the states of a wait, one a line. `--format text` is for a person.
 - An installation of a later release may answer more than this CLI's schemas say: a member, a value of a list, a form of a union. From
   1.0.1 on the CLI takes it, held to its members' types, the ones it requires, and the form of its ids, days and tags ([What a later
   release may answer](sdks.md#what-a-later-release-may-answer)), and in JSON prints it as it came. In NDJSON the lists whose items it prints
   alone -- `gb spaces list`, and those [The CLI](cli.md#what-it-prints) names --, and `--all` in every format, leave out what stands beside
   the items, as they do a page's cursor. A CLI of 1.0.0 may refuse the whole answer, `response_invalid`. So the program ignores a member it
   does not know, and gives each choice it makes on a value -- a job's `state`, a refusal's `action`, a row's `writer` -- a default.
-- The standard output carries the data. The standard error carries diagnostics for a person, and the banner GENESYSBRAIN where a person
-  reads the help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
+- The standard output carries the data. The standard error carries diagnostics for a person -- what a command whose answer is empty did, and
+  which of the manifest's Spaces a write whose line names none was made in, among them --, and the banner GENESYSBRAIN where a person reads
+  the help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
 - A command run alone -- at a terminal, or under a pseudo-terminal, which an agent's host gives it as well -- and JSON or NDJSON anywhere
   read a reply masked unless it asks `--consent clear`, a bare word. So an agent running `gb` reads no clear it did not ask, nor hands one
   to its model. A person's shell whose text a terminal reads is the exception ([What it prints](cli.md#what-it-prints)). Each request
@@ -243,13 +245,14 @@ prints it, read again after the core's Retry-After. The last line is the job's e
 and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the ingest's answer first, then the same lines.
 A write that has succeeded is searched by its passages, and its brief and its records may still be to come: the standard error then says so.
 
-`--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come in `laterStages`, a member for
-each stage after its own, 2 the brief and 3 the records, with its `state`, and its `outcome` and `finishedAt` once it has ended; the stream holds
-the job again at each state one of them is seen in, and the standard error a line as each ends. The process exits by how the last one ended: 0
-where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way where no stage follows
-it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its own to wait for, and ends 0,
-the standard error saying which. Of a document's pages, sent alone, it follows each page's job and then the last page's version, which holds them
-all. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits as `--wait` does.
+`--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come in `laterStages`, a member
+for each stage after its own, 2 the brief and 3 the records, with its `state`, and its `outcome` and `finishedAt` once it has ended; the
+stream holds the job again at each state one of them is seen in, and the standard error a line as each ends. The process exits by how the
+last one ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way
+where no stage follows it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its
+own to wait for, and ends 0, the standard error saying which. Of a document's pages, sent alone, it follows each page's job and then the
+last page's version, which holds them all. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and
+waits as `--wait` does.
 
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
