@@ -95,8 +95,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   [Limits](docs/guide/limits.md#search-answers-and-days).
 - The name of a shop or of a town in the line of a card payment, `CARD PURCHASE ZORVANE`, is masked more often. The model could take it for a
   card, which holds no number there, and the name stayed in clear. Those words are read again by themselves, and a name that is read there is
-  hidden: 143 more in 878 invented texts, and two words that are nobody's. Its tag there says what the words look like; the first text that
-  names it in a sentence says for the project what it is, and until then it is read in clear only where the three families of names are.
+  hidden: 143 more in 878 invented texts, and two words that are nobody's.
 - Two writings of one name are taken for one more often. The judge that says which names are one body's or one person's could leave apart
   `Varnholt S.r.l.` and `VARNHOLT SRL`, or `Varnholt` and `Varnholt Ltd`, where their texts tie nothing: two things, in a search as in a
   record's unit. Where it does not take two names for one, and they differ in capitals, punctuation or accents alone, an organization's or a
@@ -105,8 +104,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   thing, where it took 59, and none of the 390 that are two.
 - An answer takes one thing that its rows write in two ways for one. The model that answers was not told which names the identity step had
   joined: of a deed with `Acme S.r.l.` and `ACME SRL` it could say that two firms had signed. It is now told, by the tags alone, which of
-  them are one thing; not where a request marks a name to be shown to it in clear, whose last prompt no longer lists the question's names
-  by their tags.
+  them are one thing; not where a request marks a name to be shown to it in clear, whose last prompt no longer lists the question's tags.
 - The word `self` in a record's key, by which its writer names itself, stays in clear. The masker could take it for a name or a user's
   handle, and then what two writers said of themselves was one unit. Records stored so stay as they are.
 - A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one
