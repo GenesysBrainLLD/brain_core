@@ -8,6 +8,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
+- **Bring every program of 1.0.0 to 1.0.1 or later before the server goes to this release**: the SDKs, `gb` and its local MCP server. A
+  job's answer holds a member more once its write is in its version, `laterStages`, below: a program of 1.0.0 refuses that answer whole,
+  `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail, though the write is made. One of
+  1.0.1 or later takes it.
 - **`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**, so that the commands of
   those minutes open the browser once. In exchange, for those minutes whoever can read your keychain can act as the administrator, as they
   could already act as you with the session of `gb auth login`; until now that session's key was never written anywhere. Nothing extends it,
