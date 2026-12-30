@@ -151,6 +151,7 @@ const DOCUMENT_ID = `doc_${'5e'.repeat(16)}`;
 const SOURCE_DOC = `pdf_${'5e'.repeat(8)}`;
 const LONG_FORM = `[ORGANIZATION_${'5e'.repeat(8)}]`;
 const PARTICIPANT = `[PERSON_${'5e'.repeat(8)}]`;
+const MAIL = `[EMAIL_${'5e'.repeat(8)}]`;
 /** The computation's step: a document of its own, its page's write, an amount of it, and a retired wrap of its epoch, all deleted after. */
 const COMPUTE_DOCUMENT = `doc_${'5a'.repeat(16)}`;
 const COMPUTE_SOURCE = `pdf_${'5a'.repeat(8)}`;
@@ -611,6 +612,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none((await readPassages(db, { ...read, documentIds, pages: [1], ordinals: [1], tag: LONG_FORM })).rows),
             (await readPassages(db, { ...read, take: { rows: 1 } })).rows.length === 1 ? undefined : 'the passages of the scope are not the document\'s one',
             none((await readTableLines(db, { ...read, ...lines })).rows),
+            none((await readTableLines(db, { ...read, containsAll: [PARTICIPANT] })).rows),
             all.length === 1 && JSON.stringify(all[0]!.head) === JSON.stringify(['The gate', 'The role']) ? undefined : 'the table\'s line is not read beside its first',
             (await readCountedTableLines(db, read)).counts.matching === 1 ? undefined : 'the one line is not counted',
             none((await readTypes(db, { ...read, typeNames: ['gate_no_type'] })).rows),
@@ -662,6 +664,9 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none((await readPassagePlaces(db, { ...read, tags: [LONG_FORM] })).rows),
             none((await readRecordPlaces(db, { ...read, tags: [PARTICIPANT] })).rows),
             none((await readNamePairs(db, { ...read, tag: PARTICIPANT })).rows),
+            // An identity that is no name has one tag, asked as it is where no generation is published.
+            none((await readNamePairs(db, { ...read, tag: MAIL })).rows),
+            none((await readCountedRecords(db, { ...read, participant: MAIL })).rows),
             none(unfiltered.rows),
             countsOf(unfiltered.counts) === nothingFrom([1]) ? undefined : `a traversal of the graph counted a record: ${countsOf(unfiltered.counts)}`,
             histories.every((h) => !h.found && h.total === 0 && h.statements.length === 0 && h.generation === 0) ? undefined
@@ -2645,10 +2650,10 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
     await run(STEP.registryReads, async () => {
         const [written] = await db.execute<{ inserted: number }>(sql`WITH inserted AS (INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment)
             VALUES (${PROJECT}, ${registryId}, 'name', 'PERSON', ${`${registryId}${'d'.repeat(48)}`}) RETURNING 1) SELECT count(*)::int AS inserted FROM inserted`);
-        const map = await readTypeMap(db, PROJECT, [registryId]);
+        const [map, whole] = [await readTypeMap(db, PROJECT, [registryId]), await readTypeMap(db, PROJECT, [registryId], [registryId])];
         const wraps = await readResealWraps(db, PROJECT, SPACE, 0);
         return first(
-            written.inserted === 1 && map[registryId] === 'PERSON' ? undefined : `read the map ${JSON.stringify(map)}`,
+            written.inserted === 1 && map[registryId] === 'PERSON' && whole[registryId] === 'PERSON' ? undefined : `read the map ${JSON.stringify([map, whole])}`,
             wraps === null || wraps.to.every((wrap) => wrap.purpose === 2) ? undefined : `read the wraps of a reseal ${JSON.stringify({ to: wraps.to.map((wrap) => wrap.purpose) })}, where the Space's epoch key is in service`,
         );
     });
