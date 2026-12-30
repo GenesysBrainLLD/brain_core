@@ -280,9 +280,9 @@ test('@lesson a copied value the readings around it cross or hold is masked as i
     for (const value of ['Brandt', '4,200.50']) assert.deepEqual(await world.holding(value), [], `${value} nowhere in the core`);
 });
 
-// @lesson -- red with a made value held to one tag of its stretch of any type (services/masker/src/calls/ingestMask.ts, maskedAgain's type): a
-// copied name the registry knows under another name's type is written as that type, the copy's own lost.
-test('@lesson a copied value stands masked as one tag of its own type whatever its context reads it as -- a person\'s name read there as a user name is its person, its source\'s tag --, and is refused where the masking would write another type: a name the registry knows since as an organization, 400 copy_not_masked', WAITS, async (t) => {
+// @lesson -- red with a made name held to its copy's own type (services/masker/src/calls/ingestMask.ts, maskedAgain): a row keeps the tag it had when a
+// contract said what a shop is, and whoever copies that tag, alone or beside a legal form, is refused for good.
+test('@lesson a copied value stands masked as one tag of its own type whatever its context reads it as -- a person\'s name read there as a user name is its person, its source\'s tag --, and a name that its project holds as an organization by now as that one\'s, the same identity, alone or in a longer name', WAITS, async (t) => {
     const surface = 'Arvella';
     const names: DoubleName[] = [{ surface, category: 'person' }];
     const world = await sealedWorld(t, { ner: nerDouble({ names }) });
@@ -304,10 +304,19 @@ test('@lesson a copied value stands masked as one tag of its own type whatever i
     await worker.ended(9);
     const texts = (await ownPassages(world)).map((p) => p.text);
     assert.deepEqual(texts.filter((text) => text.startsWith('The user name is ')), [said(name), said(name)], 'in clear and copied, its person\'s tag');
-    // The registry knows its identity as an organization since: the masking would write the copy so, and it is refused.
-    await world.h.scratch.sql`UPDATE core.entity_identity SET entity_type = 'ORGANIZATION' WHERE entity_id = ${name.slice(8, -1)}`;
-    const retyped = await world.ingest(agent, `Again: ${name}.`, { publishToSpace: true });
-    assert.deepEqual([retyped.status, (retyped.body as { code?: string }).code], [400, 'copy_not_masked'], JSON.stringify(retyped.body));
+    // Held as a card's line alone leaves a name, typed by the sentence beside the copy, and an organization for the project since (registryWrite.ts, promotion).
+    await world.h.scratch.sql`UPDATE core.entity_identity SET parts_only = true WHERE entity_id = ${name.slice(8, -1)}`;
+    names.splice(0, 1, { surface: `${surface} Ltd.`, category: 'organization' }, { surface, category: 'organization' });
+    const [firm, longer] = [surface, `${surface} Ltd.`].map((one) => `[ORGANIZATION_${world.identityOfName('ORGANIZATION', one)}]`) as [string, string];
+    assert.equal(firm.slice(14, -1), name.slice(8, -1), 'one identity');
+    for (const [stages, content, written] of [[12, `Beside ${name}, ${surface} sells quills.`, `Beside ${firm}, ${firm} sells quills.`], [15, `Again: ${name}.`, `Again: ${firm}.`],
+        [18, `Then ${name} Ltd. called.`, `Then ${longer} called.`]] as const) {
+        const retyped = await world.ingest(agent, content, { publishToSpace: true });
+        assert.equal(retyped.status, 202, `${content}: ${JSON.stringify(retyped.body)}`);
+        await worker.ended(stages);
+        assert.ok((await ownPassages(world)).some((p) => p.text === written), content);
+    }
+    assert.deepEqual(await world.holding(surface), [], 'nowhere in the core');
 });
 
 /** Another member's quote in the quay, of the same price as the first's. */

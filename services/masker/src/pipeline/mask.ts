@@ -1025,18 +1025,20 @@ async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: 
     });
     // Each canonical's saved type, decided once and before the coreference rewrites any canonical, so that a full name keeps its own
     // reading's type, never a partial name's linked to it: the registry's, or the type its identity's readings vote for in their context
-    // (pipeline/spans.ts). The windows' readings first: a reading of the URLs' own text, read out of the text's context, types only an
-    // identity none of theirs holds.
+    // (pipeline/spans.ts). The windows' readings first, a copied tag's or a card's words' after those a context gave: a reading of the URLs'
+    // own text, read out of the text's context, types only an identity none of theirs holds.
     const savedTypes = new Map<string, NameType>();
     // Asked of a name's span alone (isName below).
     const typeOf = (p: Planned): NameType => known.get(p.canonical!) ?? (p.span as { readonly tagType?: NameType }).tagType ?? p.span.type as NameType;
     const urlTexts: Planned[] = [];
+    const unsettled: Planned[] = [];
     for (const p of planned) {
         if (p.redact || !isName(p.span.type)) continue;
         if (isFromUrl(p)) urlTexts.push(p);
+        else if ((p.span as NameCandidate).unsettled === true) unsettled.push(p);
         else if (!savedTypes.has(p.canonical!)) savedTypes.set(p.canonical!, typeOf(p));
     }
-    for (const p of urlTexts) if (!savedTypes.has(p.canonical!)) savedTypes.set(p.canonical!, typeOf(p));
+    for (const p of [...unsettled, ...urlTexts]) if (!savedTypes.has(p.canonical!)) savedTypes.set(p.canonical!, typeOf(p));
     lap('types');
     // The coreference of persons (coreference.ts), by the type each identity is saved under, in the text's order. A name the scan found
     // inside a URL is read by none, so that a full name the registry knows, found there, moves no surname of the prose; nor a reading of
