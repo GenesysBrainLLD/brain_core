@@ -376,7 +376,7 @@ export const SURFACE: Declaration = {
                 consent: ['masked'],
                 withheld: ['memoryId', 'provenance'],
             },
-            genesysbrain_get_job: { description: "An ingest job's state, by its jobId." },
+            genesysbrain_get_job: { description: "An ingest job's state, by its jobId, and once it has succeeded how far its version's later stages have come, its brief and its records (laterStages)." },
             genesysbrain_changes: {
                 description: `What changed in the Spaces followed since the cursor of the last call, which you may read: ${changes.FEED_PROMISE}. Each document by its `
                     + 'ids, its version, its stage, its last change -- a version, a stage, an erasure, its deletion -- and how many it folded, never a value or a '

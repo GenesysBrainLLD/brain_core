@@ -817,6 +817,15 @@ test('the job\'s state from the REST edge: one call, one statement, its fields c
     assert.deepEqual(read.body, { jobId, state: 'queued', attempts: 0 });
     assert.equal(read.headers['retry-after'], '2');
     assert.deepEqual([world.calls.length, world.statements().length], [1, 1]);
+    // Its version's later stages, as the core's own route says them (services/core/src/http/jobStages.test.ts): none begun, then both ended.
+    const later = async () => (await world.request('GET', `/v1/projects/${PROJECT}/jobs/${jobId}?fields=laterStages`, { bearer, operationId: 'edgeGetJob' })).body as {
+        readonly state: string; readonly laterStages: ReadonlyArray<{ readonly stage: number; readonly state: string }>;
+    };
+    assert.deepEqual(await later(), { jobId, state: 'queued', laterStages: [] });
+    const worker = await world.worker(t);
+    await worker.ended(3);
+    const whole = await later();
+    assert.deepEqual([whole.state, whole.laterStages.map(({ stage, state }) => [stage, state])], ['succeeded', [[2, 'succeeded'], [3, 'succeeded']]]);
     const other = await world.child('owner');
     const theirs = await world.request('GET', `/v1/projects/${PROJECT}/jobs/${jobId}`, { bearer: other.bearer, operationId: 'edgeGetJob' });
     assert.deepEqual([theirs.status, (theirs.body as { code: string }).code], [404, 'job_not_found']);

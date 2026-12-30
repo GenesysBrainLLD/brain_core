@@ -3538,6 +3538,7 @@ OPERATIONS: dict[str, Any] = {
                 "outcome",
                 "documentId",
                 "version",
+                "laterStages",
             ],
             "of": "Job",
         },
@@ -3573,7 +3574,7 @@ OPERATIONS: dict[str, Any] = {
                 "required": False,
                 "schema": {
                     "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
-                    "maxLength": 74,
+                    "maxLength": 86,
                     "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
                     "type": "string",
                 },
@@ -13456,7 +13457,7 @@ SCHEMAS: dict[str, Any] = {
     },
     "Job": {
         "additionalProperties": False,
-        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
         "properties": {
             "attempts": {
                 "maximum": 3,
@@ -13483,6 +13484,14 @@ SCHEMAS: dict[str, Any] = {
             "kind": {
                 "const": "ingest",
                 "type": "string",
+            },
+            "laterStages": {
+                "description": "The stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+                "items": {
+                    "$ref": "#/components/schemas/LaterStage",
+                },
+                "maxItems": 2,
+                "type": "array",
             },
             "outcome": {
                 "$ref": "#/components/schemas/JobOutcome",
@@ -13818,6 +13827,41 @@ SCHEMAS: dict[str, Any] = {
         },
         "required": [
             "revoked",
+        ],
+        "type": "object",
+    },
+    "LaterStage": {
+        "additionalProperties": False,
+        "description": "A later stage of a version of a document, as its own job stands: its end and its outcome exactly when it has finished.",
+        "properties": {
+            "finishedAt": {
+                "format": "date-time",
+                "type": "string",
+            },
+            "outcome": {
+                "$ref": "#/components/schemas/JobOutcome",
+            },
+            "stage": {
+                "description": "Which: 2, its brief; 3, its records. A change of the feed numbers them so (readChanges).",
+                "maximum": 3,
+                "minimum": 2,
+                "type": "integer",
+            },
+            "state": {
+                "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "refused",
+                    "failed",
+                    "abandoned",
+                ],
+                "type": "string",
+            },
+        },
+        "required": [
+            "stage",
+            "state",
         ],
         "type": "object",
     },
@@ -18370,7 +18414,7 @@ SCHEMAS: dict[str, Any] = {
                 "type": "integer",
             },
             "unchanged": {
-                "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
+                "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits, or the document was deleted, or withheld from its readers, before the stage; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
                 "enum": [
                     "older_version",
                     "another_list",
@@ -20557,6 +20601,12 @@ READ_SCHEMAS: dict[str, Any] = {
             "kind": {
                 "type": "string",
             },
+            "laterStages": {
+                "items": {
+                    "$ref": "#/components/schemas/LaterStage",
+                },
+                "type": "array",
+            },
             "outcome": {
                 "$ref": "#/components/schemas/JobOutcome",
             },
@@ -20738,6 +20788,27 @@ READ_SCHEMAS: dict[str, Any] = {
         },
         "required": [
             "revoked",
+        ],
+        "type": "object",
+    },
+    "LaterStage": {
+        "properties": {
+            "finishedAt": {
+                "type": "string",
+            },
+            "outcome": {
+                "$ref": "#/components/schemas/JobOutcome",
+            },
+            "stage": {
+                "type": "integer",
+            },
+            "state": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "stage",
+            "state",
         ],
         "type": "object",
     },
@@ -23151,7 +23222,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Make the folder of the file it names the user's to write, with room on its disk, then run the command again.",
     },
     "interrupted": {
-        "nextStep": "Follow the job again (gb jobs get <jobId> --wait): it runs on, the wait alone was interrupted.",
+        "nextStep": "Follow the job again (gb jobs get <jobId> --wait, or --wait-all to the end of its last stage): it runs on, the wait alone was interrupted.",
     },
     "key_not_accepted": {
         "nextStep": "Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.",
@@ -23668,6 +23739,7 @@ class Job(TypedDict, total=False):
     finishedAt: str
     jobId: Required[str]
     kind: Literal["ingest"]
+    laterStages: list["LaterStage"]
     outcome: "JobOutcome"
     state: Required[Literal["queued", "running", "succeeded", "refused", "failed", "abandoned"]]
     version: int
@@ -23699,6 +23771,12 @@ class KeyRevocation(TypedDict, total=False):
 
 class KeyRevocationResult(TypedDict, total=False):
     revoked: Required[int]
+
+class LaterStage(TypedDict, total=False):
+    finishedAt: str
+    outcome: "JobOutcome"
+    stage: Required[int]
+    state: Required[Literal["queued", "running", "succeeded", "refused", "failed", "abandoned"]]
 
 class ListedIdentity(TypedDict, total=False):
     documents: Required[int]

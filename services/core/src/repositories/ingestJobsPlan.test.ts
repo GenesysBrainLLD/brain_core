@@ -1,13 +1,18 @@
 // @lesson: the claim reads the queue by its indexes alone, however many jobs are due: its turn's walk a probe of an index a project, and the
-// jobs it picked updated by their key, never through a scan of the queue whole, which the fill's computed limit -- left to an estimate, a tenth of
-// the jobs due -- would otherwise bring the update's join to. The plan is the server's, of the very statement the claim sends, its text and its
-// parameters taken from the driver, run and rolled back, on 200 projects of 50 due jobs each. Needs a server, as the other suites here.
+// jobs it picked updated by their key, never through a scan of the queue whole, which the fill's computed limit -- left to an estimate, a tenth
+// of the jobs due -- would otherwise bring the update's join to. And the read of a job is probes of the queue's key, its version's later stages
+// among them, which a client that waits asks every few seconds. The plan is the server's, of the very statement the claim or the read sends,
+// its text and its parameters taken from the driver, run and rolled back, on 200 projects of 50 due jobs each. Needs a server, as the other
+// suites here.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { claimIngestJobsCounting } from './ingestJobs.ts';
+import { bearerSecretHash, mintBearerSecret } from '../bearer/bearerSecret.ts';
+import { SESSION_KEY } from '../session/testing/boundClient.ts';
+import { PostgresSessionStore } from './authenticationSessions.ts';
+import { claimIngestJobsCounting, readIngestJobUnderSession } from './ingestJobs.ts';
 import { enqueueIngestJob, firstStageOf } from './testing/maskedJob.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { searchWorld } from './testing/searchWorld.ts';
@@ -16,6 +21,8 @@ let s: ScratchDatabase;
 const PROJECTS = 200;
 const JOBS = 50;
 const AT = new Date('2026-12-13T12:00:00Z');
+/** The write the queue is cloned off: a page's job of its project's owner, its version received. */
+const TEMPLATE = `job_${'0'.repeat(31)}1`;
 
 before(async () => {
     s = await createScratchDatabase({ client: 'product' });
@@ -23,7 +30,7 @@ before(async () => {
     await w.project('prj_plan_0000', 'owner-plan');
     await w.space('prj_plan_0000', 'default');
     const [{ incarnation_id: incarnation }] = await s.sql<Array<{ incarnation_id: string }>>`SELECT incarnation_id FROM core.projects WHERE project_id = 'prj_plan_0000'`;
-    const template = { jobId: `job_${'0'.repeat(31)}1`, projectId: 'prj_plan_0000', clusterId: 'default', memoryId: `${'0'.repeat(31)}1`, subject: 'owner-plan',
+    const template = { jobId: TEMPLATE, projectId: 'prj_plan_0000', clusterId: 'default', memoryId: `${'0'.repeat(31)}1`, subject: 'owner-plan',
         projectIncarnationId: incarnation!, request: { source: { type: 'text' as const, content: 'TEST masked content' } }, idempotencyKeyDigest: 'a'.repeat(64),
         requestFingerprint: 'b'.repeat(64) };
     await enqueueIngestJob(s.db, template, new Date('2026-12-13T00:00:00Z'));
@@ -70,12 +77,14 @@ async function claimSent(places: number, firstStages = false): Promise<{ readonl
 }
 
 /** The claim's plan of `places` as the server ran it, rolled back: each scan of the queue with the rows it read, returned and dropped, over its loops. */
-async function queueReads(places: number, firstStages = false): Promise<Array<readonly [string, number]>> {
-    const statement = await claimSent(places, firstStages);
+const queueReads = async (places: number, firstStages = false) => readsOf(await claimSent(places, firstStages));
+
+/** A statement's plan as the server ran it, rolled back: each scan of the queue with the rows it read, returned and dropped, over its loops. */
+async function readsOf(statement: { readonly text: string; readonly params: unknown[] }): Promise<Array<readonly [string, number]>> {
     const plan = await s.sql.begin(async (tx) => {
         const [{ 'QUERY PLAN': [root] }] = await tx.unsafe(`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, FORMAT JSON) ${statement.text}`, statement.params as never[]) as unknown as
             Array<{ 'QUERY PLAN': [{ Plan: PlanNode }] }>;
-        throw Object.assign(new Error('the claim planned, rolled back'), { plan: root.Plan });
+        throw Object.assign(new Error('the statement planned, rolled back'), { plan: root.Plan });
     }).catch((error: { plan?: PlanNode }) => { if (error.plan === undefined) throw error; return error.plan; });
     const reads: Array<readonly [string, number]> = [];
     const walk = (node: PlanNode) => {
@@ -109,4 +118,26 @@ test('the claim of first stages alone, at 1, 8 and 20 places past a backlog of 9
         assert.ok(reads.length > 0, `${places}: the control, the queue read`);
         assert.deepEqual(reads.filter(([, rows]) => rows > (PROJECTS * JOBS) / 4), [], `${places} place(s): ${JSON.stringify(reads)}`);
     }
+});
+
+// @lesson -- red with a version's later stages found by its document and its version, which no index of the queue leads to: each read of a job,
+// one every two seconds of every client that waits, walked the queue whole.
+test('@lesson the read of a job, with its version\'s later stages, over the same queue: probes of its key alone, a row each at the most', async () => {
+    const tokenHash = bearerSecretHash(`gbs_${mintBearerSecret()}`);
+    await new PostgresSessionStore(s.db).forSubject('owner-plan', 'mint', (tx) => tx.insert({ use: 'data', key: SESSION_KEY, tokenHash, createdAt: AT, expiresAt: new Date(AT.getTime() + 600_000) }));
+    const u = new URL(maintenanceUrl());
+    u.pathname = `/${s.name}`;
+    const sent: Array<{ text: string; params: unknown[] }> = [];
+    const client = postgres(u.toString(), { max: 1, onnotice: () => {}, debug: (_connection, text, params) => { sent.push({ text, params: [...params] }); } });
+    try {
+        const read = await readIngestJobUnderSession(drizzle(client), { projectId: 'prj_plan_0000', jobId: TEMPLATE }, { tokenHash, at: AT.getTime() + 1_000, thumbprint: SESSION_KEY.thumbprint });
+        assert.deepEqual([read.session !== null && read.job?.jobId, read.session !== null && read.job?.laterStages], [TEMPLATE, []], 'the control: the job read');
+    } finally {
+        await client.end({ timeout: 5 });
+    }
+    const statements = sent.filter(({ text }) => /"later_stages"/.test(text));
+    assert.equal(statements.length, 1, 'one statement');
+    const reads = await readsOf(statements[0]!);
+    assert.ok(reads.length >= 2, 'the control: the job\'s own row, and its version\'s stages');
+    assert.deepEqual(reads.filter(([, rows]) => rows > 1), [], JSON.stringify(reads));
 });

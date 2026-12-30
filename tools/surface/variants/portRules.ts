@@ -549,7 +549,7 @@ export const PORT_RULES: readonly Variant[] = [
     // without case; and nothing in the job's tree beyond its fields and the worker's outcomes
     rule(520, "the job status's properties, exactly the fields a client selects", 'port_job_field_left_out_of_its_fields',
         (d) => { remove(list(op(d, 'getJob')['x-gb-fields']), 'attempts'); },
-        [onDecl(`${GET_JOB}: getJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'outcome', 'state', 'version'] are not exactly its fields ['documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'outcome', 'state', 'version']`)],
+        [onDecl(`${GET_JOB}: getJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'laterStages', 'outcome', 'state', 'version'] are not exactly its fields ['documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'laterStages', 'outcome', 'state', 'version']`)],
         "a field of the job's status left out of the fields a client selects, the properties still the gate's list: its list's "
             + "variant of the body under another name meets the closed list's line as well (rules.ts:526), so this rule has its own"),
     rule(526, "the job status's properties, the job's fields of the gate", 'port_job_body_under_a_synonym',
@@ -557,8 +557,8 @@ export const PORT_RULES: readonly Variant[] = [
             obj(sch(d, 'Job').properties).source = { type: 'object', description: "The job's request, as enqueued." };
             for (const id of ['getJob', 'edgeGetJob']) list(op(d, id)['x-gb-fields']).push('source');
         },
-        [onDecl(`${GET_JOB}: getJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'outcome', 'source', 'state', 'version'] are not the job's fields`),
-            onDecl(`${GET_JOB}: edgeGetJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'outcome', 'source', 'state', 'version'] are not the job's fields`)],
+        [onDecl(`${GET_JOB}: getJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'laterStages', 'outcome', 'source', 'state', 'version'] are not the job's fields`),
+            onDecl(`${GET_JOB}: edgeGetJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'laterStages', 'outcome', 'source', 'state', 'version'] are not the job's fields`)],
         "the job's request, under a synonym of its body, among the job's properties and the fields both statuses select: "
             + "a model holding the properties to the fields, both the declaration's, is green on it"),
     rule(1021, 'a never-field under another case', 'port_job_body_under_another_case',
@@ -567,7 +567,7 @@ export const PORT_RULES: readonly Variant[] = [
             for (const id of ['getJob', 'edgeGetJob']) list(op(d, id)['x-gb-fields']).push('Body');
         },
         [onDecl(`${GET_JOB}: never-field body is in x-gb-fields`), onDecl(`${GET_JOB}: the response exposes never-field body`),
-            onDecl(`${GET_JOB}: getJob: the job status's properties ['Body', 'attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'outcome', 'state', 'version'] are not the job's fields`)],
+            onDecl(`${GET_JOB}: getJob: the job status's properties ['Body', 'attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'laterStages', 'outcome', 'state', 'version'] are not the job's fields`)],
         "the job's body under another case of its name, a property of the job and a field of both statuses: the never-fields "
             + 'compared by their exact names did not see it (rules.ts:1022; the closed list of the fields, rules.ts:526)'),
     rule(1160, "the job naming nothing beyond its fields and the worker's outcomes", 'port_job_body_nested_in_the_outcome',
@@ -576,6 +576,24 @@ export const PORT_RULES: readonly Variant[] = [
             onDecl(`${GET_JOB}: edgeGetJob: the job #/components/schemas/Job names ['input'], neither a field of the job status nor a member of an outcome the worker writes`)],
         "the job's request nested in its outcome, an optional input of a success: no worker's branch writes it, and the job's "
             + 'status could answer it'),
+    rule(1326, "a later stage's members, closed", 'port_job_body_nested_in_a_later_stage',
+        (d) => { obj(sch(d, 'LaterStage').properties).paths = { type: 'array', items: { type: 'string' } }; },
+        [onDecl(`${GET_JOB}: getJob: a later stage of the job #/components/schemas/Job names ['finishedAt', 'outcome', 'paths', 'stage', 'state'], not ['finishedAt', 'outcome', 'stage', 'state'] alone, closed`),
+            onDecl(`${GET_JOB}: edgeGetJob: a later stage of the job #/components/schemas/Job names ['finishedAt', 'outcome', 'paths', 'stage', 'state'], not ['finishedAt', 'outcome', 'stage', 'state'] alone, closed`)],
+        "a member of a later stage under a name a refusal's outcome holds, which the rule of the job's whole tree lets by"),
+    rule(1326, "a later stage's members, closed", 'port_job_later_stage_open',
+        (d) => { sch(d, 'LaterStage').additionalProperties = true; },
+        [onDecl(`${GET_JOB}: getJob: a later stage of the job #/components/schemas/Job names ['finishedAt', 'outcome', 'stage', 'state'], not ['finishedAt', 'outcome', 'stage', 'state'] alone, closed`),
+            onDecl(`${GET_JOB}: edgeGetJob: a later stage of the job #/components/schemas/Job names ['finishedAt', 'outcome', 'stage', 'state'], not ['finishedAt', 'outcome', 'stage', 'state'] alone, closed`)],
+        'a later stage open: any member, the body under any name, is a stage'),
+    rule(1329, "a later stage's state and outcome, the job's own", 'port_job_later_stage_with_a_state_of_its_own',
+        (d) => { obj(sch(d, 'LaterStage').properties).state = { type: 'string', enum: ['queued', 'running', 'succeeded', 'refused', 'failed', 'abandoned', 'skipped'] }; },
+        [onDecl(`${GET_JOB}: getJob: a later stage's state is not the job's own`), onDecl(`${GET_JOB}: edgeGetJob: a later stage's state is not the job's own`)],
+        "a later stage in a state no worker writes, where the job's own states are held to the worker's"),
+    rule(1329, "a later stage's state and outcome, the job's own", 'port_job_later_stage_with_an_outcome_of_its_own',
+        (d) => { obj(sch(d, 'LaterStage').properties).outcome = { type: 'object' }; },
+        [onDecl(`${GET_JOB}: getJob: a later stage's outcome is not the job's own`), onDecl(`${GET_JOB}: edgeGetJob: a later stage's outcome is not the job's own`)],
+        "a later stage's outcome any object, where the job's own is the worker's branches: a failure's message, or a text, could stand in it"),
     rule(529, 'the job status closed', 'port_job_status_open',
         (d) => { sch(d, 'Job').additionalProperties = true; },
         [onDecl(`${GET_JOB}: getJob: the job status #/components/schemas/Job is open`), onDecl(`${GET_JOB}: edgeGetJob: the job status #/components/schemas/Job is open`)],

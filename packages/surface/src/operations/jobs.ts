@@ -29,7 +29,8 @@ export const getJob: Operation = {
     description: "Its window is its row's life: a day at least past the job's end, until the sweep takes the row, the "
         + "window of the operation's key. With ?fields= the fields chosen, jobId and state always; without it, all of them. "
         + "Never the job's body, which the row holds while the job waits or runs. The outcome is the worker's own, by "
-        + 'state (JobOutcome). HEAD is this GET without its body, at its cost: the same statement. '
+        + "state (JobOutcome). The job is the write's own, its version's first stage; laterStages says how far that version "
+        + 'has come past it, and Retry-After nothing of them: whoever waits for them asks again at its own pace. HEAD is this GET without its body, at its cost: the same statement. '
         + 'Whoever administers the project sees the jobs of its keys too.',
     security: [{ session: [] }, { apiKey: [] }],
     parameters: [param('ProjectId'), param('JobId'), param('RequestProof'), param('Fields')],

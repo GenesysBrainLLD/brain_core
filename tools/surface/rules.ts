@@ -15,7 +15,7 @@ import {
 } from './jsonSchema.ts';
 import {
     ADMIN_WRITES, ADOPTION, B64URL_43, BOUND_SCHEMES, CONTENT_OPS, CONTENT_REPLY_OPS, CREDENTIAL, DATA_PLANE_OPS, DELEGATION_COST, EDGE_CONSENT,
-    EDGE_TOKENS, FILE_FLAG, HISTORY_OPS, IDEMPOTENCY, IDEMPOTENCY_EXEMPT, IDEMPOTENT_CREATIONS, JOB_FIELDS, JOB_RETENTION_SECONDS,
+    EDGE_TOKENS, FILE_FLAG, HISTORY_OPS, IDEMPOTENCY, IDEMPOTENCY_EXEMPT, IDEMPOTENT_CREATIONS, JOB_FIELDS, JOB_RETENTION_SECONDS, LATER_STAGE_FIELDS,
     JOB_STATUS_OPS, JWE_COMPACT_EMPTY_KEY, MASKED_INPUT_OPS, METHODS, NEVER_FIELDS_OF_A_JOB, NO_CREDENTIAL_OPS, OAUTH_OPS, OP_EXTENSIONS,
     PAGES, PLANES, PLANE_SCHEMES, PROOF, READ_HEADERS, RENDERED_PROFILE, REPEATABLE_WRITES, REPLY_PROFILE, RESPONSE_ROLES, ROLE_TABLE, ROTATION, SAFE_OPS, SECRET_OPS,
     SESSION_ROLE_BEFORE_USE, SESSION_USE, SESSION_USE_OF, STABILITY, STORE_KINDS, TOOL_NAME, WINDOW_BASIS, isSecretName,
@@ -1313,13 +1313,23 @@ function checkJob(src: Source, outcomes: WorkerOutcomes, problem: Report): void 
         const states = isObject(state) ? state.enum : undefined;
         if (!Array.isArray(states)) problem(src.name, of, 'the job has no state with its closed set of values');
         else if (!jeq(sortedByStr(states), [...sets.pendingStates, ...sets.finishedStates].sort())) problem(src.name, of, `state ${pyRepr(sortedByStr(states))} is not the worker's states`);
-        // The job's tree names its fields and the members of the outcomes the worker writes, and nothing else: held at the
+        // The job's tree names its fields, a later stage's and the members of the outcomes the worker writes, and nothing else: held at the
         // status's top alone, the job's body nested in an outcome -- an optional input of a success -- would pass.
         const written = new Set<string>();
         for (const b of outcomes.branches) memberNames(b.outcome, written);
-        const foreign = [...propertyNames(job, src.resolve)].filter((name) => !JOB_FIELDS.has(name) && !written.has(name));
+        const foreign = [...propertyNames(job, src.resolve)].filter((name) => !JOB_FIELDS.has(name) && !LATER_STAGE_FIELDS.has(name) && !written.has(name));
         if (foreign.length > 0) {
             problem(src.name, w, `${oid}: the job ${of} names ${pyRepr(sorted(foreign))}, neither a field of the job status nor a member of an outcome the worker writes: never the job's body, under any name`);
+        }
+        // A later stage says its own state and outcome as the job does: the same states, and the outcome the worker's branches are checked against.
+        const later = deref(props.laterStages, src.resolve);
+        const stage = isObject(later) ? deref(later.items, src.resolve) : undefined;
+        if (stage !== undefined && isObject(stage)) {
+            const members = topProperties(stage, src.resolve);
+            if (!sameSet(new Set(Object.keys(members)), LATER_STAGE_FIELDS) || stage.additionalProperties !== false) {
+                problem(src.name, w, `${oid}: a later stage of the job ${of} names ${pyRepr(sorted(Object.keys(members)))}, not ${pyRepr(sorted(LATER_STAGE_FIELDS))} alone, closed`);
+            }
+            for (const name of ['state', 'outcome']) if (!jeq(members[name], props[name])) problem(src.name, w, `${oid}: a later stage's ${name} is not the job's own`);
         }
         const attempts = deref(props.attempts, src.resolve);
         if (!isObject(attempts)) problem(src.name, of, 'the job has no attempts');

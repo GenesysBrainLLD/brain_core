@@ -28,10 +28,15 @@ export function jobLocation(projectId: string, jobId: string): string {
     return `/v1/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`;
 }
 
+/** Whether the write a job is of went into its version, or still may: the later stages are that version's. One refused, one that failed and
+ * one that changed nothing are in none, whatever the version came to by its other pages. */
+const inItsVersion = ({ state, outcome }: IngestJobView): boolean => state === 'queued' || state === 'running' || (state === 'succeeded' && !(outcome !== null && 'unchanged' in outcome));
+
 /** The job's fields, each from its row, the edge's job read's too (edgeRoutes.ts): its id and state always; its kind, attempts, arrival,
  * once finished its end and its outcome, the worker's own by state (packages/surface/src/schemas/jobs.ts, JobOutcome), and a page's
- * document and the version it was received into, 0 where a newer one overtook it. `?fields=` chooses among them (x-gb-fields, a closed
- * list the boundary holds a request to), all of them without it. Never the job's body, which the route's statement does not read. */
+ * document, the version it was received into, 0 where a newer one overtook it, and that version's later stages, each from its own job's
+ * row. `?fields=` chooses among them (x-gb-fields, a closed list the boundary holds a request to), all of them without it. Never the job's
+ * body, which the route's statement does not read. */
 export function jobAnswer(job: IngestJobView, fields: readonly string[] | null): Record<string, unknown> {
     const all: Record<string, unknown> = {
         jobId: job.jobId,
@@ -41,7 +46,12 @@ export function jobAnswer(job: IngestJobView, fields: readonly string[] | null):
         enqueuedAt: job.enqueuedAt.toISOString(),
         ...(job.finishedAt === null ? {} : { finishedAt: job.finishedAt.toISOString() }),
         ...(job.outcome === null ? {} : { outcome: job.outcome }),
-        ...(job.documentId === null ? {} : { documentId: job.documentId, version: job.version }),
+        ...(job.documentId === null ? {} : {
+            documentId: job.documentId, version: job.version,
+            laterStages: (inItsVersion(job) ? job.laterStages : []).map(({ stage, state, finishedAt, outcome }) => ({
+                stage, state, ...(finishedAt === null ? {} : { finishedAt: finishedAt.toISOString() }), ...(outcome === null ? {} : { outcome }),
+            })),
+        }),
     };
     if (fields === null) return all;
     const chosen = new Set(['jobId', 'state', ...fields]);

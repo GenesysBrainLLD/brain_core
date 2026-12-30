@@ -106,7 +106,7 @@ test('the subject that enqueued a job reads it: 200, every field without ?fields
     const reply = await read(bearers.member, location as string, t.signal);
     assert.equal(reply.status, 200, JSON.stringify(reply.body));
     const job = reply.body as Record<string, unknown>;
-    assert.deepEqual(Object.keys(job).sort(), ['attempts', 'documentId', 'enqueuedAt', 'jobId', 'kind', 'state', 'version']);
+    assert.deepEqual(Object.keys(job).sort(), ['attempts', 'documentId', 'enqueuedAt', 'jobId', 'kind', 'laterStages', 'state', 'version']);
     assert.deepEqual([job.jobId, job.kind, job.state, job.attempts], [jobId, 'ingest', 'queued', 0]);
     assert.ok(Job.safeParse(job).success, 'the declared Job takes it');
     assert.equal(reply.headers.get('retry-after'), String(JOB_RETRY_AFTER_SECONDS));

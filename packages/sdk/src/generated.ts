@@ -3612,7 +3612,8 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "finishedAt",
     "outcome",
     "documentId",
-    "version"
+    "version",
+    "laterStages"
    ],
    "of": "Job"
   },
@@ -3648,7 +3649,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "required": false,
     "schema": {
      "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
-     "maxLength": 74,
+     "maxLength": 86,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     }
@@ -13531,7 +13532,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "Job": {
   "additionalProperties": false,
-  "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+  "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
   "properties": {
    "attempts": {
     "maximum": 3,
@@ -13558,6 +13559,14 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
    "kind": {
     "const": "ingest",
     "type": "string"
+   },
+   "laterStages": {
+    "description": "The stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+    "items": {
+     "$ref": "#/components/schemas/LaterStage"
+    },
+    "maxItems": 2,
+    "type": "array"
    },
    "outcome": {
     "$ref": "#/components/schemas/JobOutcome"
@@ -13893,6 +13902,41 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   },
   "required": [
    "revoked"
+  ],
+  "type": "object"
+ },
+ "LaterStage": {
+  "additionalProperties": false,
+  "description": "A later stage of a version of a document, as its own job stands: its end and its outcome exactly when it has finished.",
+  "properties": {
+   "finishedAt": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "outcome": {
+    "$ref": "#/components/schemas/JobOutcome"
+   },
+   "stage": {
+    "description": "Which: 2, its brief; 3, its records. A change of the feed numbers them so (readChanges).",
+    "maximum": 3,
+    "minimum": 2,
+    "type": "integer"
+   },
+   "state": {
+    "enum": [
+     "queued",
+     "running",
+     "succeeded",
+     "refused",
+     "failed",
+     "abandoned"
+    ],
+    "type": "string"
+   }
+  },
+  "required": [
+   "stage",
+   "state"
   ],
   "type": "object"
  },
@@ -18445,7 +18489,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "type": "integer"
    },
    "unchanged": {
-    "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
+    "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits, or the document was deleted, or withheld from its readers, before the stage; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
     "enum": [
      "older_version",
      "another_list",
@@ -20632,6 +20676,12 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
    "kind": {
     "type": "string"
    },
+   "laterStages": {
+    "items": {
+     "$ref": "#/components/schemas/LaterStage"
+    },
+    "type": "array"
+   },
    "outcome": {
     "$ref": "#/components/schemas/JobOutcome"
    },
@@ -20813,6 +20863,27 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   },
   "required": [
    "revoked"
+  ],
+  "type": "object"
+ },
+ "LaterStage": {
+  "properties": {
+   "finishedAt": {
+    "type": "string"
+   },
+   "outcome": {
+    "$ref": "#/components/schemas/JobOutcome"
+   },
+   "stage": {
+    "type": "integer"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "stage",
+   "state"
   ],
   "type": "object"
  },
@@ -23397,7 +23468,7 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Make the folder of the file it names the user's to write, with room on its disk, then run the command again."
  },
  "interrupted": {
-  "nextStep": "Follow the job again (gb jobs get <jobId> --wait): it runs on, the wait alone was interrupted."
+  "nextStep": "Follow the job again (gb jobs get <jobId> --wait, or --wait-all to the end of its last stage): it runs on, the wait alone was interrupted."
  },
  "key_not_accepted": {
   "nextStep": "Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies."
@@ -24093,6 +24164,7 @@ export type Job = {
     readonly finishedAt?: string;
     readonly jobId: string;
     readonly kind?: "ingest";
+    readonly laterStages?: readonly LaterStage[];
     readonly outcome?: JobOutcome;
     readonly state: "queued" | "running" | "succeeded" | "refused" | "failed" | "abandoned";
     readonly version?: number;
@@ -24149,6 +24221,12 @@ export type KeyRevocation = {
 export type KeyRevocationResult = {
     readonly revoked: number;
     readonly [member: string]: unknown;
+};
+export type LaterStage = {
+    readonly finishedAt?: string;
+    readonly outcome?: JobOutcome;
+    readonly stage: number;
+    readonly state: "queued" | "running" | "succeeded" | "refused" | "failed" | "abandoned";
 };
 export type ListedIdentity = {
     readonly documents: number;
@@ -24955,7 +25033,7 @@ export type VetoRequest = {
 };
 
 /** The members the fields select of Job. */
-export type JobField = "jobId" | "kind" | "state" | "attempts" | "enqueuedAt" | "finishedAt" | "outcome" | "documentId" | "version";
+export type JobField = "jobId" | "kind" | "state" | "attempts" | "enqueuedAt" | "finishedAt" | "outcome" | "documentId" | "version" | "laterStages";
 /** A Job with the members `F` and those always there. */
 export type JobOf<F extends JobField> = Pick<Job, F | "jobId" | "state">;
 /** The members the fields select of SearchRow. */
