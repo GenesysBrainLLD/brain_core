@@ -162,6 +162,28 @@ test('@lesson gb init refuses each placeholder, an empty value, a flag taken for
     assert.deepEqual((JSON.parse(readFileSync(manifest, 'utf8')) as { spaces: string[] }).spaces, fifty);
 });
 
+// @lesson -- red with the guide's word for the client's id taken as that id (apps/cli/src/commands/local.ts, profileAdd): the line ./tools/up
+// prints for a provider of one's own, copied with what it leaves to fill, makes a profile whose every sign-in the provider refuses.
+test('@lesson gb profile add refuses the guide\'s word for an id, between < and >, given as the client\'s id: exit 2, nothing written, a profile there left as it was, --force or not; an id is taken as it is', (t) => {
+    const at = home(t);
+    const config = join(at.dir, 'config', 'genesysbrain', 'config.json');
+    const add = (name: string, clientId: string, ...more: string[]) => gb(at, ['profile', 'add', name, '--endpoint', 'https://test.example', '--environment', 'dev', '--issuer', 'https://idp.test.example', '--client-id', clientId, '--anchor', at.anchor, ...more]);
+    for (const [name, ...more] of [['TEST-new'], ['TEST'], ['TEST', '--force']] as const) {
+        for (const word of ['<the CLI\'s client at the provider>', '<clientId>', '<…>', '<>']) {
+            const before = existsSync(config) ? readFileSync(config, 'utf8') : null;
+            const run = add(name, word, ...more);
+            assert.deepEqual([run.status, run.json?.code], [2, 'usage'], `${name} ${word}: ${run.stdout}`);
+            assert.match(String(run.json?.detail), /^--client-id was given the guide's word for the id, between < and >: give the id itself/);
+            assert.equal(existsSync(config) ? readFileSync(config, 'utf8') : null, before, `${name} ${word}: nothing written`);
+        }
+        if (name === 'TEST-new') assert.equal(add('TEST', 'TEST').status, 0, 'a profile there');
+    }
+    for (const id of ['genesysbrain-cli', '0oa<TEST>1', 'https://test.example/client']) {
+        assert.equal(add('TEST', id, '--force').status, 0, id);
+        assert.equal((JSON.parse(readFileSync(config, 'utf8')) as { profiles: Record<string, { clientId: string }> }).profiles.TEST!.clientId, id);
+    }
+});
+
 // @lesson -- red with no shell of the data plane, or one that takes what follows it into a shell of the default profile (apps/cli/src/
 // main.ts, main): a word, a misspelt global flag, or --admin, whose shell is gb --admin's alone, opened it all the same.
 test('@lesson gb shell takes no word or flag of its own, nor --admin: each refused as a usage error, its next step its help; with none, it reads its stdin\'s lines and ends with them, exit 0', (t) => {

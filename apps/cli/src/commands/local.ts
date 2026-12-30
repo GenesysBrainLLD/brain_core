@@ -83,6 +83,8 @@ export function profileAdd(io: Io, places: Places, format: Format, line: Tokens)
         ...(keychain === undefined ? {} : { keychain: isAbsolute(keychain) ? keychain : resolve(io.cwd, keychain) }),
         ...(connect === undefined ? {} : { connect }),
     } satisfies Profile;
+    // The guide's word for the id, copied with the rest of the line: every sign-in of the profile would name a client the provider does not know.
+    if (/^<[^<>]*>$/.test(profile.clientId)) usage('--client-id was given the guide\'s word for the id, between < and >: give the id itself, that of the CLI\'s client at the identity provider');
     const config = addProfile(places, name, profile, parsed.flags.get('default') === true, parsed.flags.get('force') === true);
     printResult(io.streams, format, { name, ...profile, default: config.default === name });
     return EXIT.ok;
