@@ -783,10 +783,10 @@ what the phrases leave of theirs, those that say how a value is written first; a
 question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
 or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag
 words. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a day, but for one that a
-record's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers them,
-words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do not
-show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what it
-hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in [the security
+typed write's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers
+them, words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do
+not show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what
+it hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in [the security
 model](../guide/security-model.md). Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing
 where every word is told; an entry left out keeps its reading masked.
 
