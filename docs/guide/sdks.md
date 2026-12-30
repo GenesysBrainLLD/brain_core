@@ -411,9 +411,9 @@ The other tools answer masked, even asked in clear.
   back as `closes` (`closes=` in Python), with the pages sent alone, the first page closes that version with the pages it holds, and is
   admitted. `closes` is given only with pages sent alone, never with `whole` or a `version`. A page that names another version than the
   open one is refused `409 version_open` again; one that names a version when none is open is admitted.
-- **No operation streams its answer**: each answers once, and what takes longer is a job, followed by `getJob`, or a feed, polled by its
-  cursor (`readChanges`), which a restore of the installation makes read again from the start ([What an operation
-  promises](promises.md#after-a-restore)).
+- **No operation streams its answer**: each answers once, and what takes longer is a job, followed by `getJob`, whose `laterStages` say how
+  far a write's brief and its records have come once the job has ended, or a feed, polled by its cursor (`readChanges`), which a restore of
+  the installation makes read again from the start ([What an operation promises](promises.md#after-a-restore)).
 
 A document of three pages sent whole, then its second page changed and sent alone: the second call names the document by the `sourceDoc`
 the first answered, and the page by its `number`, and the document keeps its other two pages. With the client, `projectId` and `spaceId`

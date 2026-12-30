@@ -45,17 +45,18 @@ gb --admin types declare --name depot_lease --description 'A lease of a depot: w
   --fields '[{"name":"depot","type":"string","description":"The depot leased","required":true},{"name":"tenant","type":"entity","description":"Who holds the lease","required":true},{"name":"ends","type":"date","description":"The day the lease ends","required":false}]' \
   --unit-key depot --subject '[["depot"]]' --succession state
 printf '%s\n' '[{"depot":"Harbour Road","tenant":"Ostrava Freight","ends":"2030-03-31"}]' > lease.json
-GB_CREDENTIALS="$HOME/keys/writer.env" gb memories ingest --space <shared spaceId> --type <typeId>@1 --records lease.json --publish --wait
+GB_CREDENTIALS="$HOME/keys/writer.env" gb memories ingest --space <shared spaceId> --type <typeId>@1 --records lease.json --publish --wait-all
 echo '{"type":"depot_lease"}' | GB_CREDENTIALS="$HOME/keys/reader.env" gb tools records --spaces <shared spaceId> --file -
 gb types list
 ```
 
-The operations are declareType, ingestMemory, toolRecords and listTypes. The write's job ends with its first stage, and its records are
-written by its third, a moment later: a read right after may find none yet, and `gb changes --spaces <shared spaceId>` says when the
-document's stage is 3. The records answer one row a unit, its key's values and, for each field, what holds by its sources -- their values,
-their days and who said them. A record that does not hold to the contract is refused, `records_invalid`, by the path of what is wrong,
-never by its value; so may be one that splits a datum between two values, a card's number say (`crossed`): write it whole in one.
-`gb --admin types state <typeId> --type-version 1 --state closed` closes the version to new records (closeType).
+The operations are declareType, ingestMemory, getJob, toolRecords and listTypes. The write's job ends with its first stage, and its records
+are written by its third: `--wait-all` waits for that one, where `--wait` ends with the job and a read right after may find no record yet.
+Whoever only reads the Space learns it from the feed: `gb changes --spaces <shared spaceId>` says when the document's stage is 3. The
+records answer one row a unit, its key's values and, for each field, what holds by its sources -- their values, their days and who said
+them. A record that does not hold to the contract is refused, `records_invalid`, by the path of what is wrong, never by its value; so may be
+one that splits a datum between two values, a card's number say (`crossed`): write it whole in one. `gb --admin types state <typeId>
+--type-version 1 --state closed` closes the version to new records (closeType).
 
 ## The masking profile, and the policy of the clear
 
@@ -81,14 +82,15 @@ ids, and skips those its stop says were admitted. The pages are a JSON file:
 
 ```sh
 printf '%s\n' '{"pages":["The depot on Harbour Road opens at six.","Deliveries to the depot need a pass from the depot manager."]}' > depot.json
-gb memories ingest --document depot.json --wait
+gb memories ingest --document depot.json --wait-all
 gb --admin documents delete --document-id <documentId>
 ```
 
-The operations are ingestMemory, once a page, and deleteDocument. The ingest prints the document's pages, each with its job and the
-`documentId` and `version` it wrote. The deletion takes the document's content and every row built of it in one transaction, gone for
-every reader at its commit, and retires every answer that rested on it with the answers after it in its thread; what stays of the document,
-none of its text, is [Deletion](deletion.md)'s. Sent again, the document is a new upload, under new ids.
+The operations are ingestMemory, once a page, getJob and deleteDocument. The ingest prints the document's pages, each with its job and the
+`documentId` and `version` it wrote, and `--wait-all` ends once the last page's version, which holds them all, has its brief and its
+records. The deletion takes the document's content and every row built of it in one transaction, gone for every reader at its commit, and
+retires every answer that rested on it with the answers after it in its thread; what stays of the document, none of its text, is
+[Deletion](deletion.md)'s. Sent again, the document is a new upload, under new ids.
 
 ## A conversation read again and deleted
 

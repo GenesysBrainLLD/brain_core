@@ -228,8 +228,8 @@ among them (128 and the signal's number).
 | Status | When | For example |
 |---|---|---|
 | 0 | It succeeded. | An ingest accepted; the same operation asked again. |
-| 1 | A refusal no class below names: among them the CLI's own `response_invalid`, `credential_not_stored`, `document_plan_invalid`, `document_incomplete`, `file_unwritable` and `output_too_deep`. | `memory_id_taken`: a memory id the family of another write holds. |
-| 2 | The command line is not one the CLI reads, or the action is `fix_request`. | A flag the command does not take (`usage`). |
+| 1 | A refusal no class below names: among them the CLI's own `response_invalid`, `credential_not_stored`, `document_plan_invalid`, `document_incomplete`, `file_unwritable` and `output_too_deep`; or, with `--wait-all`, a write or a stage that ended `failed` or `abandoned`. | `memory_id_taken`: a memory id the family of another write holds. |
+| 2 | The command line is not one the CLI reads, or the action is `fix_request`; or, with `--wait-all`, a write or a stage that ended `refused`. | A flag the command does not take (`usage`). |
 | 3 | `reauthenticate`, `restart_login`, `sign_request`, `seal_request`, `use_edge`, `use_admin_session`, `use_data_session`. | No credential (`credential_missing`); a revoked key (`unauthorized`); a sign-in that does not finish (`restart_login`). |
 | 4 | `ask_admin`. | The key on a Space it does not hold, or writing in one it only reads (`not_a_member`, the `detail` its next step). The model provider refusing the installation's calls (`model_provider_refused`): whoever runs it is told. |
 | 5 | Not found. | A job that does not exist (`job_not_found`). |
@@ -241,6 +241,16 @@ among them (128 and the signal's number).
 `gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, each line the job as `gb jobs get`
 prints it, read again after the core's Retry-After. The last line is the job's end -- `succeeded`, `refused`, `failed` or `abandoned` --
 and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the ingest's answer first, then the same lines.
+A write that has succeeded is searched by its passages, and its brief and its records may still be to come: the standard error then says so.
+
+`--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come in `laterStages`, a member for
+each stage after its own, 2 the brief and 3 the records, with its `state`, and its `outcome` and `finishedAt` once it has ended; the stream holds
+the job again at each state one of them is seen in, and the standard error a line as each ends. The process exits by how the last one ended: 0
+where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way where no stage follows
+it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its own to wait for, and ends 0,
+the standard error saying which. Of a document's pages, sent alone, it follows each page's job and then the last page's version, which holds them
+all. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits as `--wait` does.
+
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
 provider takes the calls again sends the write under a new `--idempotency-key`, since the same key gives the failed job back.

@@ -1,13 +1,13 @@
 // What an agent writes, and how it knows it was written. `gb memories ingest` seals a memory for the masker once the anchor verified the
-// masker's certificates, and sends it with the data plane's credential; a document's pages go one sealed request each, through the client's
-// own flow (packages/client/src/document.ts). `--wait` and `gb jobs get --wait` follow the job to its end as the core's Retry-After says,
-// each state a line in NDJSON. A DOCUMENT IS SENT BY ITS PLAN: before its first page the CLI mints the document's id, each page's memory id
-// and key, never derived from the content, and keeps them with the publication and the declaration asked at 0600 under a MAC of the
-// machine's secret, so that every run -- after a refusal, a signal or a kill -- sends each page as the first sent it and the core answers
-// it as the same request; a plan that does not hold together, or that another hand edited, is refused before any page, and a run forgets
-// its own plan alone once the document is whole or deleted while sent, never one another run made since. A plan is ONE WRITER'S, a session's
-// person or a key's app as the credential names it (GB_PERSON, GB_APP), which a resumption's line names; under another key of the same app a
-// page is another writer's, 409 memory_id_taken, nothing written twice (tools/clients/documentPlans.test.ts, documentKeys.test.ts, documentWriters.test.ts).
+// masker's certificates, and sends it with the data plane's credential; a document's pages go one sealed request each, through the client's own
+// flow (packages/client/src/document.ts). `--wait` and `--wait-all`, here and on `gb jobs get`, follow what was written to its job's end and to
+// its last stage's (jobs.ts). A DOCUMENT IS SENT BY ITS PLAN: before its first page the CLI mints the document's id, each page's memory id and
+// key, never derived from the content, and keeps them with the publication and the declaration asked at 0600 under a MAC of the machine's
+// secret, so that every run -- after a refusal, a signal or a kill -- sends each page as the first sent it and the core answers it as the same
+// request; a plan that does not hold together, or that another hand edited, is refused before any page, and a run forgets its own plan alone
+// once the document is whole or deleted while sent, never one another run made since. A plan is ONE WRITER'S, a session's person or a key's app
+// as the credential names it (GB_PERSON, GB_APP), which a resumption's line names; under another key of the same app a page is another
+// writer's, 409 memory_id_taken, nothing written twice (tools/clients/documentPlans.test.ts, documentKeys.test.ts, documentWriters.test.ts).
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { closeSync, linkSync, mkdirSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -15,53 +15,14 @@ import { basename, dirname, join } from 'node:path';
 import { inClientForm, newDocumentId, newMemoryId } from '../../../../packages/client/src/index.ts';
 import { PDF_DOCUMENT_ID, SOURCES, SPEAKERS, selectorParts, type Source, type Speaker } from '../../../../packages/masker-wire/src/index.ts';
 import { ADMITTED_MEMBERS, STOP_MEMBERS } from '../../../../packages/sdk/src/client.ts';
-import { GenesysBrainError, fieldsRefused, refusedHere, resumptionProblem, type DocumentStop, type GenesysBrain, type Job, type JobAccepted } from '../../../../packages/sdk/src/index.ts';
+import { GenesysBrainError, fieldsRefused, refusedHere, resumptionProblem, type DocumentStop, type JobAccepted } from '../../../../packages/sdk/src/index.ts';
 import { sortedJson, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { kebab, usage } from '../args.ts';
 import { fileBytes, fileText, inputsOf, writerOf, type CommandLine, type CommandRun, type Context, type Handler } from '../context.ts';
-import { EXIT, TO_ITS_RELEASE, failureSaid, jsonText, printDiagnostic, printResult, printStepOf, whole } from '../output.ts';
+import { EXIT, failureSaid, jsonText, printDiagnostic, printResult, printStepOf } from '../output.ts';
 import { heldAt, localSecret, removeLeftovers, writeStateFile } from '../store.ts';
 import { codeOf, inState, pastMark, readTextIfThere, unwritable, written } from '../text.ts';
-
-/** The states a job ends in, and those it is followed from, as this release knows them. */
-const FINISHED = new Set(['succeeded', 'refused', 'failed', 'abandoned']);
-const FOLLOWED = new Set(['queued', 'running']);
-
-/** How long the wait between two reads of a job's state is when the core sends no Retry-After, in milliseconds. */
-const DEFAULT_WAIT_MS = 2_000;
-
-/**
- * A job followed to its end: each state it is seen in, one a line in NDJSON; the job at its end. A state this release does not know, a later
- * one's, is waited on only while the core asks for another read, its Retry-After: without one it is the job's end, and said so.
- */
-export async function followJob(ctx: Context, client: GenesysBrain, projectId: string, jobId: string, fields: string | undefined): Promise<Job> {
-    let last: string | null = null;
-    for (;;) {
-        let wait = DEFAULT_WAIT_MS;
-        let asked = false;
-        const job = await client.getJob({ projectId, jobId, ...(fields === undefined ? {} : { fields }) }, {
-            signal: ctx.io.signal,
-            answered: (_status, headers) => {
-                asked = headers.has('retry-after');
-                const after = Number(headers.get('retry-after'));
-                if (Number.isInteger(after) && after > 0) wait = after * 1000;
-            },
-        });
-        if (ctx.format === 'ndjson' && job.state !== last) ctx.io.streams.out(`${jsonText(job)}\n`);
-        last = job.state;
-        if (FINISHED.has(job.state)) return job;
-        if (!FOLLOWED.has(job.state) && !asked) {
-            const say = printDiagnostic(ctx.io.streams);
-            say`gb: the job is in a state this CLI does not know, and the core asks for no other read of it: it is taken for the job's end`;
-            say`gb: next step: ${whole(TO_ITS_RELEASE)}.`;
-            return job;
-        }
-        await new Promise<void>((resolveWait, reject) => {
-            const timer = setTimeout(resolveWait, wait);
-            ctx.io.signal.addEventListener('abort', () => { clearTimeout(timer); reject(refusedHere('interrupted', 'none', 'The wait was interrupted', jobId)); }, { once: true });
-        });
-    }
-}
+import { followJob, followPages, followVersion, sayLaterStagesGoOn } from './jobs.ts';
 
 /** The secret of this machine's CLI, on this machine, any profile, under which it names what it keeps of a write (store.ts, localSecret). */
 export const machineSecret = (ctx: Context): Uint8Array => localSecret(join(ctx.places.state, 'local.secret'), ctx.io.platform);
@@ -281,20 +242,25 @@ function ingestFlags(ctx: Context, line: CommandLine) {
     return { input, file, document, records };
 }
 
-/** What an ingest prepares: its inputs, whether it waits, and a document's file read and its pages held to their form, or none. */
+/** What a write or a job is followed to: nothing, its job's end (`--wait`), or its version's last stage (`--wait-all`, whether `--wait` is given or not). */
+type Wait = 'none' | 'job' | 'version';
+const WAIT_FLAGS = { wait: { kind: 'switch' }, 'wait-all': { kind: 'switch' } } as const;
+const waitOf = (flags: CommandLine['parsed']['flags']): Wait => (flags.get('wait-all') === true ? 'version' : flags.get('wait') === true ? 'job' : 'none');
+
+/** What an ingest prepares: its inputs, how far it waits, and a document's file read and its pages held to their form, or none. */
 type IngestPrepared = {
     readonly input: Record<string, unknown>;
-    readonly wait: boolean;
+    readonly wait: Wait;
     readonly document: { readonly bytes: Buffer; readonly pages: readonly string[]; readonly named: string | undefined } | null;
 };
 
 /**
- * `gb memories ingest [--space s] [--memory-id m] [--file <path> | --file - | --document <path> | --type <typ_…@version> --records <path>] [--publish]
- * [--end-user u] [--wait]`.
+ * `gb memories ingest [--space s] [--memory-id m] [--file <path> | --file - | --document <path> | --type <typ_…@version> --records <path>]
+ * [--publish] [--end-user u] [--wait | --wait-all]`.
  */
 export const ingest: Handler<IngestPrepared> = {
     flags: {
-        file: { kind: 'value' }, document: { kind: 'value' }, wait: { kind: 'switch' }, publish: { fills: ['publishToSpace'], kind: 'switch' },
+        file: { kind: 'value' }, document: { kind: 'value' }, ...WAIT_FLAGS, publish: { fills: ['publishToSpace'], kind: 'switch' },
         // A typed write's two flags, each as the line gives it, held together (ingestFlags): the operation's object and list are the MCP's and the SDKs'.
         type: { input: 'type', kind: 'value', syntax: 'typ_<24 hex>@<version>, a declared version by the typeId and version listTypes gives; with --records, '
             + 'never with --content, --file or --document' },
@@ -304,7 +270,7 @@ export const ingest: Handler<IngestPrepared> = {
     /** Its flags held to one another and its text read once: a document's pages held to their form, or a file's or the stdin's content. */
     async prepare(ctx: Context, line: CommandLine): Promise<IngestPrepared> {
         const { input, file, document, records } = ingestFlags(ctx, line);
-        const wait = line.parsed.flags.get('wait') === true;
+        const wait = waitOf(line.parsed.flags);
         if (typeof records === 'string') {
             // Records that are no JSON list of objects are refused by their shape alone: the parser's message would quote a value.
             const text = await fileText(ctx, records, '--records');
@@ -420,7 +386,12 @@ export const ingest: Handler<IngestPrepared> = {
                 closeSync(held);
             }
             printResult(ctx.io.streams, ctx.format, done);
-            if (wait) for (const page of done.pages) await followJob(ctx, run.client, String(input.projectId), page.jobId, undefined);
+            if (wait === 'version') return followPages(ctx, run.client, projectId, done.pages);
+            if (wait === 'job') {
+                let job;
+                for (const page of done.pages) job = await followJob(ctx, run.client, projectId, page.jobId, undefined);
+                if (job !== undefined) sayLaterStagesGoOn(ctx, job, undefined);
+            }
             return EXIT.ok;
         }
         if (input.idempotencyKey !== undefined && input.memoryId === undefined) {
@@ -429,20 +400,27 @@ export const ingest: Handler<IngestPrepared> = {
             });
         }
         const accepted = await run.client.ingestMemory(input as never, run.options) as JobAccepted;
-        if (!wait) {
+        if (wait === 'none') {
             printResult(ctx.io.streams, ctx.format, accepted);
             return EXIT.ok;
         }
         if (ctx.format === 'ndjson') ctx.io.streams.out(`${jsonText(accepted)}\n`);
-        const job = await followJob(ctx, run.client, String(input.projectId), accepted.jobId, undefined);
-        if (ctx.format !== 'ndjson') printResult(ctx.io.streams, ctx.format, job);
-        return EXIT.ok;
+        return followed(ctx, run, String(input.projectId), accepted.jobId, undefined, wait);
     },
 };
 
-/** `gb jobs get <jobId> [--fields f] [--wait]`. */
+/** A job followed as far as `wait` says and printed at its end, its states having been in NDJSON: 0 where its own end was followed, whatever it was, and how its version's last stage ended. */
+async function followed(ctx: Context, run: CommandRun, projectId: string, jobId: string, fields: string | undefined, wait: 'job' | 'version'): Promise<number> {
+    const { job, status } = wait === 'version' ? await followVersion(ctx, run.client, projectId, jobId, fields)
+        : { job: await followJob(ctx, run.client, projectId, jobId, fields), status: EXIT.ok };
+    if (ctx.format !== 'ndjson') printResult(ctx.io.streams, ctx.format, job);
+    if (wait === 'job') sayLaterStagesGoOn(ctx, job, fields);
+    return status;
+}
+
+/** `gb jobs get <jobId> [--fields f] [--wait | --wait-all]`. */
 export const getJob: Handler<Record<string, unknown>> = {
-    flags: { wait: { kind: 'switch' } },
+    flags: WAIT_FLAGS,
     /** Its inputs, the fields asked held to their closed list. */
     prepare(ctx: Context, line: CommandLine): Record<string, unknown> {
         const input = inputsOf(ctx, line.pattern, line.operation, line.parsed);
@@ -451,11 +429,8 @@ export const getJob: Handler<Record<string, unknown>> = {
         return input;
     },
     async run(ctx: Context, run: CommandRun, input: Record<string, unknown>): Promise<number> {
-        if (run.parsed.flags.get('wait') === true) {
-            const job = await followJob(ctx, run.client, String(input.projectId), String(input.jobId), input.fields as string | undefined);
-            if (ctx.format !== 'ndjson') printResult(ctx.io.streams, ctx.format, job);
-            return EXIT.ok;
-        }
+        const wait = waitOf(run.parsed.flags);
+        if (wait !== 'none') return followed(ctx, run, String(input.projectId), String(input.jobId), input.fields as string | undefined, wait);
         printResult(ctx.io.streams, ctx.format, await run.client.getJob(input as never, run.options));
         return EXIT.ok;
     },

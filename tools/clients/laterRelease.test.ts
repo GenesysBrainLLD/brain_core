@@ -16,7 +16,7 @@ import { encryptReply } from '../../packages/seal/src/index.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
 import { clientNamed } from '../../packages/surface/src/userAgent.ts';
 import type { Context } from '../../apps/cli/src/context.ts';
-import { followJob } from '../../apps/cli/src/commands/memories.ts';
+import { followJob } from '../../apps/cli/src/commands/jobs.ts';
 import { OUTCOME_IDS } from '../../services/core/src/log/events.ts';
 import { guideBlock } from '../deploy/testing/guide.ts';
 import { installedByNpm, typescriptPackage } from '../release/packages.ts';
@@ -202,7 +202,7 @@ async function followed(t: TestContext, reads: readonly JobRead[], format: 'json
     return { ended: ended as Job | null, made, waits, out: out.join(''), err: err.join('') };
 }
 
-// @lesson -- red with a state no table of this release holds waited on whatever the core says (apps/cli/src/commands/memories.ts, followJob):
+// @lesson -- red with a state no table of this release holds waited on whatever the core says (apps/cli/src/commands/jobs.ts, followJob):
 // a job that ended in a later release's state is read for ever; or with it taken for the end while the core asks for another read.
 test('@lesson a job followed to its end: a state this CLI does not know is waited on while the answer carries Retry-After, for as long as it says; without one it is the job\'s end, said on the stderr with what to do; the states it knows as ever', async (t) => {
     const waits = await followed(t, [['queued', '3'], ['postponed', '5'], ['postponed', '4'], ['running', null], ['succeeded', null]], 'ndjson');

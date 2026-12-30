@@ -57,7 +57,7 @@ keys](spaces-and-keys.md)). An agent calls with a key of an app instead: [Everyd
 
 A write is sealed for the masker, which masks it before the core reads it, and is answered at once with its job; `--wait` follows the job
 to its end. Once it has succeeded the document's passages are searched; its brief and its records follow, each in a stage of its own ([The
-memory](memory.md)):
+memory](memory.md)), and `--wait-all`, in the place of `--wait`, waits for them too:
 
 ```sh
 gb memories ingest --content 'Zorabel Nuvvik signed the lease of the Harbour Road depot for Ostrava Freight.' --wait

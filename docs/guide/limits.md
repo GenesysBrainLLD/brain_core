@@ -694,6 +694,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
   it would have waited until, where a date-time can write that date: past the year 9999, the job gives no `until`. A refusal that lasts --
   the provider refusing the text, its length, the model or the key -- fails the job at its first attempt, and the job is not tried again.
+- **How far a write's brief and records have come is told for as long as its job is kept**, a day past the job's own end. Where a stage
+  waits longer than that, as for a quota, the job is answered `404 job_not_found`, and `gb jobs get --wait-all` ends there; the feed
+  (`readChanges`) still says when the document's stage comes.
 - **A long document's brief and records come from its start**: its brief from the start of its masked passages, 24,000 characters at the
   most, and none where that start is past the masker's budget; its records from its first eight sections, each of whole passages of at
   most 18,000 characters but for a longer passage alone, and from none where the schema step chose no type; a section whose own pages are

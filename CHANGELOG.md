@@ -23,9 +23,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   within the terminal's width, and `gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it
   is required, and an example from the guide. Piped, or with `--format json`, help is JSON as before.
 - A command's help in JSON names the flags every command takes too, `globalFlags`.
+- **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is its
+  first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
+  ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. In NDJSON it prints the job at each state a stage
+  is seen in, and on the standard error a line as each ends. Before a core of 1.0.x, which does not say how far they are, it says so and
+  waits as `--wait` does.
+- `getJob` and `edgeGetJob`, and so `gb jobs get`, the SDKs' `getJob` and `get_job` and the tool `genesysbrain_get_job`, answer how far a
+  write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records, each with its state, and its
+  end and its outcome once it has ended. `fields` takes the name too, and so a list some characters longer.
 
 ### Changed
 
+- `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records go on.
 - **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: there, with no format asked, help is now a person's
   text. Any other answer stays JSON at a terminal as well.
 - The help of `gb auth login` lists what its line reads alone. `--nonce-salt`, `--provider-token` and `--use`, which it named and never read,

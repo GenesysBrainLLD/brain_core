@@ -262,7 +262,7 @@ header refused, the request's deadline, answered by the refusal its work names f
 | `genesysbrain_search` | yes | yes | The passages nearest a question in the Spaces named, and an answer where it asks one. | `search`; `edgeSearch` |
 | `genesysbrain_spaces` | yes | yes | The Spaces the caller may read, and which names' families each releases to an answer's model. | `listSpaces`; `edgeListSpaces` |
 | `genesysbrain_ingest` | yes | yes | A memory written into a Space, or records of a declared type (local alone); answers its job. | `ingestMemory`; `edgeIngestMemory` |
-| `genesysbrain_get_job` | yes | yes | An ingest job's state. | `getJob`; `edgeGetJob` |
+| `genesysbrain_get_job` | yes | yes | An ingest job's state, and how far its version's brief and records have come. | `getJob`; `edgeGetJob` |
 | `genesysbrain_types` | yes | | The project's catalog, a page of its types' versions. | `listTypes` |
 | `genesysbrain_records` | yes | | The units of a type that pass its filters, a page at a time, each with what holds of it by its sources. | `toolRecords` |
 | `genesysbrain_unit_history` | yes | | The statements of one unit, the latest first. | `toolUnitHistory` |

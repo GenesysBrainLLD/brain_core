@@ -61,6 +61,9 @@ other agent reads it.
 gb memories ingest --space $INBOX --content 'Halvard Quensel opened ticket LB-1042: the nightly export to the archive has failed since Monday with error 17. He asks for a fix this week.' --publish --wait
 ```
 
+`--wait` follows the write until a search finds it. The cards below are followed with `--wait-all`, to the end of their last stage: the
+records tool reads what that stage writes.
+
 The triage reads it with a search. The name comes as a tag:
 
 ```sh
@@ -77,7 +80,7 @@ The triage writes a card, the customer's tag copied from the row:
 
 ```sh
 printf '%s\n' '[{"ticket":"LB-1042","status":"open","severity":"high","customer":"[PERSON_1c5069b36343016c]"}]' > triage-card.json
-GB_CREDENTIALS=triage.env gb memories ingest --space $TICKETS --type $TICKET@1 --records triage-card.json --publish --wait
+GB_CREDENTIALS=triage.env gb memories ingest --space $TICKETS --type $TICKET@1 --records triage-card.json --publish --wait-all
 ```
 
 ```text
@@ -104,7 +107,7 @@ The same card is then written with it (`GB_CREDENTIALS=triage-clear.env`). The m
 again, as the card's own: the card holds the same tag.
 
 ```json
-{"jobId":"job_784902b7e0b34429c8ca1995c66fa133","kind":"ingest","state":"succeeded", ... "documentId":"doc_d5323baf060a4bfc19d29e43845eeb99","version":1}
+{"jobId":"job_784902b7e0b34429c8ca1995c66fa133","kind":"ingest","state":"succeeded", ... "documentId":"doc_d5323baf060a4bfc19d29e43845eeb99","version":1,"laterStages":[ ... ]}
 ```
 
 That key also lets the triage ask for the names of its read cone in clear (step 10). Give it to an agent that may read them.
@@ -137,7 +140,7 @@ The resolver answers the customer and writes its card:
 
 ```sh
 printf '%s\n' '[{"ticket":"LB-1042","status":"answered"}]' > resolver-card.json
-GB_CREDENTIALS=resolver.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card.json --publish --wait
+GB_CREDENTIALS=resolver.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card.json --publish --wait-all
 ```
 
 Read again with the records tool, the front now holds two values in two fields, the latest first:
@@ -191,7 +194,7 @@ moved since is refused, `replaces_version_moved`. The resolver writes its card a
 ```sh
 printf '%s\n' '[{"ticket":"LB-1042","status":"answered","severity":"high"}]' > resolver-card-2.json
 GB_CREDENTIALS=resolver.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card-2.json --publish \
-  --replaces '{"document":"doc_d5323baf060a4bfc19d29e43845eeb99","version":1,"because":"changed"}' --wait
+  --replaces '{"document":"doc_d5323baf060a4bfc19d29e43845eeb99","version":1,"because":"changed"}' --wait-all
 ```
 
 Read again with the records tool, the front holds one value in each field, the resolver's, and the triage's card stands behind it:
@@ -217,7 +220,7 @@ its old one revoked.
 ```sh
 gb --admin keys create --app $RESOLVER --spaces $TICKETS --read-spaces $TICKETS --read-clear on_request --operations ingest,search --out resolver-clear.env
 printf '%s\n' '[{"ticket":"LB-1042","status":"answered","severity":"high","customer":"[PERSON_1c5069b36343016c]"}]' > resolver-card-3.json
-GB_CREDENTIALS=resolver-clear.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card-3.json --publish --wait
+GB_CREDENTIALS=resolver-clear.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card-3.json --publish --wait-all
 ```
 
 The front: customer `[PERSON_1c5069b36343016c]`, severity `high`, status `answered`, each the resolver's.

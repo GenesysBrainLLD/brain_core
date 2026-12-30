@@ -120,8 +120,8 @@ test('@lesson a line that gives `gb auth login` what its exchange takes and the 
 /** A folder's manifest that names all it can, one Space. */
 const MANIFEST = { format: 'gb-manifest/1', profile: 'TEST', endpoint: 'https://test.example', project: 'TEST-project', app: 'TEST-app', spaces: ['TEST-space'] } as Manifest;
 
-// @lesson -- red with a help of one JSON line at a terminal (apps/cli/src/main.ts, main): `gb --help` was 29,852 characters of it. Red too with a
-// flag of any command that says nothing of what it is for, as an input the declaration gives by its type alone.
+// @lesson -- red with a help of one JSON line at a terminal (apps/cli/src/main.ts, main): `gb --help` was 29,852 characters of it. Red too with
+// a flag of any command that says nothing of what it is for, as an input the declaration gives by its type alone.
 test('@lesson a command\'s help in text says its line, what it does, and of each flag what it is for and whether it is required, by its operation\'s declaration and the folder\'s manifest, over every command and each of the CLI\'s own', async () => {
     const ids = new Set(CLI_COMMANDS.map(({ operationId }) => operationId).filter((id) => /[A-Z]/.test(id)));
     for (const pattern of PATTERNS) {

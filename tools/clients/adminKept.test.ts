@@ -1,5 +1,6 @@
 // The administrator's session `gb --admin` keeps (apps/cli/src/adminSession.ts), on the real core, the CLI a process of its own each time, its
-// keychain Linux's by a stand-in of its tool (testing/secretTool.ts), so that every system proves it, and on macOS a keychain file of the suite's:
+// keychain Linux's by a stand-in of its tool (testing/secretTool.ts), so that every system proves it, and on macOS a keychain file of the
+// suite's:
 //   - ONE SIGN-IN for the commands of 15 minutes; past its end, or where the core takes it no more, one more, once, and said;
 //   - WHO READS IT: `gb --admin`, and what ends it or says it -- `gb auth logout`, a sign-in that closes a compromise, `gb auth status`;
 //   - WHERE IT IS: its item alone, never on a stream nor in a file; one a command at once with another's, neither lost;
@@ -84,8 +85,9 @@ function anywhere(world: ClientsWorld, runs: readonly CliRun[]): string {
     return texts.join('\n');
 }
 
-// @lesson -- red with a session of `gb --admin` kept nowhere, or not taken up (apps/cli/src/commands/auth.ts, openAdminSession): a browser at every
-// command of the administration; with one printed or written in a file; or with one taken up past its end, its item left there (adminSession.ts).
+// @lesson -- red with a session of `gb --admin` kept nowhere, or not taken up (apps/cli/src/commands/auth.ts, openAdminSession): a browser at
+// every command of the administration; with one printed or written in a file; or with one taken up past its end, its item left there
+// (adminSession.ts).
 test('@lesson an administrator signs in once: the commands of gb --admin that follow open no browser until the session\'s end, and the first after it once more, the item past its end taken away; its bearer and its key in its item alone, on no stream and in no file', async (t) => {
     const { world, admin, sessions, kept, signIns } = await keptWorld(t);
     const runs: CliRun[] = [];
@@ -114,8 +116,9 @@ test('@lesson an administrator signs in once: the commands of gb --admin that fo
     assert.deepEqual(kept().map((left) => digest(left.held?.bearer)), [(await sessions())[1]!.token_hash], 'the item past its end taken away, the new session\'s there');
 });
 
-// @lesson -- red with a kept session the core takes no more left the command's refusal, or signed in for at every refusal, or a creation made twice by
-// the call made again (apps/cli/src/againClient.ts): ended elsewhere, a session would stand in the way for the rest of its quarter of an hour.
+// @lesson -- red with a kept session the core takes no more left the command's refusal, or signed in for at every refusal, or a creation made
+// twice by the call made again (apps/cli/src/againClient.ts): ended elsewhere, a session would stand in the way for the rest of its quarter of
+// an hour.
 test('@lesson a kept session the core takes no more -- ended elsewhere by the closure of a compromise, or unknown to it -- is signed in for again, once, and said, its item taken away, the command answered; the creation whose answer was lost before is made once; a second refusal, and a session in memory alone, are the command\'s', async (t) => {
     const { world, admin, gb, sessions, kept, signIns } = await keptWorld(t);
     ok(await admin(['projects', 'list']), 'the first');
@@ -146,8 +149,8 @@ const ENDED = 'gb: the administrator\'s session is ended, and the keychain keeps
 const ENDED_TOO = 'gb: the administrator\'s session the keychain kept is ended';
 const IS_KEPT = 'gb: the keychain keeps an administrator\'s session for gb --admin, until <instant>; gb --admin auth logout ends it before';
 
-// @lesson -- red with a logout that leaves the administrator's session (apps/cli/src/commands/auth.ts, logout), which whoever logs out believes ended;
-// with one ended at the core and its item left, or the reverse; or with a kept session no command says.
+// @lesson -- red with a logout that leaves the administrator's session (apps/cli/src/commands/auth.ts, logout), which whoever logs out believes
+// ended; with one ended at the core and its item left, or the reverse; or with a kept session no command says.
 test('@lesson what ends a kept session: gb --admin auth logout it alone, refused where there is none; gb auth logout with the data plane\'s, or alone where it is the only one; a sign-in that closes a compromise; each ended at the core and its item taken away; gb auth status says it, and until when, its answer the same, and takes one past its end away', async (t) => {
     const { world, tool, admin, gb, sessions, kept, signIns } = await keptWorld(t);
     const code = (run: CliRun) => [run.status, run.stdout === '' ? null : (JSON.parse(run.stdout) as { code?: string }).code ?? null];
@@ -180,8 +183,9 @@ test('@lesson what ends a kept session: gb --admin auth logout it alone, refused
     assert.deepEqual([said(await gb(['auth', 'status'])), kept(), said(await gb(['auth', 'status']))], [[PAST_ITS_END], [], []]);
 });
 
-// @lesson -- red with a command outside `gb --admin` that reads the administrator's item (apps/cli/src/main.ts, runOperation): a program a person runs
-// beside their work would act as the administrator; or with --no-keep that reads one or keeps one (commands/auth.ts, openAdminSession).
+// @lesson -- red with a command outside `gb --admin` that reads the administrator's item (apps/cli/src/main.ts, runOperation): a program a
+// person runs beside their work would act as the administrator; or with --no-keep that reads one or keeps one (commands/auth.ts,
+// openAdminSession).
 test('@lesson who reads the administrator\'s item: no command without --admin but those that end it or say it, a write of the administration refused there with one kept; none under --no-keep, whose session is the process\'s, closed at its end, the kept one left as it was; another profile\'s sign-in and logout have an item of their own', async (t) => {
     const { world, tool, projectId, admin, gb, sessions, kept, signIns } = await keptWorld(t);
     ok(await admin(['projects', 'list']), 'one kept');
@@ -205,8 +209,8 @@ test('@lesson who reads the administrator\'s item: no command without --admin bu
     assert.deepEqual([kept(), (await sessions()).length, await alive()], [[item], 3, [digest(item.held?.bearer)]], 'the first profile\'s as it was');
 });
 
-// @lesson -- red with one item for the sessions of a profile (apps/cli/src/adminSession.ts, accountOf), which two commands at once write one over the
-// other; or with an item taken away by the service alone, or for another's session (takeAway).
+// @lesson -- red with one item for the sessions of a profile (apps/cli/src/adminSession.ts, accountOf), which two commands at once write one
+// over the other; or with an item taken away by the service alone, or for another's session (takeAway).
 test('@lesson two commands of gb --admin at once sign in twice at the worst: both answered, each session alive with an item of its own, the next command taking one up; one the core takes no more is taken away and the other\'s item left; a logout ends each', async (t) => {
     const { world, tool, admin, sessions, kept, signIns } = await keptWorld(t);
     // Both have looked before either signs in.
@@ -235,9 +239,9 @@ const soon = (env: Readonly<Record<string, string>>) => ({
     ...env, NODE_OPTIONS: `${env.NODE_OPTIONS} --import=data:text/javascript,${encodeURIComponent(`const { setTimeout } = globalThis; globalThis.setTimeout = (fire, ms, ...given) => setTimeout(fire, ms === ${KEYCHAIN_WAIT_MS} ? 300 : ms, ...given);`)}`,
 });
 
-// @lesson -- red with a command of the administration refused where no keychain keeps its session (apps/cli/src/commands/auth.ts, openAdminSession;
-// adminSession.ts, keepAdminSession): a server, a container or a locked keychain would lose what it does today; with the reason unsaid, or said
-// twice; or with a session no keychain holds left alive behind the command.
+// @lesson -- red with a command of the administration refused where no keychain keeps its session (apps/cli/src/commands/auth.ts,
+// openAdminSession; adminSession.ts, keepAdminSession): a server, a container or a locked keychain would lose what it does today; with the
+// reason unsaid, or said twice; or with a session no keychain holds left alive behind the command.
 test('@lesson with no keychain to keep it -- none on the system, no tool, one its service does not answer, one that takes no item, one that does not answer in its bound, at the read or at the store -- gb --admin does what it did in its process\'s memory, closed at its end, and says so once with why; a logout there says what it could not read', async (t) => {
     const { world, tool, sessions, kept, signIns } = await keptWorld(t);
     const empty = join(world.home, 'no-tool');
@@ -271,8 +275,8 @@ test('@lesson with no keychain to keep it -- none on the system, no tool, one it
     assert.deepEqual([logout.status, (JSON.parse(logout.stdout) as { code: string }).code, world.h.answered.length, kept().length], [2, 'keychain_unavailable', answered, 1]);
 });
 
-// @lesson -- red with an item taken up by its place alone (apps/cli/src/adminSession.ts, keptIn): whoever writes one in the person's keychain has the
-// person's own command call with it, or send a session of the data plane, or another installation's, where it does not belong.
+// @lesson -- red with an item taken up by its place alone (apps/cli/src/adminSession.ts, keptIn): whoever writes one in the person's keychain
+// has the person's own command call with it, or send a session of the data plane, or another installation's, where it does not belong.
 test('@lesson an item in the administrator\'s place that is none of this profile\'s -- no JSON, another form, a session of the data plane\'s, one of another endpoint, one with no end or with a key that does not load -- is never sent, is taken away and said, and the command signs in for itself; a logout and gb auth status take it away too', async (t) => {
     const { world, tool, admin, gb, kept, signIns, sessions } = await keptWorld(t);
     ok(await admin(['projects', 'list']), 'one kept');

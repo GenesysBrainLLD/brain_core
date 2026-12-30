@@ -18,8 +18,8 @@ export class AgainClient extends GenesysBrain {
     }
 
     override async call<K extends OperationId>(operationId: K, input: Inputs[K], options: CallOptions = {}): Promise<Outputs[K]> {
-        // The key a creation is known by, made here where its caller gives none: a try whose answer was lost before the refusal may have written,
-        // and the call made again is then answered what that one made.
+        // The key a creation is known by, made here where its caller gives none: a try whose answer was lost before the refusal may have
+        // written, and the call made again is then answered what that one made.
         const keyed = (OPERATIONS[operationId] as ClientOperation).idempotency === 'required' && (input as { readonly idempotencyKey?: string }).idempotencyKey === undefined;
         const given = keyed ? { ...input, idempotencyKey: globalThis.crypto.randomUUID() } : input;
         try {

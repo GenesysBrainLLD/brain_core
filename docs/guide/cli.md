@@ -161,7 +161,7 @@ another form is refused, `manifest_invalid`, and an `endpoint` that is not the p
 JSON by default, on the standard output, a program's; the diagnostics go to the standard error. Help alone prints for a person where a
 terminal reads it, within its width; piped, or with `--format json`, it is JSON, with the refusals each command may answer and the schema of
 each argument. `--format text` prints for a person, help among the rest, `--format ndjson` a line a JSON value: a job followed with `--wait`
-prints each state it is seen in, and `--all` -- on a command whose operation answers a page -- each item of every page. A page of a list in
+or `--wait-all` prints each state it is seen in, and `--all` -- on a command whose operation answers a page -- each item of every page. A page of a list in
 NDJSON -- `gb keys list`, `apps list`, `administrators list`, `members list`, `projects list`, `requests list`, `closing-grants list` or
 `types list` -- prints its items, one a line, and not its `nextCursor`: a program reads those lists whole with `--all`. `gb identities list`
 and `gb chat history` print the page's other members, its cursor among them, on a last line. An answer that carries a secret, a key's or a
@@ -226,8 +226,8 @@ on the session [Signing in](#signing-in-and-the-administrators-session) names, w
 | `administrators` | `add`, `list`, `remove` | The project's administration, its owner first. |
 | `apps` | `create`, `get`, `list`, `update`, `delete` | An app, an agent of the project or an MCP host's client; `update` takes the app's revision in `--if-match`. |
 | `keys` | `create`, `get`, `list`, `revoke`, `revoke --held-by`, `adopt` | An app's API keys: `create` binds the key to a client key it makes and stores the secret in the keychain, or in the file `--out` names; with `--replaces` it rotates a key, its holder alone. |
-| `memories` | `ingest` | A write, sealed: a memory (`--content`, or `--file`), a document's pages (`--document`, a JSON object whose `pages` are their texts), or records of a declared type (`--type`, `--records`); `--wait` follows its job. |
-| `jobs` | `get` | A job's state; `--wait` follows it to its end. |
+| `memories` | `ingest` | A write, sealed: a memory (`--content`, or `--file`), a document's pages (`--document`, a JSON object whose `pages` are their texts), or records of a declared type (`--type`, `--records`); `--wait` follows its job to its end, `--wait-all` its version to its brief and its records. |
+| `jobs` | `get` | A job's state, and its version's later stages'; `--wait` follows it to its end, `--wait-all` to the last stage's. |
 | `documents` | `delete` | A document of a Space and every row built of it, as [Deletion](deletion.md) says. |
 | `search` | `search` | The passages nearest a question in the Spaces named (1 to 50), and an answer where `--want` asks one. |
 | `chat` | `new`, `send`, `history`, `history --clear`, `forget`, `delete`, `delete --message` | A conversation: its turns, its thread read again, the memories its answers proposed forgotten, its deletion or a turn's. |
