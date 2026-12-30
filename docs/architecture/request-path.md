@@ -602,10 +602,11 @@ answers in one of three ways:
 - an empty answer with the channel's own status: 400, 404, 405, 413, 415, 500 or 503.
 
 The core takes a wire value as a value, a closed refusal as `MaskerRefused`, and anything else as `MaskerUnavailable`, which its route
-answers 503 `masker_unavailable`. There is no fallback. `services/core/src/masker/refusals.ts` classes each refusal: a problem the
-client can correct, answered as its own code; a defect of the core -- a refusal that says the core mixed requests, scopes or epochs up,
-as `wrap_unopenable` or `scope_mismatch` -- answered 500 with an alarm and never on the wire; the masker unavailable; or the budget run
-out.
+answers 503 `masker_unavailable`, or `unavailable` for a turn of the chat already written by then (`writtenAlready`,
+`services/core/src/http/turnRoute.ts`), since the first says that nothing was written. There is no fallback.
+`services/core/src/masker/refusals.ts` classes each refusal: a problem the client can correct, answered as its own code; a defect of the
+core -- a refusal that says the core mixed requests, scopes or epochs up, as `wrap_unopenable` or `scope_mismatch` -- answered 500 with an
+alarm and never on the wire; the masker unavailable; or the budget run out.
 
 A request's time is decided at the core. A route gives the masker the request's time left, less what it keeps for after the call, in
 `gb-budget-ms`: `AFTER_THE_CALL_MS` (1 s) for a sealed write, `AFTER_THE_MASKER_MS` (3 s) for a sealed read. With no time left it makes no
