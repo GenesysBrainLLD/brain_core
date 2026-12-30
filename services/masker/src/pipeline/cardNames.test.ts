@@ -118,18 +118,26 @@ test('@lesson a place that the model reads not takes the type of the reading it 
 });
 
 // @lesson -- red with a name's tag that a write copies proposed as a reading's own (spans.ts, withCopies): a memory that an agent writes from a statement's
-// line, its shop under the tag it read there, would settle what the line did not.
-test('@lesson a write that copies a name\'s tag masks the name under it, and proposes it as one of no context', async () => {
-    const text = `Then ${NAME} wrote.`, at = { start: 5, end: 5 + NAME.length };
-    const { result } = (await maskInStretches(text, [at], deps(port('person', null)), signal(), [{ ...at, type: 'LOCATION', id: ID }]))!;
-    assert.deepEqual([result.masked, result.identities.map((i) => i.unsettled)], [`Then [LOCATION_${ID}] wrote.`, [true]]);
+// line, its shop under the tag it read there, would settle what the line did not. Red with the copy's type taken for the name's, the first in the text,
+// beside a context that says another (mask.ts, savedTypes): the registry would hold the line's guess as what the shop is.
+test('@lesson a write that copies a name\'s tag masks the name under it, and proposes it as one of no context; a context of the same text gives it its type at both places, whichever comes first', async () => {
+    const copying = async (text: string, inContext: Reading | null) => {
+        const start = text.indexOf(NAME), at = { start, end: start + NAME.length };
+        const { result } = (await maskInStretches(text, [at], deps(port('person', inContext)), signal(), [{ ...at, type: 'LOCATION', id: ID }]))!;
+        return [result.masked, result.identities.map((i) => [i.type, i.unsettled])];
+    };
+    assert.deepEqual(await copying(`Then ${NAME} wrote.`, null), [`Then [LOCATION_${ID}] wrote.`, [['LOCATION', true]]]);
+    assert.deepEqual(await copying(`Paid to ${NAME}: ${CONTEXT}`, 'organization'), [`Paid to [ORGANIZATION_${ID}]: ${CONTEXT.replace(NAME, `[ORGANIZATION_${ID}]`)}`, [['ORGANIZATION', undefined]]]);
 });
 
-// @lesson -- red with what a card's words read alone left out of what the core is told (calls/ingestMask.ts, sealedIdentities): the registry would hold it whole.
-test('@lesson a write tells the core of a name of no context by the mark of one read in part, and of no other', async () => {
-    const of = async (text: string) => sealedIdentities(new Uint8Array(32).fill(9), 0, { workspace: 'TEST-lessons', space: 'TEST-cards' }, (await mask(text, deps(port('person')), signal())).identities,
+// @lesson -- red with what a card's words read alone left out of what the core is told (calls/ingestMask.ts, sealedIdentities): the registry would hold it whole;
+// red with a derived text's left unmarked (derived.ts, `unsettled`): so would a fact that a chat remembers of a statement's line (calls/facts.ts).
+test('@lesson a write, a page\'s or a fact\'s, tells the core of a name of no context by the mark of one read in part, and of no other', async () => {
+    const told = (identities: Parameters<typeof sealedIdentities>[3]) => sealedIdentities(new Uint8Array(32).fill(9), 0, { workspace: 'TEST-lessons', space: 'TEST-cards' }, identities,
         (n) => new Uint8Array(n).fill(3)).identities.map((i) => [i.id, i.type, i.partsOnly]);
-    assert.deepEqual([await of(LINE), await of(CONTEXT)], [[[ID, 'PERSON', true]], [[ID, 'ORGANIZATION', undefined]]]);
+    const page = async (text: string) => told((await mask(text, deps(port('person')), signal())).identities);
+    const fact = async (text: string) => told((await maskDerived({ texts: [], forms: [] }, [{ text }], deps(port('person')), signal())).identities);
+    for (const write of [page, fact]) assert.deepEqual([await write(LINE), await write(CONTEXT)], [[[ID, 'PERSON', true]], [[ID, 'ORGANIZATION', undefined]]]);
 });
 
 // @lesson -- red with a derived text's name of a card's words alone proposed whole (derived.ts, `settled`): a brief that quotes a statement's line would

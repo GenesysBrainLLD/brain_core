@@ -442,8 +442,9 @@ test('@lesson a filter asks a word in clear where a row shows that very writing,
     const [shown, hidden] = [await write(world, ner, [{ zone: apart }], told()), await write(world, ner, [{ zone: name }], told())];
     const tag = nameTag(world, 'PERSON', 'sori tavane');
     assert.deepEqual([zones(shown), zones(hidden)], [[apart], [tag]], 'the control: what the two rows hold');
-    const ask = async (value: string) => (await maskFieldValue(of, value, questionDeps(world, ner), vocabularyOf([...shown.entries, ...hidden.entries], [idOf(tag)]), signal())).masked;
+    const ask = async (value: string, rows: readonly string[] = [...shown.entries, ...hidden.entries]) => (await maskFieldValue(of, value, questionDeps(world, ner), vocabularyOf(rows, [idOf(tag)]), signal())).masked;
     assert.deepEqual([await ask(name), await ask(apart), await ask('SORI\nTavane')], [tag, apart, 'SORI\nTavane']);
+    assert.deepEqual([await ask(name, shown.entries), await ask(apart, shown.entries)], [tag, apart], 'beside the row that shows the other writing alone');
 });
 
 // @lesson -- red with one way asked of a key that the rows write more than one way, or may (question.ts, maskFieldValue): those that write it another
