@@ -155,6 +155,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Security
 
+- A server's front runs on HAProxy 3.4.11, which corrects [six faults](https://www.mail-archive.com/haproxy@formilux.org/msg47941.html) by
+  each of which a client could crash HAProxy from outside. The front as this product sets it meets none of them: it speaks HTTP/1.1 alone,
+  and its rules read no body. An installation whose own `front.cfg` opens HTTP/2 or QUIC, or has rules that read a body (`req.body`), meets
+  them until it upgrades.
 - `transformers` 5.27.1 corrects its `serve` command
   ([CVE-2026-145808](https://github.com/advisories/GHSA-p9cj-vqc4-6qf6)), which nothing of this product runs.
 
