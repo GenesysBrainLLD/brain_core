@@ -14,7 +14,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   after it is not in it, and what is deleted, erased or revoked after it is there again.
 - **The first start takes longer, once**: it rebuilds the index of every Space's words, by itself, and nothing answers meanwhile: for every
   100,000 passages, some nineteen seconds on a server of eight processors and six on a Mac of fifteen cores (65 s for 1,122,000), by one
-  process however many the host has. Cut short, it is undone whole or done whole: start again either way.
+  process, however many processors the host has. Cut short, it is undone whole or done whole: start again either way.
 - **On a Postgres of your own**, bring pg_textsearch from 1.5.1 to 1.7.0, by `tools/db/textsearch.sh` of this release or by that server's
   own means, and start the server again, before the product starts: on an older one the start stops, says so, and changes nothing. To go
   back, bring 1.5.1 back first, then the copy.

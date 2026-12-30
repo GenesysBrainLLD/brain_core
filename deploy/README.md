@@ -813,12 +813,12 @@ a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_t
 
 **The index of words, from 1.0.2 or older**: that step also moves the database to pg_textsearch 1.7.0, and rebuilds every Space's index of
 words with it, by itself, before the core's pods are ready. It asks nothing of you but time: for every 100,000 passages, some nineteen
-seconds on a server of eight processors and six on a Mac of fifteen cores, by one process however many the host has. Cut short, it is undone
-whole or done whole, and the pod's next try goes on from there. It waits for a transaction open elsewhere that has read the core's tables,
-as in a `psql` of yours; and an index or a view of your own that uses pg_textsearch stops it, `cannot drop extension pg_textsearch because
-other objects depend on it`: drop yours, and make it again once the core is back. Past some three million passages on such a server it
-outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says `schema_ready`, type the two `rollout status` again.
-An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first ([section
+seconds on a server of eight processors and six on a Mac of fifteen cores, by one process, however many processors the host has. Cut short,
+it is undone whole or done whole, and the pod's next try goes on from there. It waits for a transaction open elsewhere that has read the
+core's tables, as in a `psql` of yours; and an index or a view of your own that uses pg_textsearch stops it, `cannot drop extension
+pg_textsearch because other objects depend on it`: drop yours, and make it again once the core is back. Past some three million passages on
+such a server it outlasts the block's wait: once `kubectl -n genesysbrain logs <the pod> -c schema` says `schema_ready`, type the two
+`rollout status` again. An installation of more than 12,000 Spaces raises `max_locks_per_transaction` first ([section
 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume, the older
 one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
 
