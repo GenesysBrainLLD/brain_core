@@ -25,7 +25,7 @@ import {
     CLIENT_STEPS, GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
 } from '../../../../packages/sdk/src/index.ts';
 import { chosenText } from '../done.ts';
-import { interruption, nextLine } from '../nextLine.ts';
+import { nextLine } from '../nextLine.ts';
 import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf, stepSaid } from '../output.ts';
 import { withManifest, type Manifest } from '../profile.ts';
 
@@ -333,11 +333,10 @@ export async function serveMcp(host: McpHost): Promise<number> {
         }
     };
 
-    const interrupted = interruption(host.signal);
     const lines = host.lines()[Symbol.asyncIterator]();
     for (;;) {
         if (host.signal.aborted) break;
-        const next = await nextLine(lines, interrupted);
+        const next = await nextLine(lines, host.signal);
         if (next === null || next.done === true) break;
         const line = next.value;
         if (line.trim() === '') continue;

@@ -1,6 +1,7 @@
 // How gb's process ends where whoever started it goes away or listens no more (apps/cli/src/gb.ts): its terminal closed as it opens it, and a
-// signal while what it wrote stands unread. Each a process of its own, on a profile of the lesson's; each step known by an event -- a line, a
-// process that ended, a pipe that closed --, and a process left behind ended with its lesson.
+// signal while what it wrote stands unread; and what it keeps of its stdin's lines while it runs (apps/cli/src/nextLine.ts). Each process on a
+// profile of the lesson's; each step known by an event -- a line, a process that ended, a pipe that closed --, and one left behind ended with
+// its lesson.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +12,9 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
+import { nextLine } from '../../apps/cli/src/nextLine.ts';
 import { projectIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { exportClientKey, generateClientKey } from '../../packages/sdk/src/index.ts';
 import { MCP_REVISION } from '../../packages/surface/src/mcp.ts';
@@ -102,4 +106,31 @@ test('@lesson a gb told to end while what it wrote stands unread ends a moment a
     let text = '';
     left.child.stdout.setEncoding('utf8').on('data', (chunk: string) => { text += chunk; });
     assert.deepEqual([await left.closed, text.trimEnd().split('\n').length, text.length > 200_000], [0, ERASURES, true]);
+});
+
+// @lesson -- red with each line raced against one wait for the signal of the whole run (apps/cli/src/nextLine.ts): that wait holds all it was
+// ever raced with, so the local MCP server of a host that leaves it running keeps, to its end, every call it was sent.
+test('@lesson what reads lines until its stdin ends keeps none that it has read, and ends at its signal, before a line and while it waits for one', { timeout: 60_000 }, async () => {
+    setFlagsFromString('--expose-gc');
+    const collect = runInNewContext('gc') as () => void;
+    const read: WeakRef<object>[] = [];
+    const lines = (async function* () {
+        for (let i = 0; i < 100; i += 1) {
+            const line = { i };
+            read.push(new WeakRef(line));
+            yield line;
+        }
+        await new Promise(() => {});
+    })();
+    const controller = new AbortController();
+    for (let i = 0; i < 100; i += 1) assert.equal((await nextLine(lines, controller.signal))?.value?.i, i);
+    // What a WeakRef names is kept to the end of the turn that made it.
+    await sleep(0);
+    collect();
+    const kept = read.filter((line) => line.deref() !== undefined).length;
+    assert.ok(kept <= 1, `the last at the most, and ${kept} of 100 are kept`);
+    const waiting = nextLine(lines, controller.signal);
+    controller.abort();
+    assert.equal(await waiting, null, 'ended while it waited');
+    assert.equal(await nextLine(lines, controller.signal), null, 'ended before it read');
 });

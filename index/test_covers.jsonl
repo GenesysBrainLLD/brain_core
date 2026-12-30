@@ -3860,6 +3860,7 @@
 {"test_file":"tools/clients/endUsers.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/endUsers.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/endUsers.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/clients/ends.test.ts","module":"apps/cli/src/nextLine.ts","kind":"lesson"}
 {"test_file":"tools/clients/ends.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/ends.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"tools/clients/ends.test.ts","module":"packages/surface/src/mcp.ts","kind":"lesson"}

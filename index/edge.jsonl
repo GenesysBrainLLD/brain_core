@@ -7790,6 +7790,7 @@
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
+{"from_module":"tools/clients/ends.test.ts","to_module":"apps/cli/src/nextLine.ts","kind":"import"}
 {"from_module":"tools/clients/ends.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/ends.test.ts","to_module":"packages/seal/src/testing/ids.ts","kind":"import"}
 {"from_module":"tools/clients/ends.test.ts","to_module":"packages/surface/src/mcp.ts","kind":"import"}
