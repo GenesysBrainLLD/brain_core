@@ -591,7 +591,7 @@ one says it again. Alone, it lists its commands.
 **Its two queries** are run by `psql` in the database, `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`. The one that
 `./tools/installation tables` writes, which the turns below call the query, answers a line a table, with its rows and their digest, all read
 at one instant, and what is under way. The one that `./tools/installation large` writes is run once, in the second turn, and makes a Space of
-a customer's size: what depends on a size is not met by the program's own writing, some 25 passages by the public doors. In some seconds it
+a customer's size: what depends on a size is not met by the program's own writing, some 25 passages by the public doors. Within a minute it
 writes 21,000 invented passages, a few of them with a vector, in a project apart that no reading asks for; and it ends with a line that says
 how large the table of their words is, and from which size on Postgres makes an index with more than one process
 (`min_parallel_table_scan_size`), which that table must be well past.
@@ -602,7 +602,7 @@ first turn, `$CHECK/last/deploy/README.md`, and the new one's, `$CHECK/next/depl
 
 | Turn | What is done | What must hold |
 | --- | --- | --- |
-| 1. The last release | Sections 1 to 4, as above; 5, 9 with copies to a folder, 11 | Every pod ready; and once the folder is copied and the first whole copy is there, ten minutes after the start, the watch's `main.ts once`: each check within its bound |
+| 1. The last release | Sections 1 to 4, as above; 5, 9 with copies to a folder, 11 | Every pod ready; and once the folder is copied and the first whole copy is there, ten to fifteen minutes after the start, the watch's `main.ts once`: each check within its bound |
 | 2. Filled | The audits' reader's role made, by section 8's command on `deploy/example/rehearsal/audits-role.sql`: the program requires it; `write` by the last release's clients; the large Space; `read` by both; the query | The large Space's line, as above; no difference; no table `EMPTY`, and nothing `under way` |
 | 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
 | 4. Read | `read` and `add` by both releases' clients; the query; the folder copied (section 9), then `main.ts once`; `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
@@ -659,9 +659,9 @@ is: `tools/release/installation/write.ts` says which.
 
 **How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states
 are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one or two
-afterwards, and eight to load them; the first start two; `write` nine to twelve, seven of them the wait of an account's erasure; each
-upgrade or way back that leaves 1.0.0 or 1.0.1 four to six, and two to three that leaves a later release; the rehearsal twelve to thirteen,
-and two each to put its counter on and to take it off.
+afterwards, and eight to thirteen to load them; the first start two; `write` nine to twelve, seven of them the wait of an account's erasure;
+each upgrade or way back that leaves 1.0.0 or 1.0.1 four to six, and two to four that leaves a later release; the rehearsal twelve to
+thirteen, and two each to put its counter on and to take it off.
 
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
