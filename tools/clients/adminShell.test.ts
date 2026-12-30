@@ -24,7 +24,7 @@ import { GB_ENTRY, clientsWorld, type CliRun, type ClientsWorld } from './testin
 const reached = (world: ClientsWorld, from: number) => world.h.answered.slice(from)
     .map((a) => `${a.method} ${(a.path ?? '').replace(/prj_[a-f0-9]+/, '{prj}').replace(/space_[a-f0-9]+/, '{space}')}`);
 
-/** The shell's frame alone: its session's exchange, and its logout. */
+/** The shell's frame alone, under --no-keep: its session's exchange, and its logout. */
 const FRAME = ['POST /v1/sessions', 'DELETE /v1/sessions/current'];
 
 test('the shell runs a command when its line arrives, the stdin still open, never asking for the stdin whole', async (t) => {
@@ -42,7 +42,7 @@ test('the shell runs a command when its line arrives, the stdin still open, neve
     const firstEvent = new Promise<string>((resolve) => { printed = resolve; });
     let out = '';
     const run = main({
-        argv: ['--admin'], env: world.env(), cwd: world.workdir, platform: process.platform, signal: new AbortController().signal,
+        argv: ['--admin', '--no-keep'], env: world.env(), cwd: world.workdir, platform: process.platform, signal: new AbortController().signal,
         streams: { out: (text) => { out += text; if (out.includes('"data"')) printed('the line ran'); }, err: () => {} },
         // A shell that waits for the stdin whole asks for it here: asked for, it is that event, and its end the suite's.
         stdin: () => { printed('the whole stdin asked for'); return inputEnds.then(() => 'apps list\n'); },
@@ -65,12 +65,12 @@ test('a command that reads the stdin is refused in the shell before any request,
     writeFileSync(file, 'TEST shell content.');
     // The control: the same command naming a file runs in the shell, one ingest.
     const controlFrom = world.h.answered.length;
-    const control = await world.gb(['--admin'], { ...person, stdin: `memories ingest --file ${file}\n` });
+    const control = await world.gb(['--admin', '--no-keep'], { ...person, stdin: `memories ingest --file ${file}\n` });
     assert.equal(control.status, 0, control.stdout + control.stderr);
     assert.equal(reached(world, controlFrom).filter((r) => r === 'POST /v1/projects/{prj}/spaces/{space}/memories').length, 1, 'the control: one ingest');
     // `--file -` in the shell, the memory's text on the next line.
     const from = world.h.answered.length;
-    const run = await world.gb(['--admin'], { ...person, stdin: 'memories ingest --file -\nTEST shell content.\n' });
+    const run = await world.gb(['--admin', '--no-keep'], { ...person, stdin: 'memories ingest --file -\nTEST shell content.\n' });
     assert.deepEqual(reached(world, from), FRAME, 'no request but the shell\'s own exchange and logout: no ingest sent');
     const problems = run.stdout.trim().split('\n').map((line) => JSON.parse(line) as { code: string; action: string; detail: string; nextStep?: string });
     assert.equal(problems.length, 2, run.stdout);
@@ -91,7 +91,7 @@ test('a line beyond the shell\'s bound is refused and not held, the line after i
     const at = `apps list${' '.repeat(BOUND - 'apps list'.length)}`;
     assert.equal(Buffer.byteLength(at), BOUND);
     const from = world.h.answered.length;
-    const run = await world.gb(['--admin'], { stdin: `${over}\napps list\n${at}\n` });
+    const run = await world.gb(['--admin', '--no-keep'], { stdin: `${over}\napps list\n${at}\n` });
     assert.equal(run.status, 0, run.stderr.slice(0, 500));
     const lines = run.stdout.trim().split('\n');
     assert.equal(lines.length, 3, run.stdout.slice(0, 500));
@@ -155,12 +155,12 @@ function shellOn(t: TestContext, world: ClientsWorld, stdin: 'file' | 'pipe', sc
     let child: ChildProcess;
     if (stdin === 'file') {
         const fd = openSync(file, 'r');
-        child = spawn(process.execPath, [GB_ENTRY, '--admin'], { cwd: world.workdir, env: world.env(env), stdio: [fd, 'pipe', 'pipe'] });
+        child = spawn(process.execPath, [GB_ENTRY, '--admin', '--no-keep'], { cwd: world.workdir, env: world.env(env), stdio: [fd, 'pipe', 'pipe'] });
         closeSync(fd);
     } else {
         // The pipe's shell is no group of its own: what it started stays in the runner's process group, which the runner's end closes
         // whole (tools/tests/run.ts refuses a child detached).
-        child = spawn('/bin/sh', ['-c', 'cat "$1" | "$2" "$3" --admin', 'sh', file, process.execPath, GB_ENTRY], { cwd: world.workdir, env: world.env(env), stdio: ['ignore', 'pipe', 'pipe'] });
+        child = spawn('/bin/sh', ['-c', 'cat "$1" | "$2" "$3" --admin --no-keep', 'sh', file, process.execPath, GB_ENTRY], { cwd: world.workdir, env: world.env(env), stdio: ['ignore', 'pipe', 'pipe'] });
     }
     t.after(() => {
         if (child.exitCode !== null || child.signalCode !== null) return;

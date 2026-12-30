@@ -77,7 +77,8 @@ function unrecoveredOf(key: MadeKey): string {
 /**
  * The words of the command that recovers a key no store is known to hold -- an adoption's heir answered without it, a key whose store was
  * refused or not confirmed --: that key rotated with overlap 0, ending it and storing its heir, under the same profile and project, its
- * --allow-working-tree and --no-browser kept, the key's app, Spaces, operations and clear text, into the store named or the file `into`.
+ * --allow-working-tree, --no-browser and --no-keep kept, the key's app, Spaces, operations and clear text, into the store named or the file
+ * `into`.
  */
 function rotationWords(ctx: Context, run: CommandRun, projectId: string, key: MadeKey, into?: string): string[] | null {
     const { keyId, appId, spaces, readSpaces, operations, clear, readClear } = key;
@@ -86,7 +87,7 @@ function rotationWords(ctx: Context, run: CommandRun, projectId: string, key: Ma
     const out = into ?? run.parsed.flags.get('out');
     // The project as the command had it, by its flag or its folder's, so that the recovery runs as printed where it ran; the read cone named
     // only where the key has one, its level only where it is not the default: the command names what the key holds.
-    return ['gb', '--profile', ctx.profileName, ...['allow-working-tree', 'no-browser'].filter((flag) => ctx.globals.has(flag)).map((flag) => `--${flag}`), '--admin',
+    return ['gb', '--profile', ctx.profileName, ...['allow-working-tree', 'no-browser', 'no-keep'].filter((flag) => ctx.globals.has(flag)).map((flag) => `--${flag}`), '--admin',
         'keys', 'create', '--project', projectId, '--replaces', keyId, '--overlap', '0', '--app', appId, '--spaces', spaces.join(','), ...(readSpaces.length === 0 ? [] : ['--read-spaces', readSpaces.join(',')]),
         '--operations', operations.join(','), '--clear', clear, ...(readClear === KEYS_CREATE.readClear!.default ? [] : ['--read-clear', readClear]),
         ...(typeof out === 'string' ? ['--out', out] : [])];

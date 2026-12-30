@@ -197,7 +197,7 @@ test('@lesson a job\'s --fields held to its closed list before the request, each
     const browsed = () => (existsSync(world.browserLog) ? readFileSync(world.browserLog, 'utf8').split('\n').filter((line) => line.endsWith('/authorize')).length : 0);
     const opened = browsed();
     const before = world.h.answered.length;
-    for (const args of [['auth', 'logout'], ['auth', 'rotate-key'], ['auth', 'edge-token'], ['search']]) {
+    for (const args of [['auth', 'rotate-key'], ['auth', 'edge-token'], ['search']]) {
         const run = await world.gb(['--admin', ...args], agent);
         assert.equal(run.status, EXIT.usage, `gb --admin ${args.join(' ')}: ${run.stdout}${run.stderr}`);
     }
@@ -230,7 +230,7 @@ test('@lesson under gb --admin a command reads and holds its file and its option
     }
     assert.ok(!existsSync(join(world.home, 'TEST-key.env')), 'no reservation left of a refused destination');
     const authorized = world.provider.authorizations.length;
-    ok(await world.gb(['--admin', 'projects', 'list']), 'the control');
+    ok(await world.gb(['--admin', '--no-keep', 'projects', 'list']), 'the control');
     assert.equal(world.provider.authorizations.length - authorized, 1, 'the control: its session opened');
 });
 
@@ -269,10 +269,10 @@ test('@lesson gb --admin before a command of the data plane opens no session, wi
         assert.ok(!alone.includes('POST /v1/sessions') && !run.stderr.includes('administrator\'s session'), `gb --admin ${args.join(' ')}, ${as}: no session, no word of one: ${run.stderr}`);
         if (args[0] === 'spaces') assert.deepEqual(JSON.parse(run.stdout), without, 'the same answer');
     }
-    // The controls: a command of the administration, and one any session calls, open the administrator's around their own request.
+    // The controls: a command of the administration, and one any session calls, open the administrator's around their own request, under --no-keep, which closes it.
     for (const [args, own] of [[['projects', 'list'], 'GET /v1/projects'], [['auth', 'status'], 'GET /v1/credentials/current']] as const) {
         const [authorized, from] = [world.provider.authorizations.length, world.h.answered.length];
-        ok(await world.gb(['--admin', ...args]), `gb --admin ${args.join(' ')}`);
+        ok(await world.gb(['--admin', '--no-keep', ...args]), `gb --admin ${args.join(' ')}`);
         assert.deepEqual([reached(world, from), world.provider.authorizations.length - authorized], [['POST /v1/sessions', own, 'DELETE /v1/sessions/current'], 1], `gb --admin ${args.join(' ')}`);
     }
 });

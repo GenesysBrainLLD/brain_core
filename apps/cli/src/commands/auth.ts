@@ -2,23 +2,28 @@
 // key's commitment in the nonce, exchanges the ID token for a bound session of the data plane, and stores the session and its key -- in the
 // keychain, or in a file at 0600 with --out --, printing its projection, never the bearer. `gb auth logout` ends it; `gb auth rotate-key`
 // gives it a new key, proved by the old one and the new; `gb auth edge-token` mints its child for the edge, stored as the session is.
-// THE ADMINISTRATOR'S SESSION is `gb --admin`'s: the same flow with `use: admin`, for an ephemeral key WebCrypto holds NOT EXTRACTABLE, so no
-// code of this process can write it anywhere, kept in memory alone and closed with a logout at the end; the flow separates the privileges,
-// it does not prove a person is there. ONE SESSION A COMMAND: `gb auth logout` and `gb auth rotate-key` act on the data plane's session the
-// profile stores, called with it alone (context.ts picks none for them), and are refused under `gb --admin`, whose precedence would hand them
-// the administrator's -- its key moved into the data plane's item, or that session ended and the data plane's item removed --; the rotation
-// is refused too where the environment names another credential, a file never written over.
+// THE ADMINISTRATOR'S SESSION is `gb --admin`'s: the same flow with `use: admin`, kept in the keychain for the 15 minutes the core gives it and
+// taken up by the next `gb --admin` with no browser (adminSession.ts). Where no keychain keeps it, or under --no-keep, it is held for a key
+// WebCrypto holds NOT EXTRACTABLE, so no code of this process can write it anywhere, in memory alone, and closed with a logout at the end. The
+// flow separates the privileges, it does not prove a person is there. EACH COMMAND NAMES THE SESSION IT ACTS ON, called with it alone
+// (context.ts picks none for them): `gb auth logout` ends the data plane's and each of the administrator's kept, `gb --admin auth logout` the
+// administrator's alone; `gb auth rotate-key` gives the data plane's a new key, refused under `gb --admin`, and where the environment names
+// another credential, a file never written over.
 
 import { spawn } from 'node:child_process';
-import { exportClientKey, generateClientKey, newNonceSalt, nonceCommitment, refusedHere, type Credential, type KeyHeld } from '../../../../packages/sdk/src/index.ts';
+import {
+    GenesysBrainError, exportClientKey, generateClientKey, importClientKeyPkcs8, newNonceSalt, nonceCommitment, refusedHere, type Credential, type KeyHeld,
+} from '../../../../packages/sdk/src/index.ts';
+import { adminSessionsKept, isKept, keepAdminSession, keptAdminSession, takeAway } from '../adminSession.ts';
+import type { Again } from '../againClient.ts';
 import { usage } from '../args.ts';
 import { signInThroughProvider } from '../auth/authClient.ts';
 import { childEnvironment } from '../children.ts';
 import {
-    CredentialNotStored, clientOf, commandLine, credentialOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context, type Handler,
-    type Io,
+    CredentialNotStored, clientOf, commandLine, credentialOf, inputsOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context,
+    type Handler, type Io,
 } from '../context.ts';
-import { EXIT, failureSaid, printDiagnostic, printProjection, printStepOf, whole } from '../output.ts';
+import { EXIT, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
 import {
     CREDENTIALS_FILE, KEYCHAIN_SERVICE, edgeTokenAccount, readCredentialFile, readFromKeychain, sessionAccount, storeInKeychain, type Stored, type StoredCredential,
 } from '../store.ts';
@@ -28,9 +33,9 @@ import {
  * while it is prepared, before any request and before the session opens. `gb auth edge-token` among them: the administrator's session
  * mints no edge credential.
  */
-function refusedUnderAdmin(command: string): never {
+function refusedUnderAdmin(command: 'auth rotate-key' | 'auth edge-token'): never {
     if (command === 'auth edge-token') return usage('gb --admin auth edge-token: an edge credential is a child of the data plane\'s session, never of the administrator\'s; run it outside gb --admin');
-    return usage(`gb --admin ${command}: the administrator's session is closed by gb --admin itself at its end; rotate or log out the data plane's session outside it`);
+    return usage('gb --admin auth rotate-key: the administrator\'s session takes no new key, it ends in 15 minutes at most; rotate the data plane\'s session outside gb --admin');
 }
 
 /** Whether the environment sets `name` to a value: the credential it names, beside the stored one. */
@@ -101,21 +106,65 @@ export async function signIn(ctx: Context, key: KeyHeld, use: 'data' | 'admin', 
 }
 
 /**
- * The administrator's session, opened for this process alone: a key WebCrypto holds and will not export, the session in memory, once the
- * command it runs for is prepared (main.ts).
+ * The administrator's session of a command, opened once the command it runs for is prepared (main.ts): the one the keychain keeps for the
+ * profile, with no browser, or one signed in for and kept there. Where no keychain keeps it, said once with why, or under --no-keep, which
+ * asks the keychain nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory.
  */
 export async function openAdminSession(ctx: Context): Promise<Credential> {
-    const ephemeral = await generateClientKey();
-    const { created } = await signIn(ctx, ephemeral, 'admin', false);
-    printDiagnostic(ctx.io.streams)`gb: the administrator's session is open, in this process's memory alone, until ${created.expiresAt}`;
-    return { kind: 'session', bearer: created.bearer, clientKey: ephemeral, use: 'admin' };
+    let why: string | null = null;
+    let keeps = !ctx.globals.has('no-keep');
+    if (keeps && ctx.adminKeychain === null) [keeps, why] = [false, 'this system has no keychain gb keeps one in'];
+    if (keeps) {
+        try {
+            const kept = await keptAdminSession(ctx);
+            if (kept !== null) {
+                printDiagnostic(ctx.io.streams)`gb: the administrator's session the keychain keeps is taken up, until ${kept.until}`;
+                return kept.credential;
+            }
+        } catch (error) {
+            // A keychain that refuses to say what it keeps, or did not answer in its bound, is asked to keep nothing: it would refuse again.
+            [keeps, why] = [false, failureSaid(error)];
+        }
+    }
+    let key = await generateClientKey({ extractable: keeps });
+    const { created, person } = await signIn(ctx, key, 'admin', false);
+    if (keeps) {
+        const pkcs8 = await exportClientKey(key);
+        const stored = await keepAdminSession(ctx, { bearer: created.bearer.reveal(), clientKey: pkcs8, person, expiresAt: created.expiresAt });
+        if ('credential' in stored) {
+            printDiagnostic(ctx.io.streams)`gb: the administrator's session is open, and kept in the keychain for the next gb --admin, until ${created.expiresAt}; gb --admin auth logout ends it before`;
+            return stored.credential;
+        }
+        why = stored.why;
+        key = await importClientKeyPkcs8(pkcs8);
+    }
+    printDiagnostic(ctx.io.streams)`gb: the administrator's session is open, in this process's memory alone, until ${created.expiresAt}${why === null ? '' : `: the keychain does not keep it, ${why}`}`;
+    return { kind: 'session', bearer: created.bearer, clientKey: key, use: 'admin' };
 }
 
-/** The administrator's session closed with a logout, whatever ended the command; a logout that fails says so on the stderr. */
+/**
+ * What a client of `gb --admin`'s does where the core takes its session no more (againClient.ts): one the keychain kept -- past its end, or
+ * ended elsewhere since, by a logout, a closure or an installation made again -- is taken away and signed in for again, said; the refusal of
+ * one that was this process's alone is the command's, as of any session. The core says it by one code, whatever ended the session.
+ */
+export const signsInAgain = (ctx: Context): Again => async (refused) => {
+    const ended = ctx.admin;
+    if (ended === null || !isKept(ended) || refused.code !== 'unauthorized' || refused.status !== 401) return null;
+    printDiagnostic(ctx.io.streams)`gb: the core takes the administrator's session the keychain kept no more: signing in again, once`;
+    await takeAway(ctx, ended);
+    ctx.admin = null;
+    ctx.admin = await openAdminSession(ctx);
+    return ctx.admin;
+};
+
+/**
+ * The administrator's session of a command that ended, whatever ended it: one the keychain keeps left to its end, for the next; one that was
+ * this process's alone closed with a logout, and a logout that fails said on the stderr.
+ */
 export async function closeAdminSession(ctx: Context): Promise<void> {
     const admin = ctx.admin;
     ctx.admin = null;
-    if (admin === null) return;
+    if (admin === null || isKept(admin)) return;
     try {
         await clientOf(ctx, admin).deleteCurrentSession({});
         printDiagnostic(ctx.io.streams)`gb: the administrator's session is closed`;
@@ -125,10 +174,21 @@ export async function closeAdminSession(ctx: Context): Promise<void> {
     }
 }
 
+/** What a command says of the administrator's sessions it could not end, or could not read: it did what it is for without them. */
+const sayAdministratorsLeft = (ctx: Context, error: unknown): void => printDiagnostic(ctx.io.streams)`gb: an administrator's session the keychain may keep for this profile was not ended: ${failureSaid(error)}; it ends 15 minutes from its sign-in at most, and gb --admin auth logout ends it before`;
+
+/** The administrator's sessions a command found kept (adminSessionsKept) ended beside what it ends of its own, and said: whether any was. */
+async function endAdministratorsToo(ctx: Context, run: CommandRun, kept: Awaited<ReturnType<typeof adminSessionsKept>>): Promise<boolean> {
+    const ended = await kept.end(run.options.signal) > 0;
+    if (ended) printDiagnostic(ctx.io.streams)`gb: the administrator's session the keychain kept is ended`;
+    return ended;
+}
+
 /**
  * `gb auth login [--no-browser] [--close-compromise] [--keychain | --out <path>]`. Its destination reserved before the exchange; a store
  * failing once the session is minted said as the CLI knows it -- refused, or not confirmed, the keychain or a moved --out file perhaps
- * holding it --, its recovery a sign-in into a new file; ending the session would be one request more on that path, not made.
+ * holding it --, its recovery a sign-in into a new file; ending the session would be one request more on that path, not made. With
+ * --close-compromise the core ends every session of the person's, and the administrator's this machine keeps are ended and taken away.
  */
 export const login: Handler = {
     flags: { out: { kind: 'value' }, keychain: { kind: 'switch' } },
@@ -136,7 +196,15 @@ export const login: Handler = {
         const destination = reserveDestination(ctx, run.parsed);
         try {
             const key = await generateClientKey({ extractable: true });
-            const { created, person } = await signIn(ctx, key, 'data', run.parsed.flags.get('close-compromise') === true, run.options.answered);
+            const closing = run.parsed.flags.get('close-compromise') === true;
+            const { created, person } = await signIn(ctx, key, 'data', closing, run.options.answered);
+            if (closing) {
+                try {
+                    await endAdministratorsToo(ctx, run, await adminSessionsKept(ctx));
+                } catch (error) {
+                    sayAdministratorsLeft(ctx, error);
+                }
+            }
             const account = sessionAccount(ctx.profileName);
             let stored: Stored;
             try {
@@ -159,15 +227,66 @@ export const login: Handler = {
 };
 
 /**
+ * `gb auth status`: the credential the environment or the keychain gives, as the core answers it; and, where the keychain is the one that
+ * gives it, on the stderr whether it keeps an administrator's session of the profile beside it, and until when: never what holds it.
+ */
+export const status: Handler<Record<string, unknown>> = {
+    async prepare(ctx, line) {
+        if (!ctx.globals.has('admin') && !['GB_CREDENTIALS', 'GB_API_KEY', 'GB_CLIENT_KEY'].some((name) => setIn(ctx.io.env, name))) {
+            const kept = await keptAdminSession(ctx);
+            if (kept !== null) printDiagnostic(ctx.io.streams)`gb: the keychain keeps an administrator's session for gb --admin, until ${kept.until}; gb --admin auth logout ends it before`;
+        }
+        return inputsOf(ctx, line.pattern, line.operation, line.parsed);
+    },
+    async run(ctx, run, input) {
+        printResult(ctx.io.streams, ctx.format, await run.client.getCurrentCredential(input, run.options));
+        return EXIT.ok;
+    },
+};
+
+/**
+ * `gb --admin auth logout`: the administrator's sessions ended, the one this process holds and each the keychain keeps for the profile, its
+ * item taken away. With none, refused as `gb auth logout` refuses one: nothing was there to end.
+ */
+async function endAdministrators(ctx: Context, run: CommandRun): Promise<number> {
+    const alone = ctx.admin !== null && !isKept(ctx.admin);
+    const ended = await (await adminSessionsKept(ctx)).end(run.options.signal);
+    // A shell's: one the keychain kept is ended by now, and one in memory alone is closed as at the process's end.
+    await closeAdminSession(ctx);
+    if (ended > 0) printDiagnostic(ctx.io.streams)`gb: the administrator's session is ended, and the keychain keeps it no more`;
+    else if (!alone) {
+        throw refusedHere('credential_missing', 'reauthenticate', 'No administrator\'s session in the keychain', 'gb --admin auth logout ends the administrator\'s session the keychain keeps for the profile it runs under, and there is none');
+    }
+    return EXIT.ok;
+}
+
+/** The data plane's session the keychain keeps, ended at the core, called with itself, and its item removed while it holds that session. */
+async function endStored(ctx: Context, run: CommandRun, { account, stored, credential }: Awaited<ReturnType<typeof keptSession>>): Promise<void> {
+    await run.client.deleteCurrentSession({}, { ...run.options, credential });
+    // A session a sign-in stored since, the logout's request among it, is kept. ITS LIMIT: a keychain's tool removes an item by its
+    // account alone, holding it to no value (measured), so that a store between this read and the removal is the race left.
+    let left: string | null = null;
+    try {
+        const held = await readFromKeychain(ctx.keychain, account);
+        if (held?.bearer === stored.bearer) left = await ctx.keychain?.remove(account) === false ? 'the keychain\'s tool did not remove it' : null;
+        else if (held !== null) printDiagnostic(ctx.io.streams)`gb: the session is ended; the profile's keychain item holds another, stored since: it is kept`;
+    } catch (error) {
+        left = failureSaid(error);
+    }
+    if (left !== null) {
+        printDiagnostic(ctx.io.streams)`gb: the session is ended; its keychain item may still hold its bearer, of no use now, which a sign-in into the keychain writes over: ${left}`;
+    }
+}
+
+/**
  * `gb auth logout`: the data plane's session this profile keeps in the keychain ended at the core, called with that session, its item then
- * removed while it holds that session -- a removal that fails said after the end, which it does not undo. Where GB_CREDENTIALS names a
- * session's file, that session is ended and the file left to the person to delete: the CLI removes no file it was handed.
+ * removed while it holds that session -- a removal that fails said after the end, which it does not undo --, and the administrator's kept
+ * beside it, since whoever logs out leaves nothing of theirs. Where GB_CREDENTIALS names a session's file, that session is ended in the place
+ * of the keychain's and the file left to the person to delete: the CLI removes no file it was handed.
  */
 export const logout: Handler = {
-    prepare(ctx) {
-        if (ctx.globals.has('admin')) refusedUnderAdmin('auth logout');
-    },
     async run(ctx: Context, run: CommandRun): Promise<number> {
+        if (ctx.globals.has('admin')) return endAdministrators(ctx, run);
         const file = ctx.io.env.GB_CREDENTIALS;
         if (file !== undefined && file !== '') {
             const values = readCredentialFile(file, CREDENTIALS_FILE);
@@ -176,26 +295,30 @@ export const logout: Handler = {
                     `${CREDENTIALS_FILE} holds no session for gb auth logout to end; without GB_CREDENTIALS it ends the session this profile keeps in the keychain`);
             }
             const credential = await credentialOf({ format: 'gb-credential/1', kind: 'session', bearer: values.GB_SESSION, clientKey: values.GB_CLIENT_KEY, use: 'data' });
+            // The keychain is not where this session is: one that does not answer is said, and refuses nothing here.
+            const kept = await adminSessionsKept(ctx).catch((error: unknown) => {
+                sayAdministratorsLeft(ctx, error);
+                return null;
+            });
             await run.client.deleteCurrentSession({}, { ...run.options, credential });
             printDiagnostic(ctx.io.streams)`gb: the session of ${whole(file)} is ended; the file still holds its bearer, of no use now: delete it`;
+            if (kept !== null) await endAdministratorsToo(ctx, run, kept);
             return EXIT.ok;
         }
-        // Before the request a keychain that refuses refuses the command, nothing changed; after the core's answer the session is ended.
-        const { account, stored, credential } = await keptSession(ctx, 'auth logout');
-        await run.client.deleteCurrentSession({}, { ...run.options, credential });
-        // A session a sign-in stored since, the logout's request among it, is kept. ITS LIMIT: a keychain's tool removes an item by its
-        // account alone, holding it to no value (measured), so that a store between this read and the removal is the race left.
-        let left: string | null = null;
+        // Before the requests a keychain that refuses refuses the command, nothing changed.
+        const kept = await adminSessionsKept(ctx);
+        const stored = await keptSession(ctx, 'auth logout').catch((error: unknown) => {
+            if (error instanceof GenesysBrainError && error.code === 'credential_missing') return error;
+            throw error;
+        });
+        // Each ended whether or not the core ends the other; with neither there, the command is refused.
+        let ended = false;
         try {
-            const held = await readFromKeychain(ctx.keychain, account);
-            if (held?.bearer === stored.bearer) left = await ctx.keychain?.remove(account) === false ? 'the keychain\'s tool did not remove it' : null;
-            else if (held !== null) printDiagnostic(ctx.io.streams)`gb: the session is ended; the profile's keychain item holds another, stored since: it is kept`;
-        } catch (error) {
-            left = failureSaid(error);
+            if (!(stored instanceof GenesysBrainError)) await endStored(ctx, run, stored);
+        } finally {
+            ended = await endAdministratorsToo(ctx, run, kept);
         }
-        if (left !== null) {
-            printDiagnostic(ctx.io.streams)`gb: the session is ended; its keychain item may still hold its bearer, of no use now, which a sign-in into the keychain writes over: ${left}`;
-        }
+        if (stored instanceof GenesysBrainError && !ended) throw stored;
         return EXIT.ok;
     },
 };

@@ -85,12 +85,12 @@ test('each step of the agent\'s scenario through the CLI makes its operation\'s 
     await run('gb profile add', world.profileArgs());
     await run('gb auth login', ['auth', 'login', ...(keychain ? [] : ['--out', join(world.home, 'session.env')])]);
     await run('gb auth edge-token', ['auth', 'edge-token', ...(keychain ? [] : ['--out', join(world.home, 'edge.header')])], keychain ? {} : { env: { GB_CREDENTIALS: join(world.home, 'session.env') } });
-    const { projectId } = await run<{ projectId: string }>('gb --admin projects create', ['--admin', 'projects', 'create', 'TEST-project']);
-    const { spaceId } = await run<{ spaceId: string }>('gb --admin spaces create', ['--admin', 'spaces', 'create', 'notes', '--project', projectId]);
-    const { appId } = await run<{ appId: string }>('gb --admin apps create', ['--admin', 'apps', 'create', 'TEST-agent', '--kind', 'agent', '--project', projectId]);
+    const { projectId } = await run<{ projectId: string }>('gb --admin projects create', ['--admin', '--no-keep', 'projects', 'create', 'TEST-project']);
+    const { spaceId } = await run<{ spaceId: string }>('gb --admin spaces create', ['--admin', '--no-keep', 'spaces', 'create', 'notes', '--project', projectId]);
+    const { appId } = await run<{ appId: string }>('gb --admin apps create', ['--admin', '--no-keep', 'apps', 'create', 'TEST-agent', '--kind', 'agent', '--project', projectId]);
     await run('gb init', ['init', '--project', projectId, '--app', appId, '--space', spaceId]);
-    await run('gb --admin auth status', ['--admin', 'auth', 'status']);
-    await run('gb --admin keys create', ['--admin', 'keys', 'create', '--operations', 'ingest', ...(keychain ? [] : ['--out', credentials])]);
+    await run('gb --admin auth status', ['--admin', '--no-keep', 'auth', 'status']);
+    await run('gb --admin keys create', ['--admin', '--no-keep', 'keys', 'create', '--operations', 'ingest', ...(keychain ? [] : ['--out', credentials])]);
     const worker = await world.worker(t);
     const accepted = await run<{ jobId: string }>('gb memories ingest', ['memories', 'ingest', '--content', 'TEST: Ada met Charles in London.'], agent);
     await run('gb memories ingest, again', ['memories', 'ingest', '--content', 'TEST: Ada met Charles in Paris.'], agent);

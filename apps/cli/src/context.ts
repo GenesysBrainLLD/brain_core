@@ -1,24 +1,25 @@
 // What a command of the CLI runs with: its process's streams and environment, the user's profile and the
 // working folder's manifest, the keychain, and the credential its operation is called with -- the CI's variables, a credentials file,
-// the keychain's key of the manifest's app or the session of `gb auth login`, or `gb --admin`'s session for the administration --;
-// and a command's words and flags read off the view (packages/surface/emitted/cli.json, through the generated table).
+// the keychain's key of the manifest's app or the session of `gb auth login`, or `gb --admin`'s session for the administration
+// (adminSession.ts) --; and a command's words and flags read off the view (packages/surface/emitted/cli.json, through the generated table).
 
 import { createHash, randomBytes } from 'node:crypto';
 import { lstatSync, mkdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import {
     CLI_COMMANDS, GenesysBrain, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, SCHEMAS, Secret, importClientKeyPkcs8, knowSecret, refusedHere, type CliCommandView, type CliOutput,
-    type ClientOperation, type Credential, type OperationId, type RefusalCode,
+    type ClientOperation, type ClientOptions, type Credential, type OperationId, type RefusalCode,
 } from '../../../packages/sdk/src/index.ts';
 import { IDEMPOTENCY_KEY, MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../packages/seal/src/formats.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
 import { USER_AGENT, userAgentOf } from '../../../packages/surface/src/userAgent.ts';
+import { AgainClient, type Again } from './againClient.ts';
 import { flagOf, kebab, usage, valueOf, type FlagSpec, type Parsed } from './args.ts';
 import type { Format, Streams } from './output.ts';
 import { PROFILE_ANCHOR, anchorStateFile, callStores, certificatesFile, readAnchor, withManifest, type Manifest, type Places, type Profile } from './profile.ts';
 import {
     CREDENTIALS_FILE, KEYCHAIN_SERVICE, PROFILE_KEYCHAIN, credentialFileText, edgeTokenFileText, keychainFileProblem, keyAccount, outcomeUnknown, readCredentialFile, readFromKeychain,
-    reserveSecretFile, secretFileTarget, sessionAccount, storeInKeychain, type Keychain, type Stored, type StoredCredential, type StoredEdgeToken,
+    reserveSecretFile, secretFileTarget, sessionAccount, storeInKeychain, type Keychain, type ServiceKeychain, type Stored, type StoredCredential, type StoredEdgeToken,
 } from './store.ts';
 import { platformCodeOf } from '../../../packages/sdk/src/client.ts';
 import { codeOf, readFile, textOf, unreadable } from './text.ts';
@@ -61,7 +62,9 @@ export type Context = {
     readonly profileName: string;
     readonly profile: Profile;
     readonly keychain: Keychain | null;
-    /** The administrator's session, under `gb --admin` alone. */
+    /** Where `gb --admin` keeps its sessions for this profile, items of their own (adminSession.ts), or null where the system has no keychain. */
+    readonly adminKeychain: ServiceKeychain | null;
+    /** The administrator's session, under `gb --admin` alone: kept in the keychain, or this process's alone (adminSession.ts). */
     admin: Credential | null;
     /**
      * Whether the command was typed in a shell a person opened, `gb shell` or `gb --admin` with no command, never run alone: where alone a
@@ -165,15 +168,16 @@ const namedFetch: typeof globalThis.fetch = (url, init) => globalThis.fetch(url,
 /**
  * The SDK's client on the profile: its endpoint, its connection, the CLI's clock, its requests named the CLI's; and, for a command that
  * seals, the anchor and its state, the files themselves, or read once for the client of one tool call (`call`). `once`: it retries nothing,
- * as under --no-retry.
+ * as under --no-retry. `again`: what signs in again, once, where the core takes its session no more (againClient.ts).
  */
-export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean; readonly once?: boolean } = {}): GenesysBrain {
+export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean; readonly once?: boolean; readonly again?: Again } = {}): GenesysBrain {
     const stores = options.call === true ? callStores(ctx.places, ctx.profileName) : { anchorState: anchorStateFile(ctx.places, ctx.profileName), certificates: certificatesFile(ctx.places, ctx.profileName) };
-    return new GenesysBrain({
+    const given: ClientOptions = {
         endpoint: ctx.profile.endpoint, credential, fetch: namedFetch, now: clockOf(ctx.io.env), retries: options.once === true || ctx.globals.has('no-retry') ? 0 : 3,
         ...(ctx.profile.connect === undefined ? {} : { connect: ctx.profile.connect }),
         ...(options.seals === true ? { environment: ctx.profile.environment, anchor: readAnchor(ctx.profile.anchor, PROFILE_ANCHOR), ...stores } : {}),
-    });
+    };
+    return options.again === undefined ? new GenesysBrain(given) : new AgainClient(given, options.again);
 }
 
 /**
@@ -273,9 +277,9 @@ export async function sessionCredential(ctx: Context, credentials: CredentialsFi
 }
 
 /**
- * The operations whose command names the one session it acts on -- `gb auth logout` and `gb auth rotate-key`, on the data plane's session
- * this profile stores (commands/auth.ts) -- and calls with it: the precedence below picks none for them, since under `gb --admin` it
- * would pick the administrator's session, and with GB_CREDENTIALS a file's, while the command rewrites or removes the keychain's item.
+ * The operations whose command names the session it acts on, and calls with it (commands/auth.ts) -- `gb auth logout`, each session it ends,
+ * and `gb auth rotate-key`, the data plane's this profile stores --: the precedence below picks none for them, since it would pick another
+ * than the one whose item the command rewrites or removes.
  */
 const SESSION_NAMED_BY_ITS_COMMAND: ReadonlySet<string> = new Set(['deleteCurrentSession', 'rotateClientKey']);
 

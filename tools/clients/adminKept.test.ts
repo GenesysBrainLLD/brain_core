@@ -1,0 +1,358 @@
+// The administrator's session `gb --admin` keeps (apps/cli/src/adminSession.ts), on the real core, the CLI a process of its own each time, its
+// keychain Linux's by a stand-in of its tool (testing/secretTool.ts), so that every system proves it, and on macOS a keychain file of the suite's:
+//   - ONE SIGN-IN for the commands of 15 minutes; past its end, or where the core takes it no more, one more, once, and said;
+//   - WHO READS IT: `gb --admin`, and what ends it or says it -- `gb auth logout`, a sign-in that closes a compromise, `gb auth status`;
+//   - WHERE IT IS: its item alone, never on a stream nor in a file; one a command at once with another's, neither lost;
+//   - WITH NO KEYCHAIN, one that refuses or does not answer, and under --no-keep: the process's memory, closed with it.
+// The flow without a keychain is tools/clients/admin.test.ts's.
+
+import { test, type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { KEYCHAIN_WAIT_MS } from '../../apps/cli/src/store.ts';
+import { problemOf } from '../../packages/surface/src/problems.ts';
+import { loopbackFront, profileThrough } from './testing/front.ts';
+import { keychainItem, keychainItems, ok, personMakesWorkspace } from './testing/person.ts';
+import { secretTool, type SecretTool } from './testing/secretTool.ts';
+import { KEYCHAIN_HERE, PERSON, clientsWorld, type CliRun, type ClientsWorld, type GbOptions } from './testing/world.ts';
+
+/** The service of a profile's administrator's sessions in the keychain. */
+const SERVICE = 'genesysbrain/default/admin-session';
+/** The administrator's session's life at the core. */
+const LIFE_MS = 900_000;
+
+type Row = { readonly token_hash: string; readonly revoked_at: Date | null; readonly expires_at: Date };
+type Kept = {
+    readonly world: ClientsWorld; readonly tool: SecretTool; readonly projectId: string;
+    /** A command under `gb --admin`, and one without. */
+    readonly admin: (args: readonly string[], options?: GbOptions) => Promise<CliRun>;
+    readonly gb: (args: readonly string[], options?: GbOptions) => Promise<CliRun>;
+    /** Every administrator's session of the person's at the core since the workspace was made, in their order. */
+    readonly sessions: () => Promise<Row[]>;
+    /** The administrator's items the keychain keeps for the profile. */
+    readonly kept: () => ReturnType<SecretTool['items']>;
+    /** The sign-ins at the provider since the workspace was made. */
+    readonly signIns: () => number;
+};
+
+const digest = (text: unknown): string => createHash('sha256').update(String(text)).digest('hex');
+
+/** The world of a person signed in, a project of theirs made, the CLI run as on Linux with the Secret Service's stand-in, which keeps no administrator's session yet. */
+async function keptWorld(t: TestContext): Promise<Kept> {
+    const world = await clientsWorld(t);
+    const tool = secretTool(t);
+    const gb = (args: readonly string[], options: GbOptions = {}) => world.gb(args, { ...options, env: { ...tool.env, ...options.env } });
+    // The data plane's session in the stand-in's service too, whatever the system.
+    const { projectId } = await personMakesWorkspace({ gb, profileArgs: world.profileArgs, keychain: 'the stand-in', home: world.home });
+    const flows = world.provider.authorizations.length;
+    const before = new Set((await rows(world)).map((row) => row.token_hash));
+    tool.forget();
+    return {
+        world, tool, projectId, gb, admin: (args, options) => gb(['--admin', ...args], options),
+        sessions: async () => (await rows(world)).filter((row) => !before.has(row.token_hash)),
+        kept: () => tool.items().filter((item) => item.service === SERVICE),
+        signIns: () => world.provider.authorizations.length - flows,
+    };
+}
+
+const rows = (world: ClientsWorld) => world.h.scratch.sql<Row[]>`
+    SELECT token_hash, revoked_at, expires_at FROM core.authentication_sessions WHERE subject = ${PERSON} AND session_use = 'admin' ORDER BY created_at, token_hash`;
+
+/** The lines of a run's stderr that speak of the administrator's session, an instant in them `<instant>`: a refusal's own, its next step among them, left out. */
+const said = (run: CliRun): string[] => run.stderr.split('\n').filter((line) => /administrator's session|signing in again/u.test(line) && !/^gb: (?:[a-z_]+|next step): /u.test(line)).map((line) => line.replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, '<instant>'));
+
+const OPENED = 'gb: the administrator\'s session is open, and kept in the keychain for the next gb --admin, until <instant>; gb --admin auth logout ends it before';
+const TAKEN_UP = 'gb: the administrator\'s session the keychain keeps is taken up, until <instant>';
+const PAST_ITS_END = 'gb: the administrator\'s session the keychain kept is past its end, <instant>: it is taken away';
+const NO_MORE = 'gb: the core takes the administrator\'s session the keychain kept no more: signing in again, once';
+const ALONE = 'gb: the administrator\'s session is open, in this process\'s memory alone, until <instant>';
+const CLOSED = 'gb: the administrator\'s session is closed';
+
+/** Every text a run printed and every file below the CLI's home, read for a session's bearer and key. */
+function anywhere(world: ClientsWorld, runs: readonly CliRun[]): string {
+    const texts = runs.flatMap((run) => [run.stdout, run.stderr]);
+    const below = (dir: string): void => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const path = join(dir, entry.name);
+            if (entry.isDirectory()) below(path);
+            else if (entry.isFile() && statSync(path).size < 4_000_000) texts.push(readFileSync(path, 'latin1'));
+        }
+    };
+    below(world.home);
+    return texts.join('\n');
+}
+
+// @lesson -- red with a session of `gb --admin` kept nowhere, or not taken up (apps/cli/src/commands/auth.ts, openAdminSession): a browser at every
+// command of the administration; with one printed or written in a file; or with one taken up past its end, its item left there (adminSession.ts).
+test('@lesson an administrator signs in once: the commands of gb --admin that follow open no browser until the session\'s end, and the first after it once more, the item past its end taken away; its bearer and its key in its item alone, on no stream and in no file', async (t) => {
+    const { world, admin, sessions, kept, signIns } = await keptWorld(t);
+    const runs: CliRun[] = [];
+    for (const args of [['apps', 'create', 'TEST-first', '--kind', 'agent'], ['spaces', 'create', 'TEST-second'], ['apps', 'list'], ['projects', 'list'], ['auth', 'status']]) {
+        const run = await admin(args);
+        ok(run, args.join(' '));
+        runs.push(run);
+    }
+    assert.deepEqual(runs.map(said), [[OPENED], [TAKEN_UP], [TAKEN_UP], [TAKEN_UP], [TAKEN_UP]]);
+    assert.equal(signIns(), 1, 'one sign-in for five commands');
+    assert.equal((JSON.parse(runs.at(-1)!.stdout) as { sessionUse: string }).sessionUse, 'admin', 'the last one\'s session, the administrator\'s');
+    const [one] = await sessions();
+    assert.deepEqual([(await sessions()).length, one!.revoked_at], [1, null], 'one session, left to its end by every command');
+    const [item] = kept();
+    assert.deepEqual([kept().length, item!.held?.use, item!.held?.kind, digest(item!.held?.bearer), item!.held?.expiresAt], [1, 'admin', 'session', one!.token_hash, one!.expires_at.toISOString()], 'one item, with its use and its end');
+    const text = anywhere(world, runs);
+    for (const secret of [item!.held?.bearer, item!.held?.clientKey, item!.secret]) assert.ok(typeof secret === 'string' && !text.includes(secret), 'its bearer and its key on no stream and in no file');
+    assert.ok(!item!.account.includes(String(item!.held?.bearer).slice(4, 20)), 'nor in the name of its item, which a tool\'s arguments show');
+    // To its last second, and past its end: this machine's clock and the core's alike.
+    world.h.clock.advance(LIFE_MS - 60_000);
+    assert.deepEqual(said(await admin(['projects', 'list'])), [TAKEN_UP], 'the control: before its end');
+    world.h.clock.advance(60_000);
+    const after = await admin(['projects', 'list']);
+    ok(after, 'gb --admin projects list, past the end');
+    assert.deepEqual([said(after), signIns()], [[PAST_ITS_END, OPENED], 2], 'signed in once more, and said');
+    assert.deepEqual(kept().map((left) => digest(left.held?.bearer)), [(await sessions())[1]!.token_hash], 'the item past its end taken away, the new session\'s there');
+});
+
+// @lesson -- red with a kept session the core takes no more left the command's refusal, or signed in for at every refusal, or a creation made twice by
+// the call made again (apps/cli/src/againClient.ts): ended elsewhere, a session would stand in the way for the rest of its quarter of an hour.
+test('@lesson a kept session the core takes no more -- ended elsewhere by the closure of a compromise, or unknown to it -- is signed in for again, once, and said, its item taken away, the command answered; the creation whose answer was lost before is made once; a second refusal, and a session in memory alone, are the command\'s', async (t) => {
+    const { world, admin, gb, sessions, kept, signIns } = await keptWorld(t);
+    ok(await admin(['projects', 'list']), 'the first');
+    // Ended from another machine of the person's: every session of theirs closed at the core, this machine's keychain knowing nothing.
+    const elsewhere = await world.gb(['auth', 'login', '--close-compromise', '--out', join(world.home, 'elsewhere.env')], { env: { XDG_CONFIG_HOME: world.configHome, PATH: `${join(world.home, 'no-tool')}:/usr/bin:/bin` } });
+    ok(elsewhere, 'gb auth login --close-compromise');
+    assert.ok((await sessions()).every((row) => row.revoked_at !== null), 'ended at the core');
+    const flows = signIns();
+    const run = await admin(['apps', 'create', 'TEST-after', '--kind', 'agent']);
+    ok(run, 'the command after the closure');
+    assert.deepEqual([said(run), signIns() - flows], [[TAKEN_UP, NO_MORE, OPENED], 1]);
+    const alive = (await sessions()).filter((row) => row.revoked_at === null).map((row) => row.token_hash);
+    assert.deepEqual(kept().map((item) => digest(item.held?.bearer)), alive, 'the new session\'s item alone');
+    // A creation whose first try the core made, its answer lost, and whose second it refused for the session: the call made again is that one.
+    const front = await loopbackFront(t, world.connect);
+    ok(await gb(profileThrough(world, 'front', front.url)), 'gb profile add front');
+    ok(await gb(['--profile', 'front', '--admin', 'projects', 'list']), 'signed in under the front\'s profile');
+    front.arm((method, path) => method === 'POST' && path.endsWith('/apps'), { rewrite: () => ({ status: 401, type: 'application/problem+json', body: JSON.stringify(problemOf('unauthorized')) }) });
+    const [projectId] = [ok<{ data: Array<{ projectId: string }> }>(await gb(['--profile', 'front', '--admin', 'projects', 'list']), 'projects list').data[0]!.projectId];
+    const twice = await gb(['--profile', 'front', '--admin', 'apps', 'create', 'TEST-once', '--kind', 'agent', '--project', projectId]);
+    ok(twice, 'the creation made again');
+    assert.deepEqual(said(twice).slice(1), [NO_MORE, OPENED]);
+    const named = ok<{ data: Array<{ name: string }> }>(await gb(['--profile', 'front', '--admin', 'apps', 'list', '--project', projectId]), 'apps list').data.filter((app) => app.name === 'TEST-once');
+    assert.equal(named.length, 1, 'made once');
+});
+
+const ENDED = 'gb: the administrator\'s session is ended, and the keychain keeps it no more';
+const ENDED_TOO = 'gb: the administrator\'s session the keychain kept is ended';
+const IS_KEPT = 'gb: the keychain keeps an administrator\'s session for gb --admin, until <instant>; gb --admin auth logout ends it before';
+
+// @lesson -- red with a logout that leaves the administrator's session (apps/cli/src/commands/auth.ts, logout), which whoever logs out believes ended;
+// with one ended at the core and its item left, or the reverse; or with a kept session no command says.
+test('@lesson what ends a kept session: gb --admin auth logout it alone, refused where there is none; gb auth logout with the data plane\'s, or alone where it is the only one; a sign-in that closes a compromise; each ended at the core and its item taken away; gb auth status says it, and until when, its answer the same, and takes one past its end away', async (t) => {
+    const { world, tool, admin, gb, sessions, kept, signIns } = await keptWorld(t);
+    const code = (run: CliRun) => [run.status, run.stdout === '' ? null : (JSON.parse(run.stdout) as { code?: string }).code ?? null];
+    const alive = async () => (await sessions()).filter((row) => row.revoked_at === null).length;
+    const answered = world.h.answered.length;
+    assert.deepEqual([code(await admin(['auth', 'logout'])), signIns(), world.h.answered.length], [[3, 'credential_missing'], 0, answered], 'none to end: refused, no sign-in for it and no request');
+    const before = await gb(['auth', 'status']);
+    ok(await admin(['projects', 'list']), 'an administrator\'s command');
+    const status = await gb(['auth', 'status']);
+    assert.deepEqual([status.status, status.stdout, said(status), said(before)], [0, before.stdout, [IS_KEPT], []], 'the data plane\'s session answered as it was, the administrator\'s said beside it');
+    const logout = await admin(['auth', 'logout']);
+    assert.deepEqual([logout.status, logout.stdout, said(logout), await alive(), kept()], [0, '', [ENDED], 0, []], 'ended at the core, its item gone');
+    ok(await gb(['auth', 'status']), 'the data plane\'s session, as it was');
+    // Both, by the logout of the data plane's.
+    ok(await admin(['projects', 'list']), 'signed in again');
+    const both = await gb(['auth', 'logout']);
+    assert.deepEqual([both.status, both.stdout, said(both), await alive(), tool.items()], [0, '', [ENDED_TOO], 0, []], 'both ended, nothing left in the keychain');
+    assert.deepEqual(code(await gb(['auth', 'logout'])), [3, 'credential_missing'], 'the control: neither there, refused');
+    ok(await admin(['projects', 'list']), 'the administrator\'s alone');
+    const alone = await gb(['auth', 'logout']);
+    assert.deepEqual([alone.status, said(alone), await alive(), tool.items()], [0, [ENDED_TOO], 0, []], 'no session of the data plane\'s, the administrator\'s ended all the same');
+    // A sign-in that closes a compromise ends every session at the core: the kept one's item goes with it.
+    ok(await admin(['projects', 'list']), 'one more');
+    const closing = await gb(['auth', 'login', '--close-compromise']);
+    ok(closing, 'gb auth login --close-compromise');
+    assert.deepEqual([said(closing), await alive(), tool.items().map((item) => item.account)], [[ENDED_TOO], 0, ['default/session']]);
+    // One past its end is taken away by the first command that reads it, whichever.
+    ok(await admin(['projects', 'list']), 'the last');
+    world.h.clock.advance(LIFE_MS);
+    assert.deepEqual([said(await gb(['auth', 'status'])), kept(), said(await gb(['auth', 'status']))], [[PAST_ITS_END], [], []]);
+});
+
+// @lesson -- red with a command outside `gb --admin` that reads the administrator's item (apps/cli/src/main.ts, runOperation): a program a person runs
+// beside their work would act as the administrator; or with --no-keep that reads one or keeps one (commands/auth.ts, openAdminSession).
+test('@lesson who reads the administrator\'s item: no command without --admin but those that end it or say it, a write of the administration refused there with one kept; none under --no-keep, whose session is the process\'s, closed at its end, the kept one left as it was; another profile\'s sign-in and logout have an item of their own', async (t) => {
+    const { world, tool, projectId, admin, gb, sessions, kept, signIns } = await keptWorld(t);
+    ok(await admin(['projects', 'list']), 'one kept');
+    const item = kept()[0]!;
+    tool.forget();
+    const refused = await gb(['apps', 'create', 'TEST-app', '--kind', 'agent']);
+    assert.deepEqual([refused.status, (JSON.parse(refused.stdout) as { code: string }).code, tool.calls()], [3, 'admin_session_required', []], 'refused, the keychain asked nothing');
+    for (const args of [['projects', 'list'], ['spaces', 'list'], ['changes'], ['masker', 'certificates'], ['describe', 'apps', 'create'], ['apps', 'list', '--project', projectId]]) ok(await gb(args), args.join(' '));
+    assert.deepEqual([tool.calls().length > 0, tool.calls().filter((call) => call.includes(SERVICE))], [true, []], 'the data plane\'s items alone read');
+    tool.forget();
+    const alone = await admin(['--no-keep', 'apps', 'list']);
+    ok(alone, 'gb --admin --no-keep');
+    assert.deepEqual([said(alone), tool.calls(), signIns()], [[ALONE, CLOSED], [], 2], 'signed in for itself, the keychain asked nothing');
+    const alive = async () => (await sessions()).filter((row) => row.revoked_at === null).map((row) => row.token_hash);
+    assert.deepEqual([(await sessions()).length, await alive(), kept()], [2, [digest(item.held?.bearer)], [item]], 'its own closed, the kept one as it was');
+    // Another profile, of the same person at the same core.
+    ok(await gb(world.profileArgs('other')), 'gb profile add other');
+    ok(await gb(['--profile', 'other', '--admin', 'projects', 'list']), 'the other profile\'s');
+    assert.deepEqual([signIns(), tool.items().map(({ service }) => service).sort()], [3, ['genesysbrain', 'genesysbrain/default/admin-session', 'genesysbrain/other/admin-session']], 'signed in for, an item of its own');
+    ok(await gb(['--profile', 'other', '--admin', 'auth', 'logout']), 'the other profile\'s logout');
+    assert.deepEqual([kept(), (await sessions()).length, await alive()], [[item], 3, [digest(item.held?.bearer)]], 'the first profile\'s as it was');
+});
+
+// @lesson -- red with one item for the sessions of a profile (apps/cli/src/adminSession.ts, accountOf), which two commands at once write one over the
+// other; or with an item taken away by the service alone, or for another's session (takeAway).
+test('@lesson two commands of gb --admin at once sign in twice at the worst: both answered, each session alive with an item of its own, the next command taking one up; one the core takes no more is taken away and the other\'s item left; a logout ends each', async (t) => {
+    const { world, tool, admin, sessions, kept, signIns } = await keptWorld(t);
+    // Both have looked before either signs in.
+    tool.answers('in pairs', ['lookup']);
+    const runs = await Promise.all([admin(['apps', 'create', 'TEST-one', '--kind', 'agent']), admin(['apps', 'create', 'TEST-two', '--kind', 'agent'])]);
+    for (const run of runs) ok(run, 'one of two at once');
+    tool.answers('as it does');
+    const both = (await sessions()).map((row) => row.token_hash);
+    assert.deepEqual([signIns(), runs.map(said), kept().map((item) => digest(item.held?.bearer)).sort()], [2, [[OPENED], [OPENED]], [...both].sort()], 'two sessions, two items');
+    const third = await admin(['apps', 'list']);
+    assert.deepEqual([said(third), signIns()], [[TAKEN_UP], 2]);
+    // The one the keychain gives first, ended elsewhere: its item goes, the other's is taken up.
+    const [first, second] = kept();
+    await world.h.scratch.sql`UPDATE core.authentication_sessions SET revoked_at = now() WHERE token_hash = ${digest(first!.held?.bearer)}`;
+    const after = await admin(['apps', 'list']);
+    ok(after, 'the command after');
+    assert.deepEqual([said(after), signIns(), kept()], [[TAKEN_UP, NO_MORE, TAKEN_UP], 2, [second]], 'the other session taken up, with no sign-in');
+    ok(await admin(['apps', 'list']), 'still there');
+    tool.answers('in pairs', ['lookup']);
+    await Promise.all([admin(['auth', 'logout']), admin(['auth', 'logout'])]);
+    assert.deepEqual([(await sessions()).every((row) => row.revoked_at !== null), kept()], [true, []]);
+});
+
+/** The environment that has the CLI's tools give up after 300 ms, not at the five seconds one run of a keychain's tool may take. */
+const soon = (env: Readonly<Record<string, string>>) => ({
+    ...env, NODE_OPTIONS: `${env.NODE_OPTIONS} --import=data:text/javascript,${encodeURIComponent(`const { setTimeout } = globalThis; globalThis.setTimeout = (fire, ms, ...given) => setTimeout(fire, ms === ${KEYCHAIN_WAIT_MS} ? 300 : ms, ...given);`)}`,
+});
+
+// @lesson -- red with a command of the administration refused where no keychain keeps its session (apps/cli/src/commands/auth.ts, openAdminSession;
+// adminSession.ts, keepAdminSession): a server, a container or a locked keychain would lose what it does today; with the reason unsaid, or said
+// twice; or with a session no keychain holds left alive behind the command.
+test('@lesson with no keychain to keep it -- none on the system, no tool, one its service does not answer, one that takes no item, one that does not answer in its bound, at the read or at the store -- gb --admin does what it did in its process\'s memory, closed at its end, and says so once with why; a logout there says what it could not read', async (t) => {
+    const { world, tool, sessions, kept, signIns } = await keptWorld(t);
+    const empty = join(world.home, 'no-tool');
+    mkdirSync(empty);
+    const run = (args: readonly string[], env: Readonly<Record<string, string>>) => world.gb(args, { env: { ...tool.env, ...env } });
+    const elsewhere = { NODE_OPTIONS: tool.env.NODE_OPTIONS!.replace('linux', 'openbsd') };
+    const cases: ReadonlyArray<readonly [string, Parameters<SecretTool['answers']> | null, Readonly<Record<string, string>>, string]> = [
+        ['a system gb knows no keychain of', null, elsewhere, 'this system has no keychain gb keeps one in'],
+        ['no tool', null, { PATH: empty }, 'keychain_unavailable: secret-tool is not installed'],
+        ['a service that does not answer', ['no bus'], {}, 'keychain_failed: secret-tool ended with status 1'],
+        ['one that takes no item', ['no bus', ['store']], {}, 'keychain_failed: secret-tool ended with status 1'],
+        ['one that does not answer at the read', ['never'], soon(tool.env), 'keychain_unavailable: secret-tool had not ended'],
+        ['one that does not answer at the store', ['never', ['store']], soon(tool.env), 'keychain_unavailable: secret-tool had not ended'],
+    ];
+    for (const [what, how, env, why] of cases) {
+        if (how !== null) tool.answers(...how);
+        const [flows, before] = [signIns(), (await sessions()).length];
+        const ran = await run(['--admin', 'projects', 'list'], env);
+        ok(ran, what);
+        tool.answers('as it does');
+        const lines = said(ran);
+        assert.deepEqual([lines.length, lines[0]?.startsWith(`${ALONE}: the keychain does not keep it, ${why}`), lines[1]], [2, true, CLOSED], `${what}: ${ran.stderr}`);
+        const opened = await sessions();
+        assert.deepEqual([signIns() - flows, opened.length - before, opened.every((row) => row.revoked_at !== null), kept()], [1, 1, true, []], `${what}: one sign-in, closed, nothing kept`);
+    }
+    // A logout whose keychain does not answer is refused before any request, and leaves what it could not read.
+    ok(await run(['--admin', 'projects', 'list'], {}), 'the control: one kept');
+    tool.answers('never');
+    const answered = world.h.answered.length;
+    const logout = await run(['--admin', 'auth', 'logout'], soon(tool.env));
+    assert.deepEqual([logout.status, (JSON.parse(logout.stdout) as { code: string }).code, world.h.answered.length, kept().length], [2, 'keychain_unavailable', answered, 1]);
+});
+
+// @lesson -- red with an item taken up by its place alone (apps/cli/src/adminSession.ts, keptIn): whoever writes one in the person's keychain has the
+// person's own command call with it, or send a session of the data plane, or another installation's, where it does not belong.
+test('@lesson an item in the administrator\'s place that is none of this profile\'s -- no JSON, another form, a session of the data plane\'s, one of another endpoint, one with no end or with a key that does not load -- is never sent, is taken away and said, and the command signs in for itself; a logout and gb auth status take it away too', async (t) => {
+    const { world, tool, admin, gb, kept, signIns, sessions } = await keptWorld(t);
+    ok(await admin(['projects', 'list']), 'one kept');
+    const good = kept()[0]!.held!;
+    ok(await admin(['auth', 'logout']), 'ended');
+    const text = (item: unknown) => Buffer.from(JSON.stringify(item), 'utf8').toString('base64url');
+    const data = tool.items().find((item) => item.account === 'default/session')!;
+    const planted: ReadonlyArray<readonly [string, string]> = [
+        ['no JSON', 'TEST-no-item'], ['another form', text({ ...good, format: 'gb-credential/2' })], ['a data session', text({ ...good, use: data.held!.use })], ['another use', text({ ...good, use: 'administrator' })],
+        ['another endpoint', text({ ...good, endpoint: 'https://elsewhere.test.example' })], ['no end', text({ ...good, expiresAt: null })], ['a key that does not load', text({ ...good, clientKey: 'TEST' })], ['a list', text([good])],
+    ];
+    const FOREIGN = 'gb: the keychain held, in the place of the administrator\'s session, an item that is none of this profile\'s: it is taken away, sent to no one';
+    for (const [at, [what, secret]] of planted.entries()) {
+        tool.put(SERVICE, `TEST-${at}`, secret);
+        const [flows, answered] = [signIns(), world.h.answered.length];
+        const command = [['--admin', 'projects', 'list'], ['--admin', 'auth', 'logout'], ['auth', 'status']][at % 3]!;
+        const run = await gb(command);
+        const signsIn = command[1] === 'projects';
+        assert.deepEqual([run.status, said(run)], [signsIn || at % 3 === 2 ? 0 : 3, signsIn ? [FOREIGN, OPENED] : [FOREIGN]], `${what}: ${run.stderr}`);
+        assert.equal(signIns() - flows, signsIn ? 1 : 0, what);
+        assert.deepEqual(world.h.answered.slice(answered).filter((answer) => answer.status === 401), [], `${what}: nothing of it sent`);
+        assert.ok(!kept().some((item) => item.secret === secret), `${what}: taken away`);
+        if (signsIn) ok(await admin(['auth', 'logout']), 'ended');
+    }
+    assert.ok((await sessions()).every((row) => row.revoked_at !== null));
+});
+
+// @lesson -- red with the administrator's shell closing the session it leaves to the next command, or calling with one a logout in it ended
+// (apps/cli/src/main.ts, runShell); or with a command killed between its sign-in and the keychain standing in the way of the next.
+test('@lesson the administrator\'s shell takes up the kept session and leaves it, its stdin ended or at a signal; after a logout in it, its next command of the administration signs in again; a command killed between its sign-in and the keychain keeps nothing, and the next signs in; a person no administrator any more is refused with the session left', async (t) => {
+    const { world, tool, projectId, admin, sessions, kept, signIns } = await keptWorld(t);
+    const alive = async () => (await sessions()).filter((row) => row.revoked_at === null).map((row) => row.token_hash);
+    const first = await admin([], { stdin: 'projects list\napps list\n' });
+    assert.deepEqual([first.status, said(first), signIns()], [0, [OPENED], 1], first.stderr);
+    const second = await admin([], { stdin: 'projects list\nauth logout\napps list\nspaces list\n' });
+    assert.deepEqual([second.status, said(second), signIns()], [0, [TAKEN_UP, ENDED, OPENED], 2], second.stderr);
+    assert.deepEqual([kept().map((item) => digest(item.held?.bearer)), kept().length], [await alive(), 1], 'the one it signed in for left to its end');
+    const waiting = world.start(['--admin'], { env: tool.env });
+    await waiting.stderrMatching(/administrator's session the keychain keeps is taken up/u);
+    waiting.child.kill('SIGTERM');
+    const ended = await waiting.done;
+    assert.deepEqual([ended.status, said(ended), (await alive()).length, kept().length], [143, [TAKEN_UP], 1, 1], 'left at a signal too');
+    ok(await admin(['auth', 'logout']), 'ended');
+    // Killed while the keychain takes it: alive at the core to its end, its key gone with the process, kept nowhere.
+    tool.answers('never', ['store']);
+    tool.forget();
+    const killed = world.start(['--admin', 'projects', 'list'], { env: tool.env });
+    while (!tool.calls().some((call) => call.startsWith(`store service ${SERVICE}`))) await new Promise((resolve) => { setTimeout(resolve, 20); });
+    killed.child.kill('SIGKILL');
+    await killed.done;
+    tool.answers('as it does');
+    assert.deepEqual([(await alive()).length, kept()], [1, []]);
+    const next = await admin(['projects', 'list']);
+    assert.deepEqual([next.status, said(next)], [0, [OPENED]], next.stderr);
+    // The project another's: the core refuses the person's right, and says nothing of the session, which stays.
+    await world.h.scratch.sql`INSERT INTO core.users (subject) VALUES ('TEST-somebody-else') ON CONFLICT DO NOTHING`;
+    await world.h.scratch.sql`UPDATE core.projects SET owner_id = 'TEST-somebody-else' WHERE project_id = ${projectId}`;
+    const flows = signIns();
+    const refused = await admin(['apps', 'create', 'TEST-not-mine', '--kind', 'agent']);
+    assert.deepEqual([(JSON.parse(refused.stdout) as { action: string }).action, said(refused), signIns() - flows, kept().length], ['ask_admin', [TAKEN_UP], 0, 1], refused.stdout);
+    assert.notEqual(refused.status, 0);
+});
+
+test('on macOS the session is kept in the profile\'s keychain file, in an item of its own; taken up, said by gb auth status, and gone with a logout', { skip: !KEYCHAIN_HERE && 'no keychain a suite can make on this system' }, async (t) => {
+    const world = await clientsWorld(t);
+    await personMakesWorkspace(world);
+    const flows = world.provider.authorizations.length;
+    const runs = [await world.gb(['--admin', 'projects', 'list']), await world.gb(['--admin', 'apps', 'create', 'TEST-second', '--kind', 'agent']), await world.gb(['auth', 'status'])];
+    assert.deepEqual([runs.map((run) => run.status), runs.map(said), world.provider.authorizations.length - flows], [[0, 0, 0], [[OPENED], [TAKEN_UP], [IS_KEPT]], 1]);
+    const [session, own] = [keychainItems(world).filter(({ service }) => service === 'genesysbrain'), keychainItems(world).filter(({ service }) => service === SERVICE)];
+    assert.deepEqual([session.map(({ account }) => account), own.length], [['default/session'], 1]);
+    const item = keychainItem(world, own[0]!.account, SERVICE);
+    const [row] = (await rows(world)).filter((one) => one.revoked_at === null);
+    assert.deepEqual([digest(item?.bearer), item?.use], [row!.token_hash, 'admin']);
+    // Two at once, each its own item: neither is written over the other.
+    ok(await world.gb(['--admin', 'auth', 'logout']), 'ended');
+    const both = await Promise.all([world.gb(['--admin', 'projects', 'list']), world.gb(['--admin', 'apps', 'list'])]);
+    assert.deepEqual(both.map((run) => run.status), [0, 0]);
+    const alive = (await rows(world)).filter((one) => one.revoked_at === null);
+    assert.equal(keychainItems(world).filter(({ service }) => service === SERVICE).length, alive.length, 'an item a session');
+    ok(await world.gb(['auth', 'logout']), 'gb auth logout');
+    assert.deepEqual([keychainItems(world), (await rows(world)).filter((one) => one.revoked_at === null)], [[], []], 'each ended, nothing left in the keychain');
+});

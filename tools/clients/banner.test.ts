@@ -148,9 +148,9 @@ test('the help in text on a terminal\'s stderr is headed by the form of its colu
 test('the shell\'s start, gb --admin with no command, in text on a terminal: its banner before its session opens, the sign-in then failing at a provider that answers no one; none in JSON, on no terminal, or before a command of gb --admin', async (t) => {
     const at = await home(t);
     for (const [what, argv, columns, form] of [
-        ['97 columns', ['--admin', '--format', 'text'], 97, 'oneLine'], ['60 columns', ['--admin', '--format', 'text'], 60, 'twoLines'],
-        ['59 columns', ['--admin', '--format', 'text'], 59, 'plain'], ['no terminal', ['--admin', '--format', 'text'], null, 'none'],
-        ['in JSON', ['--admin'], 97, 'none'], ['a command of gb --admin', ['--admin', '--format', 'text', 'projects', 'list'], 97, 'none'],
+        ['97 columns', ['--admin', '--no-keep', '--format', 'text'], 97, 'oneLine'], ['60 columns', ['--admin', '--no-keep', '--format', 'text'], 60, 'twoLines'],
+        ['59 columns', ['--admin', '--no-keep', '--format', 'text'], 59, 'plain'], ['no terminal', ['--admin', '--no-keep', '--format', 'text'], null, 'none'],
+        ['in JSON', ['--admin', '--no-keep'], 97, 'none'], ['a command of gb --admin', ['--admin', '--no-keep', '--format', 'text', 'projects', 'list'], 97, 'none'],
     ] as const) {
         const run = await seen(at, argv, columns, UTF8);
         assert.notEqual(run.status, 0, `${what}: the sign-in fails`);

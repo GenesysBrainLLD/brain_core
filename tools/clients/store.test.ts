@@ -373,7 +373,7 @@ test('@lesson gb auth logout removes the profile\'s keychain item only while it 
         await storeInKeychain(keychain, account, await session(`gbs_${'A'.repeat(43)}`));
         const newer = await session(`gbs_${'B'.repeat(43)}`);
         let err = '';
-        const ctx = { io: { env: {}, streams: { out: () => {}, err: (text: string) => { err += text; } } }, profileName: 'TEST', keychain, globals: new Map() } as unknown as Context;
+        const ctx = { io: { env: {}, streams: { out: () => {}, err: (text: string) => { err += text; } } }, profileName: 'TEST', keychain, adminKeychain: null, globals: new Map() } as unknown as Context;
         // The logout's request with the core: the moment a sign-in of the same profile stores its session, or another logout removes it.
         const run = {
             client: { deleteCurrentSession: async () => { if (meanwhile === 'stored') await storeInKeychain(keychain, account, newer); else if (meanwhile === 'removed') await keychain.remove(account); } },
@@ -391,7 +391,7 @@ function sessionCommand(t: TestContext, keychain: Keychain, client: Record<strin
     const said = { err: '' };
     const state = join(folder(t), 'state');
     const ctx = {
-        io: { env: {}, cwd: state, platform: process.platform, streams: { out: () => {}, err: (text: string) => { said.err += text; } } }, profileName: 'TEST', keychain,
+        io: { env: {}, cwd: state, platform: process.platform, streams: { out: () => {}, err: (text: string) => { said.err += text; } } }, profileName: 'TEST', keychain, adminKeychain: null,
         globals: new Map([['no-browser', true]]), places: { config: join(state, 'config'), state },
     } as unknown as Context;
     return { ctx, run: { client, options: {} } as unknown as CommandRun, said, state };

@@ -86,7 +86,7 @@ test('@lesson in a folder whose manifest names a project, a Space and an app, ea
     }
     assert.deepEqual([world.provider.authorizations.length - authorized, world.h.answered.length - answered], [0, 0], 'no session opened, no request made');
     const from = world.h.answered.length;
-    const shell = await world.gb(['--admin'], { ...person, stdin: DELETIONS.map((d) => `${d.pattern.words.join(' ')}\n`).join('') });
+    const shell = await world.gb(['--admin', '--no-keep'], { ...person, stdin: DELETIONS.map((d) => `${d.pattern.words.join(' ')}\n`).join('') });
     assert.deepEqual(reached(world, from), FRAME, 'the shell: nothing but its own exchange and logout');
     assert.deepEqual(shell.stdout.trim().split('\n').map(codeOf), DELETIONS.map(() => 'usage'), shell.stdout);
     assert.equal(shell.status, 2, 'the shell\'s status, its last line\'s');
@@ -98,7 +98,7 @@ test('@lesson in a folder whose manifest names a project, a Space and an app, ea
         [['projects', 'delete', '--project-id', projectId], 'DELETE /v1/projects/{prj}'],
     ] as const) {
         const before = world.h.answered.length;
-        ok(await world.gb(['--admin', ...args], person), `gb --admin ${args.join(' ')}`);
+        ok(await world.gb(['--admin', '--no-keep', ...args], person), `gb --admin ${args.join(' ')}`);
         assert.deepEqual(reached(world, before), [FRAME[0], route, FRAME[1]], args.join(' '));
     }
     assert.deepEqual(await live(), { project: false, space: false, app: false }, 'the controls: each deleted');
@@ -193,7 +193,7 @@ test('@lesson in a folder whose manifest names two Spaces, or none, each command
             printed.push(run.stdout, run.stderr);
         }
         assert.deepEqual([world.provider.authorizations.length - signedIn, world.h.answered.length - answered], [0, 0], `${what}: no session opened, no request made`);
-        const shell = await world.gb(['--admin'], { ...person, stdin: OF_A_SPACE_SAID.map(([, words]) => `${[...words, ...flags].join(' ')}\n`).join('') });
+        const shell = await world.gb(['--admin', '--no-keep'], { ...person, stdin: OF_A_SPACE_SAID.map(([, words]) => `${[...words, ...flags].join(' ')}\n`).join('') });
         assert.deepEqual(asked(answered), FRAME, `${what}: the shell asks nothing but its own exchange and logout`);
         assert.deepEqual(shell.stdout.trim().split('\n').map(codeOf), OF_A_SPACE_SAID.map(() => code), shell.stdout);
         for (const text of [...printed, shell.stdout, shell.stderr]) assert.ok(![first, second].some((space) => text.includes(space)), `${what}: ${text}`);

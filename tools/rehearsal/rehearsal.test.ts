@@ -31,7 +31,7 @@ test("a command runs in the run's project unless it names one or takes none, as 
     await r.key('reader', ['changes', '--project', 'prj_x'], { stdin: 'TEST reader' });
     await r.key('reader', ['records', 'list']);
     for (const argv of [['auth', 'status'], ['projects', 'list'], ['masker', 'certificates'], ['describe'], ['keys', 'list', '--project-id', 'prj_x']]) await r.as(person('member'), argv);
-    assert.deepEqual(lines.map((l) => l.line), [`--admin spaces create one --project ${PROJECT}`, `spaces list --project ${PROJECT}`, 'changes --project prj_x', `records list --project ${PROJECT}`, 'auth status', 'projects list', 'masker certificates', 'describe', 'keys list --project-id prj_x']);
+    assert.deepEqual(lines.map((l) => l.line), [`--admin --no-keep spaces create one --project ${PROJECT}`, `spaces list --project ${PROJECT}`, 'changes --project prj_x', `records list --project ${PROJECT}`, 'auth status', 'projects list', 'masker certificates', 'describe', 'keys list --project-id prj_x']);
     assert.deepEqual([lines[0]?.env.GENESYSBRAIN_REHEARSAL_PERSON, lines[1]?.env.GB_CREDENTIALS, lines[2]?.env.GB_CREDENTIALS], ['/TEST/owner.person.json', join(work, 'member.session'), join(work, 'reader.key')]);
     assert.deepEqual(lines.slice(0, 4).map((l) => l.stdin), ['TEST owner', 'TEST member', 'TEST reader', '']);
     assert.deepEqual(['HOME', 'TZ', 'BROWSER', 'NODE_EXTRA_CA_CERTS', 'PATH'].map((name) => lines[0]?.env[name]), [join(work, 'home'), 'UTC', '/b', '/ca.pem', process.env.PATH]);

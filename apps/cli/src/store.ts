@@ -2,12 +2,13 @@
 // pseudo-terminal more often than not, and what it prints enters the host's transcript and the model provider's logs. A secret goes to THE
 // SYSTEM'S KEYCHAIN -- macOS's through `security`'s interactive mode on its stdin, Linux's Secret Service through `secret-tool` on its stdin,
 // an item of the service `genesysbrain` and an account of the profile's, `<profile>/session`, `<profile>/key/<project>/<app>` or
-// `<profile>/edge-token` --; to A FILE AT 0600 at `--out`'s destination, made from nothing (O_CREAT | O_EXCL | O_NOFOLLOW), reserved before
-// the request that answers the secret, on macOS written in a folder whose ACL was taken off and renamed over the reservation, never in a
-// working tree unless the person says so; or to THE MEMORY of the process, the administrator's session alone. A file of the CLI's that holds
-// a credential is read back through one open, checked through it (readCredentialFile); an edge credential's file is one line for
-// `curl -H @<path>`, never read back. A refusal names a file by its flag, its setting or its place, a tool's failure by its status, an
-// account by its kind: never a path, a tool's words or a name, which a person's may be.
+// `<profile>/edge-token`, the administrator's session under a service of its own (adminSession.ts) --; to A FILE AT 0600 at `--out`'s
+// destination, made from nothing (O_CREAT | O_EXCL | O_NOFOLLOW), reserved before the request that answers the secret, on macOS written in a
+// folder whose ACL was taken off and renamed over the reservation, never in a working tree unless the person says so; or to THE MEMORY of the
+// process, the administrator's session alone, where no keychain keeps it. A file of the CLI's that holds a credential is read back through one
+// open, checked through it (readCredentialFile); an edge credential's file is one line for `curl -H @<path>`, never read back. A refusal names
+// a file by its flag, its setting or its place, a tool's failure by its status, an account by its kind: never a path, a tool's words or a name,
+// which a person's may be.
 
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -21,7 +22,7 @@ import { GenesysBrainError, refusedHere, type ProblemAction, type RefusalCode } 
 import { childEnvironment } from './children.ts';
 import { codeOf, inState, readFile, unreadable, written, type FileRefused } from './text.ts';
 
-/** The keychain's service every item of the CLI is under. */
+/** The keychain's service every item of the CLI is under, but for the administrator's session (adminSession.ts). */
 export const KEYCHAIN_SERVICE = 'genesysbrain';
 
 /** The credentials file, as a refusal names it: by the setting that names it, never its path. */
@@ -70,12 +71,18 @@ export type StoredEdgeToken = {
 /** Where a secret was put, as the projection prints it: the store's kind and the item's name or the file's path, never the secret. */
 export type Stored = { readonly kind: 'keychain' | 'file-0600'; readonly location: string };
 
-/** The system's keychain, as the CLI reaches it. */
+/** The system's keychain, as the CLI reaches it, the items of one service of it, each by its account. */
 export type Keychain = {
-    write(account: string, value: string): Promise<void>;
+    readonly write: (account: string, value: string) => Promise<void>;
     /** `signal`, where given, ends the tool that reads (runTool): a read alone takes one, since a write ended halfway leaves what no one knows. */
-    read(account: string, signal?: AbortSignal): Promise<string | null>;
-    remove(account: string): Promise<boolean>;
+    readonly read: (account: string, signal?: AbortSignal) => Promise<string | null>;
+    readonly remove: (account: string) => Promise<boolean>;
+};
+
+/** A keychain whose items are found by their service alone too: `null` for an account is whichever item its tool finds there, and removes. */
+export type ServiceKeychain = Keychain & {
+    readonly read: (account: string | null, signal?: AbortSignal) => Promise<string | null>;
+    readonly remove: (account: string | null) => Promise<boolean>;
 };
 
 type Ran = { readonly status: number | null; readonly stdout: string; readonly stderr: string };
@@ -194,8 +201,9 @@ export function keychainFileProblem(path: string, named: string): string | null 
  * or not a keychain's file -- is refused before `security` runs (keychainFileProblem): given a keychain it cannot open, `security -i`
  * writes the item into the default keychain and exits 0 with nothing on its streams, and a read of it answers no item.
  */
-function macosKeychain(path: string | null): Keychain {
+function macosKeychain(path: string | null, service: string): ServiceKeychain {
     const file = path === null ? [] : [path];
+    const item = (account: string | null) => [...(account === null ? [] : ['-a', account]), '-s', service];
     const before = path === null ? 'a login keychain that asks a person is unlocked before the command (security unlock-keychain)'
         : "a profile's keychain that asks a person is unlocked before the command (security unlock-keychain <its file>)";
     const run = (args: readonly string[], input?: string, signal?: AbortSignal) => runTool('/usr/bin/security', args, input, KEYCHAIN_WAIT_MS, before, signal);
@@ -206,20 +214,20 @@ function macosKeychain(path: string | null): Keychain {
     return {
         async write(account, value) {
             there();
-            const line = `add-generic-password -U -a ${quoted(account)} -s ${KEYCHAIN_SERVICE} -l ${KEYCHAIN_SERVICE} -w ${value}${path === null ? '' : ` ${quoted(path)}`}\n`;
+            const line = `add-generic-password -U -a ${quoted(account)} -s ${quoted(service)} -l ${KEYCHAIN_SERVICE} -w ${value}${path === null ? '' : ` ${quoted(path)}`}\n`;
             const ran = await run(['-i'], line);
             if (ran.status !== 0 || ran.stderr.trim() !== '') throw refusedHere('keychain_failed', 'none', 'The keychain did not take the item', toolEnded('security', ran));
         },
         async read(account, signal) {
             there();
-            const ran = await run(['find-generic-password', '-a', account, '-s', KEYCHAIN_SERVICE, '-w', ...file], undefined, signal);
+            const ran = await run(['find-generic-password', ...item(account), '-w', ...file], undefined, signal);
             if (ran.status === 44) return null;
             if (ran.status !== 0) throw refusedHere('keychain_failed', 'none', 'The keychain did not read the item', toolEnded('security', ran));
             return ran.stdout.trim();
         },
         async remove(account) {
             there();
-            const ran = await run(['delete-generic-password', '-a', account, '-s', KEYCHAIN_SERVICE, ...file]);
+            const ran = await run(['delete-generic-password', ...item(account), ...file]);
             return ran.status === 0;
         },
     };
@@ -229,8 +237,8 @@ function macosKeychain(path: string | null): Keychain {
 const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === 'ENOENT';
 
 /** The Secret Service through libsecret's `secret-tool`: where the tool is not installed, no keychain -- nothing read, and `--out`. */
-function secretServiceKeychain(): Keychain {
-    const attributes = (account: string) => ['service', KEYCHAIN_SERVICE, 'account', account];
+function secretServiceKeychain(service: string): ServiceKeychain {
+    const attributes = (account: string | null) => ['service', service, ...(account === null ? [] : ['account', account])];
     const run = (args: readonly string[], input?: string, signal?: AbortSignal) => runTool('secret-tool', args, input, KEYCHAIN_WAIT_MS,
         "a Secret Service's collection that asks a person is unlocked before the command", signal);
     return {
@@ -265,10 +273,10 @@ function secretServiceKeychain(): Keychain {
     };
 }
 
-/** The keychain of this system, or null where the CLI has none: then a secret goes to `--out` alone. */
-export function systemKeychain(platform: string, path: string | null): Keychain | null {
-    if (platform === 'darwin') return macosKeychain(path);
-    if (platform === 'linux') return secretServiceKeychain();
+/** The keychain of this system, the items of `service` in it, or null where the CLI has none: then a secret goes to `--out` alone. */
+export function systemKeychain(platform: string, path: string | null, service: string = KEYCHAIN_SERVICE): ServiceKeychain | null {
+    if (platform === 'darwin') return macosKeychain(path, service);
+    if (platform === 'linux') return secretServiceKeychain(service);
     return null;
 }
 

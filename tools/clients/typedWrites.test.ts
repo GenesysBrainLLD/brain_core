@@ -186,7 +186,7 @@ test('@lesson typed in gb --admin\'s shell, a declaration\'s JSON is read whole,
     const declared = await world.sdk({ kind: 'session', bearer, clientKey: key, use: 'admin' }).declareType({ projectId, ...SURVEY } as never) as { typeId: string };
     const spaced = (value: unknown) => JSON.stringify(value, null, 1).replaceAll('\n', ' ');
     const authorized = world.provider.authorizations.length;
-    const run = await world.gb(['--admin'], { stdin: [
+    const run = await world.gb(['--admin', '--no-keep'], { stdin: [
         `types declare --name quoted_stay --description Stays. --fields '${spaced(STAY.fields)}' --unit-key berth,pilot --subject='${spaced(STAY.subject)}' --succession each --period '${spaced(STAY.period)}'`,
         `types declare --name bare_stay --description Stays. --fields ${spaced(STAY.fields)} --personal-values ${spaced(STAY.personalValues)} --unit-key= --subject [ ] --succession each`,
         `types state ${declared.typeId} --type-version 1 --state closed`, '',

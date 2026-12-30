@@ -13,7 +13,7 @@ import { atPlace, deref, isObject, resolverOf, validate, type Json } from '../..
 
 /** The global flags: a name and whether it takes a value. */
 export const GLOBAL_FLAGS: Readonly<Record<string, 'switch' | 'value'>> = Object.freeze({
-    admin: 'switch', profile: 'value', format: 'value', 'no-retry': 'switch', 'no-browser': 'switch', help: 'switch', version: 'switch',
+    admin: 'switch', profile: 'value', format: 'value', 'no-retry': 'switch', 'no-browser': 'switch', 'no-keep': 'switch', help: 'switch', version: 'switch',
     'allow-working-tree': 'switch',
 });
 

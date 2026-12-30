@@ -1,12 +1,12 @@
-// The administrator's session, the client's half: `gb --admin` mints
-// it for a key made in its process and not extractable, holds it in memory alone -- in no keychain and no
+// The administrator's session no keychain keeps -- under --no-keep, and wherever there is none --, the client's half: `gb --admin` mints
+// it for a key made in its process, holds it in memory alone -- in no keychain and no
 // file, which these suites search, the data plane's session found there as the search's control -- and closes it with a logout when
 // the process ends, at a signal too; a command whose operation wants the administrator's session is refused before any request
-// outside `gb --admin`, and runs inside it. And the exchange presented again with another use: it mints a session bound to the honest
-// key, of no use without that key's private half. THE DATA PLANE'S SESSION beside it: `gb auth rotate-key` and `gb auth logout` act on
-// the one session the profile stores, never the administrator's, refused before any request under `gb --admin`; the rotation leaves the
-// core's row and the keychain's item naming one key; the logout ends at the core the session whose item it removes; and a credential the
-// environment names instead is never the one rotated, nor a file written over.
+// outside `gb --admin`, and runs inside it. The one a keychain keeps is tools/clients/adminKept.test.ts's. And the exchange presented again
+// with another use: it mints a session bound to the honest key, of no use without that key's private half. THE DATA PLANE'S SESSION beside
+// it: `gb auth rotate-key` acts on the one session the profile stores, never the administrator's, refused before any request under
+// `gb --admin`; the rotation leaves the core's row and the keychain's item naming one key; `gb auth logout` ends at the core the session whose
+// item it removes; and a credential the environment names instead is never the one rotated, nor a file written over.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { exchangeProof, generateClientKey, importClientKeyPkcs8, newNonceSalt, nonceCommitment } from '../../packages/client/src/index.ts';
 import { GenesysBrainError, MCP_TOOLS, PROBLEMS, type Credential } from '../../packages/sdk/src/index.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
-import { keychainAccounts, keychainItem, ok, personMakesWorkspace } from './testing/person.ts';
+import { keychainItem, keychainItems, ok, personMakesWorkspace } from './testing/person.ts';
 import { KEYCHAIN_HERE, PERSON, clientsWorld, type ClientsWorld } from './testing/world.ts';
 
 type SessionRow = { readonly session_use: string; readonly client_key_thumbprint: string; readonly token_hash: string; readonly revoked_at: Date | null };
@@ -38,7 +38,7 @@ function filesBelow(dir: string): Array<{ readonly path: string; readonly text: 
 /** What the world's home and keychain hold of credentials: each bearer's hash, each client key's thumbprint. */
 async function heldAnywhere(world: ClientsWorld): Promise<{ readonly bearerHashes: Set<string>; readonly thumbprints: Set<string> }> {
     const texts = filesBelow(world.home).map((f) => f.text);
-    for (const account of keychainAccounts(world)) texts.push(JSON.stringify(keychainItem(world, account)));
+    for (const { service, account } of keychainItems(world)) texts.push(JSON.stringify(keychainItem(world, account, service)));
     const bearerHashes = new Set<string>();
     const thumbprints = new Set<string>();
     for (const text of texts) {
@@ -52,7 +52,7 @@ async function heldAnywhere(world: ClientsWorld): Promise<{ readonly bearerHashe
     return { bearerHashes, thumbprints };
 }
 
-test('the administrator\'s session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request', async (t) => {
+test('the administrator\'s session under --no-keep: its key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request', async (t) => {
     const world = await clientsWorld(t);
     await personMakesWorkspace(world);
     const sessions = await sessionsOf(world);
@@ -70,7 +70,7 @@ test('the administrator\'s session: an ephemeral key in no keychain and no file,
         assert.ok(!held.thumbprints.has(admin.client_key_thumbprint), 'the administrator\'s key in no keychain and no file');
         assert.ok(!held.bearerHashes.has(admin.token_hash), 'the administrator\'s bearer in no keychain and no file');
     }
-    if (world.keychain !== null) assert.ok(keychainAccounts(world).every((account) => account === 'default/session' || account.startsWith('default/key/')), 'the keychain holds the data plane alone');
+    if (world.keychain !== null) assert.ok(keychainItems(world).every(({ service, account }) => service === 'genesysbrain' && (account === 'default/session' || account.startsWith('default/key/'))), 'the keychain holds the data plane alone');
 
     // Outside gb --admin: refused before any request -- no flow at the provider, nothing answered by the core.
     const answered = world.h.answered.length;
@@ -90,11 +90,11 @@ test('the administrator\'s session: an ephemeral key in no keychain and no file,
     assert.equal(inside.status, 0, inside.stdout + inside.stderr);
 });
 
-test('a signal ends gb --admin with its session closed: SIGTERM while its shell waits, the logout made, the status the shell\'s', async (t) => {
+test('a signal ends gb --admin with a session no keychain keeps closed: SIGTERM while its shell waits, the logout made, the status the shell\'s', async (t) => {
     const world = await clientsWorld(t);
     await personMakesWorkspace(world);
     const before = (await sessionsOf(world)).length;
-    const shell = world.start(['--admin']);
+    const shell = world.start(['--admin', '--no-keep']);
     await shell.stderrMatching(/the administrator's session is open/);
     const open = (await sessionsOf(world)).slice(before);
     assert.equal(open.length, 1);
@@ -146,7 +146,7 @@ function storedSession(world: ClientsWorld): unknown {
     return world.keychain === null ? readFileSync(join(world.home, 'session.env'), 'utf8') : keychainItem(world, 'default/session');
 }
 
-test('under gb --admin, gb auth rotate-key and gb auth logout are refused before any request, as a command and in the shell; every session and the stored one as they were', async (t) => {
+test('under gb --admin, gb auth rotate-key is refused before any request, as a command and in the shell; every session and the stored one as they were', async (t) => {
     const world = await clientsWorld(t);
     await personMakesWorkspace(world);
     const stored = storedSession(world);
@@ -154,20 +154,18 @@ test('under gb --admin, gb auth rotate-key and gb auth logout are refused before
     const rows = await sessionsOf(world);
     const answered = world.h.answered.length;
     const flows = world.provider.authorizations.length;
-    for (const command of ['rotate-key', 'logout']) {
-        const run = await world.gb(['--admin', 'auth', command]);
-        assert.equal(run.status, 2, `gb --admin auth ${command}: ${run.stdout}${run.stderr}`);
-        const problem = JSON.parse(run.stdout) as { code: string; action: string; detail: string };
-        assert.deepEqual([problem.code, problem.action], ['usage', 'fix_request'], command);
-        assert.match(problem.detail, /closed by gb --admin itself at its end/);
-    }
+    const run = await world.gb(['--admin', 'auth', 'rotate-key']);
+    assert.equal(run.status, 2, `gb --admin auth rotate-key: ${run.stdout}${run.stderr}`);
+    const problem = JSON.parse(run.stdout) as { code: string; action: string; detail: string };
+    assert.deepEqual([problem.code, problem.action], ['usage', 'fix_request']);
+    assert.match(problem.detail, /takes no new key, it ends in 15 minutes at most/);
     assert.equal(world.h.answered.length, answered, 'no request reached the core');
-    assert.equal(world.provider.authorizations.length, flows, 'no administrator\'s session opened for them');
+    assert.equal(world.provider.authorizations.length, flows, 'no administrator\'s session opened for it');
     assert.deepEqual(await sessionsOf(world), rows, 'every session as it was');
-    // The shell opens the administrator's session for the commands it reads: the two refused there as well, with no request of theirs.
-    const shell = await world.gb(['--admin'], { stdin: 'auth rotate-key\nauth logout\n' });
+    // The shell opens the administrator's session for the commands it reads: refused there as well, with no request of its own.
+    const shell = await world.gb(['--admin', '--no-keep'], { stdin: 'auth rotate-key\n' });
     assert.equal(shell.status, 2, shell.stdout + shell.stderr);
-    assert.deepEqual(shell.stdout.trim().split('\n').map((line) => (JSON.parse(line) as { code: string }).code), ['usage', 'usage']);
+    assert.deepEqual(shell.stdout.trim().split('\n').map((line) => (JSON.parse(line) as { code: string }).code), ['usage']);
     assert.deepEqual(world.h.answered.slice(answered).map((a) => `${a.method} ${a.path}`), ['POST /v1/sessions', 'DELETE /v1/sessions/current'],
         'the shell\'s own exchange and its own logout, nothing else');
     const after = await sessionsOf(world);
