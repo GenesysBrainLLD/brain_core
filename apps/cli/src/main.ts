@@ -39,7 +39,7 @@ import { columnsOf, listForPerson } from './help.ts';
 import { interruption, nextLine } from './nextLine.ts';
 import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
-import { systemKeychain } from './store.ts';
+import { KEYCHAIN_SERVICE, systemKeychain } from './store.ts';
 import { textOf } from './text.ts';
 
 export type { Io } from './context.ts';
@@ -482,7 +482,8 @@ export async function main(io: Io): Promise<number> {
                     return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true });
                 },
                 key: async (signal) => {
-                    const key = await keyCredential(ctx, undefined, signal);
+                    // A keychain that failed is no word that there is no key: refused, for the list to be one its host asks for again.
+                    const key = await keyCredential({ ...ctx, keychain: systemKeychain(io.platform, profile.keychain ?? null, KEYCHAIN_SERVICE, 'refused') }, undefined, signal);
                     return key === null ? null : clientOf(ctx, key, { call: true, once: true });
                 },
             });

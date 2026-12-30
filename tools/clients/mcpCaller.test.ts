@@ -7,13 +7,14 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTcpServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { serveMcp, toolDefinition } from '../../apps/cli/src/mcp/server.ts';
+import { createInterface } from 'node:readline';
+import { CALLER_WAIT_MS, serveMcp, toolDefinition } from '../../apps/cli/src/mcp/server.ts';
 import { KEYCHAIN_WAIT_MS } from '../../apps/cli/src/store.ts';
 import { KEY_OPERATION_OF } from '../../packages/kernel-authorization/src/index.ts';
 import { GenesysBrainError, MCP_TOOLS, OPERATIONS, exportClientKey, generateClientKey, refusedHere, type ApiKeyCreated, type App, type ClientOperation, type Credential, type GenesysBrain, type OperationId, type Secret } from '../../packages/sdk/src/index.ts';
@@ -28,7 +29,8 @@ import { GB_ENTRY, PERSON, clientsWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 120_000 };
 const META = { 'io.modelcontextprotocol/protocolVersion': MCP_REVISION, 'io.modelcontextprotocol/clientCapabilities': {} };
-const request = (id: string, method: string, params: Record<string, unknown> = {}): Sent => ({ jsonrpc: '2.0', id, method, params: { _meta: META, ...params } });
+type Answered = { readonly id: string; readonly result?: Record<string, unknown> };
+const request = (id: string, method: string, params: Record<string, unknown> = {}): Sent & { readonly id: string } => ({ jsonrpc: '2.0', id, method, params: { _meta: META, ...params } });
 const WHOLE = MCP_TOOLS.map(toolDefinition);
 const ALL = MCP_TOOLS.map((tool) => tool.name);
 /** What a host may keep of a list, one caller's: some minutes where its caller is known; where not, no time at all, so that it asks again at once. */
@@ -146,21 +148,27 @@ function served(t: TestContext, connect: string, over: { readonly env?: Readonly
     if (over.manifest !== undefined) writeFileSync(join(home, 'genesysbrain.json'), JSON.stringify({ format: 'gb-manifest/1', ...over.manifest }));
     // Something is pending in the process that never ends: it ends with its command all the same, or never.
     const preload = `setInterval(() => {}, 1e9); ${over.preload ?? ''}`;
-    const server = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(preload)}`, GB_ENTRY, 'mcp', 'serve'],
-        { cwd: home, env: { HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_STATE_HOME: join(home, 'state'), PATH: '/usr/bin:/bin', TZ: 'UTC', ...over.env } });
+    const env = { HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_STATE_HOME: join(home, 'state'), PATH: '/usr/bin:/bin', TZ: 'UTC', ...over.env };
+    const server = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(preload)}`, GB_ENTRY, 'mcp', 'serve'], { cwd: home, env });
     t.after(() => { server.kill('SIGKILL'); });
-    let [out, err] = ['', ''];
+    let err = '';
     server.stderr.on('data', (chunk: Buffer) => { err += chunk.toString('utf8'); });
-    const line = new Promise<string>((resolve) => { server.stdout.on('data', (chunk: Buffer) => { out += chunk.toString('utf8'); if (out.includes('\n')) resolve(out); }); });
     const ended = new Promise<number | null>((resolve) => { server.once('close', resolve); });
+    const waiting = new Map<string, (answer: Answered) => void>();
+    createInterface({ input: server.stdout }).on('line', (line) => { const said = JSON.parse(line) as Answered; waiting.get(said.id)?.(said); });
+    /** A message written on the stdin, and its answer, or the server's end where that comes first. */
+    const answer = (message: Sent & { readonly id: string }): Promise<Answered> => {
+        const said = new Promise<Answered>((resolve) => { waiting.set(message.id, resolve); });
+        server.stdin.write(`${JSON.stringify(message)}\n`);
+        return Promise.race([said, ended.then((status) => { throw new Error(`ended first, ${status}: ${err}`); })]);
+    };
+    let asked: Promise<Answered>;
     return {
-        home, ended, err: () => err,
-        ask: () => { server.stdin.write(`${JSON.stringify(request('list', 'tools/list'))}\n`); },
+        home, env, ended, answer, err: () => err,
+        ask: () => { asked = answer(request('list', 'tools/list')); asked.catch(() => undefined); },
+        list: async () => listed((await asked).result),
         close: () => { server.stdin.end(); },
-        list: async () => {
-            const said = await Promise.race([line, ended.then((status) => { throw new Error(`ended first, ${status}: ${err}`); })]);
-            return listed((JSON.parse(said) as { result?: Record<string, unknown> }).result);
-        },
+        signal: (name: NodeJS.Signals) => { server.kill(name); },
     };
 }
 
@@ -198,6 +206,57 @@ test('@lesson gb mcp serve asks a core that is busy, or that drops the connectio
         assert.equal(await server.ended, 0, `${what}: ${server.err()}`);
         // A machine that takes the whole bound to make the call gives it up before it leaves: one call, or none, and never a second.
         assert.ok(asked.length <= 1 && asked.every((one) => one === 'GET /v1/credentials/current'), `${what}: ${JSON.stringify(asked)}`);
+    }
+});
+
+// @lesson -- red with a signal read at the next line alone (apps/cli/src/mcp/server.ts, serveMcp; nextLine.ts): a host that stops its server by
+// one, and leaves its input open, finds it there still, a process nobody ends -- or killed later, whatever it was doing.
+test('@lesson gb mcp serve ends at a signal though its host leaves its input open and says nothing more: once it answered a line, after a list, and with a list still waiting on a mute core; its status the shell\'s for the signal', WAITS, async (t) => {
+    let reached = () => {};
+    const core = createServer(() => { reached(); });
+    const mute = `http://127.0.0.1:${await portOf(t, core)}`;
+    t.after(() => { core.closeAllConnections(); });
+    const env = await keyVariables();
+    for (const [name, status] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]] as const) {
+        for (const when of ['after a line', 'after a list', 'with a list waiting'] as const) {
+            const server = served(t, mute, when === 'with a list waiting' ? { env, preload: `const { timeout } = AbortSignal; AbortSignal.timeout = (ms) => timeout(ms === ${CALLER_WAIT_MS} ? 2 ** 31 - 1 : ms);` } : {});
+            // The ping of an older host: answered, the process reads its input, its handlers in place.
+            assert.equal((await server.answer({ jsonrpc: '2.0', id: 'ping', method: 'ping' })).id, 'ping', `${name}, ${when}`);
+            if (when === 'after a list') assert.equal((await server.answer(request('list', 'tools/list'))).id, 'list', `${name}, ${when}`);
+            if (when === 'with a list waiting') {
+                const asked = new Promise<void>((resolve) => { reached = resolve; });
+                server.ask();
+                await asked;
+            }
+            server.signal(name);
+            assert.equal(await server.ended, status, `${name}, ${when}: ${server.err()}`);
+        }
+    }
+});
+
+// @lesson -- red with the failure of Linux's keychain taken for no key (apps/cli/src/store.ts, secretServiceKeychain; main.ts, `key`): the host
+// keeps for five minutes a list of tools the key it could not read may not call.
+test('@lesson a list of gb mcp serve on Linux, whose keychain\'s tool fails at once: the twelve, to be asked again, never kept as where there is no key; a tool that finds no item, or none installed, is no key; and a command takes the failure for no credential, as it says one is missing', WAITS, async (t) => {
+    const connect = `http://127.0.0.1:${await closedPort()}`;
+    const manifest = { project: projectIdOf('TEST'), app: `app_${'0'.repeat(24)}` };
+    const preload = "Object.defineProperty(process, 'platform', { value: 'linux' });";
+    const bin = realpathSync(mkdtempSync(join(tmpdir(), 'gb-mcp-secret-tool-')));
+    t.after(() => rmSync(bin, { recursive: true, force: true }));
+    const PATH = `${bin}:/usr/bin:/bin`;
+    for (const [what, tool, kept] of [
+        ['a service it does not reach', 'echo "secret-tool: Cannot autolaunch D-Bus without X11 \\$DISPLAY" >&2; exit 1', UNKEPT], ['a tool that breaks', 'exit 127', UNKEPT], ['a tool ended by a signal', 'kill -9 $$', UNKEPT],
+        ['no item', 'exit 1', KEPT], ['no tool', null, KEPT],
+    ] as const) {
+        rmSync(join(bin, 'secret-tool'), { force: true });
+        if (tool !== null) writeFileSync(join(bin, 'secret-tool'), `#!/bin/sh\n${tool}\n`, { mode: 0o755 });
+        const server = served(t, connect, { env: { PATH }, manifest, preload });
+        server.ask();
+        assert.deepEqual(await server.list(), { names: ALL, kept }, what);
+        server.close();
+        assert.deepEqual([await server.ended, server.err()], [0, ''], what);
+        // A command of a person's: the credential it lacks, whatever the tool did.
+        const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(preload)}`, GB_ENTRY, 'spaces', 'list'], { cwd: server.home, env: { ...server.env, PATH }, encoding: 'utf8' });
+        assert.deepEqual([run.status, (JSON.parse(run.stdout) as { code: string }).code], [3, 'credential_missing'], `${what}: ${run.stdout}`);
     }
 });
 

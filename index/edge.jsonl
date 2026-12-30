@@ -100,6 +100,7 @@
 {"from_module":"apps/cli/src/emptyKeys.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
 {"from_module":"apps/cli/src/emptyKeys.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/gb.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
+{"from_module":"apps/cli/src/gb.ts","to_module":"apps/cli/src/nextLine.ts","kind":"import"}
 {"from_module":"apps/cli/src/help.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"apps/cli/src/help.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
 {"from_module":"apps/cli/src/help.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
@@ -125,6 +126,7 @@
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/emptyKeys.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/help.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/mcp/server.ts","kind":"import"}
+{"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/nextLine.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/profile.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
@@ -132,6 +134,7 @@
 {"from_module":"apps/cli/src/main.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"apps/cli/src/mcp/server.ts","to_module":"apps/cli/src/done.ts","kind":"import"}
+{"from_module":"apps/cli/src/mcp/server.ts","to_module":"apps/cli/src/nextLine.ts","kind":"import"}
 {"from_module":"apps/cli/src/mcp/server.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/mcp/server.ts","to_module":"apps/cli/src/profile.ts","kind":"import"}
 {"from_module":"apps/cli/src/mcp/server.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
@@ -7787,6 +7790,10 @@
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
 {"from_module":"tools/clients/endUsers.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
+{"from_module":"tools/clients/ends.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/ends.test.ts","to_module":"packages/seal/src/testing/ids.ts","kind":"import"}
+{"from_module":"tools/clients/ends.test.ts","to_module":"packages/surface/src/mcp.ts","kind":"import"}
+{"from_module":"tools/clients/ends.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/clients/erasures.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/erasures.test.ts","to_module":"services/core/src/repositories/erasureInventory.ts","kind":"import"}
 {"from_module":"tools/clients/erasures.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}

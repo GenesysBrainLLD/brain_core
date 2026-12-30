@@ -3860,6 +3860,10 @@
 {"test_file":"tools/clients/endUsers.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/endUsers.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/endUsers.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/clients/ends.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/ends.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
+{"test_file":"tools/clients/ends.test.ts","module":"packages/surface/src/mcp.ts","kind":"lesson"}
+{"test_file":"tools/clients/ends.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/erasures.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/erasures.test.ts","module":"services/core/src/repositories/erasureInventory.ts","kind":"lesson"}
 {"test_file":"tools/clients/erasures.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}

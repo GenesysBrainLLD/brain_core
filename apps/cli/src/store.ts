@@ -236,8 +236,12 @@ function macosKeychain(path: string | null, service: string): ServiceKeychain {
 /** A system tool that is not installed: a spawn's ENOENT. */
 const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === 'ENOENT';
 
-/** The Secret Service through libsecret's `secret-tool`: where the tool is not installed, no keychain -- nothing read, and `--out`. */
-function secretServiceKeychain(service: string): ServiceKeychain {
+/**
+ * The Secret Service through libsecret's `secret-tool`: where the tool is not installed, no keychain -- nothing read, and `--out`. Its `lookup`
+ * ends with one status, 1, for an item that is not there and for a service it cannot reach, and tells the second on its stderr alone: that one
+ * is no item to a command, which goes on to say the credential it lacks, or refused, by `failed` (systemKeychain).
+ */
+function secretServiceKeychain(service: string, failed: FailedRead): ServiceKeychain {
     const attributes = (account: string | null) => ['service', service, ...(account === null ? [] : ['account', account])];
     const run = (args: readonly string[], input?: string, signal?: AbortSignal) => runTool('secret-tool', args, input, KEYCHAIN_WAIT_MS,
         "a Secret Service's collection that asks a person is unlocked before the command", signal);
@@ -255,6 +259,9 @@ function secretServiceKeychain(service: string): ServiceKeychain {
         async read(account, signal) {
             try {
                 const ran = await run(['lookup', ...attributes(account)], undefined, signal);
+                if (failed === 'refused' && ran.status !== 0 && (ran.status !== 1 || ran.stderr.trim() !== '')) {
+                    throw refusedHere('keychain_failed', 'none', 'The Secret Service did not read the item', toolEnded('secret-tool', ran));
+                }
                 if (ran.status !== 0 || ran.stdout.trim() === '') return null;
                 return ran.stdout.trim();
             } catch (error) {
@@ -273,10 +280,13 @@ function secretServiceKeychain(service: string): ServiceKeychain {
     };
 }
 
+/** What a read is whose tool failed on Linux: no item, or a refusal, as on macOS, for whoever acts on there being none. */
+type FailedRead = 'none' | 'refused';
+
 /** The keychain of this system, the items of `service` in it, or null where the CLI has none: then a secret goes to `--out` alone. */
-export function systemKeychain(platform: string, path: string | null, service: string = KEYCHAIN_SERVICE): ServiceKeychain | null {
+export function systemKeychain(platform: string, path: string | null, service: string = KEYCHAIN_SERVICE, failed: FailedRead = 'none'): ServiceKeychain | null {
     if (platform === 'darwin') return macosKeychain(path, service);
-    if (platform === 'linux') return secretServiceKeychain(service);
+    if (platform === 'linux') return secretServiceKeychain(service, failed);
     return null;
 }
 

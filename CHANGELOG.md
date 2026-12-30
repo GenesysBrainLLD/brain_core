@@ -63,6 +63,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A session's item in the keychain that is for neither `data` nor `admin`, which no sign-in writes, is refused, `keychain_failed`.
 - `gb profile add` refuses as its `--client-id` the guide's own word for an id, between `<` and `>`, which made a profile no one could sign in
   with.
+- `gb mcp serve` ends at a `SIGTERM`, a `SIGINT` or a `SIGHUP` though its host leaves its input open: it waited for the next line. And any
+  `gb` sent one, whose output is there to read and nobody reads it, ends a second later: it waited for as long as its reader was there.
+- On a Mac, a `gb` whose terminal closed as it opened it never ended.
+- On Linux, where the keychain's tool failed at once, `gb mcp serve` gave its host the list of tools to keep for five minutes, as where
+  there is no key: the host may now ask for it again at once.
 
 ## [1.0.3] - 2026-12-30
 

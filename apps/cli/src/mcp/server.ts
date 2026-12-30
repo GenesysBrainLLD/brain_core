@@ -39,7 +39,8 @@ export type McpHost = {
     readonly client: (operationId: OperationId) => Promise<GenesysBrain>;
     /**
      * The SDK's client with the key a call is made with, one that retries nothing, as under --no-retry; null where there is none, a call then a
-     * person's: no session is looked for. `signal` ends what reads the key. Absent, as in a suite's host, no key.
+     * person's: no session is looked for. Refused where a keychain that may hold one failed. `signal` ends what reads the key. Absent, as in a
+     * suite's host, no key.
      */
     readonly key?: (signal: AbortSignal) => Promise<GenesysBrain | null>;
     /** The working folder's manifest, whose project and Spaces a call that names none takes, as the CLI's commands do. */
@@ -138,10 +139,10 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
 }
 
 /**
- * The tools the server's caller may call: a key's by its operations, as the core answers of it (`gb auth status`; McpToolView, keyOperation: what
- * the core refuses a key by); every one where no key calls, since a person may call each, asked of nobody. Asked with no retry, whose pause
- * would hold the list and the process past its end. Null where that cannot be known -- a key that does not read, a core away or busy, no
- * answer in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
+ * The tools the server's caller may call: a key's by its operations, as the core answers of it (`gb auth status`; McpToolView, keyOperation:
+ * what the core refuses a key by); every one where no key calls, since a person may call each, asked of nobody. Asked with no retry, whose
+ * pause would hold the list and the process past its end. Null where that cannot be known -- a key that does not read, a keychain that fails, a
+ * core away or busy, no answer in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
  */
 async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readonly McpToolView[] | null> {
     const bound = AbortSignal.any([signal, (host.endsIn ?? AbortSignal.timeout)(CALLER_WAIT_MS)]);
@@ -336,13 +337,13 @@ export async function serveMcp(host: McpHost): Promise<number> {
     const lines = host.lines()[Symbol.asyncIterator]();
     for (;;) {
         if (host.signal.aborted) break;
+        const next = await nextLine(lines, interrupted);
+        if (next === null || next.done === true) break;
+        const line = next.value;
         if (line.trim() === '') continue;
         let read: McpRead;
         try {
             read = readMessage(line);
-        const next = await nextLine(lines, interrupted);
-        if (next === null || next.done === true) break;
-        const line = next.value;
         } catch {
             fail(undefined, { code: RPC.parseError, refusal: MCP_REFUSALS.notJson });
             continue;

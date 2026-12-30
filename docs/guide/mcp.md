@@ -302,11 +302,11 @@ With a key, the server asks the core at each list what that key may call, a requ
 the core decides by itself: a tool called without its right is refused in its result, `403 operation_not_permitted`, or `not_a_member` by
 `genesysbrain_types`. The list is its caller's: a host of `2026-07-28` may keep it five minutes, for that caller alone (`ttlMs`,
 `cacheScope`), and an older host is told no time, nor that the credential changed: it keeps the list it has until it asks again, as when it
-connects anew. Where what the key may call is not known within two seconds -- a keychain that does not answer, a key file that does not
-read, a key the core refuses, a core busy or not at its address --, the list holds the twelve, and may be asked again at once: a connection
-does not fail for it. Where no key is found, the list holds the twelve and the core is not asked, since a person may call them all; one not
-signed in yet is told so by the first call. The hosted server lists its four tools to every host, since its person may call each of them, in
-one project or another.
+connects anew. Where what the key may call is not known within two seconds -- a keychain that fails or does not answer, a key file that does
+not read, a key the core refuses, a core busy or not at its address --, the list holds the twelve, and may be asked again at once: a
+connection does not fail for it. Where no key is found, the list holds the twelve and the core is not asked, since a person may call them
+all; one not signed in yet is told so by the first call. The hosted server lists its four tools to every host, since its person may call
+each of them, in one project or another.
 
 A list so opens the system's keychain only where the working folder's manifest names an app and neither a variable nor a file gives the key,
 and for that app's key alone. Where the keychain is locked, its tool may ask for the password as the host starts: it is given those two
