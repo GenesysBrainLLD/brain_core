@@ -4039,6 +4039,7 @@
 {"test_file":"tools/clients/parity.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
 {"test_file":"tools/clients/parity.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
 {"test_file":"tools/clients/parity.test.ts","module":"apps/cli/src/mcp/server.ts","kind":"lesson"}
+{"test_file":"tools/clients/parity.test.ts","module":"apps/cli/src/store.ts","kind":"lesson"}
 {"test_file":"tools/clients/parity.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/parity.test.ts","module":"packages/client/src/testing/functionsTable.ts","kind":"lesson"}
 {"test_file":"tools/clients/parity.test.ts","module":"packages/masker-wire/src/tools.ts","kind":"lesson"}

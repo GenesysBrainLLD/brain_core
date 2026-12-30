@@ -50,8 +50,9 @@ gb --admin spaces create notes --project <projectId>
 gb init --project <projectId> --space <spaceId>
 ```
 
-The project is yours: you own it and administer it, and so read and write every Space of it ([Projects, Spaces and
-keys](spaces-and-keys.md)). An agent calls with a key of an app instead: [Everyday tasks](tasks.md).
+A project's name and a Space's have three characters at the least. The project is yours: you own it and administer it, and so read and write
+every Space of it ([Projects, Spaces and keys](spaces-and-keys.md)). An agent calls with a key of an app instead: [Everyday
+tasks](tasks.md).
 
 ## 4. A document
 

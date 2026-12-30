@@ -23,7 +23,7 @@
 {"path":"apps/cli/src/main.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":515,"is_test":false}
 {"path":"apps/cli/src/mcp/server.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":366,"is_test":false}
 {"path":"apps/cli/src/nextLine.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":15,"is_test":false}
-{"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":444,"is_test":false}
+{"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":452,"is_test":false}
 {"path":"apps/cli/src/profile.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":442,"is_test":false}
 {"path":"apps/cli/src/store.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":816,"is_test":false}
 {"path":"apps/cli/src/text.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":76,"is_test":false}
@@ -1229,14 +1229,14 @@
 {"path":"tools/clients/mcpEras.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":128,"is_test":true}
 {"path":"tools/clients/mcpStart.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":221,"is_test":true}
 {"path":"tools/clients/mintedIds.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":252,"is_test":true}
-{"path":"tools/clients/nextSteps.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1437,"is_test":true}
+{"path":"tools/clients/nextSteps.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1474,"is_test":true}
 {"path":"tools/clients/openedTools.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":184,"is_test":true}
-{"path":"tools/clients/parity.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":139,"is_test":true}
+{"path":"tools/clients/parity.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":159,"is_test":true}
 {"path":"tools/clients/people.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":108,"is_test":true}
 {"path":"tools/clients/pipe.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":28,"is_test":true}
 {"path":"tools/clients/policy.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":109,"is_test":true}
 {"path":"tools/clients/printed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":565,"is_test":true}
-{"path":"tools/clients/problems.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":442,"is_test":true}
+{"path":"tools/clients/problems.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":443,"is_test":true}
 {"path":"tools/clients/providerRefused.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":237,"is_test":true}
 {"path":"tools/clients/pythonSdk.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":865,"is_test":true}
 {"path":"tools/clients/release.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":87,"is_test":true}
@@ -1586,7 +1586,7 @@
 {"path":"tools/product/testing/startedFolder.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":46,"is_test":false}
 {"path":"tools/product/testing/upWorld.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":309,"is_test":false}
 {"path":"tools/product/up.ends.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":120,"is_test":true}
-{"path":"tools/product/up.refused.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":163,"is_test":true}
+{"path":"tools/product/up.refused.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":167,"is_test":true}
 {"path":"tools/product/up.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":421,"is_test":true}
 {"path":"tools/product/up.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":483,"is_test":false}
 {"path":"tools/rehearsal/browser.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":33,"is_test":false}

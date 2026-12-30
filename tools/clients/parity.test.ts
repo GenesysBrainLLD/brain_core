@@ -65,6 +65,16 @@ test('@lesson the keychains the declaration names are those of the CLI, each on 
     }
 });
 
+// @lesson -- red with a page of the guide that has a person name a project or a Space and does not say how short its name may be: the first a
+// person gives is refused, `400 invalid_request`.
+test('@lesson the guide says where a project and a Space are named how many characters a name takes, as the declaration bounds them', () => {
+    const bounds = (component: string) => { const { minLength, maxLength } = served.components.schemas[component].properties.name; return [minLength, maxLength]; };
+    assert.deepEqual([bounds('ProjectCreate'), bounds('SpaceCreate')], [[3, 200], [3, 200]]);
+    const page = (name: string) => readFileSync(join(REPO, 'docs', 'guide', name), 'utf8').replace(/\s+/g, ' ');
+    assert.match(page('start-here.md'), /A project's name and a Space's have three characters at the least/);
+    assert.match(page('spaces-and-keys.md'), /A project's name and a Space's name have three characters at the least and 200 at the most/);
+});
+
 // @lesson -- red with a method of the SDK's for an operation the core does not serve for the SDKs (packages/sdk/src/client.ts, the methods
 // its constructor defines; tools/clients/generate.ts): its whole surface held to the served operations, a planned one's or another's none.
 test('@lesson the SDK has a method for every operation the core serves for the SDKs, and for no other: its own methods those alone, none of its prototype\'s an operation the core declares -- planned, the authorization server\'s or any', () => {
