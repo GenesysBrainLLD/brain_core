@@ -54,6 +54,7 @@ export type OperationId =
     | "listAdministrators"
     | "listApps"
     | "listClosingGrants"
+    | "listErasures"
     | "listIdentities"
     | "listKeys"
     | "listMembers"
@@ -4775,6 +4776,111 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "safe": true,
   "sessionUse": "any",
   "summary": "The project's closing grants, for its owner or an administrator, by their ids: each with its writers, its scope and who gave it."
+ },
+ "listErasures": {
+  "body": null,
+  "bodyMost": null,
+  "cli": "gb erasures list",
+  "credentials": [
+   "session"
+  ],
+  "envelopeOp": null,
+  "errors": [
+   "body_too_complex",
+   "body_too_large",
+   "client_proof_invalid",
+   "client_proof_missing",
+   "client_proof_stale",
+   "deadline_exceeded",
+   "expectation_failed",
+   "internal",
+   "invalid_request",
+   "malformed_body",
+   "method_not_allowed",
+   "not_a_member",
+   "not_found",
+   "operation_not_permitted",
+   "project_not_found",
+   "request_timeout",
+   "unauthorized",
+   "unavailable",
+   "unbound_credential_edge_only",
+   "unstorable_text",
+   "unsupported_media_type"
+  ],
+  "fields": null,
+  "idempotency": "none",
+  "inputs": [
+   {
+    "in": "path",
+    "minted": false,
+    "name": "projectId",
+    "python": "project_id",
+    "required": true,
+    "schema": {
+     "pattern": "^prj_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   },
+   {
+    "in": "query",
+    "minted": false,
+    "name": "state",
+    "python": "state",
+    "required": false,
+    "schema": {
+     "description": "The states listed, comma separated: confirmed, erasing, erased; all unless given. confirmed,erasing lists those not finished.",
+     "pattern": "^(?:confirmed|erasing|erased)(?:,(?:confirmed|erasing|erased)){0,2}$",
+     "type": "string"
+    }
+   },
+   {
+    "in": "query",
+    "minted": false,
+    "name": "limit",
+    "python": "limit",
+    "required": false,
+    "schema": {
+     "default": 25,
+     "description": "How many items the page holds at the most, from the cursor's on: 25 unless given, 100 at the most.",
+     "maximum": 100,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "in": "query",
+    "minted": false,
+    "name": "cursor",
+    "python": "cursor",
+    "required": false,
+    "schema": {
+     "description": "Opaque: a page's nextCursor, never one a client builds.",
+     "maxLength": 512,
+     "type": "string"
+    }
+   }
+  ],
+  "keyBinding": null,
+  "mcp": null,
+  "method": "GET",
+  "nextStep": "Read one that is not erased by its id (getErasure): its steps say how far it is, and its lastFailure what it waits for.",
+  "operationId": "listErasures",
+  "path": "/v1/projects/{projectId}/erasures",
+  "proof": "request",
+  "repeatable": false,
+  "responses": [
+   {
+    "schema": {
+     "$ref": "#/components/schemas/ErasurePage"
+    },
+    "secrets": [],
+    "status": "200"
+   }
+  ],
+  "safe": true,
+  "sessionUse": "any",
+  "summary": "The erasures the project's administrators confirmed, the first confirmed first, each by its id, its state and its instants, never by whom it is of: those in the states asked, or all."
  },
  "listIdentities": {
   "body": "json",
@@ -12555,6 +12661,67 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "type": "string"
    }
   },
+  "type": "object"
+ },
+ "ErasureEntry": {
+  "description": "A person's erasure as the project's administrators list it: its id, its state and its instants, and never whom it is of.",
+  "properties": {
+   "confirmedAt": {
+    "description": "When it was confirmed.",
+    "format": "date-time",
+    "type": "string"
+   },
+   "erasureId": {
+    "pattern": "^era_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "finishedAt": {
+    "description": "When its last step was done; null until then.",
+    "format": "date-time",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "state": {
+    "description": "confirmed, no attempt taken; erasing, from its first attempt; erased, its last step done.",
+    "enum": [
+     "confirmed",
+     "erasing",
+     "erased"
+    ],
+    "type": "string"
+   }
+  },
+  "required": [
+   "erasureId",
+   "state",
+   "confirmedAt",
+   "finishedAt"
+  ],
+  "type": "object"
+ },
+ "ErasurePage": {
+  "description": "A page of the project's erasures, the first confirmed first.",
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ErasureEntry"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "description": "The cursor of the next page; null on the last.",
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
   "type": "object"
  },
  "ErasureProposal": {
@@ -20371,6 +20538,54 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   ],
   "type": "object"
  },
+ "ErasureEntry": {
+  "properties": {
+   "confirmedAt": {
+    "type": "string"
+   },
+   "erasureId": {
+    "pattern": "^era_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "finishedAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "erasureId",
+   "state",
+   "confirmedAt",
+   "finishedAt"
+  ],
+  "type": "object"
+ },
+ "ErasurePage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ErasureEntry"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
  "ErasureProposal": {
   "properties": {
    "candidates": {
@@ -22885,7 +23100,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "erasure_not_found": {
   "action": "none",
-  "nextStep": "Name an erasure by the erasureId its confirmation gave.",
+  "nextStep": "Name an erasure by the erasureId its confirmation gave, or one listErasures lists.",
   "retryable": false,
   "status": 404
  },
@@ -23982,6 +24197,18 @@ export type ErasureConfirmationRequest = {
     readonly [member: string]: unknown;
 } | {
     readonly account: string;
+};
+export type ErasureEntry = {
+    readonly confirmedAt: string;
+    readonly erasureId: string;
+    readonly finishedAt: string | null;
+    readonly state: "confirmed" | "erasing" | "erased";
+    readonly [member: string]: unknown;
+};
+export type ErasurePage = {
+    readonly data: readonly ErasureEntry[];
+    readonly nextCursor: string | null;
+    readonly [member: string]: unknown;
 };
 export type ErasureProposal = {
     readonly candidates: readonly ErasureCandidate[];
@@ -25301,6 +25528,12 @@ export type Inputs = {
         readonly limit?: number;
         readonly cursor?: string;
     };
+    readonly listErasures: {
+        readonly projectId: string;
+        readonly state?: string;
+        readonly limit?: number;
+        readonly cursor?: string;
+    };
     readonly listIdentities: {
         readonly projectId: string;
         readonly limit?: number;
@@ -25724,6 +25957,7 @@ export type Outputs = {
     readonly listAdministrators: AdministratorPage;
     readonly listApps: AppPage;
     readonly listClosingGrants: ClosingGrantPage;
+    readonly listErasures: ErasurePage;
     readonly listIdentities: IdentityList;
     readonly listKeys: ApiKeyPage;
     readonly listMembers: MemberPage;
@@ -26016,6 +26250,12 @@ export interface OperationMethodsOf<Options> {
      * Next step: Read on by nextCursor; give a grant with createClosingGrant, and end one by its grantId (deleteClosingGrant).
      */
     readonly listClosingGrants: (input: Inputs["listClosingGrants"], options?: Options) => Promise<Outputs["listClosingGrants"]>;
+    /**
+     * The erasures the project's administrators confirmed, the first confirmed first, each by its id, its state and its instants, never by whom it is of: those in the states asked, or all. (listErasures: GET /v1/projects/{projectId}/erasures)
+     *
+     * Next step: Read one that is not erased by its id (getErasure): its steps say how far it is, and its lastFailure what it waits for.
+     */
+    readonly listErasures: (input: Inputs["listErasures"], options?: Options) => Promise<Outputs["listErasures"]>;
     /**
      * Lists the project's identities for its administrator: each with its type, its class at the current generation and how many documents, passages and writings name it, and, asked in clear, its forms beside its tag and the pairs the judge is unsure of, rendered by the masker for the reply key. (listIdentities: POST /v1/projects/{projectId}/identity-lists)
      *

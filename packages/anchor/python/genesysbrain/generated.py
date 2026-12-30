@@ -4701,6 +4701,111 @@ OPERATIONS: dict[str, Any] = {
         "sessionUse": "any",
         "summary": "The project's closing grants, for its owner or an administrator, by their ids: each with its writers, its scope and who gave it.",
     },
+    "listErasures": {
+        "body": None,
+        "bodyMost": None,
+        "cli": "gb erasures list",
+        "credentials": [
+            "session",
+        ],
+        "envelopeOp": None,
+        "errors": [
+            "body_too_complex",
+            "body_too_large",
+            "client_proof_invalid",
+            "client_proof_missing",
+            "client_proof_stale",
+            "deadline_exceeded",
+            "expectation_failed",
+            "internal",
+            "invalid_request",
+            "malformed_body",
+            "method_not_allowed",
+            "not_a_member",
+            "not_found",
+            "operation_not_permitted",
+            "project_not_found",
+            "request_timeout",
+            "unauthorized",
+            "unavailable",
+            "unbound_credential_edge_only",
+            "unstorable_text",
+            "unsupported_media_type",
+        ],
+        "fields": None,
+        "idempotency": "none",
+        "inputs": [
+            {
+                "in": "path",
+                "minted": False,
+                "name": "projectId",
+                "python": "project_id",
+                "required": True,
+                "schema": {
+                    "pattern": "^prj_[a-f0-9]{24}$",
+                    "type": "string",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "state",
+                "python": "state",
+                "required": False,
+                "schema": {
+                    "description": "The states listed, comma separated: confirmed, erasing, erased; all unless given. confirmed,erasing lists those not finished.",
+                    "pattern": "^(?:confirmed|erasing|erased)(?:,(?:confirmed|erasing|erased)){0,2}$",
+                    "type": "string",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "limit",
+                "python": "limit",
+                "required": False,
+                "schema": {
+                    "default": 25,
+                    "description": "How many items the page holds at the most, from the cursor's on: 25 unless given, 100 at the most.",
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "cursor",
+                "python": "cursor",
+                "required": False,
+                "schema": {
+                    "description": "Opaque: a page's nextCursor, never one a client builds.",
+                    "maxLength": 512,
+                    "type": "string",
+                },
+            },
+        ],
+        "keyBinding": None,
+        "mcp": None,
+        "method": "GET",
+        "nextStep": "Read one that is not erased by its id (getErasure): its steps say how far it is, and its lastFailure what it waits for.",
+        "operationId": "listErasures",
+        "path": "/v1/projects/{projectId}/erasures",
+        "proof": "request",
+        "repeatable": False,
+        "responses": [
+            {
+                "schema": {
+                    "$ref": "#/components/schemas/ErasurePage",
+                },
+                "secrets": [],
+                "status": "200",
+            },
+        ],
+        "safe": True,
+        "sessionUse": "any",
+        "summary": "The erasures the project's administrators confirmed, the first confirmed first, each by its id, its state and its instants, never by whom it is of: those in the states asked, or all.",
+    },
     "listIdentities": {
         "body": "json",
         "bodyMost": None,
@@ -12480,6 +12585,67 @@ SCHEMAS: dict[str, Any] = {
                 "type": "string",
             },
         },
+        "type": "object",
+    },
+    "ErasureEntry": {
+        "description": "A person's erasure as the project's administrators list it: its id, its state and its instants, and never whom it is of.",
+        "properties": {
+            "confirmedAt": {
+                "description": "When it was confirmed.",
+                "format": "date-time",
+                "type": "string",
+            },
+            "erasureId": {
+                "pattern": "^era_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "finishedAt": {
+                "description": "When its last step was done; null until then.",
+                "format": "date-time",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "state": {
+                "description": "confirmed, no attempt taken; erasing, from its first attempt; erased, its last step done.",
+                "enum": [
+                    "confirmed",
+                    "erasing",
+                    "erased",
+                ],
+                "type": "string",
+            },
+        },
+        "required": [
+            "erasureId",
+            "state",
+            "confirmedAt",
+            "finishedAt",
+        ],
+        "type": "object",
+    },
+    "ErasurePage": {
+        "description": "A page of the project's erasures, the first confirmed first.",
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ErasureEntry",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "description": "The cursor of the next page; null on the last.",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
         "type": "object",
     },
     "ErasureProposal": {
@@ -20296,6 +20462,54 @@ READ_SCHEMAS: dict[str, Any] = {
         ],
         "type": "object",
     },
+    "ErasureEntry": {
+        "properties": {
+            "confirmedAt": {
+                "type": "string",
+            },
+            "erasureId": {
+                "pattern": "^era_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "finishedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "state": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "erasureId",
+            "state",
+            "confirmedAt",
+            "finishedAt",
+        ],
+        "type": "object",
+    },
+    "ErasurePage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ErasureEntry",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
     "ErasureProposal": {
         "properties": {
             "candidates": {
@@ -22700,7 +22914,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "erasure_not_found": {
         "action": "none",
-        "nextStep": "Name an erasure by the erasureId its confirmation gave.",
+        "nextStep": "Name an erasure by the erasureId its confirmation gave, or one listErasures lists.",
         "retryable": False,
         "status": 404,
     },
@@ -23614,6 +23828,16 @@ class ErasureConfirmationRequest(TypedDict, total=False):
     generation: int
     identities: list[str]
     identity: str
+
+class ErasureEntry(TypedDict, total=False):
+    confirmedAt: Required[str]
+    erasureId: Required[str]
+    finishedAt: Required[Optional[str]]
+    state: Required[Literal["confirmed", "erasing", "erased"]]
+
+class ErasurePage(TypedDict, total=False):
+    data: Required[list["ErasureEntry"]]
+    nextCursor: Required[Optional[str]]
 
 class ErasureProposal(TypedDict, total=False):
     candidates: Required[list["ErasureCandidate"]]

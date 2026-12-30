@@ -95,7 +95,7 @@ export const ADMIN_WRITES = new Set(['createKey', 'revokeKey', 'createApp', 'upd
     'deleteClosingGrant', 'declareType', 'closeType']);
 export const SESSION_USE = new Set(['data', 'admin', 'any']);
 export const ANY_SESSION_OPS = new Set(['deleteCurrentSession', 'rotateClientKey', 'getCurrentCredential', 'listProjects', 'listKeys', 'getKey',
-    'listApps', 'getApp', 'getPolicy', 'listAdministrators', 'listMembers', 'proposeErasure', 'getErasure', 'getErasureRecipients', 'askErasure', 'askVeto', 'getPersonRequest',
+    'listApps', 'getApp', 'getPolicy', 'listAdministrators', 'listMembers', 'proposeErasure', 'listErasures', 'getErasure', 'getErasureRecipients', 'askErasure', 'askVeto', 'getPersonRequest',
     'listPersonRequests', 'listIdentities', 'listClosingGrants']);
 export const DATA_SESSION_OPS = new Set(['createEdgeToken', 'getJob', 'listSpaces', 'readChanges', 'listTypes', 'ingestMemory', 'search', 'createConversation', 'sendMessage',
     'readMaskedHistory', 'readHistory', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'internalIngestMasked', ...OPENED_TOOL_OPS]);
@@ -132,6 +132,7 @@ export const ROLE_TABLE: Readonly<Record<string, readonly [string, string, strin
     listIdentities: ['core', 'post', '/v1/projects/{projectId}/identity-lists'],
     proposeErasure: ['core', 'post', '/v1/projects/{projectId}/erasure-proposals'],
     confirmErasure: ['core', 'post', '/v1/projects/{projectId}/erasures'],
+    listErasures: ['core', 'get', '/v1/projects/{projectId}/erasures'],
     getErasure: ['core', 'get', '/v1/projects/{projectId}/erasures/{erasureId}'],
     getErasureRecipients: ['core', 'get', '/v1/projects/{projectId}/erasures/{erasureId}/recipients'],
     adoptKey: ['core', 'post', '/v1/projects/{projectId}/keys/{keyId}/adoptions'],

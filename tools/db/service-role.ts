@@ -39,7 +39,7 @@ import { RRF_K, readClasses, searchPassages, searchPassagesAnswering, searchPass
 import { candidatePassages, eraseDocument, erasePerson, erasePersonRows, erasureUpkeep, NOTHING_FOUND, type OthersBeside } from '../../services/core/src/repositories/storeErasure.ts';
 import { ERASURE_STEPS, stepsBefore } from '../../services/core/src/repositories/erasureInventory.ts';
 import { EVERY_ROW, readLot, readingEnded, readingOf } from '../../services/core/src/repositories/erasureReading.ts';
-import { confirmErasure, readErasureOperation, readErasureProposal, readPersonErasure } from '../../services/core/src/repositories/personErasures.ts';
+import { confirmErasure, listPersonErasures, readErasureOperation, readErasureProposal, readPersonErasure } from '../../services/core/src/repositories/personErasures.ts';
 import { readEdgeListCaller, readIdentityList } from '../../services/core/src/repositories/identityList.ts';
 import { checkKept, holdDictionary, othersAmong, owedKeptCheck, putOffKeptCheck, readHandleMaterial, replaceDictionary } from '../../services/core/src/repositories/erasureMaterial.ts';
 import { KEEPS, keptBy } from '../../services/core/src/masker/testing/untold.ts';
@@ -2738,7 +2738,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         );
     });
     // A person's erasure as an administrator asks it, as the role (personErasures.ts): the identity the classes' step unmerged, proposed,
-    // confirmed, its operation and its state read; and a candidate's passage (storeErasure.ts).
+    // confirmed, its operation and its state read, the project's erasures listed, and those not finished past it; and a candidate's passage
+    // (storeErasure.ts).
     await run(STEP.personErasures, async () => {
         const adminProof = { tokenHash: bearerSecretHash(ERASURE_BEARER), at: SESSION_AT.getTime() + 1_000, thumbprint: KEY_THUMBPRINT };
         await sessions.forSubject(SUBJECT, 'mint', (tx) => tx.insert({ use: 'admin', key: SESSION_KEY, tokenHash: adminProof.tokenHash, createdAt: SESSION_AT, expiresAt: new Date(SESSION_AT.getTime() + 900_000) }));
@@ -2750,6 +2751,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const confirmed = await confirmErasure(db, adminProof, { projectId: PROJECT, erasureId, identity: hers, generation: proposal.generation, identities: [hers], at: adminProof.at, operation }, TEST_CHANGE_OWNERS);
         const named = await readErasureOperation(db, adminProof, PROJECT, SUBJECT, operation.keyDigest);
         const state = await readPersonErasure(db, adminProof, PROJECT, erasureId);
+        const listed = await listPersonErasures(db, adminProof, PROJECT, null, null, 25);
+        const unfinished = await listPersonErasures(db, adminProof, PROJECT, ['confirmed', 'erasing'], erasureId, 25);
         const loggedOut = await sessions.revoke(adminProof);
         return first(
             loggedOut.revoked ? undefined : `the erasure's session was not logged out: ${JSON.stringify(loggedOut)}`,
@@ -2757,6 +2760,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             passages.every((p) => p.tag === `[PERSON_${root}]` && p.ns === null) ? undefined : `the candidates' passages read ${JSON.stringify(passages)}`,
             confirmed.created === erasureId && named.named?.erasureId === erasureId && state.erasure?.step === 0 ? undefined
                 : `the confirmation answered ${JSON.stringify({ confirmed, named, state })}`,
+            listed.entries.map((e) => `${e.erasureId} ${e.state}`).join() === `${erasureId} confirmed` && unfinished.known && unfinished.entries.length === 0 ? undefined
+                : `the erasures listed read ${JSON.stringify({ listed, unfinished })}`,
         );
     });
     // A person's requests, a member's and an end user's of the key's app, about the identity the erasure's step proposed.

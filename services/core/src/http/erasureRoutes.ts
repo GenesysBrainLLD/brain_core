@@ -1,5 +1,5 @@
-// The routes of a person's erasure: proposeErasure, confirmErasure, getErasure and getErasureRecipients, each a handler the composition serves on the public
-// listener (application.ts), in the order of every administration's route (administrationRoute.ts): the bearer and the request's proof
+// The routes of a person's erasure: proposeErasure, confirmErasure, listErasures, getErasure and getErasureRecipients, each a handler the composition
+// serves on the public listener (application.ts), in the order of every administration's route (administrationRoute.ts): the bearer and the request's proof
 // before any statement, the body held to its schema, then the statements of repositories/personErasures.ts, each refusal a problem. The
 // proposal answers content, the masked passage each candidate stands in: encrypted for the body's reply key, held to its grammar before
 // any statement, as an edge token is (edgeTokenRoute.ts); the identities the step read beside her class and did not link are the masker's
@@ -11,13 +11,14 @@
 import { randomBytes } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import { encryptReply, readReplyKey } from '../../../../packages/seal/src/index.ts';
-import { CONFIRMED_MOST, ErasureConfirmationRequest, ErasureProposalBodyRead } from '../../../../packages/surface/src/index.ts';
+import { CONFIRMED_MOST, ERASURE_ID, ErasureConfirmationRequest, ErasureProposalBodyRead } from '../../../../packages/surface/src/index.ts';
+import { PAGE_UNSAID } from '../../../../packages/masker-wire/src/index.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { refusalAnswer } from '../masker/refusals.ts';
 import { ERASURE_STEPS } from '../repositories/erasureInventory.ts';
 import {
-    PersonErasureFailure, byCandidate, confirmErasure, readErasureOperation, readErasureProposal, readPersonErasure, unlinkedTypes, type ConfirmationWritten,
-    type ErasureCandidate, type ErasureProposalRead, type PersonErasureState, type UnlinkedInputs,
+    PersonErasureFailure, byCandidate, confirmErasure, listPersonErasures, readErasureOperation, readErasureProposal, readPersonErasure, unlinkedTypes,
+    type ConfirmationWritten, type ErasureCandidate, type ErasureProposalRead, type ErasureStateName, type ListedErasure, type PersonErasureState, type UnlinkedInputs,
 } from '../repositories/personErasures.ts';
 import type { ChangeOwners } from '../repositories/changeOwners.ts';
 import { PERSON_ERASURE_IDENTITIES_MOST } from '../schema/person-erasures.ts';
@@ -139,21 +140,20 @@ const accepted = (projectId: string, erasureId: string, repeated: boolean): Rout
 const askedAgain = (projectId: string, named: ConfirmationWritten['named'], fingerprint: string): RouteAnswer =>
     (named === null || named.fingerprint !== fingerprint ? refused('idempotency_key_reused') : accepted(projectId, named.erasureId, true));
 
-/** An erasure as ErasureState writes it: erased once ended, confirmed while no runner took it, erasing between. */
-function stateOf(erasure: PersonErasureState): Record<string, unknown> {
-    const state = erasure.finishedAt !== null ? 'erased' : erasure.attempts === 0 ? 'confirmed' : 'erasing';
-    return {
-        erasureId: erasure.erasureId,
-        generation: erasure.generation,
-        state,
-        steps: ERASURE_STEPS.map((name, i) => ({ name, done: i < erasure.step })),
-        attempts: erasure.attempts,
-        lastFailure: erasure.lastFailure,
-        confirmedAt: erasure.confirmedAt.toISOString(),
-        finishedAt: erasure.finishedAt === null ? null : erasure.finishedAt.toISOString(),
-        outcome: erasure.outcome,
-    };
-}
+/** An erasure's instants as each answer writes them: its end null until then. */
+const instantsOf = ({ confirmedAt, finishedAt }: ListedErasure) => ({ confirmedAt: confirmedAt.toISOString(), finishedAt: finishedAt?.toISOString() ?? null });
+
+/** An erasure as ErasureState writes it. */
+const stateOf = (erasure: PersonErasureState): Record<string, unknown> => ({
+    erasureId: erasure.erasureId,
+    generation: erasure.generation,
+    state: erasure.state,
+    steps: ERASURE_STEPS.map((name, i) => ({ name, done: i < erasure.step })),
+    attempts: erasure.attempts,
+    lastFailure: erasure.lastFailure,
+    ...instantsOf(erasure),
+    outcome: erasure.outcome,
+});
 
 /** A statement's failure as the routes answer it; the masker absent or past its budget, 503, a refusal of what the core sent its own defect. */
 function failed(error: unknown): RouteAnswer {
@@ -170,7 +170,7 @@ function failed(error: unknown): RouteAnswer {
 
 /** The routes of a person's erasure, by operationId. */
 export function createErasureRoutes(options: AdministrationRouteOptions & { readonly masker: UnlinkedMasker; readonly changeOwners: ChangeOwners }):
-    Readonly<Record<'proposeErasure' | 'confirmErasure' | 'getErasure' | 'getErasureRecipients', Handler>> {
+    Readonly<Record<'proposeErasure' | 'confirmErasure' | 'listErasures' | 'getErasure' | 'getErasureRecipients', Handler>> {
     const proposeErasure: Handler = {
         bodyLimitBytes: PROPOSAL_BODY_LIMIT_BYTES,
         bodyStructure: PROPOSAL_STRUCTURE,
@@ -244,6 +244,32 @@ export function createErasureRoutes(options: AdministrationRouteOptions & { read
         },
     };
 
+    const listErasures: Handler = {
+        bodyLimitBytes: 0,
+        async handle(request) {
+            const proven = provenRequest(request, options);
+            if ('refusal' in proven) return proven.refusal;
+            const after = request.query.cursor ?? null;
+            const noSuchCursor = () => invalidRequest([{ in: 'query', name: 'cursor', code: 'invalid_cursor' }]);
+            if (after !== null && !ERASURE_ID.test(after)) return noSuchCursor();
+            // The states the boundary held to their names (listErasures, state).
+            const states = (request.query.state?.split(',') ?? null) as readonly ErasureStateName[] | null;
+            const limit = request.query.limit === undefined ? PAGE_UNSAID : Number(request.query.limit);
+            try {
+                const page = await listPersonErasures(proven.db, proven.proof, request.params.projectId as string, states, after, limit);
+                const refusal = callerRefused(page.caller, 'any');
+                if (refusal !== null) return refusal;
+                if (!page.known) return noSuchCursor();
+                return {
+                    status: 200, body: { data: page.entries.map((entry) => ({ erasureId: entry.erasureId, state: entry.state, ...instantsOf(entry) })), nextCursor: page.more ? page.entries.at(-1)?.erasureId ?? null : null },
+                    outcome: { rows: page.entries.length },
+                };
+            } catch (error) {
+                return failed(error);
+            }
+        },
+    };
+
     const getErasure: Handler = {
         bodyLimitBytes: 0,
         async handle(request) {
@@ -279,5 +305,5 @@ export function createErasureRoutes(options: AdministrationRouteOptions & { read
         },
     };
 
-    return Object.freeze({ proposeErasure, confirmErasure: confirmErasureRoute, getErasure, getErasureRecipients });
+    return Object.freeze({ proposeErasure, confirmErasure: confirmErasureRoute, listErasures, getErasure, getErasureRecipients });
 }

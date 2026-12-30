@@ -2,11 +2,14 @@
 // current generation holds her class's identities an administrator's links reach, the writings of a URL standing for one of them, and
 // the identifiers, domains, e-mails and phones a write holds beside her, each by its relation, and nothing of another person's class;
 // each candidate with the masked passage it stands in; the confirmation writes the record and its audit line only for ids its generation's
-// proposal holds, at a generation the project keeps, and names one erasure for one operation asked again. Every id is invented; needs a server.
+// proposal holds, at a generation the project keeps, and names one erasure for one operation asked again; and the list of those not finished
+// is read off their own index. Every id is invented; needs a server.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
 import { connectDatabase } from '../../../../packages/db/src/index.ts';
 import { MAX_ERASURE_IDENTITIES } from '../../../../packages/masker-wire/src/index.ts';
 import { CONFIRMED_MOST } from '../../../../packages/surface/src/index.ts';
@@ -15,7 +18,7 @@ import { runStageOne } from '../ingest/document/stageOne.ts';
 import { administrationRefusal } from './administration.ts';
 import { publishGeneration } from './identityGenerations.ts';
 import { writeClasses, type ClassesOperation } from './identityClasses.ts';
-import { confirmErasure, readErasureProposal, type ErasureConfirmation } from './personErasures.ts';
+import { confirmErasure, listPersonErasures, readErasureProposal, type ErasureConfirmation } from './personErasures.ts';
 import { postgresError } from './postgresError.ts';
 import { candidatePassages } from './storeErasure.ts';
 import { askedOnce, classesWorld, sessionProof, type ClassesWorld } from './testing/classesWorld.ts';
@@ -221,4 +224,34 @@ test('each candidate comes with the masked passage it stands in: the first of th
         [`[PERSON_${H}]`, null, first.documentId, `TEST [PERSON_${H}] wrote to [EMAIL_${M}].`],
     ].sort());
     assert.notEqual(ofFirst, ofSecond);
+});
+
+// @lesson -- red with the unfinished asked by their state alone (personErasures.ts, listPersonErasures): a state no column holds, which no index
+// leads to, so that each page of the few not finished read every erasure the project ever ended. Red too with a page read for a caller who
+// does not administer the project.
+test('@lesson a page of the erasures not finished, beside two thousand that ended, reads their own index alone, in its order; the plan is the server\'s, of the statement the list sends', async () => {
+    const w = await world();
+    const made = (await confirm(w)).created;
+    await s.sql`INSERT INTO core.person_erasures (project_id, erasure_id, generation, step, confirmed_by, confirmed_at, idempotency_key_digest, available_at, attempts, finished_at, outcome)
+        SELECT ${w.projectId}, 'era_' || pg_catalog.md5(i::text), 1, 9, ${w.admin}, ${new Date(AT - 86_400_000)}::timestamptz + (i || ' s')::interval, pg_catalog.repeat(pg_catalog.md5(i::text), 2),
+            ${new Date(AT)}, 1, ${new Date(AT)}, '{}' FROM pg_catalog.generate_series(1, 2000) AS i`;
+    await s.sql.unsafe('VACUUM ANALYZE core.person_erasures');
+    const u = new URL(maintenanceUrl());
+    u.pathname = `/${s.name}`;
+    const sent: Array<{ readonly text: string; readonly params: readonly unknown[] }> = [];
+    const client = postgres(u.toString(), { max: 1, onnotice: () => {}, debug: (_connection, text, params) => { sent.push({ text, params: [...params] }); } });
+    const proof = await sessionProof(s, w.admin, 'admin', AT);
+    try {
+        const page = await listPersonErasures(drizzle(client), proof, w.projectId, ['confirmed', 'erasing'], null, 25);
+        assert.deepEqual([page.entries.map(({ erasureId, state }) => [erasureId, state]), page.more], [[[made, 'confirmed']], false], 'the control: the page');
+        const another = await listPersonErasures(s.db, await sessionProof(s, 'TEST-no-administrator', 'admin', AT), w.projectId, null, null, 25);
+        assert.deepEqual([another.entries, another.more], [[], false], 'no row for one who does not administer the project');
+    } finally {
+        await client.end({ timeout: 5 });
+    }
+    const [statement] = sent.filter(({ text }) => text.includes('core.person_erasures'));
+    const plan = await s.sql.unsafe(`EXPLAIN (COSTS OFF) ${statement!.text}`, statement!.params as never[]) as unknown as Array<{ 'QUERY PLAN': string }>;
+    const text = plan.map((line) => line['QUERY PLAN']).join('\n');
+    const reads = [...text.matchAll(/(\S.*Scan.*) on person_erasures (\w+)/g)].map(([, how, alias]) => `${alias} ${how!.replace(/^-> +/u, '')}`);
+    assert.deepEqual(reads.filter((read) => read.startsWith('e ')), ['e Index Scan using person_erasures_pending_idx'], text);
 });

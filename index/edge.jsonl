@@ -1530,6 +1530,7 @@
 {"from_module":"services/core/src/http/erasureRoutes.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
 {"from_module":"services/core/src/http/erasureRoutes.test.ts","to_module":"services/core/src/repositories/testing/waits.ts","kind":"import"}
 {"from_module":"services/core/src/http/erasureRoutes.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
+{"from_module":"services/core/src/http/erasureRoutes.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/erasureRoutes.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/erasureRoutes.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/erasureRoutes.ts","to_module":"services/core/src/http/administrationOperation.ts","kind":"import"}

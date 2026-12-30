@@ -32,7 +32,7 @@ import { RowWriting, TOOL_PAYLOADS, ToolResult } from './schemas/tools.ts';
 import {
     addAdministrator, addMember, adoptKey, confirmErasure, createApp, createClosingGrant, createKey, deleteApp, deleteClosingGrant, deleteDocument, deleteProject,
     deleteSpace, edgeListIdentities, getApp, getErasure, getErasureRecipients, getKey, getMaskerCertificates, getPolicy, linkIdentities, listAdministrators, listApps, listClosingGrants,
-    listIdentities, listKeys, listMembers, proposeErasure, putPolicy, removeAdministrator, removeMember, revokeKey, removeUnmerge, revokeKeysHeldBy,
+    listErasures, listIdentities, listKeys, listMembers, proposeErasure, putPolicy, removeAdministrator, removeMember, revokeKey, removeUnmerge, revokeKeysHeldBy,
     unmergeIdentities, updateApp, updateProject, vetoIdentities,
 } from './operations/administration.ts';
 import {
@@ -229,7 +229,7 @@ export const SURFACE: Declaration = {
     operations: [
         getSurface, createSession, deleteCurrentSession, rotateClientKey, createEdgeToken, getCurrentCredential, listProjects, createProject,
         createSpace, updateProject, listAdministrators, addAdministrator, removeAdministrator, listMembers, addMember, removeMember,
-        linkIdentities, vetoIdentities, unmergeIdentities, removeUnmerge, listIdentities, proposeErasure, confirmErasure, getErasure, getErasureRecipients, createEndUser, deleteEndUser, askErasure, askVeto,
+        linkIdentities, vetoIdentities, unmergeIdentities, removeUnmerge, listIdentities, proposeErasure, confirmErasure, listErasures, getErasure, getErasureRecipients, createEndUser, deleteEndUser, askErasure, askVeto,
         getPersonRequest, listPersonRequests, closePersonRequest,
         getJob, ingestMemory, search, listKeys, createKey, getKey, revokeKey, listApps, createApp, getApp, updateApp, deleteApp, listClosingGrants, createClosingGrant,
         deleteClosingGrant, listTypes, declareType, closeType, deleteDocument,

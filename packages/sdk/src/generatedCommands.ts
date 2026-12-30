@@ -486,6 +486,17 @@ export const CLI_COMMANDS: readonly CliCommandView[] = JSON.parse(`[
   "session": "any"
  },
  {
+  "command": "gb erasures list",
+  "operationId": "listErasures",
+  "outputs": [
+   {
+    "kind": "response",
+    "status": "200"
+   }
+  ],
+  "session": "any"
+ },
+ {
   "command": "gb erasures propose <identity>",
   "operationId": "proposeErasure",
   "outputs": [

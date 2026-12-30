@@ -1,8 +1,9 @@
 // A person's erasure on the surface: an administrator's proposal, asked with one of her identities and the reply key its answer is
 // encrypted for, since the answer is content -- what is hers at the project's current generation, each candidate with the masked
 // passage it stands in --; the confirmation of exact ids at the generation that showed them, of her account, or of both, and what it
-// answers; and an erasure's state as its record says it, which never names her. An identity is named by its id, the 16 lowercase hex
-// every tag of it carries; an account, by the subject the identity provider gives the person.
+// answers; an erasure's state as its record says it, which never names her, and the project's erasures, each by its id, its state and its
+// instants alone. An identity is named by its id, the 16 lowercase hex every tag of it carries; an account, by the subject the identity
+// provider gives the person.
 
 import { ERASURE_ID, ReplyKey, ReplyKeyBodyRead } from './common.ts';
 import { identityId } from './identities.ts';
@@ -88,12 +89,17 @@ export const ErasureAccepted = component('ErasureAccepted', annotate(z.looseObje
     repeated: annotate(z.boolean(), { description: "True for an operation asked again: the erasure is the first time's, and nothing was written." }),
 }), { description: "A person's erasure confirmed: its record, which Location names, its runner told at its commit." }));
 
+/** The states of an erasure, as its record says them. */
+export const ERASURE_STATES = ['confirmed', 'erasing', 'erased'] as const;
+const erasureState = () => annotate(z.enum(ERASURE_STATES), {
+    description: 'confirmed, no attempt taken; erasing, from its first attempt; erased, its last step done.',
+});
+const finishedAt = () => annotate(z.iso.datetime().nullable(), { description: 'When its last step was done; null until then.' });
+
 export const ErasureState = component('ErasureState', annotate(z.looseObject({
     erasureId: z.string().regex(ERASURE_ID),
     generation: annotate(z.number().int().min(0), { description: "The generation that showed the ids confirmed, or the one current at an account's confirmation: 0 where none was published." }),
-    state: annotate(z.enum(['confirmed', 'erasing', 'erased']), {
-        description: 'confirmed, no attempt taken; erasing, from its first attempt; erased, its last step done.',
-    }),
+    state: erasureState(),
     steps: annotate(z.array(z.looseObject({ name: z.string(), done: z.boolean() })), {
         description: "Its steps, in their order, each done or not: those of her identities, the reading of every text of the project for her names among them, her account's, and the three that end it; one that names no identity starts past the first.",
     }),
@@ -106,9 +112,21 @@ export const ErasureState = component('ErasureState', annotate(z.looseObject({
             + "and the project's other erasures go on.",
     }),
     confirmedAt: z.iso.datetime(),
-    finishedAt: annotate(z.iso.datetime().nullable(), { description: 'When its last step was done; null until then.' }),
+    finishedAt: finishedAt(),
     outcome: annotate(z.looseObject({}).nullable(), { description: 'What it came to, in counts, nothing that names her, accountDocuments the documents her account had written: null until it ended.' }),
 }), { description: "A person's erasure as its record says it: never her identities, which the record holds until its last step." }));
+
+export const ErasureEntry = component('ErasureEntry', annotate(z.looseObject({
+    erasureId: z.string().regex(ERASURE_ID),
+    state: erasureState(),
+    confirmedAt: annotate(z.iso.datetime(), { description: 'When it was confirmed.' }),
+    finishedAt: finishedAt(),
+}), { description: "A person's erasure as the project's administrators list it: its id, its state and its instants, and never whom it is of." }));
+
+export const ErasurePage = component('ErasurePage', annotate(z.looseObject({
+    data: z.array(ErasureEntry),
+    nextCursor: annotate(z.string().nullable(), { description: 'The cursor of the next page; null on the last.' }),
+}), { description: "A page of the project's erasures, the first confirmed first." }));
 
 export const ErasureRecipients = component('ErasureRecipients', annotate(z.looseObject({
     erasureId: z.string().regex(ERASURE_ID),

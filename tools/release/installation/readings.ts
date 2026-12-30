@@ -269,4 +269,5 @@ export function readingsOf(made: Made): readonly Asked[] {
 /** The operations that read and that no reading asks, each with why. */
 export const NOT_READ: Readonly<Record<string, string>> = Object.freeze({
     getSurface: "it says the release the server runs, which an upgrade changes, and nothing of what an installation holds: ./tools/check-compare compares it",
+    listErasures: "1.0.3, whose clients ask every reading too, has no such operation: each erasure is read by its id (getErasure)",
 });

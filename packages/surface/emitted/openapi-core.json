@@ -2170,6 +2170,67 @@
     },
     "type": "object"
    },
+   "ErasureEntry": {
+    "description": "A person's erasure as the project's administrators list it: its id, its state and its instants, and never whom it is of.",
+    "properties": {
+     "confirmedAt": {
+      "description": "When it was confirmed.",
+      "format": "date-time",
+      "type": "string"
+     },
+     "erasureId": {
+      "pattern": "^era_[a-f0-9]{32}$",
+      "type": "string"
+     },
+     "finishedAt": {
+      "description": "When its last step was done; null until then.",
+      "format": "date-time",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "description": "confirmed, no attempt taken; erasing, from its first attempt; erased, its last step done.",
+      "enum": [
+       "confirmed",
+       "erasing",
+       "erased"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "erasureId",
+     "state",
+     "confirmedAt",
+     "finishedAt"
+    ],
+    "type": "object"
+   },
+   "ErasurePage": {
+    "description": "A page of the project's erasures, the first confirmed first.",
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/ErasureEntry"
+      },
+      "type": "array"
+     },
+     "nextCursor": {
+      "description": "The cursor of the next page; null on the last.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "data",
+     "nextCursor"
+    ],
+    "type": "object"
+   },
    "ErasureProposal": {
     "description": "A person's erasure proposed, given one of her identities.",
     "properties": {
@@ -11958,6 +12019,107 @@
    }
   },
   "/v1/projects/{projectId}/erasures": {
+   "get": {
+    "description": "Whoever administers the project, with either session; a page at a time, its cursor the last erasure of the page before, whatever its state since. Those not finished are the confirmed and the erasing.",
+    "operationId": "listErasures",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/ProjectId"
+     },
+     {
+      "$ref": "#/components/parameters/RequestProof"
+     },
+     {
+      "description": "The states listed, comma separated: confirmed, erasing, erased; all unless given. confirmed,erasing lists those not finished.",
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "pattern": "^(?:confirmed|erasing|erased)(?:,(?:confirmed|erasing|erased)){0,2}$",
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErasurePage"
+        }
+       }
+      },
+      "description": "A page of the erasures."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "403": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "The core: the sealed routes and the ones without content.",
+      "url": "https://api.{domain}",
+      "variables": {
+       "domain": {
+        "default": "example.invalid"
+       }
+      }
+     }
+    ],
+    "summary": "The erasures the project's administrators confirmed, the first confirmed first, each by its id, its state and its instants, never by whom it is of: those in the states asked, or all.",
+    "tags": [
+     "erasures"
+    ],
+    "x-gb-cli": "gb erasures list",
+    "x-gb-credential": "bound-session",
+    "x-gb-errors": [
+     "invalid_request",
+     "client_proof_missing",
+     "client_proof_stale",
+     "client_proof_invalid",
+     "unbound_credential_edge_only",
+     "unauthorized",
+     "not_a_member",
+     "operation_not_permitted",
+     "project_not_found",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-mcp": false,
+    "x-gb-next-step": "Read one that is not erased by its id (getErasure): its steps say how far it is, and its lastFailure what it waits for.",
+    "x-gb-plane": "core",
+    "x-gb-proof": "request",
+    "x-gb-round-trips": "1 statement, 2 round trips",
+    "x-gb-sealed": false,
+    "x-gb-session-use": "any",
+    "x-gb-stability": "stable"
+   },
    "post": {
     "description": "The administrator's session and its request proof. BY HER IDENTITIES: each id is one the proposal of the identity holds at the generation named, a generation the project keeps (0 only while none is published), and at the current one: another id is 409 not_proposed, a generation it keeps no more 409 generation_not_kept, an identity it does not hold 404 identity_not_found, and nothing is written. The erasure acts on the ids confirmed alone, whatever generation is published since; its audit line names its record, never her. Asked again with the same Idempotency-Key and the same body, the same 202 and the erasure of the first time; another body under the key, 422 idempotency_key_reused, and any body once the erasure ended, its record keeping no digest of her ids. The confirmation reads the classes at its statement's start, a veto said while it runs not read, and takes the exact ids it was given. The erasure takes what the archives hold when it runs, and a document sent again that names her makes her again; it reads every text of the project for a name of hers that no masking read, which goes too; a part of her name alone, another spelling, and, where no key of hers says a text holds her, a form in small letters or a first name that is an everyday word stay; a form of hers in clear that stands alone is hers, inside another's whole name in clear it is not; a link held back only by a veto of hers is live once she is erased. BY HER ACCOUNT, the subject of who owns, administers or is a member of the project or was, or wrote in it, 404 account_not_found otherwise: what she wrote by her sessions and her MCP hosts goes, whoever administers -- her documents, each as its deletion takes it, her pages in flight, her conversations with their threads and the turns she sent in another's with their answers --; what others wrote that names her stays, her identities' to take; a type her documents created that another's record names stays for its contract, without her id and with none of the text they gave it, her room for new ones whole again; her requests stay, who asked gone. Her rights in the project are untouched, and what she writes once the erasure ended is new; where no project gives her a right as it starts, or, where one did, as it ends, the sessions she has by then end with it.",
     "operationId": "confirmErasure",

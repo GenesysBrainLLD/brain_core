@@ -224,7 +224,7 @@ export const PROBLEMS = Object.freeze({
         'Propose the erasure again (proposeErasure), and confirm at its generation.'),
     not_proposed: spec(409, 'fix_request', false, 'An id confirmed is not one the proposal holds at the generation named',
         'Confirm only ids the proposal holds at the generation named (proposeErasure).'),
-    erasure_not_found: spec(404, 'none', false, 'No erasure of the project under this id', 'Name an erasure by the erasureId its confirmation gave.'),
+    erasure_not_found: spec(404, 'none', false, 'No erasure of the project under this id', 'Name an erasure by the erasureId its confirmation gave, or one listErasures lists.'),
     account_not_found: spec(404, 'none', false, 'No person of the project, and no writer of it, under this subject',
         'Name a person or a writer of the project by her subject.'),
     person_request_not_found: spec(404, 'none', false, "No request of the person's under this id",
