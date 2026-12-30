@@ -36,11 +36,12 @@ gb auth status
 
 ## 3. A project and a Space
 
-Creating either is the administration's: `gb --admin` signs in again for an administrator's session, kept in the process's memory for that
-one command, at most 15 minutes. Each command prints JSON; the next takes the ids it printed. In a folder of yours, `gb init` writes the
-manifest, `genesysbrain.json`, from which every later command in that folder takes the project and the Space its operation requires and its
-line names none of; a deletion names what it deletes itself, and a line that takes something away from a Space, or gives or takes a person's
-access to it, names the Space too where the manifest names several ([The working folder's manifest](cli.md#the-working-folders-manifest)):
+Creating either is the administration's: `gb --admin` signs in again, for an administrator's session, which stays in the system's keychain
+for its 15 minutes, so that the commands after the first open no browser ([The CLI](cli.md#signing-in-and-the-administrators-session)). Each
+command prints JSON; the next takes the ids it printed. In a folder of yours, `gb init` writes the manifest, `genesysbrain.json`, from which
+every later command in that folder takes the project and the Space its operation requires and its line names none of; a deletion names what
+it deletes itself, and a line that takes something away from a Space, or gives or takes a person's access to it, names the Space too where
+the manifest names several ([The working folder's manifest](cli.md#the-working-folders-manifest)):
 
 ```sh
 mkdir -p "$HOME/first" && cd "$HOME/first"

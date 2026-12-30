@@ -6,6 +6,20 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**, so that the commands of
+  those minutes open the browser once. In exchange, for those minutes whoever can read your keychain can act as the administrator, as they
+  could already act as you with the session of `gb auth login`; until now that session's key was never written anywhere. Nothing extends it,
+  and `gb auth status` says that one is kept, and until when. To keep none, as 1.0.3 did, write `gb --admin --no-keep`: the session is in
+  the process's memory alone, and is closed as the command ends. A script in which several people act under one profile, or one that signs
+  in as somebody else from one command to the next, needs it. Where no keychain can keep the session, `gb --admin` does as 1.0.3 did.
+
+### Added
+
+- `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
+  `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`.
+
 ## [1.0.3] - 2026-12-30
 
 ### Upgrade notes

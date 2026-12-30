@@ -56,13 +56,13 @@ installed; there a store is refused, `keychain_unavailable`, and a store the Sec
 core has answered, the command then answering `credential_not_stored`, as below. A sign-in that stores its session prints the session's end
 and where it was stored, never its secret. `gb auth status` says who calls and what it may do, as the credential the environment gives. `gb
 auth logout` ends the data plane's session the profile keeps in the keychain, or, where `GB_CREDENTIALS` names a session's file, that file's
-session, the file left to you; it removes the keychain's item only where it still holds the session the logout ended, and a session a
-sign-in stored meanwhile is kept, which the command says on the standard error. `gb auth rotate-key` binds the profile's keychain session to
-a new key, and is refused where the environment names another credential; both are refused under `gb --admin`. `gb auth edge-token` mints a
-credential for the REST edge (`gbe_`, audience `edge-rest`), 15 minutes at most and never past the session it comes from, and is refused
-under `gb --admin` too. It never prints the credential: it stores it in the keychain, as an item of its own, `<profile>/edge-token`, or,
-with `--out <path>`, in a new file under the same rules as a session's file, which holds one line, `Authorization: Bearer gbe_…`, for
-`curl -H @<path>`, so that the credential never stands as an argument on a command line.
+session, the file left to you, and with it the administrator's session the keychain keeps (below); it removes the keychain's item only where
+it still holds the session the logout ended, and a session a sign-in stored meanwhile is kept, which the command says on the standard error.
+`gb auth rotate-key` binds the profile's keychain session to a new key, and is refused where the environment names another credential and
+under `gb --admin`. `gb auth edge-token` mints a credential for the REST edge (`gbe_`, audience `edge-rest`), 15 minutes at most and never
+past the session it comes from, and is refused under `gb --admin` too. It never prints the credential: it stores it in the keychain, as an
+item of its own, `<profile>/edge-token`, or, with `--out <path>`, in a new file under the same rules as a session's file, which holds one
+line, `Authorization: Bearer gbe_…`, for `curl -H @<path>`, so that the credential never stands as an argument on a command line.
 
 Each run of the keychain's tool, a write, a read or a removal, has 5 seconds, or two where the local MCP server's list of tools reads a key
 ([The MCP](mcp.md#what-a-key-lets-them-do)), a budget for a tool that answers by itself, not a measure of
@@ -97,15 +97,28 @@ row still names is not refused, and the CLI makes a new key at each sign-in. A b
 
 The administration's writes -- a project, its Spaces, members, administrators, apps, keys, the policy and the profile, types, grants,
 identities, erasures, the deletions -- take the administrator's session; its reads, a list or a get, run on either session, but `spaces
-list` and `types list`, which take the data plane's alone. That session `gb --admin` alone opens: a new sign-in for that use, its key held
-in the process's memory and never written anywhere, 15 minutes at most, and logged out as the command ends; where that logout fails, the
-CLI says so and the session lasts to its end. `gb --admin <command>` runs one command; `gb --admin` alone, a shell of them, one a line; and
-before a command whose call takes no administrator's session, a key's or the data plane's, it opens none and runs the command as without
-it. Outside it the CLI refuses a command of the administration before any request, `admin_session_required`.
+list` and `types list`, which take the data plane's alone. That session `gb --admin` alone opens, by a sign-in of its own. `gb --admin
+<command>` runs one command; `gb --admin` alone, a shell of them, one a line; and before a command whose call takes no administrator's
+session, a key's or the data plane's, it opens none and runs the command as without it. Outside it the CLI refuses a command of the
+administration before any request, `admin_session_required`.
 
 ```sh
 gb --admin projects list
 ```
+
+The administrator signs in once: the session is kept in the system's keychain, its key with it, in an item of its own, for the 15 minutes
+the core gives it, and each `gb --admin` of those minutes takes it up with no browser. Nothing extends it: past its end, or where the core
+takes it no more, the next command takes it away, signs in again, once, and says so on the standard error. **For those minutes, whoever can
+read your keychain can act as the administrator**, as they can act as you with the session of `gb auth login`. `gb --admin auth logout` ends
+it sooner, at the core and in the keychain; so do `gb auth logout`, with the data plane's, and `gb auth login --close-compromise`. `gb auth
+status` says on the standard error that one is kept, and until when. Beside those, no command without `--admin` reads it; it is never
+printed, and never written in a file. Each profile has its own, and of two commands that sign in at once each keeps the session it made.
+
+`gb --admin --no-keep` keeps no session and takes none up: the one it opens has its key in the process's memory, never written anywhere, and
+is logged out as the command ends; where that logout fails, the CLI says so and the session lasts to its end. It is for a machine whose
+keychain others can read, and for several people under one profile, each of whom would act under the session the one before them left. Where
+no keychain can keep the session -- none on the machine, one that refuses, or that does not answer in its bound --, `gb --admin` does the
+same by itself, and says so with the reason.
 
 ## Which credential a command calls with
 

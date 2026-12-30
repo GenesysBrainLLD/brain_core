@@ -278,9 +278,11 @@ confirmed, `credential_not_stored` ([A refusal](#a-refusal)), and `gb auth logou
 No secret is ever an argument of a command line, which `ps` shows to every user of the machine: a program passes none, and the CLI takes
 none.
 
-A program never runs `gb --admin`: the administrator's session is a person's, opened in the process's memory and closed with a logout when
-the process ends, at a signal and when its standard output's reader goes away. A SIGKILL, which no handler sees, closes nothing: that
-session lives until its expiry, 15 minutes after its exchange, of no use to anyone, its key gone with the process.
+A program never runs `gb --admin`: the administrator's session is a person's. It stays in that person's keychain for its 15 minutes, where a
+program that runs as them, and can read their keychain, reads it as it reads the session of `gb auth login`: give a program a user, or a
+machine, of its own. Under `gb --admin --no-keep` the session is in the process's memory alone, closed with a logout when the process ends,
+at a signal and when its standard output's reader goes away. A SIGKILL, which no handler sees, closes nothing: that session lives until its
+expiry, 15 minutes after its exchange, of no use to anyone, its key gone with the process.
 
 ## No secret on the standard output
 
