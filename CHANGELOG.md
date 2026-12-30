@@ -95,13 +95,14 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   [Limits](docs/guide/limits.md#search-answers-and-days).
 - The name of a shop or of a town in the line of a card payment, `CARD PURCHASE ZORVANE`, is masked more often. The model could take it for a
   card, which holds no number there, and the name stayed in clear. Those words are read again by themselves, and a name that is read there is
-  hidden: 143 more in 878 invented texts, and two words that are nobody's.
+  hidden: 143 more in 878 invented texts, and two words that are nobody's. Its tag there says what the words look like; the first text that
+  names it in a sentence says for the project what it is, and until then it is read in clear only where the three families of names are.
 - Two writings of one name are taken for one more often. The judge that says which names are one body's or one person's could leave apart
   `Varnholt S.r.l.` and `VARNHOLT SRL`, or `Varnholt` and `Varnholt Ltd`, where their texts tie nothing: two things, in a search as in a
-  record's unit. Where it does not take two names for one, and they differ in capitals, punctuation or accents alone, bodies' in spaces
-  too, or one body's has words more at an end, it is now asked again and told so, but of two that one passage shows side by side. It still
-  decides by the passages. Of 656 invented pairs, in eight languages, it takes for one 146 of the 266 that are one thing, where it took 59,
-  and none of the 390 that are two.
+  record's unit. Where it does not take two names for one, and they differ in capitals, punctuation or accents alone, an organization's or a
+  place's in spaces too, or an organization's has words more at an end, it is now asked again and told so, but of two that one passage shows
+  side by side. It still decides by the passages. Of 656 invented pairs, in eight languages, it takes for one 146 of the 266 that are one
+  thing, where it took 59, and none of the 390 that are two.
 - An answer takes one thing that its rows write in two ways for one. The model that answers was not told which names the identity step had
   joined: of a deed with `Acme S.r.l.` and `ACME SRL` it could say that two firms had signed. It is now told, by the tags alone, which of
   them are one thing; not where a request marks a name to be shown to it in clear, whose last prompt no longer lists the question's names

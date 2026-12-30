@@ -129,7 +129,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   in the write weigh most. So a person the model reads there as an organization is tagged as an organization in every write that knows them,
   and a company written with a name the project first knew as a person is tagged as that person where the write knows that name, even where
   the person is known only in a Space its writer cannot read. A card's line alone gives a shop no type for the project: its tag there says
-  what its words look like, and the first text that names it in a sentence says what it is.
+  what its words look like, and the first text that names it in a sentence says what it is. Until one does, a project that keeps the names
+  of persons, of organizations or of places masked reads it nowhere in clear.
 - **An organization or a place the model reads among capitalized words is masked as the longest name it reads in their run**, the small
   words between them included: it may take in a role before a place ("Harbour Master of Jersey") or a word that is no name's ("RNSF
   Investment"), since no rule tells a role's or a phrase's words from a name's.
@@ -535,7 +536,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A filter by a field that finds nothing, or too few rows, may ask its value otherwise than they hold it**: by the tag or by the word,
   never both. First give the whole key, spelled as its records spell it: `bell crest` may miss `bell_crest`, and a part of a key, in
   `contains`, misses every row whose key is a tag. Then read the type's records unfiltered, in clear: some may hold it the other way, by an
-  older release's write, by a document, or in a field that is not the key's.
+  older release's write, by a document, or in a field that is not the key's. A value of more than three names is asked by the tags their
+  project gives them now, and misses a row that keeps a shop's under the tag of a card's line.
 - **In a large project a question and a filter may miss a rare name or key**: the masker is told what the stores hold up to a bound, the
   most shown first: 2,048 names; 65,536 tags, some 17,000 pages, or 65,000 records each with a hidden key; and 32,768 entries of the
   records' keys, more where the phrases leave room: one for a key in clear, two for a hidden one, those that give a value first.
