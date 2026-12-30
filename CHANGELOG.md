@@ -4,14 +4,15 @@ Every change of brain_core that whoever installs, calls or runs it would notice,
 1.1.0](https://keepachangelog.com/en/1.1.0/)'s, the numbers [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)'s. What a
 release may change, how to upgrade and how to go back is [Releases, compatibility and upgrades](docs/guide/releases.md).
 
-## [Unreleased]
+## [1.0.3] - 2026-12-30
 
 ### Upgrade notes
 
 - **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.2 and older no longer start on the
   data once this release has. The guides make that copy at every upgrade, and put it back: [on a
-  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written
-  after it is not in it, and what is deleted, erased or revoked after it is there again.
+  server](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a
+  Mac](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/docs/guide/install-mac.md#11-upgrading). What is written after it is not in
+  it, and what is deleted, erased or revoked after it is there again.
 - **The first start takes longer, once**: it rebuilds the index of every Space's words, by itself, and nothing answers meanwhile: for every
   100,000 passages, some nineteen seconds on a server of eight processors and six on a Mac of fifteen cores (65 s for 1,122,000), by one
   process, however many processors the host has. Cut short, it is undone whole or done whole: start again either way.
@@ -22,8 +23,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   and nothing is masked or embedded again. No setting is new, required or renamed.
 - **k3s may stay as it is**: this release asks for none newer, and the guide installs 1.37.4 on a new host. To raise it all the same, follow
   [k3s's own page](https://docs.k3s.io/installation/airgap#3-upgrading), one minor release at a time; [the
-  guide](deploy/README.md#2-a-single-host) has 1.37.4's three files, their sha256 and the install command. After that command type
-  `systemctl restart k3s`, without which the node stays on the version it had. The pods go on running.
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/deploy/README.md#2-a-single-host) has 1.37.4's three files, their sha256
+  and the install command. After that command type `systemctl restart k3s`, without which the node stays on the version it had. The pods go
+  on running.
 - **What the masker reads better than before, below under Fixed, holds for what is written from this release on.** A text masked before
   stays as it was masked, and stays a source: nothing masks it again by itself. To have one read again, its writer sends it again, as a
   new version of the same document and with an Idempotency-Key of its own, which the CLI and the SDKs make by themselves; under the first
@@ -35,7 +37,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
   This query lists the documents and the turns masked by an earlier release. It only reads, and cannot say what was hidden or left wrongly
   in them. Give it to the product's database with the `psql` line by which the guide rebuilds the indexes, [on a
-  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a Mac](docs/guide/install-mac.md#11-upgrading):
+  server](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a
+  Mac](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/docs/guide/install-mac.md#11-upgrading):
 
   ```sql
   SELECT DISTINCT t.kind, w.project_id, w.cluster_id, t.id, d.source_doc
@@ -61,9 +64,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Changed
 
-- The engines of the masker's two models are newer: `transformers` 5.27.1 for both, `torch` 2.15.0 and `gliner2` 2.2.0 for the one that reads
-  names, `mlx` 0.32.5 for the judge. The models are the same, and so is what they read: on 2,598 texts no tag moves. On a server the upgrade
-  builds the two images anew; the driver asked of the GPU is as before, 580 or later.
+- The engines of the masker's two models are newer: `transformers` 5.27.1 for both, `torch` 2.15.0 and `gliner2` 2.2.0 for the one that
+  reads names, `mlx` 0.32.5 for the judge. The models are the same, and so is what they read: on 2,598 texts no tag moves. On a server the
+  upgrade builds the two images anew; the driver asked of the GPU is as before, 580 or later.
 
 ### Fixed
 
@@ -75,8 +78,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   place or a sum -- a type `cad`, a field `skipper` --, the write could be refused, `400 records_invalid`, with nothing said of which
   value or why. Those words are nobody's data, and stay as they are. A write that splits a datum between two values, a card's number say,
   may be refused still, `crossed`, by the path of each: where no tag can stand for a part of it.
-- An answer that names a document, a type, a Space or a record by its id gives the id whole. In about one document in 3,700 the digits of the
-  id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
+- An answer that names a document, a type, a Space or a record by its id gives the id whole. In about one document in 3,700 the digits of
+  the id make a card's number by chance: they were hidden as a card's, the answer was asked of the model again, and could end with none.
 - The masking profile's description says which names a call is handed, and keeps hidden: a page, the names its document's pages proposed
   first, then the project's newest, 2,048 in all; a question, those of the Spaces its asker reads. It said the project's newest for any.
 - One thing that agents write in several typed records makes one unit more often. The masker read each value of a record's key with the ones
@@ -85,18 +88,19 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   records hold of it, else under the one by which a record of its write hides the whole of it, and as a word where none does. One that they
   show as a word stays as each record reads it, as before, and a filter by it finds no fewer of the records in which agents spell it so. Of
   357 keys of things written in eight records each, 296 make one unit, where 252 did; of 206 of persons, 174, where 172 did. What can still
-  make two units of one thing is told in [Limits](docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the rows of a reply of
-  the `records` tool may hold such a case, the reply says so once, by the field's name. What a key hides is hidden with it wherever else the
-  write's words say it: a note that repeats a lift's code.
+  make two units of one thing is told in
+  [Limits](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/docs/guide/limits.md#identities-one-for-two-and-two-for-one); where the
+  rows of a reply of the `records` tool may hold such a case, the reply says so once, by the field's name. What a key hides is hidden with
+  it wherever else the write's words say it: a note that repeats a lift's code.
 - A question meets more of the rows that hold its words under a tag. A name or a code that the records hide could be read in the question
   as nothing, or as another kind of thing: it was asked in clear, or by a tag that no row holds, and none of its rows was found by it. A
   writing of one to three words that the stores hold under a tag, and show nowhere in clear, is now asked by that tag, in a question, in a
   turn of the chat and in the words of a tool; a number alone, and a few words more that may be the question's own, stay as written. Of
   2,820 plain questions on 940 keys, beside 116 pages of documents, 566 meet no row of theirs, where 727 did. What still misses is told in
-  [Limits](docs/guide/limits.md#search-answers-and-days).
-- The name of a shop or of a town in the line of a card payment, `CARD PURCHASE ZORVANE`, is masked more often. The model could take it for a
-  card, which holds no number there, and the name stayed in clear. Those words are read again by themselves, and a name that is read there is
-  hidden: 143 more in 878 invented texts, and two words that are nobody's.
+  [Limits](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/docs/guide/limits.md#search-answers-and-days).
+- The name of a shop or of a town in the line of a card payment, `CARD PURCHASE ZORVANE`, is masked more often. The model could take it for
+  a card, which holds no number there, and the name stayed in clear. Those words are read again by themselves, and a name that is read there
+  is hidden: 143 more in 878 invented texts, and two words that are nobody's.
 - Two writings of one name are taken for one more often. The judge that says which names are one body's or one person's could leave apart
   `Varnholt S.r.l.` and `VARNHOLT SRL`, or `Varnholt` and `Varnholt Ltd`, where their texts tie nothing: two things, in a search as in a
   record's unit. Where it does not take two names for one, and they differ in capitals, punctuation or accents alone, an organization's or a
@@ -117,8 +121,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   capitals could come back as another writing of that name, so that an answer gave a command that did not run.
 - A turn of the chat asked in clear that was written, and that the masker could then not show, answers `503 unavailable`, whose next step is
   the true one: sent again as it was, under the same Idempotency-Key, it is the same turn. It answered `masker_unavailable`, by which
-  nothing was written: whoever asked anew had two turns. The next step of every `unavailable` says "as it was", where it named the key alone:
-  a turn has its message's id too.
+  nothing was written: whoever asked anew had two turns. The next step of every `unavailable` says "as it was", where it named the key
+  alone: a turn has its message's id too.
 - The list of a project's identities answers a request signed by a clock a little behind with `401 client_proof_stale` and the server's
   time, by which the CLI and the SDKs sign again by themselves. It could answer `500 internal`.
 - What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its
@@ -131,7 +135,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   as wrong. Every read of the fact was then refused, `503`, after 20 seconds: a list of its type's records, its history, and any search or
   turn of the chat that found one of its statements. None of such statements proves another wrong, so each value stands beside the others,
   undecided, as those of two sources that disagree do, and what any other statement proves wrong or closes no longer holds ([What holds
-  now](docs/guide/what-holds-now.md#the-rule)). Every other fact is read as it was.
+  now](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/docs/guide/what-holds-now.md#the-rule)). Every other fact is read as it
+  was.
 - The search by words gives in their right order the passages written a short while before, and those of a Space whose index was rebuilt
   after a deletion or an erasure and written in since, with pg_textsearch 1.7.0 in the place of 1.5.1. One could stand before another that
   holds the question's words better, and the last of the forty that each Space's search by words gives could be left out for a worse one.
@@ -140,16 +145,17 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   memory that a container has, Postgres ended every connection and started again. The database's pod now has 512 MiB of it, and
   pg_textsearch a limit on what it keeps there: 300 Spaces so written were asked by 80 connections at once, and no search was refused for
   want of room. On a server nobody has to do anything: the upgrade's own apply gives both, and [the server's
-  guide](deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to give more.
-- Four things that the API's document and the refusals say are put right. With a row, a turn proposes forgotten the same writer's
-  copies of its words that the search found, not every one (`memory.forget`); it may propose, or count past its bound
-  (`memory.forgetLeftOut`), a document that states what holds now in the place of a row's value; and it may propose a document of pages,
-  which `forgetFacts` answers `not_found`. With a deleted conversation, or with facts forgotten, go the answers whose model was shown
-  something of them, and those that rest on a version of the catalog that goes with them or loses its texts (`deleteConversation`,
-  `forgetFacts`). A name in clear that a row's own write does not hold comes from another write of the same Space; in an answer, from a brief
-  or a record as well as from a page, and an amount from the question too (`values`, `briefValues`, `nowValues`, `besideValues`). And the
-  anchor is your installation's, which each client is given, never a release's (`getMaskerCertificates`, `gb profile add`): the next step of
-  `anchor_missing` is now a line that the CLI takes. Only the words change: what the API takes, does and answers there is the same.
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.3/deploy/README.md#7-what-the-processes-ask-of-the-deployment) says how to
+  give more.
+- Four things that the API's document and the refusals say are put right. With a row, a turn proposes forgotten the same writer's copies of
+  its words that the search found, not every one (`memory.forget`); it may propose, or count past its bound (`memory.forgetLeftOut`), a
+  document that states what holds now in the place of a row's value; and it may propose a document of pages, which `forgetFacts` answers
+  `not_found`. With a deleted conversation, or with facts forgotten, go the answers whose model was shown something of them, and those that
+  rest on a version of the catalog that goes with them or loses its texts (`deleteConversation`, `forgetFacts`). A name in clear that a
+  row's own write does not hold comes from another write of the same Space; in an answer, from a brief or a record as well as from a page,
+  and an amount from the question too (`values`, `briefValues`, `nowValues`, `besideValues`). And the anchor is your installation's, which
+  each client is given, never a release's (`getMaskerCertificates`, `gb profile add`): the next step of `anchor_missing` is now a line that
+  the CLI takes. Only the words change: what the API takes, does and answers there is the same.
 - On a Mac, `./tools/renew-certificates` says what to do next in the order that works: start the product, replace each copy of the anchor,
   then start again each program that has read the one before. It had the programs started again first, on copies not yet replaced and
   while the product was off: a program that starts on an old copy is refused.
@@ -618,7 +624,7 @@ schema, the API, the SDKs and the command line are the same in both.
   authority of your own, [give it that authority
   too](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/deploy/README.md#11-the-watch-and-its-alerts), or its checks turn red.
 
-[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.2...HEAD
+[1.0.3]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.3
 [1.0.2]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.2
 [1.0.1]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.1
 [1.0.0]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.0

@@ -288,7 +288,7 @@ on, the schema's step evolves the schema of its database at each upgrade, its ro
 ## 2. A single host
 
 On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root. The source is
-a clone of the repository at the release to install, checked out by its tag, `v1.0.2` for release 1.0.2, in a folder named `genesysbrain`:
+a clone of the repository at the release to install, checked out by its tag, `v1.0.3` for release 1.0.3, in a folder named `genesysbrain`:
 the example of section 4 looks for it by that name, beside the installation's own folder:
 
 ```sh
@@ -398,8 +398,8 @@ systemctl daemon-reload && systemctl enable --now genesysbrain-node-ports.servic
 ## 3. The images
 
 From the root of the source, at the release to install, on the build host. The images' tag, the same for the six, is the name git gives
-what is checked out, by the releases' tags alone: a release's own, `v1.0.2`; between two, the last release's, the commits since and the
-commit's first twelve digits, `v1.0.2-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
+what is checked out, by the releases' tags alone: a release's own, `v1.0.3`; between two, the last release's, the commits since and the
+commit's first twelve digits, `v1.0.3-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
 the commit it names, so that a restore checks out the source by it (section 10). A tag of your own takes no part in it, on whatever
 commit, but for one the pattern takes for a release's: a `v`, then three parts with a point between them, each begun by a digit, whatever
 follows it, such as `v2-ours.1.0`. Keep such a one out of the clone you build from: it would name the images in the release's place, and a
