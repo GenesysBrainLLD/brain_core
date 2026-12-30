@@ -443,5 +443,650 @@
             "paths./v1/projects/{projectId}/tools/records.post: description: '...' -> '...the value of a field or of a column as its rows write it, ...'"
         ],
         "changelog": "A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one way."
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "gb describe prints the served document",
+            "components.parameters.Fields.schema: maxLength: 74 -> 86",
+            "components.schemas.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "components.schemas.Job.properties: + laterStages: …",
+            "components.schemas.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "components.schemas: + LaterStage: …",
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: description: …laterStages…",
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get.x-gb-fields: + 'laterStages'"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas: + ErasureEntry: …",
+            "components.schemas: + ErasurePage: …",
+            "paths./v1/projects/{projectId}/erasures: + get: …"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/sessions.post: description: …keeps with it, in the system's keychain…"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/release/installation/later.test.ts: later on: a little written beside the rest and read with it, three things taken away, a document and a deletion left under way, the document waited for and both ended; each a state more, and an earlier one read again says what came after it",
+        "says": [
+            "the hosted MCP's genesysbrain_get_job answered what it does not declare"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/release/installation/program.test.ts: an installation the program has written in",
+        "says": [
+            "the hosted MCP's genesysbrain_get_job answered what it does not declare"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/release/installation/restored.test.ts: read as put back from a copy: the follower's cursor of before it must be refused, an MCP host whose sign-in the copy does not hold signs in again, and the state it was read as is the newest from then on",
+        "says": [
+            "the hosted MCP's genesysbrain_get_job answered what it does not declare"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/release/installation/tables.test.ts: each table emptied is said by a reading, or is named as one no reading shows",
+        "says": [
+            "the hosted MCP's genesysbrain_get_job answered what it does not declare"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/admin.test.ts:61: the administrator's session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request",
+        "says": [
+            "the project, the Space and the app, each under a gb --admin of its own",
+            "3 -> 1"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/admin.test.ts:100: a signal ends gb --admin with its session closed: SIGTERM while its shell waits, the logout made, the status the shell's",
+        "says": [
+            "Expected values to be strictly equal:",
+            "1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/admin.test.ts:162: under gb --admin, gb auth rotate-key and gb auth logout are refused before any request, as a command and in the shell; every session and the stored one as they were",
+        "says": [
+            "The input did not match the regular expression /closed by gb --admin itself at its end/…"
+        ],
+        "changelog": "`gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/adminShell.test.ts:58: the shell runs a command when its line arrives, the stdin still open, never asking for the stdin whole",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/adminShell.test.ts:74: a command that reads the stdin is refused in the shell before any request, its reason said, the next line read as its own; a command naming a file runs",
+        "says": [
+            "no request but the shell's own exchange and logout: no ingest sent",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/adminShell.test.ts:103: a line beyond the shell's bound is refused and not held, the line after it read as its own; a line at the bound runs",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/adminShell.test.ts:218: a path that opens to the shell's stdin -- /dev/stdin, /dev/fd/0, on a file and on a pipe -- is refused as - is, before any request, the reason said, the stdin left as it was; the next lines read, the script's last command run",
+        "says": [
+            "each refused before any request, its reason said, the next lines read and the last command run: no ingest sent, no line of the stdin taken",
+            "….reached: - 'POST /v1/sessions'",
+            "….reached: - 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/banner.test.ts:117: the help in text on a terminal's stderr is headed by the form of its columns and locale, the help unchanged on the stdout; no banner where the stderr is no terminal, in JSON or NDJSON, at `gb mcp serve` and its help, for a help refused, `gb describe` or `gb --version`",
+        "says": [
+            "the control: the help in text"
+        ],
+        "changelog": "`gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it is required, and an example from the guide."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/banner.test.ts:194: under a real pseudo-terminal, as an agent's host or a person's shell runs gb: the help in text headed by the form of the terminal's columns; the word alone below 60 and in the C locale; none where the stderr is a file, nor in JSON",
+        "says": [
+            "97 columns: …"
+        ],
+        "changelog": "`gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it is required, and an example from the guide."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/cli.test.ts:202: @lesson a job's --fields held to its closed list before the request, each issue said on the stderr by its name and its code, the problem on the stdout; gb --admin refuses a data session's command, and a search with no --file, before it opens its session",
+        "says": [
+            "gb --admin auth logout: gb: the administrator's session is ended, and the keychain keeps it no more",
+            "2 -> 0"
+        ],
+        "changelog": "`gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/cli.test.ts:234: @lesson under gb --admin a command reads and holds its file and its options before the session opens: a call that is an array, no JSON or a member of no tool, a question file that is not there, a document that is no JSON, --out beside --keychain, an --overlap of no form, a folder of --out that is not there, an argument of no command -- each refused, no authorization at the provider, no request; the control, a valid one opens its session",
+        "says": [
+            "the control: its session opened",
+            "1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/cli.test.ts:276: @lesson gb --admin before a command of the data plane opens no session, with an agent's key and with the data session: no flow at the provider, no session minted or closed, no word of one, the same requests and answer as without --admin; a command of the administration, and one of any session, open theirs",
+        "says": [
+            "gb --admin projects list",
+            "[0]: - 'POST /v1/sessions'",
+            "[0]: - 'DELETE /v1/sessions/current'",
+            "[1]: 1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/cliDeletions.test.ts:90: @lesson in a folder whose manifest names a project, a Space and an app, each deletion's command with nothing named is refused as a usage error before any request -- gb --admin opens no session, its shell sends nothing of the line's own -- and the three stay live; the controls, each named on its line, one DELETE each",
+        "says": [
+            "the shell: nothing but its own exchange and logout",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/cliDeletions.test.ts:197: @lesson in a folder whose manifest names two Spaces, or none, each command that takes a thing away from a Space, or gives or takes a person's access to it, its line naming none, is refused before any request, alone and in gb --admin's shell, no session opened for it, and so is one whose two flags name two Spaces, neither printed; with --space it asks that Space alone, and a conversation of the second is deleted there; in a folder that names one, it asks that one",
+        "says": [
+            "no Space: the shell asks nothing but its own exchange and logout",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/cost.test.ts:110: each step of the agent's scenario through the CLI makes its operation's requests and, besides them, only those it has a reason for",
+        "says": [
+            "gb --admin projects create: its operation inside the administrator's session's mint and close",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/localCommands.test.ts:255: @lesson each operation of a key's cones says its next step as its declaration writes it once, the core's refusals the same sentence: its command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause",
+        "says": [
+            "gb keys create --help, text"
+        ],
+        "changelog": "`gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it is required, and an example from the guide."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/localCommands.test.ts:255: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
+        "says": [
+            "gb jobs get --help, text"
+        ],
+        "changelog": "`gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it is required, and an example from the guide."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "[2]: description: …laterStages…",
+            "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
+            "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "[2].outputSchema.$defs.Job.properties: + laterStages: …",
+            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "[2].outputSchema.$defs: + LaterStage: …"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
+        "says": [
+            "Expected values to be strictly equal:",
+            "73 -> 74"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:156: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
+        "says": [
+            "gb --admin: the table's, the declaration's",
+            "[1]: '...the session ends with the process...' -> '...gb --admin auth logout ends the session the keychain keeps before its time...'"
+        ],
+        "changelog": "`gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:39: the CLI's commands are the view's over the operations the core serves: each resolved to its operation, its session's use and outputs the declaration's",
+        "says": [
+            "the CLI's commands, no more and no fewer",
+            "+ 'gb erasures list'"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:62: @lesson the SDK has a method for every operation the core serves for the SDKs, and for no other: its own methods those alone, none of its prototype's an operation the core declares -- planned, the authorization server's or any",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "+ 'listErasures'"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "[2]: description: …laterStages…",
+            "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
+            "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "[2].outputSchema.$defs.Job.properties: + laterStages: …",
+            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "[2].outputSchema.$defs: + LaterStage: …"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:103: @lesson an operation answers a page exactly where the emitted schema its success is read against -- an encrypted reply's plaintext, another's body -- has data and nextCursor, and a command takes --all exactly then",
+        "says": [
+            "gb erasures list: --all exactly where its operation answers a page",
+            "false -> true"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/pipe.test.ts:26: gb --admin whose stdout's reader went away ends with its session closed, status 141, no unhandled error",
+        "says": [
+            "Expected values to be strictly equal:",
+            "1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/printed.test.ts:237: @lesson gb --admin's logout the core refused is said on its line by the refusal's code and words, then its step on a line of its own, once",
+        "says": [
+            "the logout's line, its refusal by its code and its words: …"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/scenario.test.ts:70: a person signs in once and makes a project, an app and a key; the agent then ingests sealed and reads its job, with no browser and no secret in its output",
+        "says": [
+            "Expected values to be strictly equal:",
+            "5 -> 2"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/typedWrites.test.ts:152: @lesson through the CLI: a type declared with its whole contract is the one the SDK declares, row for row, its id and version the same when the SDK declares it again; closed and opened again by --type-version, each version its own; a list off its form refused before any session",
+        "says": [
+            "…--fields is a JSON list, the whole list as one value: what it was given is no JSON; a right one: …",
+            "[2]: '...' -> `...; a right one: …`"
+        ],
+        "changelog": "The refusal of a list of `gb types declare` that is no JSON, or is off its schema, shows a right one."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/typedWrites.test.ts:195: @lesson typed in gb --admin's shell, a declaration's JSON is read whole, in single quotes and bare, an empty list of it and a key of no field among them, and a version closed by --type-version, under one session; in gb shell an object's JSON alike",
+        "says": [
+            "one session",
+            "1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/release/installation/program.test.ts:64: an installation the program has written in > read back, it answers the same; every table holds a row of the writing or is named, and every operation that only reads is asked or named",
+        "says": [
+            "the operations no reading asks are those named, no more and no fewer",
+            "+ 'listErasures'"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "suite": "this tree's clients on the server of v1.0.3: tools/clients/laterRelease.test.ts",
+        "says": "…does not provide an export named 'followJob'…",
+        "reason": "The lesson calls a function of the CLI's by the module it was in: followJob is in apps/cli/src/commands/jobs.ts now. No one who calls the product names either; with that path in its place the suite's five lessons pass."
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/adoption.test.ts:57: gb keys adopt warns of a key this machine's keychain held; the retry with the same Idempotency-Key and the new key finds the first job and writes nothing twice",
+        "says": [
+            "gb jobs get …getJob 200: an answer off its declared schema, 1 error…"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/bridge.test.ts:94: the CLI bridge: a POSIX shell program with no SDK runs gb from its PATH, follows a job's stream to its end, and reads each class of exit status off the real server, never a secret",
+        "says": [
+            "gb 1.0.0…getJob 200: an answer off its declared schema, 1 error…",
+            "0 -> 1"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.parameters.Fields.schema: maxLength: 74 -> 86",
+            "components.schemas.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "components.schemas.Job.properties: + laterStages: …",
+            "components.schemas.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "components.schemas: + LaterStage: …",
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: description: …laterStages…",
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get.x-gb-fields: + 'laterStages'"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas: + ErasureEntry: …",
+            "components.schemas: + ErasurePage: …",
+            "paths./v1/projects/{projectId}/erasures: + get: …"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/sessions.post: description: …keeps with it, in the system's keychain…"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:245: @lesson gb --admin before a command of the data plane opens no session, with an agent's key and with the data session: no flow at the provider, no session minted or closed, no word of one, the same requests and answer as without --admin; a command of the administration, and one of any session, open theirs",
+        "says": [
+            "gb jobs get …getJob 200: an answer off its declared schema, 1 error…"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cost.test.ts:83: each step of the agent's scenario through the CLI makes its operation's requests and, besides them, only those it has a reason for",
+        "says": [
+            "gb jobs get --wait …getJob 200: an answer off its declared schema, 1 error…"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/mcp.test.ts:703: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/call genesysbrain_get_job: the job the ingest answered, once the worker ended it; with fields \"state\", its id and state alone",
+        "says": [
+            "…getJob 200: an answer off its declared schema, 1 error…"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/pythonSdk.test.ts:132: @lesson the Python SDK ingests sealed against the real server, reads its job with ?fields=state and follows it to its end, then finds the page by a question sealed in its Space, the rows masked; asked for an answer and its reason, the reply whole, its answer member beside the rows, an answer beyond the memory false as stated on no row; printing no secret",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "{ jobId: '…', state: 'succeeded' } -> undefined"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/scenario.test.ts:64: a person signs in once and makes a project, an app and a key; the agent then ingests sealed and reads its job, with no browser and no secret in its output",
+        "says": [
+            "…getJob 200: an answer off its declared schema, 1 error…",
+            "0 -> 1"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/sdk.test.ts:50: the agent's scenario through the SDK: a workspace and a key under an administrator's session, a sealed ingest with the key, its job to its end",
+        "says": [
+            "response_invalid: getJob 200: an answer off its declared schema, 1 error…"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/product/up.test.ts:405: the product, turned on by ./tools/up in an empty folder on an empty database and driven from outside: gb signs in, makes a project, a Space and a key, ingests a document, searches with an answer, a name marked shown to the release's destination, calls a tool; the edge and the hosted MCP answer a search; what comes back is masked, the names nowhere in the database or a line; told to stop, what is in flight answered and nothing left but the folder and its database; turned on again, both found, the models the settings' file's; one of its processes gone, the others ended; killed, a search in flight, its keeper ending what it started in their order, the search answered, nothing left",
+        "says": [
+            "gb memories ingest …getJob 200: an answer off its declared schema, 1 error…"
+        ],
+        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/admin.test.ts:61: the administrator's session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request",
+        "says": [
+            "the project, the Space and the app, each under a gb --admin of its own",
+            "3 -> 1"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/admin.test.ts:100: a signal ends gb --admin with its session closed: SIGTERM while its shell waits, the logout made, the status the shell's",
+        "says": [
+            "Expected values to be strictly equal:",
+            "1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/admin.test.ts:162: under gb --admin, gb auth rotate-key and gb auth logout are refused before any request, as a command and in the shell; every session and the stored one as they were",
+        "says": [
+            "The input did not match the regular expression /closed by gb --admin itself at its end/…"
+        ],
+        "changelog": "`gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/adminShell.test.ts:58: the shell runs a command when its line arrives, the stdin still open, never asking for the stdin whole",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/adminShell.test.ts:74: a command that reads the stdin is refused in the shell before any request, its reason said, the next line read as its own; a command naming a file runs",
+        "says": [
+            "no request but the shell's own exchange and logout: no ingest sent",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/adminShell.test.ts:103: a line beyond the shell's bound is refused and not held, the line after it read as its own; a line at the bound runs",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/adminShell.test.ts:218: a path that opens to the shell's stdin -- /dev/stdin, /dev/fd/0, on a file and on a pipe -- is refused as - is, before any request, the reason said, the stdin left as it was; the next lines read, the script's last command run",
+        "says": [
+            "each refused before any request, its reason said, the next lines read and the last command run: no ingest sent, no line of the stdin taken",
+            "….reached: - 'POST /v1/sessions'",
+            "….reached: - 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/banner.test.ts:114: the help in text on a terminal's stderr is headed by the form of its columns and locale, the help unchanged on the stdout; no banner where the stderr is no terminal, in JSON or NDJSON, at `gb mcp serve` and its help, for a help refused, `gb describe` or `gb --version`",
+        "says": [
+            "the control: the help in text"
+        ],
+        "changelog": "`gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it is required, and an example from the guide."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/banner.test.ts:191: under a real pseudo-terminal, as an agent's host or a person's shell runs gb: the help in text headed by the form of the terminal's columns; the word alone below 60 and in the C locale; none where the stderr is a file, nor in JSON",
+        "says": [
+            "97 columns: …"
+        ],
+        "changelog": "`gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it is required, and an example from the guide."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cli.test.ts:185: @lesson a job's --fields held to its closed list before the request, each issue said on the stderr by its name and its code, the problem on the stdout; gb --admin refuses a data session's command, and a search with no --file, before it opens its session",
+        "says": [
+            "gb --admin auth logout: gb: the administrator's session is ended, and the keychain keeps it no more",
+            "2 -> 0"
+        ],
+        "changelog": "`gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cli.test.ts:217: @lesson under gb --admin a command reads and holds its file and its options before the session opens: a call that is an array, no JSON or a member of no tool, a question file that is not there, a document that is no JSON, --out beside --keychain, an --overlap of no form, a folder of --out that is not there, an argument of no command -- each refused, no authorization at the provider, no request; the control, a valid one opens its session",
+        "says": [
+            "the control: its session opened",
+            "1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cli.test.ts:259: @lesson gb --admin before a command of the data plane opens no session, with an agent's key and with the data session: no flow at the provider, no session minted or closed, no word of one, the same requests and answer as without --admin; a command of the administration, and one of any session, open theirs",
+        "says": [
+            "gb --admin projects list",
+            "[0]: - 'POST /v1/sessions'",
+            "[0]: - 'DELETE /v1/sessions/current'",
+            "[1]: 1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cliDeletions.test.ts:87: @lesson in a folder whose manifest names a project, a Space and an app, each deletion's command with nothing named is refused as a usage error before any request -- gb --admin opens no session, its shell sends nothing of the line's own -- and the three stay live; the controls, each named on its line, one DELETE each",
+        "says": [
+            "the shell: nothing but its own exchange and logout",
+            "- 'POST /v1/sessions'",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cost.test.ts:110: each step of the agent's scenario through the CLI makes its operation's requests and, besides them, only those it has a reason for",
+        "says": [
+            "gb --admin projects create: its operation inside the administrator's session's mint and close",
+            "- 'DELETE /v1/sessions/current'"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:255: @lesson each operation of a key's cones says its next step as its declaration writes it once, the core's refusals the same sentence: its command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause",
+        "says": [
+            "gb keys create --help, text"
+        ],
+        "changelog": "`gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it is required, and an example from the guide."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "[2]: description: …laterStages…",
+            "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
+            "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "[2].outputSchema.$defs.Job.properties: + laterStages: …",
+            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "[2].outputSchema.$defs: + LaterStage: …"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:123: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
+        "says": [
+            "Expected values to be strictly equal:",
+            "73 -> 74"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:153: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
+        "says": [
+            "gb --admin: the table's, the declaration's",
+            "[1]: '...the session ends with the process...' -> '...gb --admin auth logout ends the session the keychain keeps before its time...'"
+        ],
+        "changelog": "`gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:188: @lesson each MCP tool's description in tools/list ends with its operation's next step: the local server's, and the hosted one's",
+        "says": [
+            "local genesysbrain_get_job: …laterStages…"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:38: the CLI's commands are the view's over the operations the core serves: each resolved to its operation, its session's use and outputs the declaration's",
+        "says": [
+            "the CLI's commands, no more and no fewer",
+            "+ 'gb erasures list'"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:61: @lesson the SDK has a method for every operation the core serves for the SDKs, and for no other: its own methods those alone, none of its prototype's an operation the core declares -- planned, the authorization server's or any",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "+ 'listErasures'"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "[2]: description: …laterStages…",
+            "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
+            "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "[2].outputSchema.$defs.Job.properties: + laterStages: …",
+            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "[2].outputSchema.$defs: + LaterStage: …"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:102: @lesson an operation answers a page exactly where the emitted schema its success is read against -- an encrypted reply's plaintext, another's body -- has data and nextCursor, and a command takes --all exactly then",
+        "says": [
+            "gb erasures list: --all exactly where its operation answers a page",
+            "false -> true"
+        ],
+        "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/pipe.test.ts:26: gb --admin whose stdout's reader went away ends with its session closed, status 141, no unhandled error",
+        "says": [
+            "Expected values to be strictly equal:",
+            "1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/printed.test.ts:236: @lesson gb --admin's logout the core refused is said on its line by the refusal's code and words, then its step on a line of its own, once",
+        "says": [
+            "the logout's line, its refusal by its code and its words: …"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/scenario.test.ts:70: a person signs in once and makes a project, an app and a key; the agent then ingests sealed and reads its job, with no browser and no secret in its output",
+        "says": [
+            "Expected values to be strictly equal:",
+            "5 -> 2"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/typedWrites.test.ts:152: @lesson through the CLI: a type declared with its whole contract is the one the SDK declares, row for row, its id and version the same when the SDK declares it again; closed and opened again by --type-version, each version its own; a list off its form refused before any session",
+        "says": [
+            "…--fields is a JSON list, the whole list as one value: what it was given is no JSON; a right one: …",
+            "[2]: '...' -> `...; a right one: …`"
+        ],
+        "changelog": "The refusal of a list of `gb types declare` that is no JSON, or is off its schema, shows a right one."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/typedWrites.test.ts:195: @lesson typed in gb --admin's shell, a declaration's JSON is read whole, in single quotes and bare, an empty list of it and a key of no field among them, and a version closed by --type-version, under one session; in gb shell an object's JSON alike",
+        "says": [
+            "one session",
+            "1 -> 0"
+        ],
+        "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
     }
 ]
