@@ -201,6 +201,32 @@ test('@lesson stage 3: a name that the registry holds in part is written by the 
     assert.deepEqual(doubles.embed.asked.map((texts) => texts.map((text) => text.split('\n')[0])), [[said]], 'its vector is of the text that it stores');
 });
 
+// @lesson -- red with a claim held to the types that its write read, a name's whose rows may write each of them too (derivedWrite.ts, heldAsRead;
+// registryWrite.ts, claimIdentities' `rewritten`): the stage generates its records again to the same end, and gives the version up.
+test('@lesson stage 3: two sections that read one name apart, held in part, one in a context and one in a card\'s words, or in two contexts, are written at the first try, each as it was read; the name\'s type is the first context\'s', WAITS, async () => {
+    const long = Array.from({ length: 19 }, (_, i) => `TEST Paragraph ${i + 1} ${'p'.repeat(980)}.`).join('\n\n');
+    for (const second of [{ type: 'PERSON', inPart: true }, { type: 'PERSON', inPart: false }] as const) {
+        const w = await stageWorld(s);
+        const three = await throughStages(s, w, await receive(s, w, { content: long }), 3, laterDoubles([]));
+        const id = '7a'.repeat(8);
+        await held(w, id, 'PERSON', true);
+        const reads = [{ type: 'ORGANIZATION', inPart: false } as const, second].map((one) => minting({ caller: RECORDS_CALLER, name: NAME, id, ...one }));
+        const sections: string[] = [];
+        const masker = { ...reads[0]!, derivedMask: (request: DerivedMaskRequest) => {
+            if (!request.call.startsWith(RECORDS_CALLER)) return reads[0]!.derivedMask(request);
+            if (!sections.includes(request.family)) sections.push(request.family);
+            return reads[sections.indexOf(request.family) % 2]!.derivedMask(request);
+        } };
+        const paid = answering({ schema: { use: ['event'], create: [] }, records: null });
+        // Each section's one record, on its first passage: the second's is the page's last paragraph.
+        const completeJson = async (call: ModelCall) => await paid.model.completeJson(call) ?? { records: [{ ...meeting(`TEST ${NAME} was paid.`), passage: call.prompt.includes('Paragraph 19') ? 19 : 1 }], passages: [] };
+        assert.deepEqual(await settled(runStageThree({ ...laterPorts(w, s.db, laterDoubles([])), model: { completeJson }, masker }, three)), { kind: 'committed', written: 2 });
+        const written = await s.sql<Array<{ content: string }>>`SELECT content FROM core.memories WHERE project_id = ${w.projectId} ORDER BY content`;
+        assert.deepEqual([written.map((row) => row.content), await registryOf(w, id), paid.callsOf(RECORDS_CALLER)],
+            [[`TEST [ORGANIZATION_${id}] was paid.`, `TEST [PERSON_${id}] was paid.`], { type: 'ORGANIZATION', values: 1 }, 2], `the second read in part: ${second.inPart}`);
+    }
+});
+
 // The other face: derived.mask types the name an organization, and the registry holds it a person, beside the person the page shows.
 // The brief names two persons, and its sum, which nobody attributed, is unowned (subjects.ts: a row of two persons), so that the erasure
 // of either takes it. @lesson -- red with the brief's attribution decided on the masker's types (brief.ts, `attribute`): it sees one

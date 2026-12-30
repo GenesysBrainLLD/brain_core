@@ -93,14 +93,20 @@ export const promotion: SQL = ((promotes: SQL) => sql`
         parts_only = core.entity_identity.parts_only AND EXCLUDED.parts_only`)(sql.raw('(core.entity_identity.parts_only AND NOT EXCLUDED.parts_only)'));
 
 /**
+ * What a claim came to: the winning type of each identity, by id (contract.ts, retyped); and the names among them whose rows may write another, read in
+ * part alone or of a type that a whole reading gave after such a one (nameTags.ts), which a write that names one so stores as it composed it.
+ */
+export type Claimed = { readonly types: ReadonlyMap<string, string>; readonly rewritten: ReadonlySet<string> };
+
+/**
  * A derived write's identities claimed at the stage that saves it, as the enqueue claims a page's (maskedIngest.ts): one the registry holds kept, its type the verdict, but one
  * read in part alone that the write proposes whole promoted (`promotion`), its type the write's; each other inserted in the order of the ids, ON CONFLICT so that
- * it waits for whoever inserts it and returns the winning row; another commitment under an id raises GB001. The verdict: the winning type by id (contract.ts, retyped).
+ * it waits for whoever inserts it and returns the winning row; another commitment under an id raises GB001.
  */
-export async function claimIdentities(tx: Transaction, projectId: string, identities: readonly ProposedIdentity[]): Promise<ReadonlyMap<string, string>> {
-    if (identities.length === 0) return new Map();
+export async function claimIdentities(tx: Transaction, projectId: string, identities: readonly ProposedIdentity[]): Promise<Claimed> {
+    if (identities.length === 0) return { types: new Map(), rewritten: new Set() };
     const sorted = [...identities].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const rows = await tx.execute<{ entity_id: string; entity_type: string }>(sql`
+    const rows = await tx.execute<{ entity_id: string; entity_type: string; rewritten: boolean }>(sql`
 WITH proposed AS (
     SELECT p.entity_id, p.entity_class, p.entity_type, p.commitment, p.parts_only::pg_catalog.bool AS parts_only,
         ARRAY(SELECT pg_catalog.jsonb_array_elements_text(p.words::pg_catalog.jsonb)) AS word_keys
@@ -110,7 +116,7 @@ WITH proposed AS (
         AS p(entity_id, entity_class, entity_type, commitment, parts_only, words)
 ),
 seen AS (
-    SELECT e.entity_id, e.entity_type, e.commitment, e.parts_only FROM core.entity_identity e
+    SELECT e.entity_id, e.entity_type, e.commitment, e.parts_only, e.type_version FROM core.entity_identity e
     WHERE e.project_id = ${projectId} AND e.entity_id = ANY(${textList(sorted.map((i) => i.id))})
 ),
 claimed AS (
@@ -119,16 +125,16 @@ claimed AS (
     WHERE NOT EXISTS (SELECT 1 FROM seen s WHERE s.entity_id = p.entity_id) OR EXISTS (SELECT 1 FROM seen s WHERE s.entity_id = p.entity_id AND s.parts_only AND NOT p.parts_only)
     ORDER BY p.entity_id
     ON CONFLICT (project_id, entity_id) DO UPDATE SET ${promotion}
-    RETURNING entity_id, entity_type, commitment
+    RETURNING entity_id, entity_type, commitment, parts_only, type_version
 ),
 verdict AS (
-    SELECT entity_id, entity_type, commitment FROM seen s WHERE NOT EXISTS (SELECT 1 FROM claimed c WHERE c.entity_id = s.entity_id)
-    UNION ALL SELECT entity_id, entity_type, commitment FROM claimed
+    SELECT entity_id, entity_type, commitment, parts_only, type_version FROM seen s WHERE NOT EXISTS (SELECT 1 FROM claimed c WHERE c.entity_id = s.entity_id)
+    UNION ALL SELECT entity_id, entity_type, commitment, parts_only, type_version FROM claimed
 ),
 guard AS (
     SELECT CASE WHEN EXISTS (SELECT entity_id, commitment FROM proposed EXCEPT SELECT entity_id, commitment FROM verdict)
         THEN core.raise_gb('GB001', NULL) ELSE true END AS ok
 )
-SELECT v.entity_id, v.entity_type FROM verdict v, guard WHERE guard.ok`);
-    return new Map(rows.map((row) => [row.entity_id, row.entity_type]));
+SELECT v.entity_id, v.entity_type, v.parts_only OR v.type_version > 1 AS rewritten FROM verdict v, guard WHERE guard.ok`);
+    return { types: new Map(rows.map((row) => [row.entity_id, row.entity_type])), rewritten: new Set(rows.flatMap((row) => (row.rewritten ? [row.entity_id] : []))) };
 }

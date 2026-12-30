@@ -7,7 +7,7 @@
 // statement or none, and the texts retyped by it, since a claim keeps the type the registry holds, but of a name it holds of parts alone,
 // which takes the type of the first that proposes it whole (registryWrite.ts, promotion); what the generation computes after is
 // computed of the texts as stored, and a correction committed between that read and the claim makes the stage read again
-// (TypesCorrected), as a GB002 does.
+// (TypesCorrected), as a GB002 does; never such a name's, whose rows may write any of its types (heldAsRead).
 
 import { createHash } from 'node:crypto';
 import { parseTags } from '../../../../../packages/gbtag/src/index.ts';
@@ -16,6 +16,7 @@ import {
 } from '../../../../../packages/masker-wire/src/index.ts';
 import { MaskerRefused, type MaskerChannel } from '../../masker/channel.ts';
 import type { DerivedMaterial, DerivedWriteToSave, StageJob } from '../../repositories/documentStages.ts';
+import type { Claimed } from '../../repositories/registryWrite.ts';
 import { retyped, sealedFamilyOf } from '../contract.ts';
 import { DerivedPastBounds, type DerivedResult, type DerivedSource } from './types.ts';
 
@@ -141,9 +142,12 @@ export function namedOnly(write: MaskedDerivedWrite, tags: readonly string[]): M
     return { ...write, identities: write.identities.filter((identity) => ids.has(identity.id)), values: write.values.filter((value) => ids.has(value.id)) };
 }
 
-/** Whether a claim's verdict is the types the port read of the registry (above): every identity claimed of the type its texts were retyped by. */
-export function heldAsRead(write: MaskedDerivedWrite, verdict: ReadonlyMap<string, string>): boolean {
-    return [...verdict].every(([id, type]) => write.types.get(id) === type);
+/**
+ * Whether a claim's verdict is the types the port read of the registry (above): every identity claimed of the type its texts were retyped by, but a name
+ * whose rows may write another. Two writes of one commit may read it apart, one in a context and one in a card's words: each stands as composed.
+ */
+export function heldAsRead(write: MaskedDerivedWrite, { types, rewritten }: Claimed): boolean {
+    return [...types].every(([id, type]) => rewritten.has(id) || write.types.get(id) === type);
 }
 
 /** Each text's MAC as the wire carries it (packages/masker-wire, SourceMacs): each unit's list once, by its entries, and each text's index. */

@@ -216,13 +216,16 @@ test('@lesson a name\'s type is the first whole reading\'s, a page\'s or a deriv
     // A derived write's claim, its verdict the type its texts are written by.
     const [firm, other] = [hex(8), hex(8)];
     const claim = (id: string, type: string, partsOnly: boolean) => s.db.transaction((tx) => claimIdentities(tx, w.projectId, [{ ...proposed(id, partsOnly), type }]));
-    assert.deepEqual([[...await claim(firm, 'PERSON', true)], [...await claim(firm, 'ORGANIZATION', false)], [...await claim(firm, 'LOCATION', false)], await typeOf(w, firm)],
-        [[[firm, 'PERSON']], [[firm, 'ORGANIZATION']], [[firm, 'ORGANIZATION']], ['ORGANIZATION', 2, false, 0]]);
+    const claimed = async (id: string, type: string, partsOnly: boolean) => { const { types, rewritten } = await claim(id, type, partsOnly); return [types.get(id), rewritten.has(id)]; };
+    assert.deepEqual([await claimed(firm, 'PERSON', true), await claimed(firm, 'ORGANIZATION', false), await claimed(firm, 'LOCATION', false), await typeOf(w, firm)],
+        [['PERSON', true], ['ORGANIZATION', true], ['ORGANIZATION', true], ['ORGANIZATION', 2, false, 0]]);
     await claim(other, 'LOCATION', true);
     const at = await written(other);
     await claim(other, 'PERSON', true);
     assert.equal(await written(other), at, 'read in part again: nothing written');
-    assert.deepEqual([await claim(other, 'ORGANIZATION', false), await claim(other, 'PERSON', true)].map((verdict) => [...verdict]), [[[other, 'ORGANIZATION']], [[other, 'ORGANIZATION']]], 'a whole one, read in part after');
+    assert.deepEqual([await claimed(other, 'ORGANIZATION', false), await claimed(other, 'PERSON', true)], [['ORGANIZATION', true], ['ORGANIZATION', true]], 'a whole one, read in part after');
+    const plain = hex(8);
+    assert.deepEqual([await claimed(plain, 'PERSON', false), await claimed(plain, 'LOCATION', false), await claimed(plain, 'LOCATION', true)], [['PERSON', false], ['PERSON', false], ['PERSON', false]], 'one read whole from the first: no row of it writes another type');
 });
 
 // A derived write's claim of a name born of its parts, then another's of it whole: promoted, its type the verdict; a whole one, then a
@@ -234,7 +237,7 @@ test('a derived write\'s whole claim promotes a name born of its parts; a claim 
     await s.db.transaction(async (tx) => { await claimIdentities(tx, w.projectId, [proposed(x, true), proposed(y)]); });
     assert.deepEqual([await marksOf(w, [x, y]), (await carried(w)).generation], [{ [x]: { partsOnly: true, values: 0 }, [y]: { partsOnly: false, values: 0 } }, 0]);
     const verdict = await s.db.transaction((tx) => claimIdentities(tx, w.projectId, [proposed(x, false)]));
-    assert.deepEqual([[...verdict], (await marksOf(w, [x]))[x]?.partsOnly, (await carried(w)).generation], [[[x, 'PERSON']], false, 0], 'promoted, publishing nothing');
+    assert.deepEqual([[...verdict.types], (await marksOf(w, [x]))[x]?.partsOnly, (await carried(w)).generation], [[[x, 'PERSON']], false, 0], 'promoted, publishing nothing');
     await s.db.transaction(async (tx) => { await claimIdentities(tx, w.projectId, [proposed(y, true), proposed(x, true)]); });
     assert.deepEqual([await marksOf(w, [x, y]), (await carried(w)).generation], [{ [x]: { partsOnly: false, values: 0 }, [y]: { partsOnly: false, values: 0 } }, 0],
         'whole names claimed of their parts: whole still, no change');
