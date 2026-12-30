@@ -53,10 +53,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   reads the `records` tool masked may find a tag there where it found a word. It names the key in clear in `where`, as it did, and finds its
   unit; a part of a key, in `contains`, finds none that stands under a tag: write the key whole.
 - **The names of each project are judged again**, by the installation's own judge, once the worker starts on this release: which names are
-  one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the pairs of names that are
-  alike, a question to the judge each, or two where their writing alone may part them (below), and not by the names: a question takes about
-  a third of a second on a Mac mini with an M6 and a tenth on an NVIDIA L4, and projects of some 450 names took from 20 seconds to 11
-  minutes on the Mac. Until its own are done, a project keeps the identities it had.
+  one person's or one body's. It does so by itself, and costs nothing at a model provider. The time goes by the questions that the judge is
+  asked: one at the most for each page that names two or more, and two for each pair of names that are alike, or four where their writing
+  alone may part them (below). A question takes about a third of a second on a Mac mini with an M6 and from a tenth to a sixth on an NVIDIA
+  L4, where a project of 185 names on 200 pages took 80 seconds; projects of some 450 names took from 20 seconds to 11 minutes on the Mac.
+  Until its own are done, a project keeps the identities it had.
 
 ### Changed
 
