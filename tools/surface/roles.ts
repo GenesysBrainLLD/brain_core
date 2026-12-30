@@ -107,7 +107,7 @@ export const IDEMPOTENT_CREATIONS = new Set(['ingestMemory', 'edgeIngestMemory',
     'createConversation', 'sendMessage', 'createProject', 'createSpace', 'confirmErasure', 'linkIdentities', 'vetoIdentities', 'unmergeIdentities', 'removeUnmerge',
     'createEndUser', 'createClosingGrant']);
 export const LOCAL_COMMANDS = new Set(['gb init', 'gb profile add', 'gb mcp serve', 'gb --admin', 'gb shell']);
-export const ADMIN_LOCAL = { command: 'gb --admin', calls: 'createSession', use: 'admin', store: { kinds: ['memory'], default: 'memory' } } as const;
+export const ADMIN_LOCAL = { command: 'gb --admin', calls: 'createSession', use: 'admin', store: { kinds: ['keychain', 'memory'], default: 'keychain' } } as const;
 
 /** Each operationId bound to its plane, method and path, closed. */
 export const ROLE_TABLE: Readonly<Record<string, readonly [string, string, string]>> = {

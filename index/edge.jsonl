@@ -1,7 +1,15 @@
+{"from_module":"apps/cli/src/adminSession.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
+{"from_module":"apps/cli/src/adminSession.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
+{"from_module":"apps/cli/src/adminSession.ts","to_module":"apps/cli/src/profile.ts","kind":"import-type"}
+{"from_module":"apps/cli/src/adminSession.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
+{"from_module":"apps/cli/src/adminSession.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"apps/cli/src/againClient.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/args.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/args.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"apps/cli/src/auth/authClient.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/auth/authClient.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/adminSession.ts","kind":"import"}
+{"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/againClient.ts","kind":"import-type"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/auth/authClient.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/children.ts","kind":"import"}
@@ -63,6 +71,7 @@
 {"from_module":"apps/cli/src/commands/tools.ts","to_module":"packages/masker-wire/src/tools.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/tools.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/tools.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
+{"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/againClient.ts","kind":"import"}
 {"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/output.ts","kind":"import-type"}
 {"from_module":"apps/cli/src/context.ts","to_module":"apps/cli/src/profile.ts","kind":"import"}
@@ -77,6 +86,7 @@
 {"from_module":"apps/cli/src/keysHere.ts","to_module":"apps/cli/src/profile.ts","kind":"import-type"}
 {"from_module":"apps/cli/src/keysHere.ts","to_module":"apps/cli/src/text.ts","kind":"import"}
 {"from_module":"apps/cli/src/keysHere.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/adminSession.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/banner.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/commands/auth.ts","kind":"import"}
@@ -7561,6 +7571,12 @@
 {"from_module":"tools/clients/admin.test.ts","to_module":"services/core/src/http/testing/harness.ts","kind":"import"}
 {"from_module":"tools/clients/admin.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
 {"from_module":"tools/clients/admin.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
+{"from_module":"tools/clients/adminKept.test.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
+{"from_module":"tools/clients/adminKept.test.ts","to_module":"packages/surface/src/problems.ts","kind":"import"}
+{"from_module":"tools/clients/adminKept.test.ts","to_module":"tools/clients/testing/front.ts","kind":"import"}
+{"from_module":"tools/clients/adminKept.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
+{"from_module":"tools/clients/adminKept.test.ts","to_module":"tools/clients/testing/secretTool.ts","kind":"import"}
+{"from_module":"tools/clients/adminKept.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/clients/adminShell.test.ts","to_module":"apps/cli/src/context.ts","kind":"import-type"}
 {"from_module":"tools/clients/adminShell.test.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
 {"from_module":"tools/clients/adminShell.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}

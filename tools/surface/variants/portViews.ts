@@ -113,14 +113,14 @@ onDeclaration('views_cli_local_command_without_its_usage', 'views.ts:77', 'j: a 
 /** `gb --admin`'s local command in the declaration's JSON form. */
 const adminLocal = (d: JsonObject): JsonObject => obj(list(obj(d.cli, 'cli').localCommands).find((c) => obj(c).command === 'gb --admin'), 'gb --admin');
 
-onDeclaration('views_cli_admin_calls_another_operation', 'views.ts:81', 'j: gb --admin calls the sign-in alone and keeps its session in memory',
+onDeclaration('views_cli_admin_calls_another_operation', 'views.ts:81', 'j: gb --admin calls the sign-in alone and keeps its session in the keychain or in memory',
     (d) => { adminLocal(d).calls = 'createEdgeToken'; },
-    [onDecl("cli.localCommands: gb --admin calls 'createEdgeToken', not 'createSession': the administrator's session only in memory")],
-    'gb --admin calling another operation than the sign-in, whose session is the one it keeps in memory');
+    [onDecl("cli.localCommands: gb --admin calls 'createEdgeToken', not 'createSession': the administrator's session in the keychain, or in memory alone")],
+    'gb --admin calling another operation than the sign-in, whose session is the one it keeps');
 
-onDeclaration('views_cli_admin_of_another_use', 'views.ts:81', 'j: gb --admin calls the sign-in alone and keeps its session in memory',
+onDeclaration('views_cli_admin_of_another_use', 'views.ts:81', 'j: gb --admin calls the sign-in alone and keeps its session in the keychain or in memory',
     (d) => { adminLocal(d).use = 'data'; },
-    [onDecl("cli.localCommands: gb --admin use 'data', not 'admin': the administrator's session only in memory")],
+    [onDecl("cli.localCommands: gb --admin use 'data', not 'admin': the administrator's session in the keychain, or in memory alone")],
     'gb --admin asking a session of the data plane, which the administration\'s writes do not take');
 
 onEmission('views_cli_command_maps_to_no_operation', 'views.ts:85', 'j: each command maps to its declared operation', CLI,

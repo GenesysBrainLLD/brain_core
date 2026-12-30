@@ -80,7 +80,7 @@ export function checkCli(cli: JsonObject, decl: JsonObject, docs: Readonly<Recor
         if (c.command === ADMIN_LOCAL.command) {
             for (const k of ['calls', 'use', 'store'] as const) {
                 if (!jeq(c[k], ADMIN_LOCAL[k] as unknown as Json)) {
-                    problem(DECLARATION, 'cli.localCommands', `gb --admin ${k} ${pyRepr(c[k])}, not ${pyRepr(ADMIN_LOCAL[k] as unknown as Json)}: the administrator's session only in memory`);
+                    problem(DECLARATION, 'cli.localCommands', `gb --admin ${k} ${pyRepr(c[k])}, not ${pyRepr(ADMIN_LOCAL[k] as unknown as Json)}: the administrator's session in the keychain, or in memory alone`);
                 }
             }
         } else if (['calls', 'use', 'store'].some((k) => k in c)) {

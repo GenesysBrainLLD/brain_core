@@ -52,7 +52,7 @@ test('the CLI\'s commands are the view\'s over the operations the core serves: e
     }
     assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), (view.localCommands as Array<{ command: string }>).map((c) => c.command).sort(), 'the CLI\'s own commands, the view\'s closed set');
     const admin = LOCAL_COMMANDS.find((c) => c.command === 'gb --admin');
-    assert.deepEqual({ calls: admin?.calls, use: admin?.use, stores: admin?.stores }, { calls: 'createSession', use: 'admin', stores: ['memory'] });
+    assert.deepEqual({ calls: admin?.calls, use: admin?.use, stores: admin?.stores }, { calls: 'createSession', use: 'admin', stores: ['keychain', 'memory'] });
 });
 
 // @lesson -- red with a method of the SDK's for an operation the core does not serve for the SDKs (packages/sdk/src/client.ts, the methods

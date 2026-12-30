@@ -479,8 +479,8 @@ const ROLES_V3: Variant[] = [
         onDecl('putPolicy takes a session without x-gb-session-use')]),
     declaration('d20_admin_without_its_code', 'ROLES', (d) => { remove(errors(op(d, 'createKey')), 'admin_session_required'); }, [
         onDecl("createKey wants the administrator's session without admin_session_required")]),
-    declaration('d20_admin_session_in_the_keychain', 'ROLES', (d) => {
-        for (const c of list(obj(d.cli).localCommands)) if (obj(c).command === 'gb --admin') obj(c).store = { kinds: ['keychain'], default: 'keychain' };
+    declaration('d20_admin_session_in_a_file', 'ROLES', (d) => {
+        for (const c of list(obj(d.cli).localCommands)) if (obj(c).command === 'gb --admin') obj(c).store = { kinds: ['keychain', 'file-0600'], default: 'keychain' };
     }, [onDecl('cli.localCommands: gb --admin store')]),
     declaration('d20_memory_for_a_key', 'ROLES', (d) => {
         obj(obj(obj(op(d, 'createKey')['x-gb-cli-output'])['201']).store).kinds = ['keychain', 'file-0600', 'memory'];

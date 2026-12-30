@@ -3671,6 +3671,12 @@
 {"test_file":"tools/clients/admin.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
 {"test_file":"tools/clients/admin.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/admin.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/clients/adminKept.test.ts","module":"apps/cli/src/store.ts","kind":"lesson"}
+{"test_file":"tools/clients/adminKept.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
+{"test_file":"tools/clients/adminKept.test.ts","module":"tools/clients/testing/front.ts","kind":"lesson"}
+{"test_file":"tools/clients/adminKept.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
+{"test_file":"tools/clients/adminKept.test.ts","module":"tools/clients/testing/secretTool.ts","kind":"lesson"}
+{"test_file":"tools/clients/adminKept.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/adminShell.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
 {"test_file":"tools/clients/adminShell.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
 {"test_file":"tools/clients/adminShell.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}

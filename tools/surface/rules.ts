@@ -1218,7 +1218,7 @@ export function checkSource(src: Source, outcomes: WorkerOutcomes | null, units:
                         const kinds = store.kinds;
                         if (!Array.isArray(kinds) || kinds.length === 0 || !kinds.every((k) => STORE_KINDS.has(String(k)))) problem(src.name, w, `CLI store kinds ${pyRepr(kinds)} not a non-empty subset of ${pyRepr(sorted(STORE_KINDS))}`);
                         else if (kinds.includes('file-0600') && store.fileFlag !== FILE_FLAG) problem(src.name, w, `CLI store file-0600 without the explicit destination ${FILE_FLAG}`);
-                        if ('byUse' in store) problem(src.name, w, "CLI store by use: the administrator's session is gb --admin's, a local command, in memory; a projection stores the data session");
+                        if ('byUse' in store) problem(src.name, w, "CLI store by use: the administrator's session is gb --admin's, a local command; a projection stores the data session");
                         if (!(Array.isArray(kinds) ? kinds : []).includes(store.default as Json)) problem(src.name, w, 'CLI store default is not one of its kinds');
                     }
                 }

@@ -180,12 +180,12 @@ add(variant('data_admin_wrong_use', (d) => { op(d, 'search')['x-gb-session-use']
     onDecl("search takes the session use 'admin', not data"),
     onDecl("search wants the administrator's session without admin_session_required"),
 ], 'Data plane must refuse admin session.'));
-add(variant('admin_store_keychain', (d) => {
+add(variant('admin_store_file', (d) => {
     const admin = list(obj(d.cli).localCommands).map((c) => obj(c)).find((c) => c.command === 'gb --admin');
     if (admin === undefined) throw new TypeError('no gb --admin');
-    admin.store = { kinds: ['keychain'], default: 'keychain' };
-}, [onDecl("cli.localCommands: gb --admin store {'kinds': ['keychain'], 'default': 'keychain'}, not {'kinds': ['memory'], 'default': 'memory'}")],
-'Admin session only process memory.'));
+    admin.store = { kinds: ['file-0600'], default: 'file-0600' };
+}, [onDecl("cli.localCommands: gb --admin store {'kinds': ['file-0600'], 'default': 'file-0600'}, not {'kinds': ['keychain', 'memory'], 'default': 'keychain'}")],
+'Admin session never in a file.'));
 add(variant('edge_accepts_api_key', (d) => { op(d, 'createEdgeToken').security = [{ session: [] }, { apiKey: [] }]; }, [
     onDecl('POST /v1/edge-tokens: POST /v1/edge-tokens accepts only session'),
     onDecl('createEdgeToken admits an API key outside the data plane'),
