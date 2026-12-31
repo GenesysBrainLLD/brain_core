@@ -1,6 +1,6 @@
 // What a command says it did, on the stderr, where its answer does not. A 204 carries nothing, so that a deletion looks like a line that
 // reached nothing: what is deleted or revoked is said by its id and by its Space's, or its project's where it is of none. And the Space a
-// write was made in, where the call names none and the working folder's manifest names several, whose first it is (docs/guide/cli.md, "The
+// write went to, where the call names none and the working folder's manifest names several, whose first it is (docs/guide/cli.md, "The
 // working folder's manifest"). BY THEIR IDS ALONE: what a thing is called or holds is never said, since a log or a shared terminal keeps it.
 // And that a list goes on, where its page in NDJSON holds its items alone.
 
@@ -32,24 +32,28 @@ export function sayNextPage(ctx: Context, answer: unknown): void {
     printDiagnostic(ctx.io.streams)`gb: the list goes on: ${whole(commandLine(['--cursor', nextCursor]))} asks for its next page, --all for all of it`;
 }
 
-/** The Space a write was made in, and of how many it is the first: null where the call names one, or the manifest names no other. */
+/** The Space a write went to, and of how many it is the first: null where the call names one, or the manifest names no other. */
 type Chosen = { readonly space: string; readonly of: number } | null;
 
 /** The Space the manifest chose for an operation's call that names none (profile.ts, withManifest), where the operation writes in a Space that nobody else says. */
-export function chosenFor(manifest: Manifest | null, operation: ClientOperation, given: boolean): Chosen {
+function chosenFor(manifest: Manifest | null, operation: ClientOperation, given: boolean): Chosen {
     const writes = !operation.safe && operation.inputs.some((input) => input.name === 'spaceId' && input.required) && deletedOf(operation) !== 'spaceId' && !ofTheSpaceSaid(operation);
     const spaces = new Set(manifest?.spaces);
     return !writes || given || spaces.size < 2 ? null : { space: [...spaces][0] as string, of: spaces.size };
 }
 
-/** What a write that its line names no Space for says once it is made, where the manifest names several: which it was made in. */
-export function sayChosen(ctx: Context, { operation, parsed }: Pick<CommandLine, 'operation' | 'parsed'>): void {
-    const chosen = chosenFor(ctx.manifest, operation, [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId'));
-    if (chosen !== null) printDiagnostic(ctx.io.streams)`gb: written in ${chosen.space}, the first of the ${chosen.of} Spaces this folder's manifest names, since the line names none: --space <spaceId> writes in another`;
+/**
+ * Where a write that names no Space went, the manifest naming several: a person's sentence and an agent's, `another` what names another Space to
+ * each. That it WENT there, never that it is written: a conversation is made by the time it is said, and a memory waits in its queue. Null where
+ * there is nothing to say.
+ */
+export function wentTo(manifest: Manifest | null, operation: ClientOperation, given: boolean, another: string): string | null {
+    const chosen = chosenFor(manifest, operation, given);
+    return chosen === null ? null : `it went to ${chosen.space}, the first of the ${chosen.of} Spaces the working folder's manifest names, since no Space was named: ${another} names another`;
 }
 
-/** The same to an agent, whose host shows it a tool's result and not the server's stderr: null where there is nothing to say. */
-export function chosenText(manifest: Manifest | null, operation: ClientOperation, given: boolean): string | null {
-    const chosen = chosenFor(manifest, operation, given);
-    return chosen === null ? null : `Written in ${chosen.space}, the first of the ${chosen.of} Spaces the working folder's manifest names, since the call names none: give spaceId to write in another.`;
+/** The same to the person whose line it was, on the stderr. */
+export function sayChosen(ctx: Context, { operation, parsed }: Pick<CommandLine, 'operation' | 'parsed'>): void {
+    const went = wentTo(ctx.manifest, operation, [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId'), '--space <spaceId>');
+    if (went !== null) printDiagnostic(ctx.io.streams)`gb: ${whole(went)}`;
 }

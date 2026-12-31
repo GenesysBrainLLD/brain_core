@@ -24,7 +24,7 @@ import {
 import {
     CLIENT_STEPS, GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
 } from '../../../../packages/sdk/src/index.ts';
-import { chosenText } from '../done.ts';
+import { wentTo } from '../done.ts';
 import { nextLine } from '../nextLine.ts';
 import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf, stepSaid } from '../output.ts';
 import { withManifest, type Manifest } from '../profile.ts';
@@ -238,9 +238,9 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
         const answer = await client.call(tool.operationId as OperationId, input as never, { signal });
         heldToPrintedDepth(answer);
         // Its text as the CLI writes its JSON, and its structured content written so by the message that carries it; after them, of a write
-        // whose Space the manifest chose among several, which it was made in.
-        const chosen = chosenText(host.manifest ?? null, operation as ClientOperation, args.spaceId !== undefined);
-        return { content: [jsonText(answer), ...(chosen === null ? [] : [chosen])].map((text) => ({ type: 'text', text })), structuredContent: answer };
+        // whose Space the manifest chose among several, which it went to: its host shows the agent a result, and not this server's stderr.
+        const went = wentTo(host.manifest ?? null, operation as ClientOperation, args.spaceId !== undefined, 'spaceId');
+        return { content: [jsonText(answer), ...(went === null ? [] : [went])].map((text) => ({ type: 'text', text })), structuredContent: answer };
     } catch (error) {
         if (!(error instanceof GenesysBrainError)) throw error;
         // Nothing was written where no client was made to send it, or by the refusal's own word.

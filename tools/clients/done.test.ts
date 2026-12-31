@@ -5,11 +5,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { kebab } from '../../apps/cli/src/args.ts';
 import { PATTERNS, deletedOf, ofTheSpaceSaid, type Pattern } from '../../apps/cli/src/context.ts';
 import { handlerOf, ownFlags } from '../../apps/cli/src/main.ts';
+import { MANIFEST } from '../../apps/cli/src/profile.ts';
 import { MCP_PROTOCOL_VERSION, OPERATIONS, answersPage, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
 import { problemOf } from '../../packages/surface/src/problems.ts';
 import { beforeCore } from './testing/beforeCore.ts';
@@ -58,7 +59,7 @@ test('@lesson each command whose answer is empty, by the declaration, says on it
     const [project, space] = [`prj_${'1'.repeat(24)}`, `space_${'2'.repeat(24)}`];
     assert.deepEqual(said, {
         'gb apps delete': [`gb: the app app_${'2'.repeat(24)} of the project ${project} is deleted`],
-        'gb auth logout': ['gb: the session is ended, and the keychain keeps it no more', 'gb: the administrator\'s session the keychain kept is ended'],
+        'gb auth logout': ['gb: the administrator\'s session is ended, and the keychain keeps it no more', 'gb: the session is ended, and the keychain keeps it no more'],
         'gb auth rotate-key': ['gb: the session\'s key is rotated: the keychain keeps the new one, and the old one proves the session no more'],
         'gb chat delete': [`gb: the conversation conv_${'3'.repeat(24)} of the Space ${space} is deleted`],
         'gb chat delete --message <messageId>': [`gb: the message ${'4'.repeat(32)} of the conversation conv_${'3'.repeat(24)} of the Space ${space} is deleted`],
@@ -99,10 +100,11 @@ test('@lesson each list printed an item a line, by the declaration, says on its 
     }
 });
 
-// @lesson -- red with a write made in the first of the manifest's Spaces in silence (apps/cli/src/done.ts, chosenFor): what was meant for
-// another Space is read by the first one's people, and nothing says where it went. Red too with a command that writes in a Space and is
-// neither told here nor refused where its line names none (context.ts, spaceNamed).
-test('@lesson each command that writes in a Space, where its line names none and the folder\'s manifest names several, says which it wrote in, the first, and so does the local MCP server\'s ingest in its result; none where the line names it or the manifest names one alone', async (t) => {
+// @lesson -- red with a write sent to the first of the manifest's Spaces in silence (apps/cli/src/done.ts, chosenFor): what was meant for
+// another Space is read by the first one's people, and nothing says where it went. Red too with a memory said written while its job waits in
+// its queue; with one Space named twice taken for two; and with a command that writes in a Space and is neither told here nor refused where
+// its line names none (context.ts, spaceNamed).
+test('@lesson each command that writes in a Space, where its line names none and the folder\'s manifest names several, says which it went to, the first, and so does the local MCP server\'s ingest in its result, in the same words; none where the line names it or the manifest names one alone, once or twice', async (t) => {
     const writes = PATTERNS.filter((pattern) => {
         const operation = operationOf(pattern);
         return !operation.safe && operation.inputs.some((input) => input.name === 'spaceId' && input.required) && deletedOf(operation) !== 'spaceId' && !ofTheSpaceSaid(operation);
@@ -116,7 +118,7 @@ test('@lesson each command that writes in a Space, where its line names none and
     const manifestOf = async (...spaces: string[]) => {
         ok(await world.gb(['init', '--project', projectId, '--app', appId, ...spaces.flatMap((space) => ['--space', space]), '--force'], person), `the manifest of ${spaces.length}`);
     };
-    const chosen = (run: { readonly stderr: string }) => run.stderr.split('\n').filter((line) => line.includes('written in'));
+    const chosen = (run: { readonly stderr: string }) => run.stderr.split('\n').filter((line) => /went to|written in/u.test(line));
     /** What each write says, and where it stands at the core, its line with `flags`. */
     const wrote = async (...flags: string[]) => {
         const made = await world.gb(['chat', 'new', ...flags], person);
@@ -154,13 +156,20 @@ test('@lesson each command that writes in a Space, where its line names none and
         return chosen(run);
     };
     const spaceOfAll = async () => [...new Set((await world.h.scratch.sql<Array<{ cluster_id: string }>>`SELECT cluster_id FROM core.ingest_jobs WHERE kind = 'page'`).map((row) => row.cluster_id))];
-    const line = `gb: written in ${first}, the first of the 2 Spaces this folder's manifest names, since the line names none: --space <spaceId> writes in another`;
+    const went = (another: string) => `it went to ${first}, the first of the 2 Spaces the working folder's manifest names, since no Space was named: ${another} names another`;
+    const line = `gb: ${went('--space <spaceId>')}`;
     await manifestOf(first, second);
     assert.deepEqual(await wrote(), [[line], [line], [line], [line]], 'the first of two');
-    assert.deepEqual(await served({}), [`Written in ${first}, the first of the 2 Spaces the working folder's manifest names, since the call names none: give spaceId to write in another.`]);
+    assert.deepEqual(await served({}), [went('spaceId')]);
+    const waiting = await world.h.scratch.sql<Array<{ state: string }>>`SELECT DISTINCT state FROM core.ingest_jobs WHERE kind = 'page'`;
+    assert.ok(waiting.length > 0 && waiting.every(({ state }) => state !== 'succeeded'), 'the control: said while every memory still waits, no worker there');
     assert.deepEqual([await stopped(2), await stopped(1)], [[line], []], 'stopped at its second page, its first one written; at its first, none');
     assert.deepEqual(await spaceOfAll(), [first], 'the control: where they are');
     assert.deepEqual([await wrote('--space', second), await served({ spaceId: second })], [[[], [], [], []], []], 'the line names it');
     await manifestOf(first);
     assert.deepEqual([await wrote(), await served({})], [[[], [], [], []], []], 'the manifest names one alone');
+    // One named twice, which gb init refuses, and a hand that writes the file does not.
+    const file = join(world.workdir, MANIFEST);
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')) as object, spaces: [first, first] }));
+    assert.deepEqual([await wrote(), await served({})], [[[], [], [], []], []], 'the manifest names one, twice');
 });

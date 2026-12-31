@@ -390,13 +390,7 @@ export const ingest: Handler<IngestPrepared> = {
             }
             printResult(ctx.io.streams, ctx.format, done);
             sayChosen(ctx, run);
-            if (wait === 'version') return followPages(ctx, run.client, projectId, done.pages);
-            if (wait === 'job') {
-                let job;
-                for (const page of done.pages) job = await followJob(ctx, run.client, projectId, page.jobId, undefined);
-                if (job !== undefined) sayLaterStagesGoOn(ctx, job, undefined);
-            }
-            return EXIT.ok;
+            return wait === 'none' ? EXIT.ok : followPages(ctx, run.client, projectId, done, wait === 'version');
         }
         if (input.idempotencyKey !== undefined && input.memoryId === undefined) {
             input.memoryId = memoryIdFor(machineSecret(ctx), {
@@ -417,7 +411,7 @@ async function followed(ctx: Context, run: CommandRun, projectId: string, jobId:
     const { job, status } = wait === 'version' ? await followVersion(ctx, run.client, projectId, jobId, fields)
         : { job: await followJob(ctx, run.client, projectId, jobId, fields), status: EXIT.ok };
     if (ctx.format !== 'ndjson') printResult(ctx.io.streams, ctx.format, job);
-    if (wait === 'job') sayLaterStagesGoOn(ctx, job, fields);
+    if (wait === 'job') sayLaterStagesGoOn(ctx, job);
     return status;
 }
 
