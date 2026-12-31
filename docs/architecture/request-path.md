@@ -784,8 +784,8 @@ type under which the registry holds it where it is a name's, without which a rar
 `packages/gbtag/src/vocabulary.ts`). A reading, but one of the floor, whose words the stores show and whose tag they do not hold leaves the
 question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
 or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag
-words. The names past the 2,048 most shown (`VOCABULARY_NAMES_FIRST`) are read last, of the words that every other tag leaves, so that a rare
-one takes no other's place. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a
+words. The names past the 2,048 most shown (`VOCABULARY_NAMES_FIRST`), told apart where the summary is read (`heldNamesOf`), are read last, of
+the words that every other tag leaves, so that a rare one takes no other's place. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a
 day, but for one that a typed write's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and,
 where nothing covers them, words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among
 words that the stores do not show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag,
@@ -800,7 +800,10 @@ two tags, or another spelling's, where the stores hold not all of that question'
 phrases is a row's that says nothing of its key, as those of 1.0.2 and before are: beside one, where the entries say both, or where they
 are of rows not told to the end, the value is asked as a question of it alone, unless the stores hold no tag of that question's and show
 the value, or hold a tag of the whole of it and show not even the words it begins with. So is a part of a value, in `contains`, that the
-stores show anywhere.
+stores show anywhere. Where the store looks for a text inside another -- `contains`, `contains_any`, a cell's text, in a filter and in a
+computation's lines --, a name past the 2,048 most shown is asked by its letters (`within`, `services/masker/src/calls/toolMembers.ts`): its
+tag would take the place of letters that longer words hold too. So is it in every other text of that call, where its tag beside the letters
+would tell the core what it hides (`maskQuestionTexts`, `services/masker/src/calls/questionMask.ts`).
 
 The masker keeps no summary between requests. The core keeps each reader's view's summary in its process, bounded by bytes, the least
 recently used out, and reads it again only where a commit moved one of the view's parts (`services/core/src/search/readerView.ts`).
@@ -861,11 +864,13 @@ in the search's own statement (`classesShown` in `passageSearch.ts`), those of a
 statement at its next step (`readClasses`). None of it stands in a reply. A request that marks a name is told it at no prompt, and its
 release's prompt lists no entities of the question, whose summaries say as much (`contextText`): the release shows the name in its tag's
 place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name. So where that prompt leaves another
-tag of the name or of its class, whose identities the statement before the release reads (`releasedClass` in `readAnswerMaterial`), it is
-composed again with no step of the agent that ties the two (`stepsReleased` in `answer/agent.ts`, `answer/releasedSteps.ts`): a summary of
-the name goes without its other tags and the documents where they stand; a step that asked for the name, and brought a row or a record that
-the steps show with the tag left, keeps its rows, their count and whether they are all, without its call; and a computation keeps its
-result, with what of its call names neither.
+tag of the name or of its class, whose identities the statement before the release reads (`releasedNames` in `readAnswerMaterial`), it is
+composed again without what of the agent's steps ties the two (`stepsUntied` in `answer/releasedSteps.ts`). Each member of each tool's reply
+has its rule there (`RULES`), held to the reply's own type, so that one added to a reply compiles only with a rule. What says whose a row is
+goes: the part of a call that names one of the two, a key's member, an entry of a list of tags, the documents where a tag stands, a step's
+place in a path and what it was reached through. The rows, how many there are, what a read left out and a computation's result stay; of a call
+that lost a part, `"..."` stands in its place; and a step of which nothing stays is left out. A row's or a page's own words are no step's
+doing, and are not touched.
 
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its

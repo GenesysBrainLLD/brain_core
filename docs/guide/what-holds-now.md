@@ -70,9 +70,10 @@ administration, or where a closing grant of its Space names both writers; a gran
 Two writes' amounts, addresses and dates of birth are never compared: a unit whose sources give two of them in front shows both, marked
 not compared.
 The rule compares other values as stored, their case and spaces kept, so two spellings of a free text that differ in case alone stand as
-two values. One name is one value, under whichever of its tags a statement writes it. The records tool's `field` and `contains` filters match
-whatever the case, `contains` in what a row shows, never in the letters of a tag; and a computation's `distinct` reads a unit's cell in
-lower case, its spaces at the ends aside.
+two values. One name is one value, under whichever of its tags a statement writes it, and is given by one that its reader is shown it by. The
+records tool's `field` and `contains` filters match whatever the case. A part asked in `contains` is looked for in what a row shows, a card's
+last digits among it and the letters of a tag never; one that holds a whole tag, in what the row stores. A computation's `distinct` reads a
+unit's cell in lower case, its spaces at the ends aside.
 
 ## The reader's own rule
 

@@ -8,26 +8,27 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
-- A name is one thing whichever of its tags a row writes. Since 1.0.3 a shop first read on a card's line keeps there the tag of a person or a
-  place, and takes an organization's in the contract that comes after. Most reads look for both. These took them for two, and no longer do:
-  a table's column headed by the name, which a filter or a sum said that no table had; the lines of a table that a sum reads by a unit, a
-  stall counted once for each tag; a path among records, which stopped at the name, or met it twice; two statements of one fact, shown as
-  two values that differ, or as a value that holds only since the second; the forms written as one with a name, the roles that name it and
-  who takes part in a record, listed twice; one writer's equal passages, which took two places in a search; and a page of a read continued,
-  or a title an answer copies, by the other tag. A value written again by the other tag, `[PERSON_…]` for the `[ORGANIZATION_…]` a row
-  shows, is found where its writer reads that row. Nothing stored changes, and nothing has to be done.
+- A name is counted once whichever of its tags a row writes. Since 1.0.3 a shop first read on a card's line keeps a place's tag there, and
+  takes a company's in the contract that comes after. These reads took it for two: sums and filters on a table's lines, by a column or a
+  unit; the values of a fact and its history; paths among records; an identity's roles and forms; who takes part in a record; and equal
+  passages in a search. Whoever is shown the name in clear by either tag still is. Nothing stored changes, and nothing has to be done.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
-  company's or a place's; and it shows the passage that names her so.
-- A question, a turn of the chat, a tool's words and a filter ask a rare name by its tag. The masker was told which kind of name each of the
-  2,048 most shown is: of any other it knew that a tag exists and not which, and asked the word, which no row holds. It is told every one's
-  now, up to the 65,536 tags that it is told at all.
+  company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
+  contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.
+- A rare name is asked by its tag. The masker was told which kind of name each of the 2,048 most shown is, and asked any other by its word,
+  which no row that hides it holds. It is told every one's now, up to the 65,536 tags that it is told at all. A question, a turn of the
+  chat, a tool's words, a participant, a role and a field's whole value take the tag; a new turn keeps the name under it, and the turns
+  stored before stay as they are. Where a text is looked for inside another the name is asked by its letters, as in 1.0.3, so that `pay`
+  finds `payment` beside a firm called Pay: `contains`, `contains_any`, a `cell`'s text, and the same in a computation. A call that writes
+  one name both ways asks it by its letters in both.
 - A filter by a part of a value, `contains`, looks for it in what a row shows. It read the letters of a tag too, so that `698`, or `ada`, met
   the digits of `[IDENTIFIER_0a698ada…]`, and rows came back that show no such thing. A card is still found by its last digits, and a part that
   holds a tag looks for that tag, as before. A program that asked `AMOUNT` or `PERSON` for whatever row hides one finds none that way: it reads
   the type's records and looks at their tags.
 - The last prompt of an answer, where a request marks a name to be shown to its model in clear, no longer says which other tag is that name.
-  It left out the question's tags, but kept what the agent's own steps had read: who the name is, under which other tags, and in which
-  documents each stands.
+  It left out the question's tags, but kept what the agent's own steps had read. What ties the two goes: a step may stand there shortened,
+  with a mark where a part of it is left out, or be left out whole. Its rows, how many there are and what a read left out stay. A page's own
+  words may still say both names.
 - `not_output` is told as it is, in the API's description and in the guide: a level keeps the value's family masked, or, of a name, that of the
   kind of name that its project holds it under, where a row writes another.
 - The `records` tool says that a filter asks its value one way, by the word or by its tag, so that a count that must be whole reads the type's
