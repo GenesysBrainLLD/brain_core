@@ -1083,6 +1083,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         // A memory named as replaced, the Space of its document read beside the facts: of a document none holds, no candidate.
         const replacing = await readEdgeAdmission(db, space, child, 'e'.repeat(64), null, null, NO_DOCUMENT);
         const job = await readEdgeJob(db, { projectId: PROJECT, jobId: JOB(0x7f) }, child);
+        const stagedJob = await readEdgeJob(db, { projectId: PROJECT, jobId: JOB(0x7f), laterStages: true }, child);
         const boundJob = await readEdgeJob(db, { projectId: PROJECT, jobId: JOB(0x7f) }, { ...child, tokenHash: bearerSecretHash(EDGE_MOTHER) });
         const alone = await readEdgeCredential(db, child);
         const boundAlone = await readEdgeCredential(db, { ...child, tokenHash: bearerSecretHash(EDGE_MOTHER) });
@@ -1103,6 +1104,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             replacing.credential !== null && replacing.candidates?.length === 0 ? undefined : `admitted ${JSON.stringify(replacing)} naming a memory none holds, where it reads no candidate`,
             bound.credential === null && bound.bound ? undefined : `read ${JSON.stringify(bound)} for the mother's digest, where it is a bound credential's`,
             job.credential !== null && job.credential.subject === EDGE_SUBJECT && job.job === null ? undefined : `read ${JSON.stringify(job)}, where the child holds and no job of its is there`,
+            stagedJob.credential !== null && stagedJob.job === null ? undefined : `read ${JSON.stringify(stagedJob)} with the later stages asked for, where the child holds and no job of its is there`,
             boundJob.credential === null && boundJob.bound ? undefined : `read ${JSON.stringify(boundJob)} for the mother's digest`,
             alone.credential !== null && alone.credential.subject === EDGE_SUBJECT ? undefined : `read ${JSON.stringify(alone)} alone, where the child is live`,
             boundAlone.credential === null && boundAlone.bound ? undefined : `read ${JSON.stringify(boundAlone)} alone for the mother's digest`,
@@ -2018,12 +2020,15 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         await sessions.forSubject(SUBJECT, 'mint', (tx) => tx.insert({ use: 'data', key: SESSION_KEY, tokenHash: reading.tokenHash, createdAt: SESSION_AT,
             expiresAt: new Date(SESSION_AT.getTime() + 3_600_000) }));
         const read = await readIngestJobUnderSession(db, { projectId: PROJECT, jobId: finishedStage }, reading);
+        const staged = await readIngestJobUnderSession(db, { projectId: PROJECT, jobId: finishedStage, laterStages: true }, reading);
         const held = await readIngestJobUnderSession(db, { projectId: PROJECT, jobId: JOB(1) }, reading);
         const none = await readIngestJobUnderSession(db, { projectId: PROJECT, jobId: JOB(0x7f) }, reading);
         return first(
             read.session?.subject === SUBJECT && 'job' in read && read.job?.state === 'abandoned'
                 && JSON.stringify(read.job.outcome) === JSON.stringify({ reason: 'project_gone' })
                 ? undefined : `read ${JSON.stringify(read)}, where the first stage the operation 1 enqueued finished abandoned`,
+            'job' in read && read.job?.laterStages === null && 'job' in staged && staged.job?.laterStages?.length === 0 ? undefined
+                : `read ${JSON.stringify([read, staged])}, where the later stages are told where they are asked for alone, and none has begun`,
             'job' in held && held.job?.state === 'queued' ? undefined : `read ${JSON.stringify(held)}, where the operation 1's held page reads queued`,
             none.session?.subject === SUBJECT && 'job' in none && none.job === null ? undefined : `read ${JSON.stringify(none)} for a job no row holds`,
         );
@@ -2135,10 +2140,12 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const endedJob = await keyJob(0x4c, { ...keyProof, at: SESSION_AT.getTime() + 3_600_000 });
         const ended = endedJob.ok ? endedJob.named : endedJob.refusal === 'no_live_key' ? null : endedJob;
         const read = await readIngestJobUnderApiKey(db, { projectId: PROJECT, jobId: JOB(0x4b) }, keyProof);
+        const staged = await readIngestJobUnderApiKey(db, { projectId: PROJECT, jobId: JOB(0x4b), laterStages: true }, keyProof);
         return first(
             enqueued?.jobId === JOB(0x4b) && enqueued.enqueued ? undefined : `enqueued ${JSON.stringify(enqueued)} under the key, where it is ${JOB(0x4b)}`,
             ended === null ? undefined : `enqueued ${JSON.stringify(ended)} at the key's end, where nothing is written`,
             'job' in read && read.key.keyId === KEY_ID && read.job?.jobId === JOB(0x4b) ? undefined : `read ${JSON.stringify(read)}, where the key reads its job`,
+            'job' in staged && staged.job?.laterStages?.length === 0 ? undefined : `read ${JSON.stringify(staged)} with the later stages asked for, where none has begun`,
             replacing === 'unbound' ? undefined : `answered ${JSON.stringify(replacing)} of a memory none holds, where it is not bound`,
         );
     });
