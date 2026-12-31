@@ -352,7 +352,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     out_unwritable: client('Name a path in a folder the user may write, on a disk with room, then run the command again.'),
     restart_login: client(
         "Sign in again (createSession) asking the session's use the command takes: the data plane's, or the administrator's under gb --admin."),
-    interrupted: client('Follow the job again (gb jobs get <jobId> --wait, or --wait-all to the end of its last stage): it runs on, the wait alone was interrupted.'),
+    interrupted: client('Follow the job again (gb jobs get <jobId> --wait, or --wait-all to the end of its last stage), which runs on, or, where the command followed none, run it again.'),
     document_incomplete: client('Report it to the operator with its detail: the pages the core admitted are not the document whole.'),
     document_plan_invalid: client('Read the plan it names, or remove it to send the document as a new one.'),
     key_not_accepted: client('Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.'),

@@ -23436,7 +23436,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Make the folder of the file it names the user's to write, with room on its disk, then run the command again.",
     },
     "interrupted": {
-        "nextStep": "Follow the job again (gb jobs get <jobId> --wait, or --wait-all to the end of its last stage): it runs on, the wait alone was interrupted.",
+        "nextStep": "Follow the job again (gb jobs get <jobId> --wait, or --wait-all to the end of its last stage), which runs on, or, where the command followed none, run it again.",
     },
     "key_not_accepted": {
         "nextStep": "Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.",
