@@ -82,7 +82,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **The local MCP server answers the writes under way as it ends.** Where its host closed its input it gave them up, and the host never
   learned the id of a write that was made. It now waits three seconds at the most for them and answers each: one with no answer of its own
   by then says that it may have been made, and to look before writing it again.
-- A sign-in that a signal stops as it begins, or that a closing terminal does, is refused as any other interrupted one: it printed a trace.
+- A sign-in that a signal or a closing terminal stops is refused as an interrupted one at each of its steps: as it began it printed a trace,
+  and at the core's own answer it was told as a failure of the CLI.
 - On Linux, where the keychain's tool fails, `gb auth logout` and `gb auth rotate-key` say so, `keychain_failed`: they said that there was
   no session.
 - On a Mac, a `gb` whose terminal closed as it opened it never ended.
