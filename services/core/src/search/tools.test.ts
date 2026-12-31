@@ -2039,7 +2039,7 @@ test('@lesson records: two statements of one fact, each under a tag of the name 
 // asked where no row writes the registry's (StoreRead, `leaves`), or lost on the way to what holds now (`unfiltered`).
 test('@lesson of a name that rows write under two tags a read gives the one that whoever is shown the name by either is shown it by, in each place where it gives one: the registry\'s type where a row writes it, else one of the reader\'s kinds', async () => {
     const names = [0xb00, 0xb01] as const, [x, y] = names, [place, firm, who] = ['LOCATION', 'ORGANIZATION', 'PERSON'].map((type) => (n: number) => tag(type, n)) as Array<(n: number) => string> as [(n: number) => string, (n: number) => string, (n: number) => string];
-    const docs = Array.from({ length: 16 }, (_, k) => documentId(0x8000 + k)), day = (k: number) => [`2026-01-0${k}`, `2026-01-0${k}`, 'the day it was said'] as const;
+    const docs = Array.from({ length: 22 }, (_, k) => documentId(0x8000 + k)), day = (k: number) => [`2026-01-0${k}`, `2026-01-0${k}`, 'the day it was said'] as const;
     const audited = (subject: string, value: string): RecordSpec => ({ type: 'organization_fact', passage: 1, statement: 'It is audited.', fields: { organization: subject, attribute: 'auditor', value }, participants: [[subject, 'organization']], unit: { organization: subject, attribute: 'auditor' } });
     const met = (...of: readonly Participant[]): RecordSpec => ({ type: 'event', passage: 1, statement: 'They met.', fields: { name: 'They met.' }, participants: of });
     const [harbour, dock, host, guest, long, pier] = [0xb10, 0xb11, 0xb12, 0xb13, 0xb14, 0xb16].map(ORG) as [string, string, string, string, string, string];
@@ -2063,6 +2063,11 @@ test('@lesson of a name that rows write under two tags a read gives the one that
     for (const as of [place, firm]) await page({ forms: [[as(0xb14), as(x)]] });
     const lines = async (rents: readonly [string, string]) => { const ids = [docs[at]!, docs[at + 1]!]; for (const [k, as] of [firm, place].entries()) await page({ owner: k === 0 ? WREN : FERN, passages: [{ page: 1, table: { no: 1, lines: [['Stall', 'Rent'], [as(x), rents[k]!]] } }], period: day(k + 1) }); return ids; };
     const [once, twice] = [await lines(['17', '17']), await lines(['17', '18'])];
+    // A stall whose keeper two writers give under each tag, beside a third's; and one that only a line that its writer said again writes by the firm's.
+    const stalls = async (...stated: ReadonlyArray<readonly [owner: string, head: string, stall: string, cell: string]>) => { const ids: string[] = [];
+        for (const [k, [owner, head, stall, cell]] of stated.entries()) { ids.push(docs[at]!); await page({ owner, passages: [{ page: 1, table: { no: 1, lines: [['Stall', head], [stall, cell]] } }], period: day(k + 1) }); } return ids; };
+    const keepers = await stalls([WREN, 'Keeper', 'Stall 4', `${firm(x)} `], [FERN, 'Keeper', 'Stall 4', place(x)], [QUILL, 'Keeper', 'Stall 4', ORG(0xb18)]);
+    const again = await stalls([WREN, 'Rent', firm(x), '17'], [WREN, 'Rent', place(x), '17'], [FERN, 'Rent', place(x), '18']);
     const now = () => Date.parse('2026-02-01T12:00:00Z');
     /** What each read gives of the names, in one writing of the rest. */
     const given = async (read: StoreRead) => {
@@ -2073,11 +2078,13 @@ test('@lesson of a name that rows write under two tags a read gives the one that
         const nearest = holding((await answered<RecordSearchReply>(recordSearch(s.db, read, { vector: vectorOf('It is audited.'), embeddingModel: EMBEDDING_SPACE_STAMP }, { now, forModel: true }))).records as unknown as readonly Marked[]);
         const own = await answered<EntityReply>(entity(s.db, read, { tag: host }, { now })), form = await answered<EntityReply>(entity(s.db, read, { tag: long }, { now }));
         const [met] = (await readCountedRecords(s.db, { ...read, typeName: 'event', participant: guest, participants: 12, rolesOf: guest })).rows;
-        const read_ = async (documentIds: readonly string[]) => readLinesAsRows(s.db, { ...read, day: '2026-02-01', documentIds, value: { names: ['Rent'] }, unit: { names: ['Stall'] }, labels: [{ names: ['Stall'] }] });
+        const read_ = async (documentIds: readonly string[], value = 'Rent') => readLinesAsRows(s.db, { ...read, day: '2026-02-01', documentIds, value: { names: [value] }, unit: { names: ['Stall'] }, labels: [{ names: ['Stall'] }] });
+        const told = async (documentIds: readonly string[], value?: string) => (await read_(documentIds, value)).counts.statedTwice ?? [];
         return { value: await front(harbour), corrected: await front(dock), mended: await front(pier), marks, nearest, role: own.roles.map((r) => r.role), form: form.written_as_one_with!.map((f) => ('tag' in f ? f.tag : f.word)),
-            takesPart: met!.participants!.map((one) => `${one.participant} ${one.role}`), itsRoles: met!.classRoles, label: (await read_(once)).rows.map((row) => row.labels), stall: ((await read_(twice)).counts.statedTwice ?? []).map((unit) => unit.unit) };
+            takesPart: met!.participants!.map((one) => `${one.participant} ${one.role}`), itsRoles: met!.classRoles, label: (await read_(once)).rows.map((row) => row.labels), stall: [...await told(twice), ...await told(again)].map((unit) => unit.unit),
+            keepers: (await told(keepers, 'Keeper')).map((unit) => [unit.valuesTotal, ...unit.values.map((line) => line.cell)]) };
     };
-    const whole = (as: (n: number) => string) => ({ value: [`${as(x)} and ${as(y)}`], corrected: [as(x)], mended: [ORG(0xb17)], marks: [as(x)], nearest: [as(x), ORG(0xb17)], role: [`agent for ${as(x)}`], form: [as(x)], takesPart: [`${guest} clerk of ${as(x)}`, `${as(x)} party`], itsRoles: [`clerk of ${as(x)}`], label: [[as(x)]], stall: [as(x)] });
+    const whole = (as: (n: number) => string) => ({ value: [`${as(x)} and ${as(y)}`], corrected: [as(x)], mended: [ORG(0xb17)], marks: [as(x)], nearest: [as(x), ORG(0xb17)], role: [`agent for ${as(x)}`], form: [as(x)], takesPart: [`${guest} clerk of ${as(x)}`, `${as(x)} party`], itsRoles: [`clerk of ${as(x)}`], label: [[as(x)]], stall: [as(x), as(x)], keepers: [[2, ORG(0xb18), as(x)]] });
     const held = async (type: string, partsOnly = false) => { for (const n of names) await s.sql`INSERT INTO core.entity_identity ${s.sql({ project_id: PROJECT, entity_id: hex(n, 16), entity_class: 'name', entity_type: type, commitment: hex(n, 16).repeat(4), parts_only: partsOnly, type_version: 2 })}
         ON CONFLICT (project_id, entity_id) DO UPDATE SET entity_type = EXCLUDED.entity_type, parts_only = EXCLUDED.parts_only`; };
     try {
@@ -2093,19 +2100,26 @@ test('@lesson of a name that rows write under two tags a read gives the one that
 });
 
 // @lesson -- red with a list in the order of the tags that its names are given under (storeReads.ts, readRoles; tools.ts, formsOf, `least`): what a place's tag puts among the first, given by a
-// person's, which comes after every firm's, is left out of a list that is cut.
-test('@lesson a list that is cut keeps a role and a form at the place of the first of their writings, whichever tag they are given under', async () => {
-    const x = 0xb31, [place, person] = ['LOCATION', 'PERSON'].map((type) => tag(type, x)) as [string, string], [host, long] = [ORG(0xb32), ORG(0xb33)], docs = [documentId(0x8020), documentId(0x8021)] as const;
+// person's, which comes after every firm's, is left out of a list that is cut. Red with a role's place by the records of its writings together: it goes before one of as many that comes before each of them.
+test('@lesson a list that is cut keeps a role and a form at the place of the first of their writings, whichever tag they are given under, and lists the roles of the most records first', async () => {
+    const x = 0xb31, clerk = ORG(0xb34), [place, person] = ['LOCATION', 'PERSON'].map((type) => tag(type, x)) as [string, string], [host, long] = [ORG(0xb32), ORG(0xb33)], docs = [documentId(0x8020), documentId(0x8021), documentId(0x8022), documentId(0x8023)] as const, keeper = ORG(0xb35);
     const met = (...roles: readonly string[]): RecordSpec => ({ type: 'event', passage: 1, statement: 'They met.', fields: { name: 'They met.' }, participants: roles.map((role) => [host, role] as const) });
     const firms = Array.from({ length: ROLES_LISTED + 2 }, (_, n) => ORG(0xb40 + n));
     await s.sql`INSERT INTO core.entity_identity ${s.sql({ project_id: PROJECT, entity_id: hex(x, 16), entity_class: 'name', entity_type: 'PERSON', commitment: hex(x, 16).repeat(4) })}`;
     await writeDocument({ id: docs[0], owner: WREN, published: true, passages: [{ page: 1, text: 'Minutes.' }], records: [met(`agent for ${place}`, `agent for ${person}`), ...firms.map((firm) => met(`agent for ${firm}`))],
         forms: [[tag('LOCATION', 0xb33), place], ...firms.slice(0, 9).map((firm) => [long, firm] as const)] });
+    const each = (role: string) => ({ ...met(), participants: [[clerk, role] as const] });
+    await writeDocument({ id: docs[2], owner: WREN, published: true, passages: [{ page: 1, text: 'Minutes.' }], records: [...['clerk', 'clerk'].map(each), ...firms.flatMap((firm) => [`agent for ${firm}`, `agent for ${firm.replace('ORGANIZATION', 'LOCATION')}`].map(each))] });
     await writeDocument({ id: docs[1], owner: WREN, published: true, passages: [{ page: 1, text: 'Minutes.' }], records: [], forms: [[tag('PERSON', 0xb33), person]] });
     try {
         const [{ roles, roles_total }, form] = [await answered<EntityReply>(entity(s.db, AS_QUILL, { tag: host })), await answered<EntityReply>(entity(s.db, AS_QUILL, { tag: long }))];
         assert.deepEqual([roles[0]!.role, roles.length < roles_total], [`agent for ${person}`, true]);
         assert.deepEqual([form.written_as_one_with![0], form.written_as_one_with_total], [{ ...form.written_as_one_with![0], tag: person }, 10]);
+        // Thirty-two roles of two records each, one a writing, and the clerk's, of two in one: kept, and listed by its text among as many.
+        const clerks = await answered<EntityReply>(entity(s.db, AS_QUILL, { tag: clerk }));
+        assert.deepEqual([clerks.roles.at(-1), clerks.roles.length, clerks.roles_total, new Set(clerks.roles.map((role) => role.records))], [{ role: 'clerk', records: 2 }, ROLES_LISTED, firms.length + 1, new Set([2])]);
+        await writeDocument({ id: docs[3], owner: WREN, published: true, passages: [{ page: 1, text: 'Minutes.' }], records: ['clerk', 'clerk', 'clerk', `agent for ${place}`, `agent for ${place}`, `agent for ${person}`, `agent for ${person}`].map((role) => ({ ...met(), participants: [[keeper, role] as const] })) });
+        assert.deepEqual((await answered<EntityReply>(entity(s.db, AS_QUILL, { tag: keeper }))).roles, [{ role: `agent for ${person}`, records: 4 }, { role: 'clerk', records: 3 }], 'the most records first');
     } finally { for (const id of docs) await deleteDocument(id); await s.sql`DELETE FROM core.entity_identity WHERE project_id = ${PROJECT} AND entity_id = ${hex(x, 16)}`; }
 });
 

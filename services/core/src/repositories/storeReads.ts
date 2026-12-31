@@ -24,7 +24,7 @@ import {
 } from '../../../../packages/kernel-authorization/src/index.ts';
 import { InvalidCandidateQuery, ReadRuleDisagreement } from './statementFailures.ts';
 import { blobEpochOf } from '../ingest/contract.ts';
-import { EMBEDDING_DIMENSIONS, IDENTITY_TAG, IDENTITY_TAG_ANYWHERE, PGVECTOR_SCHEMA, TIER3_TAG, TRIMMED } from '../schema/columns.ts';
+import { EMBEDDING_DIMENSIONS, IDENTITY_TAG, IDENTITY_TAG_ANYWHERE, NAME_TYPES, PGVECTOR_SCHEMA, TIER3_TAG, TRIMMED } from '../schema/columns.ts';
 import {
     closingGrants, documents, enclaveWraps, familyTier3Dictionaries, memories, passages, recordParticipants, recordTypes, tableLines, tier3Namespaces, vocabularyUnits, writtenAsOne,
 } from '../schema/index.ts';
@@ -997,6 +997,18 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
                 (pg_catalog.count(*) OVER (PARTITION BY p.unit_key))::pg_catalog.int4 AS lines_total
             FROM ${labelled} AS p WHERE p.labels_nth = 1) AS g
         WHERE g.lines_total > 1 AND EXISTS (SELECT 1 FROM ${placed} AS k WHERE k.unit_key = g.unit_key AND k.place = 1 AND k.matched)`);
+    // Every writing of each unit told below, and of each of its values, as they are compared: the line that a value is told by, its latest stated, may write the name by the tag that its reader is not
+    // shown it by (nameTags.ts, asShown).
+    const compared = (value: SQL) => sql`pg_catalog.btrim(${inOneWriting(value)})`;
+    const writings = db.$with('writings', {
+        unitKey: sql<string>`unit_key`.as('unit_key'), value: sql<string>`value`.as('value'), values: sql<string[]>`values_written`.as('values_written'), units: sql<string[]>`units_written`.as('units_written'),
+    }).as(sql`SELECT c.unit_key, ${compared(sql`c.value`)} AS value, pg_catalog.array_agg(DISTINCT c.value) AS values_written, pg_catalog.array_agg(DISTINCT c.unit) AS units_written
+        FROM ${candidates} AS c WHERE c.unit_key IN (SELECT w.unit_key FROM ${twice} AS w WHERE w.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4
+            UNION ALL SELECT r.unit_key FROM ${relabelled} AS r WHERE r.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4) GROUP BY 1, 2`);
+    const unitGiven = (of: string, nth: string) => asShown(read.scope.projectId, sql`pg_catalog.array_agg(${sql.raw(`${of}.unit ORDER BY ${of}.${nth}`)}) || (SELECT pg_catalog.array_agg(x.unit)
+        FROM ${writings} AS o CROSS JOIN LATERAL pg_catalog.unnest(o.units_written) AS x(unit) WHERE o.unit_key = pg_catalog.min(${sql.raw(of)}.unit_key))`, read.leaves);
+    const valueGiven = sql`pg_catalog.jsonb_build_object('cell', ${asShown(read.scope.projectId, sql`pg_catalog.array_prepend(w.line ->> 'cell', (SELECT o.values_written FROM ${writings} AS o
+        WHERE o.unit_key = w.unit_key AND o.value = ${compared(sql`(w.line ->> 'cell')`)}))`, read.leaves)})`;
     // The rows in the order their versions were received, then the census's: what a computation takes, in an order no minted id decides.
     const page = db.$with('page').as(db.select(fieldsOf(placed, [...LINE_ROW_FIELDS, 'versionTicket', 'unitKey'] as const)).from(placed).where(and(eq(placed.place, 1), placed.matched))
         .orderBy(asc(placed.versionTicket), asc(placed.documentId), asc(placed.tableNo), asc(placed.lineNo)).limit(LINES_AS_ROWS_MOST + 1));
@@ -1017,13 +1029,13 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
         headsWithout: headsWithoutOf(db, read, headed, and(numbered, not(namesAll))!).as('heads_without'),
         statedTwice: sql<StatedTwice[] | null>`(SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('unit', u.unit, 'values', u.shown, 'valuesTotal', u.values_total)
             ORDER BY u.unit_nth) FROM (
-            SELECT w.unit_nth, ${asShown(read.scope.projectId, sql`pg_catalog.array_agg(w.unit ORDER BY w.value_nth)`, read.leaves)} AS unit, pg_catalog.min(w.values_total) AS values_total,
-                pg_catalog.jsonb_agg(${shownLine('w.line')} ORDER BY w.value_nth) FILTER (WHERE w.value_nth <= ${TWICE_SHOWN}::pg_catalog.int4) AS shown
+            SELECT w.unit_nth, ${unitGiven('w', 'value_nth')} AS unit, pg_catalog.min(w.values_total) AS values_total,
+                pg_catalog.jsonb_agg(${shownLine('w.line')} || ${valueGiven} ORDER BY w.value_nth) FILTER (WHERE w.value_nth <= ${TWICE_SHOWN}::pg_catalog.int4) AS shown
             FROM ${twice} AS w WHERE w.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4 GROUP BY w.unit_nth) AS u)`.as('stated_twice'),
         unitsStatedTwice: sql<number>`(SELECT pg_catalog.count(DISTINCT w.unit_key) FROM ${twice} AS w)::pg_catalog.int4`.as('units_stated_twice'),
         labelledTwice: sql<LabelledTwice[] | null>`(SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('unit', u.unit, 'lines', u.shown, 'linesTotal', u.lines_total)
             ORDER BY u.unit_nth) FROM (
-            SELECT r.unit_nth, ${asShown(read.scope.projectId, sql`pg_catalog.array_agg(r.unit ORDER BY r.line_nth)`, read.leaves)} AS unit, pg_catalog.min(r.lines_total) AS lines_total,
+            SELECT r.unit_nth, ${unitGiven('r', 'line_nth')} AS unit, pg_catalog.min(r.lines_total) AS lines_total,
                 pg_catalog.jsonb_agg(${shownLine('r.line')} ORDER BY r.line_nth) FILTER (WHERE r.line_nth <= ${TWICE_SHOWN}::pg_catalog.int4) AS shown
             FROM ${relabelled} AS r WHERE r.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4 GROUP BY r.unit_nth) AS u)`.as('labelled_twice'),
         unitsLabelledTwice: sql<number>`(SELECT pg_catalog.count(DISTINCT r.unit_key) FROM ${relabelled} AS r)::pg_catalog.int4`.as('units_labelled_twice'),
@@ -1038,7 +1050,7 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
             FROM ${placed} AS c WHERE (c.place = 1 AND NOT c.matched) OR (c.place = 4 AND c.matched))`).as('beside_matched'),
         ...FIRST,
     }).from(headed));
-    const { rows, counts: tallies } = countedPage(await db.with(named.lines, named.headed, candidates, fronts, placed, twice, labelled, renamed, relabelled, page, numberedPage, counts)
+    const { rows, counts: tallies } = countedPage(await db.with(named.lines, named.headed, candidates, fronts, placed, twice, labelled, renamed, relabelled, writings, page, numberedPage, counts)
         .select({
             counts: fieldsOf(counts, ['taken', 'repeated', 'later', 'tablesWithout', 'otherShape', 'headsWithout', 'statedTwice', 'unitsStatedTwice', 'labelledTwice',
                 'unitsLabelledTwice', 'matched', 'beside', 'one'] as const),
@@ -1792,10 +1804,19 @@ const RECORD_FIELDS = Object.keys(recordColumnsAs) as Array<keyof typeof recordC
 
 /** The most roles a summary of roles lists. */
 export const ROLES_LISTED = 30;
+/**
+ * What a cut of roles keeps first: a role by how many records write it, then by its text; one written by two tags of a name, by the writing of it that comes
+ * first so. A list of the writings apart would then hold no role that this one leaves out.
+ */
+function placeOfRole(role: AnyPgColumn, record: SQL): SQL {
+    const by = (written: SQL) => sql`ROW(-pg_catalog.count(DISTINCT ${record}) FILTER (WHERE ${written}), pg_catalog.min(${role}) FILTER (WHERE ${written}))`;
+    return sql`CASE WHEN pg_catalog.min(${role}) = pg_catalog.max(${role}) THEN ROW(-pg_catalog.count(DISTINCT ${record}), pg_catalog.min(${role}))
+        ELSE LEAST(${sql.join(NAME_TYPES.map((type) => by(sql`pg_catalog.strpos(${role}, ${sql.raw(`'[${type}_'`)}) > 0`)), sql`, `)}) END`;
+}
 
 /**
  * The roles the participant rows of the records the reader may read write, of a type and of a participant where named, each with how
- * many records write it, a name in it under any type, most first then by role: at most ROLES_LISTED, and how many there are. Asked, where one of those records writes it, and
+ * many records write it, a name in it under any type, most first then by role: at most ROLES_LISTED (placeOfRole), and how many there are. Asked, where one of those records writes it, and
  * every writer of one -- a namespace and its document's declared speaker --, none and null where not.
  */
 export async function readRoles(db: Executor, read: StoreRead & ClassRead & SaidAsked & { readonly typeName?: string; readonly participant?: string }) {
@@ -1803,10 +1824,12 @@ export async function readRoles(db: Executor, read: StoreRead & ClassRead & Said
     const classes = askedClass(db, read, [read.participant]);
     const asked = read.saidIn === true;
     const rows = await db.with(...withClasses(classes)).select({
+        // The first, since a statement sorts a group's rows once, for the first of its aggregates that takes them in an order: this one takes them all.
+        records: sql<number>`(pg_catalog.count(DISTINCT (${recordParticipants.clusterId}, ${recordParticipants.memoryId})))::pg_catalog.int4`,
         // Of a role that names nobody, the one that each writes; of one that does, as its reader is shown the names.
         role: sql<string>`COALESCE(${asShown(read.scope.projectId, sql`pg_catalog.array_agg(DISTINCT ${recordParticipants.role}) FILTER (WHERE pg_catalog.strpos(${recordParticipants.role}, '[') > 0)`, read.leaves)}, pg_catalog.min(${recordParticipants.role}))`,
-        records: sql<number>`(pg_catalog.count(DISTINCT (${recordParticipants.clusterId}, ${recordParticipants.memoryId})))::pg_catalog.int4`,
         roles: sql<number>`(pg_catalog.count(*) OVER ())::pg_catalog.int4`,
+        nth: sql<number>`(pg_catalog.row_number() OVER (ORDER BY pg_catalog.count(DISTINCT (${recordParticipants.clusterId}, ${recordParticipants.memoryId})) DESC, pg_catalog.min(${recordParticipants.role})))::pg_catalog.int4`,
         writers: asked ? sql<Array<[string, string, string | null]> | null>`pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(${memories.ownerKind}, ${memories.ownerId}, ${documents.speaker}))`
             : sql<Array<[string, string, string | null]> | null>`NULL::pg_catalog.jsonb`,
         // One record's, the least by its document: a text list, whose least is found in one pass.
@@ -1818,11 +1841,10 @@ export async function readRoles(db: Executor, read: StoreRead & ClassRead & Said
         .where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters), isNotNull(memories.typeVersion),
             read.typeName === undefined ? undefined : eq(memories.memoryType, read.typeName),
             read.participant === undefined ? undefined : isTagOf(recordParticipants.participant, read.participant, classes), classes?.held))
-        // Of as many records, by the least of its writings, whichever is given: a list cut leaves out no role that one of them would put in it.
         .groupBy(inOneWriting(recordParticipants.role))
-        .orderBy(desc(sql`2`), asc(sql`pg_catalog.min(${recordParticipants.role})`)).limit(ROLES_LISTED);
+        .orderBy(placeOfRole(recordParticipants.role, sql`(${recordParticipants.clusterId}, ${recordParticipants.memoryId})`)).limit(ROLES_LISTED);
     return {
-        roles: rows.map(({ role, records, writers, saidIn }) => ({ role, records, writers: (writers ?? []).map(([ownerKind, ownerId, speaker]) => ({ ownerKind, ownerId, speaker })),
+        roles: rows.sort((a, b) => a.nth - b.nth).map(({ role, records, writers, saidIn }) => ({ role, records, writers: (writers ?? []).map(([ownerKind, ownerId, speaker]) => ({ ownerKind, ownerId, speaker })),
             saidIn: saidIn === null ? null : [saidIn[0]!, Number(saidIn[1]), saidIn[2]!, saidIn[3]!, saidIn[4]!, saidIn[5]!] satisfies SaidIn as SaidIn })),
         total: rows[0]?.roles ?? 0,
     };
