@@ -10,7 +10,7 @@
 // `search-reached-through-its-doors`).
 
 import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, lte, not, or, sql, type SQL, type SQLWrapper, type Subquery, type WithSubquery } from 'drizzle-orm';
-import { CARD_OPENS, parseTags, REDACTED, VALUE_HIDDEN_ANYWHERE } from '../../../../packages/gbtag/src/index.ts';
+import { CARD_OPENS, oneWriting, parseTags, VALUE_HIDDEN_ANYWHERE } from '../../../../packages/gbtag/src/index.ts';
 import { unionAll, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import { CONTEXT_DOCUMENTS, CONTEXT_VERSIONS, type AnswerRestingRow, type DerivedSourceWrite, type SealedResult, type WireWrap } from '../../../../packages/masker-wire/src/index.ts';
@@ -384,7 +384,7 @@ const sameText = (column: Column, value: string): SQL => {
 /** A text as it shows itself: what hides a value in it a character that no text asked writes, and of a card the digits alone. */
 const shownOf = (text: Column | SQL): SQL => sql`pg_catalog.regexp_replace(pg_catalog.replace(${text}, ${sql.raw(`'${CARD_OPENS}', '*'), '${VALUE_HIDDEN_ANYWHERE}', E'\\x01', 'g'`)})`;
 /** Whether a text asked holds a tag, which it looks for in what a row stores; any other is looked for in what the row shows. */
-const asksATag = (text: string): boolean => parseTags(text).length > 0 || text.includes(REDACTED);
+const asksATag = (text: string): boolean => parseTags(text).length > 0;
 /** Whether a text holds one asked, letters' case aside, read as it is stored first: few hold it there, and it shows none that it does not store. */
 const holds = (held: Column | SQL, asked: SQL, ofATag: SQL): SQL => {
     const writes = (text: Column | SQL) => sql`pg_catalog.strpos(pg_catalog.lower(${text}), pg_catalog.lower(${asked})) > 0`;
@@ -400,12 +400,13 @@ const holdsOneAsked = (held: Column | SQL): SQL => holds(held, sql`asked.text`, 
 /** A list of texts one of which holds one of the texts asked, letters' case aside. */
 const someHoldsOne = (texts: Column, asked: readonly string[]): SQL =>
     sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text), ${askedTexts(asked)} WHERE ${holdsOneAsked(sql`held.text`)})`;
+/** A text that stores another as it is given, letters' case aside. */
+const stores = (held: Column | SQL, text: string): SQL => sql`(pg_catalog.strpos(pg_catalog.lower(${held}), pg_catalog.lower(${text}::pg_catalog.text)) > 0)`;
 /** A text holding a text, letters' case aside: a name's tag in it by the name's id first, which few rows hold, then under each type. */
 const holdsText = (held: Column | SQL, text: string): SQL => {
-    const stores = (one: string) => sql`(pg_catalog.strpos(pg_catalog.lower(${held}), pg_catalog.lower(${one}::pg_catalog.text)) > 0)`;
     const written = asRowsWrite(text);
-    if (written.length > 1) return sql`(${stores(nameIn(text)!)} AND (${sql.join(written.map(stores), sql` OR `)}))`;
-    return asksATag(text) ? stores(text) : holds(held, sql`${text}::pg_catalog.text`, sql`false`);
+    if (written.length > 1) return sql`(${stores(held, nameIn(text)!)} AND (${sql.join(written.map((one) => stores(held, one)), sql` OR `)}))`;
+    return asksATag(text) ? stores(held, text) : holds(held, sql`${text}::pg_catalog.text`, sql`false`);
 };
 /** A list of texts one of which holds a text, letters' case aside. */
 const someHolds = (texts: Column, text: string): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text) WHERE ${holdsText(sql`held.text`, text)})`;
@@ -1391,7 +1392,7 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
                 UNION SELECT r.cluster_id || ' ' || r.memory_id, NULL FROM ${recordsRead} r WHERE pg_catalog.strpos(r.record_texts, c.tag) > 0${also('r')}) h)`,
         rendering: renderingColumn(projectId, sql`${writings}`, sql`${audit}`, sql`SELECT pg_catalog.unnest(${texts(names.written)})`, [read.scope.clusterIds[0]!]),
         released: clear.release === undefined ? sql<string[] | null>`NULL` : releasedTags(projectId, { ...clear, release: clear.release }),
-        releasedClass: ofRelease === null ? sql<string[] | null>`NULL` : sql<string[] | null>`(SELECT pg_catalog.array_agg(DISTINCT t.tag) FROM ${ofRelease} AS c CROSS JOIN LATERAL pg_catalog.unnest(c.tags) AS t(tag))`,
+        classOf: ofRelease === null ? sql<Record<string, string[]> | null>`NULL` : sql<Record<string, string[]> | null>`(SELECT pg_catalog.jsonb_object_agg(c.asked, pg_catalog.to_jsonb(c.tags)) FROM ${ofRelease} AS c)`,
         releaseLine: releaseLine === null ? sql<string | null>`NULL` : sql<string | null>`(SELECT a.id FROM ${releaseLine} a)`,
     }).from(sql`${levels} AS l`);
     const passagesFound = clearHeldRows((row?.passages ?? []).map(([pid, space, documentId, ownerKind, ownerId, publication, ordinal, textNs, briefNs, isClear, version]) => ({
@@ -1437,7 +1438,8 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
         supports: new Set(supports.map((r) => `${r.clusterId} ${r.memoryId}`)),
         material: clearMaterialOf(row?.rendering, clear),
         releasedTags: row?.released ?? [],
-        releasedClass: identitiesOf([...clear.release?.tags ?? [], ...row?.releasedClass ?? []].join(' ')),
+        // Of the names let out alone: one that the levels keep since its admission stays its tag, which nothing ties to a name.
+        releasedClass: identitiesOf((row?.released ?? []).flatMap((tag) => [tag, ...row?.classOf?.[tag] ?? []]).join(' ')),
         releaseLine: row?.releaseLine ?? null,
     };
 }
@@ -1682,16 +1684,17 @@ function besideOf(db: Executor, read: StoreRead & RecordsBeside, classes: AskedC
     const ofPage = (column: string) => ofRow(rows, column);
     const ofRecord = and(eq(recordParticipants.projectId, ofPage('project_id')), eq(recordParticipants.clusterId, ofPage('cluster_id')),
         eq(recordParticipants.memoryId, ofPage('memory_id')));
-    // Who takes part, and as what: a name that the record lists under two of its tags once a role, by the first.
-    const who = [inOneWriting(recordParticipants.participant), inOneWriting(recordParticipants.role)] as const;
-    const each = db.selectDistinctOn([...who], {
+    // Who takes part, as what and when: a name that the record lists under two of its tags once, by the first. Two rows of one role in two periods stay two, as an
+    // erasure of those a role named may leave them.
+    const [one, as, ...when] = [inOneWriting(recordParticipants.participant), inOneWriting(recordParticipants.role), recordParticipants.rolePeriod, recordParticipants.rolePeriodLabel] as const;
+    const each = db.selectDistinctOn([one, as, ...when], {
         participant: recordParticipants.participant, role: recordParticipants.role, period: sql`${recordParticipants.rolePeriod}::pg_catalog.text`.as('period'),
         label: sql`${recordParticipants.rolePeriodLabel}`.as('label'), ordinal: recordParticipants.ordinal,
-    }).from(recordParticipants).where(ofRecord).orderBy(...who, asc(recordParticipants.ordinal)).as('each');
-    const shown = (most: number) => db.select().from(each).orderBy(asc(each.ordinal)).limit(most);
+    }).from(recordParticipants).where(ofRecord).orderBy(one, as, ...when, asc(recordParticipants.ordinal)).as('each');
+    const shown = (most: number) => db.select(fieldsOf(each, ['participant', 'role', 'period', 'label', 'ordinal'] as const)).from(each).orderBy(asc(each.ordinal)).limit(most);
     const counted = db.select({ n: sql`(pg_catalog.count(*))::pg_catalog.int4` }).from(each);
-    const itsRoles = (tag: string) => db.selectDistinctOn([who[1]], { role: recordParticipants.role, ordinal: recordParticipants.ordinal })
-        .from(recordParticipants).where(and(ofRecord, isTagOf(recordParticipants.participant, tag, classes))).orderBy(who[1], asc(recordParticipants.ordinal));
+    const itsRoles = (tag: string) => db.selectDistinctOn([as, ...when], { role: recordParticipants.role, ordinal: recordParticipants.ordinal })
+        .from(recordParticipants).where(and(ofRecord, isTagOf(recordParticipants.participant, tag, classes))).orderBy(as, ...when, asc(recordParticipants.ordinal));
     const roles = (tag: string) => sql`SELECT pg_catalog.array_agg(r.role ORDER BY r.ordinal) FROM (${itsRoles(tag)}) AS r`;
     const document = db.select({
         document: sql`pg_catalog.jsonb_build_object('projectId', ${documents.projectId}, 'clusterId', ${documents.clusterId}, 'documentId', ${documents.documentId},
@@ -2900,8 +2903,9 @@ export function besideShownAgain(db: Executor, projectId: SQLWrapper, entries: S
  */
 const frontMatches = (front: SQL, read: RecordFilter & Pick<HoldsAt, 'heldIn'>): SQL | undefined => {
     type Test = { readonly field: string; readonly passes: (value: SQL) => SQL };
-    const tests: Test[] = [...(read.fieldEquals ?? []).map((f) => ({ field: f.field, passes: (value: SQL) => sameText(value, f.value) })),
-        ...(read.fieldHolds ?? []).map((f) => ({ field: f.field, passes: (value: SQL) => holdsText(value, f.text) }))];
+    // Each name in one writing, however many a text holds: a front writes a value as its latest statement does, not as the one that chose the unit.
+    const tests: Test[] = [...(read.fieldEquals ?? []).map((f) => ({ field: f.field, passes: (value: SQL) => sameText(inOneWriting(value), oneWriting(f.value)) })),
+        ...(read.fieldHolds ?? []).map((f) => ({ field: f.field, passes: (value: SQL) => (asksATag(f.text) ? stores(inOneWriting(value), oneWriting(f.text)) : holdsText(value, f.text)) }))];
     const occurrence = sql`((${front}) -> 'occurrence') IS NOT NULL`;
     const atDay = ({ field, passes }: Test) => sql`(${occurrence} OR EXISTS (SELECT 1
         FROM pg_catalog.jsonb_array_elements((${front}) -> 'front') AS e, pg_catalog.jsonb_array_elements(e -> 'values') AS v
@@ -2966,7 +2970,7 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
     if (!isInt4(read.rows) || read.rows < 1 || read.rows > PAGE_ROWS_MOST) throw new InvalidCandidateQuery('a page holds a whole number of units');
     if (!Number.isSafeInteger(read.walkMost) || read.walkMost < 1) throw new InvalidCandidateQuery('a walk spends a whole number of microseconds');
     const classes = askedClass(db, read, [read.participant, read.mentions]);
-    const { unknownEvent, unknownDocument, unknownRole, mentionedOnly } = recordConditions(db, read, classes);
+    const { bound, unknownEvent, unknownDocument, unknownRole, mentionedOnly } = recordConditions(db, read, classes);
     // A key's field says what a unit is about, which its statements choose; a value's is what holds, tested on the front: its candidates the
     // units a statement of which states one of the values asked, each value perhaps another statement's.
     const onKey = <F extends { readonly field: string }>(fields: readonly F[] | undefined) => fields?.filter((f) => read.keyFields.includes(f.field));
@@ -3043,7 +3047,7 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
         noRolePeriod: counted(unknownRole ?? sql`false`).as('no_role_period'), mentionedOnly: counted(mentionedOnly ?? sql`false`).as('mentioned_only'),
         ...FIRST,
     }).from(memories).where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters), eq(memories.typeId, read.typeId),
-        placing ?? sql`false`)));
+        bound, placing ?? sql`false`)));
     const { rows, counts: { walkEnd: end, walkLeft: left, ...tallies } } = countedPage(await db.with(...withClasses(classes, candidates, units,
         ...(matches === undefined ? [] : [reach, ...(whole ? [] : [found]), walked]), page, counts))
         .select({
@@ -3416,8 +3420,8 @@ function nextOf(db: Executor, kept: ReturnType<typeof keptOf>, name: string, sta
         .innerJoin(kept, and(eq(recordParticipants.projectId, kept.projectId), eq(recordParticipants.clusterId, kept.clusterId), eq(recordParticipants.memoryId, kept.memoryId)))
         .where(and(not(isTagOf(recordParticipants.participant, start, classes)), unreached)).orderBy(one, asc(recordParticipants.participant)));
 }
-/** The identities a step reached under each tag that a row may list them by: `held`, and the tag it is reached by, `tag`. */
-const reachedAs = (next: ReturnType<typeof nextOf>): SQL => sql`(SELECT n.tag, h.held FROM ${next} AS n CROSS JOIN LATERAL pg_catalog.unnest(${tagsOfColumn(sql`n.tag`)}) AS h(held))`;
+/** The tags that a row may list by the identities a step reached, `held`. */
+const reachedAs = (next: ReturnType<typeof nextOf>): SQL => sql`(SELECT h.held FROM ${next} AS n CROSS JOIN LATERAL pg_catalog.unnest(${tagsOfColumn(sql`n.tag`)}) AS h(held))`;
 
 /** A step of a traversal as its statement holds it: its CTEs, in their order, and those its counts read. */
 type TraversalStep = {
@@ -3450,12 +3454,11 @@ export async function readTraversal(db: Executor, read: TraversalRead) {
     for (let level = 1; level <= read.depth; level++) {
         const name = `_${level}`;
         const before = steps.at(-1);
-        // The first step reaches the start, and its class; each next the identities the one before reached, each through the tag it was reached by, looked
-        // up in one map: a join of a step's identities, which the planner estimates at one row, would read them again for each link.
+        // The first step reaches the start, and its class; each next the identities the one before reached, a name under any of its tags, each a way of its own, as
+        // the records list it: the cap is one of each.
         const reaches = before === undefined ? anyOf(participant, [read.start]) : sql`${participant} = ANY((SELECT pg_catalog.array_agg(r.held) FROM ${reachedAs(before.next)} AS r)::pg_catalog.text[])`;
-        const via = before === undefined ? undefined : sql<string>`((SELECT pg_catalog.jsonb_object_agg(r.held, r.tag) FROM ${reachedAs(before.next)} AS r) ->> ${participant})`;
         const seen = and(...steps.map((s) => not(keptIn(s.kept, memories.clusterId, memories.memoryId))));
-        const { links, classed } = stepLinks(db, read, { name, reaches, ...(via === undefined ? {} : { via }), classOf: read.start, seen }, rule, before === undefined ? classes : null);
+        const { links, classed } = stepLinks(db, read, { name, reaches, classOf: read.start, seen }, rule, before === undefined ? classes : null);
         const ranked = rankedOf(db, classed, name);
         const { marked, degrees, undated } = stepDegrees(db, classed, name);
         const kept = keptOf(db, ranked, name, read.cap);

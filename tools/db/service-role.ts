@@ -684,7 +684,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const whole = await readUnitPage(db, units);
         const followed = await readUnitPage(db, { ...units, saidIn: true });
         const followedIn = await readUnitPage(db, { ...units, saidIn: true, heldIn: period });
-        const held = await readUnitPage(db, { ...units, ...filter, keyFields: ['name'], heldIn: period, after: '0'.repeat(32) });
+        const held = await readUnitPage(db, { ...units, ...filter, fieldHolds: [...filter.fieldHolds, { field: 'role', text: MAIL }], keyFields: ['name'], heldIn: period, after: '0'.repeat(32) });
         const keyed = await readUnitPage(db, { ...units, ...filter, fieldHolds: [], at: '0'.repeat(32) });
         const keyHeld = await readUnitPage(db, { ...units, ...filter, heldIn: period });
         const nameHeld = await readUnitPage(db, { ...units, ...filter, fieldEquals: [{ field: 'role', value: PARTICIPANT }], heldIn: period });
@@ -2811,12 +2811,15 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const [linked, itsRoot] = ['b1'.repeat(8), 'b0'.repeat(8)];
         const told = [(await searchPassagesAnswering(db, { ...read, generation: 1, question: `Who is [PERSON_${linked}]?`, vector: [1, ...new Array<number>(1535).fill(0)],
             embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()) })).classes, await readClasses(db, { ...read, generation: 1 }, [linked, itsRoot])];
-        // What a release tells its prompt by: the tags of its names' classes, read by the statement that reads its material.
+        // What a release tells its prompt by: the identities of the classes of the names it lets out, read by the statement that reads its material.
+        await db.execute(sql`INSERT INTO core.exit_switches (project_id, family, clear_policy, release_policy) VALUES (${PROJECT}, 'PERSON', 'on_request', 'on_request')
+            ON CONFLICT (project_id, family) DO UPDATE SET release_policy = 'on_request'`);
         const [project] = await db.execute<{ incarnation: string }>(sql`SELECT incarnation_id::pg_catalog.text AS incarnation FROM core.projects WHERE project_id = ${PROJECT}`);
         const { releasedClass } = await readAnswerMaterial(db, { reader: read.reader, scope: read.scope },
             { shown: [], restsOn: [], namespaces: [], results: [], cards: [], identities: [], written: [], documents: [], versions: [] },
             { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'reason', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000,
                 release: { tags: [`[PERSON_${linked}]`], destination: 'test-destination', retentionDays: 400, incarnation: project!.incarnation, generation: 1 } });
+        await db.execute(sql`UPDATE core.exit_switches SET release_policy = 'forbidden' WHERE project_id = ${PROJECT} AND family = 'PERSON'`);
         return first(ran.length === 9 && read.generation >= 1 ? undefined : `the class's reads ran at generation ${read.generation}`,
             JSON.stringify([...releasedClass].sort()) === JSON.stringify([itsRoot, linked]) ? undefined : `the identities of a release's class are ${JSON.stringify(releasedClass)}`,
             ...told.map((classes) => (JSON.stringify([...classes]) === JSON.stringify([[linked, itsRoot]]) ? undefined : `the classes a model is told are ${JSON.stringify([...classes])}`)));

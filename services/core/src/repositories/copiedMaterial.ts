@@ -161,7 +161,7 @@ export type CopyGate = {
  * The material the masker reads for a write's copied tags, of the column read, none where it read none: each holder whose Space the request's
  * gate admits the writer to, as a read naming that Space would -- a key's search, or its chat where it may not search --, and whose row the kernel then
  * decides `reader` reads in clear in the scope admitted (decideMemoryRead, readInClear); the writings of those, the wraps, the levels. One found by a
- * name's other tags holds it for its writer where each of those kinds of name may leave too, as a rendering lets such a name out (clearMaterial.ts).
+ * name's other tags holds it for its writer where the exits of those kinds of name let it out too.
  */
 export function copiedOf(column: CopiedColumn | null, reader: MemoryReader, gate: CopyGate, levels: CopyLevels): CopiedMaterial | undefined {
     if (column === null) return undefined;

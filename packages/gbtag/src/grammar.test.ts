@@ -64,13 +64,13 @@ test('@lesson a text with each name in one writing: a name\'s tag the same under
 });
 
 // @lesson -- red with a kind of tag left out of what stands for a value hidden, a card, which shows its last digits, taken for one of them, or a text of a user's own.
-test('@lesson what stands in a masked text for a value and shows nothing of it is each stored tag and REDACTED, whole, a card not; and nothing that a user writes, a tag\'s form among it, once escaped', () => {
+test('@lesson what stands in a masked text for a value and shows nothing of it is each stored tag, whole, a card not, nor REDACTED, which a reader reads as it is; and nothing that a user writes, a tag\'s form among it, once escaped', () => {
     const shown = (text: string) => text.replace(new RegExp(VALUE_HIDDEN_ANYWHERE, 'gu'), '<>');
-    const tags = [...TIER12_TYPES.map((type) => tier12Tag(type, ID)), ...TIER3_TYPES.flatMap((type) => [tier3Tag(type, NS, 1), tier3Tag(type, NS, 999_999)]), REDACTED];
+    const tags = [...TIER12_TYPES.map((type) => tier12Tag(type, ID)), ...TIER3_TYPES.flatMap((type) => [tier3Tag(type, NS, 1), tier3Tag(type, NS, 999_999)])];
     for (const tag of tags) assert.equal(shown(`x${tag}${tag}y`), 'x<><>y', tag);
     const card = cardTag('1234');
     assert.deepEqual([shown(`x${card}y`), card.startsWith(CARD_OPENS), card.slice(CARD_OPENS.length)], [`x${card}y`, true, '1234]']);
-    const own = ['', 'Rent [draft]', '[12]', '[ada]', '[A 1]', '[redacted]', ...tags.slice(0, -1), card, '[AMOUNT_1]', '[REF_2026]', '[A_]', `[PERSON_${ID}`, `[PERSON_${ID}_1]`].map(escapeLiterals);
+    const own = ['', 'Rent [draft]', '[12]', '[ada]', '[A 1]', '[redacted]', REDACTED, ...tags, card, '[AMOUNT_1]', '[REF_2026]', '[A_]', `[PERSON_${ID}`, `[PERSON_${ID}_1]`].map(escapeLiterals);
     for (const text of own) assert.deepEqual([shown(text), oneWriting(text), text.includes(CARD_OPENS), /\[(?:PERSON|ORGANIZATION|LOCATION)_/u.test(text)], [text, text, false, false], text);
 });
 

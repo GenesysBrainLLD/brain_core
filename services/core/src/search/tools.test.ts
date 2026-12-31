@@ -6,7 +6,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { parseTags, REDACTED } from '../../../../packages/gbtag/src/index.ts';
+import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
 import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
@@ -485,6 +485,22 @@ test('@lesson records: with an event period, the undated records are counted apa
     assert.equal(page.undated, 4);
     const undated = new Set([9, 19, 29].map((k) => W.agreements[k]!));
     assert.ok(page.rows.every((r) => recordsOfRow(r).every((id) => !undated.has(id))), 'no unit of an undated record inside');
+});
+
+// @lesson -- red with the counts beside a page of units taken of every record of the type, whatever else is asked (storeReads.ts, readUnitPage, recordConditions'
+// `bound`): a document that holds one agreement of no day said to hold four, or a record of another one said to name the participant.
+test('@lesson records: those a period could not place, and those that only name the participant, are counted among the records that every other filter keeps', async () => {
+    const [named] = await writeAlone(PROJECT, [{ type: 'agreement', statement: `${supplier(1)} quoted ${BUYER} a price.`, fields: { object: 'a quote' }, participants: [[supplier(1), 'supplier']] }]);
+    try {
+        const count = async (type: string, where: Record<string, unknown>, of: 'undated' | 'no_document_day' | 'no_role_period' | 'mentioned_only') => (await answered<RecordsReply>(records(s.db, AS_QUILL, { type, where })))[of] ?? 0;
+        const [year, day, roles] = [{ event_in: ['2023-01-01', '2023-12-31'] }, { document_in: '2023-03-01' }, { participant: PERSON(19), role_in: ['2023-01-01', '2023-12-31'] }];
+        const undated = [{}, { doc: D1 }, { doc: D2 }, { field: { object: 'Lot 9' } }, { field: { object: 'Lot 1' } }, { contains: { object: 'Lot 1' } }, { mentions: supplier(3) }].map((more) => count('agreement', { ...more, ...year }, 'undated'));
+        assert.deepEqual(await Promise.all(undated), [5, 3, 1, 1, 0, 1, 2], 'the quote\'s among them where nothing else is asked');
+        assert.deepEqual([await count('event', { participant: HUB, ...day }, 'no_document_day'), await count('event', { participant: HUB, field: { name: 'The hub met in March, 0.' }, ...day }, 'no_document_day')], [70, 1]);
+        assert.deepEqual([await count('person_role', roles, 'no_role_period'), await count('person_role', { field: { role: 'chair' }, ...roles }, 'no_role_period')], [1, 0]);
+        const naming = [{}, { doc: D1 }, { field: { object: 'Lot 3' } }, { field: { object: 'a quote' } }].map((more) => count('agreement', { participant: BUYER, ...more }, 'mentioned_only'));
+        assert.deepEqual(await Promise.all(naming), [1, 0, 0, 1]);
+    } finally { await s.sql`DELETE FROM core.memories WHERE project_id = ${PROJECT} AND memory_id = ${named!}`; }
 });
 
 // @lesson -- red with "document_in" read on the period a document covers: the register of 2023, issued in January 2024, was none of
@@ -1897,15 +1913,15 @@ test('@lesson a part asked of a field, of a table\'s lines or of a cell is looke
             assert.deepEqual(all, all.map(() => all[0]), `${part}: a field, a line's words, one of several, a cell`);
             return all[0];
         };
-        for (const [part, held] of [['698', [2, 3]], ['ada', [4]], ['ADA', [4]], ['face', []], ['person', []], ['identifier', []], ['_12', []], ['red', []], ['card', []], ['*4698', [3]], ['[', []], [']', [3]], ['lamppost', []],
+        for (const [part, held] of [['698', [2, 3]], ['ada', [4]], ['ADA', [4]], ['face', []], ['person', []], ['identifier', []], ['_12', []], ['red', [5]], ['card', []], ['*4698', [3]], ['[', [5]], [']', [3, 5]], ['lamppost', []],
             ['lamp', [0, 1, 2, 4, 6]], ['for a lamp', [1]], [code, [0, 2, 6, 7]], [`Lamp ${code}`, [0]], [value, [1]], [card, [3]], ['[REDACTED]', [5]]] as const) assert.deepEqual(await found(part), held, part);
         // Drawn: texts of tags, of brackets like them and of words, each part a stretch of one of them, whatever it cuts; asked alone and beside another.
         const next = seeded(698), pick = <T>(list: readonly T[]) => list[Math.floor(next() * list.length)]!;
         const pieces = [code, value, card, '[REDACTED]', `[PERSON_${'ada0'.repeat(4)}]`, `[EMAIL_${'6980'.repeat(4)}]`, '⟦REF_698]', '⟦PERSON_698]', '⟦CARD_*46]', '[12]', '[ada]', '[Ada 698]', '[', ']', 'Ada', 'face', '698', 'person', 'card 4698', 'Lamp', ', ', ' '];
         const texts = Array.from({ length: 240 }, () => Array.from({ length: 1 + Math.floor(next() * 5) }, () => pick(pieces)).join(pick(['', ' '])));
         const parts = Array.from({ length: 260 }, () => { const text = pick(texts), from = Math.floor(next() * text.length); return text.slice(from, from + 1 + Math.floor(next() * pick([3, 9, 30]))); }).map((part) => pick([part, part.toUpperCase(), part.toLowerCase()]));
-        const shown = (text: string) => parseTags(text).reduceRight((left, tag) => `${left.slice(0, tag.start)}${tag.kind === 'card' ? `*${tag.last4}]` : '\u0001'}${left.slice(tag.end)}`, text).replaceAll(REDACTED, '\u0001');
-        const holds = (text: string, part: string) => (parseTags(part).length > 0 || part.includes(REDACTED) ? text : shown(text)).toLowerCase().includes(part.toLowerCase());
+        const shown = (text: string) => parseTags(text).reduceRight((left, tag) => `${left.slice(0, tag.start)}${tag.kind === 'card' ? `*${tag.last4}]` : '\u0001'}${left.slice(tag.end)}`, text);
+        const holds = (text: string, part: string) => (parseTags(part).length > 0 ? text : shown(text)).toLowerCase().includes(part.toLowerCase());
         await s.sql.begin(async (tx) => { await tx`SET LOCAL session_replication_role = replica`; await tx`INSERT INTO core.table_lines ${tx(['', ...texts].map((text, i) => ({ project_id: PROJECT, document_id: doc, table_no: 2, line_no: i + 1, page: 2, ordinal: 2, cells: [text] })))}`; });
         const lines = async (filter: LineFilter) => (await readTableLines(s.db, { ...AS_QUILL, documentIds: [doc], tables: [2], ...filter, take: { rows: texts.length + 1 } })).rows.map((row) => row.lineNo - 2).filter((line) => line >= 0);
         const outside = { some: 0, inATag: 0 };
@@ -1977,16 +1993,23 @@ test('@lesson records: two statements of one fact, each under a tag of the name 
     const says = (id: string, owner: string, day: string, organization: string, value: string) => writeDocument({ id, owner, published: true, period: [day, day, 'the day it was said'],
         passages: [{ page: 1, text: `${organization} is audited by ${value}.` }], records: [{ type: 'organization_fact', passage: 1, statement: `${organization} is audited by ${value}.`,
             fields: { organization, attribute: 'auditor', value }, participants: [[organization, 'organization']], unit: { organization, attribute: 'auditor' } }] });
-    const ids = [0xe7, 0xe8, 0xe9, 0xea].map(documentId) as [string, string, string, string];
+    const ids = [0xe7, 0xe8, 0xe9, 0xea, 0xf2, 0xf3].map(documentId) as [string, string, string, string, string, string], yard = ORG(0x7b7);
+    const board = (tag: string) => `${PERSON(0x7b8)}, ${PERSON(0x7b9)}, ${PERSON(0x7ba)} and ${tag}`;
     await says(ids[0], WREN, '2026-01-10', harbour, asPlace);
     await says(ids[1], FERN, '2026-02-10', harbour, asFirm);
     await says(ids[2], WREN, '2026-01-10', dock, `Messrs ${asFirm}`);
     await says(ids[3], WREN, '2026-02-10', dock, `Messrs ${asPlace}`);
+    await says(ids[4], WREN, '2026-01-10', yard, board(asFirm));
+    await says(ids[5], FERN, '2026-02-10', yard, board(asPlace));
     try {
         const row = async (participant: string) => (await answered<RecordsReply>(records(s.db, AS_QUILL, { type: 'organization_fact', where: { participant } }))).rows[0]!;
         const [two, one] = [await row(harbour), await row(dock)];
         assert.deepEqual([two.front.value!.map((v) => [v.value, v.said_by.length]), two.undecided, two.challenged], [[[asFirm, 2]], undefined, undefined], 'two writers, one auditor, as the latest writes it');
         assert.deepEqual([one.front.value!.map((v) => [v.value, v.said_by.length]), one.since?.value, one.earlier], [[[`Messrs ${asPlace}`, 2]], '2026-01-10', undefined], 'one writer, the same auditor since the first');
+        // A value of more names than a filter is asked under every type of: found as each of its statements writes it, though the front writes the latest.
+        for (const tag of [asPlace, asFirm]) for (const where of [{ field: { value: board(tag) } }, { contains: { value: board(tag) } }, { field: { value: board(tag) }, held_in: ['2026-01-01', '2026-12-31'] }]) {
+            assert.equal((await answered<RecordsReply>(records(s.db, AS_QUILL, { type: 'organization_fact', where: { ...where, participant: yard } }))).rows.length, 1, JSON.stringify(where));
+        }
     } finally { for (const id of ids) await deleteDocument(id); }
 });
 
@@ -2003,11 +2026,23 @@ test('@lesson graph: a path goes on through a name whose next record lists it un
         const hops = path.hops.map((hop) => [hop.from, hop.shown.map((edge) => ids.indexOf(edge.record[1])).sort()]);
         // The first step's two records reach one name, by two tags, and the one beside it; from them the third record, and the form's with the one beside; then the last two.
         assert.deepEqual(hops, [[1, [0, 1]], [2, [2, 4]], [2, [3, 5]]]);
-        assert.deepEqual(path.hops[1]!.shown.map((edge) => edge.via).sort(), [[onePlace], [beside]].sort(), 'each record of the second step through one identity, by the tag it was met by');
+        assert.deepEqual(path.hops[1]!.shown.map((edge) => edge.via).sort(), [[oneFirm], [beside]].sort(), 'each record of the second step through one identity, by the tag that it lists');
         // A role held under the other tag is that identity's own, and a role that writes a name is asked by any of its tags.
         const own = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: first, depth: 2, roles: ['party'] }));
         assert.deepEqual(own.roles_held_by_the_entity_reached_through, { records: 4, of: 4 });
         assert.deepEqual(path.written_as_one_with, [{ tag: formFirm, records: 2, read_here: 2 }]);
+    } finally { await deleteDocument(doc); }
+});
+
+// @lesson -- red with a step's cap one for a name whichever of its tags its records list it by (storeReads.ts, stepLinks' `via`): forty records under each, and the graph keeps sixty.
+test('@lesson graph: the records that a step reaches through a name are cut by each of its tags apart, so that a name under two hides none that one alone would show', async () => {
+    const doc = documentId(0xf1), start = ORG(0x7c8), [asPlace, asFirm] = twoTagsOf(0x7c9), each = GRAPH_CAP - 20;
+    const link = (k: number, ...who: readonly string[]): RecordSpec => ({ type: 'event', passage: 1, statement: `Count ${k}.`, fields: { name: `Count ${k}` }, participants: who.map((tag) => [tag, 'party'] as const) });
+    await writeDocument({ id: doc, owner: WREN, published: true, passages: [{ page: 1, text: 'The counts.' }],
+        records: [link(0, start, asPlace), link(1, start, asFirm), ...Array.from({ length: 2 * each }, (_, k) => link(k + 2, k % 2 === 0 ? asPlace : asFirm))] });
+    try {
+        const path = await answered<GraphReply>(graph(s.db, AS_QUILL, { start, depth: 2 }));
+        assert.deepEqual([path.hops.map((hop) => [hop.from, hop.records]), path.cut_at], [[[1, 2], [1, 2 * each]], undefined]);
     } finally { await deleteDocument(doc); }
 });
 
@@ -2047,6 +2082,38 @@ test('@lesson entity and records: the forms written as one go on through a name 
         assert.deepEqual(listed.hops[0]!.shown.map((edge) => edge.participants.map((one) => [one.tag, one.role])).sort((a, b) => b.length - a.length)[0],
             [[started, `agent of ${keeperPlace}`], [keeperPlace, 'keeper']], 'who takes part, each once');
     } finally { for (const id of docs) await deleteDocument(id); }
+});
+
+// @lesson -- red with a participant's two rows of one role shown as one whatever their periods (storeReads.ts, besideOf): who was agent of two persons, both since erased, in 2019 and in
+// 2021, is shown to have been in 2019 alone.
+test('@lesson a participant whose two roles an erasure left alike is shown in each, with its period; a name listed under two of its tags in one role and one period, once', async () => {
+    const [agent, [asPlace, asFirm]] = [PERSON(0x7ca), twoTagsOf(0x7cb)], [early, late] = [['2019-01-01', '2019-12-31'], ['2021-01-01', '2021-12-31']] as const;
+    const [id] = await writeAlone(PROJECT, [{ type: 'person_role', statement: `${agent} was agent of two.`, fields: { holder: agent, role: 'agent' },
+        participants: [[agent, `agent of ${PERSON(0x7cc)}`, early], [agent, `agent of ${PERSON(0x7cd)}`, late], [asPlace, 'office', early], [asFirm, 'office', early], [asFirm, 'office', late]] }]);
+    try {
+        await s.sql`UPDATE core.record_participants SET role = 'agent of [REDACTED]' WHERE project_id = ${PROJECT} AND memory_id = ${id!} AND ordinal <= 2`;
+        const [row] = (await readCountedRecords(s.db, { ...AS_QUILL, typeName: 'person_role', participant: agent, participants: 12, rolesOf: agent })).rows;
+        assert.deepEqual([row!.participants!.map((one) => [one.participant, one.role, one.rolePeriod?.slice(1, 5)]), row!.participantsOfRecord, row!.classRoles],
+            [[[agent, 'agent of [REDACTED]', '2019'], [agent, 'agent of [REDACTED]', '2021'], [asPlace, 'office', '2019'], [asFirm, 'office', '2021']], 4, ['agent of [REDACTED]', 'agent of [REDACTED]']]);
+    } finally { await s.sql`DELETE FROM core.memories WHERE project_id = ${PROJECT} AND memory_id = ${id!}`; }
+});
+
+// @lesson -- red with the classes read of every name that a release was admitted with (storeReads.ts, readAnswerMaterial, `releasedClass`): one that the levels keep since stays its tag, and
+// the steps that ask for it, which tie nothing, are taken from the prompt as the shown one's are.
+test('@lesson a release is told the identities of the classes of the names that its statement lets out, and of no other it was admitted with', async () => {
+    const [let_out, also, kept, keptToo] = [PERSON(0x7e0), PERSON(0x7e1), ORG(0x7e2), ORG(0x7e3)], idOf = (tag: string) => tag.slice(-17, -1);
+    const g = await publishedClasses([[let_out, also], [kept, keptToo]]);
+    await searchWorld(s).member(PROJECT, SPACE, QUILL);
+    const session = await sessionProof(s, QUILL, 'data', Date.parse('2042-02-01T12:00:00Z'));
+    const [{ id }] = await s.sql<Array<{ id: string }>>`SELECT session_id AS id FROM core.authentication_sessions WHERE token_hash = ${session.tokenHash}` as unknown as [{ id: string }];
+    const [{ incarnation }] = await s.sql<Array<{ incarnation: string }>>`SELECT incarnation_id::text AS incarnation FROM core.projects WHERE project_id = ${PROJECT}` as unknown as [{ incarnation: string }];
+    await s.sql`INSERT INTO core.exit_switches (project_id, family, clear_policy, release_policy) VALUES (${PROJECT}, 'PERSON', 'on_request', 'on_request'), (${PROJECT}, 'ORGANIZATION', 'on_request', 'forbidden')`;
+    try {
+        const read = await readAnswerMaterial(s.db, AS_QUILL, { shown: [], restsOn: [], namespaces: [], results: [], cards: [], identities: [], written: [], documents: [], versions: [] },
+            { subject: QUILL, recipient: { kind: 'session', session: id }, want: 'reason', clear: ['PERSON', 'ORGANIZATION'], at: session.at,
+                release: { tags: [let_out, kept], destination: 'test-destination', retentionDays: 30, incarnation, generation: g } });
+        assert.deepEqual([read.releasedTags, [...read.releasedClass].sort()], [[let_out], [idOf(let_out), idOf(also)]]);
+    } finally { await s.sql`DELETE FROM core.exit_switches WHERE project_id = ${PROJECT}`; }
 });
 
 // @lesson -- red with the graph's cap counted by each tag of the start's class (storeReads.ts, stepLinks' via), and with a page of a

@@ -73,10 +73,10 @@ export function oneWriting(text: string): string {
 }
 
 /**
- * What stands in a masked text in the place of a value and shows nothing of it, wherever it is, as the text of a pattern: any tag but a card's, and REDACTED. No words
- * of a user's own read as a tag: the escape (escape.ts) leaves none that begins as one does. And how a card's tag begins, before the digits that it shows.
+ * What stands in a masked text in the place of a value and shows nothing of it, wherever it is, as the text of a pattern: any tag but a card's. No words of a user's own
+ * read as a tag: the escape (escape.ts) leaves none that begins as one does. And how a card's tag begins, before the digits that it shows.
  */
-export const VALUE_HIDDEN_ANYWHERE = `\\[(?:[A-Z]+_[0-9a-f_]+|${REDACTED.slice(1, -1)})\\]`;
+export const VALUE_HIDDEN_ANYWHERE = '\\[[A-Z]+_[0-9a-f_]+\\]';
 export const CARD_OPENS = '[CARD_*';
 
 const isCounter = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= MAX_COUNTER;
