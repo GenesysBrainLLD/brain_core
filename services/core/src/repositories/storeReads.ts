@@ -828,7 +828,7 @@ export const LINES_AS_ROWS_MOST = 2_000;
 function columnAt(head: Column, ref: ColumnRef): SQL<number | null> {
     if ('names' in ref) {
         // Each name asked as a first line may write it, all its writings at its own place in the list.
-        const written = ref.names.flatMap((name, rank) => asRowsWrite(name).map((one) => [one, rank] as const));
+        const written = ref.names.flatMap((name, rank) => asRowsWrite(name).map((one): [string, number] => [one, rank]));
         return sql`(SELECT h.at::pg_catalog.int4 FROM pg_catalog.unnest(${head}) WITH ORDINALITY AS h(name, at),
             ROWS FROM (pg_catalog.unnest(${sql.param(written.map(([name]) => name))}::pg_catalog.text[]), pg_catalog.unnest(${sql.param(written.map(([, rank]) => rank))}::pg_catalog.int4[])) AS n(name, rank)
             WHERE pg_catalog.lower(pg_catalog.btrim(h.name)) = pg_catalog.lower(pg_catalog.btrim(n.name)) ORDER BY n.rank, h.at LIMIT 1)`;
@@ -3468,7 +3468,7 @@ export async function readTraversal(db: Executor, read: TraversalRead) {
         steps.push({ ctes: [links, classed, ranked, marked, degrees, undated, kept, next], ranked, degrees, undated, kept, next });
     }
     // The forms' records under the same filters, none seen, no class, a name's under any of its tags: what the reply says of each form, read beside the traversal.
-    const formOf = new Map((read.forms ?? []).flatMap((form) => tagsOfTag(form).map((tag) => [tag, form] as const)));
+    const formOf = new Map((read.forms ?? []).flatMap((form) => tagsOfTag(form).map((tag): [string, string] => [tag, form])));
     const forms = stepLinks(db, read, { name: '_forms', reaches: anyOf(participant, [...formOf.keys()]), via: sql<string>`(${JSON.stringify(Object.fromEntries(formOf))}::pg_catalog.jsonb ->> ${participant})` }, rule, null);
     const formsRanked = rankedOf(db, forms.classed, '_forms');
     const ofSteps = steps.map((s, at) => db.select({ level: sql<number>`${at + 1}::pg_catalog.int4`.as('level'), ...fieldsOf(s.kept, KEPT_FIELDS) }).from(s.kept));
