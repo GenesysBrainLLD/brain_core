@@ -53,11 +53,11 @@ the job's state, the Spaces, the catalog and the feed are signed calls. It reads
 on a line's length: a host that never ends a line grows the server's memory until the host ends it.
 
 **How it ends.** At its input's end, and at a `SIGTERM`, a `SIGINT` or a `SIGHUP` though that input is left open, it reads no more. It gives
-up the calls that only read, which get no answer, waits three seconds at the most for those that may write, answers each, and ends -- a
-second later at the most where the host reads its output no more. A second signal ends it at once. A write whose own answer has not come in
-those three seconds is answered as a call refused, `interrupted`, whose next step says whether it may have been made. So a host that holds
-no answer to a write, or that one, looks before it sends it again: its agent searches for what the write says, since the server, started
-again, would send the same call as another write.
+up the calls that only read, which get no answer, waits three seconds at the most for those that may write, answers each, and ends once the
+host has read its output, or, after a signal, a second later at the most. A second signal ends it at once. A write whose own answer has not
+come in those three seconds is answered as a call refused, `interrupted`, whose next step says whether it may have been made. So a host that
+holds no answer to a write, or that one, looks before it sends it again: its agent searches for what the write says, since the server,
+started again, would send the same call as another write.
 
 A host runs it as a command in that folder, the key's file in its environment, and a `PATH` that holds the folders of `gb` and of Node and
 the system's own, `/usr/bin` and `/bin`, whose tools `gb`'s launcher calls. In a host's configuration, that is:

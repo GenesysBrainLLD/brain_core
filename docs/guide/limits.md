@@ -636,6 +636,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **On Linux an item that is none of `gb`'s, left in the place of the administrator's session, costs that session its item too**: the
   keychain's tool removes the two together. The session kept there then lives to its end, 15 minutes at the most from its sign-in, which `gb`
   says; `gb auth login --close-compromise` ends it before.
+- **A logout at the instant of a `gb auth login` can miss the administrator's session**: the keychain's tool gives one item at a time, so a
+  sign-in takes the person's own out, to end another person's behind it, and puts it back. A logout in another terminal between the two
+  finds none there, and the session lives to its end, 15 minutes at the most from its sign-in: run the logout again.
 - **No answer carries a CORS header**: the core and the edge send no `Access-Control-*` header, so a web page cannot call them from a
   browser on another origin. A browser application calls through a server of its own.
 - **An MCP host's sign-in decides one flow at a time in a browser**: of two started together, the later decides as a rule, and the other's

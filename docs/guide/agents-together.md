@@ -64,8 +64,8 @@ other agent reads it.
 gb memories ingest --space $INBOX --content 'Halvard Quensel opened ticket LB-1042: the nightly export to the archive has failed since Monday with error 17. He asks for a fix this week.' --publish --wait
 ```
 
-`--wait` follows the write until a search finds it. The cards below are followed with `--wait-all`, to the end of their last stage: the
-records tool reads what that stage writes.
+`--wait` follows the write's job to its end: once it has succeeded, its passages are searched. The cards below are followed with
+`--wait-all`, to the end of their last stage: the records tool reads what that stage writes.
 
 The triage reads it with a search. The name comes as a tag:
 

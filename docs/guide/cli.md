@@ -69,7 +69,7 @@ alone, ends with it.
 
 - **The session has ended**, by its time or elsewhere: the next `gb --admin` signs in again, once, and says so. `gb --admin auth logout`
   ends it before its time, `gb auth logout` with the data plane's; where one could not be ended, the command says what may be left and what
-  to run, and exits other than 0.
+  to run, and exits other than 0; beside a keychain that says nothing of what it keeps, the logout of a file's session says so and exits 0.
 - **The keychain is locked, or there is none.** Each run of its tool has 5 seconds, two where the local MCP server's list of tools reads a
   key: unlock it before the command. `gb --admin` then does as with `--no-keep`, and says why. Any other command that would keep a secret is
   refused, `keychain_unavailable`: give it `--out <path>`, a new file at 0600 for `GB_CREDENTIALS` to name, in a folder that no other user
@@ -85,7 +85,8 @@ alone, ends with it.
 
 **A profile for each account.** Each `gb --admin` acts as whoever signed in for the session its profile keeps. If you administer from an
 account of its own, give it a profile of its own, `gb --profile <name> --admin`: under one profile, a `gb auth login` of either account ends
-the administrator's session of the other. A command, or a shell, acts as one person to its end: where the session kept has become another
+the administrator's session of the other. One with `--out`, into a file, ends none: `gb --admin` goes on as the other account, and says so
+where `GB_CREDENTIALS` names that file. A command, or a shell, acts as one person to its end: where the session kept has become another
 person's, it asks the core nothing with it, and a new one acts as them. Signed in with the wrong account, or refused `not_a_member`, run `gb
 --admin auth logout`: the next `gb --admin` signs in.
 

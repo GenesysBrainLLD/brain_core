@@ -23,7 +23,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
   `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`; a `gb auth login` of another person, kept
   in the keychain, ends the one of whoever was there before. A logout that could not end all says what may be left and what to run, its exit
-  status not 0; and a command, or a shell, administers as one person to its end.
+  status not 0, or 0 where it ended a file's session beside a keychain that says nothing of what it keeps; and a command, or a shell,
+  administers as one person to its end.
 - **A profile that keeps no administrator's session**: `gb profile add … --no-keep` writes one under which each `gb --admin` signs in and
   ends its session with it, as `--no-keep` has it do on one line. `gb auth status` says so.
 - **Help a person can read.** At a terminal, and with `--format text` anywhere, `gb --help` lists the commands by their groups, a line each
