@@ -678,9 +678,9 @@ export const stageJobId = (documentId: SQLWrapper, version: SQLWrapper, stage: n
 const LATER_STAGES = [2, 3] as const;
 
 /**
- * The later stages of a version, as far as each has begun, by their jobs' ids, which its document's id and its number make: null for a job
- * of no document, and for a version none has begun of. A scalar of the statement that holds the two and the project, two probes of the
- * key. A stage's job is enqueued by the commit of the one before it, so that none is missing between two of them.
+ * The later stages of a version whose jobs are there, by their ids, which its document's id and its number make: null for a job of no
+ * document, and for a version with none yet. A scalar of the statement that holds the two and the project, two probes of the key. A
+ * stage's job is enqueued by the commit of the one before it, so that none is missing between two of them; it may wait queued, as a brief does.
  */
 const laterStages = (projectId: SQLWrapper, documentId: SQLWrapper, version: SQLWrapper): SQL =>
     sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_array(l.stage, ${publicJobState(sql`l.state`)}, l.finished_at, l.outcome) ORDER BY l.stage) FROM core.ingest_jobs AS l
@@ -712,7 +712,7 @@ export type IngestJobView = {
     /** The document a page was received into, the core's id, and the version received, 0 where a newer one overtook it; none for a job of no document. */
     readonly documentId: string | null;
     readonly version: number | null;
-    /** The later stages of that version, as far as each has begun: null where the read did not ask for them. */
+    /** The later stages of that version whose jobs are there, one that waits among them: null where the read did not ask for them. */
     readonly laterStages: readonly LaterStageView[] | null;
 };
 
