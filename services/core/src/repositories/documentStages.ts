@@ -441,11 +441,11 @@ function located(text: string, lines: ReadonlyArray<readonly [number, number, st
 }
 
 /**
- * Whether a version newer than the job's was received that may still be committed, so that a brief written now would be for a version gone: a stage of it is
- * still to run, which is its first while the job's version is read, or a page of it came within `wait.quietMs` and is held for the ones to come. False where none
- * was received, as the document's own row says (`received`, its column of the statement), the queue not asked; once the brief has waited `wait.longestMs`, by its
- * own job's row; and for a newer version whose pages stopped half way, or whose first stage was refused or failed for good, since the version a reader goes on
- * reading has its brief all the same. Every instant is the server's.
+ * Whether a version newer than the job's was received that may still be committed, so that a brief written now would be for a version gone: a stage of it is queued
+ * or runs -- its first, for the document is still at the job's version --, or a page of it came within `wait.quietMs` and is held for the ones to come. False where
+ * none was received, as the document's own row says (`received`, its column of the statement), with no look at the queue; once the document has been without a brief
+ * for `wait.longestMs`, by the job's own row; and for a newer version whose pages stopped half way, or whose first stage was refused or failed for good, since the
+ * version a reader goes on reading has its brief all the same. Every instant is the server's.
  */
 function newerToCome(job: Pick<StageJob, 'projectId' | 'documentId' | 'version'>, wait: BriefWait, received: AnyColumn): SQL {
     const newer = (j: SQL): SQL => sql`${j}.project_id = ${job.projectId} AND ${j}.document_id = ${job.documentId} AND ${j}.document_version > ${job.version}::pg_catalog.int4`;
