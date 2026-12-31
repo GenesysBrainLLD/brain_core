@@ -472,6 +472,12 @@ test('@lesson every error answer names its request by the id as it was sent -- n
     assert.deepEqual(written.map((line) => [rawIdOf(line), 'error' in (JSON.parse(line) as Rpc)]), lines.map(() => [id, true]), 'each an error answer, its request\'s id as it was sent');
 });
 
+/** `signal`'s abort, waited for. */
+const aborted = (signal: AbortSignal): Promise<void> => new Promise((resolve) => {
+    if (signal.aborted) resolve();
+    else signal.addEventListener('abort', () => resolve(), { once: true });
+});
+
 /** A call held at the masker's model: its signal, and `goOn`, which has the double answer it. */
 type Held = { readonly signal: AbortSignal; readonly goOn: () => void };
 
@@ -943,10 +949,7 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
         assert.equal(signal.aborted, false, 'in flight at the masker\'s model');
         assert.equal(world.calls.mask, masked + 1);
         mcp.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 'held', reason: 'TEST cancellation' } }));
-        await new Promise<void>((resolve) => {
-            if (signal.aborted) resolve();
-            else signal.addEventListener('abort', () => resolve(), { once: true });
-        });
+        await aborted(signal);
         // The server goes on serving, and a request's answer after the cancellation comes before the run's end.
         const after = await mcp.request('after-cancel', 'tools/list');
         assert.equal(after.result?.resultType, 'complete');
@@ -955,22 +958,22 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
     // @lesson -- red with a write under way given up as the stdin closes (apps/cli/src/mcp/server.ts, serveMcp): the core makes it, and its host
     // is never told, so that it asks for it again and has it twice.
     await t.test('@lesson the stdin closed under two calls: the search is given up, unanswered, and the ingest is waited for, and answered as any, its job the core\'s', async () => {
-        const holds = [];
-        for (const [id, name, args] of [['last-search', 'genesysbrain_search', { projectId, spaces: [spaceId], question: 'Who met Grace Hopper?' }],
-            ['last', 'genesysbrain_ingest', { projectId, spaceId, content: 'Grace Hopper left Arlington for the TEST compiler.' }]] as const) {
-            const reached = ner.holdNext();
-            mcp.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: call(name, args) }));
-            holds.push(await reached);
-        }
-        const [search, ingest] = holds as [Held, Held];
+        const send = (id: string, name: string, args: Readonly<Record<string, unknown>>) => mcp.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: call(name, args) }));
+        // The search held at the core, past the masker's model, which takes one call at a time and is the ingest's to be held at.
+        const searching = new Promise<AbortSignal>((reached) => { world.hooks.onQuestion = (signal) => { reached(signal); return aborted(signal); }; });
+        send('last-search', 'genesysbrain_search', { projectId, spaces: [spaceId], question: 'Who met Grace Hopper?' });
+        const search = await searching;
+        const held = ner.holdNext();
+        send('last', 'genesysbrain_ingest', { projectId, spaceId, content: 'Grace Hopper left Arlington for the TEST compiler.' });
+        const ingest = await held;
+        assert.equal(search.aborted, false, 'both in flight as the stdin closes');
         const closed = mcp.close();
-        await new Promise<void>((resolve) => {
-            if (search.signal.aborted) resolve();
-            else search.signal.addEventListener('abort', () => resolve(), { once: true });
-        });
+        await aborted(search);
         assert.equal(ingest.signal.aborted, false, 'the server read its stdin\'s end, and the write goes on');
         ingest.goOn();
-        const { jobId } = textJson((await mcp.answer('last')).result);
+        const answered = await Promise.race([mcp.answer('last'), closed.then(() => null)]);
+        assert.ok(answered !== null, 'the server ended, the ingest unanswered');
+        const { jobId } = textJson(answered.result);
         assert.equal((await gb(['jobs', 'get', String(jobId)])).jobId, jobId);
         await closed;
     });
