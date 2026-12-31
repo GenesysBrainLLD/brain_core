@@ -612,7 +612,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none((await readPassages(db, { ...read, documentIds, pages: [1], ordinals: [1], tag: LONG_FORM })).rows),
             (await readPassages(db, { ...read, take: { rows: 1 } })).rows.length === 1 ? undefined : 'the passages of the scope are not the document\'s one',
             none((await readTableLines(db, { ...read, ...lines })).rows),
-            none((await readTableLines(db, { ...read, containsAll: [PARTICIPANT] })).rows),
+            none((await readTableLines(db, { ...read, containsAll: [PARTICIPANT, MAIL] })).rows),
             all.length === 1 && JSON.stringify(all[0]!.head) === JSON.stringify(['The gate', 'The role']) ? undefined : 'the table\'s line is not read beside its first',
             (await readCountedTableLines(db, read)).counts.matching === 1 ? undefined : 'the one line is not counted',
             none((await readTypes(db, { ...read, typeNames: ['gate_no_type'] })).rows),
@@ -642,6 +642,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const traversedForModel = await readTraversal(db, { ...traversal, moved: true, saidIn: true });
         const traversed = await readTraversal(db, traversal);
         const unfiltered = await readTraversal(db, { ...read, start: PARTICIPANT, depth: 1, cap: 60, participants: 12 });
+        // From an identity of one tag, whose links are read by it alone.
+        const ofMail = await readTraversal(db, { ...read, start: MAIL, depth: 1, cap: 60, participants: 12 });
         // Its counts as a list, whatever the order of the keys of the JSON they cross the wire in: each step's frontier and its cuts, then the rest.
         const countsOf = ({ levels, undated, reached, forms, places }: typeof traversed.counts) => JSON.stringify([levels.map((l) => [l.from, l.cut]), undated, reached,
             forms, places === null ? null : [places.passages, places.records]]);
@@ -668,7 +670,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none((await readNamePairs(db, { ...read, tag: MAIL })).rows),
             none((await readCountedRecords(db, { ...read, participant: MAIL })).rows),
             none(unfiltered.rows),
-            countsOf(unfiltered.counts) === nothingFrom([1]) ? undefined : `a traversal of the graph counted a record: ${countsOf(unfiltered.counts)}`,
+            ...[unfiltered, ofMail].map(({ counts }) => (countsOf(counts) === nothingFrom([1]) ? undefined : `a traversal of the graph counted a record: ${countsOf(counts)}`)),
             histories.every((h) => !h.found && h.total === 0 && h.statements.length === 0 && h.generation === 0) ? undefined
                 : `a unit's history read of a record of no type: ${JSON.stringify(histories)}`,
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0 })),
@@ -2809,7 +2811,14 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const [linked, itsRoot] = ['b1'.repeat(8), 'b0'.repeat(8)];
         const told = [(await searchPassagesAnswering(db, { ...read, generation: 1, question: `Who is [PERSON_${linked}]?`, vector: [1, ...new Array<number>(1535).fill(0)],
             embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()) })).classes, await readClasses(db, { ...read, generation: 1 }, [linked, itsRoot])];
+        // What a release tells its prompt by: the tags of its names' classes, read by the statement that reads its material.
+        const [project] = await db.execute<{ incarnation: string }>(sql`SELECT incarnation_id::pg_catalog.text AS incarnation FROM core.projects WHERE project_id = ${PROJECT}`);
+        const { releasedClass } = await readAnswerMaterial(db, { reader: read.reader, scope: read.scope },
+            { shown: [], restsOn: [], namespaces: [], results: [], cards: [], identities: [], written: [], documents: [], versions: [] },
+            { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'reason', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000,
+                release: { tags: [`[PERSON_${linked}]`], destination: 'test-destination', retentionDays: 400, incarnation: project!.incarnation, generation: 1 } });
         return first(ran.length === 9 && read.generation >= 1 ? undefined : `the class's reads ran at generation ${read.generation}`,
+            JSON.stringify([...releasedClass].sort()) === JSON.stringify([itsRoot, linked]) ? undefined : `the identities of a release's class are ${JSON.stringify(releasedClass)}`,
             ...told.map((classes) => (JSON.stringify([...classes]) === JSON.stringify([[linked, itsRoot]]) ? undefined : `the classes a model is told are ${JSON.stringify([...classes])}`)));
     });
     // What the masker reads of a person's stores, as the role (erasureMaterial.ts): an identity of its own with its value and a write's
