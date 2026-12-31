@@ -338,6 +338,7 @@
 {"from_module":"packages/gbtag/src/escape.test.ts","to_module":"packages/gbtag/src/grammar.ts","kind":"import"}
 {"from_module":"packages/gbtag/src/escape.ts","to_module":"packages/gbtag/src/grammar.ts","kind":"import"}
 {"from_module":"packages/gbtag/src/escape.ts","to_module":"packages/gbtag/src/unicode.ts","kind":"import"}
+{"from_module":"packages/gbtag/src/grammar.test.ts","to_module":"packages/gbtag/src/escape.ts","kind":"import"}
 {"from_module":"packages/gbtag/src/grammar.test.ts","to_module":"packages/gbtag/src/grammar.ts","kind":"import"}
 {"from_module":"packages/gbtag/src/index.ts","to_module":"packages/gbtag/src/escape.ts","kind":"re-export"}
 {"from_module":"packages/gbtag/src/index.ts","to_module":"packages/gbtag/src/grammar.ts","kind":"re-export"}
@@ -4844,9 +4845,11 @@
 {"from_module":"services/core/src/search/rows.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import-type"}
 {"from_module":"services/core/src/search/rows.ts","to_module":"services/core/src/search/written.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
+{"from_module":"services/core/src/search/tools.test.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/answer/reads.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/answer/serve.ts","kind":"import"}
+{"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/answer/testing/interference.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/catalog/typeContract.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/embedding/space.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/repositories/identityGenerations.ts","kind":"import"}

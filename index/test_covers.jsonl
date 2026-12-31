@@ -75,6 +75,7 @@
 {"test_file":"packages/client/src/workflow.test.ts","module":"tools/tests/pythonGuard.ts","kind":"spec"}
 {"test_file":"packages/gbtag/src/escape.test.ts","module":"packages/gbtag/src/escape.ts","kind":"lesson"}
 {"test_file":"packages/gbtag/src/escape.test.ts","module":"packages/gbtag/src/grammar.ts","kind":"lesson"}
+{"test_file":"packages/gbtag/src/grammar.test.ts","module":"packages/gbtag/src/escape.ts","kind":"lesson"}
 {"test_file":"packages/gbtag/src/grammar.test.ts","module":"packages/gbtag/src/grammar.ts","kind":"lesson"}
 {"test_file":"packages/gbtag/src/tagForm.test.ts","module":"packages/gbtag/src/index.ts","kind":"lesson"}
 {"test_file":"packages/gbtag/src/testing/summary.test.ts","module":"packages/gbtag/src/testing/summary.ts","kind":"lesson"}
@@ -2236,9 +2237,11 @@
 {"test_file":"services/core/src/search/readerView.test.ts","module":"services/core/src/repositories/vocabularySummary.ts","kind":"lesson"}
 {"test_file":"services/core/src/search/readerView.test.ts","module":"services/core/src/search/readerView.ts","kind":"lesson"}
 {"test_file":"services/core/src/search/tools.test.ts","module":"packages/db/src/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/search/tools.test.ts","module":"packages/gbtag/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/search/tools.test.ts","module":"packages/kernel-authorization/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/search/tools.test.ts","module":"services/core/src/answer/reads.ts","kind":"lesson"}
 {"test_file":"services/core/src/search/tools.test.ts","module":"services/core/src/answer/serve.ts","kind":"lesson"}
+{"test_file":"services/core/src/search/tools.test.ts","module":"services/core/src/answer/testing/interference.ts","kind":"lesson"}
 {"test_file":"services/core/src/search/tools.test.ts","module":"services/core/src/catalog/typeContract.ts","kind":"lesson"}
 {"test_file":"services/core/src/search/tools.test.ts","module":"services/core/src/embedding/space.ts","kind":"lesson"}
 {"test_file":"services/core/src/search/tools.test.ts","module":"services/core/src/repositories/identityGenerations.ts","kind":"lesson"}
