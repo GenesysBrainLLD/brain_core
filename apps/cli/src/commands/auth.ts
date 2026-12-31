@@ -6,12 +6,12 @@
 // and taken up by the next `gb --admin` with no browser (adminSession.ts), whoever signed in for it: said where that is another person than
 // the data plane's session is of, whose sign-in ends it. A PROCESS ADMINISTERS AS ONE PERSON to its end, the one of the first session it
 // opened: the session it finds next, or signs in for, is asked nothing where it is another's (actsAs). Under --no-keep, on a line or in the
-// profile, or on a system with no keychain, the session is in this process's memory alone, bound to a key WebCrypto makes NOT EXTRACTABLE, which no code of the process can
-// write anywhere, and closed with a logout at the end; so it is where a keychain was to keep it and did not, its key, which that keychain was
-// handed, held so from then on. The flow separates the privileges, it does not prove a person is there. EACH COMMAND NAMES THE SESSION IT
-// ACTS ON, called with it alone (context.ts picks none for them): `gb auth logout` ends each of the administrator's kept and then the data
-// plane's, `gb --admin auth logout` the administrator's alone; `gb auth rotate-key` gives the data plane's a new key, refused under
-// `gb --admin`, and where the environment names another credential, a file never written over.
+// profile, or on a system with no keychain, the session is in this process's memory alone, bound to a key WebCrypto makes NOT EXTRACTABLE,
+// which no code of the process can write anywhere, and closed with a logout at the end; so it is where a keychain was to keep it and did not,
+// its key, which that keychain was handed, held so from then on. The flow separates the privileges, it does not prove a person is there. EACH
+// COMMAND NAMES THE SESSION IT ACTS ON, called with it alone (context.ts picks none for them): `gb auth logout` ends each of the
+// administrator's kept and then the data plane's, `gb --admin auth logout` the administrator's alone; `gb auth rotate-key` gives the data
+// plane's a new key, refused under `gb --admin`, and where the environment names another credential, a file never written over.
 
 import { spawn } from 'node:child_process';
 import {
@@ -177,8 +177,8 @@ async function takenUp(ctx: Context): Promise<Credential | Keeping | null> {
 
 /**
  * The administrator's session signed in for, and kept in the keychain. Where no keychain keeps it, said once with why, or where none is to
- * (keepsNone), the keychain asked nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory. Null where
- * whoever signed in is another person than the process acts as: what the keychain keeps is theirs there, and what it does not is closed.
+ * (keepsNone), the keychain asked nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory. Null
+ * where whoever signed in is another person than the process acts as: what the keychain keeps is theirs there, and what it does not is closed.
  */
 async function signedInFor(ctx: Context, { keeps, why: unkept }: Keeping): Promise<Credential | null> {
     let why = unkept;
@@ -360,8 +360,9 @@ export const login: Handler = {
 
 /**
  * On the stderr, whether the keychain keeps an administrator's session of the profile, and until when: never what holds it; and that the
- * profile keeps none, where it was made so, one kept before it said beside it. A keychain that does not say is said, and refuses nothing here; but one that did not answer in its bound refuses the command where the credential it calls
- * with is the keychain's too, which would only be waited for again.
+ * profile keeps none, where it was made so, one kept before it said beside it. A keychain that does not say is said, and refuses nothing here;
+ * but one that did not answer in its bound refuses the command where the credential it calls with is the keychain's too, which would only be
+ * waited for again.
  */
 async function sayAdministratorKept(ctx: Context): Promise<void> {
     const say = printDiagnostic(ctx.io.streams);

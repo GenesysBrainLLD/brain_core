@@ -3,11 +3,12 @@
 // (~/.config when it is not set), written by the user's own gesture, `gb profile add`, each naming the core's canonical origin, the
 // environment the masker's certificates must name, the provider's issuer and the CLI's client there, the anchor they are verified with,
 // a macOS keychain file other than the default, that it keeps no administrator's session, where it was made so, and, for a core behind a
-// terminator on this machine and for the suites, a loopback address. The manifest, genesysbrain.json in the working folder, names the project, the app, the Spaces and at most a profile and the
-// endpoint it expects, refused where that is not the profile's, so that a repository's file never sends the bearer and the proofs to a
-// host of its own (the core's `htu` closes it; this takes the silent case away). THE STATE, in $XDG_STATE_HOME/genesysbrain/
-// (~/.local/state): each profile's anchor state, so that a certificate rolled back is refused across runs, and the masker's
-// certificates the core served; and the machine's record of the keys it issued, which `gb keys adopt` warns from (keysHere.ts).
+// terminator on this machine and for the suites, a loopback address. The manifest, genesysbrain.json in the working folder, names the
+// project, the app, the Spaces and at most a profile and the endpoint it expects, refused where that is not the profile's, so that a
+// repository's file never sends the bearer and the proofs to a host of its own (the core's `htu` closes it; this takes the silent case away).
+// THE STATE, in $XDG_STATE_HOME/genesysbrain/ (~/.local/state): each profile's anchor state, so that a certificate rolled back is refused
+// across runs, and the masker's certificates the core served; and the machine's record of the keys it issued, which `gb keys adopt` warns
+// from (keysHere.ts).
 
 import { randomBytes } from 'node:crypto';
 import { closeSync, constants, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, rmSync, writeSync } from 'node:fs';

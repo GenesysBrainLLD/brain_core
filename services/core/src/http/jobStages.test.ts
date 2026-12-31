@@ -1,8 +1,8 @@
 // GET /v1/projects/{projectId}/jobs/{jobId}, how far the version of a write has come: beside the write's own end, which its version's first
 // stage writes, the stages after it, each once it has begun, by its own job's row -- its state, its end and its outcome --, to whoever may
-// read the job and asks for them (?fields=): a session of the subject that wrote, and an API key given ingest alone. None for a write that is not in its version: one
-// refused, one that changed nothing, one a later version took in. Each stage run as the worker runs it, on the stages' world
-// (repositories/testing/stageWorld.ts), every value invented. Needs a server: DATABASE_URL, or the pinned one (tools/db-up).
+// read the job and asks for them (?fields=): a session of the subject that wrote, and an API key given ingest alone. None for a write that is
+// not in its version: one refused, one that changed nothing, one a later version took in. Each stage run as the worker runs it, on the
+// stages' world (repositories/testing/stageWorld.ts), every value invented. Needs a server: DATABASE_URL, or the pinned one (tools/db-up).
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
