@@ -193,7 +193,7 @@ test("the run's keychain is made with its password on the program's input alone,
         program = 'cat; exit 3';
         await assert.rejects(doors.keychain.made(path, WAIT), /the run's keychain was not made: exit 3/, 'nor one the system refused');
         const clientKey = await generateClientKey({ extractable: true });
-        const kept = { format: 'gb-credential/1', kind: 'session', bearer: 'TEST-the-bearer-of-a-session', clientKey: await exportClientKey(clientKey) };
+        const kept = { format: 'gb-credential/1', kind: 'session', bearer: 'TEST-the-bearer-of-a-session', clientKey: await exportClientKey(clientKey), use: 'data' };
         program = `echo ${Buffer.from(JSON.stringify(kept)).toString('base64url')}`;
         const session = await doors.keychain.session(path, 'rehearsal');
         assert.deepEqual([session?.kind, session?.use, session?.bearer, session?.clientKey.thumbprint], ['session', 'data', kept.bearer, clientKey.thumbprint]);

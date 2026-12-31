@@ -7107,7 +7107,7 @@
 {"name":"ON_A_ROW","kind":"const","module":"services/core/src/http/logoutEpochEdge.test.ts","file":"services/core/src/http/logoutEpochEdge.test.ts","line":154,"exported":false}
 {"name":"ON_ERROR_STOP","kind":"const","module":"tools/db/ownPath.test.ts","file":"tools/db/ownPath.test.ts","line":29,"exported":false}
 {"name":"ON_FORMS","kind":"const","module":"tools/clients/openedTools.test.ts","file":"tools/clients/openedTools.test.ts","line":86,"exported":false}
-{"name":"ON_LINUX","kind":"const","module":"tools/clients/testing/secretTool.ts","file":"tools/clients/testing/secretTool.ts","line":60,"exported":false}
+{"name":"ON_LINUX","kind":"const","module":"tools/clients/testing/secretTool.ts","file":"tools/clients/testing/secretTool.ts","line":63,"exported":false}
 {"name":"OP","kind":"const","module":"services/core/src/http/edgeTokenRoute.test.ts","file":"services/core/src/http/edgeTokenRoute.test.ts","line":19,"exported":false}
 {"name":"OPEN","kind":"const","module":"packages/db/src/index.ts","file":"packages/db/src/index.ts","line":310,"exported":false}
 {"name":"OPEN","kind":"const","module":"tools/clients/nextSteps.test.ts","file":"tools/clients/nextSteps.test.ts","line":1251,"exported":false}
@@ -10005,7 +10005,7 @@
 {"name":"SCRIPT","kind":"const","module":"tools/clients/pythonSdk.test.ts","file":"tools/clients/pythonSdk.test.ts","line":36,"exported":false}
 {"name":"SCRIPT","kind":"const","module":"tools/db/textsearch.test.ts","file":"tools/db/textsearch.test.ts","line":21,"exported":false}
 {"name":"SCRIPT","kind":"const","module":"tools/sealed/firstContext.test.ts","file":"tools/sealed/firstContext.test.ts","line":47,"exported":false}
-{"name":"SCRIPT","kind":"function","module":"tools/clients/testing/secretTool.ts","file":"tools/clients/testing/secretTool.ts","line":28,"exported":false}
+{"name":"SCRIPT","kind":"function","module":"tools/clients/testing/secretTool.ts","file":"tools/clients/testing/secretTool.ts","line":31,"exported":false}
 {"name":"SCRIPTS","kind":"const","module":"services/masker/src/calls/erasure.test.ts","file":"services/masker/src/calls/erasure.test.ts","line":773,"exported":false}
 {"name":"SCRIPTS","kind":"const","module":"services/masker/src/pipeline/counters.test.ts","file":"services/masker/src/pipeline/counters.test.ts","line":55,"exported":false}
 {"name":"SCRIPTS","kind":"const","module":"tools/clients/nextSteps.test.ts","file":"tools/clients/nextSteps.test.ts","line":662,"exported":false}
@@ -15890,7 +15890,7 @@
 {"name":"decodeWith","kind":"function","module":"services/masker/src/pipeline/urls.test.ts","file":"services/masker/src/pipeline/urls.test.ts","line":39,"exported":false}
 {"name":"decoded","kind":"function","module":"services/masker/src/pipeline/mask.sheets.test.ts","file":"services/masker/src/pipeline/mask.sheets.test.ts","line":25,"exported":false}
 {"name":"decoded","kind":"function","module":"tools/clients/sdkVectors.test.ts","file":"tools/clients/sdkVectors.test.ts","line":90,"exported":false}
-{"name":"decoded","kind":"function","module":"tools/clients/testing/secretTool.ts","file":"tools/clients/testing/secretTool.ts","line":62,"exported":false}
+{"name":"decoded","kind":"function","module":"tools/clients/testing/secretTool.ts","file":"tools/clients/testing/secretTool.ts","line":65,"exported":false}
 {"name":"decoded","kind":"function","module":"tools/final-proof/relay.ts","file":"tools/final-proof/relay.ts","line":114,"exported":false}
 {"name":"decodedWithMarks","kind":"function","module":"services/masker/src/pipeline/derived.ts","file":"services/masker/src/pipeline/derived.ts","line":300,"exported":false}
 {"name":"decoder","kind":"const","module":"packages/anchor/src/gbkey.ts","file":"packages/anchor/src/gbkey.ts","line":134,"exported":false}
@@ -24643,7 +24643,7 @@
 {"name":"secretName","kind":"function","module":"tools/surface/cliProbe.ts","file":"tools/surface/cliProbe.ts","line":65,"exported":false}
 {"name":"secretServiceKeychain","kind":"function","module":"apps/cli/src/store.ts","file":"apps/cli/src/store.ts","line":244,"exported":false}
 {"name":"secretSites","kind":"function","module":"tools/surface/cliProbe.ts","file":"tools/surface/cliProbe.ts","line":226,"exported":false}
-{"name":"secretTool","kind":"function","module":"tools/clients/testing/secretTool.ts","file":"tools/clients/testing/secretTool.ts","line":70,"exported":true}
+{"name":"secretTool","kind":"function","module":"tools/clients/testing/secretTool.ts","file":"tools/clients/testing/secretTool.ts","line":73,"exported":true}
 {"name":"secretWalk","kind":"function","module":"tools/surface/rules.ts","file":"tools/surface/rules.ts","line":210,"exported":true}
 {"name":"secrets","kind":"const","module":"services/core/src/process/schema.test.ts","file":"services/core/src/process/schema.test.ts","line":488,"exported":false}
 {"name":"secrets","kind":"const","module":"services/masker/src/custody/backup.test.ts","file":"services/masker/src/custody/backup.test.ts","line":43,"exported":false}

@@ -1263,7 +1263,7 @@
 {"path":"tools/clients/testing/provider.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":193,"is_test":false}
 {"path":"tools/clients/testing/python.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":19,"is_test":false}
 {"path":"tools/clients/testing/sealedZone.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":57,"is_test":false}
-{"path":"tools/clients/testing/secretTool.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":97,"is_test":false}
+{"path":"tools/clients/testing/secretTool.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":100,"is_test":false}
 {"path":"tools/clients/testing/world.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":410,"is_test":false}
 {"path":"tools/clients/typedWrites.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":377,"is_test":true}
 {"path":"tools/clients/vectors.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":2466,"is_test":false}

@@ -21,7 +21,10 @@ export type SecretTool = {
     readonly calls: () => string[];
     readonly forget: () => void;
     readonly put: (service: string, account: string, secret: string) => void;
-    /** How the tool answers from here on: as it does, as one the service's bus does not reach, never, or once the same was asked twice. */
+    /**
+     * How the tool answers from here on: as it does, as one the service's bus does not reach, never, or once the same was asked twice. A run
+     * that never answers ends with nothing done once the suite has the tool answer otherwise, or is over: its CLI may have been killed.
+     */
     readonly answers: (how: 'as it does' | 'no bus' | 'never' | 'in pairs', verbs?: readonly ('store' | 'lookup' | 'clear')[]) => void;
 };
 
@@ -32,7 +35,7 @@ case "$1" in --label=*) shift;; esac
 printf '%s %s\\n' "$verb" "$*" >> "$dir/calls"
 if [ -f "$dir/how-$verb" ]; then
   case "$(cat "$dir/how-$verb")" in
-    never) exec sleep 600;;
+    never) while [ -f "$dir/how-$verb" ]; do sleep 0.05; done; exit 1;;
     'in pairs') until [ "$(grep -cxF -- "$verb $*" "$dir/calls")" -ge 2 ]; do sleep 0.05; done;;
     *) cat > /dev/null; echo 'secret-tool: Cannot autolaunch D-Bus without X11 $DISPLAY' >&2; exit 1;;
   esac
