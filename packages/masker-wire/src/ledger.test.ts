@@ -173,6 +173,8 @@ test('@lesson a listed document whose title an answer writes, each folded alike,
         ['C# style guide', 'TEST: the C\\# style guide.', [DOC_A], 'and of #'],
         ['Fees | Q3 <draft> ~ v2', 'TEST: FEES \\| Q3 \\<DRAFT\\> \\~ V2.', [DOC_A], 'and of |, < and ~'],
         ['C:\\docs\\ferry', 'TEST: the file C:docsferry.', [], 'a backslash before a letter, no escape'],
+        ...['[PERSON\\_aaaaaaaaaaaaaaaa]', '\\[ORGANIZATION\\_aaaaaaaaaaaaaaaa\\]', '[PERSON_AAAAAAAAAAAAAAAA]', '[LOCATION_aaaaaaaa\u200baaaaaaaa]'].map((tag) =>
+            ['Rota of [PERSON_aaaaaaaaaaaaaaaa]', `TEST: the rota of ${tag}.`, [DOC_A], `a name's tag escaped, in capitals or cut by what is not seen: ${tag}`] as const),
         ['İzmir feribot tarifesi', 'TEST: İZMİR FERİBOT TARİFESİ.', [], 'Turkic capitals, the language\'s own I and İ: declared'],
         ["Mike's notes", 'TEST: Mike\u2019s notes.', [], 'a typographic apostrophe against a straight one: declared'],
         ['Ferry 时刻表 2026', 'TEST：Ferry时刻表2026已更新。', [], 'spacing between scripts: declared'],
