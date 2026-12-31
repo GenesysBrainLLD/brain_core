@@ -974,7 +974,8 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
         const answered = await Promise.race([mcp.answer('last'), closed.then(() => null)]);
         assert.ok(answered !== null, 'the server ended, the ingest unanswered');
         const { jobId } = textJson(answered.result);
-        assert.equal((await gb(['jobs', 'get', String(jobId)])).jobId, jobId);
+        const job = await world.gb(['jobs', 'get', String(jobId)], file === null ? {} : { env: { GB_CREDENTIALS: file } });
+        assert.equal((JSON.parse(job.stdout) as { readonly jobId?: unknown }).jobId, jobId, job.stderr);
         await closed;
     });
 

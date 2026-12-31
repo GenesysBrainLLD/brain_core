@@ -1029,7 +1029,8 @@ test('@lesson no refusal of the CLI sends back what its user or a file of theirs
         // A keychain's item by its place, the profile by its role; a keychain's tool by its status, never what it printed; a session kept
         // by no item, the profile by its role.
         const { spawn, spawnSync } = childProcess;
-        const absent = t.mock.method(childProcess, 'spawn', ((_command: string, _args: string[], options: object) => spawn('/bin/sh', ['-c', 'exit 44'], options)) as never);
+        const notThere = process.platform === 'darwin' ? 44 : 1;
+        const absent = t.mock.method(childProcess, 'spawn', ((_command: string, _args: string[], options: object) => spawn('/bin/sh', ['-c', `exit ${notThere}`], options)) as never);
         syncBuiltinESMExports();
         try {
             await expect('gb auth logout, no session kept', refusedAs(at, ['--profile', profile, 'auth', 'logout']), 'credential_missing', 3,
