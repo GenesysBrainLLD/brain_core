@@ -1964,6 +1964,8 @@ test('@lesson of two columns that a table\'s first line names by one name\'s two
     try {
         const read = async (column: string) => (await readLinesAsRows(s.db, { ...AS_QUILL, day: TODAY, documentIds: [doc], value: { names: ['Price', column] }, unit: { names: [column] }, labels: [{ names: [column] }] })).rows
             .map((row) => [row.value, row.unit, row.labels]);
+        const first = await readLinesAsRows(s.db, { ...AS_QUILL, day: TODAY, documentIds: [doc], value: { names: [asPerson, 'Stall'] } });
+        assert.deepEqual(first.rows.map((row) => row.value), ['12', '7'], 'of two names asked, the first one\'s, by whichever tag, before the other\'s own column');
         const lines = async (column: string, text: string) => (await answered<TableLinesReply>(records(s.db, AS_QUILL, { type: 'table_line', where: { doc, cell: { [column]: text } } }))).rows.map((row) => row.line);
         for (const [column, cells] of [[asPlace, ['12', '7']], [asFirm, ['10', '8']], [asFirm.toLowerCase(), ['10', '8']], [asPerson, ['12', '7']]] as const) {
             assert.deepEqual(await read(column), cells.map((cell) => [cell, cell, [cell]]), column);
@@ -2037,10 +2039,10 @@ test('@lesson records: two statements of one fact, each under a tag of the name 
 // asked where no row writes the registry's (StoreRead, `leaves`), or lost on the way to what holds now (`unfiltered`).
 test('@lesson of a name that rows write under two tags a read gives the one that whoever is shown the name by either is shown it by, in each place where it gives one: the registry\'s type where a row writes it, else one of the reader\'s kinds', async () => {
     const names = [0xb00, 0xb01] as const, [x, y] = names, [place, firm, who] = ['LOCATION', 'ORGANIZATION', 'PERSON'].map((type) => (n: number) => tag(type, n)) as Array<(n: number) => string> as [(n: number) => string, (n: number) => string, (n: number) => string];
-    const docs = Array.from({ length: 14 }, (_, k) => documentId(0x8000 + k)), day = (k: number) => [`2026-01-0${k}`, `2026-01-0${k}`, 'the day it was said'] as const;
+    const docs = Array.from({ length: 16 }, (_, k) => documentId(0x8000 + k)), day = (k: number) => [`2026-01-0${k}`, `2026-01-0${k}`, 'the day it was said'] as const;
     const audited = (subject: string, value: string): RecordSpec => ({ type: 'organization_fact', passage: 1, statement: 'It is audited.', fields: { organization: subject, attribute: 'auditor', value }, participants: [[subject, 'organization']], unit: { organization: subject, attribute: 'auditor' } });
     const met = (...of: readonly Participant[]): RecordSpec => ({ type: 'event', passage: 1, statement: 'They met.', fields: { name: 'They met.' }, participants: of });
-    const [harbour, dock, host, guest, long] = [0xb10, 0xb11, 0xb12, 0xb13, 0xb14].map(ORG) as [string, string, string, string, string];
+    const [harbour, dock, host, guest, long, pier] = [0xb10, 0xb11, 0xb12, 0xb13, 0xb14, 0xb16].map(ORG) as [string, string, string, string, string, string];
     let at = 0;
     const page = (more: Partial<DocumentSpec>) => writeDocument({ id: docs[at++]!, owner: WREN, published: true, passages: [{ page: 1, text: 'Minutes.' }], records: [], ...more });
     // Each by the firm's tag first and by the place's after, or listed first: a value of two names, a correction's own, a role, who takes part and as what, a form, a stall and its label.
@@ -2051,6 +2053,11 @@ test('@lesson of a name that rows write under two tags a read gives the one that
     await page({ records: [audited(dock, place(x))], owner: FERN, period: day(3) });
     await s.sql`UPDATE core.memories SET asserts = 'corrects', mark_fields = ${s.sql.json({ value: ORG(0xb15) })}, tags = ARRAY(SELECT DISTINCT t COLLATE "C" FROM unnest(tags || ${[ORG(0xb15)]}::text[]) AS t ORDER BY 1),
         entity_anchors = ARRAY(SELECT DISTINCT t COLLATE "C" FROM unnest(entity_anchors || ${[ORG(0xb15)]}::text[]) AS t ORDER BY 1) WHERE project_id = ${PROJECT} AND memory_id = ${puts!}`;
+    // A correction that names the value by its other tag finds it wrong all the same.
+    await page({ records: [audited(pier, firm(x))], period: day(1) });
+    const [mends] = await page({ records: [audited(pier, ORG(0xb17))], period: day(2) });
+    await s.sql`UPDATE core.memories SET asserts = 'corrects', mark_fields = ${s.sql.json({ value: place(x) })}, tags = ARRAY(SELECT DISTINCT t COLLATE "C" FROM unnest(tags || ${[place(x)]}::text[]) AS t ORDER BY 1),
+        entity_anchors = ARRAY(SELECT DISTINCT t COLLATE "C" FROM unnest(entity_anchors || ${[place(x)]}::text[]) AS t ORDER BY 1) WHERE project_id = ${PROJECT} AND memory_id = ${mends!}`;
     await page({ records: [met([host, `agent for ${firm(x)}`]), met([host, `agent for ${place(x)}`])] });
     await page({ records: [met([guest, `clerk of ${place(x)}`], [guest, `clerk of ${firm(x)}`], [place(x), 'party'], [firm(x), 'party'])] });
     for (const as of [place, firm]) await page({ forms: [[as(0xb14), as(x)]] });
@@ -2067,10 +2074,10 @@ test('@lesson of a name that rows write under two tags a read gives the one that
         const own = await answered<EntityReply>(entity(s.db, read, { tag: host }, { now })), form = await answered<EntityReply>(entity(s.db, read, { tag: long }, { now }));
         const [met] = (await readCountedRecords(s.db, { ...read, typeName: 'event', participant: guest, participants: 12, rolesOf: guest })).rows;
         const read_ = async (documentIds: readonly string[]) => readLinesAsRows(s.db, { ...read, day: '2026-02-01', documentIds, value: { names: ['Rent'] }, unit: { names: ['Stall'] }, labels: [{ names: ['Stall'] }] });
-        return { value: await front(harbour), corrected: await front(dock), marks, nearest, role: own.roles.map((r) => r.role), form: form.written_as_one_with!.map((f) => ('tag' in f ? f.tag : f.word)),
+        return { value: await front(harbour), corrected: await front(dock), mended: await front(pier), marks, nearest, role: own.roles.map((r) => r.role), form: form.written_as_one_with!.map((f) => ('tag' in f ? f.tag : f.word)),
             takesPart: met!.participants!.map((one) => `${one.participant} ${one.role}`), itsRoles: met!.classRoles, label: (await read_(once)).rows.map((row) => row.labels), stall: ((await read_(twice)).counts.statedTwice ?? []).map((unit) => unit.unit) };
     };
-    const whole = (as: (n: number) => string) => ({ value: [`${as(x)} and ${as(y)}`], corrected: [as(x)], marks: [as(x)], nearest: [as(x)], role: [`agent for ${as(x)}`], form: [as(x)], takesPart: [`${guest} clerk of ${as(x)}`, `${as(x)} party`], itsRoles: [`clerk of ${as(x)}`], label: [[as(x)]], stall: [as(x)] });
+    const whole = (as: (n: number) => string) => ({ value: [`${as(x)} and ${as(y)}`], corrected: [as(x)], mended: [ORG(0xb17)], marks: [as(x)], nearest: [as(x), ORG(0xb17)], role: [`agent for ${as(x)}`], form: [as(x)], takesPart: [`${guest} clerk of ${as(x)}`, `${as(x)} party`], itsRoles: [`clerk of ${as(x)}`], label: [[as(x)]], stall: [as(x)] });
     const held = async (type: string, partsOnly = false) => { for (const n of names) await s.sql`INSERT INTO core.entity_identity ${s.sql({ project_id: PROJECT, entity_id: hex(n, 16), entity_class: 'name', entity_type: type, commitment: hex(n, 16).repeat(4), parts_only: partsOnly, type_version: 2 })}
         ON CONFLICT (project_id, entity_id) DO UPDATE SET entity_type = EXCLUDED.entity_type, parts_only = EXCLUDED.parts_only`; };
     try {

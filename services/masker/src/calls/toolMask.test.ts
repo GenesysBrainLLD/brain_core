@@ -162,6 +162,7 @@ test('@lesson a rare name is asked by its letters where the store looks for a te
         const { op, ...of } = step, asked = { ...lines, cell: { [quay]: 'Quill Bay' }, value: quay, label: [quay, 1], distinct: quay };
         assert.deepEqual((await ask('private', { steps: [step] })).steps, [{ op, ...Object.fromEntries(Object.keys(of).map((key) => [key, asked])) }]);
     }
+    assert.deepEqual((await ask('private', { steps: [{ op: 'sum', rows: { cell: { 'Rose Quay': ['Quill Bay', 'rent'] } } }] })).steps, [{ op: 'sum', rows: { cell: { [quay]: ['Quill Bay', 'rent'] } } }]);
     for (const [name, text] of [['participant', 'Quill Bay'], ['mentions', 'Quill Bay'], ['role', 'Quill Bay'], ['terms', 'Quill Bay'], ['terms', 'the Quill Bay lease']] as const) {
         assert.deepEqual(await where('agreement', { [name]: text }), { [name]: text.replace('Quill Bay', bay) }, name);
     }

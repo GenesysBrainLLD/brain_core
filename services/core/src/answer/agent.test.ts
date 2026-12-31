@@ -1444,14 +1444,16 @@ test('@lesson a release\'s prompt holds none of the question\'s entities, whose 
 
 // @lesson -- red with the steps handed to a release whole (agent.ts, stepsReleased; releasedSteps.ts): beside the name in clear the provider reads, in the
 // reply to a step that asked who it is, which tag left in the prompt is another writing of it; red with a tag left in a step's own words passed by; red with a step that says nothing of that sort changed, or
-// placed elsewhere than its line; with what is left out of a call said by nothing, so that its reply's counts read as another call's; and with the prompt of a request that leaves no such tag, or whose names
+// placed elsewhere than its line, or one of which nothing stays standing there; with what is left out of a call said by nothing, so that its reply's counts read as another call's; and with the prompt of a request that leaves no such tag, or whose names
 // are not tied yet, composed otherwise than whole.
 test('@lesson a release\'s prompt holds each step with nothing that ties a name it shows to a tag that it leaves, and the rest of it to the byte; where it leaves none, the whole', async () => {
     const other = '[PERSON_9f8e7d6c5b4a3928]', id = (tag: string) => tag.slice(tag.lastIndexOf('_') + 1, -1);
     const [asks, rows] = [toolCall('entity', { tag: PERSON }), toolCall('entity', { tag: PERSON, list: 'passages' })];
     const summary = { tag: PERSON, found: true, places: [{ document: DOC, passages: 1, records: 0 }], places_total: 1, roles: [], roles_total: 0, written_as_one_with: [{ tag: other, passages: 1, records: 0 }], note: 'TEST' };
     const passages = { tag: PERSON, list: 'passages', total: 2, returned: 2, complete: true, passages: [{ document: DOC, passage: 1, text: `${PERSON} paid.` }, { document: DOC, passage: 2, text: `${other} keeps the key.` }] };
-    const steps = [recordsCall, asks, rows, answer(`${PERSON}, whom the memory also writes ${other}, paid.`, []), toolCall('read', { doc: DOC, page: 1 })];
+    // Whom a tag that is left is: its summary, of which nothing stays, the number of its step passed by.
+    const theirs = { ...summary, tag: other, written_as_one_with: [] };
+    const steps = [recordsCall, asks, rows, answer(`${PERSON}, whom the memory also writes ${other}, paid.`, []), toolCall('read', { doc: DOC, page: 1 }), toolCall('entity', { tag: other })];
     const model = scripted((_call, n) => steps[n - 1] ?? { kind: 'values' });
     const composed: Array<{ readonly prompt: string; readonly written: ReadonlyArray<{ readonly at: number; readonly step: string }> }> = [];
     const release: Released = async (asked) => {
@@ -1459,13 +1461,13 @@ test('@lesson a release\'s prompt holds each step with nothing that ties a name 
         composed.push(...[asked(), shown([PERSON], [id(PERSON), id(other)]), shown([PERSON], [id(PERSON)]), shown([PERSON, other], [id(PERSON), id(other)])].map(({ prompt, written = [] }) => ({ prompt, written })));
         return null;
     };
-    await runAgent(input({ model, tools: tools((name, call) => (name === 'entity' ? (call.list === undefined ? summary : passages) : WHOLE_READ)), values: true, release }));
+    await runAgent(input({ model, tools: tools((name, call) => (name !== 'entity' ? WHOLE_READ : call.tag === other ? theirs : call.list === undefined ? summary : passages)), values: true, release }));
     const [whole, tied, alone, both] = composed as [typeof composed[0], typeof composed[0], typeof composed[0], typeof composed[0]];
     assert.ok(alone === composed[2] && alone.prompt === whole.prompt && both.prompt === whole.prompt, 'none left: the whole');
     const said = ({ prompt }: typeof whole) => { const lines = prompt.split('\n'); return lines.slice(lines.indexOf('The steps so far:') + 1, lines.findIndex((line) => line.startsWith('This is your last answer')) - 1); };
     const reply = (value: unknown) => `Its reply: ${JSON.stringify(value)}`;
     const [read, back] = [reply(WHOLE_READ), said(whole).find((line) => line.startsWith('It was sent back: '))!];
-    assert.deepEqual(said(whole), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply(summary), 'Step 3. Your call: ', reply(passages), 'Step 4. Your answer: ', back, 'Step 5. Your call: ', read], 'the control');
+    assert.deepEqual(said(whole), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply(summary), 'Step 3. Your call: ', reply(passages), 'Step 4. Your answer: ', back, 'Step 5. Your call: ', read, 'Step 6. Your call: ', reply(theirs)], 'the control');
     const { note, ...kept } = summary, whole_ = (value: unknown) => `Its reply, to the whole call: ${JSON.stringify(value)}`;
     assert.deepEqual(said(tied), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply({ ...kept, written_as_one_with: [], written_as_one_with_total: 1, note }),
         'Step 3. Your call, left out here.', whole_({ total: 2, returned: 2, complete: true, passages: passages.passages }), 'Step 4. Your words, left out here.', back, 'Step 5. Your call: ', read]);

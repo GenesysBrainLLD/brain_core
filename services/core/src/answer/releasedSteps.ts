@@ -61,7 +61,9 @@ const byRules = (rules: Readonly<Record<string, Rule<never>>>, reply: Members, t
     return rule === 'stays' || !ties.tied ? { [member]: value } : {};
 }));
 
-/** A list of an identity's other writings, or of who shares a word with it, without those that would tie a name, and how many it has with them. */
+/** The lists of an identity's other writings, and of who shares a word with it; and the cursor, which names the last of a page of these. */
+const LISTS = ['written_as_one_with', 'likely_same_entity', 'shares_one_word', 'candidates', 'next_cursor'] as const;
+/** Such a list without what would tie a name, and how many it has with that. */
 const apart = (member: string) => (list: readonly unknown[], ties: Ties, reply: Members): Members => {
     const kept = list.filter((entry) => !ties.apart(entry));
     return kept.length === list.length ? { [member]: list } : { [member]: kept, [`${member}_total`]: reply[`${member}_total`] ?? list.length };
@@ -242,12 +244,18 @@ export function stepsUntied(steps: readonly ToolStep[], names: readonly NameShow
     };
     const tied = steps.map(() => new Set<NameShown>());
     for (const name of names) {
-        const by = asked.map((tags) => tagsOfName(tags, name)), byItsTag = by.map(({ shown, left }) => shown.length === 0 && left.length > 0);
-        steps.forEach((_, at) => { if (!byItsTag[at] && byRows(name, at)) tied[at]!.add(name); });
-        // What a call that stays brought is the name's: the same, asked by the tag left, is then the name's too.
-        steps.forEach((_, at) => { if (by[at]!.shown.length > 0 && by[at]!.left.length === 0 && !tied[at]!.has(name)) for (const row of rows[at]!) for (const thing of row.things) gather(things, thing.at, name.tags.join(' ')); });
-        steps.forEach((_, at) => { if (byItsTag[at] && byRows(name, at)) tied[at]!.add(name); });
+        const look = () => steps.forEach((_, at) => { if (byRows(name, at)) tied[at]!.add(name); });
+        look();
+        // What a call that stays brought is the name's, but what a path reached past it: the same, asked by the tag left or reached through it, is then the name's too.
+        steps.forEach((_, at) => { if (tagsOfName(asked[at]!, name).shown.length > 0 && !tied[at]!.has(name)) for (const row of rows[at]!) if ((row.step ?? 0) === 0) for (const thing of row.things) gather(things, thing.at, name.tags.join(' ')); });
+        look();
     }
+    // Whom each step asked of, by id, and who its reply lists as one with them, or as sharing a word with them.
+    const idsIn = (value: unknown) => tagsIn(written(value)).map((tag) => tag.slice(tag.lastIndexOf('_') + 1, -1));
+    const listed = steps.map(({ reply }) => (isObject(reply) ? LISTS.map((list) => reply[list]) : []));
+    /** Whether the prompt lists somebody else, of whom a step asked, beside a name: the name among theirs, or them among the name's. A tag left among theirs is then the name's. */
+    const besideName = (name: NameShown, at: number): boolean => { const { call } = steps[at]!, who = idsIn([call.tag, call.start]);
+        return tagsOfName(written(listed[at]), name).shown.length > 0 || steps.some((_, other) => tagsOfName(asked[other]!, name).shown.length > 0 && idsIn(listed[other]).some((id) => who.includes(id))); };
     return steps.map((step, at): StepReleased | null => {
         const { tool, call, reply } = step, isTied = tied[at]!.size > 0;
         const by = names.map((name) => ({ name, ...tagsOfName(asked[at]!, name) })), ofTheTag = by.filter(({ shown, left }) => shown.length === 0 && left.length > 0);
@@ -255,7 +263,7 @@ export function stepsUntied(steps: readonly ToolStep[], names: readonly NameShow
         if (tool === 'entity' && ofTheTag.length > 0 && (call.list === undefined || call.list === 'candidates') && !(isObject(reply) && 'error' in reply)) return null;
         const told = !isObject(reply) ? reply : byRules(RULES[tool], reply, {
             tied: isTied, names, elsewhere: (document) => by.some(({ name, shown }) => shown.length > 0 && ties(name, asked[at]!, documents.get(document) ?? '')),
-            apart: (entry) => { const tags = tagsOf(entry); return by.some((one) => { const { shown, left } = tagsOfName(tags, one.name); return (ofTheTag.includes(one) ? shown : left).length > 0; }); },
+            apart: (entry) => { const tags = tagsOf(entry); return by.some((one) => { const { shown, left } = tagsOfName(tags, one.name); return ofTheTag.includes(one) ? shown.length > 0 : left.length > 0 && (one.shown.length > 0 || besideName(one.name, at)); }); },
         });
         const said = written(told) === written(reply) ? reply : told;
         // A call for both says that they are one, as a call for a name's writings does, whatever it brought.

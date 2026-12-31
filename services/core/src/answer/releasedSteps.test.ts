@@ -138,6 +138,36 @@ test('@lesson a thing that one step brought of the name, and that the prompt wri
     assert.deepEqual([calls(kept, unit(OTHER))[0], calls(kept, unit(NAME))[0], calls(pieces, unit(OTHER))[0]], [null, 'as written', { tool: 'records', type: 'event', where: { '...': '...' } }]);
 });
 
+// @lesson -- red with a record that a path reached past its first step taken for the name's (stepsUntied): the call that asked for the tag left of it goes, and ties nothing; red with a path not looked at again once the
+// name's records are known: one of them reached through the tag left says whose tag it is; and with what is left of a call for both, the name, not read as a call for the name, or a call that goes read so.
+test('@lesson what a path reaches past its first step is not the name\'s; a record of the name\'s that a path reached through a tag of it left ties the two; and so does one that a call for both brought', () => {
+    const edge = (id: string, via: string, who = STRANGER) => ({ record: record(id), statement: 'They met.', participants: [[who, 'party']], via: [via] });
+    const path = (start: string, first: object, second: object) => step('graph', { start, depth: 2 }, { start, depth: 2, hops: [{ depth: 1, from: 1, records: 1, shown: [first] }, { depth: 2, from: 1, records: 1, shown: [second] }] });
+    const asked = (tag: string, id: string) => step('entity', { tag, list: 'records' }, { tag, list: 'records', total: 1, returned: 1, complete: true, records: [{ id: record(id), document: null, statement: 'They met.' }] });
+    const calls = (...steps: readonly ToolStep[]) => untied(steps).map((one) => one!.call), ofName = path(NAME, edge('near', NAME), edge('far', STRANGER));
+    assert.deepEqual([calls(ofName, asked(OTHER, 'far')), calls(ofName, asked(OTHER, 'near'))], [['as written', 'as written'], ['as written', null]]);
+    // Whose record it is stands in another step's call alone, before the path or after it.
+    const [through, hers] = [path(STRANGER, edge('near', STRANGER), edge('far', OTHER)), asked(NAME, 'far')];
+    assert.deepEqual([calls(hers, through), calls(through, hers), calls(through, asked(NAME, 'near')), calls(through)], [['as written', null], [null, 'as written'], ['as written', 'as written'], ['as written']]);
+    const both = step('records', { type: 'event', where: { mentions: OTHER, participant: NAME } }, { type: 'event', rows: [{ unit: { berth: '4' }, front: { state: [{ value: 'let', said_by: [{ id: record('met') }] }] } }] });
+    assert.deepEqual(calls(both, asked(PLACE, 'met')), [{ tool: 'records', type: 'event', where: { '...': '...', participant: NAME } }, null]);
+    // What a call that goes brought is nobody's: no word is left of who asked for it.
+    const gone = step('entity', { tag: NAME, list: 'records' }, { tag: NAME, list: 'records', total: 2, returned: 2, complete: true, records: [{ id: record('sold'), document: null, statement: `${PLACE} sold it.` }, { id: record('met'), document: null, statement: 'They met.' }] });
+    assert.deepEqual(calls(gone, asked(OTHER, 'met')), [null, 'as written']);
+});
+
+// @lesson -- red with a tag left gone from somebody else's list that says nothing of the name (stepsUntied, `besideName`), or staying there beside the name, in the list, by its cursor, or because the name's own
+// list has that somebody: the two are then the same somebody's.
+test('@lesson somebody else\'s list keeps a tag left of the name, but where the name is theirs too, by that list or by its own', () => {
+    const summary = (tag: string, ...others: readonly string[]) => step('entity', { tag }, { tag, found: true, places: [], places_total: 0, roles: [], roles_total: 0, note: 'TEST', written_as_one_with: others.map((other) => ({ tag: other, passages: 1, records: 0 })) });
+    const listed = (...steps: readonly ToolStep[]) => (untied(steps)[0]!.reply as EntityReply).written_as_one_with!.map((form) => ('tag' in form ? form.tag : form.word));
+    assert.deepEqual([listed(summary(STRANGER, PLACE)), listed(summary(STRANGER, PLACE, NAME)), listed(summary(STRANGER, PLACE), summary(NAME, STRANGER)), listed(summary(STRANGER, PLACE), summary(SECOND, STRANGER))], [[PLACE], [NAME], [], [PLACE]]);
+    const page = (cursor: string) => step('entity', { tag: STRANGER, list: 'candidates' }, { tag: STRANGER, list: 'candidates', total: 9, returned: 1, complete: false, next_cursor: [0, cursor], candidates: [{ tag: PLACE, shares: 'surname', sign: 'TEST' }] });
+    assert.deepEqual([page(NAME), page(PLACE)].map((one) => { const { candidates, next_cursor } = untied([one])[0]!.reply as { candidates: unknown[]; next_cursor?: unknown }; return [candidates.length, next_cursor]; }), [[0, [0, NAME]], [1, [0, PLACE]]]);
+    const start = (tag: string) => step('graph', { start: tag }, { start: tag, hops: [], written_as_one_with: [{ tag: OTHER, records: 1, read_here: 0 }] });
+    assert.deepEqual([untied([start(STRANGER), summary(NAME, STRANGER)])[0]!.reply, untied([start(STRANGER), summary(NAME)])[0]!.reply].map((reply) => (reply as GraphReply).written_as_one_with!.length), [0, 1]);
+});
+
 // @lesson -- red with a call that asked for both cut to the name alone (leftOut): 127, of the lines of both, reads as the name's lines' sum. Red with a tag of the call left in what is told of it: the name's
 // other one, or another's, which may stand for a word of the model's own; with a filter that is left out named, or gone without a word; and with a result, or what it was made of, gone with the call.
 test('@lesson a computation keeps its result and what it is a result of: of a call that names both writings, the name and that there is more; so does any call for both; one whose rows tie says that it asked for less than it shows', () => {
@@ -161,7 +191,7 @@ test('@lesson a step that ties no name shown to a tag left is the step itself, i
         step('entity', { tag: NAME, list: 'records' }, { tag: NAME, list: 'records', records: [row(`${NAME} signed.`), row(`${NAME} and ${PLACE} met.`)] }), step('records', { type: 'event' }, { type: 'event', rows: [{ unit: { by: OTHER } }, { unit: { by: NAME } }] }),
         step('records', { type: 'event', where: { participant: OTHER } }, { type: 'event', total: 1, rows: [{ unit: { by: OTHER } }] }), step('private', { op: 'sum', rows: { contains: OTHER } }, { result: `[RESULT_${A}_1]` }), step('entity', { tag: OTHER, list: 'records' }, { error: `no such tag ${OTHER}` }),
         step('read', { doc: DOC, page: 1 }, { document: DOC, passages: [{ passage: 1, text: `${NAME} (${OTHER})` }] }), step('private', { op: 'sum', rows: { contains: NAME } }, { result: `[RESULT_${A}_1]` }), step('graph', { start: OTHER }, { start: OTHER, hops: [{ depth: 1, shown: [{ record: record('x'), participants: [{ tag: OTHER }], via: [OTHER] }] }] }),
-        step('records', {}, 'no reply')];
+        step('entity', { tag: OTHER, list: 'records' }, { tag: OTHER, list: 'records', records: [row(`${NAME} met ${OTHER}.`)] }), step('records', {}, 'no reply')];
     for (const one of as) {
         const told = released(one)!;
         assert.deepEqual([told.call, told.reply === one.reply], ['as written', true], JSON.stringify(one.call));
