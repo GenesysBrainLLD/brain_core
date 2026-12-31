@@ -178,11 +178,18 @@ export async function openAdminSession(ctx: Context): Promise<Credential> {
 }
 
 /**
+ * Why the core takes a kept session no more, as the command that called with it says it, or null where the refusal is the command's: by one
+ * code whatever ended the session, and by another one that is the data plane's at the core, whatever its item says it is for.
+ */
+const keptNoMore = ({ code, status }: GenesysBrainError): string | null => (code === 'unauthorized' && status === 401 ? 'the core takes the administrator\'s session the keychain kept no more'
+    : code === 'admin_session_required' && status === 403 ? 'the session the keychain kept in the administrator\'s place is none of the administrator\'s at the core' : null);
+
+/**
  * What a client of `gb --admin`'s calls with where the core takes its session no more (againClient.ts): one the keychain kept -- past its
  * end, or ended elsewhere since, by a logout, a closure or an installation made again -- is taken away, and the command goes on with another
  * the keychain keeps, since what ended one of a person's may have ended all, or, none left, with one it signs in for, ONCE A COMMAND, each
  * step said. The refusal of a session that was this process's alone is the command's, as of any; and so is one of the person, who is told how
- * to be another, since no command signs in while the session is kept. The core says a session taken no more by one code, whatever ended it.
+ * to be another, since no command signs in while the session is kept.
  */
 export function signsInAgain(ctx: Context): Again {
     let signedIn = false;
@@ -191,8 +198,9 @@ export function signsInAgain(ctx: Context): Again {
         if (ended === null || !isKept(ended)) return null;
         const say = printDiagnostic(ctx.io.streams);
         if (refused.code === 'not_a_member') say`gb: the core refuses this to the person of the administrator's session the keychain keeps: to sign in as another, gb --admin auth logout ends it first`;
-        if (signedIn || refused.code !== 'unauthorized' || refused.status !== 401) return null;
-        say`gb: the core takes the administrator's session the keychain kept no more: it is taken away`;
+        const why = keptNoMore(refused);
+        if (signedIn || why === null) return null;
+        say`gb: ${why}: it is taken away`;
         await takeAway(ctx, ended);
         ctx.admin = null;
         const kept = await takenUp(ctx);

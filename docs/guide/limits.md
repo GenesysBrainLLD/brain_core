@@ -633,6 +633,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   where a folder above it is writable by its group or by others, as a umask of 002 can leave `~/.local`, is given as a command with `<path>`
   to fill. What a command past the bound answers, and when such a recovery is run, [The
   CLI](cli.md#signing-in-and-the-administrators-session) says.
+- **On Linux an item that is none of `gb`'s, left in the place of the administrator's session, costs that session its item too**: the
+  keychain's tool removes the two together. The session kept there then lives to its end, 15 minutes at the most from its sign-in, which `gb`
+  says; `gb auth login --close-compromise` ends it before.
 - **No answer carries a CORS header**: the core and the edge send no `Access-Control-*` header, so a web page cannot call them from a
   browser on another origin. A browser application calls through a server of its own.
 - **An MCP host's sign-in decides one flow at a time in a browser**: of two started together, the later decides as a rule, and the other's

@@ -23,6 +23,9 @@ type AdminItem = StoredCredential & { readonly kind: 'session'; readonly use: 'a
 /** A session the keychain keeps: its end, whose it is (context.ts, personOf), the account that names its item, and the credential a command calls with, its key one no code can take out again. */
 type Kept = { readonly until: string; readonly person: string; readonly account: string; readonly credential: Credential };
 
+/** A bearer a request's header can carry: what no request can send would stand in the keychain unanswered, and in the way of every command. */
+const SENT = /^(?=.{1,4096}$)[A-Za-z0-9._~+/-]+=*$/;
+
 /** What a sign-in for the administrator hands its keeper. */
 export type AdminSession = { readonly bearer: string; readonly clientKey: string; readonly person: string; readonly expiresAt: unknown };
 
@@ -42,7 +45,7 @@ const accountOf = (bearer: string): string => createHash('sha256').update(['gb-a
 export const adminKeychainOf = (platform: string, profileName: string, profile: Profile): ServiceKeychain | null =>
     systemKeychain(platform, profile.keychain ?? null, `${KEYCHAIN_SERVICE}/${profileName}/admin-session`, 'refused');
 
-/** What an item's value holds, or null for one that is no administrator's session of this profile's endpoint, in the CLI's form, with whose it is, an end and a key that loads. */
+/** What an item's value holds, or null for one that is no administrator's session of this profile's endpoint, in the CLI's form, with whose it is, an end, a bearer that can be sent and a key that loads. */
 async function keptIn(ctx: Context, value: string): Promise<Kept | null> {
     let read: unknown;
     try {
@@ -54,7 +57,7 @@ async function keptIn(ctx: Context, value: string): Promise<Kept | null> {
     const item = read as Partial<Record<keyof AdminItem, unknown>>;
     if (item.format !== 'gb-credential/1' || item.kind !== 'session' || item.use !== 'admin' || item.endpoint !== ctx.profile.endpoint) return null;
     const until = instantOf(item.expiresAt);
-    if (typeof item.bearer !== 'string' || typeof item.clientKey !== 'string' || typeof item.person !== 'string' || until === null) return null;
+    if (typeof item.bearer !== 'string' || !SENT.test(item.bearer) || typeof item.clientKey !== 'string' || typeof item.person !== 'string' || until === null) return null;
     const credential = await credentialOf(item as AdminItem).catch((error: unknown) => {
         if (error instanceof GenesysBrainError) return null;
         throw error;
@@ -66,9 +69,9 @@ async function keptIn(ctx: Context, value: string): Promise<Kept | null> {
  * The items the keychain gives, one after the other, each taken away once whoever walks them is done with it: null for one that is none of
  * this profile's administrator's sessions. A walk that stops at an item leaves it there. An item is taken away by its session's account, so
  * that it is no other's; one that is no such session, or given again all the same, under an account gb gives none, goes by the service alone,
- * which on Linux takes each item of it with it, at worst one more sign-in; and one given a third time ends the walk refused: the keychain
- * keeps no session for a command that cannot take it away. What the tool says of a removal is not asked: another command may have made it
- * first.
+ * which on Linux takes each item of it with it, and is said, since a session kept beside it lives on at the core; and one given a third time
+ * ends the walk refused: the keychain keeps no session for a command that cannot take it away. What the tool says of a removal is not asked:
+ * another command may have made it first.
  */
 async function* walk(ctx: Context, keychain: ServiceKeychain): AsyncGenerator<Kept | null> {
     const met = new Map<string, number>();
@@ -80,6 +83,9 @@ async function* walk(ctx: Context, keychain: ServiceKeychain): AsyncGenerator<Ke
         met.set(value, times);
         const kept = times === 1 ? await keptIn(ctx, value) : null;
         if (times === 1) yield kept;
+        if (kept === null && ctx.io.platform !== 'darwin') {
+            printDiagnostic(ctx.io.streams)`gb: the keychain's tool takes each item of that place away with it: an administrator's session kept beside it, where there was one, lives to its end, and gb auth login --close-compromise ends it before`;
+        }
         await keychain.remove(kept?.account ?? null);
     }
 }
