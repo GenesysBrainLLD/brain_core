@@ -649,15 +649,26 @@ function lineNames(filter: LineFilter): unknown[] {
         ...(filter.cells ?? []).flatMap((condition) => [condition.column, ...condition.texts])];
 }
 
-/** Whether a cell of a table's first line, `h.name`, is the column asked, case and the spaces around it aside: a name's tag in it under any type. */
-const isColumn = (column: string): SQL => sql`pg_catalog.lower(pg_catalog.btrim(h.name)) = ANY(ARRAY(SELECT pg_catalog.lower(pg_catalog.btrim(n.name))
-    FROM pg_catalog.unnest(${sql.param([...asRowsWrite(column)])}::pg_catalog.text[]) AS n(name)))`;
+/** Whether a cell of a table's first line, `h.name`, writes one of these names of a column, case and the spaces around it aside. */
+const writesOneOf = (names: readonly string[]): SQL => sql`pg_catalog.lower(pg_catalog.btrim(h.name)) = ANY(ARRAY(SELECT pg_catalog.lower(pg_catalog.btrim(n.name))
+    FROM pg_catalog.unnest(${sql.param([...names])}::pg_catalog.text[]) AS n(name)))`;
+/** Whether it is the column asked: a name's tag in it under any type. */
+const isColumn = (column: string): SQL => writesOneOf(asRowsWrite(column));
 /** A column's name in a table's first line. */
 const namedIn = (head: Column, column: string): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${head}) AS h(name) WHERE ${isColumn(column)})`;
-/** A line's cell under a column its table's first line names, holding one of the texts; where two columns share the name, either. */
-const cellHolds = (head: Column, cells: Column, condition: CellCondition): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${head})
-    WITH ORDINALITY AS h(name, at), ${askedTexts(condition.texts)}
-    WHERE ${isColumn(condition.column)} AND ${holdsOneAsked(sql`(${cells})[h.at::pg_catalog.int4]`)})`;
+/**
+ * A line's cell under a column its table's first line names, holding one of the texts; where two columns share the name, either. A column asked by a name's tag is
+ * the one that writes that very tag, where the line has it, else one that writes another of the name's (columnAt).
+ */
+function cellHolds(head: Column, cells: Column, condition: CellCondition): SQL {
+    const under = (column: SQL) => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${head})
+        WITH ORDINALITY AS h(name, at), ${askedTexts(condition.texts)}
+        WHERE ${column} AND ${holdsOneAsked(sql`(${cells})[h.at::pg_catalog.int4]`)})`;
+    const found = under(isColumn(condition.column)), own = writesOneOf([condition.column]);
+    // Which of the name's columns holds it is looked at of a line found alone, one in many.
+    return asRowsWrite(condition.column).length === 1 ? found
+        : sql`(CASE WHEN ${found} THEN ${under(own)} OR NOT EXISTS (SELECT 1 FROM pg_catalog.unnest(${head}) AS h(name) WHERE ${own}) ELSE false END)`;
+}
 /** A line of as many cells as its table's first line, which a column's name reaches. */
 const sameShape = (cells: Column, head: Column): SQL => sql`(pg_catalog.cardinality(${cells}) = pg_catalog.cardinality(${head}))`;
 
@@ -830,8 +841,8 @@ export const LINES_AS_ROWS_MOST = 2_000;
 /** A column's place, from 1, in a table's first line as a read of table lines names it, or NULL where that line names none such. */
 function columnAt(head: Column, ref: ColumnRef): SQL<number | null> {
     if ('names' in ref) {
-        // Each name asked as a first line may write it, all its writings at its own place in the list.
-        const written = ref.names.flatMap((name, rank) => asRowsWrite(name).map((one): [string, number] => [one, rank]));
+        // Each name asked as a first line may write it, all its writings at its own place in the list, the one that writes the very tag asked first.
+        const written = ref.names.flatMap((name, rank) => asRowsWrite(name).map((one): [string, number] => [one, 2 * rank + Number(one !== name)]));
         return sql`(SELECT h.at::pg_catalog.int4 FROM pg_catalog.unnest(${head}) WITH ORDINALITY AS h(name, at),
             ROWS FROM (pg_catalog.unnest(${sql.param(written.map(([name]) => name))}::pg_catalog.text[]), pg_catalog.unnest(${sql.param(written.map(([, rank]) => rank))}::pg_catalog.int4[])) AS n(name, rank)
             WHERE pg_catalog.lower(pg_catalog.btrim(h.name)) = pg_catalog.lower(pg_catalog.btrim(n.name)) ORDER BY n.rank, h.at LIMIT 1)`;

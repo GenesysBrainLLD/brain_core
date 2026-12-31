@@ -1955,6 +1955,25 @@ test('@lesson a column that a table\'s first line names by a name\'s tag is reac
     } finally { await deleteDocument(doc); }
 });
 
+// @lesson -- red with the leftmost taken of two columns that write one name by two of its tags (storeReads.ts, columnAt): the rent of the firm is summed for the place's; red with a
+// condition on a cell that reads both of them (cellHolds): a line is found by the text of the column that was not asked.
+test('@lesson of two columns that a table\'s first line names by one name\'s two tags, the one that writes the very tag asked is read, as a value, a unit, a label and a condition\'s cell; by a third tag, the first of them, and either\'s text finds a line', async () => {
+    const [asPlace, asFirm] = twoTagsOf(0x7b9), asPerson = asPlace.replace('LOCATION', 'PERSON');
+    const doc = documentId(0xf7);
+    await writeDocument({ id: doc, owner: WREN, published: true, records: [], passages: [{ page: 1, table: { no: 1, lines: [['Stall', asPlace, asFirm, asFirm], ['3', '12', '10', '1'], ['4', '7', '8', '2']] } }] });
+    try {
+        const read = async (column: string) => (await readLinesAsRows(s.db, { ...AS_QUILL, day: TODAY, documentIds: [doc], value: { names: ['Price', column] }, unit: { names: [column] }, labels: [{ names: [column] }] })).rows
+            .map((row) => [row.value, row.unit, row.labels]);
+        const lines = async (column: string, text: string) => (await answered<TableLinesReply>(records(s.db, AS_QUILL, { type: 'table_line', where: { doc, cell: { [column]: text } } }))).rows.map((row) => row.line);
+        for (const [column, cells] of [[asPlace, ['12', '7']], [asFirm, ['10', '8']], [asFirm.toLowerCase(), ['10', '8']], [asPerson, ['12', '7']]] as const) {
+            assert.deepEqual(await read(column), cells.map((cell) => [cell, cell, [cell]]), column);
+        }
+        assert.deepEqual(await Promise.all((['7', '8', '2'] as const).map((text) => lines(asPlace, text))), [[3], [], [2]], 'the place\'s column: 12 holds a 2');
+        assert.deepEqual(await Promise.all((['7', '8', '2'] as const).map((text) => lines(asFirm, text))), [[], [3], [3]], 'the firm\'s two');
+        assert.deepEqual(await Promise.all((['7', '8', '2'] as const).map((text) => lines(asPerson, text))), [[3], [3], [2, 3]], 'neither writes it: either');
+    } finally { await deleteDocument(doc); }
+});
+
 // @lesson -- red with a line's unit, or a value of one, keyed by the tag that its cell writes (storeReads.ts, readLinesAsRows): a firm written under
 // two tags is two stalls, each taken, so that what one edition closed is summed beside what replaced it.
 test('@lesson a computation reads the lines that write one name under two of its tags as one unit: the later edition\'s value alone, and two that say one thing one value', async () => {
