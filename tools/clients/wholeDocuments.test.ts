@@ -14,10 +14,11 @@ import { sweepIngestJobs } from '../../services/core/src/repositories/ingestJobs
 import { HELD_PAGE_HORIZON_MS } from '../../services/core/src/worker/ingestWorker.ts';
 import { OPEN_VERSION_LASTS_MS, planMac } from '../../apps/cli/src/commands/memories.ts';
 import { localSecret } from '../../apps/cli/src/store.ts';
-import type { DocumentVersion } from '../../packages/client/src/index.ts';
+import { exportClientKey, generateClientKey, type DocumentVersion } from '../../packages/client/src/index.ts';
+import { GenesysBrainError } from '../../packages/sdk/src/index.ts';
 import { PAGES, atMasking, documentsKept, ingestsAnswered, jobsOf, maskerGoneAt, passagesOf, problemOf, stateOf, versionsOf, type DocumentDone, type KeptPlan } from './testing/documents.ts';
 import { ok, personMakesAgent, personMakesWorkspace } from './testing/person.ts';
-import { clientsWorld, type CliRun, type ClientsWorld, type GbOptions } from './testing/world.ts';
+import { PERSON, clientsWorld, type CliRun, type ClientsWorld, type GbOptions } from './testing/world.ts';
 
 const DOCUMENT = 'pdf_0123456789abcdef';
 const LINE = ['--no-retry', 'memories', 'ingest', '--document'] as const;
@@ -437,6 +438,46 @@ test('@lesson a version of which the plan knows no page come for as long as the 
     await stoppedAt(2, file, person);
     const { plan } = planKept(world);
     assert.deepEqual([plan.stop!.page, Date.now() - Date.parse(plan.quietSince!) < 60_000], [3, true], 'a stop past a page');
+});
+
+// @lesson -- red with any other answer taken for a version that has ended (apps/cli/src/commands/memories.ts, endedWithoutItsPages): at a stop at the first page, or while the core refused
+// the question for a moment, the person was told to remove the plan, and to send again the pages it had. And red with the same asked of pages sent alone: the ones left were refused once
+// the first one's job was kept no longer.
+test('@lesson a run again goes on wherever nothing says that its version has ended: stopped at its first page, none of it with the core; the job of its first page asked past the person\'s rate; and pages sent alone, the first one\'s job kept no longer, of which nothing is asked', async (t) => {
+    const s = await setting(t);
+    const { world, projectId } = s;
+    // Her session in a file, for the CLI and for the lesson alike: the core counts the reads of a session and its key together.
+    const key = await generateClientKey({ extractable: true });
+    const { bearer } = await world.h.signIn(PERSON, { key });
+    const as = { env: { GB_CREDENTIALS: join(world.home, 'signed-in.env') } };
+    writeFileSync(as.env.GB_CREDENTIALS, `GB_SESSION=${bearer}\nGB_CLIENT_KEY=${await exportClientKey(key)}\nGB_PERSON=${'e'.repeat(64)}\n`, { mode: 0o600 });
+    const data = world.sdk({ kind: 'session', bearer, clientKey: key, use: 'data' }, { retries: 0 });
+    /** A document stopped at its page `n`, sent to its end by a run again after `meanwhile`: the statuses of the jobs' reads which that run made. */
+    const goesOn = async (n: number, flags: readonly string[], meanwhile: (plan: KeptPlan) => Promise<void>): Promise<number[]> => {
+        const file = fileOf(s, PAGES);
+        const back = maskerGoneAt(world, world.calls.mask + n);
+        const stopped = await world.gb([...LINE, file, ...flags], as);
+        assert.equal(stopped.status, 7, stopped.stdout + stopped.stderr);
+        back();
+        const { plan } = planKept(world);
+        await meanwhile(plan);
+        const from = world.h.answered.length;
+        const again = await world.gb([...LINE, file, ...flags], as);
+        assert.deepEqual([ok<WholeDone>(again, `stopped at page ${n}, and run again`).version, numbers(again)], [plan.version ?? null, [1, 2, 3]]);
+        return world.h.answered.slice(from).filter((a) => a.method === 'GET' && a.path?.includes('/jobs/') === true).map((a) => a.status);
+    };
+    assert.deepEqual(await goesOn(1, ['--whole'], async (plan) => { assert.deepEqual(plan.stop?.ingested, []); }), [], 'no page with the core: nothing to ask');
+    assert.deepEqual(await goesOn(2, ['--whole'], async (plan) => {
+        // Her reads of the jobs' states spent, which come back with the world's clock: it stands still.
+        const read = () => data.getJob({ projectId, jobId: plan.stop!.ingested[0]!.jobId }).then(() => null, (error: unknown) => (error instanceof GenesysBrainError ? error.code : String(error)));
+        let refused = await read();
+        for (let reads = 1; refused === null && reads < 1_000; reads += 1) refused = await read();
+        assert.equal(refused, 'rate_limited');
+    }), [429], 'asked once, and refused');
+    assert.deepEqual(await goesOn(2, [], async () => {
+        await (await world.worker(t)).settled();
+        assert.ok(await sweepIngestJobs(world.h.database.db, new Date(world.h.clock.now() + 1), 100) > 0);
+    }), [], 'pages sent alone: nothing asked');
 });
 
 // @lesson -- red with --whole taken beside a write that has no pages, and dropped (apps/cli/src/commands/memories.ts, ingestFlags).
