@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeMasked, parseTags, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS } from '../../../../packages/gbtag/src/index.ts';
+import { decodeMasked, parseTags, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_NAMES_FIRST } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_ENTITY_ANCHORS } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import type { NameType } from '../entities.ts';
@@ -150,6 +150,61 @@ test('@lesson a name takes the type that the registry saved, handed with its wor
     for (const untold of [stores([], [id]), named([]), named([[nameId('Quay Ten'), 'LOCATION']])]) assert.equal(await ask('Is Rose Quay open?', untold), 'Is Rose Quay open?');
     for (const ids of [[codeId('Q7'), codeId('Q7', 'username')], [codeId('Q7', 'username'), codeId('Q7')]]) assert.equal(await ask('Is Q7 open?', stores([], ids)), `Is [IDENTIFIER_${ids[0]}] open?`);
     assert.equal(await ask('Is Rose Quay open?', stores([], [codeId('Rose Quay'), id]), [], [[id, 'LOCATION']]), `Is [LOCATION_${id}] open?`, 'of those that its words may take, as above');
+});
+
+/** A deterministic source of numbers (mulberry32), so that a failing question is the same at every run. */
+function seeded(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/** A view of more names than are handed with their words: `VOCABULARY_NAMES_FIRST` that no text here writes, then `ids`, each of `rare` with its type beside it alone. */
+const FILLERS: Known = Array.from({ length: VOCABULARY_NAMES_FIRST }, (_, i) => [(i + 1).toString(16).padStart(16, '0'), 'PERSON']);
+const past = (texts: readonly string[], ids: readonly string[], rare: Known): QuestionVocabulary => ({ ...stores(texts, [...FILLERS.map(([id]) => id), ...ids, ...rare.map(([id]) => id)]), types: new Map([...FILLERS, ...rare]) });
+
+// @lesson -- red with the names whose type stands beside their id alone read among the others (heldTags.ts, byHeldTags, `taking`; storesOf, `holds`): one of them that begins a word before a name
+// that is asked takes its place, one written two ways takes its tag away with it, its letters in clear, and one held of a code's writing is asked in the place of the code.
+test('@lesson a rare name takes its tag of the words that the others leave, and never the place of a tag asked without it, nor words that such a tag was kept from', async () => {
+    const quay = nameId('Quay Nine', 'LOCATION'), person = nameId('Rossini'), known: Known = [[quay, 'LOCATION'], [person, 'PERSON']], ids = [quay, person, codeId('ZHF-52')];
+    const rare: Known = [[nameId('Rose Quay', 'LOCATION'), 'LOCATION'], [nameId('ZHF-52', 'ORGANIZATION'), 'ORGANIZATION'], [nameId('Rossini Lamps', 'ORGANIZATION'), 'ORGANIZATION'], [nameId('Varnholt', 'ORGANIZATION'), 'ORGANIZATION']];
+    const shown = ['Did it buy and pay, is it open?'], [others, all] = [past(shown, [...ids, ...rare.map(([id]) => id)], []), past(shown, ids, rare)], filter = async (text: string) => (await maskFieldValue({ type: 'berth', field: 'name' }, text, deps([], known), all, signal())).masked;
+    for (const [text, asked] of [['Is Rose Quay Nine open?', `Is Rose [LOCATION_${quay}] open?`], ['Is ZHF-52 open?', `Is ${code('ZHF-52')} open?`], ['Did Rossini pay?', `Did [PERSON_${person}] pay?`]] as const) {
+        assert.deepEqual([await ask(text, others, [], known), await ask(text, all, [], known), (await turn(text, all, [], known)).masked], [asked, asked, asked], text);
+    }
+    assert.deepEqual([await filter('Rose Quay Nine'), await filter('ZHF-52')], [`Rose [LOCATION_${quay}]`, code('ZHF-52')]);
+    // In a filter too where more texts show the rare name than the code.
+    const shownMore = { ...all, ids: new Set([...FILLERS, ...rare].map(([id]) => id).concat(ids)) };
+    assert.equal((await maskFieldValue({ type: 'berth', field: 'name' }, 'ZHF-52', deps([], known), shownMore, signal())).masked, code('ZHF-52'));
+    // A code written two ways stays as it was, and its words go to no rare name; one of the summary's first names is read among the others, whoever handed it.
+    for (const view of [others, all]) for (const text of ['Is it ZHF-52 or ZHF 52?', 'Is it ZHF-52 or ZHF-\u0665\u0662?']) assert.equal(await ask(text, view, [], known), text);
+    const ofFirst: QuestionVocabulary = { ...stores(shown, [...ids, rare[0]![0]]), types: new Map([rare[0]!]) };
+    assert.equal(await ask('Is Rose Quay Nine open?', ofFirst, [], known), `Is [LOCATION_${rare[0]![0]}] Nine open?`);
+    // Of what they leave: a rare name takes its tag, and the two stand side by side.
+    assert.equal(await ask('Did Varnholt buy Quay Nine, and Rossini Lamps?', all, [], known), `Did [ORGANIZATION_${rare[3]![0]}] buy [LOCATION_${quay}], and [PERSON_${person}] Lamps?`);
+    // Drawn: whatever a question writes, every held tag asked where no letter tells the rare names is asked still, and no letter more stands in clear.
+    const next = seeded(499), pick = <T>(list: readonly T[]) => list[Math.floor(next() * list.length)]!, parts = ['Rose', 'Quay', 'Nine', 'Rossini', 'Lamps', 'Varnholt', 'Bell'];
+    const names = Array.from({ length: 60 }, () => Array.from({ length: 1 + Math.floor(next() * 3) }, () => pick(parts)).join(pick([' ', ' ', '-']))), written = (one: string) => pick([one, one.toLowerCase(), `${one}'s`, `Dr ${one}`, `${one.replace(' ', '')}`, `${one},`]);
+    const held: Known = [...new Map(names.map((one) => [nameId(one, 'ORGANIZATION'), 'ORGANIZATION'] as const))], [first, last] = [held.slice(0, held.length >> 1), held.slice(held.length >> 1)];
+    const ofBoth = [first, last].map((list) => list.map(([id]) => id)), [without, plus] = [past(['the buyer of'], ofBoth.flat(), []), past(['the buyer of'], ofBoth[0]!, last)];
+    let more = 0;
+    for (let n = 0; n < 400; n++) {
+        const text = Array.from({ length: 2 + Math.floor(next() * 5) }, () => (next() < 0.6 ? written(pick(names)) : pick(['the', 'buyer', 'of', 'paid']))).join(' ');
+        const reads: ReadBeside[] = next() < 0.5 ? [] : [{ surface: pick(text.split(' ')), as: pick(['person', 'organization', 'username']) }];
+        const [one, two] = [await ask(text, without, reads, first), await ask(text, plus, reads, first)];
+        const tokens = (asked: string) => asked.match(/\[[A-Z]+_[0-9a-f]{16}\]|[\p{L}\p{N}]+/gu) ?? [];
+        const own = new Set([...first, ...last].map(([id]) => id)), stands = (token: string) => !token.startsWith('[') || own.has(token.slice(-17, -1));
+        // What is left in clear is found, in order, in the question asked with no letter for the rare names; and each held tag of that one, in this.
+        let at = 0; const [asked, clear] = [tokens(one).filter((token) => token.startsWith('[') && stands(token)), tokens(two).filter((token) => !token.startsWith('['))];
+        for (const token of clear) { at = (tokens(one) as readonly string[]).indexOf(token, at) + 1; assert.ok(at > 0, `${text}: ${one}, ${two}`); }
+        for (const [i, token] of asked.entries()) assert.ok((tokens(two) as readonly string[]).filter((other) => other === token).length >= asked.slice(0, i + 1).filter((other) => other === token).length, `${text}: ${one}, ${two}`);
+        more += +(one !== two);
+    }
+    assert.ok(more > 60, `the control: ${more} questions that a rare name changes`);
 });
 
 // @lesson -- red with a word of letters taken wherever the stores show it nowhere (heldTags.ts, amongShown): in a project whose texts are all in one

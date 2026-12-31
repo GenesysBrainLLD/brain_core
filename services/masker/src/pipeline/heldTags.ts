@@ -9,10 +9,11 @@
 // sign. Words become tags and one tag another, never a tag words: what the masking hides stays hidden. An identity takes its tag at every place
 // that writes it, and in one writing, else it stays as it was everywhere: beside its tag the word would tell which one the tag hides; and read
 // in clear, a tag gives back the first writing its text has of it (docs/architecture/formats/codec.md), so that a turn, which is stored as its
-// question reads it, comes back as it was written. Where the summary was cut before what it would tell, or the ids stand at their bound,
-// nothing is read by it.
+// question reads it, comes back as it was written. The names past the summary's first are read last, of what is left: a rare one that shares a word
+// with a tag that is asked never takes its place, nor the words that such a tag was kept from. Where the summary was cut before what it would
+// tell, or the ids stand at their bound, nothing is read by it.
 
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_NAMES_FIRST, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_ENTITY_ANCHORS } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import { readAmount } from '../compute/amounts.ts';
@@ -27,8 +28,11 @@ import { identitiesOf } from './recordKeys.ts';
 import { COPIED_READING, type FinalSpan } from './spans.ts';
 import { urlsOf } from './urls.ts';
 
-/** A tag that the stores hold, as a writing may take it: its type, the canonical of the writing that mints it, the reading that gives it, and whether no context gave a name's type. */
-type HeldTag = { readonly type: Tier12Type; readonly id: string; readonly canonical: string; readonly category: Reading; readonly unsettled?: true };
+/**
+ * A tag that the stores hold, as a writing may take it: its type, the canonical of the writing that mints it, the reading that gives it, whether no context gave a
+ * name's type, and whether it is a name's past the summary's first, read after every other.
+ */
+type HeldTag = { readonly type: Tier12Type; readonly id: string; readonly canonical: string; readonly category: Reading; readonly unsettled?: true; readonly rare?: true };
 
 /** The stores as one question reads them: each phrase and each writing looked up once. */
 export type Stores = {
@@ -40,10 +44,12 @@ export type Stores = {
      */
     readonly shows: (phrase: string) => 'shown' | 'nowhere' | 'untold';
     /**
-     * The tags they hold of a writing, by any reading of it or, `named`, by a name's alone, a name's under the type the registry saved, the one most
-     * texts show first; none where they hold none, or may, nor one of a name whose type nobody tells.
+     * The tags they hold of a writing, by any reading of it or, `named`, by a name's alone, a name's under the type the registry saved: a rare name's after
+     * the others, and of either the one most texts show first; none where they hold none, or may, nor one of a name whose type nobody tells.
      */
     readonly holds: (writing: string, named?: true) => readonly HeldTag[];
+    /** Whether they hold a name past the summary's first. */
+    readonly rare: boolean;
     /** Whether a record's key holds an identity's tag, alone or beside words in clear, as the keys' entries say (tags/vocabulary.ts, keyTagEntry, keyFieldEntry). */
     readonly keyed: (id: string) => boolean;
 };
@@ -64,6 +70,8 @@ export function storesOf({ keys, knownTypes }: Pick<MaskDeps, 'keys' | 'knownTyp
     };
     const told = ids.size > 0 && ids.size < VOCABULARY_MOST_IDS;
     const held = new Map<string, readonly HeldTag[]>();
+    // The names in their ids' order, the most shown first.
+    const first = new Set([...types?.keys() ?? []].slice(0, VOCABULARY_NAMES_FIRST));
     // Each id's place in the summary, the most shown first, read once a question that has to choose.
     let places: ReadonlyMap<string, number> | undefined;
     let keyedIds: ReadonlySet<string> | undefined;
@@ -71,14 +79,16 @@ export function storesOf({ keys, knownTypes }: Pick<MaskDeps, 'keys' | 'knownTyp
         const tags = [...identitiesOf(keys, writing, named)].flatMap(([id, { canonical, category }]): HeldTag[] => {
             const known = knownTypes?.get(id);
             const type = !ids.has(id) ? undefined : category === undefined ? known ?? types?.get(id) : TAG_TYPE[category] as Tier12Type;
-            return type === undefined ? [] : [{ type, id, canonical, category: category ?? COPIED_READING[type]!, ...(category === undefined && known === undefined ? { unsettled: true } : {}) }];
+            return type === undefined ? [] : [{ type, id, canonical, category: category ?? COPIED_READING[type]!,
+                ...(category !== undefined || known !== undefined ? {} : first.has(id) ? { unsettled: true } : { unsettled: true, rare: true }) }];
         });
         if (tags.length < 2) return tags;
         const place = places ??= new Map([...ids].map((id, at) => [id, at]));
-        return tags.sort((a, b) => place.get(a.id)! - place.get(b.id)!);
+        return tags.sort((a, b) => Number(a.rare ?? false) - Number(b.rare ?? false) || place.get(a.id)! - place.get(b.id)!);
     };
     return {
         told,
+        rare: (types?.size ?? 0) > first.size,
         shows(phrase) {
             if (has(phrase)) return 'shown';
             if (entries.size < VOCABULARY_MOST_ENTRIES) return 'nowhere';
@@ -111,22 +121,30 @@ const YIELD_STEPS = 128;
 const idOf = (keys: TagKeys, p: Planned): string | undefined =>
     (p.anchoredTo ?? (p.redact === true || p.canonical === undefined || !isTier12(p.span.type) ? undefined : identify(keys, p.span.type, p.canonical).id));
 
-/**
- * `plan` with the writings that take a tag the stores hold (the header), `kept` the spans its question tags. The longest writing from each word,
- * its words alone, then with the signs glued to them; a span under it goes with it whole, or the writing stays: one that the question shows in
- * clear too, which a turn's write tags.
- */
+/** `plan` with the writings that take a tag the stores hold (the header), `kept` the spans its question tags: by every tag but the rare names', then by theirs. */
 export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Planned[], deps: Pick<MaskDeps, 'keys' | 'knownTypes'>,
     vocabulary: QuestionVocabulary | null, signal: AbortSignal): Promise<HeldPlan<P>> {
-    const { escaped } = plan;
-    const none = { plan, kept, inPlace: new Map<Planned, string>(), taken: 0, words: 0 };
-    if (vocabulary === null) return none;
-    const { ids } = vocabulary;
+    if (vocabulary === null) return { plan, kept, inPlace: new Map(), taken: 0, words: 0 };
     const stores = storesOf(deps, vocabulary);
+    const first = await taking(plan, kept, deps.keys, vocabulary.ids, stores, false, new Set(), signal);
+    if (!stores.rare) return first;
+    const then = await taking(first.plan, first.kept, deps.keys, vocabulary.ids, stores, true, first.left, signal);
+    return { plan: then.plan, kept: then.kept, inPlace: new Map([...first.inPlace, ...then.inPlace]), taken: first.taken + then.taken, words: first.words + then.words };
+}
+
+/**
+ * The same by the `rare` tags alone, or by the others alone. The longest writing from each word, its words alone, then with the signs glued to them; a span
+ * under it goes with it whole, or the writing stays: one that the question shows in clear too, which a turn's write tags. `left` is what the words that were kept
+ * from a tag share with other writings of them, which no other tag takes.
+ */
+async function taking<P extends MaskPlan>(plan: P, kept: readonly Planned[], keys: TagKeys, ids: ReadonlySet<string>, stores: Stores, rare: boolean, left: ReadonlySet<string>,
+    signal: AbortSignal): Promise<HeldPlan<P> & { readonly left: ReadonlySet<string> }> {
+    const { escaped } = plan;
+    const none = { plan, kept, inPlace: new Map<Planned, string>(), taken: 0, words: 0, left };
     if (!stores.told) return none;
     // What covers each character: nothing, a span that stays, or, by its number, one that a held tag may replace.
     const under = new Int32Array(escaped.length);
-    const idsOf = new Map(plan.planned.map((p) => [p, idOf(deps.keys, p)]));
+    const idsOf = new Map(plan.planned.map((p) => [p, idOf(keys, p)]));
     plan.planned.forEach((p, i) => {
         const { source, inUrl } = p.span as FinalSpan;
         const id = idsOf.get(p);
@@ -175,8 +193,9 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
         const words = wordsOf(first, last);
         return /\p{S}/u.test(before + after) || [before + words, words + after, written(start, end)].some((writing) => writing !== words && readAmount(writing).read);
     };
-    /** The tags held of the writing at `place` that its words may take: none where they may be the question's own, and not what the tag hides (the header). */
-    const heldAt = (first: number, last: number, place: Place): readonly HeldTag[] => {
+    /** The tags held of the writing at `place`, rare names' or not, that its words may take: none where they may be the question's own, and not what the tag hides (the header). */
+    const heldAt = (first: number, last: number, place: Place): readonly HeldTag[] => ofWords(first, last, place).filter((tag) => (tag.rare === true) === rare);
+    const ofWords = (first: number, last: number, place: Place): readonly HeldTag[] => {
         const [words, writing] = [wordsOf(first, last), written(place.start, place.end)];
         if (!/\p{L}/u.test(words) && place.over.every(({ span }) => VALUE_TYPES.has(span.type))) {
             if (writing === words || isQuantity(first, last, place)) return [];
@@ -241,7 +260,7 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
         found.push(taken);
         hidden.fill(1, taken.start, taken.end);
     }
-    const twice = new Set([...writings].flatMap(([id, by]) => (by.size > 1 ? [id] : [])));
+    const twice = new Set([...writings].flatMap(([id, by]) => (by.size > 1 ? [id] : [])).concat([...sharing].flatMap(([key, tags]) => (left.has(key) ? [...tags.keys()] : []))));
     // Where one stays as it was, so does another that its words write too.
     for (let size = -1; size !== twice.size;) {
         size = twice.size;
@@ -253,7 +272,8 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
         held.add(tag.id);
         return true;
     });
-    if (taken.length === 0) return none;
+    const more = new Set([...left, ...[...sharing].flatMap(([key, tags]) => ([...tags.keys()].some((id) => twice.has(id)) ? [key] : []))]);
+    if (taken.length === 0) return { ...none, left: more };
     const gone = new Map(taken.flatMap(({ over, tag }) => over.map((p): [Planned, string] => [p, tag.id])));
     const inPlace = new Map(kept.flatMap((p): Array<[Planned, string]> => { const id = gone.get(p); return id === undefined ? [] : [[p, id]]; }));
     const added = taken.map(({ start, end, tag }): Planned => {
@@ -262,5 +282,5 @@ export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Pla
     });
     const read = (spans: readonly Planned[]) => [...spans.filter((p) => !gone.has(p)), ...added].sort((a, b) => a.span.start - b.span.start);
     const savedTypes = new Map([...plan.savedTypes, ...taken.flatMap(({ tag }): Array<[string, NameType]> => (isName(tag.type) ? [[tag.canonical, tag.type]] : []))]);
-    return { plan: { ...plan, planned: read(plan.planned), savedTypes }, kept: read(kept), inPlace, taken: added.length, words: taken.filter(({ over }) => !over.some((p) => inPlace.has(p))).length };
+    return { plan: { ...plan, planned: read(plan.planned), savedTypes }, kept: read(kept), inPlace, taken: added.length, words: taken.filter(({ over }) => !over.some((p) => inPlace.has(p))).length, left: more };
 }

@@ -14,6 +14,6 @@ export {
     runtimeReading,
 } from './unicode.ts';
 export {
-    VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, VOCABULARY_NAME_LETTERS, VOCABULARY_NO_NAME,
-    VOCABULARY_WORD_CLASS, insideAWord, isVocabularyEntry, isVocabularyId, isVocabularyTypes, vocabularyBytes, vocabularyKeysRoom,
+    VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, VOCABULARY_NAMES_FIRST, VOCABULARY_NAME_LETTERS,
+    VOCABULARY_NO_NAME, VOCABULARY_WORD_CLASS, insideAWord, isVocabularyEntry, isVocabularyId, isVocabularyTypes, vocabularyBytes, vocabularyKeysRoom,
 } from './vocabulary.ts';

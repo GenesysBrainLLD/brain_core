@@ -31,6 +31,12 @@ export const vocabularyKeysRoom = (phrases: number): number => VOCABULARY_MOST_K
 /** The most identity ids a summary carries: the project's tags past it are cut, the most shown kept. Provisional. */
 export const VOCABULARY_MOST_IDS = 65_536;
 
+/**
+ * The names of a summary that come first, those it shows most: handed with their words too, and read before any other, so that one of the others, of whom the letter
+ * alone tells the type, never takes the place of a tag that is asked without it.
+ */
+export const VOCABULARY_NAMES_FIRST = 2_048;
+
 /** The letter that says of an id that it is a name's, by the name's type; and the one of any other id, or of a name whose type the core does not hold. */
 export const VOCABULARY_NAME_LETTERS = Object.freeze({ PERSON: 'P', ORGANIZATION: 'O', LOCATION: 'L' } as const);
 export const VOCABULARY_NO_NAME = '-';

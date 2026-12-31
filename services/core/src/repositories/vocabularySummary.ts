@@ -4,21 +4,22 @@
 // keys', those of a value first, in a room of their own and in what the phrases leave of theirs, so that neither pushes the other out; the ids
 // --, each the most shown first, then by code unit, and cut at VOCABULARY_MOST_ENTRIES, vocabularyKeysRoom and VOCABULARY_MOST_IDS; beside the
 // ids a letter each, the registry's type of every name among them, by which a rare name's tag is asked as a common one's is; and the
-// name identities the registry knows whose ids the view's units name, born of parts or whole, the KNOWN_IDENTITIES_BOUND it names most, with
-// their words. An entry and an id are ASCII of one length each, so the order of code units is the bytes' (COLLATE "C"). vocabularyStore.test.ts and
+// name identities the registry knows whose ids the view's units name, born of parts or whole, the VOCABULARY_NAMES_FIRST it names most, with
+// their words: the first names among its letters. An entry and an id are ASCII of one length each, so the order of code units is the bytes' (COLLATE "C"). vocabularyStore.test.ts and
 // viewVocabulary.test.ts hold it to the suites' oracle, summaryOf (packages/gbtag/src/testing/summary.ts), over the view's units, each unit
 // decided by the kernel's read rule.
 
 import { and, desc, eq, isNotNull, lt, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import {
-    VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_NAME_LETTERS, VOCABULARY_NO_NAME, vocabularyKeysRoom,
+    VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_NAMES_FIRST, VOCABULARY_NAME_LETTERS, VOCABULARY_NO_NAME,
+    vocabularyKeysRoom,
 } from '../../../../packages/gbtag/src/index.ts';
 import type { VocabularySummary } from '../../../../packages/masker-wire/src/index.ts';
 import { entityIdentity, vocabularyCounts, vocabularyParts } from '../schema/index.ts';
 import { failureCode } from './postgresError.ts';
 import type { VocabularyPart } from './readRule.ts';
-import { KNOWN_IDENTITIES_BOUND, knownOfRow } from './sealedIngestFacts.ts';
+import { knownOfRow } from './sealedIngestFacts.ts';
 import { VocabularySummaryFailure } from './statementFailures.ts';
 
 /** A part of a view the database holds, and its generation as the statement read it (int8, as text). */
@@ -82,8 +83,8 @@ export async function readViewVocabulary(db: Executor, projectId: string, parts:
     const named = db.$with('named').as(db.select({ id: sql<string>`${summed.value}`.as('id'), units: sql<number>`${summed.units}`.as('shown'), type: entityIdentity.entityType }).from(summed)
         .leftJoin(entityIdentity, and(eq(entityIdentity.projectId, projectId), eq(entityIdentity.entityId, summed.value), eq(entityIdentity.entityClass, 'name'))).where(eq(summed.list, 4)));
     const mostShown = [desc(named.units), sql`${named.id} COLLATE "C"`];
-    const ids = db.$with('ids').as(db.select().from(named).orderBy(...mostShown).limit(VOCABULARY_MOST_IDS));
-    const first = db.select({ id: named.id, units: named.units }).from(named).where(isNotNull(named.type)).orderBy(...mostShown).limit(KNOWN_IDENTITIES_BOUND).as('f');
+    const ids = db.$with('ids').as(db.select({ id: named.id, units: named.units, type: named.type }).from(named).orderBy(...mostShown).limit(VOCABULARY_MOST_IDS));
+    const first = db.select({ id: named.id, units: named.units }).from(named).where(isNotNull(named.type)).orderBy(...mostShown).limit(VOCABULARY_NAMES_FIRST).as('f');
     const known = db.select({ id: entityIdentity.entityId, type: entityIdentity.entityType, words: entityIdentity.wordKeys, units: first.units }).from(first)
         .innerJoin(entityIdentity, and(eq(entityIdentity.projectId, projectId), eq(entityIdentity.entityId, first.id))).as('k');
     // Each list aggregated in the order its subquery cut it by, written again: a subquery's order is no aggregate's.

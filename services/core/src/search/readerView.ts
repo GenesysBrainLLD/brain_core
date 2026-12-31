@@ -112,7 +112,7 @@ export type ViewVocabularyCache = {
 
 /**
  * The most bytes the kept entries hold, counted as the summary's and the known identities' JSON and the view's key: some nine views at
- * their bounds (VOCABULARY_MOST_ENTRIES, vocabularyKeysRoom, VOCABULARY_MOST_IDS, KNOWN_IDENTITIES_BOUND), thousands of small ones.
+ * their bounds (VOCABULARY_MOST_ENTRIES, vocabularyKeysRoom, VOCABULARY_MOST_IDS, VOCABULARY_NAMES_FIRST), thousands of small ones.
  * Provisional, the final benchmark's to move.
  */
 export const VIEW_VOCABULARY_BYTES = 32 * 1024 * 1024;
