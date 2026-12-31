@@ -176,7 +176,7 @@ test('@lesson --wait-all with --fields asks for the outcome too, before a core o
 test('@lesson a document\'s pages are followed to the end of the last taken page\'s version, which holds those before it: each page\'s own end first, one that ended otherwise said, by its number, and told by the exit status where the last stage succeeded; --wait says as much, and ends 0', async (t) => {
     const sourceDoc = `pdf_${'0'.repeat(16)}`;
     const pages = [1, 2, 3].map((number) => ({ number, jobId: `job_TEST_${number}` }));
-    const follow = (whole: boolean): Follow => (ctx, client) => followPages(ctx, client, 'prj_TEST', { sourceDoc, pages }, whole);
+    const follow = (all: boolean, version: object | null = null): Follow => (ctx, client) => followPages(ctx, client, 'prj_TEST', { sourceDoc, version, pages }, all);
     const page = (number: number, job: Job) => ({ ...job, jobId: `job_TEST_${number}` }) as Job;
     const overtaken = written(ended(2, { written: 0, unchanged: 'older_version' }));
     const refused = { jobId: ID, state: 'refused', outcome: { reason: 'masked_before_a_veto' }, laterStages: [] as Stages } as unknown as Job;
@@ -188,6 +188,10 @@ test('@lesson a document\'s pages are followed to the end of the last taken page
     assert.deepEqual([whole.status, whole.asked, whole.err], [0, Array(4).fill(EVERY), [goOn, end]]);
     const one = await following(t, reads([1, written()], [2, refused], [3, written(ended(2), ended(3))]), follow(true));
     assert.deepEqual([one.status, one.err], [2, [otherwise(2), again, end]]);
+    // Sent whole, the same pages are to be sent whole again: page by page, those its file no longer has would stay.
+    const together = await following(t, reads([1, refused], [2, refused], [3, refused]), follow(false, { id: '0'.repeat(32), pages: '1-3' }));
+    const wholeAgain = `gb: next step: put right what its outcome names, then send the document again with --whole, and "sourceDoc": "${sourceDoc}" in its file, or its pages are a new document's.`;
+    assert.deepEqual([together.status, together.err], [0, [otherwise(1), otherwise(2), otherwise(3), wholeAgain]]);
     const last = await following(t, reads([1, written()], [2, refused], [3, written(ended(2, { failure: 'TEST' }, 'failed'))]), follow(true));
     assert.deepEqual([last.status, last.err], [1, [otherwise(2), again, 'gb: its brief ended failed (TEST): no later stage follows', again]], 'the last stage\'s own end first');
     // The last page refused: the one before it was the last taken, and its version's stages are the document's.

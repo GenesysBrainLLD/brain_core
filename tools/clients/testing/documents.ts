@@ -30,6 +30,8 @@ export type KeptPlan = {
     format: string;
     sourceDoc: string;
     pages: Array<{ number: number; memoryId: string; idempotencyKey: string }>;
+    /** The version its pages are, sent whole (`--whole`): none of pages sent alone. */
+    version?: { id: string; pages: string };
     stop: null | {
         sourceDoc: string; version: unknown; closes: unknown; page: number; memoryId: string; idempotencyKey: string; attempts: number;
         ingested: Array<{ number: number; memoryId: string; idempotencyKey: string; jobId: string; repeated: boolean; attempts: number }>;
@@ -143,9 +145,9 @@ export async function jobsOf(world: ClientsWorld, projectId: string): Promise<nu
 }
 
 /**
- * The versions the project's documents received, counted on the core's own table (core.document_receipts): the CLI sends a document's
- * pages alone, and a page sent alone is a version of its own -- its document's newest received before it with its page added --, so one
- * a page the route admitted, a page asked again under its key moving none.
+ * The versions the project's documents received, counted on the core's own table (core.document_receipts): one a page the route admitted
+ * where the CLI sends a document's pages alone, each a version of its own -- its document's newest received before it with its page added
+ * --, and one of them all where it sends them whole; a page asked again under its key moves none.
  */
 export async function versionsOf(world: ClientsWorld, projectId: string): Promise<number> {
     const rows = await world.h.scratch.sql<Array<{ n: string }>>`SELECT count(*)::text AS n FROM core.document_receipts WHERE project_id = ${projectId}`;

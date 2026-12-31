@@ -277,7 +277,7 @@ export function newDocumentId(): string {
 
 
 /** A new version's id, 16 random bytes in lowercase hex: it names the version and orders nothing, so nothing of the clock is in it. */
-const newVersionId = (): string => hexOf(globalThis.crypto.getRandomValues(new Uint8Array(16)));
+export const newVersionId = (): string => hexOf(globalThis.crypto.getRandomValues(new Uint8Array(16)));
 
 /** Whether a text holds what no row can hold: a NUL, or a surrogate that is not half of a pair (services/core/src/ingest/contract.ts). */
 function holdsUnstorableText(text: string): boolean {
