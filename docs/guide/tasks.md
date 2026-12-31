@@ -101,7 +101,8 @@ are a new document's, beside the first one.
 
 The CLI keeps the document's plan, each page's ids, until it is whole. After a run cut short the same line, run again, sends the pages
 again under their first ids, and skips those its stop says were admitted. With `--whole` it completes the version that the first run left
-open. Until then a page of the document sent without `--whole` is refused, `version_open`, and the refusal says which line to run.
+open, for a week after the last page that came. Until then a page of the document sent without `--whole` is refused, `version_open`, and
+the refusal says which line to run.
 
 The deletion takes the document's content and every row built of it in one transaction, gone for every reader at its commit, and retires
 every answer that rested on it with the answers after it in its thread; what stays of the document, none of its text, is

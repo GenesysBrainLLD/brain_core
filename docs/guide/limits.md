@@ -699,13 +699,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   works](how-it-works.md#the-ingest-a-write-then-three-stages)), and may ask it for records: each call is paid for, though the next page's
   version takes the place of the one it was made for. A document sent whole asks for one brief.
 - **A document sent whole fails where a week passes with no new page of its version still incomplete**: its pages then end failed.
-- **A version resumed after that week can be completed without its first pages**: they have ended, and what they held is missing from it.
-  The SDKs' `resume` sends the pages left and asks nothing first. `gb memories ingest --document --whole`, run again, asks the core how
-  the pages it sent stand, and refuses to go on where they have ended. In two cases it cannot tell: under an API key, more than a day
-  after they ended, when their jobs are gone; and, within that day, after a run that was killed before it wrote where it stopped. So send
-  a document that was left for more than a week again from its first page, as a newer version: with an SDK, by its `sourceDoc` and
-  `whole`, without `resume`; with `gb`, by the line run to its end, and then once more with the `sourceDoc` that it printed in its file,
-  beside `pages`.
+- **A version resumed after that week with an SDK can be completed without its first pages**: they have ended, and what they held is
+  missing from it, for `resume` sends the pages left and asks nothing first. Send a document left for more than a week again from its
+  first page, as a newer version: by its `sourceDoc` and `whole`, without `resume`. `gb memories ingest --document --whole` refuses to go
+  on after that week, and says how to send the file.
+- **Under an API key, `gb` can go on with a version that a newer one has replaced**, its exit status 0: a day after the newer one came,
+  the core no longer tells it so. No reader reads the pages that it then sends, their jobs stay `queued` for up to a week, and the newer
+  version stays as it is.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date

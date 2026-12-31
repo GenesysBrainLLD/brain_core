@@ -39,16 +39,17 @@ type PlannedPage = { readonly number: number; readonly memoryId: string; readonl
 
 /**
  * A document's plan: its id, its pages, where a run of it stopped, null until one did, the publication and the declaration its pages ask, where
- * they ask one, and the version they are together, where they are sent whole: a plan with none sends each page alone.
+ * they ask one, and the version they are together, where they are sent whole: a plan with none sends each page alone. With a version, since when
+ * the plan knows no page of it come, by this machine's clock: when it was made, then the last stop past a page admitted since.
  */
 type DocumentPlan = {
     readonly format: typeof PLAN_FORMAT; readonly sourceDoc: string; readonly pages: readonly PlannedPage[]; readonly stop: DocumentStop | null; readonly publishToSpace?: true;
-    readonly speaker?: Speaker; readonly source?: Source; readonly version?: DocumentVersion;
+    readonly speaker?: Speaker; readonly source?: Source; readonly version?: DocumentVersion; readonly quietSince?: string;
 };
 
 /** The members a plan holds, its MAC beside its type's, and those a page of it and its version hold. */
 const PLAN_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
-    format: true, sourceDoc: true, pages: true, stop: true, publishToSpace: true, speaker: true, source: true, version: true, mac: true,
+    format: true, sourceDoc: true, pages: true, stop: true, publishToSpace: true, speaker: true, source: true, version: true, quietSince: true, mac: true,
 } satisfies Record<keyof DocumentPlan | 'mac', true>));
 const PLANNED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ number: true, memoryId: true, idempotencyKey: true } satisfies Record<keyof PlannedPage, true>));
 const VERSION_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ id: true, pages: true } satisfies Record<keyof DocumentVersion, true>));
@@ -143,7 +144,8 @@ function planOf(path: string, text: string, pages: readonly string[], named: str
         && (kept.publishToSpace === undefined || kept.publishToSpace === true)
         && (kept.speaker === undefined || (SPEAKERS as readonly unknown[]).includes(kept.speaker))
         && (kept.source === undefined || (SOURCES as readonly unknown[]).includes(kept.source))
-        && (version === undefined || (version !== null && typeof version.id === 'string' && DOCUMENT_VERSION.test(version.id) && typeof version.pages === 'string'));
+        && (version === undefined ? kept.quietSince === undefined : version !== null && typeof version.id === 'string' && DOCUMENT_VERSION.test(version.id)
+            && typeof version.pages === 'string' && typeof kept.quietSince === 'string' && Number.isFinite(Date.parse(kept.quietSince)));
     // A plan that does not read is never taken for none: the document would be sent under keys of its own, the pages admitted written twice.
     if (!reads) throw planRefused(path, 'The plan this document left does not read', `it is no plan; ${PLAN_STEP}`);
     const plan = kept as unknown as DocumentPlan;
@@ -273,6 +275,13 @@ type IngestPrepared = {
 };
 
 /**
+ * How long the core keeps a version open with no page of its own come (services/core/src/worker/ingestWorker.ts, HELD_PAGE_HORIZON_MS): its
+ * pages then end, and the ones left would complete it without them. A plan that knows of no page for as long is not followed, whatever the core
+ * could still say of the pages it holds.
+ */
+export const OPEN_VERSION_LASTS_MS = 604_800_000;
+
+/**
  * Whether the version a stop left open has ended without its last pages, told by the job of the first page it knows admitted: failed, no page
  * of the version having come for a week, or superseded, a newer version of the document read in its place. The pages left would then complete
  * it without the ones before them, or be read by nobody. A job kept no longer has ended as well, but a key is answered so of the job of
@@ -294,9 +303,9 @@ async function endedWithoutItsPages(run: CommandRun, projectId: string, { ingest
  * gives, the version closed by the page, and no line of the CLI's does: here the line that completes that version, or the one that sends the
  * file as a newer one, under the document's id where the file does not name it.
  */
-const pastOpenVersion = (sourceDoc: string, named: boolean): string => 'Run again, on its own file, the line with --whole that left the version open, which completes it, '
-    + `and then this line; or run this line with --whole${named ? '' : `, and "sourceDoc": "${sourceDoc}" in its file, or its pages are a new document's`}: its pages are then a `
-    + 'newer version, which takes the place of the one open, and the document\'s pages that its file does not have go with it.';
+const pastOpenVersion = (sourceDoc: string, named: boolean): string => 'To complete the version that is open, run again, on its own file, the line with --whole that left it so, '
+    + `and then this line. To send this file in its place, ${named ? '' : `put "sourceDoc": "${sourceDoc}" in it, or its pages are a new document's, and `}run this line with --whole: `
+    + 'the document\'s pages that the file does not have go.';
 
 /**
  * `gb memories ingest [--space s] [--memory-id m] [--file <path> | --file - | --document <path> [--whole] | --type <typ_…@version> --records <path>]
@@ -370,7 +379,8 @@ export const ingest: Handler<IngestPrepared> = {
             const minted: DocumentPlan = {
                 format: PLAN_FORMAT, sourceDoc: named ?? newDocumentId(),
                 pages: pages.map((_, i) => ({ number: i + 1, memoryId: newMemoryId(), idempotencyKey: globalThis.crypto.randomUUID() })), stop: null,
-                ...(publish ? { publishToSpace: true } : {}), ...declared, ...(whole ? { version: { id: newVersionId(), pages: listOf(pages) } } : {}),
+                ...(publish ? { publishToSpace: true } : {}), ...declared,
+                ...(whole ? { version: { id: newVersionId(), pages: listOf(pages) }, quietSince: new Date().toISOString() } : {}),
             };
             const { plan, earlier, held } = documentPlan(path, minted, pages, named, secret);
             let done;
@@ -391,7 +401,8 @@ export const ingest: Handler<IngestPrepared> = {
                     usage(`the document's plan was made ${whole ? 'without --whole, and each of its pages is sent alone: run it as it was made, without --whole'
                         : 'with --whole, and its pages are one version: run it as it was made, with --whole'}`);
                 }
-                if (plan.version !== undefined && plan.stop !== null && await endedWithoutItsPages(run, projectId, plan.stop, writer)) {
+                if (plan.quietSince !== undefined && (Date.now() - Date.parse(plan.quietSince) >= OPEN_VERSION_LASTS_MS
+                    || (plan.stop !== null && await endedWithoutItsPages(run, projectId, plan.stop, writer)))) {
                     throw planRefused(path, 'The version this document\'s plan holds is not to be completed', 'a newer version of the document came, or a week passed with no page of its own, and the pages sent of it have ended',
                         `Remove that plan${named === undefined ? `, put "sourceDoc": "${plan.sourceDoc}" in the file, or its pages are a new document's,` : ''} and run the line again: it sends every page of the file, as a newer version of the document.`);
                 }
@@ -426,7 +437,9 @@ export const ingest: Handler<IngestPrepared> = {
                         // The stop into the run's own plan, or where none is, which a run again resumes; never over a plan another run made since.
                         // One the plan cannot keep is said, never in the page's refusal's place: a run again resumes from the plan as it stands.
                         try {
-                            if (!forget && heldAt(path, held) !== 'another') writeStateFile(path, signed(secret, path, { ...plan, stop: error.document }), unwritable(planPlace(path)));
+                            const came = plan.version !== undefined && error.document.ingested.length > (plan.stop?.ingested.length ?? 0);
+                            const stopped = { ...plan, stop: error.document, ...(came ? { quietSince: new Date().toISOString() } : {}) };
+                            if (!forget && heldAt(path, held) !== 'another') writeStateFile(path, signed(secret, path, stopped), unwritable(planPlace(path)));
                         } catch (unkept) {
                             printDiagnostic(ctx.io.streams)`gb: the document's stop is not in its plan, ${failureSaid(unkept)}: a run again resumes the document from its plan as it stands, each page sent as it was first sent`;
                             printStepOf(ctx.io.streams, unkept);
