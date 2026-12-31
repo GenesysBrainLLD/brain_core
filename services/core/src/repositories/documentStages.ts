@@ -50,8 +50,8 @@ export type StageNumber = 1 | 2 | 3;
 export type StageJob = ClaimedStageJob & { readonly changeOwner: string };
 
 /**
- * How long a version's brief waits for the pages of its document to stop coming: `quietMs` for the next page, and `longestMs` in all, from the first brief
- * that waited for them, so that a document whose pages never stop has a brief all the same.
+ * How long a version's brief waits for the pages of its document to stop coming: `quietMs` for the next page, and `longestMs` in all, from when the document has been
+ * without a brief as its pages came, so that one is begun though they never stop.
  */
 export type BriefWait = { readonly quietMs: number; readonly longestMs: number };
 
@@ -441,19 +441,19 @@ function located(text: string, lines: ReadonlyArray<readonly [number, number, st
 }
 
 /**
- * Whether a version newer than the job's was received that may still be committed, so that a brief written now would be for a version gone: its first stage is
- * still to run, or it was sent whole and a page of it came within `wait.quietMs`. False once the brief has waited `wait.longestMs`, by its own job's row; and for
- * a newer version whose pages stopped half way, or whose first stage was refused or failed for good, since the version a reader goes on reading has its brief
- * all the same. `received` and `open` are the document's columns of the statement; every instant is the server's.
+ * Whether a version newer than the job's was received that may still be committed, so that a brief written now would be for a version gone: a stage of it is
+ * still to run, which is its first while the job's version is read, or a page of it came within `wait.quietMs` and is held for the ones to come. False where none
+ * was received, as the document's own row says (`received`, its column of the statement), the queue not asked; once the brief has waited `wait.longestMs`, by its
+ * own job's row; and for a newer version whose pages stopped half way, or whose first stage was refused or failed for good, since the version a reader goes on
+ * reading has its brief all the same. Every instant is the server's.
  */
-function newerToCome(job: Pick<StageJob, 'projectId' | 'documentId' | 'version'>, wait: BriefWait, received: AnyColumn, open: AnyColumn): SQL {
+function newerToCome(job: Pick<StageJob, 'projectId' | 'documentId' | 'version'>, wait: BriefWait, received: AnyColumn): SQL {
     const newer = (j: SQL): SQL => sql`${j}.project_id = ${job.projectId} AND ${j}.document_id = ${job.documentId} AND ${j}.document_version > ${job.version}::pg_catalog.int4`;
     return sql`(${received} > ${job.version}::pg_catalog.int4
         AND NOT EXISTS (SELECT 1 FROM core.ingest_jobs AS b WHERE b.job_id = ${stageJobOf(job.documentId, job.version, 2).jobId}
             AND b.waiting_since <= pg_catalog.statement_timestamp() - ${millisecondsOf(wait.longestMs)})
-        AND (EXISTS (SELECT 1 FROM core.ingest_jobs AS r WHERE ${newer(sql`r`)} AND r.kind = 'stage' AND r.stage = 1 AND r.state IN ('queued', 'running'))
-            OR (${open} IS NOT NULL AND EXISTS (SELECT 1 FROM core.ingest_jobs AS h WHERE ${newer(sql`h`)} AND h.kind = 'page' AND h.state = 'held'
-                AND h.enqueued_at > pg_catalog.statement_timestamp() - ${millisecondsOf(wait.quietMs)}))))`;
+        AND EXISTS (SELECT 1 FROM core.ingest_jobs AS n WHERE ${newer(sql`n`)} AND (n.kind = 'stage' AND n.state IN ('queued', 'running')
+            OR n.state = 'held' AND n.enqueued_at > pg_catalog.statement_timestamp() - ${millisecondsOf(wait.quietMs)})))`;
 }
 
 /**
@@ -520,7 +520,7 @@ export async function readStageLaterSource(db: Executor, job: Pick<StageJob, 'pr
         // The project's row read once, by its key: its records' switch and its masking profile.
         project: sql<[boolean, unknown] | null>`(SELECT pg_catalog.jsonb_build_array(p.record_extraction, ${profileOfRow(sql`p.masking_version`, sql`p.masking_off`)})
             FROM core.projects AS p WHERE p.project_id = ${job.projectId})`.as('project'),
-        newerToCome: sql<boolean>`${briefWait === undefined ? sql`false` : newerToCome(job, briefWait, documents.receivedVersion, documents.openVersion)}`.as('newer_to_come'),
+        newerToCome: sql<boolean>`${briefWait === undefined ? sql`false` : newerToCome(job, briefWait, documents.receivedVersion)}`.as('newer_to_come'),
     }).from(documents).where(and(theDocument(job), isNull(documents.withheldAt)));
     if (row === undefined) return null;
     const carried = carriedOf({
@@ -700,23 +700,28 @@ export type PageRefusal = ReturnType<typeof rejectionOutcome> | typeof STAGE_END
 export type BriefWaiting = BriefWait & { readonly replaced: number };
 
 /**
- * A waiting brief's two instants, as columns of its job and the CTE they read: `quietMs` past `at`, and since when it waits, on the server's clock. Where the
- * brief of the version it replaces, found by its key, was still waiting, this one goes on with its count, and is due at once when that has come to
- * `longestMs`: pages that never stop bring a brief as often. It is due at once too where that brief had begun, and is lost with its version: such pages come
- * slower than the wait, and each brief that waited for the next would be lost as that one. And after one that was due at once itself, where the pages still come
- * slower than the wait, its own `quietMs` before `at` or more, and it ended less than `quietMs` before: they leave a brief the time it takes, and not the wait
- * besides. A brief due at once waits no more, and the next one's count starts.
+ * The two instants of a brief that waits for its document's next page, as columns of its job and the CTE they read. `b` is the brief of the version replaced, where
+ * that waited too: a whole version's, which waits for no page, says nothing of how they come.
+ *
+ * `since`, on the server's clock, is when the document was first without a brief as its pages came: this commit; or `b`'s own, carried on through each brief replaced
+ * as it waited or lost once begun, until one is written, or until one begins with `longestMs` past. `due` is `quietMs` past `at`, and `at` itself in two cases. Where
+ * `longestMs` has passed since: pages that never stop bring a brief as often. And where they come more slowly than the wait, which would only take from a brief the time
+ * that they leave it: `slow` is how many of the last two came `quietMs` or more after the one before, by their receipts, a page's being its first stage's arrival,
+ * whatever became of it. With one, where `b` is under way, and so lost, or ended less than `quietMs` before; with both, less than `longestMs`. After a longer rest a
+ * page waits again: it may be the first of many.
  */
-function briefWaiting(tx: Transaction, job: Pick<StageJob, 'documentId'>, { quietMs, longestMs, replaced }: BriefWaiting, at: Date) {
-    const after = (ms: number): SQL => sql`${new Date(at.getTime() + ms).toISOString()}::pg_catalog.timestamptz`;
-    const cte = tx.$with('brief_waiting', { since: sql<Date | null>`since` }).as(sql`SELECT CASE
-            WHEN b.waiting_since IS NULL AND b.available_at <= ${after(-quietMs)} AND b.finished_at > ${after(-quietMs)} THEN NULL
-            WHEN b.waiting_since IS NULL OR b.finished_at IS NOT NULL THEN pg_catalog.statement_timestamp()
-            WHEN b.state = 'running' OR b.waiting_since <= pg_catalog.statement_timestamp() - ${millisecondsOf(longestMs)} THEN NULL
-            ELSE b.waiting_since END AS since
-        FROM (VALUES (1)) AS one (n) LEFT JOIN core.ingest_jobs AS b ON b.job_id = ${stageJobOf(job.documentId, replaced, 2).jobId}`);
-    const since = sql`(SELECT w.since FROM ${cte} AS w)`;
-    return { cte, columns: { waitingSince: since, availableAt: sql`CASE WHEN ${since} IS NULL THEN ${after(0)} ELSE ${after(quietMs)} END` } };
+function briefWaiting(tx: Transaction, { documentId, version }: Pick<StageJob, 'documentId' | 'version'>, { quietMs, longestMs, replaced }: BriefWaiting, at: Date) {
+    const [now, quiet, longest] = [sql`pg_catalog.statement_timestamp()`, millisecondsOf(quietMs), millisecondsOf(longestMs)];
+    const commit = sql`${at.toISOString()}::pg_catalog.timestamptz`;
+    const jobOf = (of: number, stage: StageNumber): SQL => sql`${stageJobOf(documentId, of, stage).jobId}::pg_catalog.text`;
+    const cte = tx.$with('brief_waiting', { since: sql<Date>`since`, due: sql<Date>`due` }).as(sql`SELECT w.since,
+            CASE WHEN w.since <= ${now} - ${longest} OR p.slow > 0 AND (b.state = 'running' OR b.finished_at > ${commit} - CASE p.slow WHEN 2 THEN ${longest} ELSE ${quiet} END)
+                THEN ${commit} ELSE ${commit} + ${quiet} END AS due
+        FROM (SELECT pg_catalog.count(*) AS slow FROM (VALUES (${jobOf(version, 1)}, ${jobOf(version - 1, 1)}), (${jobOf(version - 1, 1)}, ${jobOf(version - 2, 1)})) AS g (page, before)
+            JOIN core.ingest_jobs AS r ON r.job_id = g.page JOIN core.ingest_jobs AS q ON q.job_id = g.before WHERE r.enqueued_at >= q.enqueued_at + ${quiet}) AS p
+        LEFT JOIN core.ingest_jobs AS b ON b.job_id = ${jobOf(replaced, 2)} AND b.waiting_since IS NOT NULL
+        CROSS JOIN LATERAL (SELECT CASE WHEN b.state = 'queued' OR b.state = 'running' AND b.waiting_since > ${now} - ${longest} THEN b.waiting_since ELSE ${now} END AS since) AS w`);
+    return { cte, columns: { waitingSince: sql`(SELECT w.since FROM ${cte} AS w)`, availableAt: sql`(SELECT w.due FROM ${cte} AS w)` } };
 }
 
 /** The stage's transaction, as `runStage` hands it to the stage's work. */

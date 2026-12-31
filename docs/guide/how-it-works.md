@@ -65,7 +65,7 @@ where its read's `fields` names `laterStages`:
    A document's page sent alone makes a version of its own ([The memory](memory.md#how-a-document-enters)), which the next page replaces,
    and its brief with it. So that brief waits ten seconds for the next page: pages sent one after another have one, as a rule, after the
    last of them. Where pages go on coming, each within that time, a brief is asked for every five minutes or so all the same, and is kept
-   if it is written before the next page comes. Meanwhile the version is read and searched. A document sent whole and a memory wait for no
+   if it is written before the next page comes; pages that come more slowly than that have a brief each. Meanwhile the version is read and searched. A document sent whole and a memory wait for no
    page.
 3. **The records.** One schema step chooses, from the project's catalog of types and the brief, the types the document's records are
    written under, and may propose new ones; then a model extracts the records section by section, each masked. A section is a run of

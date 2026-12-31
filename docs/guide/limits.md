@@ -697,7 +697,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   document.
 - **Pages sent alone that come more slowly than a brief waits for the next one each ask the model for a brief** ([What it is and how it
   works](how-it-works.md#the-ingest-a-write-then-three-stages)), and may ask it for records: each call is paid for, though the next page's
-  version takes the place of the one it was made for. A document sent whole asks for one brief.
+  version takes the place of the one it was made for, and a brief not yet written when that page comes is lost. A document sent whole asks
+  for one brief.
 - **A document sent whole fails where a week passes with no new page of its version still incomplete**: its pages then end failed.
 - **A version resumed after that week with an SDK can be completed without its first pages**: they have ended, and what they held is
   missing from it, for `resume` sends the pages left and asks nothing first. Send a document left for more than a week again from its

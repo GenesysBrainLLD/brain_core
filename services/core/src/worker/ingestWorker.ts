@@ -91,8 +91,8 @@ export const HELD_PAGE_HORIZON_MS = 604_800_000;
 /**
  * How long a brief waits for the pages of its document to stop coming (documentStages.ts, BriefWait): what the product's worker is given (process/worker.ts).
  * Ten seconds for the next page, which a client sends once the one before it was admitted: ordinary pages came some six seconds apart at the most where a masker took
- * four documents at once, and a page written alone waits little beside the minutes that its brief and its records take. Five minutes in all, for a document whose pages
- * never stop: somewhat more than a brief and its records take.
+ * four documents at once, and a page written alone waits little beside the minutes that its brief and its records take. Five minutes in all, somewhat more than a brief
+ * and its records take, after which one is begun though the pages never stop.
  */
 export const BRIEF_WAIT: BriefWait = Object.freeze({ quietMs: 10_000, longestMs: 300_000 });
 

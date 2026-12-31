@@ -639,12 +639,18 @@ pages to stop coming, and pages sent one after another have one, as a rule. Its 
 (`briefWaiting`; `ingest_jobs.available_at`). Due while a version received after its own may still be committed -- one whose first stage is
 queued or runs, or one sent whole a page of which came within that time --, it is put back for as long, with no model called and neither its
 attempt nor a deferral counted (`newerToCome`, `putOffIngestJob`). A newer version whose first stage is refused or fails for good, or whose
-pages stop half way, holds nothing back: the version a reader goes on reading has its brief. The wait has two ends, for pages that never stop.
-Briefs that replace one another as they wait count from the first of them (`ingest_jobs.waiting_since`), and once `BRIEF_WAIT.longestMs` has
-passed one is due at once. And so is the brief after one that had begun and was lost with its version, for such pages come slower than the wait;
-and each one after it, while the pages come as slowly and leave a brief the time that it takes, but not the wait besides. A version sent whole, a
-memory, a connector's item and a typed write wait for no page. A job queued for later wakes a pass of the queue alone, without the recovery and
-its sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
+pages stop half way, holds nothing back: the version a reader goes on reading has its brief. A version sent whole, a memory, a connector's
+item and a typed write wait for no page. A job queued for later wakes a pass of the queue alone, without the recovery and its sweeps, which
+keep their own interval (`armAt` in `ingestWorker.ts`).
+
+A brief is due at its version's commit all the same in two cases. The first is pages that never stop: its row counts from when its document
+was first without a brief as its pages came (`ingest_jobs.waiting_since`), through each brief that the next page put off or lost, and once
+`BRIEF_WAIT.longestMs` has passed one is begun, whatever newer page is on its way, and the count starts anew. The second is pages that come
+more slowly than the wait, which would only take from a brief the time that they leave it: one of the last two came the wait or more after
+the one before, by their receipts, and the brief before is lost with its version, or ended a moment ago -- less than the wait, or less than
+the longest where both pages came so. After a longer rest a page waits again, for it may be the first of many. Pages of any pace ask for no
+more briefs than one each. Where some come quicker than the wait and some do not, by turns, fewer of those briefs may be written than with no
+wait: each begun is written only if the next page leaves it the time.
 
 A third stage pays for its model's calls and its maskings before its single commit: it reads at most `MAX_RECORD_SECTIONS` (8) sections,
 their model calls made at once and their maskings one at a time, and once a section has failed the others mask nothing more, while their
