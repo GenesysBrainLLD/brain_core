@@ -1,12 +1,13 @@
-// An API key's variable set and empty (apps/cli/src/emptyKeys.ts), in the environment and in a credentials file: every command of the
-// declaration, and the CLI's own that may ask the core for anything, the CLI in this process with a person's session and an administrator's
-// in its keychain, which it must not go on with (testing/beforeCore.ts).
+// A credential's variable set and empty (apps/cli/src/emptyKeys.ts), the CLI in this process with a person's session and an administrator's in
+// its keychain (testing/beforeCore.ts). An API key's, in the environment and in a credentials file: every command of the declaration, and the
+// CLI's own that may ask the core for anything, none of which may go on with those sessions. GB_CREDENTIALS: what a command goes on with, said.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PATTERNS } from '../../apps/cli/src/context.ts';
+import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { beforeCore } from './testing/beforeCore.ts';
 
 /** What a refusal says: its code, and the names its detail gives. */
@@ -76,4 +77,43 @@ test('@lesson a credentials file that holds an empty key is refused by that key\
     Object.assign(answer, { status: 200, body: JSON.stringify({ data: [], nextCursor: null }) });
     assert.equal((await gb(['keys', 'list', ...project], { GB_CREDENTIALS: file })).status, 0, 'the control: the file\'s session');
     assert.equal(asked.length, 1);
+});
+
+// @lesson -- red with an empty GB_CREDENTIALS passed over in silence (apps/cli/src/context.ts, credentialFor, keyCredential, sessionCredential;
+// commands/auth.ts, keptSession): a CI whose secret came empty calls as whoever is signed in there, or ends their session, and nothing says so.
+test('@lesson an empty GB_CREDENTIALS is taken for none, each command the same as with it unset, but that one which looks for a credential past it says so on its stderr with what it goes on with: the session, the key of the folder\'s app, or nothing; nothing said where the environment\'s key or the administrator\'s session comes before it, nor where none is wanted; once a shell for each', async (t) => {
+    const { gb, dir, work, answer, key, kept, keptKey, forgotten } = await beforeCore(t);
+    const said = (next: string | null) => `gb: GB_CREDENTIALS is set and empty, which names no file${next === null ? ', and the command finds no credential in its place' : `: the command goes on with ${next}`}; unset it, or have it name a credentials file`;
+    const SESSION = said('the session gb auth login keeps in the keychain');
+    const KEY = said('the key the keychain keeps for the folder\'s app');
+    const [projectId, app, spaceId] = [projectIdOf('TEST'), `app_${'1'.repeat(24)}`, spaceIdOf('TEST')];
+    const project = ['--project-id', projectId];
+    Object.assign(answer, { status: 200, body: JSON.stringify({ data: [], nextCursor: null }) });
+    let outs = 0;
+    /** What a command says of the variable, set and empty: the rest of what it says, its answer and its status as with it unset. */
+    const beside = async (put: () => void, command: readonly string[], env: Readonly<Record<string, string>> = {}, input = '') => {
+        const run = async (more: Readonly<Record<string, string>>) => {
+            forgotten();
+            put();
+            return gb(command.map((word) => (word === '<out>' ? join(dir, `out-${outs += 1}`) : word)), { ...env, ...more }, input);
+        };
+        const [unset, empty] = [await run({}), await run({ GB_CREDENTIALS: '' })];
+        const ours = (line: string) => line.startsWith('gb: GB_CREDENTIALS is ');
+        assert.deepEqual([empty.status, empty.out, empty.lines.filter((line) => !ours(line)), unset.lines.filter(ours)], [unset.status, unset.out, unset.lines, []], `gb ${command.join(' ')}`);
+        return [empty.status, ...empty.lines.filter(ours)];
+    };
+    const nothing = () => {};
+    for (const [put, command, expected] of [
+        [kept, ['keys', 'list', ...project], [0, SESSION]], [kept, ['spaces', 'list', ...project], [0, SESSION]], [kept, ['auth', 'edge-token', '--out', '<out>'], [1, SESSION]],
+        [kept, ['auth', 'logout'], [1, SESSION]], [kept, ['auth', 'rotate-key'], [1, SESSION]],
+        [nothing, ['keys', 'list', ...project], [3, said(null)]], [kept, ['end-users', 'create', ...project], [2, said(null)]],
+        [nothing, ['auth', 'logout'], [3, said(null)]], [nothing, ['auth', 'rotate-key'], [3, said(null)]],
+        [kept, ['--admin', 'keys', 'list', ...project], [0]], [kept, ['masker', 'certificates'], [1]], [kept, ['--version'], [0]],
+    ] as const) assert.deepEqual(await beside(put, command), expected, `gb ${command.join(' ')}`);
+    assert.deepEqual(await beside(kept, ['spaces', 'list', ...project], key), [0], 'the environment\'s key, which comes before it');
+    // In the folder of an app whose key the keychain keeps: its key where the operation takes one, the session where it takes none.
+    writeFileSync(join(work, 'genesysbrain.json'), JSON.stringify({ format: 'gb-manifest/1', project: projectId, app, spaces: [spaceId] }));
+    const both = () => { kept(); keptKey(projectId, app); };
+    assert.deepEqual([await beside(both, ['spaces', 'list']), await beside(both, ['keys', 'list'])], [[0, KEY], [0, SESSION]]);
+    assert.deepEqual(await beside(both, ['shell'], {}, 'spaces list\nkeys list\nspaces list\nkeys list\n'), [0, KEY, SESSION], 'a shell: once for each');
 });

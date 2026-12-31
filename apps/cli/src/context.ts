@@ -15,7 +15,7 @@ import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
 import { USER_AGENT, userAgentOf } from '../../../packages/surface/src/userAgent.ts';
 import { AgainClient, type Again } from './againClient.ts';
 import { flagOf, kebab, usage, valueOf, type FlagSpec, type Parsed } from './args.ts';
-import { credentialLines } from './emptyKeys.ts';
+import { credentialLines, sayEmptyCredentials } from './emptyKeys.ts';
 import type { Format, Streams } from './output.ts';
 import { PROFILE_ANCHOR, anchorStateFile, callStores, certificatesFile, readAnchor, withManifest, type Manifest, type Places, type Profile } from './profile.ts';
 import {
@@ -272,8 +272,13 @@ export async function keyCredential(ctx: Context, credentials: CredentialsFile =
     const app = ctx.manifest?.app;
     if (project === undefined || app === undefined) return null;
     const stored = await readFromKeychain(ctx.keychain, keyAccount(ctx.profileName, project, app), signal, failed);
-    return stored === null ? null : credentialOf(stored);
+    if (stored === null) return null;
+    sayEmptyCredentials(ctx.io, 'the key the keychain keeps for the folder\'s app');
+    return credentialOf(stored);
 }
+
+/** The session of `gb auth login`, as a command that goes on with it says it. */
+export const KEPT_SESSION = 'the session gb auth login keeps in the keychain';
 
 /** The data plane's session of `gb auth login`: the credentials file's, or the keychain's, which `signal` ends the reader of. */
 export async function sessionCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env), signal?: AbortSignal): Promise<Credential | null> {
@@ -285,7 +290,9 @@ export async function sessionCredential(ctx: Context, credentials: CredentialsFi
         return null;
     }
     const stored = await readFromKeychain(ctx.keychain, sessionAccount(ctx.profileName), signal);
-    return stored === null ? null : credentialOf(stored);
+    if (stored === null) return null;
+    sayEmptyCredentials(ctx.io, KEPT_SESSION);
+    return credentialOf(stored);
 }
 
 /**
@@ -316,12 +323,13 @@ export async function credentialFor(ctx: Context, operation: ClientOperation, si
         const key = await keyCredential(ctx, credentials, signal);
         if (key !== null) return key;
     }
+    const session = takesSession ? await sessionCredential(ctx, credentials, signal) : null;
+    if (session !== null) return session;
+    sayEmptyCredentials(ctx.io, null);
     if (!takesSession) {
         throw refusedHere('api_key_required', 'fix_request', "The operation is an app's: its API key alone asks it",
             `${operation.operationId} takes the app's key alone: run it in the app's folder, or give GB_API_KEY and GB_CLIENT_KEY`);
     }
-    const session = await sessionCredential(ctx, credentials, signal);
-    if (session !== null) return session;
     throw refusedHere('credential_missing', 'reauthenticate', 'No credential to call with', 'sign in with gb auth login, or give the CI\'s GB_API_KEY and GB_CLIENT_KEY');
 }
 

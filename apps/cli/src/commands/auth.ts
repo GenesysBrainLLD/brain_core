@@ -23,10 +23,10 @@ import { usage } from '../args.ts';
 import { signInThroughProvider } from '../auth/authClient.ts';
 import { childEnvironment } from '../children.ts';
 import {
-    CredentialNotStored, clientOf, commandLine, credentialOf, inputsOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context,
+    CredentialNotStored, KEPT_SESSION, clientOf, commandLine, credentialOf, inputsOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context,
     type Handler, type Io,
 } from '../context.ts';
-import { credentialLines } from '../emptyKeys.ts';
+import { credentialLines, sayEmptyCredentials } from '../emptyKeys.ts';
 import { EXIT, failureOf, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
 import {
     CREDENTIALS_FILE, KEYCHAIN_SERVICE, edgeTokenAccount, readFromKeychain, sessionAccount, storeInKeychain, type Stored, type StoredCredential,
@@ -73,7 +73,9 @@ type DataSession = { readonly account: string | null; readonly stored: StoredCre
 async function keptSession(ctx: Context, command: string): Promise<DataSession & { readonly account: string }> {
     const account = sessionAccount(ctx.profileName);
     const stored = await readFromKeychain(ctx.keychain, account, undefined, 'refused');
-    if (stored === null || stored.kind !== 'session') {
+    const kept = stored !== null && stored.kind === 'session';
+    sayEmptyCredentials(ctx.io, kept ? KEPT_SESSION : null);
+    if (!kept) {
         throw refusedHere('credential_missing', 'reauthenticate', 'No session in the keychain', `gb ${command} acts on the session gb auth login keeps for the profile it runs under, and there is none`);
     }
     return { account, stored, credential: await credentialOf(stored) };

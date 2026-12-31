@@ -11,7 +11,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '../../../apps/cli/src/main.ts';
-import { sessionAccount } from '../../../apps/cli/src/store.ts';
+import { keyAccount, sessionAccount } from '../../../apps/cli/src/store.ts';
 import { mintTestAnchor } from '../../../packages/anchor/src/testing/testAnchor.ts';
 import { exportClientKey, generateClientKey } from '../../../packages/sdk/src/index.ts';
 import { secretTool } from './secretTool.ts';
@@ -41,21 +41,25 @@ export async function beforeCore(t: TestContext) {
     const anchor = join(dir, 'anchor.json');
     writeFileSync(anchor, JSON.stringify(mintTestAnchor().spec), { mode: 0o600 });
     const clientKey = await exportClientKey(await generateClientKey({ extractable: true }));
-    const gb = async (argv: readonly string[], env: Readonly<Record<string, string>> = {}) => {
+    const gb = async (argv: readonly string[], env: Readonly<Record<string, string>> = {}, input = '') => {
         const said = { out: '', err: '' };
         const status = await main({
             argv, env: { HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_STATE_HOME: join(dir, 'state'), TZ: 'UTC', ...env }, cwd: work, platform: 'linux', signal: new AbortController().signal,
             streams: { out: (text) => { said.out += text; }, err: (text) => { said.err += text; } },
-            stdin: async () => '', lines: async function* () {}, input: async function* () {}, read: (file) => readFileSync(file),
+            stdin: async () => input, lines: async function* () { yield* input.split('\n'); }, input: async function* () { yield Buffer.from(input, 'utf8'); }, read: (file) => readFileSync(file),
         });
         return { status, out: said.out, lines: said.err.split('\n').filter((line) => line !== '' && !line.endsWith(` is open, the one the keychain keeps, until ${UNTIL}`)) };
     };
     const connect = `http://127.0.0.1:${(core.address() as AddressInfo).port}`;
     const added = await gb(['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--connect', connect, '--environment', 'dev', '--issuer', 'https://idp.test.example', '--client-id', 'TEST', '--anchor', anchor]);
     assert.equal(added.status, 0, added.out + added.lines.join('\n'));
-    const item = (bearer: string, more: object) => Buffer.from(JSON.stringify({ format: 'gb-credential/1', kind: 'session', bearer, clientKey, person: 'TEST-person', expiresAt: UNTIL, ...more }), 'utf8').toString('base64url');
+    const held = (value: object) => Buffer.from(JSON.stringify({ format: 'gb-credential/1', clientKey, ...value }), 'utf8').toString('base64url');
+    const item = (bearer: string, more: object) => held({ kind: 'session', bearer, person: 'TEST-person', expiresAt: UNTIL, ...more });
     return {
-        gb, dir, answer, asked, key: { GB_API_KEY: `gbk_${'K'.repeat(43)}`, GB_CLIENT_KEY: clientKey },
+        gb, dir, work, answer, asked, key: { GB_API_KEY: `gbk_${'K'.repeat(43)}`, GB_CLIENT_KEY: clientKey },
+        /** Nothing kept in the keychain; and the key of a folder's app, kept in it. */
+        forgotten: () => tool.empty(),
+        keptKey: (projectId: string, appId: string) => tool.put('genesysbrain', keyAccount('TEST', projectId, appId), held({ kind: 'apiKey', bearer: `gbk_${'P'.repeat(43)}`, appId })),
         /** The two sessions the keychain keeps, put back as a sign-in leaves them. */
         kept: () => {
             tool.put('genesysbrain', sessionAccount('TEST'), item(`gbs_${'D'.repeat(43)}`, { use: 'data' }));

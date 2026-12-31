@@ -21,6 +21,8 @@ export type SecretTool = {
     readonly calls: () => string[];
     readonly forget: () => void;
     readonly put: (service: string, account: string, secret: string) => void;
+    /** Every item taken away. */
+    readonly empty: () => void;
     /**
      * How the tool answers from here on: as it does, as one the service's bus does not reach, never, or once the same was asked twice; of
      * `service` alone, where one is given. A run that never answers ends with nothing done once the suite has the tool answer otherwise, or is
@@ -93,6 +95,7 @@ export function secretTool(t: Pick<TestContext, 'after'>): SecretTool {
             writeFileSync(join(item, 'secret'), secret, { mode: 0o600 });
             writeFileSync(join(item, 'attributes'), `service ${service}\naccount ${account}\n`);
         },
+        empty: () => { for (const name of readdirSync(items)) rmSync(join(items, name), { recursive: true, force: true }); },
         answers: (how, verbs = ['store', 'lookup', 'clear'], service) => {
             for (const file of ['how-store', 'how-lookup', 'how-clear', 'of']) rmSync(join(dir, file), { force: true });
             if (service !== undefined) writeFileSync(join(dir, 'of'), service);
