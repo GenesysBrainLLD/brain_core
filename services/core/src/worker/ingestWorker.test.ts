@@ -2137,6 +2137,37 @@ test('@lesson an older page\'s first stage still to run holds no brief back: the
     assert.deepEqual([(await briefOf(read)).outcome, w.briefs()], [{ written: 1 }, 1]);
 });
 
+// @lesson -- red with the wait of a brief that ended carried on by the next (documentStages.ts, briefWaiting, finished): a page that came an hour after had its brief at once,
+// thrown away with the next page. And red with the longest wait read off another brief of the document (newerToCome, its own job): a document of one brief that waited
+// its longest put off none after it.
+test('@lesson a page that comes after the brief before it was written waits anew, from its own version\'s commit, and a newer page received puts it off as it does a first one', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const gated = gatedEmbeddings();
+    const w = await waitingWorker(t, { embeddings: { transport: gated.transport, embeddingModelName: 'text-embedding-3-large' } });
+    const sourceDoc = `pdf_${'5b'.repeat(8)}`;
+    const [first, second, third] = [aPage(p, 4895, sourceDoc, 1), aPage(p, 4896, sourceDoc, 2), aPage(p, 4897, sourceDoc, 3, `Met ${PERSON} as THIRD yesterday.`)];
+    await enqueueIngestJob(s.db, first, new Date(T0));
+    await w.ended(1);
+    await waitedLonger((await briefOf(first)).jobId, 300_000);
+    await w.firedAt(10_000);
+    await w.ended(3);
+    assert.deepEqual([(await briefOf(first)).outcome, w.briefs()], [{ written: 1 }, 1], 'the control: written, its wait at its longest');
+    w.setNow(60_000);
+    await enqueueIngestJob(s.db, second, new Date(T0 + 60_000));
+    await w.ended(4);
+    const waiting = await briefOf(second);
+    assert.deepEqual([waiting.at, waiting.waiting], [70_000, true]);
+    const [{ anew }] = await s.sql<Array<{ anew: boolean }>>`SELECT waiting_since > now() - interval '1 minute' AS anew FROM core.ingest_jobs WHERE job_id = ${waiting.jobId}`;
+    assert.ok(anew, 'since its own version\'s commit');
+    await enqueueIngestJob(s.db, third, new Date(T0 + 60_000));
+    await until(t, () => gated.gateOf('THIRD').arrived === 1, 'the third page\'s first stage in flight');
+    await w.firedAt(70_000);
+    await w.ended(5);
+    assert.deepEqual([w.endings[4]!.state, w.briefs()], ['released', 1]);
+    gated.openAll();
+});
+
 test('a document deleted while its brief waits: at its instant the brief finds none, and ends with no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
