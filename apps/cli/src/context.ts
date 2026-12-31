@@ -53,6 +53,12 @@ export type Io = {
     readonly terminal?: { readonly out: boolean; readonly outColumns?: number | null; readonly errColumns: number | null };
 };
 
+/**
+ * Whom a process acts as under `gb --admin`: the person of its first administrator's session (personOf), to its end, null before it; and whether
+ * the session it found next was another person's, which stops it: it takes none up from then on (commands/auth.ts, actsAs).
+ */
+export type Acting = { person: string | null; stopped: boolean };
+
 /** What a command runs with once its profile is read. */
 export type Context = {
     readonly io: Io;
@@ -67,6 +73,8 @@ export type Context = {
     readonly adminKeychain: ServiceKeychain | null;
     /** The administrator's session, under `gb --admin` alone: kept in the keychain, or this process's alone (adminSession.ts). */
     admin: Credential | null;
+    /** Whom the process administers as: one for a shell and every command typed in it. */
+    readonly acting: Acting;
     /**
      * Whether the command was typed in a shell a person opened, `gb shell` or `gb --admin` with no command, never run alone: where alone a
      * reply asked with no consent may come in clear (clearByDefault).

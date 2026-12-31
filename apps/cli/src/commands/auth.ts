@@ -4,13 +4,14 @@
 // gives it a new key, proved by the old one and the new; `gb auth edge-token` mints its child for the edge, stored as the session is.
 // THE ADMINISTRATOR'S SESSION is `gb --admin`'s: the same flow with `use: admin`, kept in the keychain for the 15 minutes the core gives it
 // and taken up by the next `gb --admin` with no browser (adminSession.ts), whoever signed in for it: said where that is another person than
-// the data plane's session is of, whose sign-in ends it. Under --no-keep, or on a system with no keychain, it is in this process's memory
-// alone, bound to a key WebCrypto makes NOT EXTRACTABLE, which no code of the process can write anywhere, and closed with a logout at the
-// end; so it is where a keychain was to keep it and did not, its key, which that keychain was handed, held so from then on. The flow
-// separates the privileges, it does not prove a person is there. EACH COMMAND NAMES THE SESSION IT ACTS ON, called with it alone
-// (context.ts picks none for them): `gb auth logout` ends the data plane's and each of the administrator's kept, `gb --admin auth logout`
-// the administrator's alone; `gb auth rotate-key` gives the data plane's a new key, refused under `gb --admin`, and where the environment
-// names another credential, a file never written over.
+// the data plane's session is of, whose sign-in ends it. A PROCESS ADMINISTERS AS ONE PERSON to its end, the one of the first session it
+// opened: the session it finds next, or signs in for, is asked nothing where it is another's (actsAs). Under --no-keep, or on a system with no
+// keychain, the session is in this process's memory alone, bound to a key WebCrypto makes NOT EXTRACTABLE, which no code of the process can
+// write anywhere, and closed with a logout at the end; so it is where a keychain was to keep it and did not, its key, which that keychain was
+// handed, held so from then on. The flow separates the privileges, it does not prove a person is there. EACH COMMAND NAMES THE SESSION IT
+// ACTS ON, called with it alone (context.ts picks none for them): `gb auth logout` ends each of the administrator's kept and then the data
+// plane's, `gb --admin auth logout` the administrator's alone; `gb auth rotate-key` gives the data plane's a new key, refused under
+// `gb --admin`, and where the environment names another credential, a file never written over.
 
 import { spawn } from 'node:child_process';
 import {
@@ -132,8 +133,25 @@ async function sayWhose(ctx: Context, person: string): Promise<void> {
     printDiagnostic(ctx.io.streams)`gb: it is of another person than the one gb auth login signed in: gb --admin auth logout ends it, for the next gb --admin to sign in`;
 }
 
-/** The administrator's session the keychain keeps for the profile, taken up with no browser, and said; or, where it gives none, whether it is to keep the next. */
-async function takenUp(ctx: Context): Promise<Credential | Keeping> {
+/**
+ * Whether the process administers as `person`, whose session it found next or signed in for: as the first it did, to its end. Another
+ * person's stops it, and is said, by no name: the session is theirs for a new command to take up, never for this one.
+ */
+function actsAs(ctx: Context, person: string): boolean {
+    ctx.acting.person ??= person;
+    if (ctx.acting.person === person) return true;
+    ctx.acting.stopped = true;
+    const what = ctx.shell ? 'shell' : 'command';
+    printDiagnostic(ctx.io.streams)`gb: the administrator's session is now another person's: this ${what} acts as the person it began as, and asks the core nothing with it; a new ${what} acts as them`;
+    return false;
+}
+
+/** The refusal of what a stopped shell is asked of the administrator's (actsAs): nothing of it is asked of the core or of the keychain. */
+const stoppedHere = (): GenesysBrainError => refusedHere('admin_session_required', 'use_admin_session', 'The administrator\'s session is now another person\'s',
+    'the administrator\'s session is now another person\'s, and this shell acts as the person it began as: nothing was asked of the core', { nextStep: 'Open a new shell, gb --admin: it acts as them, or, once gb --admin auth logout has ended their session, as whoever signs in.' });
+
+/** The administrator's session the keychain keeps for the profile, taken up with no browser, and said, null where it is another person's than the process acts as; or, where it gives none, whether it is to keep the next. */
+async function takenUp(ctx: Context): Promise<Credential | Keeping | null> {
     if (ctx.globals.has('no-keep')) return { keeps: false, why: null };
     if (ctx.adminKeychain === null) return { keeps: false, why: 'this system has no keychain gb keeps one in' };
     try {
@@ -145,14 +163,16 @@ async function takenUp(ctx: Context): Promise<Credential | Keeping> {
     } catch (error) {
         // A keychain that refuses to say what it keeps, or did not answer in its bound, is asked to keep nothing: it would refuse again.
         return { keeps: false, why: failureSaid(error) };
+        if (!actsAs(ctx, kept.person)) return null;
     }
 }
 
 /**
  * The administrator's session signed in for, and kept in the keychain. Where no keychain keeps it, said once with why, or under --no-keep,
- * which asks the keychain nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory.
+ * which asks the keychain nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory. Null where
+ * whoever signed in is another person than the process acts as: what the keychain keeps is theirs there, and what it does not is closed.
  */
-async function signedInFor(ctx: Context, { keeps, why: unkept }: Keeping): Promise<Credential> {
+async function signedInFor(ctx: Context, { keeps, why: unkept }: Keeping): Promise<Credential | null> {
     let why = unkept;
     let key = await generateClientKey({ extractable: keeps });
     const { created, person } = await signIn(ctx, key, 'admin', false);
@@ -162,19 +182,28 @@ async function signedInFor(ctx: Context, { keeps, why: unkept }: Keeping): Promi
         if ('credential' in stored) {
             printDiagnostic(ctx.io.streams)`gb: the administrator's session is open, and kept in the keychain for the next gb --admin, until ${created.expiresAt}; gb --admin auth logout ends it before`;
             await sayWhose(ctx, person);
-            return stored.credential;
+            return actsAs(ctx, person) ? stored.credential : null;
         }
         why = stored.why;
         key = await importClientKeyPkcs8(pkcs8);
     }
     printDiagnostic(ctx.io.streams)`gb: the administrator's session is open, in this process's memory alone, until ${created.expiresAt}${why === null ? '' : `: the keychain does not keep it, ${why}`}`;
-    return { kind: 'session', bearer: created.bearer, clientKey: key, use: 'admin' };
+    const session: Credential = { kind: 'session', bearer: created.bearer, clientKey: key, use: 'admin' };
+    if (actsAs(ctx, person)) return session;
+    ctx.admin = session;
+    await closeAdminSession(ctx);
+    return null;
 }
 
-/** The administrator's session of a command, opened once the command it runs for is prepared (main.ts): the one the keychain keeps, or one signed in for. */
+/**
+ * The administrator's session of a command, opened once the command it runs for is prepared (main.ts): the one the keychain keeps, or one
+ * signed in for; refused in a shell stopped at another person's session (actsAs), at this line or at one before it.
+ */
 export async function openAdminSession(ctx: Context): Promise<Credential> {
-    const kept = await takenUp(ctx);
-    return 'keeps' in kept ? signedInFor(ctx, kept) : kept;
+    const kept = ctx.acting.stopped ? null : await takenUp(ctx);
+    const session = kept !== null && 'keeps' in kept ? await signedInFor(ctx, kept) : kept;
+    if (session === null) throw stoppedHere();
+    return session;
 }
 
 /**
@@ -188,8 +217,8 @@ const keptNoMore = ({ code, status }: GenesysBrainError): string | null => (code
  * What a client of `gb --admin`'s calls with where the core takes its session no more (againClient.ts): one the keychain kept -- past its
  * end, or ended elsewhere since, by a logout, a closure or an installation made again -- is taken away, and the command goes on with another
  * the keychain keeps, since what ended one of a person's may have ended all, or, none left, with one it signs in for, ONCE A COMMAND, each
- * step said. The refusal of a session that was this process's alone is the command's, as of any; and so is one of the person, who is told how
- * to be another, since no command signs in while the session is kept.
+ * step said; and, where that one is another person's (actsAs), ends with the refusal. The refusal of a session that was this process's alone
+ * is the command's, as of any; and so is one of the person, who is told how to be another, since no command signs in while the session is kept.
  */
 export function signsInAgain(ctx: Context): Again {
     let signedIn = false;
@@ -204,7 +233,7 @@ export function signsInAgain(ctx: Context): Again {
         await takeAway(ctx, ended);
         ctx.admin = null;
         const kept = await takenUp(ctx);
-        if ('keeps' in kept) {
+        if (kept !== null && 'keeps' in kept) {
             signedIn = true;
             say`gb: signing in again, once`;
             ctx.admin = await signedInFor(ctx, kept);

@@ -304,8 +304,9 @@ function wordsOfLine(line: string): string[] {
 
 /**
  * A shell, one command a line of the stdin, run as its line arrives: `gb --admin`'s with no command, under the session it opened at its start
- * -- or, that one ended, by a logout in it or at its end, the one a command of it signs in for again --, and `gb shell`'s, each command with
- * the credential it takes; each command a person's typed (Context.shell); its status the last one's.
+ * -- or, that one ended, by a logout in it or at its end, the one of the same person a command of it takes up or signs in for again
+ * (Context.acting) --, and `gb shell`'s, each command with the credential it takes; each command a person's typed (Context.shell); its status
+ * the last one's.
  */
 async function runShell(ctx: Context): Promise<number> {
     let status: number = EXIT.ok;
@@ -466,7 +467,7 @@ export async function main(io: Io): Promise<number> {
         const { name, profile } = selectProfile(places, named, manifest, typeof flagged === 'string' ? '--profile' : 'GB_PROFILE');
         const ctx: Context = {
             io, format, globals, places, manifest, profileName: name, profile, keychain: systemKeychain(io.platform, profile.keychain ?? null),
-            adminKeychain: adminKeychainOf(io.platform, name, profile), admin: null, shell: false,
+            adminKeychain: adminKeychainOf(io.platform, name, profile), admin: null, acting: { person: null, stopped: false }, shell: false,
         };
         if (words[0] === 'describe') return await describe(ctx, io, [], format, ownFlags, [], []);
         if (words[0] === 'mcp' && words[1] === 'serve') {
