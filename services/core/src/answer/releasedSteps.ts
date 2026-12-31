@@ -39,11 +39,13 @@ export const leavesATag = (text: string, names: readonly NameShown[]): boolean =
 // ------------------------------------------------------------------------------------------------------------- what of a reply stays
 
 /**
- * What a rule reads of its step: whether its rows tie a name; which entries of a list of writings would; in which documents a place would; the names' tags left in its call, or in a list of it; and
- * a row, or a fragment of one, without the addresses in it that would, given the tags by which it was asked.
+ * What a rule reads of its step: whether its rows tie a name; which entries of a list of writings would; in which documents a place would; the names' tags
+ * left in its call, or in a list of it; and a row, or a fragment of one, without the addresses in it that would, given the tags by which it was asked.
  */
-type Ties = { readonly tied: boolean; readonly apart: (entry: unknown) => boolean; readonly elsewhere: (document: string) => boolean; readonly names: readonly NameShown[];
-    readonly asks: (list?: string) => string; readonly led: (row: unknown, by: string) => Members };
+type Ties = {
+    readonly tied: boolean; readonly names: readonly NameShown[]; readonly apart: (entry: unknown) => boolean; readonly elsewhere: (document: string) => boolean;
+    readonly asks: (list?: string) => string; readonly led: (row: unknown, by: string) => Members;
+};
 /**
  * What becomes of a member of a reply: it stays; its rows do, but for the addresses in them that would tie a name (`rows`); it says whose the rows are, or where in a path (`whose`), and goes
  * where the step ties a name; or it is made again, the members that stand in its place given.
@@ -128,8 +130,10 @@ const RULES: { readonly [T in AgentToolName]: Rules<Replies[T]> } = {
     record_search: { ...REFUSED, best: 'stays', returned: 'stays', complete: 'stays', note: 'stays', not_shown: 'stays', records: 'rows' },
     private: {
         // What it says of the lines of each list of its call, the units among them that two lines state apart.
-        lines: (lines, { asks, led }) => ({ lines: Object.fromEntries(Object.entries(lines).map(([list, said]) => [list, { ...said, ...Object.fromEntries((['units_stated_twice', 'units_labelled_twice'] as const)
-            .flatMap((units) => (said[units] === undefined ? [] : [[units, said[units].map((unit) => led(unit, asks(list)))]]))) }])) }),
+        lines: (lines, { asks, led }) => ({ lines: Object.fromEntries(Object.entries(lines).map(([list, said]) => [list, {
+            ...said, ...Object.fromEntries((['units_stated_twice', 'units_labelled_twice'] as const)
+                .flatMap((units) => (said[units] === undefined ? [] : [[units, said[units].map((unit) => led(unit, asks(list)))]]))),
+        }])) }),
         ...REFUSED, value: 'stays', public: 'stays', undefined_because: 'stays', rows: 'stays', rows_total: 'stays', rows_note: 'stays', result: 'stays', kind: 'stays', of: 'stays', note: 'stays', steps: 'stays',
     },
 };
@@ -164,28 +168,41 @@ const OF_ONE: readonly AgentToolName[] = ['entity', 'graph', 'unit_history'];
 type TagsOf = (value: unknown) => string;
 /** A thing that a prompt shows, by its address, and the names' tags that it shows of it. */
 type Thing = { readonly at: string; readonly tags: string };
-/** A row of a reply: the names' tags in it, the things it shows, the document it is of; the list of the call that asked for it, where it has two; and, on a path, its step, from 0, and the tags it was reached through. */
-type Row = { readonly tags: string; readonly things: readonly Thing[]; readonly document?: string; readonly list?: string; readonly step?: number; readonly through?: readonly string[] };
+/**
+ * A row of a reply: the names' tags in it, the things it shows, the document it is of; the list of the call that asked for it, where it has two; and, on a
+ * path, its step, from 0, and the tags it was reached through.
+ */
+type Row = {
+    readonly tags: string; readonly things: readonly Thing[]; readonly document?: string; readonly list?: string; readonly step?: number; readonly through?: readonly string[];
+};
 
 /** A thing's address: a record's by its id alone, which a history's cursor gives without its Space; a unit's by its type and its key; and a document's is its id. */
 const addressOf = (row: ShownRow): string => written(row.kind === 'record' ? ['record', row.memoryId] : Object.values(row));
-const [recordAt, lineAt] = [(id: unknown) => shownBy({ records: [{ id: typeof id === 'string' ? ['', id] : id }] }).map(addressOf), (at: Members) => shownBy({ type: 'table_line', rows: [at] }).map(addressOf)];
+const recordAt = (id: unknown): readonly string[] => shownBy({ records: [{ id: typeof id === 'string' ? ['', id] : id }] }).map(addressOf);
+const lineAt = (at: Members): readonly string[] => shownBy({ type: 'table_line', rows: [at] }).map(addressOf);
 const unitAt = (type: unknown, unit: unknown): string => written(['unit', type, unit]);
 /** The row that a key names, a fragment's in its reply or a cursor's in its call: a line, a passage of a list or of the page read, or a record, in a history after its day. */
 function keyed(reply: Members, key: unknown): readonly string[] {
     const [first, second, third]: readonly unknown[] = Array.isArray(key) ? key : [];
     if (reply.type === 'table_line') return lineAt({ document: first, table: second, line: third });
-    const page = typeof reply.document === 'string' ? { document: reply.document, passages: [{ passage: first }] } : { list: 'passages', passages: [{ document: first, passage: second }] };
-    return typeof reply.document === 'string' || reply.list === 'passages' ? shownBy(page).map(addressOf) : recordAt(typeof first === 'number' ? second : key);
+    if (typeof reply.document === 'string') return shownBy({ document: reply.document, passages: [{ passage: first }] }).map(addressOf);
+    if (reply.list === 'passages') return shownBy({ list: 'passages', passages: [{ document: first, passage: second }] }).map(addressOf);
+    return recordAt(typeof first === 'number' ? second : key);
 }
 /** The address of a row itself: a unit's, a fragment's by its key, a record's of a list or of a path, a passage's. */
-const itself = (reply: Members, row: Members): readonly string[] => (isObject(row.front) ? [unitAt(reply.type, row.unit)] : Array.isArray(row.row) ? keyed(reply, row.row)
-    : shownBy({ type: reply.type, rows: [row.record === undefined ? row : { id: row.record }] }).slice(0, 1).map(addressOf));
+function itself(reply: Members, row: Members): readonly string[] {
+    if (isObject(row.front)) return [unitAt(reply.type, row.unit)];
+    if (Array.isArray(row.row)) return keyed(reply, row.row);
+    return shownBy({ type: reply.type, rows: [row.record === undefined ? row : { id: row.record }] }).slice(0, 1).map(addressOf);
+}
 
 /** The rows of a reply, whole or in part, whichever tool gave them. */
 function rowsOf(reply: unknown, tagsOf: TagsOf): readonly Row[] {
     if (!isObject(reply)) return [];
-    const row = (value: unknown, at: readonly string[], document?: unknown): Row => { const tags = tagsOf(value); return { tags, things: at.map((one) => ({ at: one, tags })), ...(typeof document === 'string' ? { document } : {}) }; };
+    const row = (value: unknown, at: readonly string[], document?: unknown): Row => {
+        const tags = tagsOf(value);
+        return { tags, things: at.map((one) => ({ at: one, tags })), ...(typeof document === 'string' ? { document } : {}) };
+    };
     const heads = new Map(membersOf(reply.tables).map((table) => [`${table.document} ${table.table}`, table.first_line]));
     const rows = membersOf(reply.rows).map((one): Row => {
         // A unit is what its key says; whose each value of it is, the value says.
@@ -195,21 +212,31 @@ function rowsOf(reply: unknown, tagsOf: TagsOf): readonly Row[] {
         if (line !== undefined) return row(one, lineAt({ document, table: Number(table), line: Number(line) }), document);
         return row('cells' in one ? [one, heads.get(`${one.document} ${one.table}`)] : one, itself(reply, one), one.document ?? one.documentId);
     });
-    const steps = membersOf(reply.hops).flatMap((hop, step) => membersOf(hop.shown).map(({ via, ...edge }): Row => ({ ...row(edge, itself(reply, edge), edge.document), step, through: Array.isArray(via) ? via.map(String) : [] })));
+    const steps = membersOf(reply.hops).flatMap((hop, step) => membersOf(hop.shown)
+        .map(({ via, ...edge }): Row => ({ ...row(edge, itself(reply, edge), edge.document), step, through: Array.isArray(via) ? via.map(String) : [] })));
     // A page's passage is one thing, and each line of its table another, under the first where the passage has it.
     const passages = membersOf(reply.passages).map((one): Row => {
-        const [at, ...lines] = shownBy({ document: reply.document, list: reply.list, passages: [one] }).map(addressOf), texts = Array.isArray(one.lines) ? one.lines.map(String) : [], first = texts[0]?.startsWith('1: ') ? texts[0] : '';
+        const [at, ...lines] = shownBy({ document: reply.document, list: reply.list, passages: [one] }).map(addressOf);
+        const texts = Array.isArray(one.lines) ? one.lines.map(String) : [], first = texts[0]?.startsWith('1: ') ? texts[0] : '';
         const whole = row(one, at === undefined ? [] : [at], one.document ?? reply.document);
         return { ...whole, things: [...whole.things, ...lines.map((line, i) => ({ at: line, tags: tagsOf([first, texts[i]]) }))] };
     });
-    const units = Object.entries(isObject(reply.lines) ? reply.lines : {}).flatMap(([list, said]) => (isObject(said) ? [...membersOf(said.units_stated_twice), ...membersOf(said.units_labelled_twice)] : []).map((unit): Row => ({ ...row(unit, []), list })));
-    const { part } = reply;
-    const fragment = isObject(part) && Array.isArray(part.row) ? [row(part.text, itself(reply, part), reply.document ?? (reply.type === 'table_line' || reply.list === 'passages' ? part.row[0] : undefined))] : [];
+    // What a computation says of the lines of each list of its call, by the units that two lines state apart.
+    const units = Object.entries(isObject(reply.lines) ? reply.lines : {}).flatMap(([list, said]) => (!isObject(said) ? []
+        : [...membersOf(said.units_stated_twice), ...membersOf(said.units_labelled_twice)].map((unit): Row => ({ ...row(unit, []), list }))));
+    const { part } = reply, ofDocument = reply.type === 'table_line' || reply.list === 'passages';
+    const fragment = isObject(part) && Array.isArray(part.row) ? [row(part.text, itself(reply, part), reply.document ?? (ofDocument ? part.row[0] : undefined))] : [];
     return [...rows, ...steps, ...fragment, ...membersOf(reply.records).map((one) => row(one, itself(reply, one), one.document)), ...passages, ...units];
 }
 
-/** What a step asks its rows by: its call, or the list of it that they are of, of two matched the first; or the key of the unit whose history it read, which its call names by a record. */
-const askedBy = ({ tool, call, reply }: ToolStep, list?: string): unknown => (list !== undefined ? call[list] : tool === 'unit_history' && isObject(reply) ? reply.unit : call.left ?? call);
+/**
+ * What a step asks its rows by: its call, or the list of it that they are of, of two matched the first; or the key of the unit whose history it read, which
+ * its call names by a record.
+ */
+function askedBy({ tool, call, reply }: ToolStep, list?: string): unknown {
+    if (list !== undefined) return call[list];
+    return tool === 'unit_history' && isObject(reply) ? reply.unit : call.left ?? call;
+}
 
 /**
  * Whether what was asked by a name's tags, `asked`, stands so where a prompt writes `said`: by a tag shown, where the tag left stands without the name; by the tag left,
@@ -225,8 +252,9 @@ type Goes = (to: string, said: string) => boolean;
 /** A record's id, alone or in a fragment's JSON, and a document's, as the stores hold them: what an address is known by, whichever member has it. */
 const [RECORD, DOCUMENT] = [/(?<=^|")[0-9a-f]{32}(?=$|")/gu, /^doc_[0-9a-f]{32}$/u];
 /**
- * What a row gives beside its own words -- the records that say so, that closed it, that stand beside it or hold now in its place, their documents, a unit's lines --, with LEFT_OUT for each address in
- * it that goes, and for its document's with it. Each says that what it leads to is of what its row is of: `said`, what is written of that, with the value beside the address.
+ * What a row gives beside its own words -- the records that say so, that closed it, that stand beside it or hold now in its place, their documents, a unit's
+ * lines --, with LEFT_OUT for each address in it that goes, and for its document's with it. Each says that what it leads to is of what its row is of: `said`,
+ * what is written of that, with the value beside the address.
  */
 function unled(value: unknown, said: string, tagsOf: TagsOf, goes: Goes): unknown {
     if (typeof value === 'string') return value.replace(RECORD, (id) => (goes(recordAt(id)[0]!, said) ? LEFT_OUT : id));
@@ -234,8 +262,10 @@ function unled(value: unknown, said: string, tagsOf: TagsOf, goes: Goes): unknow
     if (!isObject(value)) return value;
     const of = `${said} ${tagsOf(value.value)}`, left = Object.entries(value).map(([member, held]) => [member, unled(held, of, tagsOf, goes)] as const);
     // Of a line it is the document, the table and the number: whichever of the two goes, both do.
-    const line = lineAt(value).some((to) => goes(String(value.document), of) || goes(to, of)), gone = line || left.some(([member, held]) => written(held) !== written(value[member]));
-    return Object.fromEntries(left.map(([member, held]) => [member, (line && member === 'line') || (typeof held === 'string' && DOCUMENT.test(held) && (gone || goes(held, of))) ? LEFT_OUT : held]));
+    const line = lineAt(value).some((to) => goes(String(value.document), of) || goes(to, of));
+    const gone = line || left.some(([member, held]) => written(held) !== written(value[member]));
+    const document = (held: unknown) => typeof held === 'string' && DOCUMENT.test(held) && (gone || goes(held, of));
+    return Object.fromEntries(left.map(([member, held]) => [member, (line && member === 'line') || document(held) ? LEFT_OUT : held]));
 }
 
 /**
@@ -246,6 +276,7 @@ export function stepsUntied(steps: readonly ToolStep[], names: readonly NameShow
     const identities = new Set(names.flatMap((name) => name.identities));
     const tagsOf: TagsOf = (value) => tagsIn(written(value)).filter((tag) => identities.has(tag.slice(tag.lastIndexOf('_') + 1, -1))).join(' ');
     const rows = steps.map(({ reply }) => rowsOf(reply, tagsOf)), first = rowsOf({ rows: before.rows.map(({ brief: _, ...row }) => row) }, tagsOf);
+    const asked = steps.map((step) => tagsOf(askedBy(step)));
     const gather = (into: Map<string, string>, at: string, tags: string) => { if (tags.trim() !== '') into.set(at, `${into.get(at) ?? ''} ${tags}`); };
     /** What the prompt writes of each thing, and in each document, wherever it does; and what is said of each row of a step's by who asked for it. */
     const writtenOf = (saidOf: (at: number, row: Row) => string): Map<string, string> => {
@@ -259,13 +290,13 @@ export function stepsUntied(steps: readonly ToolStep[], names: readonly NameShow
         return into;
     };
     const things = writtenOf(() => '');
-    const asked = steps.map((step) => tagsOf(askedBy(step)));
     /** Whether a row of a step's ties a name: by what the step asked or, past a path's first step, by what the row was reached through, which the steps before it reached. */
     const byRows = (name: NameShown, at: number): boolean => {
         const { call, reply } = steps[at]!, wholeOf = (row: Row) => [row.tags, ...row.things.map((thing) => things.get(thing.at) ?? '')].join(' ');
         const reached = (step: number) => [tagsOf(call.start), ...rows[at]!.filter((row) => (row.step ?? step) < step).map((row) => row.tags)].join(' ');
         const cut = isObject(reply) ? membersOf(reply.cut_at).map(({ entity }) => tagsOf(entity)) : [];
-        return cut.some((entity) => ties(name, entity, reached(Infinity))) || rows[at]!.some((row) => ((row.step ?? 0) === 0 ? ties(name, row.list === undefined ? asked[at]! : tagsOf(askedBy(steps[at]!, row.list)), wholeOf(row))
+        const askedFor = (row: Row) => (row.list === undefined ? asked[at]! : tagsOf(askedBy(steps[at]!, row.list)));
+        return cut.some((entity) => ties(name, entity, reached(Infinity))) || rows[at]!.some((row) => ((row.step ?? 0) === 0 ? ties(name, askedFor(row), wholeOf(row))
             : row.through!.some((tag) => ties(name, tag, wholeOf(row)) || ties(name, tag, reached(row.step!)))));
     };
     const tied = steps.map(() => new Set<NameShown>());
@@ -273,22 +304,31 @@ export function stepsUntied(steps: readonly ToolStep[], names: readonly NameShow
         const look = () => steps.forEach((_, at) => { if (byRows(name, at)) tied[at]!.add(name); });
         look();
         // What a call that stays brought is the name's, but what a path reached past it: the same, asked by the tag left or reached through it, is then the name's too.
-        steps.forEach((_, at) => { if (tagsOfName(asked[at]!, name).shown.length > 0 && !tied[at]!.has(name)) for (const row of rows[at]!) if ((row.step ?? 0) === 0) for (const thing of row.things) gather(things, thing.at, name.tags.join(' ')); });
+        steps.forEach((_, at) => {
+            if (tagsOfName(asked[at]!, name).shown.length === 0 || tied[at]!.has(name)) return;
+            for (const row of rows[at]!) if ((row.step ?? 0) === 0) for (const thing of row.things) gather(things, thing.at, name.tags.join(' '));
+        });
         look();
     }
     // Whom each step asked of, by id, and who its reply lists as one with them, or as sharing a word with them.
     const idsIn = (value: unknown) => tagsIn(written(value)).map((tag) => tag.slice(tag.lastIndexOf('_') + 1, -1));
     const listed = steps.map(({ reply }) => (isObject(reply) ? LISTS.map((list) => reply[list]) : []));
     /** Whether the prompt lists somebody else, of whom a step asked, beside a name: the name among theirs, or them among the name's. A tag left among theirs is then the name's. */
-    const besideName = (name: NameShown, at: number): boolean => { const { call } = steps[at]!, who = idsIn([call.tag, call.start]);
-        return tagsOfName(written(listed[at]), name).shown.length > 0 || steps.some((_, other) => tagsOfName(asked[other]!, name).shown.length > 0 && idsIn(listed[other]).some((id) => who.includes(id))); };
-    const refused = (reply: unknown) => isObject(reply) && 'error' in reply, onlyLeft = (at: number) => names.filter((name) => { const { shown, left } = tagsOfName(asked[at]!, name); return shown.length === 0 && left.length > 0; });
+    const besideName = (name: NameShown, at: number): boolean => {
+        const { call } = steps[at]!, who = idsIn([call.tag, call.start]);
+        return tagsOfName(written(listed[at]), name).shown.length > 0
+            || steps.some((_, other) => tagsOfName(asked[other]!, name).shown.length > 0 && idsIn(listed[other]).some((id) => who.includes(id)));
+    };
+    const refused = (reply: unknown): boolean => isObject(reply) && 'error' in reply;
+    /** The names of which a step asked by a tag left alone. */
+    const onlyLeft = (at: number) => names.filter((name) => { const { shown, left } = tagsOfName(asked[at]!, name); return shown.length === 0 && left.length > 0; });
     /** Each call as the release holds it; none for a step that goes whole. */
     const calls = steps.map(({ tool, call, reply }, at): StepReleased['call'] | undefined => {
         // Who a tag that is left is tells what the name's own summary does.
         if (tool === 'entity' && onlyLeft(at).length > 0 && (call.list === undefined || call.list === 'candidates') && !refused(reply)) return undefined;
         // A call for both says that they are one, as a call for a name's writings does, whatever it brought.
-        const isTied = tied[at]!.size > 0, both = names.some((name) => { const { shown, left } = tagsOfName(tagsOf(call), name); return shown.length > 0 && left.length > 0; });
+        const isTied = tied[at]!.size > 0;
+        const both = names.some((name) => { const { shown, left } = tagsOfName(tagsOf(call), name); return shown.length > 0 && left.length > 0; });
         if (!isTied && !both) return 'as written';
         if (isTied && OF_ONE.includes(tool)) return null;
         // A tag that is no name's shown may stand for a word of its model's own, which no prompt says became a tag.
@@ -306,13 +346,18 @@ export function stepsUntied(steps: readonly ToolStep[], names: readonly NameShow
         const kept = calls[at];
         if (kept === undefined) return null;
         // A call may give an address too: of the record whose unit it reads, or of the row that it reads on from.
-        const led = Object.entries(call).filter(([member, value]) => (member === 'record' ? recordAt(value) : member === 'cursor' ? keyed(call, value) : []).some((to) => goes(to, asks(at))));
+        const led = Object.entries(call)
+            .filter(([member, value]) => (member === 'record' ? recordAt(value) : member === 'cursor' ? keyed(call, value) : []).some((to) => goes(to, asks(at))));
         const by = names.map((name) => ({ name, ...tagsOfName(asked[at]!, name) })), ofTheTag = onlyLeft(at);
         return {
             call: kept === null || led.length === 0 ? kept : { tool, ...(kept === 'as written' ? call : kept), ...Object.fromEntries(led.map(([member]) => [member, LEFT_OUT])) },
             reply: !isObject(reply) ? reply : byRules(RULES[tool], reply, {
-                tied: tied[at]!.size > 0, names, asks: (list) => asks(at, list), elsewhere: (document) => by.some(({ name, shown }) => shown.length > 0 && ties(name, asked[at]!, things.get(document) ?? '')),
-                apart: (entry) => { const tags = tagsOf(entry); return by.some(({ name, shown: its }) => { const { shown, left } = tagsOfName(tags, name); return ofTheTag.includes(name) ? shown.length > 0 : left.length > 0 && (its.length > 0 || besideName(name, at)); }); },
+                tied: tied[at]!.size > 0, names, asks: (list) => asks(at, list),
+                elsewhere: (document) => by.some(({ name, shown }) => shown.length > 0 && ties(name, asked[at]!, things.get(document) ?? '')),
+                apart: (entry) => by.some(({ name, shown: its }) => {
+                    const { shown, left } = tagsOfName(tagsOf(entry), name);
+                    return ofTheTag.includes(name) ? shown.length > 0 : left.length > 0 && (its.length > 0 || besideName(name, at));
+                }),
                 // What is written of a row: its own words, a unit's its key; what the prompt writes of it elsewhere; and by what it was asked.
                 led: (row, asker) => {
                     if (!isObject(row)) return row as Members;
@@ -322,11 +367,17 @@ export function stepsUntied(steps: readonly ToolStep[], names: readonly NameShow
             }),
         };
     });
-    // Whose a thing is that an address leads to: what the prompt writes there says it; and where it writes no name, or shows no such thing, every row that still gives the address does.
-    // One that writes the tag left itself, beside the name, leads there by that tag.
-    const given = new Map<string, string[]>(), apartThere: Goes = (to, said) => { const there = all.get(to) ?? ''; return names.some((name) => ties(name, said, there) && !tagsOfName(said, name).left.some((tag) => there.includes(tag))); };
+    // Whose a thing is that an address leads to: what the prompt writes there says it; and where it writes no name, or shows no such thing, every row that still
+    // gives the address does. One that writes the tag left itself, beside the name, leads there by that tag.
+    const given = new Map<string, string[]>();
+    const apartThere: Goes = (to, said) => {
+        const there = all.get(to) ?? '';
+        return names.some((name) => ties(name, said, there) && !tagsOfName(said, name).left.some((tag) => there.includes(tag)));
+    };
     told((to, said) => { if (!DOCUMENT.test(to)) given.set(to, [...given.get(to) ?? [], said]); return apartThere(to, said); });
     const ofNobody = (name: NameShown, to: string) => { const { shown, left } = tagsOfName(all.get(to) ?? '', name); return shown.length + left.length === 0; };
-    return told((to, said) => apartThere(to, said) || names.some((name) => ofNobody(name, to) && tagsOfName(said, name).shown.length === 0 && (given.get(to) ?? []).some((other) => ties(name, said, other))))
+    const byAnother: Goes = (to, said) => names.some((name) => ofNobody(name, to) && tagsOfName(said, name).shown.length === 0
+        && (given.get(to) ?? []).some((other) => ties(name, said, other)));
+    return told((to, said) => apartThere(to, said) || byAnother(to, said))
         .map((one, at) => (one !== null && written(one.reply) === written(steps[at]!.reply) ? { ...one, reply: steps[at]!.reply } : one));
 }

@@ -125,6 +125,8 @@ test('@lesson a thing that one step brought of the name, and that the prompt wri
     // A passage, by the page that shows it, a search's row or the first search's; and a fragment of it that writes no tag, by its place.
     const piece = step('entity', { tag: NAME, list: 'passages' }, { tag: NAME, list: 'passages', total: 1, returned: 0, complete: false, passages: [], part: { row: [DOC, 3], from: 9_000, characters: 14_281, text: 'and the rent of the stalls' } });
     const read = (tag: string) => step('read', { doc: DOC, page: 1 }, { document: DOC, page: 1, passages: [{ passage: 3, text: `${tag} rented the stall.` }] });
+    const begun = step('read', { doc: DOC, page: 1 }, { document: DOC, page: 1, passages: [], part: { row: [3], from: 0, characters: 14_281, text: `{"passage":3,"text":"${PLACE} rented` } });
+    assert.deepEqual(calls(piece, begun), [null, 'as written'], 'the page\'s own fragment of it');
     const row = { documentId: DOC, page: 1, ordinal: 3, text: `${PLACE} rented the stall.`, brief: null, written: 'yours', day: null, alsoSaid: [], displaced: null, beside: [], moved: [] };
     assert.deepEqual([calls(piece, read(PLACE)), calls(piece, read(NAME)), calls(piece, step('search', { query: 'stalls' }, { rows: [row] })), untied([piece], { rows: [row] })[0]!.call], [[null, 'as written'], ['as written', 'as written'], [null, 'as written'], null]);
     // A line, by a computation's row and by the lines of its table; a unit's statement, by its place in a history, and a unit's fragment by the records that its text names.
