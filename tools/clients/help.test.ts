@@ -176,7 +176,9 @@ test('@lesson `gb --help` in text lists every command by its group, its first wo
         assert.ok(lines.some((line) => line.startsWith('  --admin [<command>]')), 'and gb --admin');
         assert.equal(lines.join(' ').split('gb --help --format text | less').length, 2, `${width} columns: how to read it page by page, once`);
     }
-    const keys = (await gb(['keys', '--help'], 80)).out.split('\n\nkeys\n')[1]!.trimEnd().split('\n').map((line) => line.slice(2).split(/ {2,}/)[0]);
+    const group = (await gb(['keys', '--help'], 80)).out;
+    assert.doesNotMatch(group, /\| less/, 'a group\'s help, which a screen holds');
+    const keys = group.split('\n\nkeys\n')[1]!.trimEnd().split('\n').map((line) => line.slice(2).split(/ {2,}/)[0]);
     assert.deepEqual(keys, CLI_COMMANDS.filter(({ command }) => command.startsWith('gb keys ')).map(({ command }) => command.slice('gb keys '.length)), 'gb keys --help: its own alone');
 });
 

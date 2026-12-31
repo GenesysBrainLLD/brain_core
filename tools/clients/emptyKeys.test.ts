@@ -111,6 +111,11 @@ test('@lesson an empty GB_CREDENTIALS is taken for none, each command the same a
         [kept, ['--admin', 'keys', 'list', ...project], [0]], [kept, ['masker', 'certificates'], [1]], [kept, ['--version'], [0]],
     ] as const) assert.deepEqual(await beside(put, command), expected, `gb ${command.join(' ')}`);
     assert.deepEqual(await beside(kept, ['spaces', 'list', ...project], key), [0], 'the environment\'s key, which comes before it');
+    // The control: a variable that names a file, whose session an operation of an app's key takes none of.
+    const file = join(dir, 'TEST-session.env');
+    writeFileSync(file, `GB_SESSION=gbs_${'F'.repeat(43)}\nGB_CLIENT_KEY=${key.GB_CLIENT_KEY}\n`, { mode: 0o600 });
+    const named = await gb(['end-users', 'create', ...project], { GB_CREDENTIALS: file });
+    assert.deepEqual([named.status, named.lines.filter((line) => line.includes('GB_CREDENTIALS is '))], [2, []]);
     // In the folder of an app whose key the keychain keeps: its key where the operation takes one, the session where it takes none.
     writeFileSync(join(work, 'genesysbrain.json'), JSON.stringify({ format: 'gb-manifest/1', project: projectId, app, spaces: [spaceId] }));
     const both = () => { kept(); keptKey(projectId, app); };
