@@ -6,6 +6,7 @@
 // computation answered in clear by its step among them -- and the values its text writes, and on what its handles' computations read. It is
 // complete where it rests on a read and on none that is partial, and names each partial one by its set's first read.
 
+import { oneWriting } from '../../../../packages/gbtag/src/index.ts';
 import {
     CATALOG_SET, LISTED_SET, SEARCH_BESIDE, handlesIn, memoryReads, restOf, shownKey, valuesIn, type AnswerPartialRead, type AnswerUnitStatedTwice, type LedgerSummary, type LedgerTwice,
     type Resting, type AgentToolName, type ShownRow,
@@ -376,9 +377,9 @@ const textsAsSet = (x: unknown) => asSet(listOf(x).map(lowerAscii));
 const columnRef = (x: unknown) => (isObject(x) && Array.isArray(x.names) ? { ...x, names: x.names.map(columnName) } : x);
 
 /**
- * How the store compares each condition a read hands it (repositories/storeReads.ts), so that spellings it reads alike key one set: the
- * texts it lowers, a column's names as it lowers and trims them, the lists it reads as sets; the labels a reader sees beside each line,
- * which change no line read, aside. A condition not named here is keyed as given. Every condition is kept, two on one column among them.
+ * How the store compares each condition a read hands it (repositories/storeReads.ts), so that spellings it reads alike key one set: a name
+ * under any of its tags, the texts it lowers, a column's names as it lowers and trims them, the lists it reads as sets; the labels a reader sees
+ * beside each line, which change no line read, aside. A condition not named here is keyed as given. Every condition is kept, two on one column among them.
  */
 const AS_THE_STORE_READS: Readonly<Record<string, (value: unknown) => unknown>> = {
     documentIds: (x) => asSet(listOf(x)), pages: (x) => asSet(listOf(x)), tables: (x) => asSet(listOf(x)), lines: (x) => asSet(listOf(x)),
@@ -392,7 +393,7 @@ const AS_THE_STORE_READS: Readonly<Record<string, (value: unknown) => unknown>> 
 /** A set's key: its read and every condition its tool handed the store, as the store reads them, whatever order they came in. */
 export function setKeyOf(set: ReadSet): string {
     const conditions: Record<string, unknown> = {};
-    for (const [name, value] of Object.entries(set.conditions)) {
+    for (const [name, value] of Object.entries(JSON.parse(oneWriting(JSON.stringify(set.conditions))) as Record<string, unknown>)) {
         const read = Object.hasOwn(AS_THE_STORE_READS, name) ? AS_THE_STORE_READS[name]!(value) : value;
         if (read !== undefined) conditions[name] = read;
     }

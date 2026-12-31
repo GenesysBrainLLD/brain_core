@@ -9,7 +9,7 @@
 // set a reader would have to cut. A period's open end reads to the caller's today. A read that names no complete set says so.
 import { createHash } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import { parseTags } from '../../../../packages/gbtag/src/index.ts';
+import { oneWriting, parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { LINES_TYPE, LINE_FILTERS, TYPE_ID, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
 import { atPlace } from '../../../../packages/surface/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
@@ -935,11 +935,15 @@ const totalsOf = (places: ReadonlyMap<string, { passages: number; records: numbe
 /**
  * The forms the documents write as one with a form, and a step on, each once, the form itself aside, in order; with a class, after them
  * those written with another of it and a step on, never another of it but as a form of the form's own is named, so that a class names no
- * fewer forms and a reply shows the form's own first; both steps of one read, the pairs a step on with them. Each form with every writer of
- * it, and with where the pairs that lead to it are written, the first that does: its own, and before it the one a step on starts from.
+ * fewer forms and a reply shows the form's own first; both steps of one read, the pairs a step on with them. A name that the pairs write under
+ * two of its tags is one form, by the first of them, and the form asked is itself under any. Each form with every writer of it, and with where
+ * the pairs that lead to it are written, the first that does: its own, and before it the one a step on starts from.
  */
 async function formsOf(db: Executor, read: StoreRead & ClassRead, form: string, options: ToolOptions): Promise<Forms> {
-    const pairs = await everyRow((after) => readWrittenAsOne(db, { ...read, ...saidFor(options), forms: [form], classOf: form, take: { after, rows: WHOLE } }));
+    const rows = await everyRow((after) => readWrittenAsOne(db, { ...read, ...saidFor(options), forms: [form], classOf: form, take: { after, rows: WHOLE } }));
+    const written = new Map([[oneWriting(form), form]]);
+    for (const text of rows.flatMap((row) => [row.longForm, row.shortForm]).sort()) if (!written.has(oneWriting(text))) written.set(oneWriting(text), text);
+    const pairs = rows.map((row) => ({ ...row, longForm: written.get(oneWriting(row.longForm))!, shortForm: written.get(oneWriting(row.shortForm))! }));
     const writers = new Map<string, Writer[]>();
     for (const pair of pairs) for (const f of [pair.longForm, pair.shortForm]) writers.set(f, [...writers.get(f) ?? [], pair]);
     const saidIn = new Map<string, readonly SaidIn[]>();

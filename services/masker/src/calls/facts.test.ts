@@ -32,7 +32,8 @@ test('@lesson a fact\'s id is its draw\'s sixteen bytes in lowercase hex, the fi
 });
 
 // @lesson -- red with a fact's mark taken of anything but its words within its request (facts.ts, factMark): two completions of a turn that
-// wrote one fact in the same words told apart, its value masked anew each time; or two requests' same words, or two words, told alike.
+// wrote one fact in the same words told apart, its value masked anew each time; or two requests' same words, or two words, told alike. Red too with a
+// name's tag read by its type: one fact, told once by each of two rows' tags of a name, is kept twice.
 test('@lesson a fact\'s mark: one for the same words within one request, another for other words or another request, 32 hexadecimal digits, of no word', () => {
     const idem = new Uint8Array(32).fill(7);
     const mark = factMark(idem, 'mid-1', 'The rent is [AMOUNT_aaaaaaaaaaaaaaaa_1].');
@@ -41,5 +42,8 @@ test('@lesson a fact\'s mark: one for the same words within one request, another
     assert.notEqual(factMark(idem, 'mid-2', 'The rent is [AMOUNT_aaaaaaaaaaaaaaaa_1].'), mark, 'another request');
     assert.notEqual(factMark(idem, 'mid-1', 'The rent is [AMOUNT_aaaaaaaaaaaaaaaa_2].'), mark, 'other words');
     assert.notEqual(factMark(new Uint8Array(32).fill(8), 'mid-1', 'The rent is [AMOUNT_aaaaaaaaaaaaaaaa_1].'), mark, 'another key');
+    const paid = (payer: string) => factMark(idem, 'mid-1', `${payer} pays the rent.`);
+    assert.equal(paid('[PERSON_0123456789abcdef]'), paid('[ORGANIZATION_0123456789abcdef]'), 'a name under another of its tags');
+    assert.notEqual(paid('[PERSON_0123456789abcdef]'), paid('[PERSON_0123456789abcdee]'), 'another name');
     assert.notEqual(factMark(idem, 'mid-1The rent', ' is [AMOUNT_aaaaaaaaaaaaaaaa_1].'), mark, 'its parts by their lengths');
 });

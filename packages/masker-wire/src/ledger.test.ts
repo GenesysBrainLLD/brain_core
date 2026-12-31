@@ -196,6 +196,7 @@ test('@lesson a listed document whose title an answer writes, each folded alike,
     const shown = [{ tag: '[PERSON_aaaaaaaaaaaaaaaa]', name: 'Isbeth Varnholm' }];
     assert.deepEqual([named(rota, 'TEST: the FERRY ROTA OF ISBETH VARNHOLM.', shown), named(rota, 'TEST: the FERRY ROTA OF ISBETH VARNHOLM.'),
         named(rota, 'TEST: the ferry rota of [PERSON_aaaaaaaaaaaaaaaa].')], [[DOC_A], [], [DOC_A]], 'in clear as a release showed it; as masked where none was shown');
+    assert.deepEqual([named(rota, 'TEST: the ferry rota of [ORGANIZATION_aaaaaaaaaaaaaaaa].'), named(rota, 'TEST: the ferry rota of [PERSON_aaaaaaaaaaaaaaab].')], [[DOC_A], []], 'under another of the name\'s tags; another name');
     const two = 'Rota of [PERSON_aaaaaaaaaaaaaaaa] and [ORGANIZATION_bbbbbbbbbbbbbbbb]';
     const both = [...shown, { tag: '[ORGANIZATION_bbbbbbbbbbbbbbbb]', name: 'Halvercombe Lettings' }];
     assert.deepEqual(named(two, 'TEST: the ROTA OF ISBETH VARNHOLM AND HALVERCOMBE LETTINGS.', both), [DOC_A], 'two names shown, each in its tag\'s place');

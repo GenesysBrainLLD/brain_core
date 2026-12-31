@@ -19,7 +19,7 @@ import { anyOf } from './listParameter.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { failureCode } from './postgresError.ts';
 import { clearMaterialOf, levelsRead, renderingColumn, servedCounts, servedInClear, writingsRead, type ClearMaterial, type ClearRead } from './clearMaterial.ts';
-import { askedUnderTypes, tagsOfRow } from './nameTags.ts';
+import { askedUnderTypes, inOneWriting, tagsOfRow } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, readsNothing, ruleNames, type ReadFactColumns } from './readRule.ts';
 import { InvalidCandidateQuery, PassageSearchFailure } from './statementFailures.ts';
 import {
@@ -212,8 +212,8 @@ type RowsSource = {
     readonly besides: SQL<Held | null>;
 };
 
-/** Who wrote a passage, as a fold compares them, and its text: one writer's equal texts are one partition. */
-const sameWords = (ownerKind: SQLWrapper, ownerId: SQLWrapper, speaker: SQLWrapper, host: SQLWrapper, text: SQLWrapper) => sql`${ownerKind}, ${ownerId}, ${speaker}, ${host}, ${text}`;
+/** Who wrote a passage, as a fold compares them, and its text, a name's tag in it in one writing: one writer's equal texts are one partition. */
+const sameWords = (ownerKind: SQLWrapper, ownerId: SQLWrapper, speaker: SQLWrapper, host: SQLWrapper, text: SQLWrapper) => sql`${ownerKind}, ${ownerId}, ${speaker}, ${host}, ${inOneWriting(text)}`;
 
 /**
  * The channels, every candidate they fuse to by reciprocal rank -- each channel's K at most --, joined to its passage and its document under

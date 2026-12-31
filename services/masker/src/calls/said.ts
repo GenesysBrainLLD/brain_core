@@ -5,7 +5,7 @@
 // with every sign written against them or set apart by spaces alone and its groups of three digits; a tag the request holds in clear is read
 // as its form or its value, any other as itself. No word is listed: a fact that adds one or changes a value is not hers.
 
-import { parseTags } from '../../../../packages/gbtag/src/index.ts';
+import { oneWriting, parseTags } from '../../../../packages/gbtag/src/index.ts';
 import type { HeldClear } from './facts.ts';
 
 /** What the turn's speaker said, as its model was shown it: the turn she says now, her earlier turns it read, the facts the reply she answers offered her. */
@@ -71,7 +71,7 @@ export function wordsOf(text: string, held: HeldWords): string[] {
         segmented(text.slice(at, tag.start));
         const written = text.slice(tag.start, tag.end);
         const shown = tag.kind === 'tier12' ? held.forms.get(tag.id) : tag.kind === 'tier3' ? held.values.get(written) : undefined;
-        if (shown === undefined) words.push(written);
+        if (shown === undefined) words.push(oneWriting(written));
         else segmented(shown);
         at = tag.end;
     }

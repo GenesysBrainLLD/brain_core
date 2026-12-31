@@ -60,6 +60,19 @@ export function parseTags(text: string): Array<ParsedTag & Span> {
     return [...text.matchAll(TAG_ANYWHERE)].map(parsed);
 }
 
+/**
+ * A name's tag under any of its types, as the text of a pattern whose one group is the name's id, and how its one writing begins, of a form that no
+ * tag has: a name has one id whatever its type (docs/architecture/formats/tags.md), and two rows may write it under two.
+ */
+export const NAME_TAG_ANYWHERE = '\\[(?:PERSON|ORGANIZATION|LOCATION)_([0-9a-f]{16})\\]';
+export const ONE_NAME = '[NAME_';
+const NAMES_ANYWHERE = new RegExp(NAME_TAG_ANYWHERE, 'gu');
+
+/** A masked text with each name's tag in one writing whatever its type: what two texts are compared by where a name's type tells nothing apart. */
+export function oneWriting(text: string): string {
+    return text.replace(NAMES_ANYWHERE, `${ONE_NAME}$1]`);
+}
+
 const isCounter = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= MAX_COUNTER;
 
 /** `[PERSON_<16hex>]` and the other types with an id. */

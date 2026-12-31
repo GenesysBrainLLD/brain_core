@@ -8,7 +8,7 @@
 // A fact its masking refuses, or that holds a tag no source shows, is not remembered, by its place and its reason, never the answer's refusal.
 
 import { createHmac } from 'node:crypto';
-import { parseTags, type Tier3Type } from '../../../../packages/gbtag/src/index.ts';
+import { oneWriting, parseTags, type Tier3Type } from '../../../../packages/gbtag/src/index.ts';
 import {
     type FactNotKept, type KnownIdentity, type MaskingProfile, type RememberedFact, type Replaces, type Speaker, type Tier3Mark, type Vetoes,
 } from '../../../../packages/masker-wire/src/index.ts';
@@ -72,11 +72,12 @@ export function mintFactId(random: Random): string {
 
 /**
  * A mark of a fact's words as its model wrote them (CompletionStep, `sameAs`): HMAC-SHA256 under K_idem over its form's name, the request's
- * id and the words, each with its length before it, its first 16 bytes; the same for the same words within one request alone.
+ * id and the words, a name under any of its tags alike, each with its length before it, its first 16 bytes; the same for the same words within one
+ * request alone.
  */
 export function factMark(idem: Uint8Array, mid: string, words: string): string {
     const mac = createHmac('sha256', idem);
-    for (const part of ['gbsame/1', mid, words]) {
+    for (const part of ['gbsame/1', mid, oneWriting(words)]) {
         const bytes = Buffer.from(part, 'utf8');
         mac.update(`${bytes.byteLength}:`);
         mac.update(bytes);

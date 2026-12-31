@@ -4,7 +4,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sql } from 'drizzle-orm';
-import { asRowsWrite, askedUnderTypes, classOfType, tagsOfIdentity, tagsOfRow, tagsOfTag } from './nameTags.ts';
+import { oneWriting } from '../../../../packages/gbtag/src/index.ts';
+import { asRowsWrite, askedUnderTypes, classOfType, inOneWriting, tagsOfColumn, tagsOfIdentity, tagsOfRow, tagsOfTag } from './nameTags.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 
 let s: ScratchDatabase;
@@ -44,4 +45,16 @@ test('@lesson a statement forms of a registry\'s row the tags formed of its type
         const [row] = await s.db.execute<{ tags: string[] }>(sql`SELECT ${tagsOfRow(sql`e.type`, sql`e.id`)} AS "tags" FROM (SELECT ${type}::pg_catalog.text AS type, ${A}::pg_catalog.text AS id) AS e`);
         assert.deepEqual([...row!.tags].sort(), [...tagsOfIdentity(type, A)].sort(), type);
     }
+});
+
+// @lesson -- red with a statement's tags of a tag (tagsOfColumn), or its text in one writing (inOneWriting), other than those formed here: what one of the two
+// finds or holds for one, the other does not.
+test('@lesson a statement forms of a tag, and of a text, what is formed here: a name\'s tags, any other\'s alone, and a text with each name in one writing', async () => {
+    const texts = [`[LOCATION_${A}]`, `[PERSON_${B}]`, `[EMAIL_${A}]`, `[AMOUNT_${A}_3]`, '[REDACTED]', 'a word', '', `Card [LOCATION_${A}], [EMAIL_${B}] and [ORGANIZATION_${A}]`, `[PERSON_${A}][PERSON_${B}]`,
+        `⟦PERSON_${A}]`, `[person_${A}]`, 'E = [1, 2]\n[x]'];
+    const rows = await s.db.execute<{ text: string; tags: string[]; one: string }>(sql`SELECT t.text, ${tagsOfColumn(sql`t.text`)} AS "tags", ${inOneWriting(sql`t.text`)} AS "one"
+        FROM pg_catalog.unnest(${sql.param(texts)}::pg_catalog.text[]) WITH ORDINALITY AS t(text, n) ORDER BY t.n`);
+    assert.deepEqual(rows.map(({ text, tags, one }) => [text, [...tags].sort(), one]), texts.map((text) => [text, [...tagsOfTag(text)].sort(), oneWriting(text)]));
+    const [none] = await s.db.execute<{ one: string | null }>(sql`SELECT ${inOneWriting(sql`NULL::pg_catalog.text`)} AS "one"`);
+    assert.equal(none!.one, null);
 });

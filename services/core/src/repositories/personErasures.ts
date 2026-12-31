@@ -16,6 +16,7 @@ import {
     type AdministrationCallerRow, type WriteCallerRow,
 } from './administration.ts';
 import type { ErasureRecipient } from './identityClasses.ts';
+import { tagsOfRow } from './nameTags.ts';
 import { errorChain } from './postgresError.ts';
 import { SEEN_TYPES, textList } from './registryWrite.ts';
 import { carried, carriedParts, type WrapRow } from './sealedIngestFacts.ts';
@@ -62,7 +63,9 @@ const VALUE_TYPES = SEEN_TYPES.filter((type) => type !== 'PERSON');
 /**
  * The candidates of an erasure of `identityId`, CTEs of a `WITH RECURSIVE` ending in `candidates (relation, id, type, ns)`: her class at
  * `shown` and at `current`, by an administrator's links within it or the step's; each writing standing for one of them, each value seen
- * beside one, and each of `unlinked` outside her class; none where the project holds no such identity, nor another's.
+ * beside one -- in a write whose page said together who stands in it, as persons, or whose passage names a person under another type, as a card's
+ * line does before a sentence says who she is --, and each of `unlinked` outside her class; none where the project holds no such identity, nor
+ * another's.
  */
 function candidatesCtes(projectId: string, identityId: string, shown: SQL, current: SQL, unlinked: readonly string[] = []): SQL {
     return sql`asked AS (
@@ -93,12 +96,17 @@ writings AS (
     SELECT DISTINCT u.writing_id AS id, u.ns FROM core.url_writings u
     WHERE u.project_id = ${projectId} AND u.stands_for IN (SELECT id FROM class) AND u.writing_id NOT IN (SELECT id FROM class)
 ),
+hers (ns) AS (
+    SELECT p.ns FROM core.seen_together p WHERE p.project_id = ${projectId} AND p.entity_id IN (SELECT id FROM class)
+    UNION SELECT g.tier3_ns FROM core.entity_identity e JOIN core.passages g ON g.project_id = e.project_id AND pg_catalog.cardinality(g.tags) > 0
+        AND g.tags && ${tagsOfRow(sql`e.entity_type`, sql`e.entity_id`)}
+    WHERE e.project_id = ${projectId} AND e.entity_id IN (SELECT id FROM class) AND e.entity_type = 'PERSON'
+),
 beside AS (
-    SELECT DISTINCT v.entity_id AS id, v.ns FROM core.seen_together p
-    JOIN core.seen_together v ON v.project_id = p.project_id AND v.ns = p.ns
+    SELECT DISTINCT v.entity_id AS id, v.ns FROM hers p
+    JOIN core.seen_together v ON v.project_id = ${projectId} AND v.ns = p.ns
     JOIN core.entity_identity e ON e.project_id = v.project_id AND e.entity_id = v.entity_id
-    WHERE p.project_id = ${projectId} AND p.entity_id IN (SELECT id FROM class) AND e.entity_type = ANY(${textList(VALUE_TYPES)})
-        AND v.entity_id NOT IN (SELECT id FROM class)
+    WHERE e.entity_type = ANY(${textList(VALUE_TYPES)}) AND v.entity_id NOT IN (SELECT id FROM class)
 ),
 related AS (
     SELECT 'class'::pg_catalog.text AS relation, c.id, NULL::pg_catalog.text AS ns FROM manual c

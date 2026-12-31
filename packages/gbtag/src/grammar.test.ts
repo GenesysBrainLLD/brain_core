@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIER12_TYPES, TIER3_TYPES, cardTag, parseTags, tagAt, tier12Tag, tier3Tag } from './grammar.ts';
+import { REDACTED, TIER12_TYPES, TIER3_TYPES, cardTag, oneWriting, parseTags, tagAt, tier12Tag, tier3Tag } from './grammar.ts';
 
 const ID = 'c3178abc5bb4c827';
 const NS = '051bdf696870ec9e';
@@ -51,6 +51,15 @@ test('a tag is found wherever its bracket is, next to other brackets or text', (
     assert.equal(tagAt(`ab${tag}`, 2)?.kind, 'tier12');
     assert.equal(tagAt(`ab${tag}`, 1), null);
     assert.deepEqual(parseTags('[A_1][B_2][CARD_*1234]').map((t) => t.kind), ['card']);
+});
+
+// @lesson -- red with a name's tag kept by its type (oneWriting), another kind's tag read as a name's, or what is no tag changed.
+test('@lesson a text with each name in one writing: a name\'s tag the same under its three types and another\'s under any, in a form that no tag has; every other tag, and what looks like one, as it is', () => {
+    const [person, firm, place] = (['PERSON', 'ORGANIZATION', 'LOCATION'] as const).map((type) => oneWriting(`Rent of ${tier12Tag(type, ID)}, paid.`));
+    assert.deepEqual([firm, place, parseTags(person!)], [person, person, []]);
+    assert.notEqual(oneWriting(tier12Tag('PERSON', ID)), oneWriting(tier12Tag('PERSON', NS)));
+    for (const text of ['', 'Rent, paid.', tier12Tag('EMAIL', ID), tier3Tag('AMOUNT', NS, 3), cardTag('1234'), REDACTED, `[PERSON_${ID}`, `[PERSON_${ID}_1]`, `[person_${ID}]`]) assert.equal(oneWriting(text), text);
+    assert.equal(oneWriting(oneWriting(tier12Tag('PERSON', ID))), oneWriting(tier12Tag('PERSON', ID)));
 });
 
 test('the builders refuse what the format does not write', () => {

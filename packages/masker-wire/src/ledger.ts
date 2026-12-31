@@ -6,7 +6,7 @@
 // reads, on the same reads frozen before a value opens, picks among the candidates the core listed (docs/architecture/formats/client.md, "The
 // released answer") and tells the core those documents. Nothing here is a value of the user's: tags, handles and rows' ids.
 
-import { parseTags } from '../../gbtag/src/grammar.ts';
+import { oneWriting, parseTags } from '../../gbtag/src/grammar.ts';
 import {
     PARTIAL_READ_TOOLS, PARTIAL_READ_WHYS, RESULT_TAG, isUnitStatedTwice, type AgentToolName, type AnswerFrom, type AnswerPartialRead, type AnswerRestingRow,
     type AnswerUnitStatedTwice, type ReleasedFrom,
@@ -266,14 +266,15 @@ export function restOf(summary: LedgerSummary, answer: { readonly text: string; 
 export function listedIn(summary: LedgerSummary, answer: { readonly text: string; readonly rows: readonly AnswerRestingRow[] },
     shown: ReadonlyArray<{ readonly tag: string; readonly name: string }> = []): string[] {
     const keys = new Set(reachedBy(byHandle(summary), answer).filter((step): step is string => typeof step === 'string'));
-    const text = folded(answer.text);
+    // A name in one writing, whichever of its tags the text and a title write.
+    const text = folded(oneWriting(answer.text));
     // An id as the text writes it, its neighbours as written, and as the folded text writes it: either names its document.
     const written = answer.text.replaceAll('\\_', '_').replace(/[A-Z]/gu, (letter) => letter.toLowerCase());
     const named = new Set([...written.match(ID_AS_WRITTEN) ?? [], ...(text.match(ID_FOLDED) ?? []).map((id) => id.toLowerCase())]);
     const parts = new Set(partsIn(answer.text));
     // A title that folds to nothing but white space names nothing.
     const writes = (title: string) => {
-        const sought = folded(shown.reduce((read, { tag, name }) => read.split(tag).join(name), title)).trim();
+        const sought = folded(oneWriting(shown.reduce((read, { tag, name }) => read.split(tag).join(name), title))).trim();
         return sought !== '' && text.includes(sought);
     };
     return [...new Set(summary.reads.flatMap((read) => {

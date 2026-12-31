@@ -1,11 +1,12 @@
 // An identity's tags, as the rows may write it. A name has one id whatever its type (docs/architecture/formats/tags.md), and its type is the
 // one that the first reading in a context gives it (registryWrite.ts, promotion): a row written before that one, off a card's words alone,
-// keeps the type those words gave. So what finds a name's rows by its tag looks for the three under its id; any other identity has one tag.
+// keeps the type those words gave. So what finds a name's rows by its tag looks for the three under its id, and what holds two rows' texts for
+// one compares them with each name's tag in one writing; any other identity has one tag.
 
-import { sql, type SQL } from 'drizzle-orm';
-import { parseTags, tier12Tag, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
+import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { NAME_TAG_ANYWHERE, ONE_NAME, parseTags, tier12Tag, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
 import { retyped } from '../ingest/contract.ts';
-import { NAME_TYPES } from '../schema/columns.ts';
+import { IDENTITY_TAG, NAME_TYPES } from '../schema/columns.ts';
 
 const isName = (type: string): boolean => NAME_TYPES.includes(type);
 
@@ -22,6 +23,10 @@ export function tagsOfTag(tag: string): readonly string[] {
     const [one] = parseTags(tag);
     return one?.kind !== 'tier12' || one.start !== 0 || one.end !== tag.length ? [tag] : tagsOfIdentity(one.type, one.id);
 }
+
+/** A text of a statement with each name's tag in one writing (packages/gbtag, oneWriting): one that holds no bracket, as most, is itself. */
+export const inOneWriting = (text: SQLWrapper): SQL<string> => sql<string>`(CASE WHEN pg_catalog.strpos(${text}, '[') > 0
+    THEN pg_catalog.regexp_replace(${text}, ${sql.raw(`'${NAME_TAG_ANYWHERE}'`)}, ${sql.raw(`'${ONE_NAME}\\1]'`)}, 'g') ELSE ${text} END)`;
 
 /** The ids of the names whose tags a text holds, each once. */
 const namesIn = (text: string): readonly string[] => [...new Set(parseTags(text).flatMap((tag) => (tag.kind === 'tier12' && isName(tag.type) ? [tag.id] : [])))];
@@ -43,6 +48,10 @@ export const nameIn = (text: string): string | undefined => namesIn(text)[0];
 export const tagsOfRow = (type: SQL, id: SQL): SQL => sql`CASE WHEN ${type} IN (${sql.join(NAME_TYPES.map((name) => sql`${name}`), sql`, `)})
     THEN ARRAY[${sql.join(NAME_TYPES.map((name) => sql`'[' || ${name}::pg_catalog.text || '_' || ${id} || ']'`), sql`, `)}]
     ELSE ARRAY['[' || ${type} || '_' || ${id} || ']'] END`;
+
+/** The tags of the identity that a tag names, a column of a statement (tagsOfTag): a list of text; itself alone of what is no identity's tag. */
+export const tagsOfColumn = (tag: SQLWrapper): SQL => sql`CASE WHEN ${tag} OPERATOR(pg_catalog.~) ${IDENTITY_TAG.pattern}::pg_catalog.text
+    THEN ${tagsOfRow(sql`pg_catalog.substr(${tag}, 2, pg_catalog.length(${tag}) - 19)`, sql`pg_catalog.substr(pg_catalog.right(${tag}, 17), 1, 16)`)} ELSE ARRAY[${tag}] END`;
 
 /** A question as its words are looked for: itself, then the tags that its names' rows may write in place of its own. */
 export const askedUnderTypes = (question: string): string => [question, ...new Set(parseTags(question).flatMap((tag) => (tag.kind === 'tier12' ? tagsOfIdentity(tag.type, tag.id).slice(1) : [])))].join(' ');

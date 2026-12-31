@@ -97,6 +97,8 @@ test('@lesson a set is keyed by every condition its tool hands the store, as the
             lines({ cells: [{ column: 'Item', texts: ['Lot 7', 'lot 8'] }] }), lines({ cells: [{ column: '  item ', texts: ['LOT 8', 'lot 7', 'Lot 7'] }] })],
         ['two columns in another order', lines({ cells: [{ column: 'Item', texts: ['7'] }, { column: 'Lot', texts: ['a'] }] }),
             lines({ cells: [{ column: 'lot', texts: ['A'] }, { column: 'item', texts: ['7'] }] })],
+        ['a name under another of its tags', fee({ participant: PERSON, fieldHolds: [{ field: 'note', text: `for ${PERSON}` }] }),
+            fee({ participant: PERSON.replace('PERSON', 'LOCATION'), fieldHolds: [{ field: 'note', text: `for ${PERSON.replace('PERSON', 'ORGANIZATION')}` }] })],
         ['a graph\'s roles in another case and order, repeated', { read: 'graph', conditions: { start: PERSON, depth: 1, roles: ['Director', 'chair'] } },
             { read: 'graph', conditions: { start: PERSON, depth: 1, roles: ['chair', 'director', 'chair'] } }],
         ['a computation\'s value column with spaces around it, its labels aside', { read: 'lines', conditions: { documentIds: [DOC], value: { names: ['Fee'] } } },

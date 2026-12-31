@@ -1,7 +1,8 @@
 // What a write's copied tags read, in its first statement (packages/masker-wire, copies.ts): for each
 // tag its envelope declares, the first writing the statement finds that holds it, of a row its writer reads in clear in a live Space -- a
 // passage of a document's visible version, else a brief: a Tier 3 tag's own namespace by passages_tier3_ns_idx and documents_brief_ns_idx, its text holding
-// the tag, which an erasure takes from every row in the transaction that takes its value; an identity's by passages_tags_idx and documents_tags_idx --,
+// the tag, which an erasure takes from every row in the transaction that takes its value; an identity's by passages_tags_idx and documents_tags_idx,
+// and a name's that no such writing holds as it is written, by one that holds it under another type, whose exit the copy then asks too --,
 // with the facts the request's gate reads of its Space; the pieces of those writings, every wrap of their Spaces, the project's switches. The
 // statement narrows to the rows its writer reads in clear by the rule's predicate (readRule.ts, clearReadBy), a subject's in the Spaces the
 // gate's rule reads; the route decides each holder's Space with the kernel's request gate, as a read naming it would, and its row with the
@@ -13,9 +14,10 @@ import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import {
     decideMemoryRead, decideRequestRead, keyReadOperation, readInClear, type MemoryReader, type SpaceReadCaller, type SpaceReadFacts, type StoredMemoryReadFacts,
 } from '../../../../packages/kernel-authorization/src/index.ts';
-import type { ClearLevel, CopiedMaterial, ExitPolicy, HostApproval } from '../../../../packages/masker-wire/src/index.ts';
+import { familyExits, type ClearLevel, type CopiedMaterial, type ExitFamily, type ExitPolicy, type HostApproval } from '../../../../packages/masker-wire/src/index.ts';
 import { clusterMembers, clusters, documents, passages } from '../schema/index.ts';
 import { administersLiveProject } from './apiKeys.ts';
+import { tagsOfTag } from './nameTags.ts';
 import { exitSwitchesColumn, exitSwitchesOf } from './exitSwitches.ts';
 import { clearReadBy, type ReadFactColumns, type ReaderColumns } from './readRule.ts';
 
@@ -38,9 +40,9 @@ export type CopyReader = ReaderColumns;
 
 /**
  * A holder as the column carries it: its namespace, its document's facts the kernel decides it by, and its Space's as the request's gate
- * reads them, the subject's live membership there and whether its row is live.
+ * reads them, the subject's live membership there and whether its row is live; and the tag of the name that it holds, where that is what found it.
  */
-type HolderRow = readonly [string, string, string, string, string, unknown, boolean, boolean];
+type HolderRow = readonly [string, string, string, string, string, unknown, boolean, boolean, readonly string[]];
 
 /** The column as the statement wrote it: each declared tag's holder, none for one the statement found none of; the writings, wraps and switches. */
 export type CopiedColumn = {
@@ -62,10 +64,11 @@ function readsInClear(db: Executor, project: SQLWrapper, reader: CopyReader, d: 
 
 /**
  * A holder as the column carries it, of the namespace `namespace` names and a document's columns `d`: what the kernel decides it by, its
- * document's facts and its Space's, the live membership `member` and the live row `live` its statement joined.
+ * document's facts and its Space's, the live membership `member` and the live row `live` its statement joined; and of `tags`, those it was sought
+ * by, the ones that its row `holds`.
  */
-const holderFacts = (namespace: SQLWrapper, d: ReadFactColumns, member: SQLWrapper, live: SQLWrapper) => sql`pg_catalog.jsonb_build_array(${namespace},
-    ${d.clusterId}, ${d.ownerKind}, ${d.ownerId}, ${d.id}, ${d.spacePublication}, ${member}, ${live})`;
+const holderFacts = (namespace: SQLWrapper, d: ReadFactColumns, member: SQLWrapper, live: SQLWrapper, holds: SQLWrapper, tags: readonly string[]) => sql`pg_catalog.jsonb_build_array(${namespace},
+    ${d.clusterId}, ${d.ownerKind}, ${d.ownerId}, ${d.id}, ${d.spacePublication}, ${member}, ${live}, ARRAY(SELECT h.tag FROM pg_catalog.unnest(${holds}) AS h(tag) WHERE h.tag = ANY(${sql.param([...tags])}::pg_catalog.text[])))`;
 
 /** A holder's document's Space's live row, as its statement joins it: none where the Space is gone or marked deleted. */
 const liveSpace = () => and(eq(clusters.projectId, documents.projectId), eq(clusters.clusterId, documents.clusterId), isNull(clusters.deletedAt));
@@ -75,29 +78,30 @@ const membershipOf = (subject: SQLWrapper) => and(eq(clusterMembers.projectId, d
     eq(clusterMembers.subject, sql`${subject}`), isNull(clusterMembers.deletedAt));
 
 /**
- * The first holder the statement finds of `tag`, a writing of a row `reader` reads in clear in a live Space: a passage's write, else a
- * brief's, each joined to its Space's live row and to a subject's live membership there, which its narrowing and its facts read alike. A
- * Space marked deleted is narrowed out before the limit, so that its row never stands for a live one's.
+ * The first holder the statement finds of a copied tag, `tags` it alone or a name's others, a writing of a row `reader` reads in clear in a live
+ * Space: a passage's write, else a brief's, each joined to its Space's live row and to a subject's live membership there, which its narrowing and
+ * its facts read alike. A Space marked deleted is narrowed out before the limit, so that its row never stands for a live one's.
  */
-function holderOf(db: Executor, project: SQLWrapper, reader: CopyReader, tag: string): SQL {
-    const parsed = parseTags(tag)[0]!;
+function holderOf(db: Executor, project: SQLWrapper, reader: CopyReader, tags: readonly string[]): SQL {
+    const tag = tags[0]!, parsed = parseTags(tag)[0]!;
+    const holds = (column: SQLWrapper) => (tags.length === 1 ? sql`${column} @> ARRAY[${tag}::pg_catalog.text]` : sql`${column} && ${sql.param([...tags])}::pg_catalog.text[]`);
     const subject = reader.kind === 'subject' ? reader.subject : null;
     const member = subject === null ? sql`false` : isNotNull(clusterMembers.subject);
     const live = isNotNull(clusters.clusterId);
-    const passageRows = db.select({ holder: holderFacts(passages.tier3Ns, DOCUMENT_COLUMNS, member, live) }).from(passages)
+    const passageRows = db.select({ holder: holderFacts(passages.tier3Ns, DOCUMENT_COLUMNS, member, live, passages.tags, tags) }).from(passages)
         .innerJoin(documents, and(eq(documents.projectId, passages.projectId), eq(documents.documentId, passages.documentId), eq(documents.version, passages.version),
             isNull(documents.withheldAt)))
         .leftJoin(clusters, liveSpace())
         .where(and(eq(passages.projectId, project), parsed.kind === 'tier3' ? and(eq(passages.tier3Ns, parsed.namespace), sql`pg_catalog.strpos(${passages.text}, ${tag}::pg_catalog.text) > 0`)
-            : and(sql`${passages.tags} @> ARRAY[${tag}::pg_catalog.text]`, sql`pg_catalog.cardinality(${passages.tags}) > 0`, isNotNull(passages.tier3Ns)),
+            : and(holds(passages.tags), sql`pg_catalog.cardinality(${passages.tags}) > 0`, isNotNull(passages.tier3Ns)),
         live, readsInClear(db, project, reader, DOCUMENT_COLUMNS, member)))
         .limit(1)
         .$dynamic();
-    const briefRows = db.select({ holder: holderFacts(documents.briefNs, DOCUMENT_COLUMNS, member, live) }).from(documents)
+    const briefRows = db.select({ holder: holderFacts(documents.briefNs, DOCUMENT_COLUMNS, member, live, documents.tags, tags) }).from(documents)
         .leftJoin(clusters, liveSpace())
         .where(and(eq(documents.projectId, project), isNull(documents.withheldAt), parsed.kind === 'tier3'
             ? and(eq(documents.briefNs, parsed.namespace), sql`pg_catalog.strpos(${documents.brief}::pg_catalog.text, ${tag}::pg_catalog.text) > 0`)
-            : and(sql`${documents.tags} @> ARRAY[${tag}::pg_catalog.text]`, sql`pg_catalog.cardinality(${documents.tags}) > 0`, isNotNull(documents.briefNs)),
+            : and(holds(documents.tags), sql`pg_catalog.cardinality(${documents.tags}) > 0`, isNotNull(documents.briefNs)),
         live, readsInClear(db, project, reader, DOCUMENT_COLUMNS, member)))
         .limit(1)
         .$dynamic();
@@ -115,7 +119,11 @@ export function copiedColumn(db: Executor, project: SQLWrapper, reader: CopyRead
     if (copies.length === 0) return sql`NULL::pg_catalog.jsonb`;
     const held = (tag: string) => {
         const kind = parseTags(tag)[0]?.kind;
-        return kind === 'tier12' || kind === 'tier3' ? holderOf(db, project, reader, tag) : sql`NULL::pg_catalog.jsonb`;
+        if (kind !== 'tier12' && kind !== 'tier3') return sql`NULL::pg_catalog.jsonb`;
+        // The very tag first; a name that no writing holds so, by one that holds it under another type, looked for only then.
+        const [, ...others] = kind === 'tier12' ? tagsOfTag(tag) : [tag];
+        const exact = holderOf(db, project, reader, [tag]);
+        return others.length === 0 ? exact : sql`coalesce(${exact}, ${holderOf(db, project, reader, others)})`;
     };
     const rows = sql.join(copies.map((tag, n) => sql`(${n}::pg_catalog.int4, ${tag}::pg_catalog.text, ${held(tag)})`), sql`, `);
     return sql<CopiedColumn | null>`(SELECT pg_catalog.jsonb_build_object(
@@ -152,15 +160,19 @@ export type CopyGate = {
 /**
  * The material the masker reads for a write's copied tags, of the column read, none where it read none: each holder whose Space the request's
  * gate admits the writer to, as a read naming that Space would -- a key's search, or its chat where it may not search --, and whose row the kernel then
- * decides `reader` reads in clear in the scope admitted (decideMemoryRead, readInClear); the writings of those, the wraps, the levels.
+ * decides `reader` reads in clear in the scope admitted (decideMemoryRead, readInClear); the writings of those, the wraps, the levels. One found by a
+ * name's other tags holds it for its writer where each of those kinds of name may leave too, as a rendering lets such a name out (clearMaterial.ts).
  */
 export function copiedOf(column: CopiedColumn | null, reader: MemoryReader, gate: CopyGate, levels: CopyLevels): CopiedMaterial | undefined {
     if (column === null) return undefined;
     const { facts: { projectId, subject, project }, caller } = gate;
+    const policy: ExitPolicy = { ...exitSwitchesOf(column.switches), ...levels };
+    const exits = familyExits(policy), leaves = (tag: string) => exits[tag.slice(1, tag.indexOf('_')) as ExitFamily].exit === 'on_request';
     const holders: Array<readonly [string, string]> = [];
     for (const [tag, row] of column.holders) {
         if (row === null) continue;
-        const [namespace, clusterId, ownerKind, ownerId, documentId, spacePublication, subjectIsMember, live] = row;
+        const [namespace, clusterId, ownerKind, ownerId, documentId, spacePublication, subjectIsMember, live, by] = row;
+        if (!by.includes(tag) && !by.every(leaves)) continue;
         const admitted = decideRequestRead(project === null ? { projectId, subject, project } : { projectId, subject, project, spaces: [{ spaceId: clusterId, subjectIsMember, live }] },
             { projectId, caller, spaceIds: [clusterId], ...(caller.kind === 'api_key' ? { operation: keyReadOperation(caller) } : {}) });
         if (!admitted.admitted) continue;
@@ -170,7 +182,6 @@ export function copiedOf(column: CopiedColumn | null, reader: MemoryReader, gate
     const kept = new Set(holders.map(([, namespace]) => namespace));
     const writings = column.writings.filter(([namespace]) => kept.has(namespace)).map(([namespace, family, space, pieces]) => ({ namespace, family, space, pieces: pieces.map(base64url) }));
     const spaces = new Set(writings.map((w) => w.space));
-    const policy: ExitPolicy = { ...exitSwitchesOf(column.switches), ...levels };
     return {
         holders, writings, policy,
         wraps: column.wraps.filter(([, space]) => spaces.has(space)).map(([purpose, space, counter, kid, blob]) => ({ purpose, space, counter, kid, blob: base64url(blob) })),

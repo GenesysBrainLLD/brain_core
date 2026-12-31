@@ -1875,6 +1875,104 @@ test('@lesson each tool reads a name\'s rows under each type they write it by, w
     }
 });
 
+/** A name's tags under two of its types, as a card's line and a sentence may write it. */
+const twoTagsOf = (n: number) => [`[LOCATION_${hex(n, 16)}]`, `[ORGANIZATION_${hex(n, 16)}]`] as const;
+
+// @lesson -- red with a column asked under the one type a call writes its name by (storeReads.ts, isColumn, columnAt): the memory answers that
+// no table has it, and a computation reads no value of it.
+test('@lesson a column that a table\'s first line names by a name\'s tag is reached under any of its types: by a cell asked, and as a computation\'s value, unit and label', async () => {
+    const [asPlace, asFirm] = twoTagsOf(0x7b1);
+    const doc = documentId(0xe4);
+    await writeDocument({ id: doc, owner: WREN, published: true, records: [], passages: [{ page: 1, table: { no: 1, lines: [['Stall', ` ${asPlace} `], ['3', '12'], ['4', '7']] } }] });
+    try {
+        for (const column of [asPlace, asFirm]) {
+            const reply = await answered<TableLinesReply>(records(s.db, AS_QUILL, { type: 'table_line', where: { doc, cell: { [column]: '12' } } }));
+            assert.deepEqual([reply.rows.map((row) => row.line), reply.tables_with_no_such_column], [[2], undefined], column);
+            const read = async (value: string, unit: string, label: string) => (await readLinesAsRows(s.db, { ...AS_QUILL, day: TODAY, documentIds: [doc], value: { names: ['Price', value] }, unit: { names: [unit] },
+                labels: [{ names: [label] }] })).rows.map((row) => [row.value, row.unit, row.labels]);
+            assert.deepEqual(await read(column, 'Stall', column), [['12', '3', ['12']], ['7', '4', ['7']]], column);
+            assert.deepEqual(await read('Stall', column, 'Stall'), [['3', '12', ['3']], ['4', '7', ['4']]], column);
+        }
+    } finally { await deleteDocument(doc); }
+});
+
+// @lesson -- red with a line's unit, or a value of one, keyed by the tag that its cell writes (storeReads.ts, readLinesAsRows): a firm written under
+// two tags is two stalls, each taken, so that what one edition closed is summed beside what replaced it.
+test('@lesson a computation reads the lines that write one name under two of its tags as one unit: the later edition\'s value alone, and two that say one thing one value', async () => {
+    const [asPlace, asFirm] = twoTagsOf(0x7b2), [payerPlace, payerFirm] = twoTagsOf(0x7b3);
+    const [before, after] = [documentId(0xe5), documentId(0xe6)];
+    const edition = (id: string, year: number, ...lines: ReadonlyArray<readonly string[]>) => writeDocument({ id, owner: WREN, published: true, period: [`${year}-01-01`, `${year}-12-31`, `the year ${year}`],
+        issued: `${year + 1}-01-20`, records: [], passages: [{ page: 1, table: { no: 1, lines: [['Stall', 'Rent', 'Payer'], ...lines] } }] });
+    await edition(before, 2021, [`Stall of ${asPlace}`, '40', payerPlace]);
+    await edition(after, 2022, [`Stall of ${asFirm}`, '55', payerFirm]);
+    try {
+        const read = async (value: string) => {
+            const { rows, counts } = await readLinesAsRows(s.db, { ...AS_QUILL, day: TODAY, documentIds: [before, after], value: { names: [value] }, unit: { names: ['Stall'] } });
+            return [rows.map((row) => [row.documentId, row.value]), (counts.statedTwice ?? []).length];
+        };
+        assert.deepEqual(await read('Rent'), [[[after, '55']], 0], 'the unit\'s later rent, once');
+        assert.deepEqual((await read('Payer'))[1], 0, 'one payer, whichever tag each edition writes');
+    } finally { for (const id of [before, after]) await deleteDocument(id); }
+});
+
+// @lesson -- red with two values of a field told apart by a name's tag (storeReads.ts, frontOfUnit, its values in one writing): a fact that two
+// writers state, each by a tag of the name, holds two values, and one restated under the other tag holds only since it was.
+test('@lesson records: two statements of one fact, each under a tag of the name it gives, are one value in front: of two writers, not two that differ; of one, held since the first', async () => {
+    const [asPlace, asFirm] = twoTagsOf(0x7b4), [harbour, dock] = [ORG(0x7b5), ORG(0x7b6)];
+    const says = (id: string, owner: string, day: string, organization: string, value: string) => writeDocument({ id, owner, published: true, period: [day, day, 'the day it was said'],
+        passages: [{ page: 1, text: `${organization} is audited by ${value}.` }], records: [{ type: 'organization_fact', passage: 1, statement: `${organization} is audited by ${value}.`,
+            fields: { organization, attribute: 'auditor', value }, participants: [[organization, 'organization']], unit: { organization, attribute: 'auditor' } }] });
+    const ids = [0xe7, 0xe8, 0xe9, 0xea].map(documentId) as [string, string, string, string];
+    await says(ids[0], WREN, '2026-01-10', harbour, asPlace);
+    await says(ids[1], FERN, '2026-02-10', harbour, asFirm);
+    await says(ids[2], WREN, '2026-01-10', dock, `Messrs ${asFirm}`);
+    await says(ids[3], WREN, '2026-02-10', dock, `Messrs ${asPlace}`);
+    try {
+        const row = async (participant: string) => (await answered<RecordsReply>(records(s.db, AS_QUILL, { type: 'organization_fact', where: { participant } }))).rows[0]!;
+        const [two, one] = [await row(harbour), await row(dock)];
+        assert.deepEqual([two.front.value!.map((v) => [v.value, v.said_by.length]), two.undecided, two.challenged], [[[asFirm, 2]], undefined, undefined], 'two writers, one auditor, as the latest writes it');
+        assert.deepEqual([one.front.value!.map((v) => [v.value, v.said_by.length]), one.since?.value, one.earlier], [[[`Messrs ${asPlace}`, 2]], '2026-01-10', undefined], 'one writer, the same auditor since the first');
+    } finally { for (const id of ids) await deleteDocument(id); }
+});
+
+// @lesson -- red with a path's next step reaching the records of a name under the one tag its last record listed it by (storeReads.ts, reachedAs), with
+// that name met twice, once a tag (nextOf), or with the records of a form counted under its own tag alone (`formOf`).
+test('@lesson graph: a path goes on through a name whose next record lists it under another of its tags, met once whichever they are; and a form\'s records are those of every tag of it', async () => {
+    const doc = documentId(0xeb), [first, last, beside] = [ORG(0x7c0), PERSON(0x7c1), PERSON(0x7c2)];
+    const [onePlace, oneFirm] = twoTagsOf(0x7c3), [twoPlace, twoFirm] = twoTagsOf(0x7c4), [formPlace, formFirm] = twoTagsOf(0x7c5);
+    const link = (...who: readonly string[]): RecordSpec => ({ type: 'event', passage: 1, statement: `${who.join(' met ')}.`, fields: { name: who.join(' met ') }, participants: who.map((tag) => [tag, 'party'] as const) });
+    const ids = await writeDocument({ id: doc, owner: WREN, published: true, forms: [[first, formFirm]], passages: [{ page: 1, text: 'The chain.' }],
+        records: [link(first, onePlace), link(first, oneFirm, beside), link(oneFirm, twoPlace), link(twoFirm, last), link(formFirm, beside), link(formPlace, last)] });
+    try {
+        const path = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: first, depth: 3 }));
+        const hops = path.hops.map((hop) => [hop.from, hop.shown.map((edge) => ids.indexOf(edge.record[1])).sort()]);
+        // The first step's two records reach one name, by two tags, and the one beside it; from them the third record, and the form's with the one beside; then the last two.
+        assert.deepEqual(hops, [[1, [0, 1]], [2, [2, 4]], [2, [3, 5]]]);
+        assert.deepEqual(path.hops[1]!.shown.map((edge) => edge.via.length), [1, 1], 'each record of the second step through one identity');
+        assert.deepEqual(path.written_as_one_with, [{ tag: formFirm, records: 2, read_here: 2 }]);
+    } finally { await deleteDocument(doc); }
+});
+
+// @lesson -- red with a pair a step on looked for under the one tag that the first writes (storeReads.ts, readWrittenAsOne, `near`), or a form named once for
+// each of its tags (tools.ts, formsOf); with the roles that write a name grouped by its tag (readRoles), or a name a record lists by two tags shown twice (besideOf).
+test('@lesson entity and records: the forms written as one go on through a name under another of its tags and name each once; a role that writes a name, and one who takes part twice, are one', async () => {
+    const [keeperPlace, keeperFirm] = twoTagsOf(0x7d0), [formPlace, formFirm] = twoTagsOf(0x7d1), [startPlace, started] = twoTagsOf(0x7d2);
+    const docs = [0xec, 0xed, 0xee].map(documentId) as [string, string, string];
+    const kept = (role: string, day: string, ...who: readonly string[]): RecordSpec => ({ type: 'event', passage: 1, statement: `The count of ${day}.`, fields: { name: `The count of ${day}`, date: day },
+        participants: [[started, role], ...who.map((tag) => [tag, 'keeper'] as const)] });
+    await writeDocument({ id: docs[0], owner: WREN, published: true, forms: [[started, formFirm]], passages: [{ page: 1, text: 'One.' }], records: [kept(`agent of ${keeperPlace}`, '2026-03-01', keeperPlace, keeperFirm)] });
+    await writeDocument({ id: docs[1], owner: WREN, published: true, forms: [[formPlace, 'StQ']], passages: [{ page: 1, text: 'Two.' }], records: [kept(`agent of ${keeperFirm}`, '2026-03-02')] });
+    await writeDocument({ id: docs[2], owner: WREN, published: true, forms: [[startPlace, formPlace]], passages: [{ page: 1, text: 'Three.' }], records: [] });
+    try {
+        const reply = await answered<EntityReply>(entity(s.db, AS_QUILL, { tag: started }));
+        assert.deepEqual(reply.written_as_one_with?.map((form) => ('tag' in form ? form.tag : form.word)), ['StQ', formPlace], 'the form a step on through its other tag, and it once');
+        assert.deepEqual([reply.roles, reply.roles_total], [[{ role: `agent of ${keeperPlace}`, records: 2 }], 1], 'one role, of both records');
+        const listed = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: started }));
+        assert.deepEqual(listed.hops[0]!.shown.map((edge) => edge.participants.map((one) => [one.tag, one.role])).sort((a, b) => b.length - a.length)[0],
+            [[started, `agent of ${keeperPlace}`], [keeperPlace, 'keeper']], 'who takes part, each once');
+    } finally { for (const id of docs) await deleteDocument(id); }
+});
+
 // @lesson -- red with the graph's cap counted by each tag of the start's class (storeReads.ts, stepLinks' via), and with a page of a
 // class's records past the first read as the tag's alone.
 test('@lesson a class\'s pages and bounds hold as a tag\'s: its records a page at a time, each once, its total the class\'s; the graph\'s cap cuts the class once, through the tag asked', async () => {
@@ -2162,7 +2260,7 @@ test('@lesson a role\'s writers and where one writes it are asked of the store f
     for (const [what, call] of calls) {
         /** The statements that read the roles, those that ask who wrote them, and those that ask where. */
         const asks = async (options: ToolOptions) => {
-            const sent = (await sentAllBy(s, async (db) => assert.ok(!('error' in (await call(db, options) as object)), what))).map(({ sql }) => sql).filter((sql) => sql.includes('group by "core"."record_participants"."role"'));
+            const sent = (await sentAllBy(s, async (db) => assert.ok(!('error' in (await call(db, options) as object)), what))).map(({ sql }) => sql).filter((sql) => sql.includes('pg_catalog.min("core"."record_participants"."role")'));
             return [sent.length, sent.filter((sql) => sql.includes('jsonb_agg(DISTINCT')).length, sent.filter((sql) => sql.includes('min(ARRAY[')).length];
         };
         assert.deepEqual([await asks({}), await asks({ forModel: true, onShown: () => {} })], [[1, 0, 0], [1, 1, 1]], what);
