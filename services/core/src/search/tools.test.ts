@@ -13,12 +13,14 @@ import type { Executor } from '../../../../packages/db/src/index.ts';
 import { CLASS_IDENTITIES_MOST, publishGeneration } from '../repositories/identityGenerations.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import {
-    readAgentContext, readCountedPassages, readCountedRecords, readUnitHistory, readLinesAsRows, readNamePairs, readPassagePlaces, readRecordPlaces, readRoles, readTraversal,
+    readAgentContext, readAnswerMaterial, readCountedPassages, readCountedRecords, readUnitHistory, readLinesAsRows, readNamePairs, readPassagePlaces, readRecordPlaces, readRoles, readTraversal,
     readWrittenAsOne,
     searchRecords, type StoreRead,
 } from '../repositories/storeReads.ts';
 import { interleavedClient } from '../repositories/testing/interleaved.ts';
+import { sessionProof } from '../repositories/testing/classesWorld.ts';
 import { createScratchDatabase, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
+import { searchWorld } from '../repositories/testing/searchWorld.ts';
 import { vectorOf } from '../repositories/testing/stageWorld.ts';
 import { narrowed, planOf, scanned, sentAllBy, sentBy, vectorsIn } from '../repositories/testing/vectorPlans.ts';
 import { IDENTITY_TAG_ANYWHERE } from '../schema/columns.ts';
@@ -1973,6 +1975,23 @@ test('@lesson graph: a path goes on through a name whose next record lists it un
         assert.deepEqual(hops, [[1, [0, 1]], [2, [2, 4]], [2, [3, 5]]]);
         assert.deepEqual(path.hops[1]!.shown.map((edge) => edge.via.length), [1, 1], 'each record of the second step through one identity');
         assert.deepEqual(path.written_as_one_with, [{ tag: formFirm, records: 2, read_here: 2 }]);
+    } finally { await deleteDocument(doc); }
+});
+
+// @lesson -- red with the records that an answer's rows rested on read again for a name by the one tag that its text writes (storeReads.ts, readAnswerMaterial's
+// `besideRead`): of a record that writes the name by its other tag the masker is handed no writing, and whoever may read the name reads its tag, `not_held`.
+test('@lesson an answer in clear reads again, of the records that its rows rested on, each that names somebody its text does, by whichever of the name\'s tags; and no other', async () => {
+    const [asPlace, asFirm] = twoTagsOf(0x7d8), doc = documentId(0xf0);
+    const kept = (who: string, k: number): RecordSpec => ({ type: 'event', passage: 1, statement: `${who} keeps gate ${k}.`, fields: { name: `gate ${k}` }, participants: [[who, 'keeper']] });
+    const ids = await writeDocument({ id: doc, owner: WREN, published: true, passages: [{ page: 1, text: 'The gates.' }], records: [kept(asPlace, 1), kept(asFirm, 2), kept(ORG(0x7d9), 3)] });
+    await searchWorld(s).member(PROJECT, SPACE, QUILL);
+    const session = await sessionProof(s, QUILL, 'data', Date.parse('2042-01-01T12:00:00Z'));
+    const [{ id }] = await s.sql<Array<{ id: string }>>`SELECT session_id AS id FROM core.authentication_sessions WHERE token_hash = ${session.tokenHash}` as unknown as [{ id: string }];
+    const beside = async (...identities: readonly string[]) => [...(await readAnswerMaterial(s.db, AS_QUILL, { shown: [], restsOn: [], namespaces: [], results: [], cards: [], identities, written: [], documents: [], versions: [],
+        supports: ids.map((record) => [SPACE, record] as const) }, { subject: QUILL, recipient: { kind: 'session', session: id }, want: 'answer', clear: [], at: session.at })).beside.keys()].map((key) => ids.indexOf(key.split(' ')[1]!)).sort();
+    try {
+        for (const tag of [asPlace, asFirm]) assert.deepEqual(await beside(tag), [0, 1], tag);
+        assert.deepEqual([await beside(ORG(0x7d9)), await beside(`[EMAIL_${hex(0x7d8, 16)}]`), await beside()], [[2], [], []]);
     } finally { await deleteDocument(doc); }
 });
 
