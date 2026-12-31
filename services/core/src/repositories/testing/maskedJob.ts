@@ -8,7 +8,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import type { Sql } from 'postgres';
-import type { Executor } from '../../../../../packages/db/src/index.ts';
+import type { Database, Executor } from '../../../../../packages/db/src/index.ts';
 import type { DerivedMaskAnswer, DerivedMaskRequest, EpochResealAnswer, EpochResealRequest } from '../../../../../packages/masker-wire/src/index.ts';
 import type { DelegatedNamespace } from '../../../../../packages/kernel-authorization/src/index.ts';
 import { VALUE_BLOB_BYTES, proposedTypes, stageJobOf, type SealedMaterial } from '../../ingest/contract.ts';
@@ -116,6 +116,17 @@ export async function firstStageOf(db: Executor, pageJobId: string): Promise<str
     const [row] = await db.select({ documentId: ingestJobs.documentId, version: ingestJobs.documentVersion }).from(ingestJobs).where(eq(ingestJobs.jobId, pageJobId));
     if (row === undefined || row.documentId === null || row.version === null) throw new Error(`no page's job ${pageJobId} names a version`);
     return stageJobOf(row.documentId, row.version, 1).jobId;
+}
+
+/**
+ * A page's write received at `at` on the server's clock too, by which the pace of a document's pages is read (documentStages.ts, briefWaiting): its version's first
+ * stage enqueued at that instant, in the transaction that shows it to a worker.
+ */
+export function receiveIngestJobAt(db: Database, job: NewIngestJob, at: Date): Promise<void> {
+    return db.transaction(async (tx) => {
+        await enqueueIngestJob(tx, job, at);
+        await tx.update(ingestJobs).set({ enqueuedAt: at }).where(eq(ingestJobs.jobId, await firstStageOf(tx, job.jobId)));
+    });
 }
 
 /** The places a suite's masker declares, past any worker's: its turns are full only where a lesson says so (masker-wire, PLACES_HEADER). */

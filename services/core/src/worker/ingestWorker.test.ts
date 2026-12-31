@@ -13,7 +13,6 @@ import { after, before, test, type TestContext } from 'node:test';
 import { heldWaiters, heldWaits, waitsOf } from '../repositories/testing/waits.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { eq } from 'drizzle-orm';
 import { TOKEN_ADMITTED_AGAIN_SECONDS_MAX } from '../../../../packages/auth-server/src/index.ts';
 import { connectDatabase, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { bearerSecretHash, mintBearerSecret } from '../bearer/bearerSecret.ts';
@@ -33,7 +32,7 @@ import {
 } from '../repositories/ingestJobs.ts';
 import {
     derivedMaskAsSent, enqueueIngestJob, enqueueIngestJobUnderApiKey, firstStageOf, NO_RESEAL, resealingMasker, rotatedByHand, stagesMasker, type NewIngestJob,
-    UNBOUNDED_PLACES,
+    UNBOUNDED_PLACES, receiveIngestJobAt,
 } from '../repositories/testing/maskedJob.ts';
 import { ACCOUNTS_AT_ONCE } from '../repositories/accountSweep.ts';
 import { apiKeyWorld, type WrittenKey } from '../repositories/testing/apiKeyWorld.ts';
@@ -44,7 +43,7 @@ import { heldRelay } from '../repositories/testing/heldRelay.ts';
 import { statementLog } from '../repositories/testing/statementLog.ts';
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { MaskerRefused } from '../masker/channel.ts';
-import { INGEST_JOB_ATTEMPTS, OAUTH_CODE_LIFETIME_SECONDS, ingestJobs } from '../schema/index.ts';
+import { INGEST_JOB_ATTEMPTS, OAUTH_CODE_LIFETIME_SECONDS } from '../schema/index.ts';
 import { SESSION_KEY } from '../session/testing/boundClient.ts';
 import { CHAT_PURPOSES, MODEL_SETTINGS, ModelCallDeferred, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, readModelSettings, type EmbeddingsAnswer, type EmbeddingsRequest, requestsOf, type JsonRequests } from '../../../../packages/model-client/src/index.ts';
 import { EVERY_MODEL } from '../../../../packages/model-client/src/testing/models.ts';
@@ -1824,14 +1823,8 @@ async function briefOf(j: Pick<NewIngestJob, 'jobId'>) {
     return { jobId, state: row!.state, attempts: row!.attempts, deferrals: row!.deferrals, at: row!.available_at.getTime() - T0, waiting: row!.waiting, outcome: row!.outcome };
 }
 
-/**
- * A page's write received at T0 + `at`: its version's first stage enqueued at that instant of the server's clock, by which the pages' pace is read, in the transaction
- * that shows it to the worker.
- */
-const receiveAt = (page: NewIngestJob, at: number) => s.db.transaction(async (tx) => {
-    await enqueueIngestJob(tx, page, new Date(T0 + at));
-    await tx.update(ingestJobs).set({ enqueuedAt: new Date(T0 + at) }).where(eq(ingestJobs.jobId, await firstStageOf(tx, page.jobId)));
-});
+/** A page received at T0 + `at`, on the server's clock too. */
+const receiveAt = (page: NewIngestJob, at: number) => receiveIngestJobAt(s.db, page, new Date(T0 + at));
 
 /** A page received at T0 + `at`, the worker's clock there too, and its version committed: its brief. */
 async function receivedAt(t: TestContext, w: { setNow(ms: number): void }, page: NewIngestJob, at: number) {
