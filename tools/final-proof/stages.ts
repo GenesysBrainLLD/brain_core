@@ -1,6 +1,6 @@
-// When the final proof's corpus is in: each document's stages ended at its newest version, as the worker's lines say them. A document sent
-// whole is admitted a page at a time, each page a version whose stages run on what it holds, so a version before the last can end its
-// stages while the last's pages are still read: the newest version's own end is what says the document is whole in the store.
+// When the final proof's corpus is in: each document's stages ended at its newest version, as the worker's lines say them. A document's
+// pages are sent alone, each page a version whose stages run on what it holds, so a version before the last can end its stages while the
+// last page is still read: the newest version's own end is what says the document is whole in the store.
 
 /** The worker's attempts as its lines say them, each a document's version, a stage and how it ended. */
 export function attemptsIn(lines: readonly string[]): Array<{ readonly documentId: string; readonly version: number; readonly stage: number; readonly state: string }> {

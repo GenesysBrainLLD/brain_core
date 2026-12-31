@@ -311,7 +311,7 @@ export async function prove(options: ProofOptions): Promise<{ readonly cells: Co
         }
         say(`project ${projectId}, ${spaceOf.size} Spaces, ${reachKeys.size} readers' keys`);
 
-        // The corpus, a Space a project, each document whole, its pages published by the writer's key; then every stage awaited.
+        // The corpus, a Space a project, every page of each document sent alone and published by the writer's key; then every stage awaited.
         const documents = new Map<string, string>();
         const newest = new Map<string, number>();
         const inputs = join(out, 'documents');
