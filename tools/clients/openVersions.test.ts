@@ -15,7 +15,7 @@ import { OPEN_VERSION_LASTS_MS } from '../../apps/cli/src/commands/memories.ts';
 import { exportClientKey, generateClientKey } from '../../packages/client/src/index.ts';
 import { GenesysBrainError } from '../../packages/sdk/src/index.ts';
 import { PAGES, atMasking, documentsKept, ingestsAnswered, jobsOf, maskerGoneAt, problemOf, versionsOf, type KeptPlan } from './testing/documents.ts';
-import { ok, personMakesAgent } from './testing/person.ts';
+import { ok, personMakesAgent, signedInAgain } from './testing/person.ts';
 import { DOCUMENT, LINE, fileOf, linesOf, numbers, planKept, planWritten, postsFrom, read, received, setting, staysOpen, type WholeDone } from './testing/wholeDocuments.ts';
 import { PERSON, clientsWorld, type GbOptions } from './testing/world.ts';
 
@@ -146,7 +146,8 @@ test('@lesson a version opened, under its id, on a document whose file names non
 // with the same of a run killed before it wrote a stop: its line printed the version whole, exit 0, its pages read by nobody, and forgot its plan.
 test('@lesson a version whose first pages have ended -- a week passed with none of its own, its jobs kept or no longer, a newer version came, or its document was deleted -- is completed by no run: refused before any page, with what to do, which sends every page as a newer version', async (t) => {
     const s = await setting(t);
-    const { world, as, projectId } = s;
+    const { world, projectId } = s;
+    let { as } = s;
     const worker = await world.worker(t);
     const WEEK = 7 * 86_400_000;
     /** A version left open at its second page, of a file that names its document or none. */
@@ -161,7 +162,7 @@ test('@lesson a version whose first pages have ended -- a week passed with none 
     const weekPassed = async (): Promise<void> => {
         world.h.clock.advance(WEEK + 86_400_000);
         assert.equal((await endHeldPastHorizon(world.h.database.db, new Date(world.h.clock.now()), WEEK, 10)).found, 1);
-        assert.equal((await world.gb(['auth', 'login'], as)).status, 0);
+        as = await signedInAgain(world);
     };
     const refused = async (file: string, step: string, posts = 0): Promise<void> => {
         const { path, plan } = planKept(world);
