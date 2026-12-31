@@ -1860,6 +1860,9 @@ const leaveBrief = (jobId: string, left: BriefLeft, waited = 0) => {
         waiting_since = CASE WHEN ${left !== 'a whole version\'s'} THEN now() - ${`${waited} milliseconds`}::interval END WHERE job_id = ${jobId}`;
 };
 
+/** A page received the next page's wait before it was, by the server's clock: no longer one that came a moment ago, whatever its version's first stage does. */
+const cameEarlier = (page: NewIngestJob) => s.sql`UPDATE core.ingest_jobs SET enqueued_at = enqueued_at - ${`${BRIEF_WAIT_HERE.quietMs} milliseconds`}::interval WHERE job_id = ${page.jobId}`;
+
 /** The worker of these lessons, started and idle, its models' answers with it. */
 async function waitingWorker(t: TestContext, given: Partial<IngestWorkerOptions> = {}) {
     const models = answering();
@@ -1931,9 +1934,9 @@ test('@lesson pages sent one after another have one brief, the last version\'s: 
     assert.deepEqual(outcomes, [left, left, left, left, { written: 1 }]);
 });
 
-// What the core knows comes before any time. @lesson -- red with the newer version received not read at the brief's start (stageTwo.ts, newerToCome): a brief
-// written for a version whose replacement was in flight. Red with the job put back by a deferral (ingestJobs.ts, waitOrEnd, unbegun): a quota met later would
-// wait twice as long.
+// What the core knows comes before any time. @lesson -- red with the newer version received not read at the brief's start (stageTwo.ts, newerToCome), and with its
+// first stage under way not looked for, but its page alone, come longer ago than the wait: a brief written for a version whose replacement was in flight. Red with the
+// job put back by a deferral (ingestJobs.ts, waitOrEnd, unbegun): a quota met later would wait twice as long.
 test('@lesson a brief due while the first stage of a newer page is still to run is not begun: handed back uncounted, and ended for a version gone once that stage commits', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
@@ -1947,6 +1950,7 @@ test('@lesson a brief due while the first stage of a newer page is still to run 
     const second = aPage(p, 4821, sourceDoc, 2, `Met ${PERSON} as SLOW yesterday.`);
     await enqueueIngestJob(s.db, second, new Date(T0 + 4_000));
     await until(t, () => gated.gateOf('SLOW').arrived === 1, 'the second page\'s first stage in flight');
+    await cameEarlier(second);
     const { jobId } = await briefOf(first);
     await w.firedAt(10_000);
     await w.ended(2);
@@ -1994,7 +1998,7 @@ test('@lesson a newer version that is never committed takes no brief from the on
     await w.firedAt(20_000);
     await w.ended(6);
     assert.deepEqual([w.endings[5]!.state, (await briefOf(before)).at, w.briefs()], ['released', 30_000, 1], 'a page of it came a moment ago');
-    await s.sql`UPDATE core.ingest_jobs SET enqueued_at = enqueued_at - interval '10 seconds' WHERE job_id = ${half.jobId}`;
+    await cameEarlier(half);
     await w.firedAt(30_000);
     await w.ended(8);
     assert.deepEqual([(await briefOf(before)).outcome, w.briefs(), (await jobRow(half.jobId)).state], [{ written: 1 }, 2, 'held'], 'the version open still, and the one before it briefed');
@@ -2196,6 +2200,7 @@ test('@lesson a brief due while the first stage of a newer page waits for its ne
     await w.ended(2);
     const row = await jobRow(await stageOf(second));
     assert.deepEqual([w.endings[1]!.state, row!.state, row!.available_at.getTime()], ['retried', 'queued', T0 + 64_000], 'the control: queued for a minute later');
+    await cameEarlier(second);
     limited = false;
     await w.firedAt(10_000);
     await w.ended(3);
