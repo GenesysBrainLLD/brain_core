@@ -22,10 +22,11 @@ export type SecretTool = {
     readonly forget: () => void;
     readonly put: (service: string, account: string, secret: string) => void;
     /**
-     * How the tool answers from here on: as it does, as one the service's bus does not reach, never, or once the same was asked twice. A run
-     * that never answers ends with nothing done once the suite has the tool answer otherwise, or is over: its CLI may have been killed.
+     * How the tool answers from here on: as it does, as one the service's bus does not reach, never, or once the same was asked twice; of
+     * `service` alone, where one is given. A run that never answers ends with nothing done once the suite has the tool answer otherwise, or is
+     * over: its CLI may have been killed.
      */
-    readonly answers: (how: 'as it does' | 'no bus' | 'never' | 'in pairs', verbs?: readonly ('store' | 'lookup' | 'clear')[]) => void;
+    readonly answers: (how: 'as it does' | 'no bus' | 'never' | 'in pairs', verbs?: readonly ('store' | 'lookup' | 'clear')[], service?: string) => void;
 };
 
 const SCRIPT = (dir: string) => `#!/bin/sh
@@ -33,7 +34,7 @@ dir='${dir}'
 verb=$1; shift
 case "$1" in --label=*) shift;; esac
 printf '%s %s\\n' "$verb" "$*" >> "$dir/calls"
-if [ -f "$dir/how-$verb" ]; then
+if [ -f "$dir/how-$verb" ] && { [ ! -f "$dir/of" ] || [ "$2" = "$(cat "$dir/of")" ]; }; then
   case "$(cat "$dir/how-$verb")" in
     never) while [ -f "$dir/how-$verb" ]; do sleep 0.05; done; exit 1;;
     'in pairs') until [ "$(grep -cxF -- "$verb $*" "$dir/calls")" -ge 2 ]; do sleep 0.05; done;;
@@ -92,8 +93,9 @@ export function secretTool(t: Pick<TestContext, 'after'>): SecretTool {
             writeFileSync(join(item, 'secret'), secret, { mode: 0o600 });
             writeFileSync(join(item, 'attributes'), `service ${service}\naccount ${account}\n`);
         },
-        answers: (how, verbs = ['store', 'lookup', 'clear']) => {
-            for (const verb of ['store', 'lookup', 'clear'] as const) rmSync(join(dir, `how-${verb}`), { force: true });
+        answers: (how, verbs = ['store', 'lookup', 'clear'], service) => {
+            for (const file of ['how-store', 'how-lookup', 'how-clear', 'of']) rmSync(join(dir, file), { force: true });
+            if (service !== undefined) writeFileSync(join(dir, 'of'), service);
             if (how !== 'as it does') for (const verb of verbs) writeFileSync(join(dir, `how-${verb}`), how);
         },
     };
