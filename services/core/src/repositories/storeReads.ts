@@ -1544,8 +1544,9 @@ function recordNames(filter: RecordFilter): unknown[] {
 type ThreeWay = { readonly yes: SQL; readonly unknown: SQL; readonly no: SQL };
 
 /**
- * A filter of records as conditions on core.memories: its members; for each period, those every other filter keeps, unknown to it and
- * refused by no other; and those that name the participant without listing it. The rule is each statement's own, spread at its head.
+ * A filter of records as conditions on core.memories: its members; and what its counts ask of the rows that hold `bound`, the conditions they all share: the
+ * members; for each period, those every other filter keeps, unknown to it and refused by no other; and those that name the participant without listing it. The
+ * rule is each statement's own, spread at its head.
  */
 function recordConditions(db: Executor, read: StoreRead & RecordFilter, classes: AskedClass | null = null) {
     const record = { projectId: memories.projectId, clusterId: memories.clusterId, memoryId: memories.memoryId };
@@ -1590,14 +1591,14 @@ function recordConditions(db: Executor, read: StoreRead & RecordFilter, classes:
         periods.push(role);
     }
     const unknownOf = (period: ThreeWay | undefined) => (period === undefined ? undefined
-        : and(...others, listed, period.unknown, ...periods.filter((p) => p !== period).map((p) => not(p.no))));
-    const member = and(...others, listed, ...periods.map((p) => p.yes));
+        : and(listed, period.unknown, ...periods.filter((p) => p !== period).map((p) => not(p.no))));
+    const matching = and(listed, ...periods.map((p) => p.yes));
     const mentionedOnly = read.participant === undefined || read.role !== undefined ? undefined
-        : and(...others, ...periods.map((p) => p.yes), holdsTagOf(memories.tags, read.participant, classes),
+        : and(...periods.map((p) => p.yes), holdsTagOf(memories.tags, read.participant, classes),
             not(exists(participantRows(db, record, [isTagOf(recordParticipants.participant, read.participant, classes)]))));
-    // What every one of them holds: a statement of counts reads these rows alone.
+    // What every one of them holds: a statement of counts reads these rows alone, and asks each count of them the rest.
     const bound = and(...others);
-    return { member, unknownEvent: unknownOf(event), unknownDocument: unknownOf(document), unknownRole: unknownOf(role), mentionedOnly, bound };
+    return { member: and(bound, matching), bound, matching, unknownEvent: unknownOf(event), unknownDocument: unknownOf(document), unknownRole: unknownOf(role), mentionedOnly };
 }
 
 /**
@@ -1639,14 +1640,14 @@ function recordsPage(db: Executor, read: StoreRead & RecordFilter & { readonly t
  * conditions hold, those every count holds, never the rest of the reader's records.
  */
 function recordsCounts<E extends Record<string, SQL.Aliased>>(db: Executor, read: StoreRead & RecordFilter, extra: E = {} as E, classes: AskedClass | null = null) {
-    const { member, unknownEvent, unknownDocument, unknownRole, mentionedOnly, bound } = recordConditions(db, read, classes);
+    const { bound, matching, unknownEvent, unknownDocument, unknownRole, mentionedOnly } = recordConditions(db, read, classes);
     return db.select({
-        matching: counted(member).as('matching'),
+        matching: counted(matching).as('matching'),
         unknownEvent: counted(unknownEvent ?? sql`false`).as('unknown_event'),
         unknownDocument: counted(unknownDocument ?? sql`false`).as('unknown_document'),
         unknownRole: counted(unknownRole ?? sql`false`).as('unknown_role'),
         mentionedOnly: counted(mentionedOnly ?? sql`false`).as('mentioned_only'),
-        setDocuments: sql<string[] | null>`pg_catalog.array_agg(DISTINCT ${memories.documentId}) FILTER (WHERE ${member!} AND ${memories.documentId} IS NOT NULL)`
+        setDocuments: sql<string[] | null>`pg_catalog.array_agg(DISTINCT ${memories.documentId}) FILTER (WHERE ${and(matching, isNotNull(memories.documentId))!})`
             .as('set_documents'),
         ...extra,
     }).from(memories).where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters), bound));
