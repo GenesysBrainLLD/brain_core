@@ -84,7 +84,8 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     'gb chat history --consent': { takes: '<masked|clear>', says: CONSENT },
     'gb chat history --clear --clear': { says: 'Reads the thread in clear, each value beside its tag.' },
     'gb memories ingest --file': { takes: '<path>', says: `A file that holds the text, ${FILE}. One of --content, --file, --document and --records is given.` },
-    'gb memories ingest --document': { takes: '<path>', says: 'A file that holds a document, a JSON object whose `pages` are the texts of its pages.' },
+    'gb memories ingest --document': { takes: '<path>', says: 'A file that holds a document, a JSON object whose `pages` are the texts of its pages. Sent again, it names the document by its '
+        + '`sourceDoc`, as the ingest printed it: without it the pages are a new document\'s.' },
     'gb memories ingest --whole': { says: 'With --document: its pages are one version, which takes the place of the whole document. The pages that the file does not have go, and '
         + 'until the last page has come a reader reads the version before. Without it, each page is read as soon as it has come, and the pages past the end of a shorter file stay.' },
     'gb memories ingest --type': { takes: '<typeId>@<version>', says: 'With --records: a version of a type the project declared, as gb types list prints it.' },
