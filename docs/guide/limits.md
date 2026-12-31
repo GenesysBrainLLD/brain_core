@@ -425,8 +425,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 ## The release
 
 - **A release shows its model the agent's earlier steps**, but for what ties the marked name to another of its tags, left out and marked so.
-  A value of the user's that a step wrote in clear, which no rule read, reaches the release's destination as written, and a page's own words
-  may say both names. The release audit's line names the marked tags alone.
+  A value of the user's that a step wrote in clear, which no rule read, reaches the release's destination as written, and a row's or a page's
+  own words may say both names. The release audit's line names the marked tags alone.
 - **A released answer that rests on a document the agent's first context lists reads not complete to its reader**, and that document is
   not among the rows it shows; its sources still take the document, so that the document's deletion retires the answer.
 - **The core learns of each release whether it answered**, since a release that cannot answer lets the request read on masked. An

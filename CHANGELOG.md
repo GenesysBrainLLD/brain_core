@@ -95,7 +95,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A name is counted once whichever of its tags a row writes. Since 1.0.3 a shop first read on a card's line keeps a place's tag there, and
   takes a company's in the contract that comes after. These reads took it for two: sums and filters on a table's lines, by a column or a
   unit; the values of a fact and its history; paths among records; an identity's roles and forms; who takes part in a record; and equal
-  passages in a search. Whoever is shown the name in clear by either tag still is. Nothing stored changes, and nothing has to be done.
+  passages in a search. Of the two tags a read gives the one by which its reader is shown the name in clear. Nothing stored changes, and
+  nothing has to be done.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
   contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.
@@ -111,8 +112,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   the type's records and looks at their tags.
 - The last prompt of an answer, where a request marks a name to be shown to its model in clear, no longer says which other tag is that name.
   It left out the question's tags, but kept what the agent's own steps had read. What ties the two goes: a step may stand there shortened,
-  with a mark where a part of it is left out, or be left out whole. Its rows, how many there are and what a read left out stay. A page's own
-  words may still say both names.
+  with a mark where a part of it is left out, or be left out whole. Its rows, how many there are and what a read left out stay. A row's or a
+  page's own words may still say both names.
 - `not_output` is told as it is, in the API's description and in the guide: a level keeps the value's family masked, or, of a name, that of the
   kind of name that its project holds it under, where a row writes another.
 - The `records` tool says that a filter asks its value one way, by the word or by its tag, so that a count that must be whole reads the type's

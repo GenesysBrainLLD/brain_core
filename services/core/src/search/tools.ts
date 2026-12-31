@@ -24,7 +24,7 @@ import {
 import { CLASS_IDENTITIES_MOST } from '../repositories/identityGenerations.ts';
 import { ERASURE_KEY, IDENTITY_TAG } from '../schema/columns.ts';
 import { creatorOf, dayBefore, dayOf, saidInOf, writtenForModel, writtenOf, type DayFacts, type Fragment, type Writer, type WrittenFacts } from './written.ts';
-import { STATE_ITSELF, markedVersions, noLongerHolds, recordFragments, withRoom } from './rows.ts';
+import { STATE_ITSELF, markedVersions, noLongerHolds, recordFragments, withRoom, type NoLongerHolds } from './rows.ts';
 
 /** The characters a reply holds at most, weighed as written: its JSON text. */
 export const REPLY_CHARACTERS = 12_000;
@@ -143,13 +143,13 @@ type EntityList<L extends string, Row> = {
     readonly part?: RowPart; readonly part_note?: string; readonly part_gone?: Cursor; readonly gone_note?: string;
 } & { readonly [M in L]: Row[] };
 export type EntityListReply =
-    | EntityList<'records', { readonly id: Id; readonly document: string | null; readonly type: string | null; readonly roles: readonly string[]; readonly statement: string | null } & RowWriting>
+    | EntityList<'records', { readonly id: Id; readonly document: string | null; readonly type: string | null; readonly roles: readonly string[]; readonly statement: string | null } & StandingShown & RowWriting>
     | EntityList<'passages', { readonly document: string; readonly passage: number; readonly page: number; readonly text: string } & RowWriting>
     | EntityList<'candidates', { readonly tag: string; readonly shares: string; readonly sign: string }>;
 export type Edge = {
-    readonly record: Id; readonly document: string | null; readonly type: string | null; readonly statement: string | null; readonly standing?: string;
+    readonly record: Id; readonly document: string | null; readonly type: string | null; readonly statement: string | null;
     readonly event_period: Span | null; readonly participants: ParticipantShown[]; readonly participants_more?: number; readonly via: string[];
-} & RowWriting;
+} & StandingShown & RowWriting;
 export type GraphReply = {
     readonly start: string; readonly depth: number; readonly complete: boolean; readonly complete_scope: string;
     readonly hops: Array<{ readonly depth: number; readonly from: number; readonly records: number; readonly shown: Edge[]; readonly not_shown?: number }>;
@@ -178,8 +178,9 @@ export type HistoryReply = {
  * unplaced, or proof -- a statement that states no value --; none for a record of no type; and, behind, the statement that closed it. To the
  * model alone, what of it no longer holds (rows.ts, noLongerHolds): a record stands in front while one of its fields does.
  */
-export type RecordMark = { readonly standing: string | null; readonly closed_by?: { readonly document: string; readonly record: string | null; readonly day: string };
-    readonly no_longer_holds?: readonly unknown[] } & BesideShown;
+export type RecordMark = { readonly standing: string | null; readonly closed_by?: { readonly document: string; readonly record: string | null; readonly day: string } } & BesideShown & NoLongerHolds;
+/** Where a record of a list or of a path stands in its unit, what stands beside it there, and, to the model alone, what of it no longer holds; a record of no type stands in none. */
+export type StandingShown = { readonly standing?: string } & BesideShown & NoLongerHolds;
 /**
  * What stands beside a record or a row in its unit, by why (storeReads.ts, BesideEntry): its unit's other values in front, an end no source
  * orders against it (undecided, no value), a challenge.
@@ -258,8 +259,8 @@ const dayShown = (facts: DayFacts) => { const { day, dayIs } = dayOf(facts); ret
  * What stands beside a record in its unit (storeReads.ts, BesideEntry), by why as a search's row says it: the field, the value as stored --
  * none for an end --, the document and record, the day.
  */
-function besideMembers(standing: Standing | null): Record<string, unknown> {
-    const grouped: Record<string, unknown[]> = {};
+function besideMembers(standing: Standing | null): BesideShown {
+    const grouped: { -readonly [why in keyof BesideShown]: Array<NonNullable<BesideShown[why]>[number]> } = {};
     for (const [why, field, value, space, record, document, day] of standing?.[7] ?? []) {
         (grouped[why] ??= []).push({ field: field === '' ? STATE_ITSELF : field, value, document, ...(space === null || record === null ? {} : { record: [space, record] }), day });
     }
@@ -276,7 +277,7 @@ function markOf(standing: Standing | null): RecordMark {
 /** The caller's today: its request's day, else its clock's in UTC; the last day a period stated with no last day holds, and the day what holds is read on. */
 export const todayOf = (options: Pick<ToolOptions, 'now' | 'day'>): string => options.day ?? dayAt((options.now ?? Date.now)());
 /** Where a record a list shows stands in its unit at the caller's today, and what stands beside it; a record of no type's unit none. */
-const standingOf = (standing: Standing | null): { readonly standing?: string } => (standing === null ? {} : { standing: standing[0], ...besideMembers(standing) });
+const standingOf = (standing: Standing | null): StandingShown => (standing === null ? {} : { standing: standing[0], ...besideMembers(standing) });
 
 // ------------------------------------------------------------------------------------------------------------- reading a call
 

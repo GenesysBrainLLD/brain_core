@@ -868,9 +868,9 @@ tag of the name or of its class, whose identities the statement before the relea
 composed again without what of the agent's steps ties the two (`stepsUntied` in `answer/releasedSteps.ts`). Each member of each tool's reply
 has its rule there (`RULES`), held to the reply's own type, so that one added to a reply compiles only with a rule. What says whose a row is
 goes: the part of a call that names one of the two, a key's member, an entry of a list of tags, the documents where a tag stands, a step's
-place in a path and what it was reached through. The rows, how many there are, what a read left out and a computation's result stay; of a call
-that lost a part, `"..."` stands in its place; and a step of which nothing stays is left out. A row's or a page's own words are no step's
-doing, and are not touched.
+place in a path and what it was reached through; and, in a row or a call, the address of a record, a document or a line that the prompt writes
+by the other. The rows, how many there are, what a read left out and a computation's result stay; `"..."` stands in the place of what a call,
+a key or a row lost; and a step of which nothing stays is left out. A row's or a page's own words are no step's doing, and are not touched.
 
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its
