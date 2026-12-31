@@ -186,13 +186,24 @@ export type Ending = { readonly ended: number; readonly others: number; readonly
 /** Why sessions may be left active: what stood in the way, the step that ends them, and whether the keychain said nothing at all of what it keeps. */
 type LeftActive = { readonly why: unknown; readonly ends: string; readonly unread: boolean };
 
+/** An item put back where a walk took it from: null once the keychain gives it again, since a tool may end well with nothing stored, or why it does not. */
+async function putBack(keychain: ServiceKeychain, { account, value }: { readonly account: string; readonly value: string }): Promise<{ readonly why: unknown } | null> {
+    try {
+        await keychain.write(account, value);
+        if (await keychain.read(account, undefined, 'refused') === value) return null;
+        return { why: refusedHere('keychain_failed', 'none', 'The keychain did not take an item back', 'the keychain did not take the item of an administrator\'s session back') };
+    } catch (why) {
+        return { why };
+    }
+}
+
 /**
  * The administrator's sessions the keychain keeps for this profile ended, each at the core and then its item taken away: every one, or, where
  * given, those that `ends` takes by whose they are. The first item is read before any request, so that a keychain that refuses, or does not
  * answer in its bound, is known with nothing done. The core answers one that ended already as one it ends. What stands in the way -- the core,
  * whose item is left for the command to be run again, the keychain, a signal -- ends the walk, never this function: it is the answer's to say.
  * One not to be ended is taken away to come to the next, and put back whatever came; ended with the others where the keychain does not
- * take it back, and said.
+ * take it back, and said once the core has ended it: where it does not, no keychain keeps it, and the step is the one that ends it all the same.
  */
 export async function endAdminSessions(ctx: Context, signal: AbortSignal, ends: (person: string) => boolean = () => true): Promise<Ending> {
     const keychain = ctx.adminKeychain;
@@ -200,8 +211,8 @@ export async function endAdminSessions(ctx: Context, signal: AbortSignal, ends: 
     const back: Array<Kept & { readonly value: string }> = [];
     let [ended, others, unread] = [0, 0, true];
     let left: LeftActive | null = null;
-    const gone = (why: unknown) => { left ??= { why, ends: ENDS_THE_LOST, unread: false }; };
-    const beside = () => gone(refusedHere('keychain_failed', 'none', 'The keychain took other items away', 'the keychain\'s tool took each item of that place away with one that is no session'));
+    const lost = (why: unknown) => { left = { why: left === null ? why : left.why, ends: ENDS_THE_LOST, unread: false }; };
+    const beside = () => lost(refusedHere('keychain_failed', 'none', 'The keychain took other items away', 'the keychain\'s tool took each item of that place away with one that is no session'));
     try {
         for await (const { value, kept } of walk(ctx, keychain, beside)) {
             unread = false;
@@ -213,12 +224,15 @@ export async function endAdminSessions(ctx: Context, signal: AbortSignal, ends: 
         left ??= { why, ends: ENDS_THE_REST, unread };
     }
     for (const one of back) {
-        try {
-            await keychain.write(one.account, one.value);
+        const unkept = await putBack(keychain, one);
+        if (unkept === null) {
             others += 1;
-        } catch (error) {
-            printDiagnostic(ctx.io.streams)`gb: an administrator's session the keychain kept is ended too, since it was not put back there: ${failureSaid(error)}`;
-            await endedAtTheCore(ctx, one).catch(gone);
+            continue;
+        }
+        try {
+            if (await endedAtTheCore(ctx, one)) printDiagnostic(ctx.io.streams)`gb: an administrator's session the keychain kept is ended too, since it was not put back there: ${failureSaid(unkept.why)}`;
+        } catch (why) {
+            lost(why);
         }
     }
     return { ended, others, left };

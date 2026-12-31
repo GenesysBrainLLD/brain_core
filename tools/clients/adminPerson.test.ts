@@ -25,6 +25,8 @@ const SECOND = 'TEST-second-person';
 const stopped = (what: 'shell' | 'command'): string =>
     `gb: the administrator's session is now another person's: this ${what} acts as the person it began as, and asks the core nothing with it; a new ${what} acts as them`;
 
+const THEIRS = 'gb: the administrator\'s session, another person\'s, is ended, and the keychain keeps it no more';
+
 /** A refused session, as the core answers one it takes no more. */
 const REFUSED = { rewrite: () => ({ status: 401, type: 'application/problem+json', body: JSON.stringify(problemOf('unauthorized')) }) };
 
@@ -54,6 +56,17 @@ function shellOf({ world, tool }: Kept, args: readonly string[] = [], options: G
             return (await done).status;
         },
     };
+}
+
+/** Two persons signed in on the profile, each having looked in the keychain before either was kept there: an item each, by whose it is. */
+async function bothKept({ tool, admin, alive, kept }: Kept, second: GbOptions) {
+    tool.answers('in pairs', ['lookup'], SERVICE);
+    for (const run of await Promise.all([admin(['projects', 'list']), admin(['projects', 'list'], second)])) ok(run, 'one of two at once');
+    tool.answers('as it does');
+    tool.forget();
+    const [own] = await alive();
+    const items = kept();
+    return { mine: items.find((item) => digest(item.held?.bearer) === own)!, theirs: items.find((item) => digest(item.held?.bearer) !== own)! };
 }
 
 /** The projects a person owns at the core. */
@@ -177,17 +190,7 @@ test('@lesson gb auth login ends each session of another person that the keychai
     const world = await keptWorld(t);
     const { tool, admin, gb, alive, kept } = world;
     const second = anotherPerson(world.world, SECOND);
-    const THEIRS = 'gb: the administrator\'s session, another person\'s, is ended, and the keychain keeps it no more';
-    const both = async () => {
-        // Both have looked before either signs in: an item each.
-        tool.answers('in pairs', ['lookup'], SERVICE);
-        for (const run of await Promise.all([admin(['projects', 'list']), admin(['projects', 'list'], second)])) ok(run, 'one of two at once');
-        tool.answers('as it does');
-        tool.forget();
-        const [own] = await alive();
-        const items = kept();
-        return { mine: items.find((item) => digest(item.held?.bearer) === own)!, theirs: items.find((item) => digest(item.held?.bearer) !== own)! };
-    };
+    const both = () => bothKept(world, second);
     for (const first of ['mine', 'theirs'] as const) {
         const items = await both();
         // The stand-in gives what the suite put before what the CLI stored.
@@ -196,12 +199,6 @@ test('@lesson gb auth login ends each session of another person that the keychai
         assert.deepEqual([login.status, said(login), kept(), await alive(), await alive(SECOND)], [0, [THEIRS], [items.mine], [digest(items.mine.held?.bearer)], []], `${first} first: ${login.stderr}`);
         ok(await admin(['auth', 'logout']), 'ended');
     }
-    await both();
-    tool.answers('no bus', ['store'], SERVICE);
-    const lost = await gb(['auth', 'login']);
-    tool.answers('as it does');
-    assert.deepEqual([lost.status, said(lost), kept(), await alive(), await alive(SECOND)],
-        [0, [`gb: an administrator's session the keychain kept is ended too, since it was not put back there: keychain_failed: secret-tool ended with status 1`, THEIRS], [], [], []], lost.stderr);
     const two = await both();
     tool.put(SERVICE, two.mine.account, two.mine.secret);
     const shell = shellOf(world);
@@ -218,6 +215,42 @@ test('@lesson gb auth login ends each session of another person that the keychai
     tool.put(SERVICE, digest(['gb-admin-session/1', bearer].join('\0')).slice(0, 32), Buffer.from(JSON.stringify({ ...mine!.held, bearer, endpoint: 'https://elsewhere.test.example' }), 'utf8').toString('base64url'));
     const beside = await admin(['projects', 'list']);
     assert.deepEqual([beside.status, said(beside), kept()], [0, ['gb: the keychain held, in the place of the administrator\'s session, an item that is none of this profile\'s: it is taken away, sent to no one', TAKEN_UP], [mine]], beside.stderr);
+});
+
+// @lesson -- red with the person's own session, which the keychain does not take back, said ended before the core has said so
+// (apps/cli/src/adminSession.ts, endAdminSessions), or taken for put back since its tool ended well (putBack): it lives, no keychain keeps it, and
+// nobody is told; or with the logout given as the step that ends it, which finds it nowhere.
+test('@lesson a session that the keychain does not take back is said ended once the core has ended it and no sooner, a tool that ends well with nothing stored among those that do not; where the core does not end it, that it may be active, and the sign-in that ends it with whatever else is left', async (t) => {
+    const world = await keptWorld(t);
+    const { tool, gb, alive, kept } = world;
+    const front = await fronted(t, world);
+    const second = anotherPerson(world.world, SECOND);
+    const isLogout = (method: string) => method === 'DELETE';
+    const dropped = { drop: true };
+    for (const [how, why] of [['no bus', 'secret-tool ended with status 1'], ['done, for nothing', 'the keychain did not take the item of an administrator\'s session back']] as const) {
+        await bothKept(world, second);
+        tool.answers(how, ['store'], SERVICE);
+        const both = await gb(['auth', 'login']);
+        assert.deepEqual([both.status, said(both), kept(), await alive(), await alive(SECOND)],
+            [0, [`gb: an administrator's session the keychain kept is ended too, since it was not put back there: keychain_failed: ${why}`, THEIRS], [], [], []], both.stderr);
+        tool.answers('as it does');
+    }
+    // The core away at the person's own, once it has ended the other's; and at both, the other's still in the keychain.
+    for (const [ended, step] of [[1, { after: () => front.arm(isLogout, dropped) }], [0, { ...dropped, before: () => front.arm(isLogout, dropped) }]] as const) {
+        const { mine, theirs } = await bothKept(world, second);
+        // The stand-in gives what the suite put before what the CLI stored.
+        tool.put(SERVICE, mine.account, mine.secret);
+        tool.answers('no bus', ['store'], SERVICE);
+        front.arm(isLogout, step);
+        const lost = await gb(['auth', 'login', '--no-retry']);
+        tool.answers('as it does');
+        const [line, ...more] = said(lost);
+        assert.deepEqual([lost.status, line?.startsWith(`gb: ${mayBeLeft(ended, 'transport_failed: ')}`), more, kept(), await alive(), (await alive(SECOND)).length],
+            [0, true, [], ended === 1 ? [] : [theirs], [digest(mine.held?.bearer)], 1 - ended], lost.stderr);
+        assert.match(lost.stderr, /^gb: next step: Run gb auth login --close-compromise: it ends every session of whoever signs in\.$/mu);
+        ok(await gb(['auth', 'login', '--close-compromise']), 'as it says');
+        assert.deepEqual([kept(), await alive(), await alive(SECOND)], [[], [], []]);
+    }
 });
 
 const ITS_REST = 'Run gb --admin auth logout: it ends what is left.';
@@ -272,6 +305,17 @@ test('@lesson a logout that could not end every administrator\'s session is refu
     tool.answers('as it does');
     assert.deepEqual([filed.status, codeOf(filed), (await alive()).length], [1, 'keychain_failed', 1], filed.stderr);
     assert.match(filed.stderr, /^gb: the session of the file GB_CREDENTIALS names is ended/mu, 'the file\'s ended all the same');
+    // A shell's own, in its memory alone, beside the two left there: the core away at the first, the two are ended, and its own is the shell's to end still.
+    const shell = shellOf(world, ['--no-keep', '--no-retry']);
+    assert.deepEqual(said(await shell.line('projects list')), [ALONE]);
+    front.arm((method) => method === 'DELETE', { drop: true });
+    const unclosed = await shell.line('auth logout');
+    const own = problem(unclosed);
+    assert.deepEqual([own.code, own.detail?.startsWith(mayBeLeft(2, 'transport_failed: ')), own.nextStep, said(unclosed), kept(), (await alive()).length],
+        ['transport_failed', true, 'Run auth logout in this shell again: it ends what is left.', [], [], 1], unclosed.stderr);
+    const closed = await shell.line('auth logout');
+    assert.deepEqual([codeOf(closed), said(closed), await alive()], [null, [CLOSED], []], closed.stderr);
+    await shell.end();
 });
 
 // @lesson -- red with the data plane's session ended before the administrator's (apps/cli/src/commands/auth.ts, logout), a signal between the

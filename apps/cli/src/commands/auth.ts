@@ -390,22 +390,25 @@ export const status: Handler<Record<string, unknown>> = {
     },
 };
 
+/** What to run where a shell's own session, in its memory alone, may be active still: with it, what the keychain keeps is ended too. */
+const ENDS_ITS_OWN = 'Run auth logout in this shell again: it ends what is left.';
+
 /**
  * `gb --admin auth logout`: the administrator's sessions ended, the one this process holds and each the keychain keeps for the profile, its
- * item taken away; in a shell, of the person it acts as alone (actsAs), another's left and said. With none, refused as `gb auth logout`
- * refuses one: nothing was there to end.
+ * item taken away; in a shell, of the person it acts as alone (actsAs), another's left and said, and its own, where the core did not end it,
+ * still its own to end. With none, refused as `gb auth logout` refuses one: nothing was there to end.
  */
 async function endAdministrators(ctx: Context, run: CommandRun): Promise<number> {
     if (ctx.acting.stopped) throw stoppedHere();
     const { person } = ctx.acting;
-    const alone = await closeOwn(ctx);
+    const own = await closeOwn(ctx).then((closed) => ({ closed, left: null }), (why: unknown) => ({ closed: false, left: { why, ends: ENDS_ITS_OWN, unread: false } }));
     const ending = await endAdminSessions(ctx, run.options.signal, person === null ? undefined : (whose) => whose === person);
     // A shell's that the keychain kept is ended by now, or is met again by the next command.
-    ctx.admin = null;
-    const left = endingSaid(ctx, ending);
+    if (own.left === null) ctx.admin = null;
+    const left = endingSaid(ctx, { ...ending, left: own.left ?? ending.left });
     if (left !== null) throw left;
     if (ending.others > 0) printDiagnostic(ctx.io.streams)`gb: the keychain keeps an administrator's session of another person too, which this shell leaves: gb --admin auth logout, outside it, ends it`;
-    if (ending.ended === 0 && !alone) {
+    if (ending.ended === 0 && !own.closed) {
         throw refusedHere('credential_missing', 'reauthenticate', 'No administrator\'s session in the keychain', 'gb --admin auth logout ends the administrator\'s session the keychain keeps for the profile it runs under, and there is none');
     }
     return EXIT.ok;
