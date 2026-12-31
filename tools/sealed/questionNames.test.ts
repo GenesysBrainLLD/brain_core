@@ -7,6 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { envelopeProof, generateReplyKey } from '../../packages/client/src/index.ts';
 import type { QuestionMaskAnswer, TurnMaskAnswer } from '../../packages/masker-wire/src/index.ts';
 import { chatWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 import { CLEAR_WIDTH } from '../../packages/seal/src/index.ts';
@@ -15,9 +16,11 @@ import type { NerPort, NerSpan } from '../../services/masker/src/ner/port.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { TAG_TYPE, type Reading } from '../../services/masker/src/categories.ts';
 import { releaseNames } from '../../services/core/src/repositories/testing/releaseSwitches.ts';
+import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
+import { KNOWN_IDENTITIES_BOUND } from '../../services/core/src/repositories/sealedIngestFacts.ts';
 import { standingIn } from '../../services/core/src/repositories/testing/columnScan.ts';
 import { confirmedErasure } from './testing/erasures.ts';
-import { PROJECT, SPACE, sealedWorld } from './testing/world.ts';
+import { PROJECT, SPACE, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
 
 // @lesson -- red with a write's identities proposed with no keys of its persons' words, the core keeping or handing none, or a question's
 // or a turn's words read by the model alone: "Resi", "نور" and "明" after "Resi Huber", "نور حسن" and "李明" sent in clear, no anchor;
@@ -82,6 +85,51 @@ test('@lesson a shop that a statement\'s line names first is what a contract say
     const texts = (result as { readonly data: ReadonlyArray<{ readonly text: string }> }).data.map((row) => row.text).sort();
     assert.deepEqual(texts, [`Statement of March. BY CARD [PERSON_${id}] 9.50.`, `[ORGANIZATION_${id}] sells quills and pays its rent.`]);
     assert.deepEqual(await world.holding(SHOP), [], 'nothing in clear in the core');
+});
+
+/** `most` names more of the project, each in more of its Space's texts than any other, and newer: what a call's names are chosen among. */
+const crowded = async (world: SealedWorld, most: number) => {
+    const { sql } = world.h.scratch, id = sql`pg_catalog.lpad(pg_catalog.to_hex(n), 16, '0')`;
+    await sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment) SELECT ${PROJECT}, ${id}, 'name', 'LOCATION', pg_catalog.repeat(${id}, 4)
+        FROM pg_catalog.generate_series(1, ${most}::int) AS n`;
+    const parts = await sql`INSERT INTO core.vocabulary_counts (project_id, kind, space_id, owner_kind, owner_id, value, units) SELECT p.project_id, p.kind, p.space_id, p.owner_kind, p.owner_id, ${id}, 9
+        FROM core.vocabulary_parts p, pg_catalog.generate_series(1, ${most}::int) AS n WHERE p.project_id = ${PROJECT} AND p.kind = 'space'`;
+    assert.equal(parts.count, most, 'the control: one part, the Space\'s');
+    await sql`UPDATE core.vocabulary_parts SET generation = pg_catalog.nextval('core.vocabulary_generations') WHERE project_id = ${PROJECT}`;
+};
+
+// @lesson -- red with the type of a name told where it is among those handed with their words alone (services/core/src/repositories/vocabularySummary.ts, `types`;
+// services/masker/src/pipeline/heldTags.ts, storesOf): past KNOWN_IDENTITIES_BOUND names that more texts show, a rare one, which a model misses in a question, is
+// asked by its word, that no row shows, and goes to the core and to the answering model in clear.
+test('@lesson a name rarer than every one that a call is handed takes its tag in a search\'s question, a turn and a tool\'s words and values, and finds its row', { timeout: 120_000 }, async (t) => {
+    // A model that reads the name where a page says who it is, and nowhere else.
+    const world = await sealedWorld(t, { ner: { ...nerDouble(), detect: async (texts) => texts.map((text) => [...text.matchAll(/Varnholt Quay(?= signed)/gu)].map(({ index: at, 0: name }): NerSpan => (
+        { start: at, end: at + name.length, type: 'ORGANIZATION', category: 'organization', score: 0.9 }))) } });
+    const session = await world.signIn();
+    const worker = await world.worker(t);
+    assert.equal((await world.ingest(session, 'Varnholt Quay signed the lease of the depot.', { publishToSpace: true })).status, 202);
+    await worker.ended(3);
+    await worker.atRest();
+    await crowded(world, KNOWN_IDENTITIES_BOUND + 1);
+    const tag = `[ORGANIZATION_${world.identityOfName('ORGANIZATION', 'Varnholt Quay')}]`, asks = 'What did Varnholt Quay lease?', asked = `What did ${tag} lease?`;
+    const seen: Array<readonly [string, unknown, boolean]> = [];
+    const handed = (known: ReadonlyArray<{ readonly id: string }>) => known.some((one) => tag.endsWith(`_${one.id}]`));
+    world.hooks.onQuestion = (request, answer) => { seen.push(['question', answer.masked, handed(request.knownIdentities)]); };
+    world.hooks.onTurn = (request, answer) => { seen.push(['turn', answer.question.masked, handed(request.knownIdentities)]); };
+    world.hooks.onTool = (request, answer) => { seen.push(['tool', answer.call, handed(request.knownIdentities)]); };
+    const { result } = await world.searched(session, { question: asks, spaces: [SPACE] }, 'masked');
+    assert.deepEqual((result as { readonly data: ReadonlyArray<{ readonly text: string }> }).data.map((row) => row.text), [`${tag} signed the lease of the depot.`]);
+    await world.chatted(session, await world.conversation(session), { text: asks }, { want: 'rows' });
+    const tool = async (name: 'record_search' | 'records', payload: Readonly<Record<string, unknown>>) => {
+        const replyKey = await generateReplyKey(), target = toolTarget(name);
+        const envelope = await world.seal(session.bearer, { spaces: [SPACE], ...payload }, { operation: name, idempotencyKey: undefined, replyKey: replyKey.publicJwk });
+        const answer = await world.post({ bearer: session.bearer, envelope, proof: await envelopeProof(session.key, envelope, { origin: ORIGIN, target }), target, idempotencyKey: null });
+        assert.equal(answer.status, 200, JSON.stringify(answer.body));
+    };
+    await tool('record_search', { query: asks });
+    await tool('records', { type: 'table_line', where: { contains: 'Varnholt Quay' } });
+    assert.deepEqual(seen, [['question', asked, false], ['turn', asked, false], ['tool', { query: asked }, false], ['tool', { type: 'table_line', where: { contains: tag } }, false]], 'never handed among the names, asked by its tag');
+    assert.deepEqual(await world.holding('Varnholt Quay'), [], 'nothing in clear in the core');
 });
 
 const FAMILIES = ['PERSON', 'ORGANIZATION', 'LOCATION'] as const;

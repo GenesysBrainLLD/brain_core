@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { insertEpochWrap } from '../../services/core/src/repositories/enclaveWraps.ts';
+import { KNOWN_IDENTITIES_BOUND } from '../../services/core/src/repositories/sealedIngestFacts.ts';
 import { searchWorld } from '../../services/core/src/repositories/testing/searchWorld.ts';
 import type { NerPort } from '../../services/masker/src/ner/port.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
@@ -94,6 +95,34 @@ test('@lesson the edge: a Space the subject may not read moves neither the maske
     const after = await ask();
     assert.equal(masked.at(-1), masked[0], 'the masked question');
     assert.equal(after, first, 'the rows, their order and their scores');
+});
+
+// @lesson -- red with the edge's vocabulary handed on without the names' types (packages/masker-wire/src/edge.ts; services/masker/src/edge/search.ts): of a project of
+// more names than an admission hands with their words, a rare one that the model misses in a question is asked by its word, in clear.
+test('@lesson the edge and the hosted MCP: a name rarer than every one that an admission hands takes its tag in the question', WAITS, async (t) => {
+    const ner = switchable();
+    const world = await edgeWorld(t, { ner: ner.port });
+    const masked: string[] = [];
+    world.hooks.beforeSearch = (request) => { masked.push(request.body.question); return request; };
+    const worker = await world.worker(t);
+    const reader = await world.child(), { bearer } = await world.mcpToken();
+    ner.read();
+    await ingested(world, reader.bearer, SPACE, `TEST ${NAME} kept the canal ledger of the observatory.`);
+    await worker.settled();
+    ner.blind();
+    const { sql } = world.h.scratch, id = sql`pg_catalog.lpad(pg_catalog.to_hex(n), 16, '0')`, most = KNOWN_IDENTITIES_BOUND + 1;
+    const [rare] = await sql<Array<{ id: string }>>`SELECT entity_id AS id FROM core.entity_identity WHERE project_id = ${PROJECT}`;
+    await sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment) SELECT ${PROJECT}, ${id}, 'name', 'LOCATION', pg_catalog.repeat(${id}, 4)
+        FROM pg_catalog.generate_series(1, ${most}::int) AS n`;
+    await sql`INSERT INTO core.vocabulary_counts (project_id, kind, space_id, owner_kind, owner_id, value, units) SELECT p.project_id, p.kind, p.space_id, p.owner_kind, p.owner_id, ${id}, 9
+        FROM core.vocabulary_parts p, pg_catalog.generate_series(1, ${most}::int) AS n WHERE p.project_id = ${PROJECT} AND p.kind <> 'catalog'`;
+    await sql`UPDATE core.vocabulary_parts SET generation = pg_catalog.nextval('core.vocabulary_generations') WHERE project_id = ${PROJECT}`;
+    const question = `Where is ${NAME}?`;
+    const answer = await world.request('POST', SEARCH, { bearer: reader.bearer, body: { question, spaces: [SPACE] }, operationId: 'edgeSearch' });
+    assert.equal(answer.status, 200, answer.text);
+    const called = await toolCall(world, bearer, 'genesysbrain_search', { projectId: PROJECT, question, spaces: [SPACE] });
+    assert.equal((called.body as { result?: { isError?: boolean } }).result?.isError, undefined, called.text);
+    assert.deepEqual(masked, [question, question].map((text) => text.replace(NAME, `[PERSON_${rare!.id}]`)));
 });
 
 // @lesson -- the hosted MCP's search reaches the same admission, and moved as the edge did.

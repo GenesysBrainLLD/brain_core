@@ -19,7 +19,7 @@ import { assertLinearAwaited } from '../testing/cost.ts';
 import { byHeldTags, storesOf } from './heldTags.ts';
 import { type MaskDeps, type MaskPlan, planMask, planWhole, writeOfPlan } from './mask.ts';
 import { modelValueCanonical } from './modelValues.ts';
-import { askedPlan, maskQuestion } from './question.ts';
+import { askedPlan, maskFieldValue, maskQuestion } from './question.ts';
 
 const signal = () => new AbortController().signal;
 type Known = ReadonlyArray<readonly [string, NameType]>;
@@ -136,11 +136,17 @@ test('@lesson a rule\'s reading, a name linked in its text, what a link holds, a
 });
 
 // @lesson -- red with a name's tag taken under a type of the question's own (heldTags.ts, storesOf): the rows write it under the registry's, and a name
-// whose type the core did not hand would be asked under a guess; red with whichever of two held tags comes first taken for the writing's.
-test('@lesson a name takes the type that the registry saved, and no tag where that was not handed; of two tags held, the one that most texts show', async () => {
-    const id = nameId('Rose Quay');
-    for (const type of ['PERSON', 'LOCATION', 'ORGANIZATION'] as const) assert.equal(await ask('Is Rose Quay open?', stores([], [id]), [], [[id, type]]), `Is [${type}_${id}] open?`);
-    assert.equal(await ask('Is Rose Quay open?', stores([], [id])), 'Is Rose Quay open?');
+// whose type the core did not hand would be asked under a guess; red with a name that is not among those handed with their words, whose type stands beside its
+// id alone (tags/vocabulary.ts, `types`), asked by its words, which no row shows; red with whichever of two held tags comes first taken for the writing's.
+test('@lesson a name takes the type that the registry saved, handed with its words or beside its id, in a question, a turn and a filter, and no tag where neither was; of two tags held, the one that most texts show', async () => {
+    const id = nameId('Rose Quay'), named = (types: ReadonlyArray<readonly [string, NameType]>): QuestionVocabulary => ({ ...stores([], [id]), types: new Map(types) });
+    for (const type of ['PERSON', 'LOCATION', 'ORGANIZATION'] as const) {
+        assert.equal(await ask('Is Rose Quay open?', stores([], [id]), [], [[id, type]]), `Is [${type}_${id}] open?`);
+        const told = named([[id, type]]), field = { type: 'berth', field: 'name' };
+        assert.deepEqual([await ask('Is Rose Quay open?', told), (await turn('Is Rose Quay open?', told)).masked, (await maskFieldValue(field, 'Rose Quay', deps(), told, signal())).masked],
+            [`Is [${type}_${id}] open?`, `Is [${type}_${id}] open?`, `[${type}_${id}]`], `${type}, beside its id`);
+    }
+    for (const untold of [stores([], [id]), named([]), named([[nameId('Quay Ten'), 'LOCATION']])]) assert.equal(await ask('Is Rose Quay open?', untold), 'Is Rose Quay open?');
     for (const ids of [[codeId('Q7'), codeId('Q7', 'username')], [codeId('Q7', 'username'), codeId('Q7')]]) assert.equal(await ask('Is Q7 open?', stores([], ids)), `Is [IDENTIFIER_${ids[0]}] open?`);
     assert.equal(await ask('Is Rose Quay open?', stores([], [codeId('Rose Quay'), id]), [], [[id, 'LOCATION']]), `Is [LOCATION_${id}] open?`, 'of those that its words may take, as above');
 });
