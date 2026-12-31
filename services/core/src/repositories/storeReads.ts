@@ -36,7 +36,7 @@ import { catalogColumn, catalogOf } from './catalogNames.ts';
 import { instantOf } from './instants.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf } from './listParameter.ts';
-import { asRowsWrite, inOneWriting, nameIn, tagsOfColumn, tagsOfRow, tagsOfTag } from './nameTags.ts';
+import { asRowsWrite, inOneWriting, nameIn, namesSame, tagsOfColumn, tagsOfRow, tagsOfTag } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, ruleNames, type ReadFactColumns, type ReadFilters } from './readRule.ts';
 import { unitWords } from './writtenKeys.ts';
 import { identitiesOf, recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
@@ -643,12 +643,8 @@ function lineNames(filter: LineFilter): unknown[] {
 }
 
 /** Whether a cell of a table's first line, `h.name`, is the column asked, case and the spaces around it aside: a name's tag in it under any type. */
-const isColumn = (column: string): SQL => {
-    const [name, trimmed] = [sql`pg_catalog.lower(pg_catalog.btrim(h.name))`, (asked: SQL) => sql`pg_catalog.lower(pg_catalog.btrim(${asked}))`];
-    const written = asRowsWrite(column);
-    return written.length === 1 ? sql`${name} = ${trimmed(sql`${column}::pg_catalog.text`)}`
-        : sql`${name} = ANY(ARRAY(SELECT ${trimmed(sql`n.name`)} FROM pg_catalog.unnest(${sql.param([...written])}::pg_catalog.text[]) AS n(name)))`;
-};
+const isColumn = (column: string): SQL => sql`pg_catalog.lower(pg_catalog.btrim(h.name)) = ANY(ARRAY(SELECT pg_catalog.lower(pg_catalog.btrim(n.name))
+    FROM pg_catalog.unnest(${sql.param([...asRowsWrite(column)])}::pg_catalog.text[]) AS n(name)))`;
 /** A column's name in a table's first line. */
 const namedIn = (head: Column, column: string): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${head}) AS h(name) WHERE ${isColumn(column)})`;
 /** A line's cell under a column its table's first line names, holding one of the texts; where two columns share the name, either. */
@@ -3316,7 +3312,7 @@ function stepLinks(db: Executor, read: TraversalRead, step: Step, rule: Readonly
     }).from(link).groupBy(link.via, link.clusterId));
     const reached = { projectId: memories.projectId, clusterId: memories.clusterId, memoryId: memories.memoryId };
     // The identity a record is reached through holds a role itself: under one of its tags, or of the class read, one of its class's.
-    const itself = classes === null ? sql`${recordParticipants.participant} = ANY(${tagsOfColumn(links.via)})`
+    const itself = classes === null ? namesSame(recordParticipants.participant, links.via)
         : or(eq(recordParticipants.participant, links.via), and(eq(links.via, step.classOf!), ofClass(recordParticipants.participant)));
     const own = (conditions: ReadonlyArray<SQL | undefined>) => exists(participantRows(db, reached, [itself, ...conditions]));
     const { at } = read, roles = read.roles?.flatMap(asRowsWrite);

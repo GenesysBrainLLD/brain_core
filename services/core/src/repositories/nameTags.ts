@@ -53,5 +53,8 @@ export const tagsOfRow = (type: SQL, id: SQL): SQL => sql`CASE WHEN ${type} IN (
 export const tagsOfColumn = (tag: SQLWrapper): SQL => sql`CASE WHEN ${tag} OPERATOR(pg_catalog.~) ${IDENTITY_TAG.pattern}::pg_catalog.text
     THEN ${tagsOfRow(sql`pg_catalog.substr(${tag}, 2, pg_catalog.length(${tag}) - 19)`, sql`pg_catalog.substr(pg_catalog.right(${tag}, 17), 1, 16)`)} ELSE ARRAY[${tag}] END`;
 
+/** Whether a column holds a tag of the identity that another names, by whichever of them (tagsOfColumn). */
+export const namesSame = (column: SQLWrapper, tag: SQLWrapper): SQL => sql`${column} = ANY(${tagsOfColumn(tag)})`;
+
 /** A question as its words are looked for: itself, then the tags that its names' rows may write in place of its own. */
 export const askedUnderTypes = (question: string): string => [question, ...new Set(parseTags(question).flatMap((tag) => (tag.kind === 'tier12' ? tagsOfIdentity(tag.type, tag.id).slice(1) : [])))].join(' ');
