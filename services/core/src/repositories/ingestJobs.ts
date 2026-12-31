@@ -409,10 +409,9 @@ export async function succeedInTransaction(tx: Transaction, lease: IngestJobLeas
     if (rows.length !== 1) throw new IngestJobFenced();
 }
 
-
 /**
- * A wait a job is put back for, a retry's or a deferral's, as the worker decided it (services/core/src/worker/ingestWorker.ts): `waitMs`
- * past `at`, on the worker's clock as every instant the claim compares; against the horizon, `horizonMs` past the job's first wait, on the
+ * A wait a job is put back for, a retry's, a deferral's or that of a brief not begun, as the worker decided it (services/core/src/worker/ingestWorker.ts):
+ * `waitMs` past `at`, on the worker's clock as every instant the claim compares; against the horizon, `horizonMs` past the job's first wait, on the
  * server's. A wait that would carry the job past its horizon ends it, failed at `at`, with `pastHorizon`, the worker's outcome for it.
  */
 export type IngestJobWait = {
@@ -429,14 +428,15 @@ export type IngestJobWait = {
 export type IngestJobWaited = 'queued' | 'failed' | null;
 
 /** `ms` milliseconds, an interval of a statement's parameter: a number of the caller's, whole or not. */
-const millisecondsOf = (ms: number) => sql`(${ms}::pg_catalog.float8 * interval '1 millisecond')`;
+export const millisecondsOf = (ms: number) => sql`(${ms}::pg_catalog.float8 * interval '1 millisecond')`;
 
 /**
- * The one statement that puts a job its lease holds back to wait -- a retry, its attempt counted, or a deferral, its deferral counted
- * instead -- or ends it failed past its horizon, its lease let go either way. The horizon is the server's clock: the job's first wait
- * (`first_wait`), which the row keeps, and a wait that ends at the horizon is kept. Nothing is notified: the worker wakes itself for it.
+ * The one statement that puts a job its lease holds back to wait -- a retry, its attempt counted; a deferral, its deferral counted
+ * instead; or a brief not begun, neither counted -- or ends it failed past its horizon, its lease let go either way. The horizon is the server's
+ * clock: the job's first wait (`first_wait`), which the row keeps, and a wait that ends at the horizon is kept. Nothing is notified: the worker
+ * wakes itself for it.
  */
-async function waitOrEnd(db: Executor, lease: IngestJobLease, wait: IngestJobWait, kind: 'retry' | 'deferral' | 'busy'): Promise<IngestJobWaited> {
+async function waitOrEnd(db: Executor, lease: IngestJobLease, wait: IngestJobWait, kind: 'retry' | 'deferral' | 'busy' | 'unbegun'): Promise<IngestJobWaited> {
     const outcome = declaredOutcome('failed', wait.pastHorizon);
     const availableAt = new Date(wait.at.getTime() + wait.waitMs);
     const first = db.$with('first_wait').as(db.select({
@@ -446,10 +446,8 @@ async function waitOrEnd(db: Executor, lease: IngestJobLease, wait: IngestJobWai
     const past = sql`(pg_catalog.statement_timestamp() + ${millisecondsOf(wait.waitMs)} > ${first.since} + ${millisecondsOf(wait.horizonMs)})`;
     const waited = db.$with('waited').as(db.update(ingestJobs).set({
         state: sql<IngestJobState>`CASE WHEN ${past} THEN 'failed' ELSE 'queued' END`,
-        ...(kind === 'retry' ? {} : {
-            attempts: sql`CASE WHEN ${past} THEN ${ingestJobs.attempts} ELSE ${ingestJobs.attempts} - 1 END`,
-            deferrals: sql`CASE WHEN ${past} THEN ${ingestJobs.deferrals} ELSE ${ingestJobs.deferrals} + 1 END`,
-        }),
+        ...(kind === 'retry' ? {} : { attempts: sql`CASE WHEN ${past} THEN ${ingestJobs.attempts} ELSE ${ingestJobs.attempts} - 1 END` }),
+        ...(kind === 'deferral' || kind === 'busy' ? { deferrals: sql`CASE WHEN ${past} THEN ${ingestJobs.deferrals} ELSE ${ingestJobs.deferrals} + 1 END` } : {}),
         ...(kind === 'busy' ? { busyDeferrals: sql`CASE WHEN ${past} THEN ${ingestJobs.busyDeferrals} ELSE ${ingestJobs.busyDeferrals} + 1 END` } : {}),
         availableAt: sql`CASE WHEN ${past} THEN ${ingestJobs.availableAt} ELSE ${availableAt.toISOString()}::pg_catalog.timestamptz END`,
         waitingSince: sql`${first.since}`,
@@ -486,6 +484,15 @@ export async function deferIngestJob(db: Executor, lease: IngestJobLease, wait: 
 /** Puts a job its lease holds back as deferIngestJob does, for a busy masker: its busy deferral counted besides, which that masker's pause doubles on. */
 export async function deferBusyIngestJob(db: Executor, lease: IngestJobLease, wait: IngestJobWait): Promise<IngestJobWaited> {
     return waitOrEnd(db, lease, wait, 'busy');
+}
+
+/**
+ * Puts a brief's job its lease holds back in the queue, not begun, available `wait.waitMs` past `wait.at`: a newer version of its document may still replace its
+ * own (documentStages.ts, newerToCome). Neither its attempt nor a deferral is counted, so that a refusal it meets later waits as it would have; its first wait is
+ * kept, which its longest counts from (waitOrEnd). One statement.
+ */
+export async function putOffIngestJob(db: Executor, lease: IngestJobLease, wait: IngestJobWait): Promise<IngestJobWaited> {
+    return waitOrEnd(db, lease, wait, 'unbegun');
 }
 
 /**
@@ -567,23 +574,26 @@ export async function sweepIngestJobs(db: Executor, before: Date, limit: number)
     return rows.length;
 }
 
+/** What of the queue falls due next that no notification announces: the first job queued for later, and the first lease to end; null for none. */
+export type QueueDue = { readonly queued: Date | null; readonly leaseEnd: Date | null };
+
 /**
- * The next instant after `at` something of the queue falls due that no notification announces: a job queued for later, after a failure's
- * pause, or a lease's end after `leasesEndedAfter` -- the instant of the last recovery, which took back every lease ended by then that it
- * could, or `at` when none is given. Null when there is none.
+ * What falls due next after `at`: a job queued for later -- a failure's pause, or a brief that waits for the next page of its document --, and a lease's
+ * end after `leasesEndedAfter` -- the instant of the last recovery, which took back every lease ended by then that it could, or `at` when none is given.
+ * One statement.
  */
-export async function nextIngestJobDue(db: Executor, at: Date, leasesEndedAfter: Date = at): Promise<Date | null> {
+export async function nextIngestJobDue(db: Executor, at: Date, leasesEndedAfter: Date = at): Promise<QueueDue> {
     // A lease the last recovery passed over, its row held by another transaction, is not due again: the next recovery takes it back, at the
     // latest after its interval, where a worker that read it as due would re-arm its timer at once, some 1,400 transactions a second while
     // the row is held. A lease ended since that recovery is due, though its end is past by the clock that arms the timer, so that one ended
     // between the recovery's reading of the clock and the arming is not left to the next interval.
-    const queued = db.select({ due: ingestJobs.availableAt }).from(ingestJobs)
+    const queued = db.select({ due: ingestJobs.availableAt, lease: sql<boolean>`false`.as('lease') }).from(ingestJobs)
         .where(and(eq(ingestJobs.state, 'queued'), gt(ingestJobs.availableAt, at))).orderBy(asc(ingestJobs.availableAt)).limit(1);
-    const leased = db.select({ due: sql<Date>`${ingestJobs.leaseExpiresAt}`.mapWith(ingestJobs.availableAt) }).from(ingestJobs)
+    const leased = db.select({ due: sql<Date>`${ingestJobs.leaseExpiresAt}`.mapWith(ingestJobs.availableAt), lease: sql<boolean>`true`.as('lease') }).from(ingestJobs)
         .where(and(eq(ingestJobs.state, 'running'), gt(ingestJobs.leaseExpiresAt, leasesEndedAfter))).orderBy(asc(ingestJobs.leaseExpiresAt)).limit(1);
     const rows = await queued.unionAll(leased);
-    const dues = rows.map((r) => r.due.getTime());
-    return dues.length === 0 ? null : new Date(Math.min(...dues));
+    const dueOf = (lease: boolean): Date | null => rows.find((row) => row.lease === lease)?.due ?? null;
+    return { queued: dueOf(false), leaseEnd: dueOf(true) };
 }
 
 /**

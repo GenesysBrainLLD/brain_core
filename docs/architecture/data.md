@@ -634,6 +634,17 @@ ends `StageKeptMoving`, which the queue tries again. A later stage started again
 corrected -- reads its source again and generates again: no text generated before is masked again, nor written under a mark read after
 its generation.
 
+A page sent alone is a version of its own, which the next page replaces, and its brief with it. So the brief of such a version waits for the
+pages to stop coming, and pages sent one after another have one, as a rule. Its first stage queues it for `BRIEF_WAIT.quietMs` later
+(`briefWaiting`; `ingest_jobs.available_at`). Due while a version received after its own may still be committed -- one whose first stage is
+queued or runs, or one sent whole a page of which came within that time --, it is put back for as long, with no model called and neither its
+attempt nor a deferral counted (`newerToCome`, `putOffIngestJob`). A newer version whose first stage is refused or fails for good, or whose
+pages stop half way, holds nothing back: the version a reader goes on reading has its brief. The wait has two ends, for pages that never stop.
+Briefs that replace one another as they wait count from the first of them (`ingest_jobs.waiting_since`), and once `BRIEF_WAIT.longestMs` has
+passed one is due at once. And so is the brief after one that had begun and was lost with its version: such pages come slower than the wait. A
+version sent whole, a memory, a connector's item and a typed write wait for no page. A job queued for later wakes a pass of the queue alone, without
+the recovery and its sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
+
 A third stage pays for its model's calls and its maskings before its single commit: it reads at most `MAX_RECORD_SECTIONS` (8) sections,
 their model calls made at once and their maskings one at a time, and once a section has failed the others mask nothing more, while their
 calls in flight run to their end. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again.

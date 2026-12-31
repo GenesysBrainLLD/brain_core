@@ -628,7 +628,7 @@ export async function storedRead(sql: postgres.Sql): Promise<Record<string, unkn
  * The statements of a pass of the worker's or of the identity runner's: its claim and its read of the next instant due. How many a phase holds is
  * how the server's notices fell on the passes; what each says is the core's.
  */
-const PASSES = /^(?:with "turn" as \(WITH RECURSIVE after_it\(project_id, n\)|\(select "available_at" from "core"\."ingest_jobs"|UPDATE core\.identity_steps s\s+SET lease_id = pg_catalog\.gen_random_uuid\(\)|SELECT pg_catalog\.min\(GREATEST\(s\.available_at)/u;
+const PASSES = /^(?:with "turn" as \(WITH RECURSIVE after_it\(project_id, n\)|\(select "available_at", false as "lease" from "core"\."ingest_jobs"|UPDATE core\.identity_steps s\s+SET lease_id = pg_catalog\.gen_random_uuid\(\)|SELECT pg_catalog\.min\(GREATEST\(s\.available_at)/u;
 
 /** The statement that reads an erasure's transaction against the cluster's snapshots (services/core/src/repositories/spaceLexicons.ts, snapshotsBefore): its parameter that transaction. */
 const AGAINST_THE_SNAPSHOTS = /pg_catalog\.pg_current_snapshot\(\)/u;

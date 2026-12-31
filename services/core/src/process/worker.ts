@@ -13,7 +13,7 @@ import { createDeletionRunner } from '../worker/deletionRunner.ts';
 import { createUpkeepRunner } from '../worker/upkeepRunner.ts';
 import { createErasureRunner } from '../worker/erasureRunner.ts';
 import { createIdentityRunner } from '../worker/identityRunner.ts';
-import { INGEST_WORKER_DRAIN_MS, createIngestWorker } from '../worker/ingestWorker.ts';
+import { BRIEF_WAIT, INGEST_WORKER_DRAIN_MS, createIngestWorker } from '../worker/ingestWorker.ts';
 import { live, type Owned, type Up } from './own.ts';
 import { connectMaintenance, connectPool, heldChannel, readWorkerSettings, type CoreSettings } from './settings.ts';
 
@@ -34,6 +34,7 @@ export async function startWorker(settings: CoreSettings, logger: CoreLogger): P
             models: { transport: models, lineup: lineupOf(settings.models), requests: requestsOf(settings.models) },
             embeddings: { transport: models, embeddingModelName: settings.models.embedding.model },
             changeOwners,
+            briefWait: BRIEF_WAIT,
             logger,
         });
         const erasures = createErasureRunner({ database, masker, changeOwners, logger });

@@ -204,7 +204,7 @@ test('@lesson a sealed statement said\'s zone is its receipt\'s, at a write\'s c
 
 /** A pass of the worker's, its claim and the next instant due after it (ingestJobs.ts): two statements a wake, four round trips. */
 const CLAIM = /^with "turn" as \(WITH RECURSIVE after_it\(project_id, n\)/;
-const NEXT_DUE = /^\(select "available_at" from "core"\."ingest_jobs"/;
+const NEXT_DUE = /^\(select "available_at", false as "lease" from "core"\."ingest_jobs"/;
 const isPass = (text: string) => CLAIM.test(text) || NEXT_DUE.test(text);
 /** A registry's CTEs, a statement of a stage's (registryWrite.ts): the identities, the guard, the values and the dictionary. */
 const REGISTRY = /^with "identities" as \([\s\S]*"type_guard" as \(/;

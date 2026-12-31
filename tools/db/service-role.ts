@@ -23,7 +23,7 @@ import { RECORDS_CALLER } from '../../services/core/src/ingest/document/records.
 import { recordMemoryId } from '../../services/core/src/ingest/document/stageThree.ts';
 import {
     RECORD_BATCH, STAGE_ENDS, VERSION_INCOMPLETE, endHeldPastHorizon, endStageUnwritten, finishFirstStage, finishStagePages, readStageLaterSource, readStageOneSource,
-    runStage, stagedJob, type DerivedWriteToSave, type HeldPage, type StageJob,
+    runStage, stagedJob, type BriefWait, type DerivedWriteToSave, type HeldPage, type StageJob,
     type StageLaterSource, type StageOneSource, type StageTransaction, type StoredPassage,
 } from '../../services/core/src/repositories/documentStages.ts';
 import {
@@ -103,7 +103,7 @@ import { readSpaceWriteFacts, readSpaceWriteFactsOfKeys } from '../../services/c
 import {
     claimIngestJobsCounting, finishIngestJob, holdsIngestJob, nextIngestJobDue, readIngestJobUnderApiKey,
     readIngestJobUnderSession, readResealWraps, readTypeMap, recoverIngestJobStages,
-    deferBusyIngestJob, deferIngestJob, releaseIngestJobs, retryIngestJob, succeedInTransaction, sweepIngestJobs, type ClaimedStageJob,
+    deferBusyIngestJob, deferIngestJob, putOffIngestJob, releaseIngestJobs, retryIngestJob, succeedInTransaction, sweepIngestJobs, type ClaimedStageJob,
 } from '../../services/core/src/repositories/ingestJobs.ts';
 import {
     deleteWrapsRewrapped, insertEpochWrap, insertRootWrap, readRewrap, readWrapsSealedUnder, writeRewrappedWraps,
@@ -224,6 +224,8 @@ const STAGE_SOURCE = `pdf_${'6e'.repeat(8)}`;
 const STAGE_AT = new Date('2026-10-20T11:00:00Z');
 const stageAt = (minutes: number): Date => new Date(STAGE_AT.getTime() + minutes * 60_000);
 const STAGE_CLOCK = stageAt(30);
+/** What the version's brief waits for the next page of its document: a millisecond, past before STAGE_CLOCK. */
+const BRIEF_WAITS: BriefWait = { quietMs: 1, longestMs: 60_000 };
 /** The person the brief's derived write names, whom the records' write proposes again, and the person the records' write adds. */
 const BRIEF_PERSON = '6b'.repeat(8);
 const RECORD_PERSON = '6c'.repeat(8);
@@ -2012,7 +2014,12 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         if (fifth.attempt !== 2 || fifth.deferrals !== 2 || fifth.busyDeferrals !== 1) {
             return `the claim after the busy deferral is attempt ${fifth.attempt}, ${fifth.deferrals} deferral(s), ${fifth.busyDeferrals} busy, where it is attempt 2, two deferrals, one busy`;
         }
-        return await finishIngestJob(db, fifth, { state: 'abandoned', outcome: { reason: 'project_gone' } }, later(5)) ? undefined : 'the job was not finished';
+        // Put off, as a brief is that a newer version may replace: neither its attempt nor a deferral counted (ingestJobs.ts, putOffIngestJob).
+        if (await putOffIngestJob(db, fifth, waitOf(later(4), 1)) !== 'queued') return 'the job was not put off';
+        const sixth = await claimedOne(later(5), later(60_000));
+        if (typeof sixth === 'string') return sixth;
+        if (sixth.attempt !== 2 || sixth.deferrals !== 2) return `the claim after the job was put off is attempt ${sixth.attempt}, ${sixth.deferrals} deferral(s), where it is attempt 2, two deferrals`;
+        return await finishIngestJob(db, sixth, { state: 'abandoned', outcome: { reason: 'project_gone' } }, later(6)) ? undefined : 'the job was not finished';
     });
     await run(STEP.queueReadUnderSession, async () => {
         // A session of the subject's own, live, for the read: the run's first one was logged out above.
@@ -2050,7 +2057,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const recovered = await recoverIngestJobStages(db, later(10), 10);
         const swept = await sweepIngestJobs(db, later(60_000), 10);
         return first(
-            due?.getTime() === later(10).getTime() ? undefined : `the next instant due is ${due?.toISOString()}, where the lease ends at ${later(10).toISOString()}`,
+            due.queued === null && due.leaseEnd?.getTime() === later(10).getTime() ? undefined
+                : `what falls due next is ${JSON.stringify(due)}, where the lease ends at ${later(10).toISOString()}`,
             recovered.requeued === 1 && recovered.failed === 0 ? undefined : `recovered ${JSON.stringify(recovered)}, where one job is put back`,
             swept === 2 ? undefined : `swept ${swept} job(s), where two have finished`,
         );
@@ -2328,7 +2336,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 refused: [],
             }, moved.dropped);
             await stage.retireNamespaces(gone.namespaces);
-            for (const nextJob of next) await stage.enqueueNext(nextJob, undefined, gone.keyed);
+            for (const nextJob of next) await stage.enqueueNext(nextJob, undefined, gone.keyed, { ...BRIEF_WAITS, replaced: 1 });
             return { written: plan.rows.length };
         };
     // The document's first stages, versions 1 and 2, both claimed and read while the document has no version, the second committed
@@ -2408,8 +2416,9 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             await stage.enqueueNext(stageJobOf(documentId, 2, 3));
             return { written: 1 };
         };
-        const read = await readStageLaterSource(db, job);
+        const read = await readStageLaterSource(db, job, BRIEF_WAITS);
         if (read === null) return 'the second stage read no document';
+        if (read.newerToCome) return 'the brief waits for a newer version, where none was received';
         await erasureCommitted();
         const marked = await runStage(db, job, clock(32), read.document.mark, secondStage(read));
         const twinRead = await readStageLaterSource(db, twin);

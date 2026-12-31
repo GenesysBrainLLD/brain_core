@@ -21,7 +21,7 @@ export const CLAIM = 'UPDATE core.identity_steps s\nSET lease_id';
 const REARM = 'SELECT pg_catalog.min(GREATEST(s.available_at';
 const PUT_BACK = 'SET lease_id = NULL, lease_expires_at = NULL, available_at';
 const JOBS_CLAIM = 'with "turn" as (WITH RECURSIVE after_it(project_id, n)';
-const JOBS_REARM = '(select "available_at" from "core"."ingest_jobs"';
+const JOBS_REARM = '(select "available_at", false as "lease" from "core"."ingest_jobs"';
 
 /** How many round trips of the harness's own to the server outlast what follows a pass's last read, and a border's wait for runners at rest. */
 const TRIPS = 20;

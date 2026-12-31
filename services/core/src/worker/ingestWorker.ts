@@ -1,7 +1,7 @@
 // The ingest's worker: the jobs the queue holds (services/core/src/repositories/ingestJobs.ts), each a stage of a document's version
 // (services/core/src/ingest/document/; its commit, services/core/src/repositories/documentStages.ts, runStage), in the core service's
 // worker process, beside its API process. WOKEN BY THE QUEUE, NOT BY A TIMER: a job waits for a
-// worker's place, never for a timer, and the one timer is armed for the next instant no notification announces -- a job put back, a
+// worker's place, never for a timer, and the one timer is armed for the next instant no notification announces -- a job queued for later, a
 // lease's end, a row passed over while another transaction held it, the recovery's deadline --, brought forward and never put off, on
 // its own clock, so that neither traffic nor a clock set back delays a recovery. A job's deadline ends its calls before its lease
 // ends, so that no job is taken back while its worker still runs it; its commit writes its end in its transaction, so that a commit
@@ -25,10 +25,12 @@ import { factEmbedderLines } from '../log/embedderLines.ts';
 import { errorNameOf, failureFields, jobOutcomeFields, poolFields } from '../log/fields.ts';
 import { WorkCalls, WorkEnded } from '../model/workCalls.ts';
 import type { ChangeOwners } from '../repositories/changeOwners.ts';
-import { endHeldPastHorizon, finishFirstStage, recoverStages, stagedJob, waitFirstStage, type HeldPage, type HeldPagesAfter } from '../repositories/documentStages.ts';
 import {
-    INGEST_JOBS_CHANNEL, IngestJobFenced, claimIngestJobsCounting, deferBusyIngestJob, deferIngestJob, finishIngestJob, holdsIngestJob, nextIngestJobDue, readResealWraps, readTypeMap,
-    releaseIngestJobs, retryIngestJob, sweepIngestJobs, type ClaimedStageJob, type IngestJobFinish, type IngestJobFinishUnhonoured, type IngestJobLease, type IngestJobOutcome,
+    endHeldPastHorizon, finishFirstStage, recoverStages, stagedJob, waitFirstStage, type BriefWait, type HeldPage, type HeldPagesAfter,
+} from '../repositories/documentStages.ts';
+import {
+    INGEST_JOBS_CHANNEL, IngestJobFenced, claimIngestJobsCounting, deferBusyIngestJob, deferIngestJob, finishIngestJob, holdsIngestJob, nextIngestJobDue, putOffIngestJob, readResealWraps,
+    readTypeMap, releaseIngestJobs, retryIngestJob, sweepIngestJobs, type ClaimedStageJob, type IngestJobFinish, type IngestJobFinishUnhonoured, type IngestJobLease, type IngestJobOutcome,
 } from '../repositories/ingestJobs.ts';
 import { sweepAccounts } from '../repositories/accountSweep.ts';
 import { sweepAuditLogs } from '../repositories/auditSweep.ts';
@@ -67,8 +69,8 @@ export const INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS = 3_600_000;
 export const INGEST_JOB_DEFERRAL_LEAST_MS = 1_000;
 
 /**
- * The longest a job waits for a provider, a week on the database's clock from its first wait, a retry or a deferral: a wait an answer said
- * is kept whole, and one past the horizon ends the job at once, failed (waitPastHorizon), before any date is made of it, so a `retry-after`
+ * The longest a job waits for a provider, a week on the database's clock from its first wait, a retry, a deferral or a brief's for the next page
+ * of its document: a wait an answer said is kept whole, and one past the horizon ends the job at once, failed (waitPastHorizon), before any date is made of it, so a `retry-after`
  * of 1e13 s, a date no row holds, ends the job, not its attempt unrecorded. Provisional; a worker's `waitHorizonMs`.
  */
 export const INGEST_JOB_WAIT_HORIZON_MS = 604_800_000;
@@ -85,6 +87,12 @@ export const INGEST_JOB_WAIT_HORIZON_LONGEST_MS = 3_155_760_000_000;
  * reads them: a week. Provisional, for the final benchmark; a worker's option (`heldPageHorizonMs`).
  */
 export const HELD_PAGE_HORIZON_MS = 604_800_000;
+
+/**
+ * How long a brief waits for the pages of its document to stop coming (documentStages.ts, BriefWait): what the product's worker is given (process/worker.ts).
+ * Ten seconds for the next page, sent alone once the one before it was admitted; and five minutes in all, for a document whose pages never stop. Provisional.
+ */
+export const BRIEF_WAIT: BriefWait = Object.freeze({ quietMs: 10_000, longestMs: 300_000 });
 
 /**
  * How long a finished job is kept, its content dropped, before the sweep deletes it: an operation's window, its key answered with the
@@ -211,6 +219,8 @@ export type IngestWorkerOptions = {
     readonly waitHorizonMs?: number;
     /** HELD_PAGE_HORIZON_MS unless given. */
     readonly heldPageHorizonMs?: number;
+    /** How long a brief waits for the pages of its document to stop coming, BRIEF_WAIT in the product's process; none given, a brief waits for no page. */
+    readonly briefWait?: BriefWait;
     readonly sweepIntervalMs?: number;
     /** Epoch milliseconds: the queue's instants and the stages' stamps. `Date.now` unless given. */
     readonly now?: () => number;
@@ -361,10 +371,12 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     const retentionMs = options.retentionMs ?? INGEST_JOBS_RETENTION_MS;
     const horizonMs = options.waitHorizonMs ?? INGEST_JOB_WAIT_HORIZON_MS;
     const heldPageHorizonMs = options.heldPageHorizonMs ?? HELD_PAGE_HORIZON_MS;
+    const { briefWait } = options;
     const sweepIntervalMs = options.sweepIntervalMs ?? INGEST_QUEUE_SWEEP_INTERVAL_MS;
     for (const [name, value] of [
         ['concurrency', concurrency], ['deadline', deadlineMs], ['lease', leaseMs], ['retention', retentionMs], ['wait horizon', horizonMs],
         ['held pages\' horizon', heldPageHorizonMs], ['sweep interval', sweepIntervalMs],
+        ...(briefWait === undefined ? [] : [['brief\'s wait', briefWait.quietMs], ['brief\'s longest wait', briefWait.longestMs]] as const),
     ] as const) {
         if (!Number.isSafeInteger(value) || value < 1) throw new TypeError(`a worker's ${name} is a whole number, at least one: ${value}`);
     }
@@ -404,6 +416,8 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     // would put the recovery off for as long as it lasts, and with it a lease the recovery passed over, its row held.
     let recoveryDueAt = 0;
     let failedRecoveries = 0;
+    // When the last recovery ended the leases past their end, on the timer's own clock, which no clock set back stops: what a firing for a pass alone is held to (armAt).
+    let recoveredOn = 0;
     // Where the accounts' sweep goes on from, past this subject, in this worker's memory alone: '' for the first account, as at its start.
     let accountsAfter = '';
     // When the one timer fires, on the timer's own clock; null when none is armed.
@@ -450,7 +464,8 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // The masker's places all held: first stages alone, to the worker's room, on their own turn.
         const free = places > 0 ? Math.min(room, places) : room;
         const kind = places > 0 ? 'any' : 'first';
-        const { jobs: claimed, passedOver, after } = await claimIngestJobsCounting(database.db, at(), free, new Date(now() + leaseMs), turnAfter[kind], kind === 'first');
+        const instant = at();
+        const { jobs: claimed, passedOver, after } = await claimIngestJobsCounting(database.db, instant, free, new Date(instant.getTime() + leaseMs), turnAfter[kind], kind === 'first');
         turnAfter[kind] = after;
         // A page is held for its version's stages and never claimed (services/core/src/repositories/maskedIngest.ts): every job a
         // claim takes is a stage's.
@@ -467,20 +482,23 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // Fewer than its places, and a job passed over, which another transaction held: whatever holds it may let it go
         // without a word to the channel, so the worker looks again after a pause (heldPause).
         const row = passedOver === 0 ? null : since ?? timerNow();
-        await arm(row);
+        await arm(row, instant);
         heldSince = row;
     }
 
     /**
-     * The timer, armed for the next instant something falls due, at the latest the recovery's deadline; while the recoveries fail,
-     * for that deadline alone, their pause, or a lease due at once, which only a recovery takes back, would arm it at a millisecond
-     * again and again; and after a pass that passed over a held job, for its pause, when that comes first.
+     * The timer, armed for the next instant something falls due past the claim's (`claimed`), so that a job that fell due while the claim ran is found, at the
+     * latest the recovery's deadline; while the recoveries fail, for that deadline alone, their pause, or a lease due at once, which only a recovery takes back,
+     * would arm it at a millisecond again and again; and after a pass that passed over a held job, for its pause, when that comes first. A job queued for later
+     * wants a pass alone.
      */
-    async function arm(held: number | null): Promise<void> {
-        const due = await nextIngestJobDue(database.db, at(), recoveredAt);
+    async function arm(held: number | null, claimed: Date): Promise<void> {
+        const due = await nextIngestJobDue(database.db, claimed, recoveredAt);
         if (closing) return;
-        const instant = due === null || failedRecoveries > 0 ? recoveryDueAt : Math.min(due.getTime(), recoveryDueAt);
-        armAt(held === null ? instant : Math.min(instant, now() + heldPause(held)));
+        const instantOf = (date: Date | null) => (date === null || failedRecoveries > 0 ? Number.POSITIVE_INFINITY : date.getTime());
+        const queued = instantOf(due.queued);
+        const recovery = Math.min(recoveryDueAt, instantOf(due.leaseEnd), held === null ? Number.POSITIVE_INFINITY : now() + heldPause(held));
+        armAt(Math.min(queued, recovery), queued < recovery);
     }
 
     /** A pause of a pass or a recovery that looks again, the `times`-th in a row: a second, doubling to the sweep's interval. */
@@ -500,9 +518,10 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     /**
      * The one timer, armed for `instant` unless it fires earlier already: a wake may bring it forward, an arming that would fire later is
      * refused. Its delay is held to the sweep's interval and its firing compared on the timer's own clock, for a clock set back puts every
-     * instant further off. When it fires: the recovery, then a pass.
+     * instant further off. When it fires: the recovery, then a pass; or a pass alone for a job queued for later (`passAlone`), so that each brief that
+     * waited for a page brings no recovery and no sweep with it, unless an interval has passed on that clock with none.
      */
-    function armAt(instant: number): void {
+    function armAt(instant: number, passAlone = false): void {
         if (closing) return;
         const delay = Math.min(sweepIntervalMs, Math.max(1, instant - now()));
         const fires = timerNow() + delay;
@@ -512,7 +531,8 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         disarm = timer(delay, () => {
             firesAt = null;
             disarm = () => {};
-            void recover().finally(wake);
+            if (passAlone && timerNow() - recoveredOn < sweepIntervalMs) wake();
+            else void recover().finally(wake);
         });
     }
 
@@ -539,6 +559,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         }
         failedRecoveries = 0;
         recoveredAt = instant;
+        recoveredOn = timerNow();
         recoveryDueAt = instant.getTime() + sweepIntervalMs;
         try {
             let after: HeldPagesAfter | null = { projectId: '', documentId: '' };
@@ -709,7 +730,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // Each stage's vectors under the caller of what they are of: a first stage's passages; a third stage's records. A second stage
         // embeds nothing.
         const embed = (caller: string) => (texts: readonly string[]) => embedder.embedTexts(texts, job.projectId, caller, { calls, project });
-        const later = { db, model: generating, masker: options.masker, project, signal, now: at };
+        const later = { db, model: generating, masker: options.masker, project, signal, briefWait, now: at };
         try {
             const staged = stagedJob(job, options.changeOwners);
             const outcome = staged.stage === 1
@@ -718,11 +739,14 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
                     embed: embed('PassageEmbedding'),
                     reseal: (page) => resealed(job, page, signal),
                     readTypeMap: (ids) => readTypeMap(db, job.projectId, ids),
+                    briefWait,
                     now: at,
                 }, staged)
                 : staged.stage === 2 ? await runStageTwo(later, staged)
                     : await runStageThree({ ...later, embedRecords: embed('RecordEmbedding') }, staged);
             if (outcome.kind === 'refused') return await finish(job, { state: 'refused', outcome: outcome.outcome } as IngestJobFinishUnhonoured);
+            // A brief not begun, a newer version of its document received: its job handed back, to look again once the next page's wait has passed.
+            if (outcome.kind === 'waits') return await putBack(job, briefWait!.quietMs, putOffIngestJob, 'released');
             // Ended in the stage's transaction, by its fence: what it wrote, or nothing and why.
             const written = outcome.kind === 'committed' ? { written: outcome.written, ...(outcome.redactedLarge === undefined ? {} : { redactedLarge: outcome.redactedLarge }),
                 ...(outcome.recordsDropped === undefined ? {} : { recordsDropped: outcome.recordsDropped }), ...(outcome.pagesRefused === undefined ? {} : { pagesRefused: outcome.pagesRefused }) }
@@ -750,14 +774,14 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // the job not waited for them.
         const deadline = signal.aborted && signal.reason instanceof JobDeadlineExceeded && !(error instanceof ModelCallFailure);
         if (!deadline && error instanceof ModelCallDeferred) return deferred(job, error, unsaid);
-        if (!deadline && maskerBusy(error)) return putBack(job, pauseMs(INGEST_JOB_RETRY_PAUSES_MS[0]!, job.busyDeferrals), failureOf(error), deferBusyIngestJob, 'deferred');
+        if (!deadline && maskerBusy(error)) return putBack(job, pauseMs(INGEST_JOB_RETRY_PAUSES_MS[0]!, job.busyDeferrals), deferBusyIngestJob, 'deferred', failureOf(error));
         const outcome = deadline ? deadlineExceeded() : failureOf(error);
         if ((!deadline && lasting(error)) || job.attempt >= INGEST_JOB_ATTEMPTS) return finish(job, { state: 'failed', outcome });
         // The pause before the job's next attempt, or the wait an answer behind the failure said when it is longer, whole: a
         // retry the client ended at once, its wait past what it waits inside a call, comes back no sooner than that wait, its
         // attempt counted as any retry's.
         const pause = INGEST_JOB_RETRY_PAUSES_MS[Math.min(job.attempt, INGEST_JOB_RETRY_PAUSES_MS.length) - 1];
-        return putBack(job, Math.max(pause, answeredWaitMs(error) ?? 0), outcome, retryIngestJob, 'retried');
+        return putBack(job, Math.max(pause, answeredWaitMs(error) ?? 0), retryIngestJob, 'retried', outcome);
     }
 
     /**
@@ -769,16 +793,17 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         const answered = answeredWaitMs(error);
         const pause = answered === null || unsaid ? pauseMs(INGEST_JOB_DEFERRAL_PAUSE_MS, job.deferrals - job.busyDeferrals) : 0;
         const waitMs = Math.max(answered ?? 0, pause, INGEST_JOB_DEFERRAL_LEAST_MS);
-        return putBack(job, waitMs, failureOf(error), deferIngestJob, 'deferred');
+        return putBack(job, waitMs, deferIngestJob, 'deferred', failureOf(error));
     }
 
     /**
-     * The job put back to wait `waitMs`, whole, by `put` -- a retry, its attempt counted, or a deferral, not --, its outcome `outcome`;
-     * or ended, failed, when the wait would carry it past its horizon: in `put`'s own statement, on the database's clock, or here, in the
-     * finish's one statement, for a wait longer than the horizon, which never reaches the database nor makes a row's date.
+     * The job put back to wait `waitMs`, whole, by `put` -- a retry, its attempt counted, a deferral or a brief not begun, not --, and told as
+     * `waiting`, with the failure it waits for, `outcome`, none for a brief not begun; or ended, failed, when the wait would carry it past its
+     * horizon: in `put`'s own statement, on the database's clock, or here, in the finish's one statement, for a wait longer than the horizon,
+     * which never reaches the database nor makes a row's date.
      */
     async function putBack(
-        job: ClaimedStageJob, waitMs: number, outcome: z.infer<typeof FailedOutcome>, put: typeof retryIngestJob, waiting: 'retried' | 'deferred',
+        job: ClaimedStageJob, waitMs: number, put: typeof retryIngestJob, waiting: 'retried' | 'deferred' | 'released', outcome?: z.infer<typeof FailedOutcome>,
     ): Promise<JobEnded> {
         const from = now();
         const pastHorizon = waitPastHorizon(from + waitMs);
@@ -787,13 +812,14 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // A first stage ended so, past its horizon, ends with it the pages it leaves (documentStages.ts, waitFirstStage).
         const wrote = job.stage === 1 ? await waitFirstStage(database.db, job, wait, put) : await put(database.db, job, wait);
         if (wrote === 'failed') return { jobId: job.jobId, attempt: job.attempt, state: 'failed', outcome: pastHorizon };
-        return { jobId: job.jobId, attempt: job.attempt, state: wrote === 'queued' ? waiting : 'lease_lost', outcome };
+        return { jobId: job.jobId, attempt: job.attempt, state: wrote === 'queued' ? waiting : 'lease_lost', ...(outcome === undefined ? {} : { outcome }) };
     }
 
     return Object.freeze({
         async start(): Promise<void> {
             if (listening !== null || closing) throw new Error('a worker starts once');
             recoveryDueAt = now() + sweepIntervalMs;
+            recoveredOn = timerNow();
             const onListen = () => {
                 wake();
                 logger?.process(listened ? 'NOTICE' : 'INFO', 'queue_listening', { resumed: listened });

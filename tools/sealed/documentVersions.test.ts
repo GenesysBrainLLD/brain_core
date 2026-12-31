@@ -728,7 +728,7 @@ test('the counts on the socket of a document\'s versions, the route\'s and their
     const worker = await world.worker(t, { database, concurrency: 1 });
     const statements = () => world.h.log.statements().filter((text) => !/pg_catalog\.pg_type/.test(text));
     const CLAIM = /^with "turn" as \(WITH RECURSIVE after_it\(project_id, n\)/;
-    const NEXT_DUE = /^\(select "available_at" from "core"\."ingest_jobs"/;
+    const NEXT_DUE = /^\(select "available_at", false as "lease" from "core"\."ingest_jobs"/;
     const isPass = (text: string) => CLAIM.test(text) || NEXT_DUE.test(text);
     /** The worker's pass after a version's last stage, on the server's log before the counts are read: after the last COMMIT, the next instant due. */
     const passed = async () => {
