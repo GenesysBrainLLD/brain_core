@@ -310,7 +310,7 @@ test('@lesson a signal in gb auth logout leaves no more than it says: the admini
 
 // @lesson -- red with the core's exchange cut as any request is (apps/cli/src/commands/auth.ts, signIn): whoever stopped a sign-in reads
 // `internal: The CLI failed`, with a failure to report.
-test('@lesson a sign-in that a signal cuts at the core\'s exchange, of gb auth login or of a first gb --admin, is refused as one cut at any other step: restart_login, the sign-in to make again, the exit status the signal\'s, and the keychain as it was', async (t) => {
+test('@lesson a sign-in that a signal cuts at the core\'s exchange, of gb auth login or of a first gb --admin, is refused as one cut at any other step: restart_login, the sign-in to make again, the exit status the signal\'s, and the keychain as it was; and one that the core refuses there, by the core\'s own refusal', async (t) => {
     const world = await keptWorld(t);
     const { tool } = world;
     const front = await fronted(t, world);
@@ -322,5 +322,9 @@ test('@lesson a sign-in that a signal cuts at the core\'s exchange, of gb auth l
         const cut = await started.done;
         const { code, detail } = JSON.parse(cut.stdout) as Record<string, string>;
         assert.deepEqual([cut.status, code, detail, tool.items()], [143, 'restart_login', 'the sign-in was interrupted', before], cut.stderr);
+        // Refused there by the core, and no signal come: the refusal is the core's.
+        front.arm((method, path) => method === 'POST' && path === '/v1/sessions', REFUSED);
+        const refused = await world.gb(args);
+        assert.deepEqual([refused.status, codeOf(refused), tool.items()], [3, 'unauthorized', before], refused.stderr);
     }
 });

@@ -1,7 +1,8 @@
 // How gb's process ends where whoever started it goes away or listens no more (apps/cli/src/gb.ts): its terminal closed as it opens it, and a
-// signal while what it wrote stands unread; how a sign-in ends at a signal, whatever it waits for (apps/cli/src/auth/authClient.ts); how the local MCP server ends with calls under way (apps/cli/src/mcp/server.ts), the whole way in
-// mcp.test.ts; and what a process keeps of its stdin's lines while it runs (apps/cli/src/nextLine.ts). Each process on a profile of the lesson's;
-// each step known by an event -- a line, a process that ended, a pipe that closed --, and one left behind ended with its lesson.
+// signal while what it wrote stands unread; how a sign-in ends at a signal, whatever it waits for (apps/cli/src/auth/authClient.ts); how the
+// local MCP server ends with calls under way (apps/cli/src/mcp/server.ts), the whole way in mcp.test.ts; and what a process keeps of its stdin's
+// lines while it runs (apps/cli/src/nextLine.ts). Each process on a profile of the lesson's; each step known by an event -- a line, a process
+// that ended, a pipe that closed --, and one left behind ended with its lesson.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -181,7 +182,9 @@ test('@lesson a signal ends a sign-in wherever it is, refused restart_login as i
 
 // @lesson -- red with a write under way given up where the server ends (apps/cli/src/mcp/server.ts, serveMcp): its host asks for it again, and has
 // it twice; or with one that does not come waited for without end, or left unanswered, its host told nothing of what may have been made.
-test('@lesson the local MCP server ends, by its stdin or by a signal, once the calls that may write are answered: one that comes as any; at the bound, one that does not, cut short, says that it may have been made and to look first, or that nothing was, where no client was made yet; what only reads, and what its host gave up, is answered nothing', async () => {
+test('@lesson the local MCP server ends, by its stdin or by a signal, once the calls that may write are answered: one that comes as any; at the bound, one that does not, cut short, says that it may have been made and to look first, or that nothing was, where no client was made yet; what only reads, and what its host gave up, is answered nothing', { timeout: 60_000 }, async () => {
+    /** The turns until `what`, which the server alone brings about, in few: the lesson's failure where it never does. */
+    const turnsTo = async (what: () => boolean, said: string) => { for (let turns = 0; !what(); turns += 1) { assert.ok(turns < 2_000, said); await sleep(0); } };
     for (const how of ['its stdin closed', 'a signal'] as const) {
         const [out, bounds, stopped] = [[] as string[], [] as number[], [] as string[]];
         const [stop, late] = [new AbortController(), new AbortController()];
@@ -218,10 +221,10 @@ test('@lesson the local MCP server ends, by its stdin or by a signal, once the c
         });
         await allThere;
         // The end begun: what only reads has been given up.
-        while (!stopped.includes('listSpaces')) await sleep(0);
+        await turnsTo(() => stopped.includes('listSpaces'), `${how}: what only reads is given up`);
         assert.deepEqual([[...stopped].sort(), out, bounds], [['given up', 'listSpaces'], [], [LAST_WRITES_MS]], how);
         answers.get('comes')!();
-        while (out.length === 0) await sleep(0);
+        await turnsTo(() => out.length > 0, `${how}: a write that comes is answered`);
         late.abort();
         assert.equal(await run, 0, how);
         const said = out.map((line) => JSON.parse(line) as { readonly id: string; readonly result: { readonly isError?: boolean; readonly content: ReadonlyArray<{ readonly text: string }> } })
