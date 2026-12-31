@@ -8,39 +8,43 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
-- **Bring every program of 1.0.0 to 1.0.1 or later before the server goes to this release**: the SDKs, `gb` and its local MCP server. A
-  job's answer holds a member more once its write is in its version, `laterStages`, below: a program of 1.0.0 refuses that answer whole,
-  `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail, though the write is made. One of
-  1.0.1 or later takes it.
-- **`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**, so that the commands of
-  those minutes open the browser once. In exchange, for those minutes whoever can read your keychain can act as the administrator, as they
-  could already act as you with the session of `gb auth login`; until now that session's key was never written anywhere. Nothing extends it,
-  and `gb auth status` says that one is kept, and until when. To keep none, as 1.0.3 did, write `gb --admin --no-keep`: the session is in
-  the process's memory alone, and is closed as the command ends. A script in which several people act under one profile, or one that signs
-  in as somebody else from one command to the next, needs it: a kept session acts as whoever signed in for it, which `gb` says where `gb
-  auth login` signed in another person. Where no keychain can keep the session, `gb --admin` does as 1.0.3 did.
+- **`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**, and signs in once. For
+  those minutes whoever runs as you, a coding agent among them, can act as the administrator, and nothing opens. To keep none, as before:
+  `--no-keep` on the line, or your profile's `gb profile add` line again with `--no-keep --force`.
+- **Unset `GB_API_KEY` and `GB_CLIENT_KEY` where you do not use them.** One set and empty, as a CI leaves a secret it was not given, now
+  stops every command that asks the core for anything, and the local MCP server: some went on with a session, as somebody else.
+- **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: with no format asked, help is now a person's text
+  there. Any other answer stays JSON at a terminal as well.
+- **Read `gb`'s exit status, never a line of its standard error, to know whether a command failed**: commands that succeed now say there
+  what they did.
 
 ### Added
 
 - `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
   `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`; a `gb auth login` of another person, kept
-  in the keychain, ends the one of whoever was there before.
+  in the keychain, ends the one of whoever was there before. A logout that could not end all says what may be left and what to run, its exit
+  status not 0; and a command, or a shell, administers as one person to its end.
+- **A profile that keeps no administrator's session**: `gb profile add … --no-keep` writes one under which each `gb --admin` signs in and
+  ends its session with it, as `--no-keep` has it do on one line. `gb auth status` says so.
 - **Help a person can read.** At a terminal, and with `--format text` anywhere, `gb --help` lists the commands by their groups, a line each
-  within the terminal's width, and `gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it
-  is required, and an example from the guide. Piped, or with `--format json`, help is JSON as before.
+  within the terminal's width, and `gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether
+  it is required, and an example from the guide. `gb --help --format text | less` reads the list page by page. Piped, or with `--format
+  json`, help is JSON as before.
 - A command's help in JSON names the flags every command takes too, `globalFlags`.
-- **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is its
-  first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
-  ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. In NDJSON it prints the job at each state a stage
-  is seen in, and on the standard error a line as each ends. Before a core of 1.0.x, which does not say how far they are, it says so and
-  waits as `--wait` does.
+- **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is
+  its first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
+  ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. It is 0 too where a later version of the document
+  took the write's place: a program looks at the outcome before it reads the records. In NDJSON it prints the job at each state a stage is
+  seen in, which may be fewer than it had, and on the standard error a line as each ends. Before a core of 1.0.x, which does not say how far
+  they are, it says so and waits as `--wait` does.
 - `getJob` and `edgeGetJob`, and so `gb jobs get`, the SDKs' `getJob` and `get_job` and the tool `genesysbrain_get_job`, answer how far a
-  write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records, each with its state, and its
-  end and its outcome once it has ended. `fields` takes the name too, and so a list some characters longer.
-- **A command says what it did.** Each command whose answer is empty -- the deletions, `gb keys revoke`, `gb auth logout` and
-  `gb auth rotate-key` -- says it in a line on the standard error, by the id of the thing and of its Space, or its project. And
-  `gb memories ingest`, `gb chat new` and `gb chat send`, where their line names no Space and the folder's manifest names several, say which
-  one they wrote in, the first. The local MCP server's ingest says it in its result, in a text after its answer's.
+  write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records, each with its state, and
+  its end and its outcome once it has ended. They answer it to whoever asks, `fields` `state,outcome,laterStages`, and to nobody else: a
+  read that names no `fields` is answered as in 1.0.3.
+- **A command says what it did.** Each command whose answer is empty -- the deletions, `gb keys revoke`, `gb auth logout` and `gb auth
+  rotate-key` -- says it in a line on the standard error, by the id of the thing and of its Space, or its project. And `gb memories ingest`,
+  `gb chat new` and `gb chat send`, where their line names no Space and the folder's manifest names several, say which one the write went
+  to, the first. The local MCP server's ingest says it in its result, in a text after its answer's.
 - **Lists on a line.** A flag whose value is a list of single values, such as `--unit-key`, `--operations` or `--spaces`, takes one JSON
   list too, `--unit-key '["berth","pilot"]'`, beside values parted by commas, which it takes as before. A value that begins with `[` is so
   read as JSON, and refused by `gb` where it is no such list; a name of `--clear` may still begin so. `--subject` takes a list a flag, its
@@ -56,11 +60,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Changed
 
-- `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records go on.
+- `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records may go on.
+- An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
+  so, with which, and to unset it or have it name a file.
 - The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.
   Every step that this project's core says is shorter.
-- **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: there, with no format asked, help is now a person's
-  text. Any other answer stays JSON at a terminal as well.
+- With no format asked, `gb`'s help at a terminal, a pseudo-terminal among them, is a person's text, where it was JSON.
 - The help of `gb auth login` lists what its line reads alone. `--nonce-salt`, `--provider-token` and `--use`, which it named and never read,
   since the command makes each by itself, are still taken, and the standard error says that they do nothing.
 
@@ -72,8 +77,14 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A session's item in the keychain that is for neither `data` nor `admin`, which no sign-in writes, is refused, `keychain_failed`.
 - `gb profile add` refuses as its `--client-id` the guide's own word for an id, between `<` and `>`, which made a profile no one could sign in
   with.
-- `gb mcp serve` ends at a `SIGTERM`, a `SIGINT` or a `SIGHUP` though its host leaves its input open: it waited for the next line. And any
-  `gb` sent one, whose output is there to read and nobody reads it, ends a second later: it waited for as long as its reader was there.
+- `gb mcp serve` ends at a `SIGTERM`, a `SIGINT` or a `SIGHUP` though its host leaves its input open: it waited for the next line. And a
+  `gb` sent one at a terminal that is open and reads nothing ends a second later: it waited for as long as the terminal was there.
+- **The local MCP server answers the writes under way as it ends.** Where its host closed its input it gave them up, and the host never
+  learned the id of a write that was made. It now waits three seconds at the most for them and answers each: one with no answer of its own
+  by then says that it may have been made, and to look before writing it again.
+- A sign-in that a signal stops as it begins, or that a closing terminal does, is refused as any other interrupted one: it printed a trace.
+- On Linux, where the keychain's tool fails, `gb auth logout` and `gb auth rotate-key` say so, `keychain_failed`: they said that there was
+  no session.
 - On a Mac, a `gb` whose terminal closed as it opened it never ended.
 - `./tools/up` says of the identity provider and of the models which one holds, yours or the double: the line of yours named the double too.
 - The declared command line (`packages/surface/emitted/cli.json`) names no keychain on Windows any more, which `gb` has never had.

@@ -722,21 +722,6 @@
         "reason": "The lesson calls a function of the CLI's by the module it was in: followJob is in apps/cli/src/commands/jobs.ts now. No one who calls the product names either; with that path in its place the suite's five lessons pass."
     },
     {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/adoption.test.ts:57: gb keys adopt warns of a key this machine's keychain held; the retry with the same Idempotency-Key and the new key finds the first job and writes nothing twice",
-        "says": [
-            "gb jobs get …getJob 200: an answer off its declared schema, 1 error…"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/bridge.test.ts:94: the CLI bridge: a POSIX shell program with no SDK runs gb from its PATH, follows a job's stream to its end, and reads each class of exit status off the real server, never a secret",
-        "says": [
-            "gb 1.0.0…getJob 200: an answer off its declared schema, 1 error…",
-            "0 -> 1"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
-    },
-    {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
             "components.parameters.Fields.schema: maxLength: 74 -> 86",
@@ -764,56 +749,6 @@
             "paths./v1/sessions.post: description: …keeps with it, in the system's keychain…"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:245: @lesson gb --admin before a command of the data plane opens no session, with an agent's key and with the data session: no flow at the provider, no session minted or closed, no word of one, the same requests and answer as without --admin; a command of the administration, and one of any session, open theirs",
-        "says": [
-            "gb jobs get …getJob 200: an answer off its declared schema, 1 error…"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cost.test.ts:83: each step of the agent's scenario through the CLI makes its operation's requests and, besides them, only those it has a reason for",
-        "says": [
-            "gb jobs get --wait …getJob 200: an answer off its declared schema, 1 error…"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/mcp.test.ts:703: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/call genesysbrain_get_job: the job the ingest answered, once the worker ended it; with fields \"state\", its id and state alone",
-        "says": [
-            "…getJob 200: an answer off its declared schema, 1 error…"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/pythonSdk.test.ts:132: @lesson the Python SDK ingests sealed against the real server, reads its job with ?fields=state and follows it to its end, then finds the page by a question sealed in its Space, the rows masked; asked for an answer and its reason, the reply whole, its answer member beside the rows, an answer beyond the memory false as stated on no row; printing no secret",
-        "says": [
-            "{ jobId: '…', state: 'succeeded' } -> undefined"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/scenario.test.ts:64: a person signs in once and makes a project, an app and a key; the agent then ingests sealed and reads its job, with no browser and no secret in its output",
-        "says": [
-            "…getJob 200: an answer off its declared schema, 1 error…",
-            "0 -> 1"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/sdk.test.ts:50: the agent's scenario through the SDK: a workspace and a key under an administrator's session, a sealed ingest with the key, its job to its end",
-        "says": [
-            "response_invalid: getJob 200: an answer off its declared schema, 1 error…"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/product/up.test.ts:405: the product, turned on by ./tools/up in an empty folder on an empty database and driven from outside: gb signs in, makes a project, a Space and a key, ingests a document, searches with an answer, a name marked shown to the release's destination, calls a tool; the edge and the hosted MCP answer a search; what comes back is masked, the names nowhere in the database or a line; told to stop, what is in flight answered and nothing left but the folder and its database; turned on again, both found, the models the settings' file's; one of its processes gone, the others ended; killed, a search in flight, its keeper ending what it started in their order, the search answered, nothing left",
-        "says": [
-            "gb memories ingest …getJob 200: an answer off its declared schema, 1 error…"
-        ],
-        "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/admin.test.ts:61: the administrator's session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request",

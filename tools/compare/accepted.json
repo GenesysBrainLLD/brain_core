@@ -1,7 +1,7 @@
 [
     {
         "change": "gb --admin: another reading of a command: store {\"default\":\"memory\",\"kinds\":[\"memory\"]} is {\"default\":\"keychain\",\"kinds\":[\"keychain\",\"memory\"]}",
-        "reason": "The store says where the CLI keeps the administrator's session, and no command prints it: what gb --admin prints and its exit statuses stay the same. The session is kept so that an administrator signs in once in its 15 minutes; --no-keep holds it in memory alone.",
+        "reason": "The store says where the CLI keeps the administrator's session, and gb describe --admin, which prints this command's description, lists the keychain now: what gb --admin prints and its exit statuses stay the same. The session is kept so that an administrator signs in once in its 15 minutes; --no-keep holds it in memory alone.",
         "changelog": "`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it"
     }
 ]
