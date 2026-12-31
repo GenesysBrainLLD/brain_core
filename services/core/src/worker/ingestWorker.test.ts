@@ -2168,6 +2168,45 @@ test('@lesson a page that comes after the brief before it was written waits anew
     gated.openAll();
 });
 
+// @lesson -- red with every brief after one that was lost due at once (documentStages.ts, briefWaiting, waiting_since): the pages of a burst after two slow ones had a brief each,
+// each thrown away with the next page.
+test('@lesson after a brief that began at once and was lost as the one before it, the next one waits: pages that come quickly after slow ones begin no brief each', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const base = answering();
+    let letGo!: () => void;
+    const answered = new Promise<void>((resolve) => { letGo = resolve; });
+    let begun = 0;
+    const transport: typeof base = {
+        attempts: base.attempts,
+        chat: async (request, options) => {
+            if (options.caller.startsWith(BRIEF_CALLER)) {
+                begun += 1;
+                await answered;
+            }
+            return base.chat(request, options);
+        },
+    };
+    // Places for two briefs at once, as the masker declares them.
+    const w = await waitingWorker(t, { masker: { ...stagesMasker(), places: () => 4 }, models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
+    const sourceDoc = `pdf_${'5c'.repeat(8)}`;
+    const pages = [1, 2, 3, 4].map((n) => aPage(p, 4900 + n, sourceDoc, n));
+    const committedAt = async (n: number, at: number) => {
+        w.setNow(at);
+        await enqueueIngestJob(s.db, pages[n]!, new Date(T0 + at));
+        await until(t, async () => (await stagesOf(pages[n]!)).length >= 2, `page ${n + 1}'s version committed`);
+        return briefOf(pages[n]!);
+    };
+    await committedAt(0, 0);
+    await w.firedAt(10_000);
+    await until(t, () => begun === 1, 'the first\'s brief under way');
+    assert.equal((await committedAt(1, 12_000)).at, 12_000, 'the control: the second\'s at once');
+    await until(t, () => begun === 2, 'the second\'s brief under way');
+    const [third, fourth] = [await committedAt(2, 13_000), await committedAt(3, 14_000)];
+    assert.deepEqual([[third.at, third.waiting], [fourth.at, fourth.waiting], begun], [[23_000, true], [24_000, true], 2]);
+    letGo();
+});
+
 test('a document deleted while its brief waits: at its instant the brief finds none, and ends with no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
