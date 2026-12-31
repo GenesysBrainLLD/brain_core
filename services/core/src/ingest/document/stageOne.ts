@@ -403,8 +403,8 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
         const pages = plan.taken.map((page) => ({ page, family: sealedFamilyOf(resealed.get(page.jobId) ?? page.sealed, page.tier3Ns, typeMaps.get(page.jobId) ?? page.typeMap) }));
         const written = (page: HeldPage) => rows.filter((p) => p.page === page.page).length;
         // A page sent alone may be followed by the next, which replaces the version its brief is of: the brief waits for it. A version sent whole is complete by its own
-        // list, a memory and an item have one page, and a typed write asks no brief: none of them waits.
-        const alone = !source.receipt.whole && plan.typed === null && PDF_DOCUMENT_ID.test(document.sourceDoc);
+        // list, and a memory, an item and a typed write are of no document of pages: none of them waits.
+        const alone = !source.receipt.whole && PDF_DOCUMENT_ID.test(document.sourceDoc);
         const waits = alone && ports.briefWait !== undefined ? { ...ports.briefWait, replaced: document.version } : undefined;
         const forms = new Map<string, WrittenForm>();
         for (const p of rows) for (const form of writtenAsOne(p.text)) forms.set(`${form.longForm}\u0000${form.shortForm}`, form);

@@ -520,8 +520,7 @@ export async function readStageLaterSource(db: Executor, job: Pick<StageJob, 'pr
         // The project's row read once, by its key: its records' switch and its masking profile.
         project: sql<[boolean, unknown] | null>`(SELECT pg_catalog.jsonb_build_array(p.record_extraction, ${profileOfRow(sql`p.masking_version`, sql`p.masking_off`)})
             FROM core.projects AS p WHERE p.project_id = ${job.projectId})`.as('project'),
-        newerToCome: sql<boolean>`${job.stage === 2 && briefWait !== undefined ? newerToCome(job, briefWait, documents.receivedVersion, documents.openVersion) : sql`false`}`
-            .as('newer_to_come'),
+        newerToCome: sql<boolean>`${briefWait === undefined ? sql`false` : newerToCome(job, briefWait, documents.receivedVersion, documents.openVersion)}`.as('newer_to_come'),
     }).from(documents).where(and(theDocument(job), isNull(documents.withheldAt)));
     if (row === undefined) return null;
     const carried = carriedOf({
