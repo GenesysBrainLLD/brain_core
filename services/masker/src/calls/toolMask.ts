@@ -71,8 +71,9 @@ export async function toolMask(call: ToolMaskCall, deps: QuestionCallDeps, signa
     const names: Names = { fields: typed?.fields ?? new Set(), unknown: new Set(typed !== null && typed.fields === null ? [typed.member] : []) };
     const texts: ToolText[] = [];
     let masked: readonly string[] = [];
-    const take: Take = (text, of) => {
-        const at = texts.push({ text, ...(of === undefined ? {} : { of: { type: admitted.payload.call[typed!.member] as string, ...of } }) }) - 1;
+    const take: Take = (text, { field, part, within } = {}) => {
+        const of = field === undefined ? undefined : { type: admitted.payload.call[typed!.member] as string, field, ...(part === undefined ? {} : { part }) };
+        const at = texts.push({ text, ...(of === undefined ? {} : { of }), ...(within === undefined ? {} : { within }) }) - 1;
         return () => masked[at]!;
     };
     const built = names.unknown.size > 0 ? [] : Object.entries(admitted.payload.call).map(([name, value]) => [name, walk(value, entry[name]!, take, names, name)] as const);

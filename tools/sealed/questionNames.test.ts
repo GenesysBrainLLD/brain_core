@@ -100,8 +100,9 @@ const crowded = async (world: SealedWorld, most: number) => {
 
 // @lesson -- red with the type of a name told where it is among those handed with their words alone (services/core/src/repositories/vocabularySummary.ts, `types`;
 // services/masker/src/pipeline/heldTags.ts, storesOf): past KNOWN_IDENTITIES_BOUND names that more texts show, a rare one, which a model misses in a question, is
-// asked by its word, that no row shows, and goes to the core and to the answering model in clear.
-test('@lesson a name rarer than every one that a call is handed takes its tag in a search\'s question, a turn and a tool\'s words and values, and finds its row', { timeout: 120_000 }, async (t) => {
+// asked by its word, that no row shows, and goes to the core and to the answering model in clear; red with that tag asked where the store looks for a text inside another
+// (services/masker/src/calls/toolMembers.ts, `within`): it stands in the place of letters that longer words hold too.
+test('@lesson a name rarer than every one that a call is handed takes its tag in a search\'s question, a turn and a tool\'s words and whole values, and finds its row; a part of a line\'s text is asked by its letters', { timeout: 120_000 }, async (t) => {
     // A model that reads the name where a page says who it is, and nowhere else.
     const world = await sealedWorld(t, { ner: { ...nerDouble(), detect: async (texts) => texts.map((text) => [...text.matchAll(/Varnholt Quay(?= signed)/gu)].map(({ index: at, 0: name }): NerSpan => (
         { start: at, end: at + name.length, type: 'ORGANIZATION', category: 'organization', score: 0.9 }))) } });
@@ -127,8 +128,10 @@ test('@lesson a name rarer than every one that a call is handed takes its tag in
         assert.equal(answer.status, 200, JSON.stringify(answer.body));
     };
     await tool('record_search', { query: asks });
-    await tool('records', { type: 'table_line', where: { contains: 'Varnholt Quay' } });
-    assert.deepEqual(seen, [['question', asked, false], ['turn', asked, false], ['tool', { query: asked }, false], ['tool', { type: 'table_line', where: { contains: tag } }, false]], 'never handed among the names, asked by its tag');
+    await tool('records', { type: 'table_line', where: { cell: { 'Varnholt Quay': '12' } } });
+    assert.deepEqual(seen, [['question', asked, false], ['turn', asked, false], ['tool', { query: asked }, false], ['tool', { type: 'table_line', where: { cell: { [tag]: '12' } } }, false]], 'never handed among the names, asked by its tag');
+    await tool('records', { type: 'table_line', where: { contains: 'varnholt quay', contains_any: ['Varnholt Quay', 'depot'], cell: { Firm: 'Varnholt Quay' } } });
+    assert.deepEqual(seen.at(-1), ['tool', { type: 'table_line', where: { contains: 'varnholt quay', contains_any: ['Varnholt Quay', 'depot'], cell: { Firm: 'Varnholt Quay' } } }, false]);
     assert.deepEqual(await world.holding('Varnholt Quay'), [], 'nothing in clear in the core');
 });
 
