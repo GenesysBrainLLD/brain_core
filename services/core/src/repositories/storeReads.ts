@@ -10,7 +10,7 @@
 // `search-reached-through-its-doors`).
 
 import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, lte, not, or, sql, type SQL, type SQLWrapper, type Subquery, type WithSubquery } from 'drizzle-orm';
-import { parseTags, REDACTED, VALUE_HIDDEN_ANYWHERE } from '../../../../packages/gbtag/src/index.ts';
+import { CARD_OPENS, parseTags, REDACTED, VALUE_HIDDEN_ANYWHERE } from '../../../../packages/gbtag/src/index.ts';
 import { unionAll, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import { CONTEXT_DOCUMENTS, CONTEXT_VERSIONS, type AnswerRestingRow, type DerivedSourceWrite, type SealedResult, type WireWrap } from '../../../../packages/masker-wire/src/index.ts';
@@ -381,14 +381,14 @@ const sameText = (column: Column, value: string): SQL => {
     const written = asRowsWrite(value);
     return written.length > 1 ? lowerIn(column, written) : sql`(pg_catalog.lower(${column}) = pg_catalog.lower(${value}::pg_catalog.text))`;
 };
-/** A text as it shows itself: what stands in it for a value that it hides, a character that no text asked writes, but for the digits a card shows. */
-const shownOf = (text: Column | SQL): SQL => sql`pg_catalog.regexp_replace(${text}, ${sql.raw(`'${VALUE_HIDDEN_ANYWHERE}', E'\\x01\\\\1\\x01', 'g'`)})`;
+/** A text as it shows itself: what hides a value in it a character that no text asked writes, and of a card the digits alone. */
+const shownOf = (text: Column | SQL): SQL => sql`pg_catalog.regexp_replace(pg_catalog.replace(${text}, ${sql.raw(`'${CARD_OPENS}', '*'), '${VALUE_HIDDEN_ANYWHERE}', E'\\x01', 'g'`)})`;
 /** Whether a text asked holds a tag, which it looks for in what a row stores; any other is looked for in what the row shows. */
 const asksATag = (text: string): boolean => parseTags(text).length > 0 || text.includes(REDACTED);
 /** Whether a text holds one asked, letters' case aside, read as it is stored first: few hold it there, and it shows none that it does not store. */
 const holds = (held: Column | SQL, asked: SQL, ofATag: SQL): SQL => {
     const writes = (text: Column | SQL) => sql`pg_catalog.strpos(pg_catalog.lower(${text}), pg_catalog.lower(${asked})) > 0`;
-    return sql`(CASE WHEN ${writes(held)} THEN ${ofATag} OR pg_catalog.strpos(${held}, '[') = 0 OR ${writes(shownOf(held))} ELSE false END)`;
+    return sql`(CASE WHEN ${writes(held)} THEN ${ofATag} OR ${writes(shownOf(held))} ELSE false END)`;
 };
 /** The texts asked of a list, each as the rows may write it, and whether it holds a tag: `asked(text, of_a_tag)`. */
 const askedTexts = (texts: readonly string[]): SQL => {

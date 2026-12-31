@@ -4,7 +4,7 @@
 // one compares them with each name's tag in one writing; any other identity has one tag.
 
 import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
-import { NAME_TAG_ANYWHERE, ONE_NAME, parseTags, tier12Tag, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
+import { ONE_NAME, parseTags, tier12Tag, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
 import { retyped } from '../ingest/contract.ts';
 import { IDENTITY_TAG, NAME_TYPES } from '../schema/columns.ts';
 
@@ -24,9 +24,12 @@ export function tagsOfTag(tag: string): readonly string[] {
     return one?.kind !== 'tier12' || one.start !== 0 || one.end !== tag.length ? [tag] : tagsOfIdentity(one.type, one.id);
 }
 
-/** A text of a statement with each name's tag in one writing (packages/gbtag, oneWriting): one that holds no bracket, as most, is itself. */
-export const inOneWriting = (text: SQLWrapper): SQL<string> => sql<string>`(CASE WHEN pg_catalog.strpos(${text}, '[') > 0
-    THEN pg_catalog.regexp_replace(${text}, ${sql.raw(`'${NAME_TAG_ANYWHERE}'`)}, ${sql.raw(`'${ONE_NAME}\\1]'`)}, 'g') ELSE ${text} END)`;
+/**
+ * A text of a statement with each name's tag in one writing (packages/gbtag, oneWriting), by how each of them begins: the escape leaves no other text that
+ * begins so (docs/architecture/formats/tags.md).
+ */
+export const inOneWriting = (text: SQLWrapper): SQL<string> => NAME_TYPES.reduce<SQL<string>>((written, type) =>
+    sql<string>`pg_catalog.replace(${written}, ${sql.raw(`'[${type}_', '${ONE_NAME}'`)})`, sql<string>`${text}`);
 
 /** The ids of the names whose tags a text holds, each once. */
 const namesIn = (text: string): readonly string[] => [...new Set(parseTags(text).flatMap((tag) => (tag.kind === 'tier12' && isName(tag.type) ? [tag.id] : [])))];

@@ -6,6 +6,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { parseTags, REDACTED } from '../../../../packages/gbtag/src/index.ts';
 import { spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
 import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
@@ -13,9 +14,9 @@ import type { Executor } from '../../../../packages/db/src/index.ts';
 import { CLASS_IDENTITIES_MOST, publishGeneration } from '../repositories/identityGenerations.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import {
-    readAgentContext, readAnswerMaterial, readCountedPassages, readCountedRecords, readUnitHistory, readLinesAsRows, readNamePairs, readPassagePlaces, readRecordPlaces, readRoles, readTraversal,
-    readWrittenAsOne,
-    searchRecords, type StoreRead,
+    readAgentContext, readAnswerMaterial, readCountedPassages, readCountedRecords, readUnitHistory, readLinesAsRows, readNamePairs, readPassagePlaces, readRecordPlaces, readRoles, readTableLines,
+    readTraversal, readWrittenAsOne,
+    searchRecords, type LineFilter, type StoreRead,
 } from '../repositories/storeReads.ts';
 import { interleavedClient } from '../repositories/testing/interleaved.ts';
 import { sessionProof } from '../repositories/testing/classesWorld.ts';
@@ -27,6 +28,7 @@ import { IDENTITY_TAG_ANYWHERE } from '../schema/columns.ts';
 import { recordTypes } from '../schema/index.ts';
 import { contextDocumentOf, contextTypeOf } from '../answer/serve.ts';
 import { setKeyOf } from '../answer/reads.ts';
+import { seeded } from '../answer/testing/interference.ts';
 import {
     GRAPH_CAP, PARTICIPANTS_SHOWN, RECORD_SEARCH_BEST, REPLY_CHARACTERS, entity, graph, readPage, recordSearch, records,
     type Edge, type EntityReply, type GraphReply, type Id, type PageReply, type ReadSet, type RecordSearchReply, type RecordsReply, type RowPart, type UnitRow,
@@ -1879,7 +1881,7 @@ test('@lesson each tool reads a name\'s rows under each type they write it by, w
 
 // @lesson -- red with a part looked for in what a row stores (storeReads.ts, holds): `698` meets the digits of an identifier's tag, `ada` those of any,
 // and rows come back that show no such thing; red with one that holds a tag looked for outside the tags, a card's digits, which its row shows, not found, or
-// a part found across what stands on two sides of a tag.
+// a part found across what stands on two sides of a tag; and red with a bracket of a text's own, `[ada]`, taken for a tag.
 test('@lesson a part asked of a field, of a table\'s lines or of a cell is looked for in what the row shows, outside its tags; one that holds a tag, in what it stores', async () => {
     const doc = documentId(0xef), [code, value, card] = ['[IDENTIFIER_0a698ada00000000]', `[AMOUNT_${'face'.repeat(4)}_12]`, '[CARD_*4698]'];
     const objects = [`Lamp ${code}`, `${value} for a lamp`, `Lamp 698, by ${code}`, `Paid by ${card}`, 'Lamp of Ada', '[REDACTED]', `Lamp${code}post`, `Bay 6${code}98`];
@@ -1895,8 +1897,24 @@ test('@lesson a part asked of a field, of a table\'s lines or of a cell is looke
             assert.deepEqual(all, all.map(() => all[0]), `${part}: a field, a line's words, one of several, a cell`);
             return all[0];
         };
-        for (const [part, held] of [['698', [2, 3]], ['ada', [4]], ['ADA', [4]], ['face', []], ['person', []], ['identifier', []], ['_12', []], ['red', []], ['card', []], ['*4698', [3]], ['[', []], [']', []], ['lamppost', []],
+        for (const [part, held] of [['698', [2, 3]], ['ada', [4]], ['ADA', [4]], ['face', []], ['person', []], ['identifier', []], ['_12', []], ['red', []], ['card', []], ['*4698', [3]], ['[', []], [']', [3]], ['lamppost', []],
             ['lamp', [0, 1, 2, 4, 6]], ['for a lamp', [1]], [code, [0, 2, 6, 7]], [`Lamp ${code}`, [0]], [value, [1]], [card, [3]], ['[REDACTED]', [5]]] as const) assert.deepEqual(await found(part), held, part);
+        // Drawn: texts of tags, of brackets like them and of words, each part a stretch of one of them, whatever it cuts; asked alone and beside another.
+        const next = seeded(698), pick = <T>(list: readonly T[]) => list[Math.floor(next() * list.length)]!;
+        const pieces = [code, value, card, '[REDACTED]', `[PERSON_${'ada0'.repeat(4)}]`, `[EMAIL_${'6980'.repeat(4)}]`, '⟦REF_698]', '⟦PERSON_698]', '⟦CARD_*46]', '[12]', '[ada]', '[Ada 698]', '[', ']', 'Ada', 'face', '698', 'person', 'card 4698', 'Lamp', ', ', ' '];
+        const texts = Array.from({ length: 240 }, () => Array.from({ length: 1 + Math.floor(next() * 5) }, () => pick(pieces)).join(pick(['', ' '])));
+        const parts = Array.from({ length: 260 }, () => { const text = pick(texts), from = Math.floor(next() * text.length); return text.slice(from, from + 1 + Math.floor(next() * pick([3, 9, 30]))); }).map((part) => pick([part, part.toUpperCase(), part.toLowerCase()]));
+        const shown = (text: string) => parseTags(text).reduceRight((left, tag) => `${left.slice(0, tag.start)}${tag.kind === 'card' ? `*${tag.last4}]` : '\u0001'}${left.slice(tag.end)}`, text).replaceAll(REDACTED, '\u0001');
+        const holds = (text: string, part: string) => (parseTags(part).length > 0 || part.includes(REDACTED) ? text : shown(text)).toLowerCase().includes(part.toLowerCase());
+        await s.sql.begin(async (tx) => { await tx`SET LOCAL session_replication_role = replica`; await tx`INSERT INTO core.table_lines ${tx(['', ...texts].map((text, i) => ({ project_id: PROJECT, document_id: doc, table_no: 2, line_no: i + 1, page: 2, ordinal: 2, cells: [text] })))}`; });
+        const lines = async (filter: LineFilter) => (await readTableLines(s.db, { ...AS_QUILL, documentIds: [doc], tables: [2], ...filter, take: { rows: texts.length + 1 } })).rows.map((row) => row.lineNo - 2).filter((line) => line >= 0);
+        const outside = { some: 0, inATag: 0 };
+        for (const part of parts) {
+            const expected = texts.flatMap((text, i) => (holds(text, part) ? [i] : []));
+            assert.deepEqual([await lines({ containsAll: [part] }), await lines({ containsAny: ['no such word', part] })], [expected, expected], JSON.stringify(part));
+            outside.some += +(expected.length > 0); outside.inATag += +texts.some((text, i) => text.toLowerCase().includes(part.toLowerCase()) && !expected.includes(i));
+        }
+        assert.ok(outside.some > 150 && outside.inATag > 60, `the control: ${JSON.stringify(outside)}`);
     } finally { await deleteDocument(doc); }
 });
 

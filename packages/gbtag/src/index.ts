@@ -5,7 +5,7 @@
 // masker-reaches-no-core): the one copy is here.
 
 export {
-    NAME_TAG_ANYWHERE, ONE_NAME, REDACTED, TIER12_TYPES, TIER3_TYPES, VALUE_HIDDEN_ANYWHERE, cardTag, oneWriting, parseTags, tagAt, tier12Tag, tier3Tag,
+    CARD_OPENS, ONE_NAME, REDACTED, TIER12_TYPES, TIER3_TYPES, VALUE_HIDDEN_ANYWHERE, cardTag, oneWriting, parseTags, tagAt, tier12Tag, tier3Tag,
     type ParsedTag, type Span, type Tier12Type, type Tier3Type,
 } from './grammar.ts';
 export { BRACKET_ESCAPE_PAIRS, ESCAPE, decodeMasked, escapeAt, escapeLiterals, tagFormEnd, unescapeLiterals } from './escape.ts';

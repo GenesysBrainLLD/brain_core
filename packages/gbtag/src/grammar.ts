@@ -61,12 +61,11 @@ export function parseTags(text: string): Array<ParsedTag & Span> {
 }
 
 /**
- * A name's tag under any of its types, as the text of a pattern whose one group is the name's id, and how its one writing begins, of a form that no
- * tag has: a name has one id whatever its type (docs/architecture/formats/tags.md), and two rows may write it under two.
+ * How the one writing of a name begins, of a form that no tag has: a name has one id whatever its type (docs/architecture/formats/tags.md), and two rows may
+ * write it under two.
  */
-export const NAME_TAG_ANYWHERE = '\\[(?:PERSON|ORGANIZATION|LOCATION)_([0-9a-f]{16})\\]';
 export const ONE_NAME = '[NAME_';
-const NAMES_ANYWHERE = new RegExp(NAME_TAG_ANYWHERE, 'gu');
+const NAMES_ANYWHERE = /\[(?:PERSON|ORGANIZATION|LOCATION)_([0-9a-f]{16})\]/gu;
 
 /** A masked text with each name's tag in one writing whatever its type: what two texts are compared by where a name's type tells nothing apart. */
 export function oneWriting(text: string): string {
@@ -74,11 +73,11 @@ export function oneWriting(text: string): string {
 }
 
 /**
- * What stands in a masked text in the place of a value, wherever it is, as the text of a pattern whose one group is what it shows of the value: the last
- * digits of a card, and nothing of any other.
+ * What stands in a masked text in the place of a value and shows nothing of it, wherever it is, as the text of a pattern: any tag but a card's, and REDACTED. No text of a
+ * value's own reads so, for the escape (escape.ts) leaves none that begins as a tag does. And how a card's tag begins, before the digits that it shows.
  */
-export const VALUE_HIDDEN_ANYWHERE = `\\[(?:(?:${TIER12_TYPES.join('|')})_[0-9a-f]{16}|(?:${TIER3_TYPES.join('|')})_[0-9a-f]{16}_[1-9][0-9]{0,5}`
-    + `|CARD_(\\*[0-9]{4})|${REDACTED.slice(1, -1)})\\]`;
+export const VALUE_HIDDEN_ANYWHERE = `\\[(?:[A-Z]+_[0-9a-f_]+|${REDACTED.slice(1, -1)})\\]`;
+export const CARD_OPENS = '[CARD_*';
 
 const isCounter = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= MAX_COUNTER;
 
