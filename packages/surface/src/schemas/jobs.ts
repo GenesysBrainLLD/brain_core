@@ -169,13 +169,13 @@ export const Job = component('Job', annotate(z.strictObject({
     documentId: documentNamed.documentId.optional(),
     version: documentNamed.version.optional(),
     laterStages: annotate(z.array(LaterStage).max(2), {
-        description: "The stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the "
+        description: "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the "
             + 'first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended '
             + 'otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where '
             + 'the version after it took it in.',
     }).optional(),
 }), {
-    description: 'A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; '
+    description: 'A job, from its row: jobId and state always, the others chosen with ?fields=, all of them but laterStages without it; '
         + 'finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. '
         + 'Never its body, which the row holds while the job waits or runs.',
 }));

@@ -25,7 +25,7 @@ import { BOUND, SUITES, honestCommitted } from './variants/prove.ts';
  * site of the boundary's common response in gate.ts, the 7 after the 58.
  */
 const PORT_VIEW_COUNT = 58 + 7;
-const PORT_RULE_COUNT = 152;
+const PORT_RULE_COUNT = 156;
 const PORT_SCHEMA_COUNT = 25 + 3 + 2;
 const PORT_CONDITION_COUNT = 16;
 

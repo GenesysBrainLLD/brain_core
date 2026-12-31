@@ -15,7 +15,7 @@ import {
 } from './jsonSchema.ts';
 import {
     ADMIN_WRITES, ADOPTION, B64URL_43, BOUND_SCHEMES, CONTENT_OPS, CONTENT_REPLY_OPS, CREDENTIAL, DATA_PLANE_OPS, DELEGATION_COST, EDGE_CONSENT,
-    EDGE_TOKENS, FILE_FLAG, HISTORY_OPS, IDEMPOTENCY, IDEMPOTENCY_EXEMPT, IDEMPOTENT_CREATIONS, JOB_FIELDS, JOB_RETENTION_SECONDS, LATER_STAGE_FIELDS,
+    EDGE_TOKENS, FILE_FLAG, HISTORY_OPS, IDEMPOTENCY, IDEMPOTENCY_EXEMPT, IDEMPOTENT_CREATIONS, JOB_FIELDS, JOB_FIELDS_ASKED, JOB_RETENTION_SECONDS, LATER_STAGE_FIELDS,
     JOB_STATUS_OPS, JWE_COMPACT_EMPTY_KEY, MASKED_INPUT_OPS, METHODS, NEVER_FIELDS_OF_A_JOB, NO_CREDENTIAL_OPS, OAUTH_OPS, OP_EXTENSIONS,
     PAGES, PLANES, PLANE_SCHEMES, PROOF, READ_HEADERS, RENDERED_PROFILE, REPEATABLE_WRITES, REPLY_PROFILE, RESPONSE_ROLES, ROLE_TABLE, ROTATION, SAFE_OPS, SECRET_OPS,
     SESSION_ROLE_BEFORE_USE, SESSION_USE, SESSION_USE_OF, STABILITY, STORE_KINDS, TOOL_NAME, WINDOW_BASIS, isSecretName,
@@ -664,6 +664,10 @@ function checkRoles(src: Source, method: string, path: string, op: JsonObject, w
             if (!sameSet(props, JOB_FIELDS)) {
                 problem(src.name, w, `${id}: the job status's properties ${pyRepr(sorted(props))} are not the job's fields ${pyRepr(sorted(JOB_FIELDS))}: never the job's body, under any name`);
             }
+            const asked = new Set(Array.isArray(op['x-gb-fields-asked']) ? op['x-gb-fields-asked'] as string[] : []);
+            if (!sameSet(asked, JOB_FIELDS_ASKED)) {
+                problem(src.name, w, `${id}: the job's fields answered only where asked ${pyRepr(sorted(asked))} are not ${pyRepr(sorted(JOB_FIELDS_ASKED))}: a client of the first release refuses an answer with a field it does not know`);
+            }
             if (target.additionalProperties !== false) {
                 problem(src.name, w, `${id}: the job status ${of} is open: its fields are a closed list (additionalProperties false), never the job's body under any name`);
             }
@@ -1135,6 +1139,12 @@ export function checkSource(src: Source, outcomes: WorkerOutcomes | null, units:
                 always = [];
             }
             for (const name of always) if (!(fields as Json[]).includes(name)) problem(src.name, w, `x-gb-fields-always ${pyStr(name)} is not in x-gb-fields`);
+            const asked = op['x-gb-fields-asked'] as Json | undefined;
+            if (!isNone(asked) && (!Array.isArray(asked) || asked.length === 0)) problem(src.name, w, 'x-gb-fields-asked is not a list of names');
+            for (const name of Array.isArray(asked) ? asked : []) {
+                if (!(fields as Json[]).includes(name)) problem(src.name, w, `x-gb-fields-asked ${pyStr(name)} is not in x-gb-fields`);
+                if (always.includes(name)) problem(src.name, w, `x-gb-fields-asked ${pyStr(name)} is in x-gb-fields-always too`);
+            }
             let of = op['x-gb-fields-of'] as Json | undefined;
             let target = typeof of === 'string' ? src.resolve(of) : undefined;
             if (isNone(of)) {

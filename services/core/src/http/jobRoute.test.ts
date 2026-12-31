@@ -98,7 +98,10 @@ const shown = (reply: { status: number; headers: Headers; body: unknown }) => ({
     headers: Object.fromEntries([...reply.headers].filter(([name]) => !['date', 'connection', 'keep-alive'].includes(name))),
 });
 
-test('the subject that enqueued a job reads it: 200, every field without ?fields=, Retry-After while it waits; one statement, no call to the identity provider', WAITS, async (t: TestContext) => {
+// @lesson -- red with the later stages answered, or read, where nobody asked for them (jobRoute.ts, asksLaterStages; ingestJobs.ts,
+// laterStagesAsked): a client of the first release refuses the whole job for a member it does not know, and each read of a job, one every two
+// seconds of every client that waits, would pay for them.
+test('@lesson the subject that enqueued a job reads it: 200, every field but the later stages without ?fields=, Retry-After while it waits; one statement, which reads no later stage, no call to the identity provider; the later stages where ?fields= names them', WAITS, async (t: TestContext) => {
     const accepted = await ingested('member');
     const { jobId } = accepted.body as { jobId: string };
     const location = accepted.headers.get('location');
@@ -106,7 +109,7 @@ test('the subject that enqueued a job reads it: 200, every field without ?fields
     const reply = await read(bearers.member, location as string, t.signal);
     assert.equal(reply.status, 200, JSON.stringify(reply.body));
     const job = reply.body as Record<string, unknown>;
-    assert.deepEqual(Object.keys(job).sort(), ['attempts', 'documentId', 'enqueuedAt', 'jobId', 'kind', 'laterStages', 'state', 'version']);
+    assert.deepEqual(Object.keys(job).sort(), ['attempts', 'documentId', 'enqueuedAt', 'jobId', 'kind', 'state', 'version']);
     assert.deepEqual([job.jobId, job.kind, job.state, job.attempts], [jobId, 'ingest', 'queued', 0]);
     assert.ok(Job.safeParse(job).success, 'the declared Job takes it');
     assert.equal(reply.headers.get('retry-after'), String(JOB_RETRY_AFTER_SECONDS));
@@ -115,6 +118,10 @@ test('the subject that enqueued a job reads it: 200, every field without ?fields
     assert.match(reply.statements[0], /"authentication_sessions"/);
     assert.match(reply.statements[0], /"ingest_jobs"/);
     assert.doesNotMatch(reply.statements[0], /"request"/, 'the job\'s body is not even read');
+    assert.doesNotMatch(reply.statements[0], /later_stages/, 'nor its version\'s later stages');
+    const asked = await read(bearers.member, `${location as string}?fields=laterStages`, t.signal);
+    assert.deepEqual([asked.body, asked.statements.length], [{ jobId, state: 'queued', laterStages: [] }, 1]);
+    assert.match(asked.statements[0], /"later_stages"/);
     assert.equal(reply.verified, 0, 'no verification by the identity provider');
     assert.deepEqual(reply.outcome, { jobId, state: 'queued' });
     // HEAD: the same route and its one statement, its body left out.

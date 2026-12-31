@@ -122,7 +122,8 @@ test('the claim of first stages alone, at 1, 8 and 20 places past a backlog of 9
 
 // @lesson -- red with a version's later stages found by its document and its version, which no index of the queue leads to: each read of a job,
 // one every two seconds of every client that waits, walked the queue whole.
-test('@lesson the read of a job, with its version\'s later stages, over the same queue: probes of its key alone, a row each at the most', async () => {
+// Red too with a read that did not ask for them making their probes (laterStagesAsked).
+test('@lesson the read of a job over the same queue is one probe of its key; with its version\'s later stages asked for, probes of its key alone, a row each at the most', async () => {
     const tokenHash = bearerSecretHash(`gbs_${mintBearerSecret()}`);
     await new PostgresSessionStore(s.db).forSubject('owner-plan', 'mint', (tx) => tx.insert({ use: 'data', key: SESSION_KEY, tokenHash, createdAt: AT, expiresAt: new Date(AT.getTime() + 600_000) }));
     const u = new URL(maintenanceUrl());
@@ -130,14 +131,17 @@ test('@lesson the read of a job, with its version\'s later stages, over the same
     const sent: Array<{ text: string; params: unknown[] }> = [];
     const client = postgres(u.toString(), { max: 1, onnotice: () => {}, debug: (_connection, text, params) => { sent.push({ text, params: [...params] }); } });
     try {
-        const read = await readIngestJobUnderSession(drizzle(client), { projectId: 'prj_plan_0000', jobId: TEMPLATE }, { tokenHash, at: AT.getTime() + 1_000, thumbprint: SESSION_KEY.thumbprint });
-        assert.deepEqual([read.session !== null && read.job?.jobId, read.session !== null && read.job?.laterStages], [TEMPLATE, []], 'the control: the job read');
+        for (const laterStages of [false, true]) {
+            const read = await readIngestJobUnderSession(drizzle(client), { projectId: 'prj_plan_0000', jobId: TEMPLATE, laterStages }, { tokenHash, at: AT.getTime() + 1_000, thumbprint: SESSION_KEY.thumbprint });
+            assert.deepEqual([read.session !== null && read.job?.jobId, read.session !== null && read.job?.laterStages], [TEMPLATE, laterStages ? [] : null], 'the control: the job read');
+        }
     } finally {
         await client.end({ timeout: 5 });
     }
-    const statements = sent.filter(({ text }) => /"later_stages"/.test(text));
-    assert.equal(statements.length, 1, 'one statement');
-    const reads = await readsOf(statements[0]!);
-    assert.ok(reads.length >= 2, 'the control: the job\'s own row, and its version\'s stages');
-    assert.deepEqual(reads.filter(([, rows]) => rows > 1), [], JSON.stringify(reads));
+    const statements = sent.filter(({ text }) => /"ingest_jobs"/.test(text));
+    assert.equal(statements.length, 2, 'one statement each');
+    const [alone, asked] = [await readsOf(statements[0]!), await readsOf(statements[1]!)];
+    assert.equal(alone.length, 1, `the job's own row alone: ${JSON.stringify(alone)}`);
+    assert.ok(asked.length >= 2, 'the control: the job\'s own row, and its version\'s stages');
+    assert.deepEqual([...alone, ...asked].filter(([, rows]) => rows > 1), [], JSON.stringify([alone, asked]));
 });

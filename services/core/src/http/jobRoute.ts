@@ -32,11 +32,14 @@ export function jobLocation(projectId: string, jobId: string): string {
  * one that changed nothing are in none, whatever the version came to by its other pages. */
 const inItsVersion = ({ state, outcome }: IngestJobView): boolean => state === 'queued' || state === 'running' || (state === 'succeeded' && !(outcome !== null && 'unchanged' in outcome));
 
+/** Whether a read's `?fields=` asks for the later stages, which its statement reads then alone. */
+export const asksLaterStages = (fields: readonly string[] | null): boolean => fields?.includes('laterStages') ?? false;
+
 /** The job's fields, each from its row, the edge's job read's too (edgeRoutes.ts): its id and state always; its kind, attempts, arrival,
  * once finished its end and its outcome, the worker's own by state (packages/surface/src/schemas/jobs.ts, JobOutcome), and a page's
- * document, the version it was received into, 0 where a newer one overtook it, and that version's later stages, each from its own job's
- * row. `?fields=` chooses among them (x-gb-fields, a closed list the boundary holds a request to), all of them without it. Never the job's
- * body, which the route's statement does not read. */
+ * document and the version it was received into, 0 where a newer one overtook it; and, where the read asked for them, that version's later
+ * stages, each from its own job's row. `?fields=` chooses among them (x-gb-fields, a closed list the boundary holds a request to); without it
+ * all of them but the later stages (x-gb-fields-asked). Never the job's body, which the route's statement does not read. */
 export function jobAnswer(job: IngestJobView, fields: readonly string[] | null): Record<string, unknown> {
     const all: Record<string, unknown> = {
         jobId: job.jobId,
@@ -48,9 +51,11 @@ export function jobAnswer(job: IngestJobView, fields: readonly string[] | null):
         ...(job.outcome === null ? {} : { outcome: job.outcome }),
         ...(job.documentId === null ? {} : {
             documentId: job.documentId, version: job.version,
-            laterStages: (inItsVersion(job) ? job.laterStages : []).map(({ stage, state, finishedAt, outcome }) => ({
-                stage, state, ...(finishedAt === null ? {} : { finishedAt: finishedAt.toISOString() }), ...(outcome === null ? {} : { outcome }),
-            })),
+            ...(job.laterStages === null ? {} : {
+                laterStages: (inItsVersion(job) ? job.laterStages : []).map(({ stage, state, finishedAt, outcome }) => ({
+                    stage, state, ...(finishedAt === null ? {} : { finishedAt: finishedAt.toISOString() }), ...(outcome === null ? {} : { outcome }),
+                })),
+            }),
         }),
     };
     if (fields === null) return all;
@@ -103,7 +108,7 @@ export function createJobRoute(options: JobRouteOptions): Handler {
             // rate_limited past its limit in this replica, a job's state being what an agent polls (credentialLimits.ts, limitedAs).
             const limited = options.limiter?.take(limitedAs(bearer, thumbprint), 'job_state');
             if (limited !== undefined && !limited.ok) return rateLimited(limited.retryAfterSeconds);
-            const target = { projectId: params.projectId, jobId: params.jobId };
+            const target = { projectId: params.projectId, jobId: params.jobId, laterStages: asksLaterStages(fields) };
             if (isApiKeyBearer(bearer)) {
                 const keyProof = proveApiKey(bearer, thumbprint, now());
                 if (keyProof === null) return unauthorized('malformed_bearer');

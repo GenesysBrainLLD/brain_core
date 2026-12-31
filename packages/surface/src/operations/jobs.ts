@@ -1,7 +1,7 @@
 // The state of a job, and the description of the surface: the core's two operations, and the edge's two,
 // which the masker serves.
 
-import { JOB_FIELDS } from '../../../masker-wire/src/index.ts';
+import { JOB_FIELDS, JOB_FIELDS_ASKED } from '../../../masker-wire/src/index.ts';
 import { z } from '../zod.ts';
 import type { Operation } from '../model.ts';
 import { param } from '../parameters.ts';
@@ -27,10 +27,11 @@ export const getJob: Operation = {
     tags: ['jobs'],
     summary: "A job's state: visible to the actor that enqueued it, the same 404 for anyone else.",
     description: "Its window is its row's life: a day at least past the job's end, until the sweep takes the row, the "
-        + "window of the operation's key. With ?fields= the fields chosen, jobId and state always; without it, all of them. "
+        + "window of the operation's key. With ?fields= the fields chosen, jobId and state always; without it, all of them but laterStages. "
         + "Never the job's body, which the row holds while the job waits or runs. The outcome is the worker's own, by "
-        + "state (JobOutcome). The job is the write's own, its version's first stage; laterStages says how far that version "
-        + 'has come past it, and Retry-After nothing of them: whoever waits for them asks again at its own pace. HEAD is this GET without its body, at its cost: the same statement. '
+        + "state (JobOutcome). The job is the write's own, its version's first stage. How far that version has come past it is answered to "
+        + 'whoever asks, ?fields=state,outcome,laterStages; Retry-After says nothing of it: whoever waits for it asks again at its own pace. '
+        + 'HEAD is this GET without its body, at its cost: the same statement. '
         + 'Whoever administers the project sees the jobs of its keys too.',
     security: [{ session: [] }, { apiKey: [] }],
     parameters: [param('ProjectId'), param('JobId'), param('RequestProof'), param('Fields')],
@@ -48,6 +49,7 @@ export const getJob: Operation = {
     'x-gb-idempotency': 'none',
     'x-gb-fields': [...JOB_FIELDS],
     'x-gb-fields-always': ['jobId', 'state'],
+    'x-gb-fields-asked': [...JOB_FIELDS_ASKED],
     'x-gb-fields-of': '#/components/schemas/Job',
     'x-gb-never-fields': NEVER_FIELDS,
     'x-gb-cli': 'gb jobs get',
@@ -64,7 +66,7 @@ export const edgeGetJob: Operation = {
     operationId: 'edgeGetJob',
     tags: ['jobs'],
     summary: "A job's state at the edge: for whoever enqueued it there, and for the hosted MCP's state tool.",
-    description: "The core's answer, with the unbound credential: one read-only call from the masker to the core, one "
+    description: "The core's answer, with the unbound credential, its laterStages where ?fields= names them: one read-only call from the masker to the core, one "
         + 'statement. The same 404 job_not_found for a job absent, swept or another\'s. A bound credential is 401 '
         + 'bound_credential_requires_request_proof.',
     security: [{ edgeToken: [] }],
@@ -83,6 +85,7 @@ export const edgeGetJob: Operation = {
     'x-gb-idempotency': 'none',
     'x-gb-fields': [...JOB_FIELDS],
     'x-gb-fields-always': ['jobId', 'state'],
+    'x-gb-fields-asked': [...JOB_FIELDS_ASKED],
     'x-gb-fields-of': '#/components/schemas/Job',
     'x-gb-never-fields': NEVER_FIELDS,
     'x-gb-cli': false,

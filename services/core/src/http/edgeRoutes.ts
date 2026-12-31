@@ -27,7 +27,7 @@ import { copiedOf } from '../repositories/copiedMaterial.ts';
 import { internal, statementFailure, thrown, unauthorized } from './answers.ts';
 import { countStructure, twice, type StructureBudget } from './bodyStructure.ts';
 import { documentLine, documentNamed, refusedWrite } from './ingestRoute.ts';
-import { JOB_RETRY_AFTER_SECONDS, jobAnswer } from './jobRoute.ts';
+import { JOB_RETRY_AFTER_SECONDS, asksLaterStages, jobAnswer } from './jobRoute.ts';
 import { invalidRequest, refused } from './problem.ts';
 import { TICKET_LIFETIME_SECONDS, type Handler, type RouteAnswer } from './server.ts';
 import { readableAnswer } from './spacesRoute.ts';
@@ -186,7 +186,8 @@ export function createEdgeRoutes(options: EdgeRoutesOptions): {
             const fields = body.fields ?? null;
             let read;
             try {
-                read = await readEdgeJob(database.forRequest(signal), { projectId: body.projectId, jobId: body.jobId }, { tokenHash, at: now(), audience: body.audience });
+                read = await readEdgeJob(database.forRequest(signal), { projectId: body.projectId, jobId: body.jobId, laterStages: asksLaterStages(fields) },
+                    { tokenHash, at: now(), audience: body.audience });
             } catch (error) {
                 return error instanceof IngestJobReadFailure ? statementFailure(error.name, error.code) : thrown(error);
             }

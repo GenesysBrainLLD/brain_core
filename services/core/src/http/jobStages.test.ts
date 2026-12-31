@@ -1,12 +1,13 @@
 // GET /v1/projects/{projectId}/jobs/{jobId}, how far the version of a write has come: beside the write's own end, which its version's first
 // stage writes, the stages after it, each once it has begun, by its own job's row -- its state, its end and its outcome --, to whoever may
-// read the job: a session of the subject that wrote, and an API key given ingest alone. None for a write that is not in its version: one
+// read the job and asks for them (?fields=): a session of the subject that wrote, and an API key given ingest alone. None for a write that is not in its version: one
 // refused, one that changed nothing, one a later version took in. Each stage run as the worker runs it, on the stages' world
 // (repositories/testing/stageWorld.ts), every value invented. Needs a server: DATABASE_URL, or the pinned one (tools/db-up).
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { JOB_FIELDS } from '../../../../packages/masker-wire/src/index.ts';
 import { Job } from '../../../../packages/surface/src/index.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { runStageThree } from '../ingest/document/stageThree.ts';
@@ -32,12 +33,12 @@ const hex = (bytes: number): string => randomBytes(bytes).toString('hex');
 /** The end of a stage that ended at the stages' instant. */
 const ended = AT.toISOString();
 
-/** Who writes and reads the job of the write: `write` is what its write adds, `read` the job as the route answers it, `fields` chosen. */
-type Reader = { readonly write: Partial<StageWrite>; read(jobId: string, fields?: string): Promise<{ readonly job: Record<string, unknown>; readonly retryAfter: string | null; readonly statements: number }> };
+/** Who writes and reads the job of the write: `write` is what its write adds, `read` the job as the route answers it, every field of it asked for, or those chosen, or none, null. */
+type Reader = { readonly write: Partial<StageWrite>; read(jobId: string, fields?: string | null): Promise<{ readonly job: Record<string, unknown>; readonly retryAfter: string | null; readonly statements: number }> };
 
-const reads = (w: StageWorld, headers: Record<string, string>, key?: WrittenKey): Reader['read'] => async (jobId, fields) => {
+const reads = (w: StageWorld, headers: Record<string, string>, key?: WrittenKey): Reader['read'] => async (jobId, fields = JOB_FIELDS.join(',')) => {
     h.log.clear();
-    const reply = await h.request('GET', `/v1/projects/${w.projectId}/jobs/${jobId}${fields === undefined ? '' : `?fields=${fields}`}`, {
+    const reply = await h.request('GET', `/v1/projects/${w.projectId}/jobs/${jobId}${fields === null ? '' : `?fields=${fields}`}`, {
         headers, ...(key === undefined ? {} : { proof: { key: key.client.privateJwk } }),
     });
     assert.equal(reply.status, 200, JSON.stringify(reply.body));
@@ -86,9 +87,11 @@ for (const [who, reader] of [['its subject\'s session', bySession], ['a key give
         const [three] = await claimed(s, [stageJob(written, 3)]);
         assert.equal((await runStageThree(laterPorts(w, s.db, doubles), three!)).kind, 'committed');
         assert.deepEqual(await seen(), ['succeeded', [brief, { stage: 3, state: 'succeeded', finishedAt: ended, outcome: { written: 1 } }]], 'whole');
-        // Chosen among the job's fields as any other of them.
+        // Chosen among the job's fields as any other of them, and answered to nobody who does not name it.
         assert.deepEqual((await read(written.jobId, 'version')).job, { jobId: written.jobId, state: 'succeeded', version: 1 });
-        assert.deepEqual((await read(written.jobId, 'laterStages')).job.laterStages, [brief, { stage: 3, state: 'succeeded', finishedAt: ended, outcome: { written: 1 } }]);
+        assert.deepEqual((await read(written.jobId, 'laterStages')).job, { jobId: written.jobId, state: 'succeeded', laterStages: [brief, { stage: 3, state: 'succeeded', finishedAt: ended, outcome: { written: 1 } }] });
+        const { laterStages: _, ...every } = (await read(written.jobId)).job;
+        assert.deepEqual((await read(written.jobId, null)).job, every, 'with none named, every other field');
     });
 }
 

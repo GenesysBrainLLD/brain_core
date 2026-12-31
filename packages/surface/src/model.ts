@@ -145,6 +145,8 @@ export type Operation = {
     /** The most bytes its JSON body holds, a transport's choice: past it 413 body_too_large, which every client refuses before it sends. */
     readonly 'x-gb-body-most'?: number;
     readonly 'x-gb-fields-always'?: readonly string[];
+    /** The fields answered only where `?fields=` names them, never by an answer that nobody asked them of: a client refuses a member it does not know. */
+    readonly 'x-gb-fields-asked'?: readonly string[];
     readonly 'x-gb-fields-of'?: string;
     readonly 'x-gb-never-fields'?: readonly string[];
     readonly 'x-gb-cli': string | false;

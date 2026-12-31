@@ -135,7 +135,8 @@ export const SURFACE: Declaration = {
             + "codes by status; on the edge's plane, the masker's boundary's, one response of their own, EdgeProblem, the same way.",
         pagination: '?limit (1-100, 25 by default) and an opaque ?cursor; the answer { data, nextCursor }.',
         fields: "?fields=a,b on the reads that declare it (x-gb-fields, on the schema x-gb-fields-of names); x-gb-fields-always "
-            + 'always there, exactly the required ones of that schema; without fields, all of them; x-gb-never-fields never.',
+            + 'always there, exactly the required ones of that schema; x-gb-fields-asked only where fields names them, never by an answer '
+            + 'nobody asked them of; without fields, all the others; x-gb-never-fields never.',
         idempotency: 'An Idempotency-Key required on every POST with an effect that lasts (x-gb-idempotency required, '
             + 'otherwise none); its window published by each operation, structured: x-gb-idempotency-window { basis, '
             + "seconds }, job_finished a job's end plus seconds and until the sweep, row_lifetime the row's life plus seconds.",
@@ -376,7 +377,10 @@ export const SURFACE: Declaration = {
                 consent: ['masked'],
                 withheld: ['memoryId', 'provenance'],
             },
-            genesysbrain_get_job: { description: "An ingest job's state, by its jobId, and once it has succeeded how far its version's later stages have come, its brief and its records (laterStages)." },
+            genesysbrain_get_job: {
+                description: "An ingest job's state, by its jobId, and, where fields asks for laterStages (state,outcome,laterStages), how far its version's later stages have "
+                    + 'come once it has succeeded: its brief and its records.',
+            },
             genesysbrain_changes: {
                 description: `What changed in the Spaces followed since the cursor of the last call, which you may read: ${changes.FEED_PROMISE}. Each document by its `
                     + 'ids, its version, its stage, its last change -- a version, a stage, an erasure, its deletion -- and how many it folded, never a value or a '

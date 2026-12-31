@@ -12,7 +12,7 @@
     }
    },
    "Fields": {
-    "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
+    "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated; without it, all but those answered where they are named alone (x-gb-fields-asked).",
     "in": "query",
     "name": "fields",
     "required": false,
@@ -1033,7 +1033,7 @@
    },
    "Job": {
     "additionalProperties": false,
-    "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+    "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
     "properties": {
      "attempts": {
       "maximum": 3,
@@ -1062,7 +1062,7 @@
       "type": "string"
      },
      "laterStages": {
-      "description": "The stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+      "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
       "items": {
        "$ref": "#/components/schemas/LaterStage"
       },
@@ -3173,7 +3173,7 @@
   },
   "/v1/projects/{projectId}/jobs/{jobId}": {
    "get": {
-    "description": "The core's answer, with the unbound credential: one read-only call from the masker to the core, one statement. The same 404 job_not_found for a job absent, swept or another's. A bound credential is 401 bound_credential_requires_request_proof.",
+    "description": "The core's answer, with the unbound credential, its laterStages where ?fields= names them: one read-only call from the masker to the core, one statement. The same 404 job_not_found for a job absent, swept or another's. A bound credential is 401 bound_credential_requires_request_proof.",
     "operationId": "edgeGetJob",
     "parameters": [
      {
@@ -3270,6 +3270,9 @@
      "jobId",
      "state"
     ],
+    "x-gb-fields-asked": [
+     "laterStages"
+    ],
     "x-gb-fields-of": "#/components/schemas/Job",
     "x-gb-idempotency": "none",
     "x-gb-mcp": "genesysbrain_get_job",
@@ -3279,7 +3282,7 @@
      "content",
      "payload"
     ],
-    "x-gb-next-step": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
+    "x-gb-next-step": "Once it has succeeded, ask it with the fields state,outcome,laterStages how far its brief and its records have come. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
     "x-gb-plane": "edge",
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips; 1 read-only call from the masker to the core",
@@ -3690,7 +3693,7 @@
  ],
  "x-gb-conventions": {
   "errors": "application/problem+json (RFC 9457), with code, action, retryable and nextStep (packages/surface/src/problems.ts). On the core's planes the codes its boundary answers on any operation, before the route or around it, are one common response, BoundaryProblem (its x-gb-errors), at each operation's default, beside the operation's own codes by status; on the edge's plane, the masker's boundary's, one response of their own, EdgeProblem, the same way.",
-  "fields": "?fields=a,b on the reads that declare it (x-gb-fields, on the schema x-gb-fields-of names); x-gb-fields-always always there, exactly the required ones of that schema; without fields, all of them; x-gb-never-fields never.",
+  "fields": "?fields=a,b on the reads that declare it (x-gb-fields, on the schema x-gb-fields-of names); x-gb-fields-always always there, exactly the required ones of that schema; x-gb-fields-asked only where fields names them, never by an answer nobody asked them of; without fields, all the others; x-gb-never-fields never.",
   "idempotency": "An Idempotency-Key required on every POST with an effect that lasts (x-gb-idempotency required, otherwise none); its window published by each operation, structured: x-gb-idempotency-window { basis, seconds }, job_finished a job's end plus seconds and until the sweep, row_lifetime the row's life plus seconds.",
   "nextSteps": "x-gb-next-step on every operation: what its caller does where it gives no more, one sentence naming operations by their operationId, which its help says at every door -- its CLI command's, gb describe, its MCP tool's description, an SDK's table. A refusal says its cause's, its code's (packages/surface/src/problems.ts), never its operation's: every problem carries it, nextStep, the same text as the clients' tables.",
   "pagination": "?limit (1-100, 25 by default) and an opaque ?cursor; the answer { data, nextCursor }.",

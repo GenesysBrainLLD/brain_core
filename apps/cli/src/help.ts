@@ -104,7 +104,7 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     'gb apps create --clear': { says: CLEAR_LEVEL },
     'gb apps update --clear': { says: CLEAR_LEVEL },
     'gb apps create --limits': { says: 'The app\'s limits, as {"requestsPerMinute":600}.' },
-    'gb jobs get --fields': { takes: '<field>,...', says: 'The members of the job to answer, in place of all of them.' },
+    'gb jobs get --fields': { takes: '<field>,...', says: 'The members of the job to answer, in place of all of them but laterStages, which is answered where it is named.' },
     'gb erasures list --state': { takes: '<confirmed|erasing|erased>,...', says: 'Those in these states alone: confirmed,erasing lists the ones not finished. All with none.' },
     'gb types declare --unit-key': { takes: '<field>,...' },
     'gb types declare --subject': { takes: '<field>,...', says: 'What a record is about: a group of the key\'s fields, each whole enough, a flag a group; \'[]\' with no key.' },

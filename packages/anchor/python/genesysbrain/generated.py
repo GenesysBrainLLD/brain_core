@@ -3573,7 +3573,7 @@ OPERATIONS: dict[str, Any] = {
                 "python": "fields",
                 "required": False,
                 "schema": {
-                    "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
+                    "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated; without it, all but those answered where they are named alone (x-gb-fields-asked).",
                     "maxLength": 86,
                     "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
                     "type": "string",
@@ -3583,7 +3583,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": "genesysbrain_get_job",
         "method": "GET",
-        "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
+        "nextStep": "Once it has succeeded, ask it with the fields state,outcome,laterStages how far its brief and its records have come. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
         "operationId": "getJob",
         "path": "/v1/projects/{projectId}/jobs/{jobId}",
         "proof": "request",
@@ -13623,7 +13623,7 @@ SCHEMAS: dict[str, Any] = {
     },
     "Job": {
         "additionalProperties": False,
-        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
         "properties": {
             "attempts": {
                 "maximum": 3,
@@ -13652,7 +13652,7 @@ SCHEMAS: dict[str, Any] = {
                 "type": "string",
             },
             "laterStages": {
-                "description": "The stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+                "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
                 "items": {
                     "$ref": "#/components/schemas/LaterStage",
                 },

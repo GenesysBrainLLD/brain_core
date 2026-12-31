@@ -73,11 +73,12 @@ const CITED = 'Cite what a write wrote by the documentId and version its 202 and
 export const WRITE_RECEIVED = `${CITED}.`;
 
 /**
- * What whoever reads a job does next: cites what its write wrote; or, where it failed because the model provider refuses the installation's calls,
- * which the job says by its failure's name alone, since its answer holds no step (JobOutcome), stops, and writes again once that is put right,
- * under another key: the write's own names the failed job for a day.
+ * What whoever reads a job does next: asks how far its version has come, which the job says to whoever names it (x-gb-fields-asked); cites what
+ * its write wrote; or, where it failed because the model provider refuses the installation's calls, which the job says by its failure's name
+ * alone, since its answer holds no step (JobOutcome), stops, and writes again once that is put right, under another key: the write's own names
+ * the failed job for a day.
  */
-export const JOB_READ = `${CITED}; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses `
+export const JOB_READ = `Once it has succeeded, ask it with the fields state,outcome,laterStages how far its brief and its records have come. ${CITED}; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses `
     + 'its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.';
 
 /** What a member does where the edge's search reads no further: the next step of the edge's search. */
