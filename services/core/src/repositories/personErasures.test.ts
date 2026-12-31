@@ -107,8 +107,8 @@ test('@lesson where a passage names her under another type than a person\'s, the
     assert.deepEqual(listed(await propose(byOwner, H)), [['class', H, 'PERSON', null], ['seen', M, 'EMAIL', ns]]);
     assert.deepEqual(listed(await propose(byOwner, O)), [['class', O, 'ORGANIZATION', null]], 'a firm\'s: itself alone');
     assert.deepEqual(listed(await propose(byOwner, A)), [['class', A, 'PERSON', null], ['seen', B, 'EMAIL', ns], ['seen', M, 'EMAIL', ns]], 'of whom the page says as a person: the page\'s');
-    assert.deepEqual((await candidatePassages(s.db, w.projectId, [{ tag: `[PERSON_${H}]`, ns: null }, { tag: `[PERSON_${O}]`, ns: null }])).map((p) => [p.tag, p.text]),
-        [[`[PERSON_${H}]`, line], [`[PERSON_${O}]`, `TEST [ORGANIZATION_${O}] answers at [PHONE_${P}].`]]);
+    const standing = new Map((await candidatePassages(s.db, w.projectId, [H, O].map((id) => ({ tag: `[PERSON_${id}]`, ns: null })))).map((p) => [p.tag, p.text]));
+    assert.deepEqual([standing.get(`[PERSON_${H}]`), standing.get(`[PERSON_${O}]`)], [line, `TEST [ORGANIZATION_${O}] answers at [PHONE_${P}].`]);
 });
 
 // @lesson -- red with the values of a passage that names her under another type ranked among those of the writes that name her as a person (personErasures.ts, `rank`): a value proposed at

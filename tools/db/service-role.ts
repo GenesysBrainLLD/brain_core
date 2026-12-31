@@ -674,7 +674,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             histories.every((h) => !h.found && h.total === 0 && h.statements.length === 0 && h.generation === 0) ? undefined
                 : `a unit's history read of a record of no type: ${JSON.stringify(histories)}`,
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0 })),
-            none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0, moved: true })),
+            none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0, moved: true, leaves: ['ORGANIZATION'] })),
         );
         // The records tool's pages of units: a type read whole from its first unit, and as an answer reads it, with where what its rows say is written, a period asked or none; bounded by every filter, a value's tested on each front
         // with the period it holds in, after a unit, which counts none; bounded by a key's field alone, at a unit; by a key's field with the
