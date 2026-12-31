@@ -32,7 +32,7 @@ test('@lesson an answer or its reason at the edge takes a bucket of its own, its
     const core = {
         admitSearch: async () => ({ ok: true, value: {
             subject: caller.subject, limits: null, host: caller.host, ticket: 'TEST-ticket', ticketExpiresAt: 2_000_000_000, roots: [wireWrap(world.root)],
-            knownIdentities: [], registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], keys: [], ids: [] }, currentEpoch: 0,
+            knownIdentities: [], registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], keys: [], ids: [], types: '' }, currentEpoch: 0,
         } }),
         search: async ({ body }: { body: { want: string } }) => {
             searches += 1;
