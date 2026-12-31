@@ -39,7 +39,7 @@ import { anyOf } from './listParameter.ts';
 import { asRowsWrite, inOneWriting, nameIn, tagsOfColumn, tagsOfRow, tagsOfTag } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, ruleNames, type ReadFactColumns, type ReadFilters } from './readRule.ts';
 import { unitWords } from './writtenKeys.ts';
-import { recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
+import { identitiesOf, recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
 
 /** A record's facts, core.memories' own columns: its own id, the one its publication names; its tombstones. */
 export const MEMORY_READ_COLUMNS: ReadFactColumns = {
@@ -1266,12 +1266,13 @@ const pageWritingOf = (db: Executor) => db.select({ ns: passages.tier3Ns }).from
 /**
  * After an answer's model, before its release, or for a turn asked again, in one statement, what its rendering in clear reads (clearMaterial.ts)
  * as this read still reads it -- passages, lines, records, documents, supports, under the read rule; the writes its tags and handles read where a
- * readable row names each (witnessesOf); wraps, levels, cards --, its audit line, and a release's tags the levels still let out (releasedTags).
+ * readable row names each (witnessesOf); wraps, levels, cards --, its audit line, and a release's tags the levels still let out (releasedTags),
+ * with the identities of their classes at its request's generation, their own among them.
  * Under the rule alone, never the filters a search named: they narrowed the rows it found, and what stands beside a row, displaces it or
  * holds in its place is told whoever wrote it.
  */
 export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreRead, names: AnswerNames, clear: ClearRead): Promise<AnswerRows & {
-    readonly material: ClearMaterial; readonly releasedTags: readonly string[]; readonly releaseLine: string | null;
+    readonly material: ClearMaterial; readonly releasedTags: readonly string[]; readonly releasedClass: readonly string[]; readonly releaseLine: string | null;
 }> {
     const passageKeys = [...names.shown, ...names.restsOn.flatMap((row) => ('ordinal' in row ? [row] : []))];
     const lineKeys = names.restsOn.flatMap((row) => ('line' in row ? [row] : []));
@@ -1366,11 +1367,12 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
     // it alone, so that a release none of whose tags is let out leaves the request the one line its answer, asked on masked, writes.
     const releaseLine = clear.release === undefined ? null
         : db.$with('release_audit', { id: sql<string>`id`.as('id') }).as(sql`${releaseLineOf(projectId, { ...clear, release: clear.release }, levels)}`);
+    const ofRelease = clear.release === undefined || clear.release.generation === 0 ? null : askedClassCte(db, projectId, clear.release.generation, clear.release.tags);
     const audit = db.$with('served_audit', { id: sql<string>`id`.as('id') }).as(sql`${servedInClear(projectId, clear, levels, servedCounts(shown,
         sql`(SELECT pg_catalog.count(*) FROM ${writings})`, handed), releaseLine === null ? undefined : sql`EXISTS (SELECT 1 FROM ${releaseLine})`)}`);
     const aggregate = <T>(cte: WithSubquery, fields: SQL) => sql<T[] | null>`(SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_array(${fields})) FROM ${cte})`;
     const [row] = await db.with(levels, lines, passagesRead, briefsRead, recordsRead, besideRead, documentsRead, supportsRead, named, witness, marked, writings,
-        ...(releaseLine === null ? [] : [releaseLine]), audit).select({
+        ...(releaseLine === null ? [] : [releaseLine]), ...(ofRelease === null ? [] : [ofRelease]), audit).select({
         passages: aggregate<[string, string, string, string, string, unknown, number, string | null, string | null, boolean, number]>(passagesRead,
             sql`project_id, cluster_id, document_id, owner_kind, owner_id, space_publication, ordinal, tier3_ns, brief_ns, clear, version`),
         briefs: aggregate<[string, string, string, string, string, unknown, string | null, boolean, number]>(briefsRead,
@@ -1393,6 +1395,7 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
                 UNION SELECT r.cluster_id || ' ' || r.memory_id, NULL FROM ${recordsRead} r WHERE pg_catalog.strpos(r.record_texts, c.tag) > 0${also('r')}) h)`,
         rendering: renderingColumn(projectId, sql`${writings}`, sql`${audit}`, sql`SELECT pg_catalog.unnest(${texts(names.written)})`, [read.scope.clusterIds[0]!]),
         released: clear.release === undefined ? sql<string[] | null>`NULL` : releasedTags(projectId, { ...clear, release: clear.release }),
+        releasedClass: ofRelease === null ? sql<string[] | null>`NULL` : sql<string[] | null>`(SELECT pg_catalog.array_agg(DISTINCT t.tag) FROM ${ofRelease} AS c CROSS JOIN LATERAL pg_catalog.unnest(c.tags) AS t(tag))`,
         releaseLine: releaseLine === null ? sql<string | null>`NULL` : sql<string | null>`(SELECT a.id FROM ${releaseLine} a)`,
     }).from(sql`${levels} AS l`);
     const passagesFound = clearHeldRows((row?.passages ?? []).map(([pid, space, documentId, ownerKind, ownerId, publication, ordinal, textNs, briefNs, isClear, version]) => ({
@@ -1438,6 +1441,7 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
         supports: new Set(supports.map((r) => `${r.clusterId} ${r.memoryId}`)),
         material: clearMaterialOf(row?.rendering, clear),
         releasedTags: row?.released ?? [],
+        releasedClass: identitiesOf([...clear.release?.tags ?? [], ...row?.releasedClass ?? []].join(' ')),
         releaseLine: row?.releaseLine ?? null,
     };
 }

@@ -41,7 +41,9 @@ export type ClearRead = {
     /** The instant the levels are read again, in epoch milliseconds: the credential holds at it, or nothing is let out. */
     readonly at: number;
     /** Where its answer's model is to be shown the request's marked names: their tags, the destination and its days, the project's incarnation. */
-    readonly release?: { readonly tags: readonly string[]; readonly destination: string; readonly retentionDays: number; readonly incarnation: string };
+    readonly release?: { readonly tags: readonly string[]; readonly destination: string; readonly retentionDays: number; readonly incarnation: string;
+        /** The registry's generation the request reads its classes at: 0, none. */
+        readonly generation: number };
 };
 
 /** Why nothing of a request in clear is let out where the levels are read again: its key, its session or edge credential, or a Space it read. */

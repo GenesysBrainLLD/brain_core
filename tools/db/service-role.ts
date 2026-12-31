@@ -743,7 +743,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [{ documentId: DOCUMENT_ID, ordinal: 1 }], namespaces: [], results: [], cards: ['[CARD_*1111]'],
             identities: [], written: [], documents: [], versions: [[DOCUMENT_ID, 1]],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'reason', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000,
-            release: { tags: ['[ORGANIZATION_0123456789abcdef]'], destination: 'test-destination', retentionDays: 400, incarnation: project!.incarnation } });
+            release: { tags: ['[ORGANIZATION_0123456789abcdef]'], destination: 'test-destination', retentionDays: 400, incarnation: project!.incarnation, generation: 0 } });
         // The release's line, its own beside the request's: its tags and destination, kept exactly its destination's days and an access request's time.
         const released = await db.execute(sql`SELECT tags, destination, expires_at = occurred_at + interval '400 days' + interval '3 months' AS kept
             FROM core.release_audits WHERE project_ref = ${PROJECT} AND released_to = ${`key:${KEY_ID}:reason`}`) as unknown as Array<{ tags: string[]; destination: string; kept: boolean }>;
