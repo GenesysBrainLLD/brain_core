@@ -70,8 +70,9 @@ export function storesOf({ keys, knownTypes }: Pick<MaskDeps, 'keys' | 'knownTyp
     };
     const told = ids.size > 0 && ids.size < VOCABULARY_MOST_IDS;
     const held = new Map<string, readonly HeldTag[]>();
-    // The names in their ids' order, the most shown first.
-    const first = new Set([...types?.keys() ?? []].slice(0, VOCABULARY_NAMES_FIRST));
+    // The names in their ids' order, the most shown first, no more of them read than those that come first.
+    const first = new Set<string>();
+    for (const id of types?.keys() ?? []) { if (first.size === VOCABULARY_NAMES_FIRST) break; first.add(id); }
     // Each id's place in the summary, the most shown first, read once a question that has to choose.
     let places: ReadonlyMap<string, number> | undefined;
     let keyedIds: ReadonlySet<string> | undefined;
