@@ -381,11 +381,11 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   version of its own, read as soon as it has come, and the pages past the end of a shorter file stay. So a program sends with `--whole` a
   document that it has whole, and without it pages that come over time. The file of a later edition holds, beside `pages`, the `sourceDoc`
   that the ingest printed: without it the pages are a new document's.
-- **A version left open.** A run with `--whole` that is cut short leaves its version open, and the same line completes it. Until then a
-  page of the document sent alone is refused, `version_open`, exit 1, and `nextStep` is the line to run. A newer version of the document
-  ends the open one, and so does a week with no page of its own. The CLI refuses to complete a version that has ended,
-  `document_plan_invalid`, exit 1, before any page, and `nextStep` says how to send the file as a newer one
-  ([Limits](limits.md#writes) has the one case that it does not see).
+- **A version left open.** A run with `--whole` that is cut short leaves its version open, and the same line completes it: its stderr says
+  so, unless the run was killed. Until then a page of the document sent alone is refused, `version_open`, exit 1, and `nextStep` is the line
+  to run. A newer version of the document ends the open one, and so does a week with no page of its own. The CLI refuses to go on with a
+  version that has ended, `document_plan_invalid`, exit 1, and `nextStep` says how to send the file as a newer one
+  ([Limits](limits.md#writes) has the cases that it does not see).
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

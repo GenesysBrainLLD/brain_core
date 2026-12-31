@@ -61,6 +61,10 @@ function holdsMore({ pages, stop, ...plan }: DocumentPlan): boolean {
         || (stop?.ingested ?? []).some((page) => more(page, ADMITTED_MEMBERS));
 }
 
+/** `count` pages named anew, each under a memory id and an Idempotency-Key of its own. */
+const plannedPages = (count: number): PlannedPage[] =>
+    Array.from({ length: count }, (_, i) => ({ number: i + 1, memoryId: newMemoryId(), idempotencyKey: globalThis.crypto.randomUUID() }));
+
 /** The list of a file's pages, in the spelling a version sent whole names them in: from the first, none skipped; empty for no page, which the client refuses. */
 const listOf = (pages: readonly string[]): string => pageListOf(pages.map((_, i) => i + 1)) ?? '';
 
@@ -282,12 +286,12 @@ type IngestPrepared = {
 export const OPEN_VERSION_LASTS_MS = 604_800_000;
 
 /**
- * Whether the version a stop left open has ended without its last pages, told by the job of the first page it knows admitted: failed, no page
+ * Whether a version left open has ended without its last pages, told by the job of the first page of it known admitted: failed, no page
  * of the version having come for a week, or superseded, a newer version of the document read in its place. The pages left would then complete
  * it without the ones before them, or be read by nobody. A job kept no longer has ended as well, but a key is answered so of the job of
  * another key of its app, whose document it goes on with: a person's alone counts. Any other answer is for the pages themselves to meet.
  */
-async function endedWithoutItsPages(run: CommandRun, projectId: string, { ingested: [first] }: DocumentStop, writer: string): Promise<boolean> {
+async function endedWithoutItsPages(run: CommandRun, projectId: string, first: { readonly jobId: string } | undefined, writer: string): Promise<boolean> {
     if (first === undefined) return false;
     try {
         const { state, outcome } = await run.client.getJob({ projectId, jobId: first.jobId }, run.options);
@@ -303,9 +307,14 @@ async function endedWithoutItsPages(run: CommandRun, projectId: string, { ingest
  * gives, the version closed by the page, and no line of the CLI's does: here the line that completes that version, or the one that sends the
  * file as a newer one, under the document's id where the file does not name it.
  */
-const pastOpenVersion = (sourceDoc: string, named: boolean): string => 'To complete the version that is open, run again, on its own file, the line with --whole that left it so, '
-    + `and then this line. To send this file in its place, ${named ? '' : `put "sourceDoc": "${sourceDoc}" in it, or its pages are a new document's, and `}run this line with --whole: `
+const pastOpenVersion = (sourceDoc: string, named: boolean): string => 'To complete the version that is open, send its last pages, with gb by the line with --whole that left it so, '
+    + `run again on its own file, and then run this line. To send this file in its place, ${named ? '' : `put "sourceDoc": "${sourceDoc}" in it, or its pages are a new document's, and `}run this line with --whole: `
     + 'the document\'s pages that the file does not have go.';
+
+/** What a run stopped half way says of the version it leaves open, which nobody reads until its last page has come: the line that completes it, and what takes its place. */
+const sayLeftOpen = (ctx: Context, { sourceDoc, pages }: DocumentPlan, sent: number, named: boolean): void =>
+    printDiagnostic(ctx.io.streams)`gb: the version stays open, ${sent} of its ${pages.length} pages sent: run this line again to complete it. A corrected file, sent the same way, takes its place${
+        named ? '' : ` if it holds "sourceDoc": "${sourceDoc}"; else its pages are a new document's`}`;
 
 /**
  * `gb memories ingest [--space s] [--memory-id m] [--file <path> | --file - | --document <path> [--whole] | --type <typ_…@version> --records <path>]
@@ -378,7 +387,7 @@ export const ingest: Handler<IngestPrepared> = {
             const declared = { ...(input.speaker === undefined ? {} : { speaker: input.speaker as Speaker }), ...(input.source === undefined ? {} : { source: input.source as Source }) };
             const minted: DocumentPlan = {
                 format: PLAN_FORMAT, sourceDoc: named ?? newDocumentId(),
-                pages: pages.map((_, i) => ({ number: i + 1, memoryId: newMemoryId(), idempotencyKey: globalThis.crypto.randomUUID() })), stop: null,
+                pages: plannedPages(pages.length), stop: null,
                 ...(publish ? { publishToSpace: true } : {}), ...declared,
                 ...(whole ? { version: { id: newVersionId(), pages: listOf(pages) }, quietSince: new Date().toISOString() } : {}),
             };
@@ -401,11 +410,11 @@ export const ingest: Handler<IngestPrepared> = {
                     usage(`the document's plan was made ${whole ? 'without --whole, and each of its pages is sent alone: run it as it was made, without --whole'
                         : 'with --whole, and its pages are one version: run it as it was made, with --whole'}`);
                 }
+                const versionEnded = () => planRefused(path, 'The version this document\'s plan holds is not to be completed',
+                    'a newer version of the document came, the document was deleted, or a week passed with no page of that version, and the pages sent of it have ended',
+                    `Remove that plan${named === undefined ? `, put "sourceDoc": "${plan.sourceDoc}" in the file, or its pages are a new document's,` : ''} and run the line again: it sends every page of the file, as a newer version of the document.`);
                 if (plan.quietSince !== undefined && (Date.now() - Date.parse(plan.quietSince) >= OPEN_VERSION_LASTS_MS
-                    || (plan.stop !== null && await endedWithoutItsPages(run, projectId, plan.stop, writer)))) {
-                    throw planRefused(path, 'The version this document\'s plan holds is not to be completed', 'a newer version of the document came, or a week passed with no page of its own, and the pages sent of it have ended',
-                        `Remove that plan${named === undefined ? `, put "sourceDoc": "${plan.sourceDoc}" in the file, or its pages are a new document's,` : ''} and run the line again: it sends every page of the file, as a newer version of the document.`);
-                }
+                    || await endedWithoutItsPages(run, projectId, plan.stop?.ingested[0], writer))) throw versionEnded();
                 if (earlier) {
                     // Whose plan: the writer is the credential's word, so a GB_APP of another app resumes that app's plan, said here.
                     printDiagnostic(ctx.io.streams)`gb: resuming ${plan.sourceDoc}${plan.stop === null ? '' : ` at page ${plan.stop.page}`} by the plan of ${writer}: each page sent as it was first sent, none written twice`;
@@ -421,6 +430,8 @@ export const ingest: Handler<IngestPrepared> = {
                         // No retry asked for: one send a page, as one request a call.
                         ...(ctx.globals.has('no-retry') ? { maxAttempts: 1 } : {}),
                     }, run.options);
+                    // A run killed before it wrote a stop left no page's job to ask of: its first page, answered as sent before, names it now.
+                    if (plan.version !== undefined && plan.stop === null && done.pages[0]!.repeated && await endedWithoutItsPages(run, projectId, done.pages[0], writer)) throw versionEnded();
                     forget = true;
                 } catch (error) {
                     if (error instanceof GenesysBrainError && error.document !== null && error.code === 'document_deleted') {
@@ -430,16 +441,23 @@ export const ingest: Handler<IngestPrepared> = {
                         printDiagnostic(ctx.io.streams)`gb: the document was deleted while it was sent: its plan is forgotten, and a run again sends it whole as a new document`;
                     } else if (error instanceof GenesysBrainError && error.document !== null) {
                         // A version sent whole is open, and takes no page sent alone. Once it is whole its pages are in the place of those admitted
-                        // before this stop, which a resumption would leave out: the plan is forgotten where the file names its document, so that a
-                        // run again, with --whole or without, sends every page under the same id; where it names none the plan alone holds the id.
+                        // before this stop, which a resumption would leave out. So a run again sends every page anew under the same id: the plan is
+                        // forgotten where the file names its document, and keeps no more than the id where it alone holds it.
                         const open = error.code === 'version_open';
                         forget = open && named !== undefined;
                         // The stop into the run's own plan, or where none is, which a run again resumes; never over a plan another run made since.
                         // One the plan cannot keep is said, never in the page's refusal's place: a run again resumes from the plan as it stands.
                         try {
                             const came = plan.version !== undefined && error.document.ingested.length > (plan.stop?.ingested.length ?? 0);
-                            const stopped = { ...plan, stop: error.document, ...(came ? { quietSince: new Date().toISOString() } : {}) };
-                            if (!forget && heldAt(path, held) !== 'another') writeStateFile(path, signed(secret, path, stopped), unwritable(planPlace(path)));
+                            const stopped = open ? { ...plan, pages: plannedPages(pages.length), stop: null }
+                                : { ...plan, stop: error.document, ...(came ? { quietSince: new Date().toISOString() } : {}) };
+                            if (!forget && heldAt(path, held) !== 'another') {
+                                writeStateFile(path, signed(secret, path, stopped), unwritable(planPlace(path)));
+                                // Not where a page is another writer's: the same line is refused there again (below).
+                                if (plan.version !== undefined && error.document.ingested.length > 0 && error.code !== 'memory_id_taken') {
+                                    sayLeftOpen(ctx, plan, error.document.ingested.length, named !== undefined);
+                                }
+                            }
                         } catch (unkept) {
                             printDiagnostic(ctx.io.streams)`gb: the document's stop is not in its plan, ${failureSaid(unkept)}: a run again resumes the document from its plan as it stands, each page sent as it was first sent`;
                             printStepOf(ctx.io.streams, unkept);

@@ -703,9 +703,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   missing from it, for `resume` sends the pages left and asks nothing first. Send a document left for more than a week again from its
   first page, as a newer version: by its `sourceDoc` and `whole`, without `resume`. `gb memories ingest --document --whole` refuses to go
   on after that week, and says how to send the file.
-- **Under an API key, `gb` can go on with a version that a newer one has replaced**, its exit status 0: a day after the newer one came,
-  the core no longer tells it so. No reader reads the pages that it then sends, their jobs stay `queued` for up to a week, and the newer
-  version stays as it is.
+- **`gb memories ingest --document --whole`, run again, can go on with a version that a newer one has taken the place of**, its exit
+  status 0, where the core does not tell it so: while the newer version is itself open, its last page still to come; and, under an API key,
+  from a day after the newer one was read, or at once where another key of the same app sent the pages before. No reader reads the pages
+  that it then sends, their jobs stay `queued` for up to a week, and the newer version stays as it is. The same line, run once more, sends
+  every page as the newest version.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date

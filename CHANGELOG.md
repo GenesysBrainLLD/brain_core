@@ -36,9 +36,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   of the document, as `whole: true` does from the SDKs. The version takes the place of the whole document once its last page has come: the
   pages that the file no longer has go, and until then a reader reads the version before. The document's brief and its records are asked
   of the model once. The file of a later edition names the document by the `sourceDoc` that the ingest printed, as before. Where a run is
-  cut short, the same line, run again within a week, completes the version that it left open. Without `--whole` each page is sent as in
-  1.0.3, a version of its own, and the pages past the end of a shorter file stay. A `gb` of 1.0.3 or older refuses to go on with a document
-  that this one began to send whole.
+  cut short, the same line, run again within a week, completes the version that it left open, and `gb` says so. Without `--whole` each page
+  is sent as in 1.0.3, a version of its own, and the pages past the end of a shorter file stay. A `gb` of 1.0.3 or older refuses to go on
+  with a document that this one began to send whole.
 - **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is
   its first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
   ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. It is 0 too where a later version of the document
@@ -106,8 +106,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   there is no key: the host may now ask for it again at once.
 - Where a version of the document is open, `gb memories ingest --document` says which line to run. Its refusal, `version_open`, said to
   name the version closed in the page's provenance, which no flag of `gb` does. It now says to complete that version, or to send the file
-  with `--whole`, as a newer one. Where the file names its document, `gb` forgets how far it had come, so that a run again sends every
-  page.
+  with `--whole`, as a newer one. And `gb` forgets how far it had come: a run again sends every page of the file, for the version once whole
+  takes the place of those sent before it.
 
 ## [1.0.3] - 2026-12-30
 
