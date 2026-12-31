@@ -183,10 +183,9 @@ test('@lesson a command of gb --admin acts as one person to its end: a walk of p
 });
 
 // @lesson -- red with a sign-in whose walk stops at the person's own session (apps/cli/src/adminSession.ts, endAdminSessions): of two who signed
-// in at once the other stays, and the next gb --admin acts as them; with the person's own lost, alive at the core with nobody to end it, where
-// the keychain does not take it back; with a shell's logout that ends the session of somebody it does not act as; or with an item of another
-// endpoint taken away with all the others.
-test('@lesson gb auth login ends each session of another person that the keychain keeps, whichever it gives first, and leaves the person\'s own there; one the keychain does not take back is ended with the others, and said; a logout in a shell ends those of whom it acts as, and says the other\'s it leaves; an item of another endpoint goes by its own name, those beside it left', async (t) => {
+// in at once the other stays, and the next gb --admin acts as them; with the person's own not put back, which no gb --admin then takes up; with
+// a shell's logout that ends the session of somebody it does not act as; or with an item of another endpoint taken away with all the others.
+test('@lesson gb auth login ends each session of another person that the keychain keeps, whichever it gives first, and leaves the person\'s own there; a logout in a shell ends those of whom it acts as, and says the other\'s it leaves; an item of another endpoint goes by its own name, those beside it left', async (t) => {
     const world = await keptWorld(t);
     const { tool, admin, gb, alive, kept } = world;
     const second = anotherPerson(world.world, SECOND);
@@ -256,9 +255,9 @@ test('@lesson a session that the keychain does not take back is said ended once 
 const ITS_REST = 'Run gb --admin auth logout: it ends what is left.';
 
 // @lesson -- red with a logout said done whose walk did not come to its end (apps/cli/src/adminSession.ts, endAdminSessions; commands/auth.ts,
-// endingSaid): with a keychain's tool that takes no item away it said the session ended, exit 0, another alive beside it; or with a session the
-// core did not end taken for ended.
-test('@lesson a logout that could not end every administrator\'s session is refused, and says how many it ended, that one may be active until its 15 minutes are over, and what to run again: at a keychain that takes no item away, one that stops answering, and a core that does not answer, the item left for the next; gb auth logout ends the data plane\'s all the same', async (t) => {
+// endingSaid): with a keychain's tool that takes no item away it said the session ended, exit 0, another alive beside it; with a session the
+// core did not end taken for ended; or with a shell that stops at its own session, or forgets it (commands/auth.ts, endAdministrators).
+test('@lesson a logout that could not end every administrator\'s session is refused, and says how many it ended, that one may be active until its 15 minutes are over, and what to run again: at a keychain that takes no item away, one that stops answering, and a core that does not answer, the item left for the next; gb auth logout ends the data plane\'s all the same, and a shell whose own the core did not end ends the others and keeps its own to end', async (t) => {
     const world = await keptWorld(t);
     const { tool, admin, gb, alive, kept } = world;
     const front = await fronted(t, world);

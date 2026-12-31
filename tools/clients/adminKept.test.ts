@@ -155,7 +155,7 @@ test('@lesson what ends a kept session: gb --admin auth logout it alone, refused
 // adminSession.ts, endAdminSessions): the next person on the machine would act as that administrator; with a session taken up as another
 // person's and not said to be (sayWhose); or with a person the core refuses kept out until the session's end, no browser and no word of why
 // (signsInAgain).
-test('@lesson whose a kept session is: ended, and said, by the sign-in of another person on the profile; left by the same person\'s, by one a file keeps, and, said, by one whose keychain does not answer; taken up as another person\'s than the data plane\'s it says so; a person the core refuses is told how to sign in as another', async (t) => {
+test('@lesson whose a kept session is: ended, and said, by the sign-in of another person on the profile; left by the same person\'s, by one a file keeps, and, said, by one whose keychain does not answer; taken up as another person\'s than the data plane\'s, a file\'s or the keychain\'s, it says so; a person the core refuses is told how to sign in as another', async (t) => {
     const { world, tool, projectId, admin, gb, sessions, kept, signIns } = await keptWorld(t);
     const second = anotherPerson(world, 'TEST-second-person');
     ok(await admin(['projects', 'list']), 'the first person\'s');
@@ -194,7 +194,7 @@ test('@lesson whose a kept session is: ended, and said, by the sign-in of anothe
 // logout refused by the data plane's item that says nothing of the administrator's, or leaves it (commands/auth.ts, logout); with a logout of a
 // file's session that a machine whose keychain nobody uses could not end well; or with a status that says nothing of a session kept beside the
 // credential the environment names (commands/auth.ts, status).
-test('@lesson a keychain that cannot say what it keeps is not one that keeps nothing: gb auth logout, gb auth rotate-key and gb --admin auth logout are refused by its failure, never as with no session there, and with no request; the logout of a file\'s session ends it and says one of the administrator\'s may be left; gb auth status says it is not known, and says one kept whatever credential the environment names', async (t) => {
+test('@lesson a keychain that cannot say what it keeps is not one that keeps nothing: gb auth logout, gb auth rotate-key and gb --admin auth logout are refused by its failure, never as with no session there, and with no request; the logout of a file\'s session ends it and says one of the administrator\'s may be left, and past an item nobody can read the administrator\'s is ended; gb auth status says it is not known, and says one kept whatever credential the environment names', async (t) => {
     const { world, tool, admin, gb, kept } = await keptWorld(t);
     const file = join(world.home, 'data.env');
     ok(await gb(['auth', 'login', '--out', file]), 'a session in a file');
