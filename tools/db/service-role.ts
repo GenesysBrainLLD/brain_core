@@ -2307,10 +2307,11 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
     };
     /**
      * A first stage's transaction: its plan written by the writer's methods in the order stageOne.ts calls them, `gate` standing for its
-     * `gateWriters`, whose read for one writer is the same statement, so that the role runs each statement where the stage runs it. Null
-     * where its transition moved no row.
+     * `gateWriters`, whose read for one writer is the same statement, so that the role runs each statement where the stage runs it; its
+     * brief waiting for the next page where `waits` says how long, as a page sent alone, and due at once with none, as a version sent whole.
+     * Null where its transition moved no row.
      */
-    const firstStage = (job: StageJob, plan: ReturnType<typeof planOf>, published: boolean | null, next: ReadonlyArray<ReturnType<typeof stageJobOf>>) =>
+    const firstStage = (job: StageJob, plan: ReturnType<typeof planOf>, published: boolean | null, next: ReadonlyArray<ReturnType<typeof stageJobOf>>, waits?: BriefWait) =>
         async (stage: StageTransaction) => {
             const moved = await stage.transitionToFirst(plan.mark, plan.fingerprint, published, plan.read, { ...plan.taken[0]!.writing, zone: null }, plan.taken[0]!.replaces, plan.taken[0]!.administered,
                 plan.taken[0]!.writer.kind === 'api_key' ? plan.taken[0]!.writer.actorId : null);
@@ -2336,13 +2337,13 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 refused: [],
             }, moved.dropped);
             await stage.retireNamespaces(gone.namespaces);
-            for (const nextJob of next) await stage.enqueueNext(nextJob, undefined, gone.keyed, { ...BRIEF_WAITS, replaced: 1 });
+            for (const nextJob of next) await stage.enqueueNext(nextJob, undefined, gone.keyed, waits === undefined ? undefined : { ...waits, replaced: plan.read.version });
             return { written: plan.rows.length };
         };
     // The document's first stages, versions 1 and 2, both claimed and read while the document has no version, the second committed
     // first: its transition names the mark, its fingerprint and the Space's publication; it takes pages 1 and 2's newest writes,
     // refuses page 3's, masked before the erasure, supersedes page 1's older write and ends the write of another list; the two jobs of
-    // its next stage enqueued. Then version 1's: its transition, older than the row's, moves no row, and its job ends succeeded,
+    // its next stage enqueued, each to wait for the next page. Then version 1's: its transition, older than the row's, moves no row, and its job ends succeeded,
     // older_version (runStage, `left`), its publication null, sent here where the guard refuses it, for no composition makes it.
     await run(STEP.stageOne, async () => {
         const before = await stageMark();
@@ -2364,8 +2365,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         if (sourceOne === null || sourceTwo === null) return 'a first stage read no document';
         const planOne = planOf(sourceOne);
         const planTwo = planOf(sourceTwo);
-        const committed = await runStage(db, two, clock(30), planTwo.mark, firstStage(two, planTwo, planTwo.published, [stageJobOf(documentId, 2, 2), TWIN_STAGE]));
-        const left = await runStage(db, one, clock(30), planOne.mark, firstStage(one, planOne, null, [stageJobOf(documentId, 1, 2)]));
+        const committed = await runStage(db, two, clock(29), planTwo.mark, firstStage(two, planTwo, planTwo.published, [stageJobOf(documentId, 2, 2), TWIN_STAGE], BRIEF_WAITS));
+        const left = await runStage(db, one, clock(29), planOne.mark, firstStage(one, planOne, null, [stageJobOf(documentId, 1, 2)], BRIEF_WAITS));
         const [row] = await db.execute<{ version: number; stage: number; fingerprint: string; published: boolean }>(sql`SELECT version, stage,
             source_fingerprint AS fingerprint, space_publication IS NOT NULL AS published FROM core.documents WHERE project_id = ${PROJECT} AND document_id = ${documentId}`);
         const [stored] = await db.execute<{ passages: number; lines: number; forms: number }>(sql`SELECT
@@ -2521,7 +2522,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         );
     });
     // A new version replacing the one a reader sees, and the stages that write nothing. Version 3's first stage replaces the version
-    // before whole and retires the namespaces no row names any more; version 4's enqueues its next stage; version 5's one page, held at
+    // before whole and retires the namespaces no row names any more, its brief due at once; version 4's enqueues a brief that waits; version 5's one page, held at
     // its receipt and masked before an erasure committed since, is refused with no transition (finishStagePages). Version 3's second stage,
     // read last: its version is no longer the row's, and its job ends with nothing written, under the write gate (endStageUnwritten).
     await run(STEP.stageReplaced, async () => {
@@ -2543,7 +2544,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             const source = await readStageOneSource(db, job);
             if (source === null) return `version ${version}'s first stage read no document`;
             const plan = planOf(source);
-            const committed = await runStage(db, job, clock(37 + version), plan.mark, firstStage(job, plan, plan.published, [stageJobOf(documentId, version, 2)]));
+            const committed = await runStage(db, job, clock(37 + version), plan.mark, firstStage(job, plan, plan.published, [stageJobOf(documentId, version, 2)], version === 4 ? BRIEF_WAITS : undefined));
             outcomes.push(committed.kind);
         }
         const [names] = await db.execute<{ kept: string[] }>(sql`SELECT COALESCE(pg_catalog.array_agg(ns ORDER BY ns), '{}') AS kept FROM core.tier3_namespaces
