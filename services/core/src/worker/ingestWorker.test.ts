@@ -2264,6 +2264,18 @@ test('@lesson briefs that wait one after another keep no recovery away: the work
     await until(t, async () => await past() === 0, 'the recovery\'s sweep');
 });
 
+test('a brief\'s wait that is no whole number of milliseconds, one at least, is refused when the worker is made, the next page\'s as the longest', () => {
+    const made = (briefWait: NonNullable<IngestWorkerOptions['briefWait']>) => () => createIngestWorker({ changeOwners: TEST_CHANGE_OWNERS,
+        database: {} as DatabaseHandle, masker: NO_RESEAL, models: { transport: answering(), lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST },
+        embeddings: { transport: embeddingDouble(), embeddingModelName: 'text-embedding-3-large' }, briefWait,
+    });
+    assert.doesNotThrow(made({ quietMs: 1, longestMs: 1 }), 'the control');
+    for (const ms of [0, -1, 1.5, Number.NaN, 2 ** 53]) {
+        assert.throws(made({ ...BRIEF_WAIT_HERE, quietMs: ms }), (error: unknown) => error instanceof TypeError && /brief's wait/.test(error.message), String(ms));
+        assert.throws(made({ ...BRIEF_WAIT_HERE, longestMs: ms }), (error: unknown) => error instanceof TypeError && /brief's longest wait/.test(error.message), String(ms));
+    }
+});
+
 test('a document deleted while its brief waits: at its instant the brief finds none, and ends with no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
