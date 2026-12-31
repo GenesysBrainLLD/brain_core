@@ -704,11 +704,12 @@ export type BriefWaiting = BriefWait & { readonly replaced: number };
  * that waited too: a whole version's, which waits for no page, says nothing of how they come.
  *
  * `since`, on the server's clock, is when the document was first without a brief as its pages came: this commit; or `b`'s own, carried on through each brief replaced
- * as it waited or lost once begun, until one is written, or until one begins with `longestMs` past. `due` is `quietMs` past `at`, and `at` itself in two cases. Where
- * `longestMs` has passed since: pages that never stop bring a brief as often. And where they come more slowly than the wait, which would only take from a brief the time
- * that they leave it: `slow` is how many of the last two came `quietMs` or more after the one before, by their receipts, a page's being its first stage's arrival,
- * whatever became of it. With one, where `b` is under way, and so lost, or ended less than `quietMs` before; with both, less than `longestMs`. After a longer rest a
- * page waits again: it may be the first of many.
+ * as it waited or lost once begun, until one is written, or until one begins with `longestMs` past. It goes no further back than `longestMs`: the horizon of a job's
+ * waits counts from it too (ingestJobs.ts, waitOrEnd), and `b` may have waited for a spent quota for days. `due` is `quietMs` past `at`, and `at` itself in two cases.
+ * Where `longestMs` has passed since: pages that never stop bring a brief as often. And where they come more slowly than the wait, which would only take from a brief
+ * the time that they leave it: `slow` is how many of the last two came `quietMs` or more after the one before, by their receipts, a page's being its first stage's
+ * arrival, whatever became of it. With one, where `b` is under way, and so lost, or ended less than `quietMs` before; with both, less than `longestMs`. After a longer
+ * rest a page waits again: it may be the first of many.
  */
 function briefWaiting(tx: Transaction, { documentId, version }: Pick<StageJob, 'documentId' | 'version'>, { quietMs, longestMs, replaced }: BriefWaiting, at: Date) {
     const [now, quiet, longest] = [sql`pg_catalog.statement_timestamp()`, millisecondsOf(quietMs), millisecondsOf(longestMs)];
@@ -720,7 +721,8 @@ function briefWaiting(tx: Transaction, { documentId, version }: Pick<StageJob, '
         FROM (SELECT pg_catalog.count(*) AS slow FROM (VALUES (${jobOf(version, 1)}, ${jobOf(version - 1, 1)}), (${jobOf(version - 1, 1)}, ${jobOf(version - 2, 1)})) AS g (page, before)
             JOIN core.ingest_jobs AS r ON r.job_id = g.page JOIN core.ingest_jobs AS q ON q.job_id = g.before WHERE r.enqueued_at >= q.enqueued_at + ${quiet}) AS p
         LEFT JOIN core.ingest_jobs AS b ON b.job_id = ${jobOf(replaced, 2)} AND b.waiting_since IS NOT NULL
-        CROSS JOIN LATERAL (SELECT CASE WHEN b.state = 'queued' OR b.state = 'running' AND b.waiting_since > ${now} - ${longest} THEN b.waiting_since ELSE ${now} END AS since) AS w`);
+        CROSS JOIN LATERAL (SELECT CASE WHEN b.state = 'queued' OR b.state = 'running' AND b.waiting_since > ${now} - ${longest}
+            THEN GREATEST(b.waiting_since, ${now} - ${longest}) ELSE ${now} END AS since) AS w`);
     return { cte, columns: { waitingSince: sql`(SELECT w.since FROM ${cte} AS w)`, availableAt: sql`(SELECT w.due FROM ${cte} AS w)` } };
 }
 

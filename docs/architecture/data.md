@@ -645,12 +645,13 @@ keep their own interval (`armAt` in `ingestWorker.ts`).
 
 A brief is due at its version's commit all the same in two cases. The first is pages that never stop: its row counts from when its document
 was first without a brief as its pages came (`ingest_jobs.waiting_since`), through each brief that the next page put off or lost, and once
-`BRIEF_WAIT.longestMs` has passed one is begun, whatever newer page is on its way, and the count starts anew. The second is pages that come
-more slowly than the wait, which would only take from a brief the time that they leave it: one of the last two came the wait or more after
-the one before, by their receipts, and the brief before is lost with its version, or ended a moment ago -- less than the wait, or less than
-the longest where both pages came so. After a longer rest a page waits again, for it may be the first of many. Pages of any pace ask for no
-more briefs than one each. Where some come quicker than the wait and some do not, by turns, fewer of those briefs may be written than with no
-wait: each begun is written only if the next page leaves it the time.
+`BRIEF_WAIT.longestMs` has passed one is begun, whatever newer page is on its way, and the count starts anew. It goes no further back than
+that, for the week that a job may wait for a provider counts from the same instant. The second is pages that come more slowly than the wait,
+which would only take from a brief the time that they leave it: one of the last two came the wait or more after the one before, by their
+receipts, and the brief before is lost with its version, or ended a moment ago -- less than the wait, or less than the longest where both
+pages came so. After a longer rest a page waits again, for it may be the first of many. Pages of any pace ask for no more briefs than one
+each. Where some come quicker than the wait and some do not, by turns, fewer of those briefs may be written than with no wait: each begun is
+written only if the next page leaves it the time.
 
 A third stage pays for its model's calls and its maskings before its single commit: it reads at most `MAX_RECORD_SECTIONS` (8) sections,
 their model calls made at once and their maskings one at a time, and once a section has failed the others mask nothing more, while their

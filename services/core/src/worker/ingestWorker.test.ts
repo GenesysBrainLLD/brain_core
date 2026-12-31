@@ -2039,20 +2039,21 @@ test('@lesson pages that go on coming bring a brief once the document has been w
 });
 
 // @lesson -- red with the count begun anew by a brief that was put off, or begun and lost (documentStages.ts, briefWaiting, since): a document whose briefs were lost one after
-// the other never came to its longest. And red with it kept past a brief written, or past the one that its end brought: each brief after it was due at once.
-test('@lesson the longest is counted through the briefs that a next page put off or lost, and anew once one was written or was begun at its end', WAITS, async (t) => {
+// the other never came to its longest. Red with it kept past a brief written, or past the one that its end brought: each brief after it was due at once. And red with it
+// carried from days back: a job's horizon counts from it too, and the brief of a page that came near the end of a quota's week failed with the one before it.
+test('@lesson the longest is counted through the briefs that a next page put off or lost, no further back than itself, and anew once one was written or was begun at its end', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
     const w = await waitingWorker(t);
-    const cases: ReadonlyArray<readonly [what: string, left: BriefLeft, waited: number, goesOn: boolean]> = [
-        ['put off', 'put off', 200_000, true], ['put off, the longest past', 'put off', 400_000, true], ['begun, and lost', 'under way', 200_000, true],
-        ['begun at the longest\'s end, and lost', 'under way', 300_000, false], ['written', 500, 200_000, false], ['a whole version\'s', 'a whole version\'s', 0, false],
+    const cases: ReadonlyArray<readonly [what: string, left: BriefLeft, waited: number, counted: number]> = [
+        ['put off', 'put off', 200_000, 200_000], ['put off for six days, a quota spent', 'put off', 518_400_000, 300_000], ['begun, and lost', 'under way', 200_000, 200_000],
+        ['begun at the longest\'s end, and lost', 'under way', 300_000, 0], ['written', 500, 200_000, 0], ['a whole version\'s', 'a whole version\'s', 0, 0],
     ];
-    for (const [n, [what, left, waited, goesOn]] of cases.entries()) {
+    for (const [n, [what, left, waited, counted]] of cases.entries()) {
         const sourceDoc = `pdf_${(0xc0 + n).toString(16).repeat(8)}`;
         await leaveBrief((await receivedAt(t, w, aPage(p, 5101 + 2 * n, sourceDoc, 1), 0)).jobId, left, waited);
         const now = await waitedOf((await receivedAt(t, w, aPage(p, 5102 + 2 * n, sourceDoc, 2), 1_000)).jobId);
-        assert.ok(goesOn ? now >= waited : now < 60_000, `${what}: ${now} ms`);
+        assert.ok(now >= counted && now < counted + 60_000, `${what}: ${now} ms`);
     }
 });
 
