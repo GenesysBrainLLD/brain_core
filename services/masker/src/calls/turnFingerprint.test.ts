@@ -22,7 +22,7 @@ import type { NameType } from '../entities.ts';
 import { identify } from '../tags/identity.ts';
 import { nameWordKeys } from '../tags/mentionLookup.ts';
 import { canonicalName } from '../tags/normalize.ts';
-import { maskedTextEntries } from '../tags/vocabulary.ts';
+import { heldNamesOf, maskedTextEntries } from '../tags/vocabulary.ts';
 import { createTurns } from './turns.ts';
 
 const CONVERSATION = `conv_${'a1'.repeat(12)}`;
@@ -123,7 +123,7 @@ test('@lesson a turn\'s word that the stores hold as a name of its asker\'s view
     const { id } = identify(keys, 'LOCATION', canonicalName('Zorvane', 'LOCATION'));
     const turn = async (types: ReadonlyMap<string, NameType>) => {
         const sealed = turnEnvelope(world, {}, { text: 'Who sold for Zorvane in Paris?' });
-        const vocabulary = { entries: new Set(maskedTextEntries(keys, 'sold for').vocabulary.entries), keys: new Set<string>(), ids: new Set([id]), types };
+        const vocabulary = { entries: new Set(maskedTextEntries(keys, 'sold for').vocabulary.entries), keys: new Set<string>(), ids: new Set([id]), names: heldNamesOf(types) };
         const { write, question } = (await turnMask({
             envelope: sealed, proof: proofOf(sealed, world.client), context: context(world), roots: [world.root], epochKeys: [world.epoch], knownIdentities: [],
             vetoes: NO_VETOES, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary, anchors: [],

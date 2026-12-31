@@ -507,8 +507,8 @@ const valueKey = (value: string): string => value.normalize('NFKC').toLowerCase(
 function summaryDigest(vocabulary: QuestionVocabulary | null): string {
     if (vocabulary === null) return 'none';
     const hash = createHash('sha256');
-    const { entries, keys, ids, types } = vocabulary;
-    for (const [name, list] of Object.entries({ entries: [...entries], keys: [...keys], ids: Array.from(ids, (id) => (types?.has(id) === true ? `${id} ${types.get(id)!}` : id)) })) {
+    const { entries, keys, ids, names } = vocabulary;
+    for (const [name, list] of Object.entries({ entries: [...entries], keys: [...keys], ids: Array.from(ids, (id) => (names?.types.has(id) === true ? `${id} ${names.types.get(id)!}` : id)) })) {
         hash.update(`${name} ${list.length}\n${[...list, ''].join('\n')}`);
     }
     return `sha256:${hash.digest('hex')}`;

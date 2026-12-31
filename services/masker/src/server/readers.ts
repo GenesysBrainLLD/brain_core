@@ -48,7 +48,7 @@ import type { TurnMaskCall } from '../calls/turnMask.ts';
 import type { HistoryMessage, HistoryRenderCall, ReleaseCall, RenderedResult, ReplyRenderCall } from '../calls/replyRenderCall.ts';
 import { canonicalJson } from '../canonicalJson.ts';
 import type { ToolMaskCall } from '../calls/toolMask.ts';
-import type { QuestionVocabulary } from '../tags/vocabulary.ts';
+import { heldNamesOf, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { MalformedCall, refused } from '../calls/refusal.ts';
 import { SCOPE_ID } from '../custody/gbwrap.ts';
 import type { SelfWrap, WrapPurpose } from '../custody/types.ts';
@@ -830,7 +830,7 @@ export function vocabularyOfCall(value: unknown): QuestionVocabulary {
         const type = TYPE_OF_LETTER.get(letters[at++]!);
         if (type !== undefined) types.set(id, type);
     }
-    return { entries, keys: setOf(summary.keys, vocabularyKeysRoom(entries.size), isVocabularyEntry), ids, types };
+    return { entries, keys: setOf(summary.keys, vocabularyKeysRoom(entries.size), isVocabularyEntry), ids, names: heldNamesOf(types) };
 }
 
 /** A question's body: an ingest's envelope, proof and context, the roots, the registry read and its generation, the masking profile and the vocabulary. */

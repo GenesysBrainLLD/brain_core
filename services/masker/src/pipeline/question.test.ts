@@ -23,7 +23,7 @@ import { deriveTagKeys } from '../tags/keys.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
 import { nameKey, ownText } from '../identity/names.ts';
-import { entryOf, keyWordEntry, maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
+import { entryOf, heldNamesOf, keyWordEntry, maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { mask, type MaskDeps } from './mask.ts';
 import { maskFieldValue, maskQuestion, questionDeps, type QuestionResult } from './question.ts';
 
@@ -226,7 +226,7 @@ test('@lesson the stamp says the registry\'s generation and the profile the ques
     assert.deepEqual([a === b, a === c, a === d], [true, false, false]);
     // The types of its names decide tags too: of the same entries and ids, another type, or none, another digest.
     const held = vocabularyFrom([`${personTag('Odalys Quenfeld')} signed.`]), [id] = held.ids;
-    const typed = await Promise.all([undefined, 'PERSON', 'PERSON', 'LOCATION'].map((type) => digest(type === undefined ? held : { ...held, types: new Map([[id!, type as NameType]]) })));
+    const typed = await Promise.all([undefined, 'PERSON', 'PERSON', 'LOCATION'].map((type) => digest(type === undefined ? held : { ...held, names: heldNamesOf(new Map([[id!, type as NameType]])) })));
     assert.deepEqual([typed[1] === typed[2], new Set(typed).size], [true, 3]);
 });
 

@@ -11,7 +11,7 @@
 
 import { Buffer } from 'node:buffer';
 import { createHmac, type Hmac } from 'node:crypto';
-import { REDACTED, VOCABULARY_WORD_CLASS, parseTags, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
+import { REDACTED, VOCABULARY_NAMES_FIRST, VOCABULARY_WORD_CLASS, parseTags, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { TAG_SCHEMA, type NameType, type Tier12Type } from '../entities.ts';
 import type { TagKeys } from './keys.ts';
 
@@ -152,7 +152,15 @@ export const keyFieldEntry = (keys: TagKeys, of: KeyField, { type, id }: { reado
  * typed records' keys, and the ids of their tags, each list the most shown first and cut at its bound (packages/gbtag, vocabulary.ts); and, of
  * the ids that are a name's, the type that the registry saved, none of one that it does not hold.
  */
-export type QuestionVocabulary = { readonly entries: ReadonlySet<string>; readonly keys: ReadonlySet<string>; readonly ids: ReadonlySet<string>; readonly types?: ReadonlyMap<string, NameType> };
+export type QuestionVocabulary = { readonly entries: ReadonlySet<string>; readonly keys: ReadonlySet<string>; readonly ids: ReadonlySet<string>; readonly names?: HeldNames };
+/** The names among a summary's ids, each by its type, and the VOCABULARY_NAMES_FIRST of them that more texts show: any other is a rare one. */
+export type HeldNames = { readonly types: ReadonlyMap<string, NameType>; readonly first: ReadonlySet<string> };
+/** The names of a summary, `types` in its ids' order. */
+export function heldNamesOf(types: ReadonlyMap<string, NameType>): HeldNames {
+    const first = new Set<string>();
+    for (const id of types.keys()) { if (first.size === VOCABULARY_NAMES_FIRST) break; first.add(id); }
+    return { types, first };
+}
 
 /** What one text shows in clear: its phrases' entries and its Tier 1 and 2 tags' ids, each once, in UTF-16 order. */
 export type TextVocabulary = { readonly entries: string[]; readonly ids: string[] };

@@ -14,7 +14,7 @@ import { detectWindowed } from '../ner/windows.ts';
 import { identify } from '../tags/identity.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
-import { entryOf, keyFieldEntry, keyTagEntry, maskedTextEntries, PHRASE_MOST_UNITS, type QuestionVocabulary } from '../tags/vocabulary.ts';
+import { entryOf, heldNamesOf, keyFieldEntry, keyTagEntry, maskedTextEntries, PHRASE_MOST_UNITS, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { assertLinearAwaited } from '../testing/cost.ts';
 import { byHeldTags, storesOf } from './heldTags.ts';
 import { type MaskDeps, type MaskPlan, planMask, planWhole, writeOfPlan } from './mask.ts';
@@ -137,9 +137,9 @@ test('@lesson a rule\'s reading, a name linked in its text, what a link holds, a
 
 // @lesson -- red with a name's tag taken under a type of the question's own (heldTags.ts, storesOf): the rows write it under the registry's, and a name
 // whose type the core did not hand would be asked under a guess; red with a name that is not among those handed with their words, whose type stands beside its
-// id alone (tags/vocabulary.ts, `types`), asked by its words, which no row shows, or with that type taken where another came with its words; red with whichever of two held tags comes first taken for the writing's.
+// id alone (tags/vocabulary.ts, `names`), asked by its words, which no row shows, or with that type taken where another came with its words; red with whichever of two held tags comes first taken for the writing's.
 test('@lesson a name takes the type that the registry saved, handed with its words or beside its id, in a question, a turn and a filter, and no tag where neither was; of two tags held, the one that most texts show', async () => {
-    const id = nameId('Rose Quay'), named = (types: ReadonlyArray<readonly [string, NameType]>): QuestionVocabulary => ({ ...stores([], [id]), types: new Map(types) });
+    const id = nameId('Rose Quay'), named = (types: ReadonlyArray<readonly [string, NameType]>): QuestionVocabulary => ({ ...stores([], [id]), names: heldNamesOf(new Map(types)) });
     for (const type of ['PERSON', 'LOCATION', 'ORGANIZATION'] as const) {
         assert.equal(await ask('Is Rose Quay open?', stores([], [id]), [], [[id, type]]), `Is [${type}_${id}] open?`);
         const told = named([[id, type]]), field = { type: 'berth', field: 'name' };
@@ -150,6 +150,19 @@ test('@lesson a name takes the type that the registry saved, handed with its wor
     for (const untold of [stores([], [id]), named([]), named([[nameId('Quay Ten'), 'LOCATION']])]) assert.equal(await ask('Is Rose Quay open?', untold), 'Is Rose Quay open?');
     for (const ids of [[codeId('Q7'), codeId('Q7', 'username')], [codeId('Q7', 'username'), codeId('Q7')]]) assert.equal(await ask('Is Q7 open?', stores([], ids)), `Is [IDENTIFIER_${ids[0]}] open?`);
     assert.equal(await ask('Is Rose Quay open?', stores([], [codeId('Rose Quay'), id]), [], [[id, 'LOCATION']]), `Is [LOCATION_${id}] open?`, 'of those that its words may take, as above');
+});
+
+// @lesson -- red with the names that a summary shows most gathered again by each text that asks one (heldTags.ts, storesOf): two thousand of them gone over for every filter of a call.
+test('@lesson a question, a turn and a filter look a name up among the summary\'s, rare or not, and go over none of them', async () => {
+    const [bay, quay] = [nameId('Quill Bay', 'LOCATION'), nameId('Rose Quay', 'LOCATION')], types = new Map<string, NameType>([[bay, 'LOCATION'], [quay, 'LOCATION']]);
+    const names = { types, first: new Set([bay]) }, view: QuestionVocabulary = { ...stores(['Is it open?'], [bay, quay]), names };
+    const over = () => assert.fail('the names gone over');
+    for (const list of [types, names.first]) for (const walk of ['keys', 'values', 'entries', 'forEach', Symbol.iterator]) Object.defineProperty(list, walk, { value: over });
+    for (const [name, id] of [['Quill Bay', bay], ['Rose Quay', quay]] as const) {
+        const tag = `[LOCATION_${id}]`;
+        assert.deepEqual([await ask(`Is ${name} open?`, view), (await turn(`Is ${name} open?`, view)).masked, (await maskFieldValue({ type: 'berth', field: 'name' }, name, deps(), view, signal())).masked],
+            [`Is ${tag} open?`, `Is ${tag} open?`, tag], name);
+    }
 });
 
 /** A deterministic source of numbers (mulberry32), so that a failing question is the same at every run. */
@@ -165,7 +178,7 @@ function seeded(seed: number): () => number {
 
 /** A view of more names than are handed with their words: `VOCABULARY_NAMES_FIRST` that no text here writes, then `ids`, each of `rare` with its type beside it alone. */
 const FILLERS: Known = Array.from({ length: VOCABULARY_NAMES_FIRST }, (_, i) => [(i + 1).toString(16).padStart(16, '0'), 'PERSON']);
-const past = (texts: readonly string[], ids: readonly string[], rare: Known): QuestionVocabulary => ({ ...stores(texts, [...FILLERS.map(([id]) => id), ...ids, ...rare.map(([id]) => id)]), types: new Map([...FILLERS, ...rare]) });
+const past = (texts: readonly string[], ids: readonly string[], rare: Known): QuestionVocabulary => ({ ...stores(texts, [...FILLERS.map(([id]) => id), ...ids, ...rare.map(([id]) => id)]), names: heldNamesOf(new Map([...FILLERS, ...rare])) });
 
 // @lesson -- red with the names whose type stands beside their id alone read among the others (heldTags.ts, byHeldTags, `taking`; storesOf, `holds`): one of them that begins a word before a name
 // that is asked takes its place, one written two ways takes its tag away with it, its letters in clear, and one held of a code's writing is asked in the place of the code.
@@ -182,7 +195,7 @@ test('@lesson a rare name takes its tag of the words that the others leave, and 
     assert.equal((await maskFieldValue({ type: 'berth', field: 'name' }, 'ZHF-52', deps([], known), shownMore, signal())).masked, code('ZHF-52'));
     // A code written two ways stays as it was, and its words go to no rare name; one of the summary's first names is read among the others, whoever handed it.
     for (const view of [others, all]) for (const text of ['Is it ZHF-52 or ZHF 52?', 'Is it ZHF-52 or ZHF-\u0665\u0662?']) assert.equal(await ask(text, view, [], known), text);
-    const ofFirst: QuestionVocabulary = { ...stores(shown, [...ids, rare[0]![0]]), types: new Map([rare[0]!]) };
+    const ofFirst: QuestionVocabulary = { ...stores(shown, [...ids, rare[0]![0]]), names: heldNamesOf(new Map([rare[0]!])) };
     assert.equal(await ask('Is Rose Quay Nine open?', ofFirst, [], known), `Is [LOCATION_${rare[0]![0]}] Nine open?`);
     // Of what they leave: a rare name takes its tag, and the two stand side by side.
     assert.equal(await ask('Did Varnholt buy Quay Nine, and Rossini Lamps?', all, [], known), `Did [ORGANIZATION_${rare[3]![0]}] buy [LOCATION_${quay}], and [PERSON_${person}] Lamps?`);

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { MalformedCall } from '../calls/refusal.ts';
 import { identify } from '../tags/identity.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, vocabularyBytes, vocabularyKeysRoom } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, VOCABULARY_NAMES_FIRST, vocabularyBytes, vocabularyKeysRoom } from '../../../../packages/gbtag/src/index.ts';
 import {
     AGENT_MOST_STEPS, CONTEXT_DOCUMENTS, LISTED_SET, LIST_BODY_MOST_BYTES, LIST_PAIRS_MOST, MASKED_ALWAYS, MASKING_CATEGORIES, MAX_ERASURE_IDENTITIES, NAME_ERASURE_KEYS,
     KEY_VALUES_MOST, PROFILE_VERSION_MOST, SWITCHABLE_CATEGORIES, alone, MAX_TEXT_ENTRIES, shownKey,
@@ -128,8 +128,8 @@ test('@lesson a question\'s summary is read within every bound its contract stat
 });
 
 test('@lesson a question\'s summary of another form is a malformed call: an entry or an id of another grammar or twice, phrases, a member more or missing; a well-formed one read', () => {
-    const { entries, keys, ids, types } = readQuestionMask(QUESTION).vocabulary;
-    assert.deepEqual([[...entries], [...keys], [...ids], [...types!]], [['1AAAAAAAAAAAAAAAAAAAA'], ['2wordAAAAAAAAAAAAAAAA'], ['0123456789abcdef'], [['0123456789abcdef', 'ORGANIZATION']]]);
+    const { entries, keys, ids, names } = readQuestionMask(QUESTION).vocabulary;
+    assert.deepEqual([[...entries], [...keys], [...ids], [...names!.types]], [['1AAAAAAAAAAAAAAAAAAAA'], ['2wordAAAAAAAAAAAAAAAA'], ['0123456789abcdef'], [['0123456789abcdef', 'ORGANIZATION']]]);
     const none = { entries: [], keys: [], ids: [], types: '' };
     const lists = [['1AAAAAAAAAAAAAAAAAAAA', '1AAAAAAAAAAAAAAAAAAAA'], ['0AAAAAAAAAAAAAAAAAAAA'], ['4AAAAAAAAAAAAAAAAAAAA'], ['1AAAAAAAAAAAAAAAAAAA'], ['1AAAAAAAAAAAAAAAAAAAAA'], ['1AAAAAAAAAAAAAAAAAAA+'], ['depot'], [7]];
     const odd: unknown[] = [
@@ -618,12 +618,18 @@ test('@lesson a known name\'s word keys are read as a person\'s alone, eight of 
 });
 
 // @lesson -- red with a letter read beside another id than its own, or as a type of no name's (readers.ts, vocabularyOfCall): a word would be written under a
-// tag whose type is another name's, and shown, or kept, by that type's exit.
-test('@lesson a summary\'s letters say the type of each id that is a name\'s, in the ids\' order, and nothing of any other; of another count or of no such letter, the core\'s defect', () => {
+// tag whose type is another name's, and shown, or kept, by that type's exit; red with an id that is no name's counted among the first names (tags/vocabulary.ts,
+// heldNamesOf): a name that few texts show would be read before the tags it must leave alone.
+test('@lesson a summary\'s letters say the type of each id that is a name\'s, in the ids\' order, and nothing of any other, and which names come first; of another count or of no such letter, the core\'s defect', () => {
     const TURN = { ...QUESTION, epochKeys: [], anchors: [], context: { ...QUESTION.context, operation: 'chat' } }, some = [id(1), id(2), id(3), id(4)];
     const of = (types: unknown) => ({ entries: [], keys: [], ids: some, types });
     for (const read of [readQuestionMask({ ...QUESTION, vocabulary: of('L-PO') }), readTurnMask({ ...TURN, vocabulary: of('L-PO') })]) {
-        assert.deepEqual([[...read.vocabulary.ids], [...read.vocabulary.types!]], [some, [[id(1), 'LOCATION'], [id(3), 'PERSON'], [id(4), 'ORGANIZATION']]]);
+        assert.deepEqual([[...read.vocabulary.ids], [...read.vocabulary.names!.types]], [some, [[id(1), 'LOCATION'], [id(3), 'PERSON'], [id(4), 'ORGANIZATION']]]);
+        assert.deepEqual([...read.vocabulary.names!.first], [id(1), id(3), id(4)]);
     }
+    // The first of them, those that more texts show, are told apart here, once for the call: of the ids that are names, as many as VOCABULARY_NAMES_FIRST.
+    const many = Array.from({ length: VOCABULARY_NAMES_FIRST + 3 }, (_, n) => id(n + 1)), letters = `-${'P'.repeat(VOCABULARY_NAMES_FIRST + 2)}`;
+    const { types, first } = readQuestionMask({ ...QUESTION, vocabulary: { ...of(letters), ids: many } }).vocabulary.names!;
+    assert.deepEqual([types.size, [...first]], [VOCABULARY_NAMES_FIRST + 2, many.slice(1, VOCABULARY_NAMES_FIRST + 1)]);
     for (const odd of ['L-P', 'L-PO-', 'L-PX', 'l-po', ['L', '-', 'P', 'O'], 4, null]) assert.throws(() => readTurnMask({ ...TURN, vocabulary: of(odd) }), MalformedCall, JSON.stringify(odd));
 });

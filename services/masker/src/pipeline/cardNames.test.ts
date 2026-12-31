@@ -18,7 +18,7 @@ import { detectWindowed } from '../ner/windows.ts';
 import { identify } from '../tags/identity.ts';
 import { canonicalName } from '../tags/normalize.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
-import { maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
+import { heldNamesOf, maskedTextEntries, type QuestionVocabulary } from '../tags/vocabulary.ts';
 import { maskDerived } from './derived.ts';
 import { mask, maskInStretches, planWhole, writeOfPlan, type MaskDeps } from './mask.ts';
 import { askedPlan } from './question.ts';
@@ -157,7 +157,7 @@ test('@lesson a turn\'s word takes the tag that its asker\'s view shows of a nam
     const vocabulary = shows('They did sell');
     const turn = async (types: ReadonlyMap<string, NameType>, view = vocabulary) => {
         const own = deps(port('person', null));
-        const { result } = writeOfPlan((await askedPlan(await planWhole(`What did ${NAME} sell?`, own, signal()), own, { vocabulary: { ...view, types } }, signal())).plan, own);
+        const { result } = writeOfPlan((await askedPlan(await planWhole(`What did ${NAME} sell?`, own, signal()), own, { vocabulary: { ...view, names: heldNamesOf(types) } }, signal())).plan, own);
         return [result.masked, result.identities.map((i) => [i.type, i.unsettled]), (result.dictionary.occurrences ?? []).map((o) => o.detected)];
     };
     assert.deepEqual(await turn(new Map([[ID, 'LOCATION']])), [`What did [LOCATION_${ID}] sell?`, [['LOCATION', true]], [null]]);

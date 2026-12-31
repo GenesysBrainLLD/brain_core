@@ -13,7 +13,7 @@
 // with a tag that is asked never takes its place, nor the words that such a tag was kept from. Where the summary was cut before what it would
 // tell, or the ids stand at their bound, nothing is read by it.
 
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_NAMES_FIRST, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
 import { MAX_ENTITY_ANCHORS } from '../../../../packages/masker-wire/src/index.ts';
 import { type Reading, TAG_TYPE } from '../categories.ts';
 import { readAmount } from '../compute/amounts.ts';
@@ -54,7 +54,7 @@ export type Stores = {
     readonly keyed: (id: string) => boolean;
 };
 
-export function storesOf({ keys, knownTypes }: Pick<MaskDeps, 'keys' | 'knownTypes'>, { entries, keys: ofKeys, ids, types }: QuestionVocabulary): Stores {
+export function storesOf({ keys, knownTypes }: Pick<MaskDeps, 'keys' | 'knownTypes'>, { entries, keys: ofKeys, ids, names }: QuestionVocabulary): Stores {
     const shown = new Map<string, boolean>();
     // The entry of a phrase of two words stands among the keys' once in 2^24, by how it begins (packages/gbtag, VOCABULARY_KEY_ENTRY).
     const has = (phrase: string) => {
@@ -70,18 +70,15 @@ export function storesOf({ keys, knownTypes }: Pick<MaskDeps, 'keys' | 'knownTyp
     };
     const told = ids.size > 0 && ids.size < VOCABULARY_MOST_IDS;
     const held = new Map<string, readonly HeldTag[]>();
-    // The names in their ids' order, the most shown first, no more of them read than those that come first.
-    const first = new Set<string>();
-    for (const id of types?.keys() ?? []) { if (first.size === VOCABULARY_NAMES_FIRST) break; first.add(id); }
     // Each id's place in the summary, the most shown first, read once a question that has to choose.
     let places: ReadonlyMap<string, number> | undefined;
     let keyedIds: ReadonlySet<string> | undefined;
     const read = (writing: string, named?: true): readonly HeldTag[] => {
         const tags = [...identitiesOf(keys, writing, named)].flatMap(([id, { canonical, category }]): HeldTag[] => {
             const known = knownTypes?.get(id);
-            const type = !ids.has(id) ? undefined : category === undefined ? known ?? types?.get(id) : TAG_TYPE[category] as Tier12Type;
+            const type = !ids.has(id) ? undefined : category === undefined ? known ?? names?.types.get(id) : TAG_TYPE[category] as Tier12Type;
             return type === undefined ? [] : [{ type, id, canonical, category: category ?? COPIED_READING[type]!,
-                ...(category !== undefined || known !== undefined ? {} : first.has(id) ? { unsettled: true } : { unsettled: true, rare: true }) }];
+                ...(category !== undefined || known !== undefined ? {} : names!.first.has(id) ? { unsettled: true } : { unsettled: true, rare: true }) }];
         });
         if (tags.length < 2) return tags;
         const place = places ??= new Map([...ids].map((id, at) => [id, at]));
@@ -89,7 +86,7 @@ export function storesOf({ keys, knownTypes }: Pick<MaskDeps, 'keys' | 'knownTyp
     };
     return {
         told,
-        rare: (types?.size ?? 0) > first.size,
+        rare: names !== undefined && names.types.size > names.first.size,
         shows(phrase) {
             if (has(phrase)) return 'shown';
             if (entries.size < VOCABULARY_MOST_ENTRIES) return 'nowhere';
