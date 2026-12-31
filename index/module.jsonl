@@ -260,8 +260,8 @@
 {"path":"services/core/src/answer/prompts.ts","service":"core","layer":"service","owner":"core/service","loc":744,"is_test":false}
 {"path":"services/core/src/answer/reads.test.ts","service":"core","layer":"service","owner":"core/service","loc":572,"is_test":true}
 {"path":"services/core/src/answer/reads.ts","service":"core","layer":"service","owner":"core/service","loc":594,"is_test":false}
-{"path":"services/core/src/answer/releasedSteps.test.ts","service":"core","layer":"service","owner":"core/service","loc":295,"is_test":true}
-{"path":"services/core/src/answer/releasedSteps.ts","service":"core","layer":"service","owner":"core/service","loc":332,"is_test":false}
+{"path":"services/core/src/answer/releasedSteps.test.ts","service":"core","layer":"service","owner":"core/service","loc":297,"is_test":true}
+{"path":"services/core/src/answer/releasedSteps.ts","service":"core","layer":"service","owner":"core/service","loc":383,"is_test":false}
 {"path":"services/core/src/answer/serve.test.ts","service":"core","layer":"service","owner":"core/service","loc":190,"is_test":true}
 {"path":"services/core/src/answer/serve.ts","service":"core","layer":"service","owner":"core/service","loc":818,"is_test":false}
 {"path":"services/core/src/answer/source.test.ts","service":"core","layer":"service","owner":"core/service","loc":83,"is_test":true}
