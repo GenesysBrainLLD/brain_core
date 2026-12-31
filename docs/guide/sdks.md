@@ -401,10 +401,12 @@ The other tools answer masked, even asked in clear.
   operation whose answer is no page is refused there, `invalid_request` -- `listSpaces`, whose one answer holds every Space in `data`,
   among them ([What an operation promises](promises.md#bounds-and-the-pages-of-a-list)).
 - **A document** of several pages is `ingestDocument` (`ingest_document`): its pages' texts, each a sealed write under its own memory id and
-  Idempotency-Key. Given `whole: true` (`whole=True`), the pages given are one version of the document, and once every page of it has come,
-  its first stage retires the writer's pages its list leaves out: a document sent whole is sent with all its pages, and an update of some
-  pages alone is sent without `whole`. Without it, each page is sent alone, supersedes its own page alone, and becomes a version of its own,
-  with its own brief ([The memory](memory.md)). Where a page stops it -- a refusal that lasts, or its attempts spent --, the refusal's
+  Idempotency-Key. Given `whole: true` (`whole=True`), the pages given are one version of the document, which takes the place of the one
+  before it once every page of it has come: its first stage retires the writer's pages its list leaves out. So a document that you have
+  whole is sent whole, with all its pages, at each edition. Without `whole`, each page is sent alone, supersedes its own page alone, and
+  becomes a version of its own, read as soon as it has come: so are sent pages that come over time, and an update of some pages alone.
+  Such a page's brief waits some seconds for the document's next page, so that pages sent one after another have one, as a rule ([The
+  memory](memory.md#how-a-document-enters)). Where a page stops it -- a refusal that lasts, or its attempts spent --, the refusal's
   `document` says where, and given back as `resume` the pages admitted are not sent again. A stop the SDKs hand back holds whole numbers;
   one written by hand with a page `2.0` is refused by the Python SDK as no whole number and taken by the TypeScript SDK as page 2.
   A page sent alone while a version of the document is open is refused, `409 version_open`, naming that version in `openVersion`. Given

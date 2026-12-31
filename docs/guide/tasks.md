@@ -76,20 +76,35 @@ where every level lets it out ([Masking and the clear](masking.md#who-may-see-wh
 
 ## A document written and deleted
 
-A document of several pages goes page by page, each page sealed alone and a version of its own that holds the pages before it; the CLI
-keeps the document's plan, each page's ids, until it is whole: run again after a run cut short, it sends the pages again under their first
-ids, and skips those its stop says were admitted. The pages are a JSON file:
+A document's pages are a JSON file, and they go one at a time, each sealed alone. There are two ways to send them.
+
+With `--whole`, the pages are one version of the document. It takes the place of the whole document once the last page has come: until
+then a reader reads the version before, where there is one, and from then on the pages that the file no longer has are gone. This is the
+way for a document that you have whole, the first time and at each edition.
+
+Without it, each page is a version of its own, which holds the pages before it and is read as soon as it has come. The pages past the end
+of a shorter file stay. This is the way for pages that come over time, or that someone needs before the last one.
 
 ```sh
 printf '%s\n' '{"pages":["The depot on Harbour Road opens at six.","Deliveries to the depot need a pass from the depot manager."]}' > depot.json
-gb memories ingest --document depot.json --wait-all
+gb memories ingest --document depot.json --whole --wait-all
 gb --admin documents delete --space <spaceId> --document-id <documentId>
 ```
 
-The operations are ingestMemory, once a page, getJob and deleteDocument. The ingest prints the document's pages, each with its job and the
-`documentId` and `version` it wrote, and `--wait-all` ends once the last page's version, which holds them all, has its brief and its
-records. The deletion takes the document's content and every row built of it in one transaction, gone for every reader at its commit, and
-retires every answer that rested on it with the answers after it in its thread; what stays of the document, none of its text, is
+The operations are ingestMemory, once a page, getJob and deleteDocument. The ingest prints the document's `sourceDoc` and its pages, each
+with its job and the `documentId` and `version` it wrote. `--wait-all` ends once the version that holds them all, theirs with `--whole`
+and else the last page's, has its brief and its records. Pages sent without `--whole`, one after another, have one brief, as a rule, some
+seconds after the last of them ([How it works](how-it-works.md#the-ingest-a-write-then-three-stages)).
+
+The file of the next edition names the document: `"sourceDoc"`, as the ingest printed it, beside `"pages"`. In a file without it the pages
+are a new document's, beside the first one.
+
+The CLI keeps the document's plan, each page's ids, until it is whole. After a run cut short the same line, run again, sends the pages
+again under their first ids, and skips those its stop says were admitted. With `--whole` it completes the version that the first run left
+open. Until then a page of the document sent without `--whole` is refused, `version_open`, and the refusal says which line to run.
+
+The deletion takes the document's content and every row built of it in one transaction, gone for every reader at its commit, and retires
+every answer that rested on it with the answers after it in its thread; what stays of the document, none of its text, is
 [Deletion](deletion.md)'s. Sent again, the document is a new upload, under new ids.
 
 ## A conversation read again and deleted

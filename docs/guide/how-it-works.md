@@ -62,6 +62,10 @@ where its read's `fields` names `laterStages`:
    sections, and the period and the day it states -- and the masker masks it as the source was masked. The model reads the start of the
    document's masked passages, 24,000 characters at the most; a document whose start is past the masker's budget gets no brief.
    A memory said, and a typed write, ask no brief; a document's pages declared said still get one.
+   A document's page sent alone makes a version of its own ([The memory](memory.md#how-a-document-enters)), which the next page replaces,
+   and its brief with it. So that brief waits ten seconds for the next page: pages sent one after another have one, as a rule, after the
+   last of them, and pages that go on coming, each within that time, have one every five minutes or so. Meanwhile the version is read and
+   searched. A document sent whole and a memory wait for no page.
 3. **The records.** One schema step chooses, from the project's catalog of types and the brief, the types the document's records are
    written under, and may propose new ones; then a model extracts the records section by section, each masked. A section is a run of
    whole passages of at most 18,000 characters, a longer passage a section of its own; the stage reads a document's first eight sections
