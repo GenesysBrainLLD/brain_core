@@ -2079,6 +2079,37 @@ test('@lesson a worker that ends while a brief waits leaves it to the next, whic
     assert.deepEqual([(await briefOf(page)).outcome, next.briefs(), w.briefs()], [{ written: 1 }, 1, 0]);
 });
 
+// @lesson -- red with a newer page's first stage counted while it runs alone (documentStages.ts, newerToCome, queued): between two tries of it the brief of the version
+// it is to replace was begun.
+test('@lesson a brief due while the first stage of a newer page waits for its next try is not begun: the page was received, and its version may still be committed', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    let limited = false;
+    const embeddings = embeddingsOf(() => (limited ? { limited: 60_000 } : { embed: true }));
+    const w = await waitingWorker(t, { embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
+    const sourceDoc = `pdf_${'59'.repeat(8)}`;
+    const first = aPage(p, 4890, sourceDoc, 1);
+    await enqueueIngestJob(s.db, first, new Date(T0));
+    await w.ended(1);
+    limited = true;
+    w.setNow(4_000);
+    const second = aPage(p, 4891, sourceDoc, 2, `Met ${PERSON} again, a page later.`);
+    await enqueueIngestJob(s.db, second, new Date(T0 + 4_000));
+    await w.ended(2);
+    const row = await jobRow(await stageOf(second));
+    assert.deepEqual([w.endings[1]!.state, row!.state, row!.available_at.getTime()], ['retried', 'queued', T0 + 64_000], 'the control: queued for a minute later');
+    limited = false;
+    await w.firedAt(10_000);
+    await w.ended(3);
+    assert.deepEqual([w.endings[2]!.state, (await briefOf(first)).at, w.briefs()], ['released', 20_000, 0]);
+    // The next try commits the second page's version: its brief alone is written.
+    await w.firedAt(64_000);
+    await until(t, async () => (await stagesOf(second)).length === 2, 'the second page\'s version committed');
+    await w.firedAt(74_000);
+    await until(t, async () => (await briefOf(first)).state === 'succeeded' && (await briefOf(second)).state === 'succeeded', 'the two briefs ended');
+    assert.deepEqual([(await briefOf(first)).outcome, (await briefOf(second)).outcome, w.briefs()], [{ written: 0, unchanged: 'older_version' }, { written: 1 }, 1]);
+});
+
 test('a document deleted while its brief waits: at its instant the brief finds none, and ends with no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
