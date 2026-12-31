@@ -65,7 +65,7 @@ function recoveryInto(ctx: Context, verb: 'login' | 'edge-token'): { readonly re
 /** The data plane's session this profile keeps in the keychain, for the command that acts on it: its item, what it holds, its credential. */
 async function keptSession(ctx: Context, command: string): Promise<{ readonly account: string; readonly stored: StoredCredential; readonly credential: Credential }> {
     const account = sessionAccount(ctx.profileName);
-    const stored = await readFromKeychain(ctx.keychain, account);
+    const stored = await readFromKeychain(ctx.keychain, account, undefined, 'refused');
     if (stored === null || stored.kind !== 'session') {
         throw refusedHere('credential_missing', 'reauthenticate', 'No session in the keychain', `gb ${command} acts on the session gb auth login keeps for the profile it runs under, and there is none`);
     }

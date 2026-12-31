@@ -43,7 +43,7 @@ const accountOf = (bearer: string): string => createHash('sha256').update(['gb-a
 
 /** The items of a profile's administrator's sessions in the system's keychain (Context.adminKeychain), or null where the system has none: a read that failed is refused, never taken for no item. */
 export const adminKeychainOf = (platform: string, profileName: string, profile: Profile): ServiceKeychain | null =>
-    systemKeychain(platform, profile.keychain ?? null, `${KEYCHAIN_SERVICE}/${profileName}/admin-session`, 'refused');
+    systemKeychain(platform, profile.keychain ?? null, `${KEYCHAIN_SERVICE}/${profileName}/admin-session`);
 
 /** What an item's value holds, or null for one that is no administrator's session of this profile's endpoint, in the CLI's form, with whose it is, an end, a bearer that can be sent and a key that loads. */
 async function keptIn(ctx: Context, value: string): Promise<Kept | null> {
@@ -76,7 +76,7 @@ async function keptIn(ctx: Context, value: string): Promise<Kept | null> {
 async function* walk(ctx: Context, keychain: ServiceKeychain): AsyncGenerator<Kept | null> {
     const met = new Map<string, number>();
     for (;;) {
-        const value = await keychain.read(null);
+        const value = await keychain.read(null, undefined, 'refused');
         if (value === null) return;
         const times = (met.get(value) ?? 0) + 1;
         if (times > 2) throw refusedHere('keychain_failed', 'none', 'The keychain did not take an item away', 'the item of the administrator\'s session');

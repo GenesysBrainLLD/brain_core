@@ -242,9 +242,10 @@ function credentialsFile(env: Readonly<Record<string, string | undefined>>): Cre
 
 /**
  * An API key of the data plane: the CI's variables, the credentials file, or the keychain's key of the manifest's project and app, which
- * `signal` ends the reader of; the keychain is opened for none where a variable or a file is named, or where the manifest names no app.
+ * `signal` ends the reader of, a tool that failed what `failed` says (store.ts, Keychain); the keychain is opened for none where a variable or a
+ * file is named, or where the manifest names no app.
  */
-export async function keyCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env), signal?: AbortSignal): Promise<Credential | null> {
+export async function keyCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env), signal?: AbortSignal, failed?: 'refused'): Promise<Credential | null> {
     const { env } = ctx.io;
     if (env.GB_API_KEY !== undefined || env.GB_CLIENT_KEY !== undefined) {
         if (env.GB_API_KEY === undefined || env.GB_CLIENT_KEY === undefined) usage('GB_API_KEY and GB_CLIENT_KEY go together');
@@ -260,7 +261,7 @@ export async function keyCredential(ctx: Context, credentials: CredentialsFile =
     const project = ctx.manifest?.project;
     const app = ctx.manifest?.app;
     if (project === undefined || app === undefined) return null;
-    const stored = await readFromKeychain(ctx.keychain, keyAccount(ctx.profileName, project, app), signal);
+    const stored = await readFromKeychain(ctx.keychain, keyAccount(ctx.profileName, project, app), signal, failed);
     return stored === null ? null : credentialOf(stored);
 }
 

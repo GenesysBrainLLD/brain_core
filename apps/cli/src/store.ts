@@ -71,17 +71,23 @@ export type StoredEdgeToken = {
 /** Where a secret was put, as the projection prints it: the store's kind and the item's name or the file's path, never the secret. */
 export type Stored = { readonly kind: 'keychain' | 'file-0600'; readonly location: string };
 
+/** What a read is whose tool failed on Linux, where it ends as one that found no item: no item, or a refusal, as on macOS, for whoever acts on there being none. */
+type FailedRead = 'none' | 'refused';
+
 /** The system's keychain, as the CLI reaches it, the items of one service of it, each by its account. */
 export type Keychain = {
     readonly write: (account: string, value: string) => Promise<void>;
-    /** `signal`, where given, ends the tool that reads (runTool): a read alone takes one, since a write ended halfway leaves what no one knows. */
-    readonly read: (account: string, signal?: AbortSignal) => Promise<string | null>;
+    /**
+     * `signal`, where given, ends the tool that reads (runTool): a read alone takes one, since a write ended halfway leaves what no one knows.
+     * `failed`, what a tool that failed is: no item unless given.
+     */
+    readonly read: (account: string, signal?: AbortSignal, failed?: FailedRead) => Promise<string | null>;
     readonly remove: (account: string) => Promise<boolean>;
 };
 
 /** A keychain whose items are found by their service alone too: `null` for an account is whichever item its tool finds there, and removes. */
 export type ServiceKeychain = Keychain & {
-    readonly read: (account: string | null, signal?: AbortSignal) => Promise<string | null>;
+    readonly read: (account: string | null, signal?: AbortSignal, failed?: FailedRead) => Promise<string | null>;
     readonly remove: (account: string | null) => Promise<boolean>;
 };
 
@@ -239,9 +245,9 @@ const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).co
 /**
  * The Secret Service through libsecret's `secret-tool`: where the tool is not installed, no keychain -- nothing read, and `--out`. Its `lookup`
  * ends with one status, 1, for an item that is not there and for a service it cannot reach, and tells the second on its stderr alone: that one
- * is no item to a command, which goes on to say the credential it lacks, or refused, by `failed` (systemKeychain).
+ * is no item to a command, which goes on to say the credential it lacks, or refused, by the read's `failed`.
  */
-function secretServiceKeychain(service: string, failed: FailedRead): ServiceKeychain {
+function secretServiceKeychain(service: string): ServiceKeychain {
     const attributes = (account: string | null) => ['service', service, ...(account === null ? [] : ['account', account])];
     const run = (args: readonly string[], input?: string, signal?: AbortSignal) => runTool('secret-tool', args, input, KEYCHAIN_WAIT_MS,
         "a Secret Service's collection that asks a person is unlocked before the command", signal);
@@ -256,7 +262,7 @@ function secretServiceKeychain(service: string, failed: FailedRead): ServiceKeyc
             }
             if (ran.status !== 0) throw refusedHere('keychain_failed', 'none', 'The Secret Service did not take the item', toolEnded('secret-tool', ran));
         },
-        async read(account, signal) {
+        async read(account, signal, failed = 'none') {
             try {
                 const ran = await run(['lookup', ...attributes(account)], undefined, signal);
                 if (failed === 'refused' && ran.status !== 0 && (ran.status !== 1 || ran.stderr.trim() !== '')) {
@@ -280,13 +286,10 @@ function secretServiceKeychain(service: string, failed: FailedRead): ServiceKeyc
     };
 }
 
-/** What a read is whose tool failed on Linux: no item, or a refusal, as on macOS, for whoever acts on there being none. */
-type FailedRead = 'none' | 'refused';
-
 /** The keychain of this system, the items of `service` in it, or null where the CLI has none: then a secret goes to `--out` alone. */
-export function systemKeychain(platform: string, path: string | null, service: string = KEYCHAIN_SERVICE, failed: FailedRead = 'none'): ServiceKeychain | null {
+export function systemKeychain(platform: string, path: string | null, service: string = KEYCHAIN_SERVICE): ServiceKeychain | null {
     if (platform === 'darwin') return macosKeychain(path, service);
-    if (platform === 'linux') return secretServiceKeychain(service, failed);
+    if (platform === 'linux') return secretServiceKeychain(service);
     return null;
 }
 
@@ -306,10 +309,10 @@ export async function storeInKeychain(keychain: Keychain | null, account: string
     return { kind: 'keychain', location: `${KEYCHAIN_SERVICE}/${account}` };
 }
 
-/** A credential the keychain holds under `account`, or null; `signal` ends its reader (Keychain, read). */
-export async function readFromKeychain(keychain: Keychain | null, account: string, signal?: AbortSignal): Promise<StoredCredential | null> {
+/** A credential the keychain holds under `account`, or null; `signal` ends its reader, and `failed` is what a tool that failed is (Keychain, read). */
+export async function readFromKeychain(keychain: Keychain | null, account: string, signal?: AbortSignal, failed?: FailedRead): Promise<StoredCredential | null> {
     if (keychain === null) return null;
-    const value = await keychain.read(account, signal);
+    const value = await keychain.read(account, signal, failed);
     if (value === null) return null;
     let credential: unknown;
     try {
