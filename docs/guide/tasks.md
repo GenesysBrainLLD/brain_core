@@ -83,7 +83,7 @@ ids, and skips those its stop says were admitted. The pages are a JSON file:
 ```sh
 printf '%s\n' '{"pages":["The depot on Harbour Road opens at six.","Deliveries to the depot need a pass from the depot manager."]}' > depot.json
 gb memories ingest --document depot.json --wait-all
-gb --admin documents delete --document-id <documentId>
+gb --admin documents delete --space <spaceId> --document-id <documentId>
 ```
 
 The operations are ingestMemory, once a page, getJob and deleteDocument. The ingest prints the document's pages, each with its job and the
@@ -99,13 +99,13 @@ A conversation's thread is read by its author, a page at a time, masked, or in c
 ```sh
 gb chat history --conversation-id <conversationId>
 gb chat history --conversation-id <conversationId> --clear
-gb chat delete --conversation-id <conversationId>
+gb chat delete --space <spaceId> --conversation-id <conversationId>
 ```
 
 The operations are readMaskedHistory, readHistory and deleteConversation. The deletion takes the thread and the facts its turns
 remembered, and retires every answer elsewhere that rested on them ([Deletion](deletion.md)). One turn of a conversation that still lives
-is deleted alone, its place kept empty: `gb chat delete --conversation-id <conversationId> --message <messageId>`, the `message` its turn
-answered with.
+is deleted alone, its place kept empty: `gb chat delete --space <spaceId> --conversation-id <conversationId> --message <messageId>`, the
+`message` its turn answered with.
 
 ## A person erased
 

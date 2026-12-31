@@ -6,11 +6,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOBAL_FLAGS, kebab, parseFlags, readArgv, tokensFrom, type FlagSpec } from '../../apps/cli/src/args.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
-import { PATTERNS, commandOf, deletedOf, flagsOf, inputsOf, type CommandRun, type Context, type Pattern } from '../../apps/cli/src/context.ts';
+import { PATTERNS, commandOf, deletedOf, flagsOf, inputsOf, spaceNamed, type CommandRun, type Context, type Pattern } from '../../apps/cli/src/context.ts';
+import { EXAMPLES } from '../../apps/cli/src/help.ts';
 import { handlerOf, main, ownFlags } from '../../apps/cli/src/main.ts';
 import type { Manifest } from '../../apps/cli/src/profile.ts';
 import { CLI_COMMANDS, LOCAL_COMMANDS, OPERATIONS, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
@@ -172,6 +174,7 @@ test('@lesson `gb --help` in text lists every command by its group, its first wo
         assert.deepEqual(listed.filter((command) => !own.includes(command)), CLI_COMMANDS.map(({ command, session }) => `${session === 'admin' ? 'admin ' : ''}${command}`), `${width} columns: every command once, in its group`);
         assert.deepEqual(listed.filter((command) => own.includes(command)), own, `${width} columns: the CLI's own`);
         assert.ok(lines.some((line) => line.startsWith('  --admin [<command>]')), 'and gb --admin');
+        assert.equal(lines.join(' ').split('gb --help --format text | less').length, 2, `${width} columns: how to read it page by page, once`);
     }
     const keys = (await gb(['keys', '--help'], 80)).out.split('\n\nkeys\n')[1]!.trimEnd().split('\n').map((line) => line.slice(2).split(/ {2,}/)[0]);
     assert.deepEqual(keys, CLI_COMMANDS.filter(({ command }) => command.startsWith('gb keys ')).map(({ command }) => command.slice('gb keys '.length)), 'gb keys --help: its own alone');
@@ -214,13 +217,44 @@ function guideLines(): Map<string, string[]> {
     return lines;
 }
 
-test('@lesson a command\'s help in text gives an example wherever the guide shows a line of it, one of the guide\'s word for word, and none of its own making', async () => {
+/**
+ * A line without the names that are its page's own, which is how the guide's and the help's are alike: each id, whether the page gives it by a
+ * variable of its shell, as $TICKETS, or leaves it blank, as <writer's keyId>, is <id>; and a key's file, which the page's steps before it
+ * made or had a folder made for, is left out, as the variable that names it and as the flag that writes it.
+ */
+const alike = (line: string): string => line.replace(/\bGB_CREDENTIALS=\S+ | (?:\\\n {2})?--out \S+/g, '').replace(/\$[A-Z]+|<[^<>]*Id>/g, '<id>');
+
+test('@lesson a command\'s help in text gives an example wherever the guide shows a line of it, one of the guide\'s but for the names that are its page\'s own, and none of its own making', async () => {
     const shown = guideLines();
     assert.ok(shown.size > 25 && shown.has('gb init') && shown.has('gb types declare') && shown.has('gb chat history --clear'), [...shown.keys()].join(', '));
     for (const [command, words] of COMMANDS) {
         const text = (await gb([...(command === 'gb --admin' ? ['--admin'] : words), '--help', '--format', 'text'])).out;
         const example = /\nExample:\n(.*?)\n\n/s.exec(text)?.[1]!.replace(/^ {2}/gm, '');
         assert.equal(example === undefined, shown.get(command) === undefined, `${command}: ${example ?? shown.get(command)?.[0]}`);
-        if (example !== undefined) assert.ok(shown.get(command)!.includes(example), `${command}: ${example}`);
+        if (example !== undefined) assert.ok(shown.get(command)!.some((line) => alike(line) === alike(example)), `${command}: ${example}`);
+    }
+});
+
+// @lesson -- red with a page's own names in an example (apps/cli/src/help.ts, EXAMPLES): `gb changes --help` gave `--spaces $TICKETS`, which a
+// shell reads as nothing; and with a deletion that leaves the CLI to choose the Space, refused in a folder of two.
+test('@lesson each example of a help is typed as it stands, or once its blanks hold ids: a shell reads it with no variable and no file of anybody\'s, and the CLI takes its line, in a folder whose manifest names two Spaces', () => {
+    const ctx = contextOf({ ...MANIFEST, spaces: ['TEST-space', 'TEST-other'] } as Manifest);
+    const examples = COMMANDS.filter(([command]) => EXAMPLES[command] !== undefined);
+    assert.ok(examples.length > 25 && examples.length === Object.keys(EXAMPLES).length);
+    for (const [command, words, spec] of examples) {
+        const example = EXAMPLES[command]!;
+        // The words the shell gives gb, here a function that prints them; a variable set nowhere ends it.
+        const { status, stderr, stdout } = spawnSync('sh', ['-uc', `gb() { printf '%s\\0' "$@"; }\n${example.replace(/<[^<>]+>/g, '1')}`], { env: { PATH: '/usr/bin:/bin' }, encoding: 'utf8' });
+        assert.deepEqual([status, stderr, /[$]|\.env\b/.test(example)], [0, '', false], `${command}: ${example}`);
+        const line = readArgv(stdout.split('\0').slice(0, -1));
+        const pattern = PATTERNS.find(({ view }) => view.command === command);
+        assert.equal(commandOf(line.words, line.rest)?.view.command, pattern?.view.command, command);
+        assert.doesNotThrow(() => {
+            const parsed = parseFlags(tokensFrom(line, (pattern?.words ?? words).length).tokens, spec);
+            if (pattern === undefined) return;
+            const given = { pattern, operation: operationOf(pattern), parsed };
+            spaceNamed(ctx, given);
+            inputsOf(ctx, pattern, given.operation, parsed);
+        }, `${command}: ${example}`);
     }
 });

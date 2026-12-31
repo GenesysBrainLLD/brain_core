@@ -69,6 +69,8 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     out: { takes: '<path>', says: 'A new file at 0600 the secret is written in, in place of the keychain: never over one that is there.' },
     keychain: { says: 'The secret kept in the system\'s keychain, as it is where --out is not given.' },
     file: { takes: '<path>', members: true, says: `A file that holds the call, one JSON object, ${FILE}. Its members:` },
+    wait: { says: 'Follows the write to the end of its job, which writes its passages: its brief and its records may go on after it.' },
+    'wait-all': { says: 'Follows the write to the end of its last stage, its brief and then its records: the exit status says how that one ended.' },
     'gb auth login --close-compromise': { says: 'Closes a compromise of your credentials: every session of yours ended, at the provider too, and every key you hold revoked, in every project.' },
     'gb search --file': { takes: '<path>', says: `A file that holds the question, ${FILE}: a command line never holds it.` },
     'gb search --clear': { takes: '<name>' },
@@ -86,11 +88,7 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     'gb memories ingest --type': { takes: '<typeId>@<version>', says: 'With --records: a version of a type the project declared, as gb types list prints it.' },
     'gb memories ingest --records': { takes: '<path>', says: `With --type: a file that holds a JSON list of its records, each an object of its fields by name, ${FILE}.` },
     'gb memories ingest --publish-to-space': { says: 'Publishes it to the people of its Space: without it, a key\'s write is read in its app alone, and a person\'s by themselves.' },
-    'gb memories ingest --wait': { says: 'Follows the write to the end of its job, as the job printed says it: a search finds it from there, its brief and its records still to come.' },
-    'gb memories ingest --wait-all': { says: 'Follows the write to the end of its last stage, its brief and then its records: the exit status says how that one ended.' },
     'gb auth rotate-key --out': { takes: '<path>', says: 'For the session of the file GB_CREDENTIALS names: the new file, which keeps it under the new key.' },
-    'gb jobs get --wait': { says: 'Follows the job to its end, as the job printed says it: a search finds the write from there, its brief and its records still to come.' },
-    'gb jobs get --wait-all': { says: 'Follows the write to the end of its last stage, its brief and then its records: the exit status says how that one ended.' },
     'gb keys create --replaces': { takes: '<keyId>' },
     'gb keys create --overlap': { takes: '<duration>', says: 'With --replaces: how long the key replaced still holds, as 90s, 30m or 1h.' },
     'gb keys create --name': { says: `The key's name, ${READ_BY}` },
@@ -150,29 +148,30 @@ const DOES: Readonly<Record<string, string>> = Object.freeze({
 const doesOf = (command: string, summary: string): string => typed(DOES[command] ?? summary);
 
 /**
- * An example of each command the guide shows one of, word for word as its page has it (docs/guide): what a person copies, never cut nor
- * parted at the terminal's width.
+ * An example of each command the guide shows one of, as its page has it (docs/guide): what a person copies, never cut nor parted at the
+ * terminal's width. It is typed as it stands, or once its blanks, between `<` and `>`, hold the ids that other commands printed: so an id
+ * a page gives by a name of its own is a blank here, and a key's file that only the page's steps made is left out.
  */
 export const EXAMPLES: Readonly<Record<string, string>> = Object.freeze({
     'gb apps create': 'gb --admin apps create agent-one --kind agent',
     'gb auth login': 'gb auth login',
     'gb auth status': 'gb auth status',
-    'gb changes': 'GB_CREDENTIALS=resolver.env gb changes --spaces $TICKETS',
-    'gb chat delete': 'gb chat delete --conversation-id <conversationId>',
+    'gb changes': 'gb changes --spaces <spaceId>',
+    'gb chat delete': 'gb chat delete --space <spaceId> --conversation-id <conversationId>',
     'gb chat history': 'gb chat history --conversation-id <conversationId>',
     'gb chat history --clear': 'gb chat history --conversation-id <conversationId> --clear',
     'gb chat new': 'gb chat new',
     'gb chat send': 'echo \'Who signed the depot lease?\' | gb chat send --conversation-id <conversationId> --file - --want answer',
-    'gb closing-grants create': 'gb --admin closing-grants create --writers $TRIAGE,$RESOLVER --type-id $TICKET',
-    'gb documents delete': 'gb --admin documents delete --document-id <documentId>',
+    'gb closing-grants create': 'gb --admin closing-grants create --writers <appId>,<appId> --type-id <typeId>',
+    'gb documents delete': 'gb --admin documents delete --space <spaceId> --document-id <documentId>',
     'gb erasures confirm <identity>': 'gb --admin erasures confirm <identity> --generation <generation> --identities <identity>',
     'gb erasures get <erasureId>': 'gb erasures get <erasureId>',
     'gb erasures list': 'gb erasures list --state confirmed,erasing',
     'gb erasures propose <identity>': 'gb erasures propose <identity>',
     'gb erasures recipients <erasureId>': 'gb erasures recipients <erasureId>',
     'gb init': 'gb init --project <projectId> --space <spaceId>',
-    'gb keys create': 'gb --admin keys create --app <appId> --spaces <spaceId> --operations ingest,search --out "$HOME/keys/agent-one.env"',
-    'gb keys get': 'gb --admin keys get --key-id <writer\'s keyId>',
+    'gb keys create': 'gb --admin keys create --app <appId> --spaces <spaceId> --operations ingest,search',
+    'gb keys get': 'gb --admin keys get --key-id <keyId>',
     'gb keys list': 'gb --admin keys list',
     'gb memories ingest': 'gb memories ingest --content \'Zorabel Nuvvik signed the lease of the Harbour Road depot for Ostrava Freight.\' --wait',
     'gb policy get': 'gb policy get',
@@ -183,7 +182,7 @@ export const EXAMPLES: Readonly<Record<string, string>> = Object.freeze({
     'gb projects update': 'gb --admin projects update --masking \'{"off":["organization"]}\'',
     'gb search': 'echo \'Who signed the depot lease?\' | gb search --file - --want answer',
     'gb spaces create': 'gb --admin spaces create notes --project <projectId>',
-    'gb tools records': 'echo \'{"type":"depot_lease"}\' | GB_CREDENTIALS="$HOME/keys/reader.env" gb tools records --spaces <shared spaceId> --file -',
+    'gb tools records': 'echo \'{"type":"depot_lease"}\' | gb tools records --spaces <spaceId> --file -',
     'gb types declare': `gb --admin types declare --name depot_lease --description 'A lease of a depot: who holds it and until when.' \\
   --fields '[{"name":"depot","type":"string","description":"The depot leased","required":true},{"name":"tenant","type":"entity","description":"Who holds the lease","required":true},{"name":"ends","type":"date","description":"The day the lease ends","required":false}]' \\
   --unit-key depot --subject depot --succession state`,
@@ -416,10 +415,12 @@ export function listForPerson(commands: ReadonlyArray<{ readonly command: string
         rowed(group, [words.length === 0 ? group : `${session === 'admin' ? '*' : ' '} ${words.join(' ')}`, doesOf(command, summary)]);
     }
     const column = Math.max(...[...groups.values()].flat().map(([name]) => name.length));
+    const whole = commands.length === CLI_COMMANDS.length;
     const lines = [...groups].flatMap(([group, rows]) => [...(rows[0]![0] === group ? [] : [group]), ...tableLines(rows, width, column)]);
     return [
         ...wrapped(`gb ${RELEASE}, the command line of GenesysBrain: gb <command> [flags]. gb <command> --help says what a command does and each flag it takes.`, width, ''),
+        ...(whole ? wrapped('Page by page: gb --help --format text | less', width, '') : []),
         ...(commands.some(({ session }) => session === 'admin') ? wrapped('* an administrator\'s: gb --admin <command>.', width, '') : []), '', ...lines,
-        ...(commands.length === CLI_COMMANDS.length ? globalLines(width) : []),
+        ...(whole ? globalLines(width) : []),
     ];
 }
