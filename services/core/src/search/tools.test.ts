@@ -1882,7 +1882,7 @@ test('@lesson each tool reads a name\'s rows under each type they write it by, w
 // a part found across what stands on two sides of a tag.
 test('@lesson a part asked of a field, of a table\'s lines or of a cell is looked for in what the row shows, outside its tags; one that holds a tag, in what it stores', async () => {
     const doc = documentId(0xef), [code, value, card] = ['[IDENTIFIER_0a698ada00000000]', `[AMOUNT_${'face'.repeat(4)}_12]`, '[CARD_*4698]'];
-    const objects = [`Lamp ${code}`, `${value} for a lamp`, `Lamp 698, by ${code}`, `Paid by ${card}`, 'Lamp of Ada', '[REDACTED]', `Lamp${code}post`];
+    const objects = [`Lamp ${code}`, `${value} for a lamp`, `Lamp 698, by ${code}`, `Paid by ${card}`, 'Lamp of Ada', '[REDACTED]', `Lamp${code}post`, `Bay 6${code}98`];
     const said = (object: string, k: number): RecordSpec => ({ type: 'agreement', passage: 1, statement: `Agreed, ${k}.`, fields: { parties: [BUYER], object, date: `2023-12-0${k + 1}` },
         participants: [[BUYER, 'buyer']], event: [`2023-12-0${k + 1}`, `2023-12-0${k + 1}`] });
     const ids = await writeDocument({ id: doc, owner: WREN, published: true, records: objects.map(said), passages: [{ page: 1, text: 'The lamps.' },
@@ -1896,7 +1896,7 @@ test('@lesson a part asked of a field, of a table\'s lines or of a cell is looke
             return all[0];
         };
         for (const [part, held] of [['698', [2, 3]], ['ada', [4]], ['ADA', [4]], ['face', []], ['person', []], ['identifier', []], ['_12', []], ['red', []], ['card', []], ['*4698', [3]], ['[', []], [']', []], ['lamppost', []],
-            ['lamp', [0, 1, 2, 4, 6]], ['for a lamp', [1]], [code, [0, 2, 6]], [`Lamp ${code}`, [0]], [value, [1]], [card, [3]], ['[REDACTED]', [5]]] as const) assert.deepEqual(await found(part), held, part);
+            ['lamp', [0, 1, 2, 4, 6]], ['for a lamp', [1]], [code, [0, 2, 6, 7]], [`Lamp ${code}`, [0]], [value, [1]], [card, [3]], ['[REDACTED]', [5]]] as const) assert.deepEqual(await found(part), held, part);
     } finally { await deleteDocument(doc); }
 });
 
@@ -1937,6 +1937,18 @@ test('@lesson a computation reads the lines that write one name under two of its
         };
         assert.deepEqual(await read('Rent'), [[[after, '55']], 0], 'the unit\'s later rent, once');
         assert.deepEqual((await read('Payer'))[1], 0, 'one payer, whichever tag each edition writes');
+        // Two pages of no day, each alone: one value of a unit is no difference, whichever tag each writes it by; and a unit that one table states twice is told by the
+        // lines that label it otherwise, not by a label under its other tag.
+        const pages = [documentId(0xf1), documentId(0xf2)] as const;
+        for (const [id, payer] of [[pages[0], payerPlace], [pages[1], payerFirm]] as const) {
+            await writeDocument({ id, owner: WREN, published: true, records: [], passages: [{ page: 1, table: { no: 1, lines: [['Stall', 'Rent', 'Payer'], ['Quay 9', '30', payer], ...(id === pages[0] ? [['Quay 8', '20', payerPlace], ['Quay 8', '20', payerFirm]] : [])] } }] });
+        }
+        try {
+            const { counts, rows } = await readLinesAsRows(s.db, { ...AS_QUILL, day: TODAY, documentIds: [...pages], value: { names: ['Payer'] }, unit: { names: ['Stall'] } });
+            assert.deepEqual([(counts.statedTwice ?? []).length, rows.filter((row) => row.unit === 'Quay 9').length], [0, 1], 'one payer of the quay');
+            const labelled = await readLinesAsRows(s.db, { ...AS_QUILL, day: TODAY, documentIds: [pages[0]], value: { names: ['Rent'] }, labels: [{ names: ['Payer'] }], unit: { names: ['Stall'] } });
+            assert.deepEqual([labelled.rows.length, labelled.counts.labelledTwice ?? []], [2, []], 'one stall, one payer by two tags');
+        } finally { for (const id of pages) await deleteDocument(id); }
     } finally { for (const id of [before, after]) await deleteDocument(id); }
 });
 
@@ -1973,7 +1985,10 @@ test('@lesson graph: a path goes on through a name whose next record lists it un
         const hops = path.hops.map((hop) => [hop.from, hop.shown.map((edge) => ids.indexOf(edge.record[1])).sort()]);
         // The first step's two records reach one name, by two tags, and the one beside it; from them the third record, and the form's with the one beside; then the last two.
         assert.deepEqual(hops, [[1, [0, 1]], [2, [2, 4]], [2, [3, 5]]]);
-        assert.deepEqual(path.hops[1]!.shown.map((edge) => edge.via.length), [1, 1], 'each record of the second step through one identity');
+        assert.deepEqual(path.hops[1]!.shown.map((edge) => edge.via).sort(), [[onePlace], [beside]].sort(), 'each record of the second step through one identity, by the tag it was met by');
+        // A role held under the other tag is that identity's own, and a role that writes a name is asked by any of its tags.
+        const own = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: first, depth: 2, roles: ['party'] }));
+        assert.deepEqual(own.roles_held_by_the_entity_reached_through, { records: 4, of: 4 });
         assert.deepEqual(path.written_as_one_with, [{ tag: formFirm, records: 2, read_here: 2 }]);
     } finally { await deleteDocument(doc); }
 });
@@ -1998,17 +2013,18 @@ test('@lesson an answer in clear reads again, of the records that its rows reste
 // @lesson -- red with a pair a step on looked for under the one tag that the first writes (storeReads.ts, readWrittenAsOne, `near`), or a form named once for
 // each of its tags (tools.ts, formsOf); with the roles that write a name grouped by its tag (readRoles), or a name a record lists by two tags shown twice (besideOf).
 test('@lesson entity and records: the forms written as one go on through a name under another of its tags and name each once; a role that writes a name, and one who takes part twice, are one', async () => {
-    const [keeperPlace, keeperFirm] = twoTagsOf(0x7d0), [formPlace, formFirm] = twoTagsOf(0x7d1), [startPlace, started] = twoTagsOf(0x7d2);
+    const [keeperPlace, keeperFirm] = twoTagsOf(0x7d0), [formPlace, formFirm] = twoTagsOf(0x7d1), [startPlace, started] = twoTagsOf(0x7d2), [otherPlace, otherFirm] = twoTagsOf(0x7d3);
     const docs = [0xec, 0xed, 0xee].map(documentId) as [string, string, string];
     const kept = (role: string, day: string, ...who: readonly string[]): RecordSpec => ({ type: 'event', passage: 1, statement: `The count of ${day}.`, fields: { name: `The count of ${day}`, date: day },
         participants: [[started, role], ...who.map((tag) => [tag, 'keeper'] as const)] });
-    await writeDocument({ id: docs[0], owner: WREN, published: true, forms: [[started, formFirm]], passages: [{ page: 1, text: 'One.' }], records: [kept(`agent of ${keeperPlace}`, '2026-03-01', keeperPlace, keeperFirm)] });
+    await writeDocument({ id: docs[0], owner: WREN, published: true, forms: [[started, formFirm], [started, otherFirm]], passages: [{ page: 1, text: 'One.' }], records: [kept(`agent of ${keeperPlace}`, '2026-03-01', keeperPlace, keeperFirm)] });
     await writeDocument({ id: docs[1], owner: WREN, published: true, forms: [[formPlace, 'StQ']], passages: [{ page: 1, text: 'Two.' }], records: [kept(`agent of ${keeperFirm}`, '2026-03-02')] });
-    await writeDocument({ id: docs[2], owner: WREN, published: true, forms: [[startPlace, formPlace]], passages: [{ page: 1, text: 'Three.' }], records: [] });
+    await writeDocument({ id: docs[2], owner: WREN, published: true, forms: [[startPlace, otherPlace]], passages: [{ page: 1, text: 'Three.' }], records: [] });
     try {
         const reply = await answered<EntityReply>(entity(s.db, AS_QUILL, { tag: started }));
-        assert.deepEqual(reply.written_as_one_with?.map((form) => ('tag' in form ? form.tag : form.word)), ['StQ', formPlace], 'the form a step on through its other tag, and it once');
+        assert.deepEqual(reply.written_as_one_with?.map((form) => ('tag' in form ? form.tag : form.word)), ['StQ', formPlace, otherPlace], 'the form a step on through its other tag, and one that two pages write by two, once');
         assert.deepEqual([reply.roles, reply.roles_total], [[{ role: `agent of ${keeperPlace}`, records: 2 }], 1], 'one role, of both records');
+        for (const tag of [keeperPlace, keeperFirm]) assert.equal((await answered<GraphReply>(graph(s.db, AS_QUILL, { start: started, roles: [`agent of ${tag}`] }))).hops[0]!.records, 2, `a role asked by ${tag}`);
         const listed = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: started }));
         assert.deepEqual(listed.hops[0]!.shown.map((edge) => edge.participants.map((one) => [one.tag, one.role])).sort((a, b) => b.length - a.length)[0],
             [[started, `agent of ${keeperPlace}`], [keeperPlace, 'keeper']], 'who takes part, each once');

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { delegatedNamespace, spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
-import { REDACTED } from '../../../../packages/gbtag/src/index.ts';
+import { REDACTED, oneWriting } from '../../../../packages/gbtag/src/index.ts';
 import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { erasePersonRows, NOTHING_FOUND } from '../repositories/storeErasure.ts';
@@ -1782,7 +1782,7 @@ async function worldOf(c: HoldsCase, n: number) {
                         .map((f) => [f, r.wrong?.[f] === undefined || r.wrong[f] === null ? null : amountOf(r.wrong[f]!)])) : null;
                 const memoryId = md5(`${c.name}/${r.id}`);
                 const content = `${r.type} ${JSON.stringify(fields)}`;
-                const tags = [...new Set(`${content} ${JSON.stringify(key)}`.match(TAGS) ?? [])].sort();
+                const tags = [...new Set(`${content} ${JSON.stringify([key, marks])}`.match(TAGS) ?? [])].sort();
                 const ns = memoryId.slice(-16);
                 await tx`INSERT INTO core.tier3_namespaces ${tx({ project_id: project, ns, owner_kind: 'family', cluster_id: SPACE, memory_id: memoryId, masked_by: 'TEST' })}`;
                 await tx`INSERT INTO core.memories ${tx({ project_id: project, cluster_id: SPACE, memory_id: memoryId, owner_kind: d.owner.ownerKind, owner_id: d.owner.ownerId,
@@ -2223,6 +2223,53 @@ CASES.forEach((c, n) => {
         // What a model's reply shows of the case, whichever tool shows it, is said by a memory the reply is told of: no answer outlives what it gives.
         assert.deepEqual(await outliving(c, project, recordOf, docs), [], 'each thing shown said by a memory told');
     });
+});
+
+/** The kinds of name that a card's line, a sentence and a page may read one name as, by turns as a case's records come. */
+const KINDS = ['LOCATION', 'ORGANIZATION', 'PERSON'] as const;
+/** The case with each value of words, and each found wrong, a name's tag: under the kind of its record's turn, or of one kind for all. */
+function namedCase(c: HoldsCase, turn: (at: number) => number): HoldsCase {
+    const words = (r: Rec) => new Set(CONTRACTS.get(r.type)!.fields.filter((f) => f.type === 'string' || f.type === 'entity').map((f) => f.name));
+    const named = (value: string, at: number) => `[${KINDS[turn(at) % KINDS.length]!}_${md5(`value/${value}`).slice(0, 16)}]`;
+    const under = <V extends string | null>(values: Readonly<Record<string, V>>, r: Rec, at: number) => Object.fromEntries(Object.entries(values)
+        .map(([field, value]) => [field, value === null || !words(r).has(field) || /\[/u.test(value) ? value : named(value, at)])) as Record<string, V>;
+    return { ...c, records: c.records.map((r, at) => ({ ...r, values: under(r.values, r, at), ...(r.wrong === undefined ? {} : { wrong: under(r.wrong, r, at) }) })) };
+}
+
+// @lesson -- red with any comparison of two statements' values made by a name's tag (storeReads.ts, frontOfUnit's values and those found wrong, writesSame): two that say
+// one thing under two tags of it are told as two, as one that took the other's place, or with no word of who said the day that the first held from.
+test('@lesson every case whose values are names is read alike whichever of its tags each record writes a name by: its units, over a window too, their histories, the nearest records and a search\'s rows, what a model is told beside them and of whom', async () => {
+    const given = (r: Rec) => [...Object.values(r.values), ...Object.values(r.wrong ?? {})].filter((value) => value !== null);
+    const cases = CASES.filter((c) => { const all = c.records.flatMap((r) => [...new Set(given(r))]); return new Set(all).size < all.length; });
+    assert.ok(cases.length >= 60, `the control: ${cases.length} cases in which two records give one value`);
+    let differ = 0;
+    const read = async (c: HoldsCase, { project, recordOf }: Awaited<ReturnType<typeof worldOf>>) => {
+        const store = readOf(c, project), now = () => Date.parse(`${c.day}T12:00:00Z`), days = c.memories.map((m) => m.stated).sort();
+        // A tool's reply to the model, with every fragment and version it is told of.
+        const forModel = async (ask: (options: ToolOptions) => Promise<unknown>) => { const told: string[] = [];
+            return [await ask({ now, forModel: true, onShown: (fragments) => { told.push(...fragments.map((one) => JSON.stringify(one))); }, onVersions: (versions) => { told.push(...versions.map((one) => JSON.stringify(one))); } }), told.sort()]; };
+        const units = [...new Set(c.records.map((r) => r.type))].flatMap((type) => [{}, { held_in: [days[0]!, days.at(-1)!] }].map((where) => forModel((options) => records(s.db, store, { type, where }, options))));
+        const histories = [...recordOf.keys()].slice(0, 2).map(async (record) => { const reply = await forModel((options) => unitHistory(s.db, store, { record: [SPACE, record] }, options));
+            return [reply, 'error' in (reply[0] as object) ? null : (await readUnitHistory(s.db, { ...store, saidIn: true, day: c.day, record: [SPACE, record], rows: RECORDS_PAGE })).statements.map((one) => [one.saidIn, one.marksIn])]; });
+        const found = searchPassages(s.db, { ...store, question: c.memories.map((m) => `${m.text ?? `The memory ${m.id}.`} ${m.body ?? ''}`).join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day, forModel: true })
+            .then((rows) => rows.map((row) => [modelRowOf(row), foundFragments([row])]));
+        const text = JSON.stringify(await Promise.all([...units, ...histories, forModel((options) => recordSearch(s.db, store, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options)), found])).replaceAll(project, 'the project');
+        return { text: oneWriting(text), kinds: new Set(KINDS.filter((kind) => text.includes(`[${kind}_`))).size };
+    };
+    // Each world written after the one before, since a Space's own tables are made with it; their reads beside each other.
+    const queue: Array<readonly [string, readonly [HoldsCase, Awaited<ReturnType<typeof worldOf>>], readonly [HoldsCase, Awaited<ReturnType<typeof worldOf>>]]> = [];
+    for (const [n, c] of cases.entries()) {
+        const [one, turns] = [namedCase(c, () => 1), namedCase(c, (at) => at)];
+        queue.push([c.name, [one, await worldOf(one, 100_000 + 2 * n)], [turns, await worldOf(turns, 100_001 + 2 * n)]]);
+    }
+    await Promise.all(Array.from({ length: 4 }, async () => {
+        for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+            const [name, first, second] = next, [one, turns] = await Promise.all([read(...first), read(...second)]);
+            assert.equal(turns.text, one.text, name);
+            differ += +(turns.kinds > 1);
+        }
+    }));
+    assert.ok(differ >= 50, `the control: ${differ} cases whose replies write names by more than one kind`);
 });
 
 test('@lesson a person\'s erasure leaves the read nothing of her: a statement whose key held her stands alone, proving nothing of what it ended', async () => {

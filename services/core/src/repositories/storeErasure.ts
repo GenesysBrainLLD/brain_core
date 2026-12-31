@@ -318,6 +318,9 @@ function isSubject(handle: string): boolean {
     return handle.startsWith('[PERSON_') || handle.startsWith('[ORGANIZATION_') || handle.startsWith('ek1_');
 }
 
+/** A name's tag as another kind's than a person's. */
+const ANOTHER_NAME = /^\[(?:ORGANIZATION|LOCATION)_/u;
+
 /**
  * A row whose text holds a name of hers that no key says, as the masker found (hersAmong): `beside` a tag or a participant of hers, which says the
  * row is hers; or `alone`, nothing else saying so: the form goes, a word there perhaps, and nothing else -- no value of the row, and not the record.
@@ -327,13 +330,15 @@ type FoundByText = { readonly byText?: 'beside' | 'alone' };
 /**
  * A row's lists and attribution without her. Its values are read off its texts, `texts`, and off its attribution: a value whose entry names her
  * alone is hers; one with no entry, marked unowned, or of a NULL attribution is unowned; both go with her. A shared value
- * keeps its other subjects; one of no person stays. A passage's occurrence a record places is told by that record (withoutOccurrences).
+ * keeps its other subjects; one of no person stays, but where the row names her by another kind of name's tag, as a card's line may: whoever said whose its
+ * values are read no person there, so that what it calls nobody's is unowned. A passage's occurrence a record places is told by that record (withoutOccurrences).
  */
 function reattributed(row: { tags: string[]; erasureKeys: string[]; valueSubjects: unknown } & FoundByText, texts: readonly string[], erasure: PersonErasure): Reattributed {
     const handles = new Set([...erasure.tags, ...erasure.erasureKeys]);
     const attributed = row.valueSubjects !== null && row.valueSubjects !== undefined;
     const entries = attributed ? row.valueSubjects as Attribution : {};
     if (row.byText === 'alone') return { tags: row.tags, erasureKeys: row.erasureKeys, attribution: attributed ? entries : null, hers: [], unowned: [], nobody: [], redacted: [] };
+    const asNoPerson = erasure.tags.some((tag) => ANOTHER_NAME.test(tag) && (row.tags.includes(tag) || texts.some((text) => text.includes(tag))));
     const values = new Set<string>(Object.keys(entries));
     for (const text of texts) for (const tag of parseTags(text)) if (tag.kind === 'tier3') values.add(text.slice(tag.start, tag.end));
     const hers: string[] = [];
@@ -342,7 +347,7 @@ function reattributed(row: { tags: string[]; erasureKeys: string[]; valueSubject
     const attribution: Attribution = {};
     for (const value of values) {
         const entry = entries[value];
-        if (entry === undefined || entry === 'unowned') {
+        if (entry === undefined || entry === 'unowned' || (entry === 'nobody' && asNoPerson)) {
             unowned.push(value);
         } else if (entry === 'nobody') {
             nobody.push(value);

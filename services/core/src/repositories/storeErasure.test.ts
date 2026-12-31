@@ -1570,6 +1570,29 @@ test('a record that keeps another subject, a person or an organization, stays, h
     assert.equal(await named(SUBJECTS, AVERY), 0);
 });
 
+// @lesson -- red with a value that a row calls nobody's kept where the row names her as a place or a company (storeErasure.ts, reattributed): a card's line names her before a
+// sentence says who she is, and what the type, or the model, said of the values was said of a row of no such person: what she was paid stays beside her [REDACTED].
+test('@lesson a value called nobody\'s in a row that names her by another kind of name goes with her; in one that names her as a person, or does not name her, it stays', async () => {
+    const [asPlace, asFirm] = ['LOCATION', 'ORGANIZATION'].map((kind) => AVERY.replace('PERSON', kind)) as [string, string];
+    const document = doc('7'), pay = (n: number) => `[AMOUNT_${'f7'.repeat(8)}_${n}]`;
+    const rows = [[asPlace, 1, REDACTED], [asFirm, 2, REDACTED], [AVERY, 3, pay(3)], [PLACE, 4, pay(4)]] as const;
+    const said = (who: string, n: number) => `${who} was paid ${pay(n)}, as ${BO} says.`, ids = rows.map((_, n) => memoryId(`d${n}`));
+    await s.sql.begin(async (tx) => {
+        await tx`INSERT INTO core.documents ${tx({ project_id: SUBJECTS, cluster_id: SPACE, document_id: document, owner_kind: 'subject', owner_id: WRITER, source_doc: `pdf_${'7'.repeat(16)}`, ...atThirdStage })}`;
+        await recordsWrite(tx, SUBJECTS, document);
+        for (const [at, [who, n]] of rows.entries()) {
+            const own = { tags: [who, BO].sort(), value_subjects: tx.json({ [pay(n)]: 'nobody' }) };
+            await tx`INSERT INTO core.passages ${tx({ project_id: SUBJECTS, space_key: spaceKeyOf(SUBJECTS, SPACE), document_id: document, version: 1, ordinal: at + 1, page: 1, is_table: false, text: said(who, n), ...own })}`;
+            await tx`INSERT INTO core.memories ${tx({ project_id: SUBJECTS, cluster_id: SPACE, memory_id: ids[at], owner_kind: 'subject', owner_id: WRITER, memory_type: 'event', type_version: 1, document_id: document,
+                document_version: 1, source_fingerprint: F, passage_ordinal: at + 1, erasure_mark: 0, evidence: said(who, n), tier3_ns: recordsNs(SUBJECTS, document), ...own })}`;
+        }
+    });
+    await erasePerson(s.db, { projectId: SUBJECTS, tags: [AVERY, asPlace, asFirm], erasureKeys: [], pieceKeys: [] }, rewriteClear);
+    const left = rows.map(([who, , kept]) => `${who === PLACE ? PLACE : REDACTED} was paid ${kept}, as ${BO} says.`);
+    assert.deepEqual((await s.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE project_id = ${SUBJECTS} AND document_id = ${document} ORDER BY ordinal`).map((row) => row.text), left, 'the passages');
+    assert.deepEqual((await s.sql<Array<{ evidence: string }>>`SELECT evidence FROM core.memories WHERE project_id = ${SUBJECTS} AND document_id = ${document} ORDER BY passage_ordinal`).map((row) => row.evidence), left, 'the records');
+});
+
 test('the catalog\'s text: a type whose name, description and field hold her name in clear is rewritten, the names renamed, its records following, hers and Bo\'s', async () => {
     const q = s.sql;
     // Her name as the masker knows it in clear, and as a name of the catalog writes it.

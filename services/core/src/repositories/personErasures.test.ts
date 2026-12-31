@@ -90,13 +90,16 @@ test('@lesson the values beside her are those of each write that names her, unde
         return written;
     };
     await stored(line, [H]);
+    // A firm's page, with an e-mail too, which is no candidate of an erasure of the firm.
+    await stored(`TEST [ORGANIZATION_${O}] writes from [EMAIL_${B}].`);
     // Two sentences say who each is, and are deleted since.
     const sentences = [await stored(`TEST [PERSON_${H}] signed.`), await stored(`TEST [PERSON_${A}] signed.`)];
     await s.sql`DELETE FROM core.documents WHERE project_id = ${w.projectId} AND document_id IN ${s.sql(sentences.map((one) => one.documentId))}`;
     const passages = await s.sql<Array<{ ns: string; text: string; type: string }>>`SELECT p.tier3_ns AS ns, p.text, e.entity_type AS type FROM core.passages p, core.entity_identity e
         WHERE p.project_id = ${w.projectId} AND e.project_id = p.project_id AND e.entity_id = ${H}`;
-    assert.deepEqual(passages.map(({ text, type }) => [text, type]), [[line, 'PERSON']], 'the control: her name under another type than the registry\'s');
-    const [passage] = passages;
+    assert.deepEqual(passages.filter(({ text }) => text.includes(H)).map(({ text, type }) => [text, type]), [[line, 'PERSON']], 'the control: her name under another type than the registry\'s');
+    const passage = passages.find(({ text }) => text === line);
+    assert.deepEqual(listed(await propose(byOwner, O)), [['class', O, 'ORGANIZATION', null]], 'a firm\'s: itself alone');
     await s.sql`INSERT INTO core.seen_together (project_id, ns, entity_id) VALUES (${w.projectId}, ${passage!.ns}, ${M}) ON CONFLICT DO NOTHING`;
     assert.deepEqual(listed(await propose(byOwner, H)), [['class', H, 'PERSON', null], ['seen', M, 'EMAIL', passage!.ns]]);
     assert.deepEqual(listed(await propose(byOwner, A)), [['class', A, 'PERSON', null]], 'another person\'s: nothing of it');
