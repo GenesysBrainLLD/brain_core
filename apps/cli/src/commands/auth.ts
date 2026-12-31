@@ -20,7 +20,7 @@ import {
 import { endAdminSessions, isKept, keepAdminSession, keepsNone, keptAdminSession, takeAway, type Ending } from '../adminSession.ts';
 import type { Again } from '../againClient.ts';
 import { usage } from '../args.ts';
-import { signInThroughProvider } from '../auth/authClient.ts';
+import { cutSignIn, signInThroughProvider } from '../auth/authClient.ts';
 import { childEnvironment } from '../children.ts';
 import {
     CredentialNotStored, KEPT_SESSION, clientOf, commandLine, credentialOf, inputsOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context,
@@ -122,7 +122,7 @@ export async function signIn(ctx: Context, key: KeyHeld, use: 'data' | 'admin', 
     const created = await clientOf(ctx, null).createSession(
         { providerToken: idToken, clientKey: key, nonceSalt, use, ...(closeCompromise ? { closeCompromise: true } : {}) },
         { signal: ctx.io.signal, ...(answered === undefined ? {} : { answered }) },
-    );
+    ).catch((error: unknown) => { throw ctx.io.signal.aborted ? cutSignIn() : error; });
     if (created.use !== use) throw refusedHere('restart_login', 'restart_login', 'The exchange minted a session of another use', `asked ${use}, minted ${created.use}`);
     return { created, person: personOf(issuer, subject) };
 }

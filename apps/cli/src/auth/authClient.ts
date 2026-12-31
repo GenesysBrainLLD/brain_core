@@ -44,6 +44,9 @@ export type SignIn = {
 /** A sign-in the flow did not finish, `why` the CLI's words of its cause: `restart_login`, exit 3, its step to sign in again. */
 const notFinished = (why: string): GenesysBrainError => refusedHere('restart_login', 'restart_login', 'The sign-in did not finish', why);
 
+/** A sign-in that a signal cut, at any step of it: the provider's, the browser's, or the core's exchange (commands/auth.ts, signIn). */
+export const cutSignIn = (): GenesysBrainError => notFinished('the sign-in was interrupted');
+
 /** A provider's error as a refusal names it: a registered one as it came, any other text as none of them. */
 const registered = (error: unknown): string => (typeof error === 'string' && SIGN_IN_ERRORS.has(error) ? error : 'an error no RFC registers');
 
@@ -76,13 +79,12 @@ export async function signInThroughProvider(request: SignIn): Promise<{ readonly
         answered?.(`http://127.0.0.1:${(server.address() as { port: number }).port}${incoming.url ?? ''}`);
     });
     const timer = setTimeout(() => stop?.(notFinished(`the browser did not come back to the CLI within ${SIGN_IN_WAIT_MS / 1000} seconds`)), SIGN_IN_WAIT_MS);
-    const interrupted = () => notFinished('the sign-in was interrupted');
-    const abort = () => stop?.(interrupted());
+    const abort = () => stop?.(cutSignIn());
     try {
         await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
         // A signal that has come is seen here. One that comes later is heard from here on, with nothing awaited before the first step that it ends:
         // a refusal that no step waited for yet would end the process with a trace.
-        if (request.signal?.aborted === true) throw interrupted();
+        if (request.signal?.aborted === true) throw cutSignIn();
         request.signal?.addEventListener('abort', abort, { once: true });
         const redirectUri = `http://127.0.0.1:${(server.address() as { port: number }).port}${CALLBACK_PATH}`;
         const client = new OidcClient({

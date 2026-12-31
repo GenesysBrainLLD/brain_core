@@ -35,7 +35,7 @@ export type AdminSession = { readonly bearer: string; readonly clientKey: string
 const CLOSES_ALL = 'gb auth login --close-compromise';
 
 /** What to run where a walk did not come to its end, and where the keychain lost what it was not asked for (LeftActive). */
-const ENDS_THE_REST = 'Run gb --admin auth logout again: it ends what is left.';
+const ENDS_THE_REST = 'Run gb --admin auth logout: it ends what is left.';
 const ENDS_THE_LOST = `Run ${CLOSES_ALL}: it ends every session of whoever signs in.`;
 
 /** The credentials of this process that the keychain keeps, each by its item's account: the others are this process's alone. */

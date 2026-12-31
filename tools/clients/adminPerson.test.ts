@@ -220,7 +220,7 @@ test('@lesson gb auth login ends each session of another person that the keychai
     assert.deepEqual([beside.status, said(beside), kept()], [0, ['gb: the keychain held, in the place of the administrator\'s session, an item that is none of this profile\'s: it is taken away, sent to no one', TAKEN_UP], [mine]], beside.stderr);
 });
 
-const ITS_REST = 'Run gb --admin auth logout again: it ends what is left.';
+const ITS_REST = 'Run gb --admin auth logout: it ends what is left.';
 
 // @lesson -- red with a logout said done whose walk did not come to its end (apps/cli/src/adminSession.ts, endAdminSessions; commands/auth.ts,
 // endingSaid): with a keychain's tool that takes no item away it said the session ended, exit 0, another alive beside it; or with a session the
@@ -303,7 +303,24 @@ test('@lesson a signal in gb auth logout leaves no more than it says: the admini
     assert.deepEqual([between.status, problem(between), said(between), await alive(), kept(), dataItem()], [143, DATA_LEFT, [ENDED], [], [], 1], between.stderr);
     const first = await interrupted(1);
     assert.deepEqual([first.status, problem(first), said(first), kept().length, dataItem()], [143, DATA_LEFT, [`gb: ${mayBeLeft(0, 'interrupted: a signal stopped it')}`], 1, 1], first.stderr);
-    assert.match(first.stderr, /^gb: next step: Run gb --admin auth logout again: it ends what is left\.$/mu);
+    assert.match(first.stderr, /^gb: next step: Run gb --admin auth logout: it ends what is left\.$/mu);
     const last = await gb(['auth', 'logout']);
     assert.deepEqual([last.status, tool.items(), await alive()], [0, [], []], last.stderr);
+});
+
+// @lesson -- red with the core's exchange cut as any request is (apps/cli/src/commands/auth.ts, signIn): whoever stopped a sign-in reads
+// `internal: The CLI failed`, with a failure to report.
+test('@lesson a sign-in that a signal cuts at the core\'s exchange, of gb auth login or of a first gb --admin, is refused as one cut at any other step: restart_login, the sign-in to make again, the exit status the signal\'s, and the keychain as it was', async (t) => {
+    const world = await keptWorld(t);
+    const { tool } = world;
+    const front = await fronted(t, world);
+    const before = tool.items();
+    for (const args of [['auth', 'login'], ['--admin', 'projects', 'list']]) {
+        const started = world.world.start(args, { env: tool.env });
+        // The core has answered, and its answer does not come: the session it made is held by no one.
+        front.arm((method, path) => method === 'POST' && path === '/v1/sessions', { after: async () => { started.child.kill('SIGTERM'); await started.done; } });
+        const cut = await started.done;
+        const { code, detail } = JSON.parse(cut.stdout) as Record<string, string>;
+        assert.deepEqual([cut.status, code, detail, tool.items()], [143, 'restart_login', 'the sign-in was interrupted', before], cut.stderr);
+    }
 });
