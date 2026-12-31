@@ -449,16 +449,19 @@ export const logout: Handler = {
     async run(ctx: Context, run: CommandRun): Promise<number> {
         if (ctx.globals.has('admin')) return endAdministrators(ctx, run);
         const file = setIn(ctx.io.env, 'GB_CREDENTIALS') ? ctx.io.env.GB_CREDENTIALS! : null;
-        // Before any request: a file or a keychain that refuses the session refuses the command, nothing changed.
+        // A file that refuses its session refuses the command before any request, and so does a keychain that did not answer in its bound, which
+        // would only be waited for again. One that refuses the session at once, or gives an item nobody can read, refuses it after the administrator's.
         const session = file !== null ? await fileSession(file, 'auth logout', 'end') : await keptSession(ctx, 'auth logout').catch((error: unknown) => {
-            if (error instanceof GenesysBrainError && error.code === 'credential_missing') return error;
+            if (error instanceof GenesysBrainError && error.code !== 'keychain_unavailable') return error;
             throw error;
         });
         // The administrator's first, which can do the most: what a signal between the two leaves is the lesser.
         const ending = await endAdminSessions(ctx, run.options.signal);
         const left = endingSaid(ctx, ending);
         if (session instanceof GenesysBrainError) {
-            if (left === null && ending.ended === 0) throw session;
+            const none = session.code === 'credential_missing';
+            if (!none) sayLeft(ctx, left);
+            if (!none || (left === null && ending.ended === 0)) throw session;
         } else {
             try {
                 await run.client.deleteCurrentSession({}, { ...run.options, credential: session.credential });

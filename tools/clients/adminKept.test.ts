@@ -191,8 +191,9 @@ test('@lesson whose a kept session is: ended, and said, by the sign-in of anothe
 
 // @lesson -- red with a keychain's tool that failed taken for one that keeps nothing (apps/cli/src/adminSession.ts, walk; commands/auth.ts,
 // keptSession), as libsecret's ends with one status for both: whoever logs out believes their session, or the administrator's, ended; with a
-// logout of a file's session that a machine whose keychain nobody uses could not end well; or with a status that says nothing of a session
-// kept beside the credential the environment names (commands/auth.ts, status).
+// logout refused by the data plane's item that says nothing of the administrator's, or leaves it (commands/auth.ts, logout); with a logout of a
+// file's session that a machine whose keychain nobody uses could not end well; or with a status that says nothing of a session kept beside the
+// credential the environment names (commands/auth.ts, status).
 test('@lesson a keychain that cannot say what it keeps is not one that keeps nothing: gb auth logout, gb auth rotate-key and gb --admin auth logout are refused by its failure, never as with no session there, and with no request; the logout of a file\'s session ends it and says one of the administrator\'s may be left; gb auth status says it is not known, and says one kept whatever credential the environment names', async (t) => {
     const { world, tool, admin, gb, kept } = await keptWorld(t);
     const file = join(world.home, 'data.env');
@@ -214,7 +215,8 @@ test('@lesson a keychain that cannot say what it keeps is not one that keeps not
         for (const args of [['auth', 'logout'], ['auth', 'rotate-key'], ['--admin', 'auth', 'logout']]) {
             const run = await gb(args);
             const { detail } = JSON.parse(run.stdout) as { readonly detail: string };
-            assert.deepEqual([run.status, codeOf(run), detail], [1, 'keychain_failed', args[0] === '--admin' ? mayBeLeft(0, `keychain_failed: ${why}`) : why], `${how}: ${args.join(' ')}`);
+            const left = mayBeLeft(0, `keychain_failed: ${why}`);
+            assert.deepEqual([run.status, codeOf(run), detail, said(run)], [1, 'keychain_failed', args[0] === '--admin' ? left : why, args[0] === 'auth' && args[1] === 'logout' ? [`gb: ${left}`] : []], `${how}: ${args.join(' ')}`);
         }
         assert.deepEqual([world.h.answered.length, tool.items()], [answered, items], `${how}: nothing asked of the core, and nothing changed`);
     }
@@ -226,12 +228,20 @@ test('@lesson a keychain that cannot say what it keeps is not one that keeps not
     assert.deepEqual([beside.status, beside.stdout, said(beside), world.h.answered.at(-1)!.method], [0, '', [`gb: ${UNREAD}`], 'DELETE'], 'a file\'s ended, whatever the keychain says');
     // The credential is the keychain's too, which does not answer in its bound: refused at the first wait, never waited for twice.
     tool.answers('never');
-    tool.forget();
-    const slow = await gb(['auth', 'status'], { env: soon(tool.env) });
-    assert.deepEqual([slow.status, codeOf(slow), tool.calls().length], [2, 'keychain_unavailable', 1], slow.stderr);
+    for (const command of ['status', 'logout']) {
+        tool.forget();
+        const slow = await gb(['auth', command], { env: soon(tool.env) });
+        assert.deepEqual([slow.status, codeOf(slow), tool.calls().length], [2, 'keychain_unavailable', 1], slow.stderr);
+    }
     tool.answers('as it does');
     const ended = await gb(['auth', 'logout'], named);
     assert.deepEqual([ended.status, said(ended), kept()], [0, [ENDED], []], 'the control: the keychain answers, and both are ended');
+    // The data plane's item is one nobody can read, however often it is asked for: refused by it, and the administrator's ended all the same.
+    ok(await admin(['projects', 'list']), 'one kept again');
+    const data = tool.items().find((item) => item.account === 'default/session')!;
+    tool.put(data.service, data.account, 'VEVTVCBub25l');
+    const unreadable = await gb(['auth', 'logout']);
+    assert.deepEqual([unreadable.status, codeOf(unreadable), said(unreadable), kept()], [1, 'keychain_failed', [ENDED], []], unreadable.stderr);
 });
 
 // @lesson -- red with a command outside `gb --admin` that reads the administrator's item (apps/cli/src/main.ts, runOperation): a program a
