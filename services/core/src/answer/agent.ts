@@ -19,7 +19,7 @@ import type { AnswerMember, RestingRow, ResultLedger } from './contract.ts';
 import type { Complete } from './direct.ts';
 import { agentPrompt, contextText, directLength, handlesIn, tagFormsIn, tagsIn, threadLength, writesAmount, type AnswerPrompt, type Classes, type FirstContext } from './prompts.ts';
 import { identitiesOf } from '../search/lexical.ts';
-import { stepReleased, tagsOfNames, type NamesShown, type ToolStep } from './releasedSteps.ts';
+import { recordsTied, stepReleased, tagsOfNames, type NamesShown, type ToolStep } from './releasedSteps.ts';
 import { RESTS_ON_NO_READ, ReadLedger, type Completeness, type PartialRead, type ReadSets, type Resting, type ShownRows } from './reads.ts';
 
 /** The characters of the steps so far a step's prompt holds at most: the oldest left out past them, a line saying how many. */
@@ -169,10 +169,11 @@ const heldAs = (kept: readonly HistoryLine[], head: readonly string[]): HeldStep
 
 const replied = (reply: unknown): string => `\nIts reply: ${JSON.stringify(reply)}`;
 /**
- * The steps a release's prompt holds once its names are tied (releasedSteps.ts): a tool's as it ties none, its number and its reply alone where its call
- * would; and an answer that its model wrote before, whose words name a tag of theirs left, by why it was sent back.
+ * The steps a release's prompt holds once its names are tied (releasedSteps.ts): a tool's as it ties none, its number and its reply, with what of its call may stay
+ * where the whole would; and an answer that its model wrote before, whose words name a tag of theirs left, by why it was sent back.
  */
 function stepsReleased(held: HeldSteps, names: NamesShown): HeldSteps {
+    const tied = recordsTied(held.kept.flatMap(({ of }) => of?.read ?? []), names);
     const lines = held.kept.flatMap((line): HistoryLine[] => {
         if (line.of === undefined) return [line];
         const { step, masked, read } = line.of;
@@ -180,10 +181,11 @@ function stepsReleased(held: HeldSteps, names: NamesShown): HeldSteps {
             const tail = line.line.slice(line.place!.at);
             return tagsOfNames(masked, names).left.length === 0 ? [line] : [{ line: `Step ${step}.${tail.replace('\n', ' ')}`, size: 0 }];
         }
-        const told = stepReleased(read, names);
+        const told = stepReleased(read, names, tied);
         if (told === null) return [];
-        return [!told.called ? { line: `Step ${step}.${replied(told.reply).replace('\n', ' ')}`, size: 0 } : told.reply === read.reply ? line
-            : { ...line, line: `${line.line.slice(0, line.place!.at)}${replied(told.reply)}` }];
+        if (told.call === null) return [{ line: `Step ${step}.${replied(told.reply).replace('\n', ' ')}`, size: 0 }];
+        if (told.call !== 'as written') return [{ line: `Step ${step}. Your call, in part: ${JSON.stringify(told.call)}${replied(told.reply)}`, size: 0 }];
+        return [told.reply === read.reply ? line : { ...line, line: `${line.line.slice(0, line.place!.at)}${replied(told.reply)}` }];
     });
     return heldAs(lines, held.lines.slice(0, held.lines.length - held.kept.length));
 }

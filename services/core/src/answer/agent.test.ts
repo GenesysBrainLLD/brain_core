@@ -1466,18 +1466,20 @@ test('@lesson a release\'s prompt holds each step with nothing that ties a name 
     const [read, back] = [reply(WHOLE_READ), said(whole).find((line) => line.startsWith('It was sent back: '))!];
     assert.deepEqual(said(whole), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply(summary), 'Step 3. Your call: ', reply(passages), 'Step 4. Your answer: ', back, 'Step 5. Your call: ', read], 'the control');
     const { places: _places, places_total: _total, ...kept } = summary;
-    assert.deepEqual(said(tied), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply({ ...kept, written_as_one_with: [] }), `Step 3. ${reply({ passages: passages.passages })}`, `Step 4. ${back}`, 'Step 5. Your call: ', read]);
+    assert.deepEqual(said(tied), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply({ ...kept, written_as_one_with: [] }), `Step 3. ${reply({ total: 2, returned: 2, complete: true, passages: passages.passages })}`, `Step 4. ${back}`, 'Step 5. Your call: ', read]);
     assert.deepEqual(tied.written.map(({ at }) => tied.prompt.slice(tied.prompt.lastIndexOf('\n', at - 1) + 1, at)), ['Step 1. Your call: ', 'Step 2. Your call: ', 'Step 5. Your call: '], 'each step its model wrote, that stays, at its place');
     assert.deepEqual(tied.written.map(({ step }) => step), [0, 1, 4].map((n) => whole.written[n]!.step));
     const [before, after] = [whole.prompt, tied.prompt].map((prompt) => [prompt.slice(0, prompt.indexOf('The steps so far:')), prompt.slice(prompt.indexOf('This is your last answer'))]);
     assert.deepEqual(after, before, 'what stands before the steps and past them');
-    // Its other tag in a call alone, which the prompt holds sealed, at a place where nothing stands.
-    const asked = scripted((_call, n) => (n === 1 ? toolCall('records', { type: 'payment', where: { participant: other } }) : { kind: 'values' })), sent: string[] = [];
+    // Its other tag in a call alone, which the prompt holds sealed, at a place where nothing stands: a sum over both, which keeps its result.
+    const ofBoth = { op: 'sum', rows: { where: { contains_any: [PERSON, other] }, value: 'Amount' } };
+    const asked = scripted((_call, n) => (n === 1 ? toolCall('private', ofBoth) : { kind: 'values' })), sent: string[] = [];
     await runAgent(input({ model: asked, tools: tools(() => WHOLE_READ), values: true, release: async (prompts) => {
         sent.push(prompts().prompt, prompts({ tags: [PERSON], identities: [id(PERSON), id(other)] }).prompt);
         return null;
     } }));
-    assert.deepEqual([sent[0]!.includes(other), ...sent.map((prompt) => said({ prompt, written: [] }))], [false, ['Step 1. Your call: ', read], [`Step 1. ${reply({ rows: WHOLE_READ.rows })}`]], 'the call goes, the rows stay');
+    const inPart = { tool: 'private', op: 'sum', rows: { where: { contains_any: [PERSON] }, value: 'Amount' } };
+    assert.deepEqual([sent[0]!.includes(other), ...sent.map((prompt) => said({ prompt, written: [] }))], [false, ['Step 1. Your call: ', read], [`Step 1. Your call, in part: ${JSON.stringify(inPart)}`, read]], 'the call without it, the reply whole');
 });
 
 // @lesson -- red with the agent ending where its release ties no name, or offering it again (agent.ts, runAgent): the request answers no
