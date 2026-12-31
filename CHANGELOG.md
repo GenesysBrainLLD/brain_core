@@ -44,8 +44,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **Lists on a line.** A flag whose value is a list of single values, such as `--unit-key`, `--operations` or `--spaces`, takes one JSON
   list too, `--unit-key '["berth","pilot"]'`, beside values parted by commas, which it takes as before. A value that begins with `[` is so
   read as JSON, and refused by `gb` where it is no such list; a name of `--clear` may still begin so. `--subject` takes a list a flag, its
-  fields parted by commas, `--subject berth --subject pilot`, beside its one JSON value. The refusal of a list of `gb types declare` that is
-  no JSON, or is off its schema, shows a right one.
+  fields parted by commas, `--subject berth --subject pilot`, beside its one JSON value. `gb jobs get` takes `--fields` more than once, its
+  lists joined, as other commands do. The refusal of a list of `gb types declare` that is no JSON, or is off its schema, shows a right one.
 - **The erasures of a project, listed.** `gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures, the first
   confirmed first: each by its id, its state and its instants, as `getErasure` says them, and never whom it is of. `--state` takes one state
   or several: `--state confirmed,erasing` lists those not finished, which the guide says to let end before you go back to an older release.

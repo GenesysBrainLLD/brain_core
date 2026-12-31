@@ -6,7 +6,7 @@
 // THE PROCESS KNOWS: every text it is made with -- its code, title, detail, the core's request id, every string of its problem and of its
 // document's stop, a member's name among them -- is redacted of each value a Secret wrapped (secret.ts) before the Error is made, so that its
 // message, its stack and every form it prints in hold none. The peer's text is otherwise kept whole here, for a program: the CLI and the MCP
-// server bound it, but for its next step, and write its control characters as escapes where they print it (apps/cli/src/output.ts).
+// server bound it, its next step too, and write its control characters as escapes where they print it (apps/cli/src/output.ts).
 
 import type { Source, Speaker } from '../../masker-wire/src/index.ts';
 import { CLIENT_PROBLEMS, PROBLEMS, type ClientProblemCode, type ProblemCode } from './generated.ts';
