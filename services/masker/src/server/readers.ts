@@ -824,7 +824,12 @@ export function vocabularyOfCall(value: unknown): QuestionVocabulary {
     const entries = setOf(summary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry);
     const ids = setOf(summary.ids, VOCABULARY_MOST_IDS, isVocabularyId);
     const letters = isVocabularyTypes(summary.types, ids.size) ? summary.types : malformed();
-    const types = new Map([...ids].flatMap((id, at): Array<[string, NameType]> => { const type = TYPE_OF_LETTER.get(letters[at]!); return type === undefined ? [] : [[id, type]]; }));
+    const types = new Map<string, NameType>();
+    let at = 0;
+    for (const id of ids) {
+        const type = TYPE_OF_LETTER.get(letters[at++]!);
+        if (type !== undefined) types.set(id, type);
+    }
     return { entries, keys: setOf(summary.keys, vocabularyKeysRoom(entries.size), isVocabularyEntry), ids, types };
 }
 
