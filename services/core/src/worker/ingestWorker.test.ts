@@ -2110,6 +2110,33 @@ test('@lesson a brief due while the first stage of a newer page waits for its ne
     assert.deepEqual([(await briefOf(first)).outcome, (await briefOf(second)).outcome, w.briefs()], [{ written: 0, unchanged: 'older_version' }, { written: 1 }, 1]);
 });
 
+// @lesson -- red with an older version's first stage taken for a newer one's (documentStages.ts, newerToCome, the versions compared): the brief of the version that readers
+// read was put off for a page it holds already.
+test('@lesson an older page\'s first stage still to run holds no brief back: the version read holds its page, and the newer one received was not committed', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    let how: EmbeddingOutcome = { limited: 600_000 };
+    const embeddings = embeddingsOf(() => how);
+    const w = await waitingWorker(t, { embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
+    const sourceDoc = `pdf_${'5a'.repeat(8)}`;
+    const older = aPage(p, 4892, sourceDoc, 1);
+    await enqueueIngestJob(s.db, older, new Date(T0));
+    await w.ended(1);
+    how = { embed: true };
+    const read = aPage(p, 4893, sourceDoc, 2, `Met ${PERSON} again, a page later.`);
+    await enqueueIngestJob(s.db, read, new Date(T0));
+    await w.ended(2);
+    how = { misconfigured: '401: the key refused' };
+    await enqueueIngestJob(s.db, aPage(p, 4894, sourceDoc, 3, `Met ${PERSON} for the last time.`), new Date(T0));
+    await w.ended(3);
+    how = { embed: true };
+    assert.deepEqual([w.endings.map(({ state }) => state), (await jobRow(await stageOf(older)))!.state], [['retried', 'succeeded', 'failed'], 'queued'], 'the control');
+    await w.firedAt(10_000);
+    await until(t, async () => (await briefOf(read)).state !== 'queued' || w.endings.length > 3, 'the brief claimed');
+    await w.ended(5);
+    assert.deepEqual([(await briefOf(read)).outcome, w.briefs()], [{ written: 1 }, 1]);
+});
+
 test('a document deleted while its brief waits: at its instant the brief finds none, and ends with no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
