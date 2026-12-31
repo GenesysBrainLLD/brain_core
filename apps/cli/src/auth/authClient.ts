@@ -59,14 +59,10 @@ function libraryFailure(error: unknown): string {
 
 /** The authorization code flow, to its ID token, and the issuer and the subject it names. A signal that came already, or comes at any step of it, ends it there. */
 export async function signInThroughProvider(request: SignIn): Promise<{ readonly idToken: string; readonly issuer: string; readonly subject: string }> {
-    const interrupted = () => notFinished('the sign-in was interrupted');
-    if (request.signal?.aborted === true) throw interrupted();
     let answered: ((url: string) => void) | null = null;
     let stop: ((error: Error) => void) | null = null;
     const redirected = new Promise<string>((resolve) => { answered = resolve; });
     const stopped = new Promise<never>((_resolve, reject) => { stop = reject; });
-    // Handled from its making: a signal may come where no step waits for it yet, and what no one handles ends the process with a trace.
-    stopped.catch(() => {});
     const orStopped = <T>(step: Promise<T>): Promise<T> => Promise.race([step, stopped]);
     const server = createServer((incoming: IncomingMessage, response: ServerResponse) => {
         const url = new URL(incoming.url ?? '/', 'http://127.0.0.1');
@@ -80,10 +76,14 @@ export async function signInThroughProvider(request: SignIn): Promise<{ readonly
         answered?.(`http://127.0.0.1:${(server.address() as { port: number }).port}${incoming.url ?? ''}`);
     });
     const timer = setTimeout(() => stop?.(notFinished(`the browser did not come back to the CLI within ${SIGN_IN_WAIT_MS / 1000} seconds`)), SIGN_IN_WAIT_MS);
+    const interrupted = () => notFinished('the sign-in was interrupted');
     const abort = () => stop?.(interrupted());
-    request.signal?.addEventListener('abort', abort, { once: true });
     try {
         await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+        // A signal that has come is seen here. One that comes later is heard from here on, with nothing awaited before the first step that it ends:
+        // a refusal that no step waited for yet would end the process with a trace.
+        if (request.signal?.aborted === true) throw interrupted();
+        request.signal?.addEventListener('abort', abort, { once: true });
         const redirectUri = `http://127.0.0.1:${(server.address() as { port: number }).port}${CALLBACK_PATH}`;
         const client = new OidcClient({
             authority: request.issuer, client_id: request.clientId, redirect_uri: redirectUri, response_type: 'code', scope: 'openid',

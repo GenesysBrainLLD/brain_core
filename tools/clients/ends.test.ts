@@ -164,7 +164,7 @@ test('@lesson a signal ends a sign-in wherever it is, refused restart_login as i
         reached = (path) => { if (path === reaches.at(-1)) signal.abort(); };
         if (reaches.length === 0) signal.abort();
         await assert.rejects(signInThroughProvider({
-            issuer: origin, clientId: 'TEST', nonce: 'TEST', signal: signal.signal, open: (url) => { asked.push('browser'); void browser?.(url); reached('browser'); },
+            issuer: origin, clientId: 'TEST', nonce: 'TEST', signal: signal.signal, open: async (url) => { asked.push('browser'); void browser?.(url); reached('browser'); await new Promise((resolve) => { setImmediate(resolve); }); },
         }), { code: 'restart_login', detail: 'the sign-in was interrupted' }, where);
         assert.deepEqual(asked, reaches, where);
     }
@@ -174,6 +174,8 @@ test('@lesson a signal ends a sign-in wherever it is, refused restart_login as i
     const started = signInThroughProvider({ issuer: origin, clientId: 'TEST', nonce: 'TEST', signal: signal.signal, open: () => { opened = true; } });
     signal.abort();
     await assert.rejects(started, { code: 'restart_login', detail: 'the sign-in was interrupted' }, 'as it starts');
+    // A turn more: a refusal that no step handled would end a process, and fails this lesson here.
+    await new Promise((resolve) => { setImmediate(resolve); });
     assert.equal(opened, false);
 });
 
