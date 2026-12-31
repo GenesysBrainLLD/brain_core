@@ -131,13 +131,16 @@ export async function signIn(ctx: Context, key: KeyHeld, use: 'data' | 'admin', 
 type Keeping = { readonly keeps: boolean; readonly why: string | null };
 
 /**
- * Said where the administrator's session the keychain keeps is of another person than the data plane's session it keeps for the profile, as
- * each names whose it is: whoever administers from another account of theirs reads it, and whoever finds here the session somebody else left
- * is told how to end it. A keychain that gives no session of the data plane's tells nothing.
+ * Said where the administrator's session the keychain keeps is of another person than the data plane's, as each names whose it is: the session
+ * of the file GB_CREDENTIALS names, or, where that names nobody, the one the keychain keeps for the profile. Whoever administers from another
+ * account of theirs reads it, and whoever finds here the session somebody else left is told how to end it. Where neither names a person
+ * nothing is said.
  */
 async function sayWhose(ctx: Context, person: string): Promise<void> {
-    const data = await readFromKeychain(ctx.keychain, sessionAccount(ctx.profileName)).catch(() => null);
-    if (typeof data?.person !== 'string' || data.person === person) return;
+    const inFile = async () => (setIn(ctx.io.env, 'GB_CREDENTIALS') ? credentialLines(ctx.io.env.GB_CREDENTIALS!).GB_PERSON || undefined : undefined);
+    const inKeychain = async () => (await readFromKeychain(ctx.keychain, sessionAccount(ctx.profileName)))?.person;
+    const signedIn = await inFile().catch(() => undefined) ?? await inKeychain().catch(() => undefined);
+    if (typeof signedIn !== 'string' || signedIn === person) return;
     printDiagnostic(ctx.io.streams)`gb: it is of another person than the one gb auth login signed in: gb --admin auth logout ends it, for the next gb --admin to sign in`;
 }
 

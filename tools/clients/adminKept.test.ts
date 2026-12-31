@@ -163,12 +163,17 @@ test('@lesson whose a kept session is: ended, and said, by the sign-in of anothe
     const same = await gb(['auth', 'login']);
     const toFile = await gb(['auth', 'login', '--out', join(world.home, 'second.env')], second);
     assert.deepEqual([same.status, said(same), toFile.status, said(toFile), kept()], [0, [], 0, [], [item]], 'left by the same person\'s sign-in, and by one a file keeps');
+    const beside = async (file: string) => said(await admin(['projects', 'list'], { env: { GB_CREDENTIALS: join(world.home, file) } }));
+    assert.deepEqual(await beside('second.env'), [TAKEN_UP, ANOTHERS], 'the file\'s session is the second person\'s, though the keychain\'s is the first\'s');
     // The keychain takes the second person's session, and does not say what it keeps of the administrator's: the next gb --admin does.
     tool.answers('no bus', ['lookup']);
     const unread = await gb(['auth', 'login'], second);
     tool.answers('as it does');
     assert.deepEqual([unread.status, said(unread), kept()], [0, [`gb: ${UNREAD}`], [item]], unread.stderr);
     assert.deepEqual(said(await admin(['projects', 'list'], second)), [TAKEN_UP, ANOTHERS], 'the first person\'s, and said so');
+    ok(await gb(['auth', 'login', '--out', join(world.home, 'first.env')]), 'the first person\'s, in a file');
+    writeFileSync(join(world.home, 'unnamed.env'), readFileSync(join(world.home, 'first.env'), 'utf8').replace(/^GB_PERSON=.*\n/mu, ''), { mode: 0o600 });
+    assert.deepEqual([await beside('first.env'), await beside('unnamed.env'), await beside('none.env')], [[TAKEN_UP], [TAKEN_UP, ANOTHERS], [TAKEN_UP, ANOTHERS]], 'by the file first, and by the keychain where the file names nobody, or is none');
     const login = await gb(['auth', 'login'], second);
     assert.deepEqual([login.status, said(login), kept(), (await sessions()).map((row) => row.revoked_at === null)], [0, ['gb: the administrator\'s session, another person\'s, is ended, and the keychain keeps it no more'], [], [false]], login.stderr);
     assert.deepEqual(Object.keys(JSON.parse(login.stdout) as object), Object.keys(JSON.parse(same.stdout) as object), 'its answer in the form of any sign-in\'s');
