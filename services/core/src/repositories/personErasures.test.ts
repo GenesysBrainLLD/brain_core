@@ -76,34 +76,50 @@ test('the proposal holds her class, the writings of a URL standing for her and t
         'his writing C is his class\'s own, never a candidate twice');
 });
 
-// @lesson -- red with what stands beside her sought on the pages that write her as a person alone (personErasures.ts, `hers`), or a candidate's passage by the
-// tag its registry's type makes alone (storeErasure.ts, candidatePassages): of a card's line, which wrote her name before a sentence said who she is, the
-// e-mail is not proposed, and she is shown in no passage.
-test('@lesson the values beside her are those of each write that names her, under whichever of her tags; and the passage a candidate is shown in, one that writes it under any', async () => {
+/** A page received and cut into its passages by its first stage, its later stages left. */
+async function stored(w: Awaited<ReturnType<typeof stageWorld>>, content: string, options: { readonly inPart?: readonly string[]; readonly namespace?: string } = {}) {
+    const written = await receive(s, w, { content, ...options });
+    const [one] = await claimed(s, [stageJob(written, 1)]);
+    assert.equal((await runStageOne(firstPorts(w, s.db, embedder()), one!)).kind, 'committed');
+    await s.sql`DELETE FROM core.ingest_jobs WHERE state = 'queued'`;
+    return written;
+}
+
+// @lesson -- red with what stands beside her sought on the pages that write her as a person alone (personErasures.ts, `in_passage`): of a card's line, which wrote her name before a
+// sentence said who she is, the e-mail is not proposed; red with the whole page's proposed, another contact's e-mail among it; or with a candidate's passage sought by the tag that its
+// registry's type makes alone (storeErasure.ts, candidatePassages): she is shown in no passage.
+test('@lesson where a passage names her under another type than a person\'s, the values beside her are its own, and none of the rest of its page; and the passage a candidate is shown in is one that writes it under any of its tags', async () => {
     const w = await stageWorld(s), byOwner = { projectId: w.projectId, admin: w.owner };
     const line = `TEST CARD [LOCATION_${H}] [EMAIL_${M}]`;
-    const stored = async (content: string, inPart: readonly string[] = []) => {
-        const written = await receive(s, w, { content, inPart });
-        const [one] = await claimed(s, [stageJob(written, 1)]);
-        assert.equal((await runStageOne(firstPorts(w, s.db, embedder()), one!)).kind, 'committed');
-        await s.sql`DELETE FROM core.ingest_jobs WHERE state = 'queued'`;
-        return written;
-    };
-    await stored(line, [H]);
-    // A firm's page, with an e-mail too, which is no candidate of an erasure of the firm.
-    await stored(`TEST [ORGANIZATION_${O}] writes from [EMAIL_${B}].`);
-    // Two sentences say who each is, and are deleted since.
-    const sentences = [await stored(`TEST [PERSON_${H}] signed.`), await stored(`TEST [PERSON_${A}] signed.`)];
-    await s.sql`DELETE FROM core.documents WHERE project_id = ${w.projectId} AND document_id IN ${s.sql(sentences.map((one) => one.documentId))}`;
+    const page = await stored(w, `${line}\n\nTEST [PERSON_${A}] writes from [EMAIL_${B}].`, { inPart: [H] });
+    // A firm's page, with a phone too, which is no candidate of an erasure of the firm.
+    await stored(w, `TEST [ORGANIZATION_${O}] answers at [PHONE_${P}].`);
+    // A sentence says who she is, and is deleted since.
+    const sentence = await stored(w, `TEST [PERSON_${H}] signed.`);
+    await s.sql`DELETE FROM core.documents WHERE project_id = ${w.projectId} AND document_id = ${sentence.documentId}`;
     const passages = await s.sql<Array<{ ns: string; text: string; type: string }>>`SELECT p.tier3_ns AS ns, p.text, e.entity_type AS type FROM core.passages p, core.entity_identity e
-        WHERE p.project_id = ${w.projectId} AND e.project_id = p.project_id AND e.entity_id = ${H}`;
-    assert.deepEqual(passages.filter(({ text }) => text.includes(H)).map(({ text, type }) => [text, type]), [[line, 'PERSON']], 'the control: her name under another type than the registry\'s');
-    const passage = passages.find(({ text }) => text === line);
+        WHERE p.project_id = ${w.projectId} AND e.project_id = p.project_id AND e.entity_id = ${H} AND p.document_id = ${page.documentId} ORDER BY p.ordinal`;
+    assert.deepEqual(passages.map(({ text, type }) => [text.includes(H), type]), [[true, 'PERSON'], [false, 'PERSON']], 'the control: her name under another type than the registry\'s, in one of the page\'s two passages');
+    const { ns } = passages[0]!;
+    assert.deepEqual(listed(await propose(byOwner, H)), [['class', H, 'PERSON', null], ['seen', M, 'EMAIL', ns]]);
     assert.deepEqual(listed(await propose(byOwner, O)), [['class', O, 'ORGANIZATION', null]], 'a firm\'s: itself alone');
-    await s.sql`INSERT INTO core.seen_together (project_id, ns, entity_id) VALUES (${w.projectId}, ${passage!.ns}, ${M}) ON CONFLICT DO NOTHING`;
-    assert.deepEqual(listed(await propose(byOwner, H)), [['class', H, 'PERSON', null], ['seen', M, 'EMAIL', passage!.ns]]);
-    assert.deepEqual(listed(await propose(byOwner, A)), [['class', A, 'PERSON', null]], 'another person\'s: nothing of it');
-    assert.deepEqual((await candidatePassages(s.db, w.projectId, [{ tag: `[PERSON_${H}]`, ns: null }, { tag: `[PERSON_${A}]`, ns: null }])).map((p) => [p.tag, p.text]), [[`[PERSON_${H}]`, line]]);
+    assert.deepEqual(listed(await propose(byOwner, A)), [['class', A, 'PERSON', null], ['seen', B, 'EMAIL', ns], ['seen', M, 'EMAIL', ns]], 'of whom the page says as a person: the page\'s');
+    assert.deepEqual((await candidatePassages(s.db, w.projectId, [{ tag: `[PERSON_${H}]`, ns: null }, { tag: `[PERSON_${O}]`, ns: null }])).map((p) => [p.tag, p.text]),
+        [[`[PERSON_${H}]`, line], [`[PERSON_${O}]`, `TEST [ORGANIZATION_${O}] answers at [PHONE_${P}].`]]);
+});
+
+// @lesson -- red with the values of a passage that names her under another type ranked among those of the writes that name her as a person (personErasures.ts, `rank`): a value proposed at
+// first gives its place to one of them where the list is cut, or is shown in the passage of the card's line in the place of its own.
+test('@lesson what a passage that names her under another type adds comes past every other candidate: it takes the place of none where the list is cut, and a value that a write saw beside her keeps the write', async () => {
+    const w = await stageWorld(s), byOwner = { projectId: w.projectId, admin: w.owner }, [card, letter] = ['a1'.repeat(8), 'b2'.repeat(8)];
+    await stored(w, `TEST CARD [LOCATION_${H}] [EMAIL_${M}] [PHONE_${P}]`, { inPart: [H], namespace: card });
+    await stored(w, `TEST [PERSON_${H}] wrote from [EMAIL_${M}].`, { namespace: letter });
+    assert.deepEqual(listed(await propose(byOwner, H)), [['class', H, 'PERSON', null], ['seen', M, 'EMAIL', letter], ['seen', P, 'PHONE', card]]);
+    const many = Array.from({ length: PERSON_ERASURE_IDENTITIES_MOST - 2 }, (_, i) => `f${i.toString(16).padStart(15, '0')}`);
+    await s.sql`INSERT INTO core.entity_identity ${s.sql(many.map((id) => ({ project_id: w.projectId, entity_id: id, entity_class: 'email', entity_type: 'EMAIL', commitment: id.repeat(4) })))}`;
+    await s.sql`INSERT INTO core.seen_together ${s.sql(many.map((id) => ({ project_id: w.projectId, ns: letter, entity_id: id })))}`;
+    const read = await propose(byOwner, H);
+    assert.deepEqual([read.truncated, read.candidates.map((c) => c.id)], [true, [H, M, ...many]]);
 });
 
 test('an identity the step linked under her root, which no administrator\'s link reaches, is proposed as the step\'s beside her class and confirmed as one', async () => {

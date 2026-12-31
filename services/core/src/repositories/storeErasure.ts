@@ -2851,10 +2851,10 @@ export async function candidatePassages(db: Executor, projectId: string, wanted:
 }
 
 /**
- * The writes of the project's passages that hold one of `tags`, a list of the statement it is a subquery of, by the tags' index: read for an administrator, under no
- * reader's rule, for what a proposal of an erasure says was seen beside her.
+ * The project's passages that hold one of `tags`, a list of the statement it is a subquery of, by the tags' index, each by its write and its own tags: read for an administrator,
+ * under no reader's rule, for what a proposal of an erasure says stands beside her.
  */
-export const writesNaming = (db: Pick<Executor, 'select'>, projectId: string, tags: SQL) => db.select({ ns: passages.tier3Ns }).from(passages)
+export const passagesNaming = (db: Pick<Executor, 'select'>, projectId: string, tags: SQL) => db.select({ ns: passages.tier3Ns, tags: passages.tags }).from(passages)
     .where(and(eq(passages.projectId, projectId), sql`pg_catalog.cardinality(${passages.tags}) > 0`, sql`${passages.tags} && ${tags}`));
 
 /**
