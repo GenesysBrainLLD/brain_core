@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REDACTED, TIER12_TYPES, TIER3_TYPES, cardTag, oneWriting, parseTags, tagAt, tier12Tag, tier3Tag } from './grammar.ts';
+import { REDACTED, TIER12_TYPES, TIER3_TYPES, VALUE_HIDDEN_ANYWHERE, cardTag, oneWriting, parseTags, tagAt, tier12Tag, tier3Tag } from './grammar.ts';
 
 const ID = 'c3178abc5bb4c827';
 const NS = '051bdf696870ec9e';
@@ -60,6 +60,15 @@ test('@lesson a text with each name in one writing: a name\'s tag the same under
     assert.notEqual(oneWriting(tier12Tag('PERSON', ID)), oneWriting(tier12Tag('PERSON', NS)));
     for (const text of ['', 'Rent, paid.', tier12Tag('EMAIL', ID), tier3Tag('AMOUNT', NS, 3), cardTag('1234'), REDACTED, `[PERSON_${ID}`, `[PERSON_${ID}_1]`, `[person_${ID}]`]) assert.equal(oneWriting(text), text);
     assert.equal(oneWriting(oneWriting(tier12Tag('PERSON', ID))), oneWriting(tier12Tag('PERSON', ID)));
+});
+
+// @lesson -- red with a kind of tag left out of what stands for a value hidden, a card's last digits, which it shows, taken for hidden, or a text read as a tag.
+test('@lesson what stands in a masked text for a value that it hides is each stored tag and REDACTED, whole, a card showing its last digits; and nothing else', () => {
+    const shown = (text: string) => text.replace(new RegExp(VALUE_HIDDEN_ANYWHERE, 'gu'), (_, digits: string | undefined) => `<${digits ?? ''}>`);
+    const tags = [...TIER12_TYPES.map((type) => tier12Tag(type, ID)), ...TIER3_TYPES.flatMap((type) => [tier3Tag(type, NS, 1), tier3Tag(type, NS, 999_999)]), REDACTED];
+    for (const tag of tags) assert.equal(shown(`x${tag}${tag}y`), 'x<><>y', tag);
+    assert.equal(shown(`x${cardTag('1234')}y`), 'x<*1234>y');
+    for (const text of ['', 'Rent [draft]', '[AMOUNT_1]', `[PERSON_${ID}`, `[PERSON_${ID}_1]`, `[AMOUNT_${NS}_0]`, '[CARD_*123]', '[redacted]', `[person_${ID}]`]) assert.equal(shown(text), text);
 });
 
 test('the builders refuse what the format does not write', () => {

@@ -693,7 +693,7 @@ test('@lesson table lines: every line of every table as written, in one order, a
 });
 
 test('@lesson table lines: a cell by its column\'s name; a table with no such column gives no line, and is said; a line of another shape, said', async () => {
-    const value = await answered<TableLinesReply>(records(s.db, AS_QUILL, { type: 'table_line', where: { cell: { value: 'AMOUNT' } } }));
+    const value = await answered<TableLinesReply>(records(s.db, AS_QUILL, { type: 'table_line', where: { cell: { value: [AMOUNT(2), AMOUNT(3), AMOUNT(6)] } } }));
     assert.deepEqual(value.rows.map((r) => [r.document, r.line]), [[D1, 2], [D1, 3], [D1, 6]]);
     assert.equal(value.tables_with_no_such_column, 1, 'the edition of 2024 names it Amount');
     assert.deepEqual(value.their_first_lines, [['Lot', 'Buyer', 'Supplier', 'Amount']]);
@@ -1875,6 +1875,29 @@ test('@lesson each tool reads a name\'s rows under each type they write it by, w
     }
 });
 
+// @lesson -- red with a part looked for in what a row stores (storeReads.ts, holds): `698` meets the digits of an identifier's tag, `ada` those of any,
+// and rows come back that show no such thing; red with one that holds a tag looked for outside the tags, a card's digits, which its row shows, not found, or
+// a part found across what stands on two sides of a tag.
+test('@lesson a part asked of a field, of a table\'s lines or of a cell is looked for in what the row shows, outside its tags; one that holds a tag, in what it stores', async () => {
+    const doc = documentId(0xef), [code, value, card] = ['[IDENTIFIER_0a698ada00000000]', `[AMOUNT_${'face'.repeat(4)}_12]`, '[CARD_*4698]'];
+    const objects = [`Lamp ${code}`, `${value} for a lamp`, `Lamp 698, by ${code}`, `Paid by ${card}`, 'Lamp of Ada', '[REDACTED]', `Lamp${code}post`];
+    const said = (object: string, k: number): RecordSpec => ({ type: 'agreement', passage: 1, statement: `Agreed, ${k}.`, fields: { parties: [BUYER], object, date: `2023-12-0${k + 1}` },
+        participants: [[BUYER, 'buyer']], event: [`2023-12-0${k + 1}`, `2023-12-0${k + 1}`] });
+    const ids = await writeDocument({ id: doc, owner: WREN, published: true, records: objects.map(said), passages: [{ page: 1, text: 'The lamps.' },
+        { page: 2, table: { no: 1, lines: [['Lamp'], ...objects.map((object) => [object])] } }] });
+    try {
+        const found = async (part: string) => {
+            const { rows } = await answered<RecordsReply>(records(s.db, AS_QUILL, { type: 'agreement', where: { doc, contains: { object: part } } }));
+            const lines = async (where: Record<string, unknown>) => (await answered<TableLinesReply>(records(s.db, AS_QUILL, { type: 'table_line', where: { doc, ...where } }))).rows.map((row) => row.line - 2).filter((line) => line >= 0);
+            const all = [rows.map((row) => ids.indexOf(recordOfRow(row))).sort(), await lines({ contains: part }), await lines({ contains_any: ['no such word', part] }), await lines({ cell: { Lamp: part } })];
+            assert.deepEqual(all, all.map(() => all[0]), `${part}: a field, a line's words, one of several, a cell`);
+            return all[0];
+        };
+        for (const [part, held] of [['698', [2, 3]], ['ada', [4]], ['ADA', [4]], ['face', []], ['person', []], ['identifier', []], ['_12', []], ['red', []], ['card', []], ['*4698', [3]], ['[', []], [']', []], ['lamppost', []],
+            ['lamp', [0, 1, 2, 4, 6]], ['for a lamp', [1]], [code, [0, 2, 6]], [`Lamp ${code}`, [0]], [value, [1]], [card, [3]], ['[REDACTED]', [5]]] as const) assert.deepEqual(await found(part), held, part);
+    } finally { await deleteDocument(doc); }
+});
+
 /** A name's tags under two of its types, as a card's line and a sentence may write it. */
 const twoTagsOf = (n: number) => [`[LOCATION_${hex(n, 16)}]`, `[ORGANIZATION_${hex(n, 16)}]`] as const;
 
@@ -2209,7 +2232,7 @@ test('@lesson each tool tells the writer of every fragment its reply shows -- a 
         records: [{ type: 'event', statement: `${steward} kept it again.`, fields: { name: 'the second keeping' }, participants: [[steward, 'steward']] }] });
     const both = await told<EntityReply>((options) => entity(s.db, AS_QUILL, { tag: steward }, options));
     assert.deepEqual([both.reply.roles, both.writers], [[{ role: 'steward', records: 2 }], [AGENT_OF_QUILL, WREN_HERSELF]], 'a role of two writers: both');
-    const lines = await told<TableLinesReply>((options) => records(s.db, AS_QUILL, { type: 'table_line', where: { cell: { value: 'AMOUNT' } } }, options));
+    const lines = await told<TableLinesReply>((options) => records(s.db, AS_QUILL, { type: 'table_line', where: { cell: { value: [AMOUNT(2), AMOUNT(3), AMOUNT(6)] } } }, options));
     assert.deepEqual([lines.reply.rows.length, lines.reply.their_first_lines?.length], [3, 1], 'the control: three lines, the first line of a table of no such column');
     assert.equal(lines.many, 2 * 3 + 1, 'table lines: each line and its table\'s first, then the first line');
     const wideTable = documentId(61);

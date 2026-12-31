@@ -73,6 +73,13 @@ export function oneWriting(text: string): string {
     return text.replace(NAMES_ANYWHERE, `${ONE_NAME}$1]`);
 }
 
+/**
+ * What stands in a masked text in the place of a value, wherever it is, as the text of a pattern whose one group is what it shows of the value: the last
+ * digits of a card, and nothing of any other.
+ */
+export const VALUE_HIDDEN_ANYWHERE = `\\[(?:(?:${TIER12_TYPES.join('|')})_[0-9a-f]{16}|(?:${TIER3_TYPES.join('|')})_[0-9a-f]{16}_[1-9][0-9]{0,5}`
+    + `|CARD_(\\*[0-9]{4})|${REDACTED.slice(1, -1)})\\]`;
+
 const isCounter = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= MAX_COUNTER;
 
 /** `[PERSON_<16hex>]` and the other types with an id. */

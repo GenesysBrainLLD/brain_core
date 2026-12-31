@@ -10,7 +10,7 @@
 // `search-reached-through-its-doors`).
 
 import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, lte, not, or, sql, type SQL, type SQLWrapper, type Subquery, type WithSubquery } from 'drizzle-orm';
-import { parseTags } from '../../../../packages/gbtag/src/index.ts';
+import { parseTags, REDACTED, VALUE_HIDDEN_ANYWHERE } from '../../../../packages/gbtag/src/index.ts';
 import { unionAll, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import { CONTEXT_DOCUMENTS, CONTEXT_VERSIONS, type AnswerRestingRow, type DerivedSourceWrite, type SealedResult, type WireWrap } from '../../../../packages/masker-wire/src/index.ts';
@@ -381,15 +381,31 @@ const sameText = (column: Column, value: string): SQL => {
     const written = asRowsWrite(value);
     return written.length > 1 ? lowerIn(column, written) : sql`(pg_catalog.lower(${column}) = pg_catalog.lower(${value}::pg_catalog.text))`;
 };
+/** A text as it shows itself: what stands in it for a value that it hides, a character that no text asked writes, but for the digits a card shows. */
+const shownOf = (text: Column | SQL): SQL => sql`pg_catalog.regexp_replace(${text}, ${sql.raw(`'${VALUE_HIDDEN_ANYWHERE}', E'\\x01\\\\1\\x01', 'g'`)})`;
+/** Whether a text asked holds a tag, which it looks for in what a row stores; any other is looked for in what the row shows. */
+const asksATag = (text: string): boolean => parseTags(text).length > 0 || text.includes(REDACTED);
+/** Whether a text holds one asked, letters' case aside, read as it is stored first: few hold it there, and it shows none that it does not store. */
+const holds = (held: Column | SQL, asked: SQL, ofATag: SQL): SQL => {
+    const writes = (text: Column | SQL) => sql`pg_catalog.strpos(pg_catalog.lower(${text}), pg_catalog.lower(${asked})) > 0`;
+    return sql`(CASE WHEN ${writes(held)} THEN ${ofATag} OR pg_catalog.strpos(${held}, '[') = 0 OR ${writes(shownOf(held))} ELSE false END)`;
+};
+/** The texts asked of a list, each as the rows may write it, and whether it holds a tag: `asked(text, of_a_tag)`. */
+const askedTexts = (texts: readonly string[]): SQL => {
+    const written = texts.flatMap(asRowsWrite), ofATag = written.map((text) => String(asksATag(text)));
+    return sql`ROWS FROM (pg_catalog.unnest(${sql.param(written)}::pg_catalog.text[]), pg_catalog.unnest(${sql.param(ofATag)}::pg_catalog.text[])) AS asked(text, of_a_tag)`;
+};
+/** Whether a text holds one of `askedTexts`. */
+const holdsOneAsked = (held: Column | SQL): SQL => holds(held, sql`asked.text`, sql`asked.of_a_tag = 'true'`);
 /** A list of texts one of which holds one of the texts asked, letters' case aside. */
 const someHoldsOne = (texts: Column, asked: readonly string[]): SQL =>
-    sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text), pg_catalog.unnest(${sql.param(asked.flatMap(asRowsWrite))}::pg_catalog.text[]) AS asked(text)
-        WHERE pg_catalog.strpos(pg_catalog.lower(held.text), pg_catalog.lower(asked.text)) > 0)`;
+    sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text), ${askedTexts(asked)} WHERE ${holdsOneAsked(sql`held.text`)})`;
 /** A text holding a text, letters' case aside: a name's tag in it by the name's id first, which few rows hold, then under each type. */
 const holdsText = (held: Column | SQL, text: string): SQL => {
-    const holds = (one: string) => sql`(pg_catalog.strpos(pg_catalog.lower(${held}), pg_catalog.lower(${one}::pg_catalog.text)) > 0)`;
+    const stores = (one: string) => sql`(pg_catalog.strpos(pg_catalog.lower(${held}), pg_catalog.lower(${one}::pg_catalog.text)) > 0)`;
     const written = asRowsWrite(text);
-    return written.length === 1 ? holds(text) : sql`(${holds(nameIn(text)!)} AND (${sql.join(written.map(holds), sql` OR `)}))`;
+    if (written.length > 1) return sql`(${stores(nameIn(text)!)} AND (${sql.join(written.map(stores), sql` OR `)}))`;
+    return asksATag(text) ? stores(text) : holds(held, sql`${text}::pg_catalog.text`, sql`false`);
 };
 /** A list of texts one of which holds a text, letters' case aside. */
 const someHolds = (texts: Column, text: string): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${texts}) AS held(text) WHERE ${holdsText(sql`held.text`, text)})`;
@@ -637,9 +653,8 @@ const isColumn = (column: string): SQL => {
 const namedIn = (head: Column, column: string): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${head}) AS h(name) WHERE ${isColumn(column)})`;
 /** A line's cell under a column its table's first line names, holding one of the texts; where two columns share the name, either. */
 const cellHolds = (head: Column, cells: Column, condition: CellCondition): SQL => sql`EXISTS (SELECT 1 FROM pg_catalog.unnest(${head})
-    WITH ORDINALITY AS h(name, at), pg_catalog.unnest(${sql.param(condition.texts.flatMap(asRowsWrite))}::pg_catalog.text[]) AS asked(text)
-    WHERE ${isColumn(condition.column)}
-      AND pg_catalog.strpos(pg_catalog.lower((${cells})[h.at::pg_catalog.int4]), pg_catalog.lower(asked.text)) > 0)`;
+    WITH ORDINALITY AS h(name, at), ${askedTexts(condition.texts)}
+    WHERE ${isColumn(condition.column)} AND ${holdsOneAsked(sql`(${cells})[h.at::pg_catalog.int4]`)})`;
 /** A line of as many cells as its table's first line, which a column's name reaches. */
 const sameShape = (cells: Column, head: Column): SQL => sql`(pg_catalog.cardinality(${cells}) = pg_catalog.cardinality(${head}))`;
 
