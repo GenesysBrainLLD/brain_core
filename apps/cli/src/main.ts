@@ -475,11 +475,12 @@ export async function main(io: Io): Promise<number> {
             // A client a tool call, its anchor, state, certificates and clock read afresh, each file once for the call (callStores); the clients of
             // the server's process share their rereads of the certificates, each taking what one read: a run of forged heads across tool calls
             // costs one fetch (docs/architecture/formats/anchor.md).
+            io.serves?.();
             return await serveMcp({
                 out: io.streams.out, err: io.streams.err, lines: io.lines, signal: io.signal, version: CLI_VERSION, manifest,
-                client: async (operationId) => {
+                client: async (operationId, signal) => {
                     const operation = OPERATIONS[operationId] as ClientOperation;
-                    return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true });
+                    return clientOf(ctx, await credentialFor(ctx, operation, signal), { seals: operation.body === 'sealed', call: true });
                 },
                 key: async (signal) => {
                     // A keychain that failed is no word that there is no key: refused, for the list to be one its host asks for again.

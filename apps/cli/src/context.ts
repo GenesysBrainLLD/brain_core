@@ -51,6 +51,8 @@ export type Io = {
      * none, which the banner is chosen by (banner.ts). Absent, none, as in a suite's Io.
      */
     readonly terminal?: { readonly out: boolean; readonly outColumns?: number | null; readonly errColumns: number | null };
+    /** Told as the local MCP server starts: what runs is its host's to end, and a host that ends it may read it no more (gb.ts). */
+    readonly serves?: () => void;
 };
 
 /**
@@ -273,8 +275,8 @@ export async function keyCredential(ctx: Context, credentials: CredentialsFile =
     return stored === null ? null : credentialOf(stored);
 }
 
-/** The data plane's session of `gb auth login`: the credentials file's, or the keychain's. */
-export async function sessionCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env)): Promise<Credential | null> {
+/** The data plane's session of `gb auth login`: the credentials file's, or the keychain's, which `signal` ends the reader of. */
+export async function sessionCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env), signal?: AbortSignal): Promise<Credential | null> {
     if (credentials.named) {
         const file = credentials.read();
         if (file.GB_SESSION !== undefined && file.GB_CLIENT_KEY !== undefined) {
@@ -282,7 +284,7 @@ export async function sessionCredential(ctx: Context, credentials: CredentialsFi
         }
         return null;
     }
-    const stored = await readFromKeychain(ctx.keychain, sessionAccount(ctx.profileName));
+    const stored = await readFromKeychain(ctx.keychain, sessionAccount(ctx.profileName), signal);
     return stored === null ? null : credentialOf(stored);
 }
 
@@ -303,22 +305,22 @@ export const takesAdminSession = (operation: ClientOperation): boolean => operat
 /**
  * The credential an operation is called with: the administrator's session under `gb --admin` where it takes it (takesAdminSession), a key
  * where one is taken, a session where one is; an operation of a key alone, an app's, never a session: with no key it is refused as the SDKs
- * refuse a session at it, never sent to a sign-in that would not call it.
+ * refuse a session at it, never sent to a sign-in that would not call it. `signal` ends what reads the keychain for it.
  */
-export async function credentialFor(ctx: Context, operation: ClientOperation): Promise<Credential | null> {
+export async function credentialFor(ctx: Context, operation: ClientOperation, signal?: AbortSignal): Promise<Credential | null> {
     if (operation.credentials.length === 0 || SESSION_NAMED_BY_ITS_COMMAND.has(operation.operationId)) return null;
     if (ctx.admin !== null && takesAdminSession(operation)) return ctx.admin;
     const takesSession = operation.credentials.includes('session');
     const credentials = credentialsFile(ctx.io.env);
     if (operation.credentials.includes('apiKey')) {
-        const key = await keyCredential(ctx, credentials);
+        const key = await keyCredential(ctx, credentials, signal);
         if (key !== null) return key;
     }
     if (!takesSession) {
         throw refusedHere('api_key_required', 'fix_request', "The operation is an app's: its API key alone asks it",
             `${operation.operationId} takes the app's key alone: run it in the app's folder, or give GB_API_KEY and GB_CLIENT_KEY`);
     }
-    const session = await sessionCredential(ctx, credentials);
+    const session = await sessionCredential(ctx, credentials, signal);
     if (session !== null) return session;
     throw refusedHere('credential_missing', 'reauthenticate', 'No credential to call with', 'sign in with gb auth login, or give the CI\'s GB_API_KEY and GB_CLIENT_KEY');
 }

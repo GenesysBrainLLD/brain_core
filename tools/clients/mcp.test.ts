@@ -472,14 +472,17 @@ test('@lesson every error answer names its request by the id as it was sent -- n
     assert.deepEqual(written.map((line) => [rawIdOf(line), 'error' in (JSON.parse(line) as Rpc)]), lines.map(() => [id, true]), 'each an error answer, its request\'s id as it was sent');
 });
 
+/** A call held at the masker's model: its signal, and `goOn`, which has the double answer it. */
+type Held = { readonly signal: AbortSignal; readonly goOn: () => void };
+
 /**
  * The masker's model: the NER double's, except for the call the test asks to hold, which is kept in flight until its signal
- * aborts -- the only way it ends but the suite's own release at its end. `holdNext` resolves with that call's signal once the
- * masker asked it: the call is then in flight, and the test knows it by an event, never by a wait.
+ * aborts, or the test has it go on, or the suite releases it at its end. `holdNext` resolves with that call once the masker
+ * asked it: the call is then in flight, and the test knows it by an event, never by a wait.
  */
-function holdingNer(): NerPort & { holdNext(): Promise<AbortSignal>; release(): void } {
+function holdingNer(): NerPort & { holdNext(): Promise<Held>; release(): void } {
     const double = nerDouble();
-    let reached: ((signal: AbortSignal) => void) | null = null;
+    let reached: ((held: Held) => void) | null = null;
     const releases: Array<() => void> = [];
     return {
         identity: double.identity,
@@ -488,14 +491,13 @@ function holdingNer(): NerPort & { holdNext(): Promise<AbortSignal>; release(): 
             if (reached === null) return double.detect(texts, signal);
             const tell = reached;
             reached = null;
-            const held = new Promise<never>((_, reject) => {
+            return new Promise((resolve, reject) => {
                 const stop = () => reject(new NerTimedOut());
                 releases.push(stop);
                 if (signal.aborted) stop();
                 else signal.addEventListener('abort', stop, { once: true });
+                tell({ signal, goOn: () => resolve(double.detect(texts, signal)) });
             });
-            tell(signal);
-            return held;
         },
         holdNext: () => new Promise((resolve) => { reached = resolve; }),
         release: () => { for (const stop of releases.splice(0)) stop(); },
@@ -937,7 +939,7 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
         mcp.write(JSON.stringify({ jsonrpc: '2.0', id: 'held', method: 'tools/call', params: call('genesysbrain_ingest', {
             projectId, spaceId, content: 'Met Grace Hopper in Arlington about the TEST compiler.',
         }) }));
-        const signal = await reached;
+        const { signal } = await reached;
         assert.equal(signal.aborted, false, 'in flight at the masker\'s model');
         assert.equal(world.calls.mask, masked + 1);
         mcp.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 'held', reason: 'TEST cancellation' } }));
@@ -948,6 +950,29 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
         // The server goes on serving, and a request's answer after the cancellation comes before the run's end.
         const after = await mcp.request('after-cancel', 'tools/list');
         assert.equal(after.result?.resultType, 'complete');
+    });
+
+    // @lesson -- red with a write under way given up as the stdin closes (apps/cli/src/mcp/server.ts, serveMcp): the core makes it, and its host
+    // is never told, so that it asks for it again and has it twice.
+    await t.test('@lesson the stdin closed under two calls: the search is given up, unanswered, and the ingest is waited for, and answered as any, its job the core\'s', async () => {
+        const holds = [];
+        for (const [id, name, args] of [['last-search', 'genesysbrain_search', { projectId, spaces: [spaceId], question: 'Who met Grace Hopper?' }],
+            ['last', 'genesysbrain_ingest', { projectId, spaceId, content: 'Grace Hopper left Arlington for the TEST compiler.' }]] as const) {
+            const reached = ner.holdNext();
+            mcp.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: call(name, args) }));
+            holds.push(await reached);
+        }
+        const [search, ingest] = holds as [Held, Held];
+        const closed = mcp.close();
+        await new Promise<void>((resolve) => {
+            if (search.signal.aborted) resolve();
+            else search.signal.addEventListener('abort', () => resolve(), { once: true });
+        });
+        assert.equal(ingest.signal.aborted, false, 'the server read its stdin\'s end, and the write goes on');
+        ingest.goOn();
+        const { jobId } = textJson((await mcp.answer('last')).result);
+        assert.equal((await gb(['jobs', 'get', String(jobId)])).jobId, jobId);
+        await closed;
     });
 
     const ended = await mcp.close();
@@ -968,7 +993,7 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
             }
         }
         assert.equal(new Set(ids).size, ids.length, 'each request answered once');
-        assert.equal(ids.includes('"held"'), false, 'the cancelled call is never answered');
+        assert.deepEqual(['"held"', '"last-search"'].filter((id) => ids.includes(id)), [], 'the cancelled call is never answered, nor the search given up');
         assert.equal(lines.length - ids.length, 2, 'two answers name no id, the line that is no JSON\'s and the null id\'s: no notification is answered');
         for (const stream of [stdout, mcp.stderr()]) {
             assert.doesNotMatch(stream, SECRET_FORMS);
