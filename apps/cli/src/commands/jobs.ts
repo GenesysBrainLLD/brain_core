@@ -221,8 +221,8 @@ type Sent = { readonly sourceDoc: string; readonly pages: ReadonlyArray<{ readon
 /**
  * A document's pages followed: each page's job to its end, one that ended otherwise said by its number; then, by the last page that was taken,
  * whose version holds every page taken before it, that the document's later stages may go on, or, where `all`, those stages to their end. A
- * version before it ends as the next one takes its place. The exit status is 0, or, where `all`, the last stage's, and where that is 0 the
- * first page's that ended otherwise.
+ * version before it ends as the next one takes its place, and a page that changed nothing is in none. The exit status is 0, or, where `all`,
+ * the last stage's, and where that is 0 the first page's that ended otherwise.
  */
 export async function followPages(ctx: Context, client: GenesysBrain, projectId: string, { sourceDoc, pages }: Sent, all: boolean): Promise<number> {
     const reader = readerOfAll(ctx, client, projectId, undefined);
@@ -231,7 +231,7 @@ export async function followPages(ctx: Context, client: GenesysBrain, projectId:
     for (const { number, jobId } of pages) {
         const job = await (all ? reader.follow(jobId) : followJob(ctx, client, projectId, jobId, undefined));
         if (job.state === 'succeeded') {
-            taken = job;
+            if (taken === null || unchangedBy(job.outcome) === null) taken = job;
             continue;
         }
         sayEnded(ctx, job, `page ${number}`);

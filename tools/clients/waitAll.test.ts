@@ -139,7 +139,7 @@ test('@lesson before a core of 1.0.x, which refuses the list that names the late
     assert.deepEqual([now.status, now.asked, now.err], [0, ['state,outcome,laterStages'], ['gb: its one record is written: its last stage has ended']]);
     const other = { in: 'path', name: 'jobId', code: 'malformed_parameter' };
     for (const [what, error] of [
-        ['another parameter', refusal(other)], ['another beside the list', refusal(UNKNOWN, other)], ['a body\'s field of that name', refusal({ in: 'body', name: 'fields', code: 'unknown_field' })],
+        ['another parameter', refusal(other)], ['another of the query', refusal({ ...other, in: 'query', name: 'TEST' })], ['another beside the list', refusal(UNKNOWN, other)], ['a body\'s field of that name', refusal({ in: 'body', name: 'fields', code: 'unknown_field' })],
         ['no issue named', refusal()], ['the client\'s own', refusedHere('invalid_request', 'fix_request', 'TEST')], ['the wait\'s end', refusedHere('interrupted', 'none', 'TEST')],
     ] as const) {
         for (const fields of [undefined, 'state']) {
@@ -172,7 +172,7 @@ test('@lesson --wait-all with --fields asks for the outcome too, before a core o
 });
 
 // @lesson -- red with the later stages of a document followed by its last page alone (apps/cli/src/commands/jobs.ts, followPages): one refused
-// has none, and the wait ended with the brief and the records of the pages before it still to come.
+// has none, nor has one that changed nothing, and the wait ended with the brief and the records of the pages before it still to come.
 test('@lesson a document\'s pages are followed to the end of the last taken page\'s version, which holds those before it: each page\'s own end first, one that ended otherwise said, by its number, and told by the exit status where the last stage succeeded; --wait says as much, and ends 0', async (t) => {
     const sourceDoc = `pdf_${'0'.repeat(16)}`;
     const pages = [1, 2, 3].map((number) => ({ number, jobId: `job_TEST_${number}` }));
@@ -194,6 +194,12 @@ test('@lesson a document\'s pages are followed to the end of the last taken page
     const [asked, before] = [[] as string[], reads([1, overtaken], [2, written(open(2))], [3, refused], [2, written(ended(2), open(3))], [2, written(ended(2), ended(3))])];
     const cut = await following(t, before, (ctx, client) => follow(true)(ctx, { getJob: (input: { jobId: string }, options: object) => { asked.push(input.jobId); return client.getJob(input as never, options); } } as unknown as GenesysBrain));
     assert.deepEqual([cut.status, asked, cut.err], [2, [1, 2, 3, 2, 2].map((number) => `job_TEST_${number}`), [otherwise(3), again, goOn, 'gb: its brief is written, and its records go on', end]]);
+    // The last page's job succeeded, and changed nothing: another write of it, received after, took its place.
+    const nothing = { jobId: ID, state: 'succeeded', outcome: { written: 0, unchanged: 'older_version' }, laterStages: [] as Stages } as unknown as Job;
+    const passed = await following(t, reads([1, overtaken], [2, written(open(2))], [3, nothing], [2, written(ended(2), ended(3))]), follow(true));
+    assert.deepEqual([passed.status, passed.err], [0, [goOn, end]]);
+    const none = await following(t, reads([1, nothing], [2, nothing], [3, nothing]), follow(true));
+    assert.deepEqual([none.status, none.err], [0, ['gb: the write changed nothing (older_version): no later stage follows it']]);
     assert.deepEqual(await following(t, reads([1, refused], [2, refused], [3, refused]), follow(true)).then(({ status, asked: { length }, err }) => [status, length, err]), [2, 3, [otherwise(1), otherwise(2), otherwise(3), again]], 'none taken');
     // Before a core of 1.0.x the list is refused once, and no other page asks it.
     const older = await following(t, [refusal(PAST), ...reads([1, overtaken], [2, written()], [3, written()]).map(({ laterStages: _, ...job }) => job as Job)], follow(true));
@@ -203,6 +209,9 @@ test('@lesson a document\'s pages are followed to the end of the last taken page
     const waited = await following(t, reads([1, unasked as Job], [2, unasked as Job], [3, refused]), follow(false));
     assert.deepEqual([waited.status, waited.asked, waited.err], [0, [undefined, undefined, undefined], [otherwise(3), again,
         'gb: the write\'s job has succeeded, and its brief and its records may go on: gb jobs get job_TEST_2 --wait-all follows them to their end']]);
+    const { laterStages: __, ...changedNothing } = nothing;
+    const still = await following(t, reads([1, changedNothing as Job], [2, changedNothing as Job], [3, changedNothing as Job]), follow(false));
+    assert.deepEqual([still.status, still.err], [0, ['']], 'nothing is to come of a write that changed nothing');
 });
 
 // ------------------------------------------------------------------------------------------------------------- through the core
