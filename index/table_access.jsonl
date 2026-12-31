@@ -266,7 +266,6 @@
 {"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":1788}
 {"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":2304}
 {"table":"ingest_jobs","module":"services/core/src/repositories/testing/maskedJob.ts","mode":"read","file":"services/core/src/repositories/testing/maskedJob.ts","line":116}
-{"table":"ingest_jobs","module":"services/core/src/repositories/testing/maskedJob.ts","mode":"write","file":"services/core/src/repositories/testing/maskedJob.ts","line":128}
 {"table":"ingest_jobs","module":"services/core/src/schema/ingest-queue.ts","mode":"define","file":"services/core/src/schema/ingest-queue.ts","line":59}
 {"table":"logout_clock","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":466}
 {"table":"logout_epochs","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":453}
