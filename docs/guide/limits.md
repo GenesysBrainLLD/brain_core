@@ -691,10 +691,21 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A search's or a chat's question, and a brief, a type or a record a model writes, over 8,192 of the model's tokens is refused**,
   `content_too_long`, before a rule or the model reads a word of it: each is masked as one text. An answer whose model writes past them
   is unusable for its length, and the facts it offers past them are offered without their masked text.
-- **The clients send a PDF's pages alone unless asked otherwise**: each page then makes a version of its own, complete at once, with its
-  own brief, so that a reader may read the document before its last page has come. The SDKs send them as one version only when given
-  `whole: true` (`whole=True` in Python; [The two SDKs](sdks.md)); the CLI's `gb memories ingest --document` sends them alone, always.
+- **The clients send a PDF's pages alone unless asked otherwise** -- `whole: true` in TypeScript, `whole=True` in Python, `--whole` beside
+  `gb memories ingest --document` --: each page then makes a version of its own, complete at once, so that a reader may read the document
+  before its last page has come ([The memory](memory.md#how-a-document-enters)). The pages past the end of a shorter edition stay in the
+  document.
+- **Pages sent alone that come more slowly than a brief waits for the next one each ask the model for a brief** ([What it is and how it
+  works](how-it-works.md#the-ingest-a-write-then-three-stages)), and may ask it for records: each call is paid for, though the next page's
+  version takes the place of the one it was made for. A document sent whole asks for one brief.
 - **A document sent whole fails where a week passes with no new page of its version still incomplete**: its pages then end failed.
+- **A version resumed after that week can be completed without its first pages**: they have ended, and what they held is missing from it.
+  The SDKs' `resume` sends the pages left and asks nothing first. `gb memories ingest --document --whole`, run again, asks the core how
+  the pages it sent stand, and refuses to go on where they have ended. In two cases it cannot tell: under an API key, more than a day
+  after they ended, when their jobs are gone; and, within that day, after a run that was killed before it wrote where it stopped. So send
+  a document that was left for more than a week again from its first page, as a newer version: with an SDK, by its `sourceDoc` and
+  `whole`, without `resume`; with `gb`, by the line run to its end, and then once more with the `sourceDoc` that it printed in its file,
+  beside `pages`.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
