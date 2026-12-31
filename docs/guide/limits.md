@@ -533,20 +533,21 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **Units two documents state with other values are counted once a set of lines**: an answer whose computations read such units shows
   four of them a computation and says how many it counted (`unitsStatedTwiceTotal`; `gb search` prints "units counted"). A unit that two
   computations of different filters both read counts in each.
-- **A filter on table lines or on a record's fields, and `private`'s rows, match a tag as written, never its class**: after a link, a sum
-  over a class's lines reads the lines of the tags it names alone. The `entity` tool reads the whole class: the records and the passages
-  that it lists show the tags to name beside it.
-- **A filter by a field that finds nothing, or too few rows, may ask its value otherwise than they hold it**: by the tag or by the word,
-  never both. First give the whole key, spelled as its records spell it: `bell crest` may miss `bell_crest`, and a part of a key, in
-  `contains`, misses every row whose key is a tag. Then read the type's records unfiltered, in clear: some may hold it the other way, by an
-  older release's write, by a document, or in a field that is not the key's. A value of more than three names is asked by the tags their
-  project gives them now, and misses a row that keeps a shop's under the tag of a card's line.
+- **A filter on table lines or on a record's fields, and `private`'s rows, match the name that a tag stands for, never its class**: after a
+  link, a sum over a class's lines reads the lines of the names it gives alone. The `entity` tool reads the whole class: the records and the
+  passages that it lists show the tags to name beside it.
+- **A filter by a field asks its value one way, by the word or by its tag, never both**, and misses the rows that hold it the other way: an
+  older release's, a document's, those of a field that is not the key's. **For a count that must be whole, read the type's records without
+  that filter, in clear, and count there.** Give a key whole, spelled as its records spell it: `bell crest` may miss `bell_crest`, and a part
+  of a key, in `contains`, misses every row whose key is a tag. A value of more than three names is asked by the tags their project gives
+  them now, and misses a row that keeps a shop's under the tag of a card's line.
 - **In a large project a question and a filter may miss a name or a key**: the masker is told what the stores hold up to a bound, the
-  most shown first: 2,048 names; 65,536 tags, some 17,000 pages, or 65,000 records each with a hidden key; 65,536 phrases in clear, some 115
-  pages; and 32,768 entries of the records' keys, more where the phrases leave room: one for a key in clear, two for a hidden one, those
-  that give a value first. Past the names' bound and the keys', it is the rare ones. Past the phrases', a question no longer takes the tag
-  held of two or three words that the stores show in clear one by one, as `Rose Quay` beside a rose and a quay. Once the tags reach theirs,
-  it takes none that the stores hold, not even of a common writing. What takes no tag so is asked as the question reads it by itself.
+  most shown first: 65,536 tags, some 17,000 pages, or 65,000 records each with a hidden key; 65,536 phrases in clear, some 115 pages; and
+  32,768 entries of the records' keys, more where the phrases leave room: one for a key in clear, two for a hidden one, those that give a
+  value first. Past the keys' bound, it is the rare ones. Past the phrases', a question no longer takes the tag held of two or three words
+  that the stores show in clear one by one, as `Rose Quay` beside a rose and a quay, and a filter by a key that every record shows in clear
+  may ask it by the tag that a note gives it, and find none of them. Once the tags reach theirs, it takes none that the stores hold, not even
+  of a common writing. What takes no tag so is asked as the question reads it by itself.
 - **In a plan of `private`, a choice on a value takes two earlier results as its branches**: a branch that names a step whose result is
   public is refused, as `when_true` and `when_false` each take a result's handle. A choice on a public condition is the step it chooses.
 - **A step of an answer can lose what its model wrote under load.** The model is called before the masker takes the step's turn. Where

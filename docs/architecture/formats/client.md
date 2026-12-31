@@ -484,7 +484,8 @@ pair       = held:u8 of:u32 threshold:f64 score:f64 side side
 side       = id:ASCII[16] type:u8 code:u8 n:u16 value:UTF-8[n] zero[128 - n]
 ```
 
-Integers are big-endian, and `f64` an IEEE 754 binary64, big-endian. `code` is 0 `value`, 1 `not_output` (its family's exit off), 2
+Integers are big-endian, and `f64` an IEEE 754 binary64, big-endian. `code` is 0 `value`, 1 `not_output` (its family's exit off, or, of a
+name, that of another kind of name it is held as: a person's, an organization's and a place's tag of one name leave together or stay), 2
 `not_held` (not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's;
 and to a key whose read cone its issuer did not give the clear, `readClear` in `gb auth status`, each tag of what others wrote, held or
 not), 3 `undefined` (a result not defined), 4 `too_long` (a value past its slot's width): a tag's any but 3, a handle's any but 4. With 0 a

@@ -777,7 +777,8 @@ the request's time (`services/core/src/http/erasureRoutes.ts`).
 the registry read and never written, no session and no cache. Then it reads the question by the summary of the reader's view of the
 project's clear vocabulary, which the core hands in: the entries that the masker answered for the texts of that view, counted by the core,
 the most shown first, in three lists of their own bounds -- the phrases', 65,536, one-word entries first; the records' keys', 32,768 and
-what the phrases leave of theirs, those that say how a value is written first; and the ids of the tags, 65,536
+what the phrases leave of theirs, those that say how a value is written first; and the ids of the tags, 65,536, a letter beside each, the
+type under which the registry holds it where it is a name's, without which a rare name would be asked by the word that no row shows
 (`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in `packages/gbtag/src/testing/summary.ts`; the bounds in
 `packages/gbtag/src/vocabulary.ts`). A reading, but one of the floor, whose words the stores show and whose tag they do not hold leaves the
 question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
@@ -857,7 +858,10 @@ shows them, by those tags alone and no other of their class. The classes are tho
 in the search's own statement (`classesShown` in `passageSearch.ts`), those of a name that a tool's reply shows an agent first by one small
 statement at its next step (`readClasses`). None of it stands in a reply. A request that marks a name is told it at no prompt, and its
 release's prompt lists no entities of the question, whose summaries say as much (`contextText`): the release shows the name in its tag's
-place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name.
+place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name. So where that prompt leaves another
+tag of the name or of its class, whose identities the statement before the release reads (`releasedClass` in `readAnswerMaterial`), it is
+composed again with no step of the agent that ties the two (`stepsReleased` in `answer/agent.ts`, `answer/releasedSteps.ts`): a summary of
+the name goes without its other tags and the documents where they stand, and what was asked of it keeps its rows alone.
 
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its
@@ -1011,7 +1015,12 @@ score, which of them reach the fusion is the index's choice, and it can change w
 The search expands a question's identity tags to their classes by the id alone (`expansionOf`). The store's tools expand a tag where its
 id is saved in the tag's class, and read any other as written (`askedClassCte`, `services/core/src/repositories/storeReads.ts`). Both look
 for a name under each type a name takes, since a row may keep a type that a card's line gave it before a context gave it its own
-(`nameTags.ts`, [the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)).
+(`nameTags.ts`, [the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)). For the same reason what compares two rows'
+texts -- two values of a field, a line's unit, a path's identities, one writer's equal passages -- compares them with each name's tag in
+one writing (`inOneWriting`, `oneWriting` in `packages/gbtag/src/grammar.ts`).
+
+A filter by a part of a value looks for it in what a row shows, a tag's letters none of it but a card's last digits; for one that holds a
+tag, in what the row stores (`holds` in `storeReads.ts`).
 
 ## The model provider
 

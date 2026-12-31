@@ -9604,7 +9604,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
        }
       ]
      },
-     "description": "The filters. A type's: \\"doc\\" (documents' ids), \\"participant\\" and \\"mentions\\" (a name or a tag), \\"role\\", \\"field\\" ({a field: its value in front, or a key's}), \\"contains\\" ({a field: a part of it}), \\"held_in\\", \\"event_in\\", \\"document_in\\", \\"role_in\\" (a day \\"YYYY-MM-DD\\" or [\\"YYYY-MM-DD\\", \\"YYYY-MM-DD\\"]). The lines': \\"doc\\", \\"page\\", \\"table\\" (numbers), \\"contains\\" (words every line holds), \\"contains_any\\" (words one of which it holds), \\"cell\\" ({a column's name: the text its cell holds}). Any other name is a field's, which the tool names.",
+     "description": "The filters. A type's: \\"doc\\" (documents' ids), \\"participant\\" and \\"mentions\\" (a name or a tag), \\"role\\", \\"field\\" ({a field: its value in front, or a key's}), \\"contains\\" ({a field: a part of it}), \\"held_in\\", \\"event_in\\", \\"document_in\\", \\"role_in\\" (a day \\"YYYY-MM-DD\\" or [\\"YYYY-MM-DD\\", \\"YYYY-MM-DD\\"]). \\"field\\" and \\"contains\\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. The lines': \\"doc\\", \\"page\\", \\"table\\" (numbers), \\"contains\\" (words every line holds), \\"contains_any\\" (words one of which it holds), \\"cell\\" ({a column's name: the text its cell holds}). Any other name is a field's, which the tool names.",
      "properties": {
       "cell": {
        "additionalProperties": {
@@ -16608,7 +16608,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
       }
      ]
     },
-    "description": "The filters. A type's: \\"doc\\" (documents' ids), \\"participant\\" and \\"mentions\\" (a name or a tag), \\"role\\", \\"field\\" ({a field: its value in front, or a key's}), \\"contains\\" ({a field: a part of it}), \\"held_in\\", \\"event_in\\", \\"document_in\\", \\"role_in\\" (a day \\"YYYY-MM-DD\\" or [\\"YYYY-MM-DD\\", \\"YYYY-MM-DD\\"]). The lines': \\"doc\\", \\"page\\", \\"table\\" (numbers), \\"contains\\" (words every line holds), \\"contains_any\\" (words one of which it holds), \\"cell\\" ({a column's name: the text its cell holds}). Any other name is a field's, which the tool names.",
+    "description": "The filters. A type's: \\"doc\\" (documents' ids), \\"participant\\" and \\"mentions\\" (a name or a tag), \\"role\\", \\"field\\" ({a field: its value in front, or a key's}), \\"contains\\" ({a field: a part of it}), \\"held_in\\", \\"event_in\\", \\"document_in\\", \\"role_in\\" (a day \\"YYYY-MM-DD\\" or [\\"YYYY-MM-DD\\", \\"YYYY-MM-DD\\"]). \\"field\\" and \\"contains\\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. The lines': \\"doc\\", \\"page\\", \\"table\\" (numbers), \\"contains\\" (words every line holds), \\"contains_any\\" (words one of which it holds), \\"cell\\" ({a column's name: the text its cell holds}). Any other name is a field's, which the tool names.",
     "properties": {
      "cell": {
       "additionalProperties": {
@@ -18491,7 +18491,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "additionalProperties": false,
     "properties": {
      "reason": {
-      "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+      "description": "Why it stays a tag: not_output, its family's exit is off, or, of a name, that of another kind of name it is held as, since one name may stand under a person's, an organization's and a place's tag; not_held, not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
       "enum": [
        "not_output",
        "not_held",
