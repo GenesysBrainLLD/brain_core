@@ -2240,6 +2240,30 @@ test('@lesson the firing for a brief that waited brings no recovery with it, in 
     assert.equal(await past(), 1, 'in a worker whose recovery came a moment before');
 });
 
+// @lesson -- red with a pass alone at every firing for a job queued for later (ingestWorker.ts, armAt, recoveredOn): the worker's clock set back puts the recovery's deadline ten
+// minutes further off, and each brief that waits brings the timer's firing forward, so that no recovery came while the pages did.
+test('@lesson briefs that wait one after another keep no recovery away: the worker\'s clock set back, the first firing past an interval of the timer\'s own clock brings it', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const w = await waitingWorker(t);
+    w.setBack(600_000);
+    await handWrittenStages(p).finished('past', 1, T0 - 2 * 86_400_000, T0 - 2 * 86_400_000);
+    const past = async () => (await s.sql`SELECT 1 FROM core.ingest_jobs WHERE finished_at < ${new Date(T0 - 86_400_000).toISOString()}::timestamptz`).length;
+    // The timer's own clock at each firing: 110, 220 and 330 seconds.
+    for (const n of [1, 2, 3]) {
+        w.advance(100_000);
+        const page = aPage(p, 4920 + n, `pdf_${`6${n}`.repeat(8)}`, 1);
+        await enqueueIngestJob(s.db, page, new Date(T0 - 600_000 + n * 110_000 - 10_000));
+        await w.ended(3 * n - 2);
+        await until(t, () => w.timer.armed().some((delay) => delay <= 10_000), 'a timer armed for the brief');
+        w.advance(10_000);
+        w.timer.fireUpTo(10_000);
+        await w.ended(3 * n);
+        if (n < 3) assert.equal(await past(), 1, `none at ${n * 110} seconds`);
+    }
+    await until(t, async () => await past() === 0, 'the recovery\'s sweep');
+});
+
 test('a document deleted while its brief waits: at its instant the brief finds none, and ends with no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
