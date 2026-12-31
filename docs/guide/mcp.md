@@ -43,15 +43,21 @@ be authorized again, is an HTTP answer and no message of JSON-RPC's. A refusal o
 
 `gb mcp serve` is the local server, on its standard input and output: it writes nothing but MCP on its standard output, its logs on its
 standard error. It runs in a working folder, whose manifest (`gb init`) gives each input a call names none of, as [The
-CLI](cli.md#the-working-folders-manifest) says -- an ingest that names no Space goes in the manifest's first, and where it names several the
-tool's result says which, in a text after its answer's --, and calls, at each call, with the credential the CLI would, as [The
+CLI](cli.md#the-working-folders-manifest) says -- an ingest that names no Space goes to the manifest's first, and where it names several the
+tool's result says so, in a text after its answer's --, and calls, at each call, with the credential the CLI would, as [The
 CLI](cli.md#which-credential-a-command-calls-with) says: where it finds no key, the session of the person who signed in, with their whole
 reach. Check the caller with `gb auth status` in the host's environment before a host's agent is given the tools: with a key, the server
 asks the core the same each time a host asks for its tools, and lists those the key may call ([What a key lets them
 do](#what-a-key-lets-them-do)). It seals for the masker each call of a sealed operation -- an ingest, a search, a tool --, as the CLI does;
 the job's state, the Spaces, the catalog and the feed are signed calls. It reads one message a line from its standard input, with no bound
-on a line's length: a host that never ends a line grows the server's memory until the host ends it. It ends when its input closes, and at a
-SIGTERM though its input is left open, a second later at the most where the host reads its output no more: what is under way is cancelled.
+on a line's length: a host that never ends a line grows the server's memory until the host ends it.
+
+**How it ends.** At its input's end, and at a `SIGTERM`, a `SIGINT` or a `SIGHUP` though that input is left open, it reads no more. It gives
+up the calls that only read, which get no answer, waits three seconds at the most for those that may write, answers each, and ends -- a
+second later at the most where the host reads its output no more. A second signal ends it at once. A write whose own answer has not come in
+those three seconds is answered as a call refused, `interrupted`, whose next step says whether it may have been made. So a host that holds
+no answer to a write, or that one, looks before it sends it again: its agent searches for what the write says, since the server, started
+again, would send the same call as another write.
 
 A host runs it as a command in that folder, the key's file in its environment, and a `PATH` that holds the folders of `gb` and of Node and
 the system's own, `/usr/bin` and `/bin`, whose tools `gb`'s launcher calls. In a host's configuration, that is:
@@ -100,15 +106,15 @@ for (const request of requests) server.stdin.write(JSON.stringify(request) + "\n
 
 The server answers a line a request: its description, its tools, and the search's rows as the tool's text content, each matched to its
 request by its id. A host gives a call up with `notifications/cancelled`, the call's id its `requestId`: the call is answered nothing, and a
-write the core has taken goes on to its job. At its input's end the server cancels what is in flight and stops: a host keeps that input open
-until it holds an answer to each request, as this one does, which closes it then -- or after two minutes, naming the ids left unanswered,
-exit 1. A method's slash is written `\/` here, as JavaScript allows. A write through `genesysbrain_ingest` has its operation's key and its
-memory id minted by the server, never the model, and kept in that process's memory 300 seconds from their minting for the same arguments,
-each one left out taken as its default: the same call asked again of that process within them, its answer lost, is the same write; other
-arguments, past them, or after the server's restart, another. So a write whose job failed is sent anew past them: within them, the same call
-is given the failed job back. It counts an untyped memory's text -- no `type`, no `records` -- before sealing it, as the SDKs do: one past
-20,000 UTF-16 code units that copies no tag is refused before it leaves, naming its length and the bound; one that copies a tag, and a typed
-write, the masker counts once it has made them, naming neither ([Limits](limits.md#writes)).
+write the core has taken goes on to its job. At its input's end the server stops, as above: a host keeps that input open until it holds an
+answer to each request, as this one does, which closes it then -- or after two minutes, naming the ids left unanswered, exit 1. A method's
+slash is written `\/` here, as JavaScript allows. A write through `genesysbrain_ingest` has its operation's key and its memory id minted by
+the server, never the model, and kept in that process's memory 300 seconds from their minting for the same arguments, each one left out
+taken as its default: the same call asked again of that process within them, its answer lost, is the same write; other arguments, past them,
+or after the server's restart, another. So a write whose job failed is sent anew past them: within them, the same call is given the failed
+job back. It counts an untyped memory's text -- no `type`, no `records` -- before sealing it, as the SDKs do: one past 20,000 UTF-16 code
+units that copies no tag is refused before it leaves, naming its length and the bound; one that copies a tag, and a typed write, the masker
+counts once it has made them, naming neither ([Limits](limits.md#writes)).
 
 Where a refused call may be made again, its next step says so in the server's words, by the tool to call, since no tool takes a key, an id
 of a write or a header. Of a `genesysbrain_ingest` that the core refused before it wrote it says that nothing was written, and has it called
@@ -264,7 +270,7 @@ header refused, the request's deadline, answered by the refusal its work names f
 | `genesysbrain_search` | yes | yes | The passages nearest a question in the Spaces named, and an answer where it asks one. | `search`; `edgeSearch` |
 | `genesysbrain_spaces` | yes | yes | The Spaces the caller may read, and which names' families each releases to an answer's model. | `listSpaces`; `edgeListSpaces` |
 | `genesysbrain_ingest` | yes | yes | A memory written into a Space, or records of a declared type (local alone); answers its job. | `ingestMemory`; `edgeIngestMemory` |
-| `genesysbrain_get_job` | yes | yes | An ingest job's state, and how far its version's brief and records have come. | `getJob`; `edgeGetJob` |
+| `genesysbrain_get_job` | yes | yes | An ingest job's state; with `fields` `state,outcome,laterStages`, how far its version's brief and records have come. | `getJob`; `edgeGetJob` |
 | `genesysbrain_types` | yes | | The project's catalog, a page of its types' versions. | `listTypes` |
 | `genesysbrain_records` | yes | | The units of a type that pass its filters, a page at a time, each with what holds of it by its sources. | `toolRecords` |
 | `genesysbrain_unit_history` | yes | | The statements of one unit, the latest first. | `toolUnitHistory` |

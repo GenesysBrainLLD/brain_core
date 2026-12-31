@@ -10,10 +10,13 @@ keys](spaces-and-keys.md)).
 A person writes customers' messages in a Space, `inbox`. Two agents work in another Space, `tickets`. The triage agent reads the inbox
 and opens a card for each ticket. The resolver answers the ticket and updates its card.
 
-The commands are the CLI's ([The CLI](cli.md)), run in a folder whose manifest names the project (`gb init`). The person runs them
-signed in; each agent runs them with its key's file in `GB_CREDENTIALS`. `$INBOX`, `$TICKETS`, `$TRIAGE`, `$RESOLVER` and `$TICKET`
-stand for the ids that the commands which made them answered. The outputs are the product's, cut to what each step reads; a unit's
-front, which the records tool answers as JSON, is shown as each field's values and who said them.
+The commands are the CLI's ([The CLI](cli.md)), run in a folder whose manifest names the project (`gb init`). The person runs them signed
+in; each agent runs them as a user of its own, with its key's file in `GB_CREDENTIALS`. An agent that runs as the person can act with
+whatever the person's keychain keeps, the administrator's session among it for the 15 minutes after a `gb --admin` signs in, and nothing
+opens: a person whose agents share their user keeps none, with a profile made with `--no-keep` ([The
+CLI](cli.md#signing-in-and-the-administrators-session)). `$INBOX`, `$TICKETS`, `$TRIAGE`, `$RESOLVER` and `$TICKET` stand for the ids that
+the commands which made them answered. The outputs are the product's, cut to what each step reads; a unit's front, which the records tool
+answers as JSON, is shown as each field's values and who said them.
 
 ### 1. The type they share
 

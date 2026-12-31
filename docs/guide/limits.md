@@ -631,8 +631,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   local MCP server's list of tools reads a key, a budget for a tool that answers by itself, so a locked keychain is unlocked before the
   command; and a recovery that signs in or mints again goes to a new file the CLI chooses in its state folder, held to `--out`'s rules, or,
   where a folder above it is writable by its group or by others, as a umask of 002 can leave `~/.local`, is given as a command with `<path>`
-  to fill. What a command past the bound answers, and when such a recovery is run, [The
-  CLI](cli.md#signing-in-and-the-administrators-session) says.
+  to fill. What a command past the bound answers, and when such a recovery is run, [Calling the CLI from a
+  program](cli-from-a-program.md#a-refusal) says.
 - **On Linux an item that is none of `gb`'s, left in the place of the administrator's session, costs that session its item too**: the
   keychain's tool removes the two together. The session kept there then lives to its end, 15 minutes at the most from its sign-in, which `gb`
   says; `gb auth login --close-compromise` ends it before.

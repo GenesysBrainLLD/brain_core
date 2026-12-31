@@ -63,8 +63,8 @@ output it reads to no secret's form.
   the items, as they do a page's cursor. A CLI of 1.0.0 may refuse the whole answer, `response_invalid`. So the program ignores a member it
   does not know, and gives each choice it makes on a value -- a job's `state`, a refusal's `action`, a row's `writer` -- a default.
 - The standard output carries the data. The standard error carries diagnostics for a person -- what a command whose answer is empty did, and
-  which of the manifest's Spaces a write whose line names none was made in, among them --, and the banner GENESYSBRAIN where a person reads
-  the help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
+  which of the manifest's Spaces a write whose line names none went to, among them --, and the banner GENESYSBRAIN where a person reads the
+  help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
 - A command run alone -- at a terminal, or under a pseudo-terminal, which an agent's host gives it as well -- and JSON or NDJSON anywhere
   read a reply masked unless it asks `--consent clear`, a bare word. So an agent running `gb` reads no clear it did not ask, nor hands one
   to its model. A person's shell whose text a terminal reads is the exception ([What it prints](cli.md#what-it-prints)). Each request
@@ -250,19 +250,24 @@ among them (128 and the signal's number).
 
 ## A job's stream
 
-`gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, each line the job as `gb jobs get`
-prints it, read again after the core's Retry-After. The last line is the job's end -- `succeeded`, `refused`, `failed` or `abandoned` --
-and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the ingest's answer first, then the same lines.
-A write that has succeeded is searched by its passages, and its brief and its records may still be to come: the standard error then says so.
+`gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, which may be fewer than it had, since
+it reads the job again after the core's Retry-After; each line the job as `gb jobs get` prints it. The last line is the job's end --
+`succeeded`, `refused`, `failed` or `abandoned` -- and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the
+ingest's answer first, then the same lines. Once a write's job has succeeded, its brief and its records may still be to come: the standard
+error then says so.
 
-`--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come in `laterStages`, a member
-for each stage after its own, 2 the brief and 3 the records, with its `state`, and its `outcome` and `finishedAt` once it has ended; the
-stream holds the job again at each state one of them is seen in, and the standard error a line as each ends. The process exits by how the
-last one ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way
-where no stage follows it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its
-own to wait for, and ends 0, the standard error saying which. Of a document's pages, sent alone, it follows each page's job and then the
-last page's version, which holds them all. With `--fields`, `gb jobs get --wait-all` prints `outcome` and `laterStages` beside the fields
-named. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits as `--wait` does.
+`--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come where it is asked, `gb
+jobs get <jobId> --fields state,outcome,laterStages`, and nowhere else: `laterStages` holds a member for each stage after its own, 2 the
+brief and 3 the records, with its `state`, and its `outcome` and `finishedAt` once it has ended. `--wait-all` asks it by itself: the stream
+holds the job again at each state one of them is seen in, and the standard error a line as each ends. The process exits by how the last one
+ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way where no
+stage follows it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its own to wait
+for, and ends 0 all the same: so a program looks at the outcome before it reads the write's records, which are there where the last of
+`laterStages` is 3, `succeeded`, its `outcome` with no `unchanged`. Of a document's pages, sent alone, it follows each page's job and then
+the last page's version, which holds them all; where a page's job ended otherwise than `succeeded`, the version of the last page that was
+taken, and the exit is that page's where the last stage's is 0. With `--fields`, `gb jobs get --wait-all` prints `outcome` and `laterStages`
+beside the fields named. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits as `--wait`
+does.
 
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
@@ -293,7 +298,8 @@ with](cli.md#which-credential-a-command-calls-with) gives; for a program:
    others can read is refused (`credential_file_exposed`, exit 2), and one that does not open or read, or is no regular file, by its setting
    and the system's code alone (`file_unreadable`, exit 2). A key's file names its app (`GB_APP`), a session's who signed in (`GB_PERSON`):
    what a document's plan is bound to. A session's file with no `GB_PERSON` sends no document (`usage`, exit 2). A file that holds an empty
-   `GB_API_KEY` or `GB_CLIENT_KEY` is refused by that name (`credential_invalid`, exit 3).
+   `GB_API_KEY` or `GB_CLIENT_KEY` is refused by that name (`credential_invalid`, exit 3). The variable set and empty names no file: the
+   command goes on with what comes next here, and the standard error says with which, and to unset it or have it name a file.
 3. The system's keychain -- macOS's Keychain, Linux's Secret Service --: the item of the manifest's project and app, where `gb keys create`
    put the key. A profile's keychain file (`--keychain` of `gb profile add`) is refused unless it is a keychain's file (exit 2), before
    `security` is run: given another file, `security` would write into the login keychain.
@@ -308,11 +314,12 @@ confirmed, `credential_not_stored` ([A refusal](#a-refusal)), and `gb auth logou
 No secret is ever an argument of a command line, which `ps` shows to every user of the machine: a program passes none, and the CLI takes
 none.
 
-A program never runs `gb --admin`: the administrator's session is a person's. It stays in that person's keychain for its 15 minutes, where a
-program that runs as them, and can read their keychain, reads it as it reads the session of `gb auth login`: give a program a user, or a
-machine, of its own. Under `gb --admin --no-keep` the session is in the process's memory alone, closed with a logout when the process ends,
-at a signal and when its standard output's reader goes away. A SIGKILL, which no handler sees, closes nothing: that session lives until its
-expiry, 15 minutes after its exchange, of no use to anyone, its key gone with the process.
+A program never runs `gb --admin`: the administrator's session is a person's. It stays in that person's keychain for its 15 minutes, and for
+those minutes a program that runs as them can use it, and nothing opens. Give a program a user of its own and an app's key; or have the
+person keep no such session, with `gb --admin --no-keep` on a line or a profile made with `--no-keep`. It is then in the process's memory
+alone, closed with a logout when the process ends, at a signal and when its standard output's reader goes away. A SIGKILL, which no handler
+sees, closes nothing: that session lives until its expiry, 15 minutes after its exchange, of no use to anyone, its key gone with the
+process.
 
 ## No secret on the standard output
 
