@@ -1026,7 +1026,11 @@ id is saved in the tag's class, and read any other as written (`askedClassCte`, 
 for a name under each type a name takes, since a row may keep a type that a card's line gave it before a context gave it its own
 (`nameTags.ts`, [the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)). For the same reason what compares two rows'
 texts -- two values of a field, a line's unit, a path's identities, one writer's equal passages -- compares them with each name's tag in
-one writing (`inOneWriting`, `oneWriting` in `packages/gbtag/src/grammar.ts`).
+one writing (`inOneWriting`, `oneWriting` in `packages/gbtag/src/grammar.ts`). Of a name that they write two ways a reply gives one
+(`asShown`): the tag of the type that the registry holds, where one of them writes it, else one of a kind that the request may show its
+reader (`leaves` of a `StoreRead`), since a name leaves in clear only where its tag's kind and the registry's both may. Equal passages whose
+latest writes a name otherwise than the registry holds it stay each a row (`passageSearch.ts`, `asRegistered`). And of two columns of a
+table headed by two tags of one name, the one that writes the tag asked is read (`columnAt`, `cellHolds`).
 
 A filter by a part of a value looks for it in what a row shows, a tag's letters none of it but a card's last digits; for one that holds a
 tag, in what the row stores (`holds` in `storeReads.ts`).
