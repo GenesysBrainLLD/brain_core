@@ -32,7 +32,7 @@ import {
 } from '../repositories/ingestJobs.ts';
 import {
     derivedMaskAsSent, enqueueIngestJob, enqueueIngestJobUnderApiKey, firstStageOf, NO_RESEAL, resealingMasker, rotatedByHand, stagesMasker, type NewIngestJob,
-    UNBOUNDED_PLACES, receiveIngestJobAt,
+    UNBOUNDED_PLACES,
 } from '../repositories/testing/maskedJob.ts';
 import { ACCOUNTS_AT_ONCE } from '../repositories/accountSweep.ts';
 import { apiKeyWorld, type WrittenKey } from '../repositories/testing/apiKeyWorld.ts';
@@ -1823,8 +1823,15 @@ async function briefOf(j: Pick<NewIngestJob, 'jobId'>) {
     return { jobId, state: row!.state, attempts: row!.attempts, deferrals: row!.deferrals, at: row!.available_at.getTime() - T0, waiting: row!.waiting, outcome: row!.outcome };
 }
 
-/** A page received at T0 + `at`, on the server's clock too. */
-const receiveAt = (page: NewIngestJob, at: number) => receiveIngestJobAt(s.db, page, new Date(T0 + at));
+/**
+ * A page received at T0 + `at` on the server's clock too, by which the pace of a document's pages is read (documentStages.ts, briefWaiting): its version's first stage
+ * enqueued at that instant, in the transaction that shows it to a worker.
+ */
+const receiveAt = (page: NewIngestJob, at: number): Promise<void> => s.db.transaction(async (tx) => {
+    const instant = new Date(T0 + at);
+    await enqueueIngestJob(tx, page, instant);
+    await tx.execute(`UPDATE core.ingest_jobs SET enqueued_at = '${instant.toISOString()}' WHERE job_id = '${await firstStageOf(tx, page.jobId)}'`);
+});
 
 /** A page received at T0 + `at`, the worker's clock there too, and its version committed: its brief. */
 async function receivedAt(t: TestContext, w: { setNow(ms: number): void }, page: NewIngestJob, at: number) {
