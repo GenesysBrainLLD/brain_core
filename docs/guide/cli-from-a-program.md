@@ -20,13 +20,17 @@ output it reads to no secret's form.
 
 - `gb --version` prints `{"name":"gb","version":"<version>"}`, its version the CLI's release, `1.0.3`. A program reads it first, and calls
   no command its version lacks. The release the installation runs is `info.version` of what `gb describe` prints; 1.0.0's says `2026-10-25`.
+- Help is JSON to a program: where the standard output is no terminal, or with `--format json`. Under a pseudo-terminal, which an agent's
+  host may give `gb`, help with no format asked prints for a person, and `--format json` asks the JSON; a command's answer is JSON there
+  too.
 - `gb --help` prints every command, with no profile and no request: the core's each with its summary, its next step and the session it
   wants, and the CLI's own each with the line it reads and its next step, and the global flags. After words that begin commands,
   `gb keys --help`, it prints those commands alone. `gb init --help` says the line it reads:
   `gb init --project <projectId> [--app <appId>] [--space <spaceId>]... [--spaces <spaceId>,...] [--force]`.
-- `gb describe <command>` prints the command as the CLI was built with it, with no request: its operation, its next step, its arguments
-  as JSON Schema with the flag of each, the outputs it declares, and every error code it may answer with that code's action and next step.
-  `gb describe` with no command prints the document the core serves. A command's next step (`nextStep`) is its operation's.
+- `gb describe <command>` prints the command as the CLI was built with it, with no request: its operation, its next step, its arguments as
+  JSON Schema with the flag of each, its flags and the global ones, the outputs it declares, and every error code it may answer with that
+  code's action and next step. `gb <command> --help` prints the same. `gb describe` with no command prints the document the core serves. A
+  command's next step (`nextStep`) is its operation's.
 - A refusal says the next step of its cause, in JSON and in text: a core's code, the step the core's answer carries, else the one the CLI's
   table holds for it, and of a write that one of its tries may have made, after that step or in its place, that it may have been made and how
   it is sent again ([The two SDKs](sdks.md#what-a-call-does)); no profile, the `gb profile add` line that adds one; a line it does not read or
@@ -36,26 +40,31 @@ output it reads to no secret's form.
   does not finish is `restart_login`, exit 3, by its cause, never the provider's words. The local MCP's tool says the step of the same
   cause, its arguments given again by its input schema, and a call that may be made again in the server's own words ([The local
   server](mcp.md#the-local-server)).
-- A flag gives the argument the help names it for: a text or a number as written; a boolean, `--common-order` or `--no-common-order`; a
-  list of single values, the flag repeated or the values parted by commas, `--unit-key berth,pilot`, an empty one `--unit-key=`; an object,
-  one JSON value; a list of objects or of lists, one JSON value too, the whole list: `--subject '[["berth"],["pilot"]]'`, an empty one
-  `--subject '[]'`. A flag left out gives nothing. Such a list is held to the argument's schema before any request, and refused by its flag
-  and the place in it, never by what it holds (`--fields[0]: lacks description`), exit 2.
+- A flag gives the argument the help names it for: a text or a number as written; a boolean, `--common-order` or `--no-common-order`; a list
+  of single values, the flag repeated, its values parted by commas or one JSON list, `--unit-key berth,pilot` or `--unit-key
+  '["berth","pilot"]'`, an empty one `--unit-key=` or `--unit-key '[]'`, so that a value that begins with `[` and is no such list is
+  refused, but for a name of `--clear`, which may begin so; an object, one JSON value; a list of objects, one JSON value too, the whole
+  list; a list of lists, one JSON value, `--subject '[["berth"],["pilot"]]'`, or a list a flag, its values parted by commas, `--subject
+  berth --subject pilot`, an empty one `--subject '[]'`. A flag left out gives nothing. A list of objects or of lists is held to the
+  argument's schema before any request, and refused by its flag and the place in it, never by what it holds, with a right one (`--fields[0]:
+  lacks description; a right one: --fields '[{"name":"depot", ...}]'`), exit 2.
 - The global flags are taken first wherever they stand on the line, so an argument whose name one of them holds has a flag of another
   name: a type's version is `--type-version`, `--version` is the CLI's own.
 
 ## What it prints
 
-- `--format json`, the default even on a terminal: one JSON value and a newline on the standard output, of the schema the declaration
-  gives the answer. `--format ndjson`: a list's items, or the states of a wait, one a line. `--format text` is for a person.
+- `--format json`, the default even on a terminal: one JSON value and a newline on the standard output, of the schema the declaration gives
+  the answer; nothing where the answer is empty, a 204 -- a deletion, a revocation, a logout --, exit 0. `--format ndjson`: a list's items,
+  or the states of a wait, one a line. `--format text` is for a person.
 - An installation of a later release may answer more than this CLI's schemas say: a member, a value of a list, a form of a union. From
   1.0.1 on the CLI takes it, held to its members' types, the ones it requires, and the form of its ids, days and tags ([What a later
   release may answer](sdks.md#what-a-later-release-may-answer)), and in JSON prints it as it came. In NDJSON the lists whose items it prints
   alone -- `gb spaces list`, and those [The CLI](cli.md#what-it-prints) names --, and `--all` in every format, leave out what stands beside
   the items, as they do a page's cursor. A CLI of 1.0.0 may refuse the whole answer, `response_invalid`. So the program ignores a member it
   does not know, and gives each choice it makes on a value -- a job's `state`, a refusal's `action`, a row's `writer` -- a default.
-- The standard output carries the data. The standard error carries diagnostics for a person, and the banner GENESYSBRAIN where a person
-  reads the help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
+- The standard output carries the data. The standard error carries diagnostics for a person -- what a command whose answer is empty did, and
+  which of the manifest's Spaces a write whose line names none went to, among them --, and the banner GENESYSBRAIN where a person reads the
+  help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
 - A command run alone -- at a terminal, or under a pseudo-terminal, which an agent's host gives it as well -- and JSON or NDJSON anywhere
   read a reply masked unless it asks `--consent clear`, a bare word. So an agent running `gb` reads no clear it did not ask, nor hands one
   to its model. A person's shell whose text a terminal reads is the exception ([What it prints](cli.md#what-it-prints)). Each request
@@ -165,26 +174,33 @@ output it reads to no secret's form.
   then `{"unsure", "unsureOf"}` on a line of its own where the pairs are read, then a last line holding `generation`, `nextCursor`, `pairs`
   and `presentation`. `--all` beside `--pairs` past 0 is refused as a usage error before any request: the pairs are the project's, not a
   page's.
+- `gb erasures list` lists the project's erasures for its administrator, the first confirmed first: a page of `--limit` of them (25 unless
+  given) from `--cursor`, each `{ erasureId, state, confirmedAt, finishedAt }`, `finishedAt` null until its state is `erased`, and never whom
+  it is of. `--state` takes one state or several, `--state confirmed,erasing` those not finished: read with `--all`, a list of none says that
+  the project waits for no erasure.
 - Every command whose operation answers a page -- `data` and `nextCursor` -- takes `--all`, and no other: `gb administrators list`, `apps
-  list`, `chat history`, `closing-grants list`, `identities list`, `keys list`, `members list`, `projects list`, `requests list` and `types
-  list`. A walk is no snapshot: each page is read as the core holds it when it is asked. No format of a walk prints a page's presentation:
-  where its pages were asked in clear and came masked by a level, the standard error says so once, with each level's next step.
+  list`, `chat history`, `closing-grants list`, `erasures list`, `identities list`, `keys list`, `members list`, `projects list`, `requests
+  list` and `types list`. A walk is no snapshot: each page is read as the core holds it when it is asked. No format of a walk prints a
+  page's presentation: where its pages were asked in clear and came masked by a level, the standard error says so once, with each level's
+  next step.
 
 ### A refusal
 
 - A refusal is the command's structured result. On the standard output, the problem as one JSON value with `code`, `action`, `retryable`,
-  `status` (null for a refusal the CLI made itself, before any request), `title`, and `detail`, `requestId` and `exhausted` (the CLI spent
-  its retries on it) when it has them, and `nextStep`, its cause's. On the standard error, a line `gb: <code>: <detail>` first; then, for a
-  400 or the CLI's own refusal of one, a line `gb: issue: <in> <name>: <code>` for each of its issues; `gb: to recover: <command>` where a
-  store did not take or did not confirm a credential, or `gb: to recover, <path> a new file of yours: <template>` where only a template can
-  be given; and last `gb: next step: <step>`. And the exit status of its class.
+  `status` (the core's; null for a refusal of the CLI's own, made before any request or after one, as `transport_failed`, `response_invalid`
+  and `credential_not_stored` are), `title`, and `detail`, `requestId` and `exhausted` (the CLI spent its retries on it) when it has them,
+  and `nextStep`, its cause's. On the standard error, a line `gb: <code>: <detail>` first; then, for a 400 or the CLI's own refusal of one,
+  a line `gb: issue: <in> <name>: <code>` for each of its issues; `gb: to recover: <command>` where a store did not take or did not confirm
+  a credential, or `gb: to recover, <path> a new file of yours: <template>` where only a template can be given; and last `gb: next step:
+  <step>`. And the exit status of its class.
 - The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
   another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
   release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5
   for a 404 and 1 otherwise; a member more of an issue with its issue; and a member more of the problem's own left out.
-- No credential the CLI knows is ever in a refusal: a value of one is printed `[redacted]`. A member a peer could have written is cut at
-  500 characters, but for `nextStep`, whole in JSON and on the standard error; a list or an object at its first 64 items, the cut said by a
-  last item `… N more`. On the standard error and in the text format a character a terminal acts on is written as its `\uXXXX` escape.
+- No credential the CLI knows is ever in a refusal: a value of one is printed `[redacted]`. A member a peer could have written is cut at 500
+  characters, its `nextStep` among them, which is longer where the CLI's own words follow the core's: that a write may have been made, and
+  how it is sent again; a list or an object is cut at its first 64 items, the cut said by a last item `… N more`. On the standard error and
+  in the text format a character a terminal acts on is written as its `\uXXXX` escape.
 - A refusal of the command line names what it does not read by its place on the line, from 0, the global flags counted -- `the argument at
   place 3, from 0, is no flag of this command` -- never as written: a value pasted after a flag the command does not take is printed
   nowhere.
@@ -224,8 +240,8 @@ among them (128 and the signal's number).
 | Status | When | For example |
 |---|---|---|
 | 0 | It succeeded. | An ingest accepted; the same operation asked again. |
-| 1 | A refusal no class below names: among them the CLI's own `response_invalid`, `credential_not_stored`, `document_plan_invalid`, `document_incomplete`, `file_unwritable` and `output_too_deep`. | `memory_id_taken`: a memory id the family of another write holds. |
-| 2 | The command line is not one the CLI reads, or the action is `fix_request`. | A flag the command does not take (`usage`). |
+| 1 | A refusal no class below names: among them the CLI's own `response_invalid`, `credential_not_stored`, `document_plan_invalid`, `document_incomplete`, `file_unwritable` and `output_too_deep`; or, with `--wait-all`, a write or a stage that ended `failed` or `abandoned`. | `memory_id_taken`: a memory id the family of another write holds. |
+| 2 | The command line is not one the CLI reads, or the action is `fix_request`; or, with `--wait-all`, a write or a stage that ended `refused`. | A flag the command does not take (`usage`). |
 | 3 | `reauthenticate`, `restart_login`, `sign_request`, `seal_request`, `use_edge`, `use_admin_session`, `use_data_session`. | No credential (`credential_missing`); a revoked key (`unauthorized`); a sign-in that does not finish (`restart_login`). |
 | 4 | `ask_admin`. | The key on a Space it does not hold, or writing in one it only reads (`not_a_member`, the `detail` its next step). The model provider refusing the installation's calls (`model_provider_refused`): whoever runs it is told. |
 | 5 | Not found. | A job that does not exist (`job_not_found`). |
@@ -234,9 +250,25 @@ among them (128 and the signal's number).
 
 ## A job's stream
 
-`gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, each line the job as `gb jobs get`
-prints it, read again after the core's Retry-After. The last line is the job's end -- `succeeded`, `refused`, `failed` or `abandoned` --
-and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the ingest's answer first, then the same lines.
+`gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, which may be fewer than it had, since
+it reads the job again after the core's Retry-After; each line the job as `gb jobs get` prints it. The last line is the job's end --
+`succeeded`, `refused`, `failed` or `abandoned` -- and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the
+ingest's answer first, then the same lines. Once a write's job has succeeded, its brief and its records may still be to come: the standard
+error then says so.
+
+`--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come where it is asked, `gb
+jobs get <jobId> --fields state,outcome,laterStages`, and nowhere else: `laterStages` holds a member for each stage after its own, 2 the
+brief and 3 the records, with its `state`, and its `outcome` and `finishedAt` once it has ended. `--wait-all` asks it by itself: the stream
+holds the job again at each state one of them is seen in, and the standard error a line as each ends. The process exits by how the last one
+ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way where no
+stage follows it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its own to wait
+for, and ends 0 all the same: so a program looks at the outcome before it reads the write's records, which are there where the last of
+`laterStages` is 3, `succeeded`, its `outcome` with no `unchanged`. Of a document's pages, sent alone, it follows each page's job and then
+the last page's version, which holds them all; where a page's job ended otherwise than `succeeded`, the version of the last page that was
+taken, and the exit is that page's where the last stage's is 0. With `--fields`, `gb jobs get --wait-all` prints `outcome` and `laterStages`
+beside the fields named. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits as `--wait`
+does.
+
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
 provider takes the calls again sends the write under a new `--idempotency-key`, since the same key gives the failed job back.
@@ -255,15 +287,19 @@ The program never reads a credential. The CLI does, in the order [Which credenti
 with](cli.md#which-credential-a-command-calls-with) gives; for a program:
 
 1. `GB_API_KEY` and `GB_CLIENT_KEY`, a CI's variables: the API key, and the PKCS#8 of the client key it is bound to, base64 or PEM. One
-   without the other is refused (exit 2). `GB_APP` beside them, the key's app's id, names the writer a document's plan is bound to, so that
-   the key's heir resumes a document the key stopped; without it a document is refused before any request (`usage`, exit 2): a plan is
-   never a token's. A `GB_APP` that is no app's id is refused (exit 2). The CLI cannot tie `GB_APP` to the key without a request: a
-   `GB_APP` of another app resumes that app's plan, and the line of a resumption on the standard error names whose plan it follows.
+   without the other is refused (exit 2). One set and empty is refused by its name before any request, by every command that asks the core
+   for anything, whichever credential it takes: `usage`, exit 2, where the other is not set, `credential_invalid`, exit 3, where it is.
+   `GB_APP` beside them, the key's app's id, names the writer a document's plan is bound to, so that the key's heir resumes a document the
+   key stopped; without it a document is refused before any request (`usage`, exit 2): a plan is never a token's. A `GB_APP` that is no
+   app's id is refused (exit 2). The CLI cannot tie `GB_APP` to the key without a request: a `GB_APP` of another app resumes that app's
+   plan, and the line of a resumption on the standard error names whose plan it follows.
 2. `GB_CREDENTIALS`: a file of the user's at 0600, as `--out` writes one, read through one open: a regular file, the user's, at 0600 or
    tighter, and on macOS with no ACL entry that lets another read it; a link is followed, every check made of the file it reaches. A file
    others can read is refused (`credential_file_exposed`, exit 2), and one that does not open or read, or is no regular file, by its setting
    and the system's code alone (`file_unreadable`, exit 2). A key's file names its app (`GB_APP`), a session's who signed in (`GB_PERSON`):
-   what a document's plan is bound to. A session's file with no `GB_PERSON` sends no document (`usage`, exit 2).
+   what a document's plan is bound to. A session's file with no `GB_PERSON` sends no document (`usage`, exit 2). A file that holds an empty
+   `GB_API_KEY` or `GB_CLIENT_KEY` is refused by that name (`credential_invalid`, exit 3). The variable set and empty names no file: the
+   command goes on with what comes next here, and the standard error says with which, and to unset it or have it name a file.
 3. The system's keychain -- macOS's Keychain, Linux's Secret Service --: the item of the manifest's project and app, where `gb keys create`
    put the key. A profile's keychain file (`--keychain` of `gb profile add`) is refused unless it is a keychain's file (exit 2), before
    `security` is run: given another file, `security` would write into the login keychain.
@@ -278,9 +314,12 @@ confirmed, `credential_not_stored` ([A refusal](#a-refusal)), and `gb auth logou
 No secret is ever an argument of a command line, which `ps` shows to every user of the machine: a program passes none, and the CLI takes
 none.
 
-A program never runs `gb --admin`: the administrator's session is a person's, opened in the process's memory and closed with a logout when
-the process ends, at a signal and when its standard output's reader goes away. A SIGKILL, which no handler sees, closes nothing: that
-session lives until its expiry, 15 minutes after its exchange, of no use to anyone, its key gone with the process.
+A program never runs `gb --admin`: the administrator's session is a person's. It stays in that person's keychain for its 15 minutes, and for
+those minutes a program that runs as them can use it, and nothing opens. Give a program a user of its own and an app's key; or have the
+person keep no such session, with `gb --admin --no-keep` on a line or a profile made with `--no-keep`. It is then in the process's memory
+alone, closed with a logout when the process ends, at a signal and when its standard output's reader goes away. A SIGKILL, which no handler
+sees, closes nothing: that session lives until its expiry, 15 minutes after its exchange, of no use to anyone, its key gone with the
+process.
 
 ## No secret on the standard output
 

@@ -39,7 +39,7 @@ import { RRF_K, readClasses, searchPassages, searchPassagesAnswering, searchPass
 import { candidatePassages, eraseDocument, erasePerson, erasePersonRows, erasureUpkeep, NOTHING_FOUND, type OthersBeside } from '../../services/core/src/repositories/storeErasure.ts';
 import { ERASURE_STEPS, stepsBefore } from '../../services/core/src/repositories/erasureInventory.ts';
 import { EVERY_ROW, readLot, readingEnded, readingOf } from '../../services/core/src/repositories/erasureReading.ts';
-import { confirmErasure, readErasureOperation, readErasureProposal, readPersonErasure } from '../../services/core/src/repositories/personErasures.ts';
+import { confirmErasure, listPersonErasures, readErasureOperation, readErasureProposal, readPersonErasure } from '../../services/core/src/repositories/personErasures.ts';
 import { readEdgeListCaller, readIdentityList } from '../../services/core/src/repositories/identityList.ts';
 import { checkKept, holdDictionary, othersAmong, owedKeptCheck, putOffKeptCheck, readHandleMaterial, replaceDictionary } from '../../services/core/src/repositories/erasureMaterial.ts';
 import { KEEPS, keptBy } from '../../services/core/src/masker/testing/untold.ts';
@@ -1083,6 +1083,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         // A memory named as replaced, the Space of its document read beside the facts: of a document none holds, no candidate.
         const replacing = await readEdgeAdmission(db, space, child, 'e'.repeat(64), null, null, NO_DOCUMENT);
         const job = await readEdgeJob(db, { projectId: PROJECT, jobId: JOB(0x7f) }, child);
+        const stagedJob = await readEdgeJob(db, { projectId: PROJECT, jobId: JOB(0x7f), laterStages: true }, child);
         const boundJob = await readEdgeJob(db, { projectId: PROJECT, jobId: JOB(0x7f) }, { ...child, tokenHash: bearerSecretHash(EDGE_MOTHER) });
         const alone = await readEdgeCredential(db, child);
         const boundAlone = await readEdgeCredential(db, { ...child, tokenHash: bearerSecretHash(EDGE_MOTHER) });
@@ -1103,6 +1104,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             replacing.credential !== null && replacing.candidates?.length === 0 ? undefined : `admitted ${JSON.stringify(replacing)} naming a memory none holds, where it reads no candidate`,
             bound.credential === null && bound.bound ? undefined : `read ${JSON.stringify(bound)} for the mother's digest, where it is a bound credential's`,
             job.credential !== null && job.credential.subject === EDGE_SUBJECT && job.job === null ? undefined : `read ${JSON.stringify(job)}, where the child holds and no job of its is there`,
+            stagedJob.credential !== null && stagedJob.job === null ? undefined : `read ${JSON.stringify(stagedJob)} with the later stages asked for, where the child holds and no job of its is there`,
             boundJob.credential === null && boundJob.bound ? undefined : `read ${JSON.stringify(boundJob)} for the mother's digest`,
             alone.credential !== null && alone.credential.subject === EDGE_SUBJECT ? undefined : `read ${JSON.stringify(alone)} alone, where the child is live`,
             boundAlone.credential === null && boundAlone.bound ? undefined : `read ${JSON.stringify(boundAlone)} alone for the mother's digest`,
@@ -2018,12 +2020,15 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         await sessions.forSubject(SUBJECT, 'mint', (tx) => tx.insert({ use: 'data', key: SESSION_KEY, tokenHash: reading.tokenHash, createdAt: SESSION_AT,
             expiresAt: new Date(SESSION_AT.getTime() + 3_600_000) }));
         const read = await readIngestJobUnderSession(db, { projectId: PROJECT, jobId: finishedStage }, reading);
+        const staged = await readIngestJobUnderSession(db, { projectId: PROJECT, jobId: finishedStage, laterStages: true }, reading);
         const held = await readIngestJobUnderSession(db, { projectId: PROJECT, jobId: JOB(1) }, reading);
         const none = await readIngestJobUnderSession(db, { projectId: PROJECT, jobId: JOB(0x7f) }, reading);
         return first(
             read.session?.subject === SUBJECT && 'job' in read && read.job?.state === 'abandoned'
                 && JSON.stringify(read.job.outcome) === JSON.stringify({ reason: 'project_gone' })
                 ? undefined : `read ${JSON.stringify(read)}, where the first stage the operation 1 enqueued finished abandoned`,
+            'job' in read && read.job?.laterStages === null && 'job' in staged && staged.job?.laterStages?.length === 0 ? undefined
+                : `read ${JSON.stringify([read, staged])}, where the later stages are told where they are asked for alone, and none has begun`,
             'job' in held && held.job?.state === 'queued' ? undefined : `read ${JSON.stringify(held)}, where the operation 1's held page reads queued`,
             none.session?.subject === SUBJECT && 'job' in none && none.job === null ? undefined : `read ${JSON.stringify(none)} for a job no row holds`,
         );
@@ -2135,10 +2140,12 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const endedJob = await keyJob(0x4c, { ...keyProof, at: SESSION_AT.getTime() + 3_600_000 });
         const ended = endedJob.ok ? endedJob.named : endedJob.refusal === 'no_live_key' ? null : endedJob;
         const read = await readIngestJobUnderApiKey(db, { projectId: PROJECT, jobId: JOB(0x4b) }, keyProof);
+        const staged = await readIngestJobUnderApiKey(db, { projectId: PROJECT, jobId: JOB(0x4b), laterStages: true }, keyProof);
         return first(
             enqueued?.jobId === JOB(0x4b) && enqueued.enqueued ? undefined : `enqueued ${JSON.stringify(enqueued)} under the key, where it is ${JOB(0x4b)}`,
             ended === null ? undefined : `enqueued ${JSON.stringify(ended)} at the key's end, where nothing is written`,
             'job' in read && read.key.keyId === KEY_ID && read.job?.jobId === JOB(0x4b) ? undefined : `read ${JSON.stringify(read)}, where the key reads its job`,
+            'job' in staged && staged.job?.laterStages?.length === 0 ? undefined : `read ${JSON.stringify(staged)} with the later stages asked for, where none has begun`,
             replacing === 'unbound' ? undefined : `answered ${JSON.stringify(replacing)} of a memory none holds, where it is not bound`,
         );
     });
@@ -2738,7 +2745,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         );
     });
     // A person's erasure as an administrator asks it, as the role (personErasures.ts): the identity the classes' step unmerged, proposed,
-    // confirmed, its operation and its state read; and a candidate's passage (storeErasure.ts).
+    // confirmed, its operation and its state read, the project's erasures listed, and those not finished past it; and a candidate's passage
+    // (storeErasure.ts).
     await run(STEP.personErasures, async () => {
         const adminProof = { tokenHash: bearerSecretHash(ERASURE_BEARER), at: SESSION_AT.getTime() + 1_000, thumbprint: KEY_THUMBPRINT };
         await sessions.forSubject(SUBJECT, 'mint', (tx) => tx.insert({ use: 'admin', key: SESSION_KEY, tokenHash: adminProof.tokenHash, createdAt: SESSION_AT, expiresAt: new Date(SESSION_AT.getTime() + 900_000) }));
@@ -2750,6 +2758,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const confirmed = await confirmErasure(db, adminProof, { projectId: PROJECT, erasureId, identity: hers, generation: proposal.generation, identities: [hers], at: adminProof.at, operation }, TEST_CHANGE_OWNERS);
         const named = await readErasureOperation(db, adminProof, PROJECT, SUBJECT, operation.keyDigest);
         const state = await readPersonErasure(db, adminProof, PROJECT, erasureId);
+        const listed = await listPersonErasures(db, adminProof, PROJECT, null, null, 25);
+        const unfinished = await listPersonErasures(db, adminProof, PROJECT, ['confirmed', 'erasing'], erasureId, 25);
         const loggedOut = await sessions.revoke(adminProof);
         return first(
             loggedOut.revoked ? undefined : `the erasure's session was not logged out: ${JSON.stringify(loggedOut)}`,
@@ -2757,6 +2767,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             passages.every((p) => p.tag === `[PERSON_${root}]` && p.ns === null) ? undefined : `the candidates' passages read ${JSON.stringify(passages)}`,
             confirmed.created === erasureId && named.named?.erasureId === erasureId && state.erasure?.step === 0 ? undefined
                 : `the confirmation answered ${JSON.stringify({ confirmed, named, state })}`,
+            listed.entries.map((e) => `${e.erasureId} ${e.state}`).join() === `${erasureId} confirmed` && unfinished.known && unfinished.entries.length === 0 ? undefined
+                : `the erasures listed read ${JSON.stringify({ listed, unfinished })}`,
         );
     });
     // A person's requests, a member's and an end user's of the key's app, about the identity the erasure's step proposed.

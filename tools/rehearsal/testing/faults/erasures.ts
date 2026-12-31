@@ -10,11 +10,12 @@ import { AFTER_IT_WENT, ANSWER, AS_ITS_PAGE, BY_ITS_WRITER, BY_ONE_BRIEF, CLEAR,
 /** An answer of the memory's, kept where it is a fault's. */
 const UNSAID = 'The memory does not say.';
 const [HER, PETRA] = [`$${ERASED.name}`, `$${ENGLISH.people[1]}`];
-const [ENDED, FEED, PAGE, ENTITY, IDENTITIES, SEARCH, THREAD, AUDITS, READ, KEPT, HOSTED] = [
-    'cli gb erasures get <erasureId>', 'cli gb changes', 'cli gb tools read', 'cli gb tools entity', 'cli gb identities list', 'cli gb search', 'cli gb chat history', 'audits rows', 'ts_sdk toolRead', 'ts_sdk readMaskedHistory',
+const [ENDED, LISTED, FEED, PAGE, ENTITY, IDENTITIES, SEARCH, THREAD, AUDITS, READ, KEPT, HOSTED] = [
+    'cli gb erasures get <erasureId>', 'cli gb erasures list', 'cli gb changes', 'cli gb tools read', 'cli gb tools entity', 'cli gb identities list', 'cli gb search', 'cli gb chat history', 'audits rows', 'ts_sdk toolRead', 'ts_sdk readMaskedHistory',
     'hosted_mcp genesysbrain_search',
 ];
 const HERS = `${WHOLE} › ${NOT_HER}`;
+const IN_THE_LIST = 'her erasure is listed among those that ended, by its id and its instants alone, and none is left unfinished';
 
 /** An erasure as it is read until its end, which each poll says as wrong as the last. */
 const ended: Conditions = {
@@ -41,7 +42,15 @@ const PERSON: Faults = {
         'her identity asked': { call: 'cli gb erasures propose <identity>', set: { '/identity': '$none' } }, 'the whole of it': { call: 'cli gb erasures propose <identity>', set: { '/truncated': true } },
         'no other person in her class': { call: 'cli gb erasures propose <identity>', set: { '/candidates/-': '$/candidates/0', '/candidates/1/identity': `$the identity of ${ENGLISH.people[1]}` } },
     },
-    'her erasure ends, every step done, every identity confirmed gone': { ...ended, 'as many as confirmed': outcome('identities', 2), 'each passage that named her rewritten': outcome('rewritten/passages', 1) },
+    'her erasure ends, every step done, every identity confirmed gone': {
+        ...ended,
+        'that erasure, ended': [{ call: ENDED, onward: true, set: { '/erasureId': '$none' } }, { call: ENDED, onward: true, set: { '/finishedAt': null }, also: [`${IN_THE_LIST} › hers, as it is read by its id`], because: 'the list says when it ended' }],
+        'as many as confirmed': outcome('identities', 2), 'each passage that named her rewritten': outcome('rewritten/passages', 1),
+    },
+    [IN_THE_LIST]: {
+        'hers, as it is read by its id': [{ '/data': [] }, { '/data/0/confirmedAt': '2026-12-20T00:00:00.000Z' }, { '/data/0/account': '$member' }].map((set) => ({ call: LISTED, set })),
+        'none unfinished': { call: `${LISTED}#2`, set: { '/data': [{ erasureId: `era_${'0'.repeat(32)}`, state: 'erasing', confirmedAt: '2026-12-20T00:00:00.000Z', finishedAt: null }] } },
+    },
     'whom her name was shown is listed, each destination by its day, as the audits kept the releases of the run': {
         "that erasure's": { call: 'cli gb erasures recipients <erasureId>', set: { '/erasureId': '$none' } }, 'each, no other': [{ '/recipients/0/releases': 2 }, { '/recipients/0/day': '2026-12-20' }, { '/recipients/0/destination': 'another-model' }].map((set) => ({ call: 'cli gb erasures recipients <erasureId>', set })),
     },

@@ -18,11 +18,13 @@ import ts from 'typescript';
 import { SIGN_IN_ERRORS } from '../../apps/cli/src/auth/authClient.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
 import { documentPlanPath } from '../../apps/cli/src/commands/memories.ts';
+import { GLOBAL_FLAGS } from '../../apps/cli/src/args.ts';
 import { CredentialNotStored } from '../../apps/cli/src/context.ts';
+import { typed } from '../../apps/cli/src/help.ts';
 import { keysIssued, recordKeyIssued } from '../../apps/cli/src/keysHere.ts';
 import { main } from '../../apps/cli/src/main.ts';
 import { serveMcp } from '../../apps/cli/src/mcp/server.ts';
-import { failureOf, failureSaid, printRefusal } from '../../apps/cli/src/output.ts';
+import { PRINTED_TEXT_MAX, failureOf, failureSaid, printRefusal, printStepOf } from '../../apps/cli/src/output.ts';
 import { anchorStateFile, certificatesFile } from '../../apps/cli/src/profile.ts';
 import { aclEntriesOf, folderProblem, localSecret, readFromKeychain, reserveSecretFile, runTool, sessionAccount, systemKeychain, writeStateFile } from '../../apps/cli/src/store.ts';
 import { readFile, unreadable, unwritable } from '../../apps/cli/src/text.ts';
@@ -87,6 +89,9 @@ async function gb(at: Home, argv: readonly string[], stdin: () => Promise<string
 /** The value a text's line names, `name: value`, or undefined. */
 const lineOf = (text: string, name: string): string | undefined => text.split('\n').find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2);
 
+/** The next step a help in text says, its lines joined. */
+const nextIn = (help: string): string | undefined => /\n\nNext: (.*?)\n(?:\n|$)/s.exec(help)?.[1]?.replace(/\s+/g, ' ');
+
 /** A command's words as a line gives them: its own and its embedded flags, never a placeholder. */
 const wordsOf = (command: string): string[] => command.split(' ').slice(1).filter((word) => !word.startsWith('<'));
 
@@ -102,7 +107,7 @@ const declared = (operationId: string) => SURFACE.operations.find((o) => o.opera
 // @lesson -- red with an operation that declares no next step (packages/surface/src/operations/): it says nothing of what its caller
 // does where it gives no more, and gb describe prints nextStep null for its command.
 test('@lesson every operation declares its next step once, one sentence, door-neutral: its operations named by their operationId, no command of a door', () => {
-    assert.equal(SURFACE.operations.length, 93);
+    assert.equal(SURFACE.operations.length, 94);
     for (const operation of SURFACE.operations) {
         const step = operation['x-gb-next-step'];
         assert.ok(typeof step === 'string' && step.length > 0, `${operation.operationId}: a next step`);
@@ -118,21 +123,18 @@ test('@lesson every operation declares its next step once, one sentence, door-ne
 
 // @lesson -- red with a command whose help, gb describe or gb --help's line says nextStep null (apps/cli/src/commands/describe.ts; the
 // generated table's OPERATIONS), whatever its operation declares.
-test('@lesson each of the CLI\'s commands says its operation\'s next step in its --help, gb describe and gb --help\'s line, in JSON and in text; a usage error of its line the step of its cause, never the operation\'s', async (t) => {
+test('@lesson each of the CLI\'s commands says its operation\'s next step in its --help and gb describe, in JSON and in text, the operations it names there the commands that call them, and in gb --help\'s JSON; a usage error of its line the step of its cause, never the operation\'s', async (t) => {
     const at = await home(t, true);
     const listed = await gb(at, ['--help']);
-    const text = await gb(at, ['--format', 'text', '--help']);
-    const linesOf = (said: string | undefined) => JSON.parse(said ?? '[]') as Array<{ command: string; nextStep: unknown }>;
-    assert.equal(CLI_COMMANDS.length, 73);
+    assert.equal(CLI_COMMANDS.length, 74);
     for (const view of CLI_COMMANDS) {
         const step = declared(view.operationId)['x-gb-next-step'];
         assert.equal(OPERATIONS[view.operationId as OperationId].nextStep, step, `${view.command}: the table's step, the declaration's`);
         assert.equal((listed.json?.commands as Array<{ command: string; nextStep: unknown }>).find((c) => c.command === view.command)?.nextStep, step, `gb --help, ${view.command}`);
-        assert.equal(linesOf(lineOf(text.out, 'commands')).find((c) => c.command === view.command)?.nextStep, step, `gb --help in text, ${view.command}`);
         const words = wordsOf(view.command);
         for (const args of [[...words, '--help'], ['describe', ...words]]) {
             assert.equal((await gb(at, args)).json?.nextStep, step, `gb ${args.join(' ')}, JSON`);
-            assert.equal(lineOf((await gb(at, ['--format', 'text', ...args])).out, 'nextStep'), step, `gb ${args.join(' ')}, text`);
+            assert.equal(nextIn((await gb(at, ['--format', 'text', ...args])).out), typed(step), `gb ${args.join(' ')}, text`);
         }
         const usage = lineStep(['gb', ...words].join(' '));
         const refused = await gb(at, [...lineOfCommand(view.command), '--TEST-no-flag']);
@@ -145,27 +147,27 @@ test('@lesson each of the CLI\'s commands says its operation\'s next step in its
 
 // @lesson -- red with the CLI's own commands, which call no operation, saying neither what they take nor what follows them (the
 // declaration's cli.localCommands): gb init's usage error sends its user to a help that lists none of its flags.
-test('@lesson each of the CLI\'s own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else', async (t) => {
+test('@lesson each of the CLI\'s own commands says the line it reads and its next step, in its --help and gb describe, in JSON and in text, and in gb --help\'s JSON; the line holds every flag its parser reads, and none else', async (t) => {
     const at = await home(t, true);
     const listed = (await gb(at, ['--help'])).json?.localCommands as Array<Record<string, unknown>>;
-    const text = lineOf((await gb(at, ['--format', 'text', '--help'])).out, 'localCommands');
     assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), ['gb --admin', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']);
     for (const local of LOCAL_COMMANDS) {
         const own = SURFACE.cli.localCommands.find((c) => c.command === local.command)!;
         assert.ok(own.usage.startsWith(local.command) && own.nextStep.length > 0 && !own.description.includes(own.nextStep), `${local.command}: its line and its step, once`);
         assert.deepEqual([local.usage, local.nextStep], [own.usage, own.nextStep], `${local.command}: the table's, the declaration's`);
         assert.deepEqual(listed.find((c) => c.command === local.command), local, `gb --help, ${local.command}`);
-        assert.deepEqual((JSON.parse(text ?? '[]') as Array<Record<string, unknown>>).find((c) => c.command === local.command), local, `gb --help in text, ${local.command}`);
         const helps = local.command === 'gb --admin' ? [['--admin', '--help'], ['--admin', 'describe']] : [[...wordsOf(local.command), '--help'], ['describe', ...wordsOf(local.command)]];
         for (const args of helps) {
             assert.deepEqual([(await gb(at, args)).json?.usage, (await gb(at, args)).json?.nextStep], [own.usage, own.nextStep], `gb ${args.join(' ')}, JSON`);
             const said = (await gb(at, ['--format', 'text', ...args])).out;
-            assert.deepEqual([lineOf(said, 'usage'), lineOf(said, 'nextStep')], [own.usage, own.nextStep], `gb ${args.join(' ')}, text`);
+            assert.deepEqual([said.split('\n\n')[0]!.replace(/\s+/g, ' '), nextIn(said)], [own.usage, own.nextStep], `gb ${args.join(' ')}, text`);
         }
     }
     const flagsIn = (line: string) => new Set([...line.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1]!));
     for (const [command, flags] of [['gb init', INIT_FLAGS], ['gb profile add', PROFILE_FLAGS]] as const) {
-        assert.deepEqual([...flagsIn(LOCAL_COMMANDS.find((c) => c.command === command)!.usage)].sort(), [...flags.keys()].sort(), `${command}: its line, its parser's flags`);
+        const said = [...flagsIn(LOCAL_COMMANDS.find((c) => c.command === command)!.usage)];
+        assert.deepEqual(said.filter((flag) => !Object.hasOwn(GLOBAL_FLAGS, flag)).sort(), [...flags.keys()].sort(), `${command}: its line, its parser's flags`);
+        assert.deepEqual(said.filter((flag) => Object.hasOwn(GLOBAL_FLAGS, flag)), command === 'gb init' ? [] : ['no-keep'], `${command}: the global flags it does something with`);
     }
     // gb init's usage error sends its user to its help, which says the line.
     const refused = await gb(at, ['init', '--project']);
@@ -275,6 +277,43 @@ test('@lesson the SDK says the step a problem the core answered carries, of a co
     const none = await answered(peer(404, 'job_not_found', 'none'));
     const own = await answered(peer(401, 'credential_invalid', 'reauthenticate'));
     assert.deepEqual([none.nextStep, own.nextStep], [PROBLEMS.job_not_found!.nextStep, null], 'the control: none carried');
+});
+
+// @lesson -- red with a refusal's next step printed whole, whoever wrote it (apps/cli/src/output.ts, stepSaid): one member of whatever stands
+// at the core's address fills a terminal, a log or an agent's transcript; with the cut taken over the client's own words after it, which say of
+// a write that it may have been made; or with a step of the core's own tables past the bound, cut in its middle.
+test('@lesson the next step a core wrote is cut as the rest of its refusal is, on both streams, in both formats, in a diagnostic and by the local MCP server; what the client says after it, that a write may have been made, is whole, and no step of the core\'s tables is long enough to be cut', async () => {
+    const clientKey = await generateClientKey();
+    const [long, project] = [`TEST step ${'of many words '.repeat(500)}end.`, projectIdOf('TEST')];
+    const refused = async (lost: boolean): Promise<GenesysBrainError> => {
+        let sent = 0;
+        const sdk = new GenesysBrain({
+            endpoint: 'https://api.test.example', retries: 1, sleep: async () => {}, credential: { kind: 'session', use: 'admin', bearer: new Secret(`gbs_${'a'.repeat(43)}`), clientKey },
+            fetch: async () => {
+                sent += 1;
+                if (lost && sent === 1) throw new TypeError('TEST: no answer');
+                return new Response(JSON.stringify({ type: '/v1/problems/not_a_member', title: 'TEST', status: 403, code: 'not_a_member', action: 'ask_admin', retryable: false, nextStep: long }),
+                    { status: 403, headers: { 'content-type': 'application/problem+json' } });
+            },
+        });
+        const error = await sdk.createSpace({ projectId: project, name: 'TEST Space' }).then(() => null, (thrown: unknown) => thrown);
+        assert.ok(error instanceof GenesysBrainError, String(error));
+        assert.equal(sent, lost ? 2 : 1, 'the control: a try with no answer, and the refusal');
+        return error;
+    };
+    const kept = `${long.slice(0, PRINTED_TEXT_MAX)}…`;
+    for (const [lost, after, atTheTool] of [[false, '', ''], [true, ` ${CLIENT_STEPS.perhaps_written}`, ` The write may have been made: ${SAME_WRITE}`]] as const) {
+        const error = await refused(lost);
+        assert.equal(error.nextStep, `${long}${after}`, 'the control: the SDK holds it whole, for a program');
+        const [json, text] = [printed(error, 'json'), printed(error, 'text')];
+        assert.equal((JSON.parse(json.out) as { nextStep?: string }).nextStep, `${kept}${after}`, 'JSON');
+        let diagnostic = '';
+        printStepOf({ err: (s) => { diagnostic += s; } }, error);
+        assert.deepEqual([lineOf(json.err, 'gb: next step'), lineOf(text.err, 'gb: next step'), lineOf(diagnostic, 'gb: next step')], [`${kept}${after}`, `${kept}${after}`, `${kept}${after}`], 'the stderr');
+        assert.equal(lineOf(text.out, 'nextStep'), kept, 'text, each member at the bound');
+        assert.equal((await localRefusal('genesysbrain_ingest', LOCAL_TOOLS.genesysbrain_ingest, error)).nextStep, `${kept}${atTheTool}`, 'the local MCP server');
+    }
+    assert.deepEqual(Object.entries(PROBLEMS).filter(([, { nextStep }]) => nextStep.length > PRINTED_TEXT_MAX).map(([code]) => code), [], 'the core\'s own steps');
 });
 
 /** The codes whose step reads an issue, which a refusal a client makes before any request carries none of. */
@@ -902,13 +941,16 @@ test('@lesson a file the CLI reads that does not open or read is refused by that
             chmodSync(shut.state, 0o700);
             assert.deepEqual([save.code, save.detail], ['anchor_state_invalid', 'anchor-<profile>.json in the CLI\'s state folder: EACCES'], `${name}: a state not written`);
         }
-        // gb auth logout's own read of the file GB_CREDENTIALS names: not there, or holding no session.
+        // The read of the file GB_CREDENTIALS names by the commands that act on its session: not there, or holding none.
         const keyFile = join(named, 'key.env');
         writeFileSync(keyFile, `GB_API_KEY=${key.GB_API_KEY}\nGB_CLIENT_KEY=${key.GB_CLIENT_KEY}\n`, { mode: 0o600 });
         await expect('gb auth logout, GB_CREDENTIALS not there', refusedAs(at, ['auth', 'logout'], { GB_CREDENTIALS: missing }), 'file_unreadable', 2,
             'the file GB_CREDENTIALS names does not open or read: ENOENT', fileStep);
         await expect('gb auth logout, GB_CREDENTIALS of no session', refusedAs(at, ['auth', 'logout'], { GB_CREDENTIALS: keyFile }), 'another_credential_named', 2,
             'the file GB_CREDENTIALS names holds no session for gb auth logout to end; without GB_CREDENTIALS it ends the session this profile keeps in the keychain',
+            CLIENT_PROBLEMS.another_credential_named!.nextStep);
+        await expect('gb auth rotate-key, GB_CREDENTIALS of no session', refusedAs(at, ['auth', 'rotate-key', '--out', join(named, 'TEST-new.env')], { GB_CREDENTIALS: keyFile }), 'another_credential_named', 2,
+            'the file GB_CREDENTIALS names holds no session for gb auth rotate-key to rotate; without GB_CREDENTIALS it rotates the session this profile keeps in the keychain',
             CLIENT_PROBLEMS.another_credential_named!.nextStep);
     }
     // A refusal of the CLI's own a reader makes, a path that opens to gb --admin's stdin, passes the reader as it is.
@@ -987,7 +1029,8 @@ test('@lesson no refusal of the CLI sends back what its user or a file of theirs
         // A keychain's item by its place, the profile by its role; a keychain's tool by its status, never what it printed; a session kept
         // by no item, the profile by its role.
         const { spawn, spawnSync } = childProcess;
-        const absent = t.mock.method(childProcess, 'spawn', ((_command: string, _args: string[], options: object) => spawn('/bin/sh', ['-c', 'exit 44'], options)) as never);
+        const notThere = process.platform === 'darwin' ? 44 : 1;
+        const absent = t.mock.method(childProcess, 'spawn', ((_command: string, _args: string[], options: object) => spawn('/bin/sh', ['-c', `exit ${notThere}`], options)) as never);
         syncBuiltinESMExports();
         try {
             await expect('gb auth logout, no session kept', refusedAs(at, ['--profile', profile, 'auth', 'logout']), 'credential_missing', 3,

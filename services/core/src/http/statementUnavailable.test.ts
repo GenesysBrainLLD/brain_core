@@ -87,6 +87,7 @@ const READS: readonly Asked[] = [
     { operationId: 'listAdministrators', table: 'project_admins', send: get(() => `/v1/projects/${PRJ}/administrators`) },
     { operationId: 'listMembers', table: 'cluster_members', send: get(() => `/v1/projects/${PRJ}/spaces/${SPACE}/members`) },
     { operationId: 'proposeErasure', table: 'entity_identity', send: proposal('a'.repeat(16)) },
+    { operationId: 'listErasures', table: 'person_erasures', send: get(() => `/v1/projects/${PRJ}/erasures`) },
     { operationId: 'getErasure', table: 'person_erasures', send: get(() => `/v1/projects/${PRJ}/erasures/era_${'a'.repeat(32)}`) },
     { operationId: 'getErasureRecipients', table: 'person_erasures', send: get(() => `/v1/projects/${PRJ}/erasures/era_${'a'.repeat(32)}/recipients`) },
     { operationId: 'getPolicy', table: 'exit_switches', send: get(() => `/v1/projects/${PRJ}/policy`) },

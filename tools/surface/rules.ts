@@ -15,7 +15,7 @@ import {
 } from './jsonSchema.ts';
 import {
     ADMIN_WRITES, ADOPTION, B64URL_43, BOUND_SCHEMES, CONTENT_OPS, CONTENT_REPLY_OPS, CREDENTIAL, DATA_PLANE_OPS, DELEGATION_COST, EDGE_CONSENT,
-    EDGE_TOKENS, FILE_FLAG, HISTORY_OPS, IDEMPOTENCY, IDEMPOTENCY_EXEMPT, IDEMPOTENT_CREATIONS, JOB_FIELDS, JOB_RETENTION_SECONDS,
+    EDGE_TOKENS, FILE_FLAG, HISTORY_OPS, IDEMPOTENCY, IDEMPOTENCY_EXEMPT, IDEMPOTENT_CREATIONS, JOB_FIELDS, JOB_FIELDS_ASKED, JOB_RETENTION_SECONDS, LATER_STAGE_FIELDS,
     JOB_STATUS_OPS, JWE_COMPACT_EMPTY_KEY, MASKED_INPUT_OPS, METHODS, NEVER_FIELDS_OF_A_JOB, NO_CREDENTIAL_OPS, OAUTH_OPS, OP_EXTENSIONS,
     PAGES, PLANES, PLANE_SCHEMES, PROOF, READ_HEADERS, RENDERED_PROFILE, REPEATABLE_WRITES, REPLY_PROFILE, RESPONSE_ROLES, ROLE_TABLE, ROTATION, SAFE_OPS, SECRET_OPS,
     SESSION_ROLE_BEFORE_USE, SESSION_USE, SESSION_USE_OF, STABILITY, STORE_KINDS, TOOL_NAME, WINDOW_BASIS, isSecretName,
@@ -664,6 +664,10 @@ function checkRoles(src: Source, method: string, path: string, op: JsonObject, w
             if (!sameSet(props, JOB_FIELDS)) {
                 problem(src.name, w, `${id}: the job status's properties ${pyRepr(sorted(props))} are not the job's fields ${pyRepr(sorted(JOB_FIELDS))}: never the job's body, under any name`);
             }
+            const asked = new Set(Array.isArray(op['x-gb-fields-asked']) ? op['x-gb-fields-asked'] as string[] : []);
+            if (!sameSet(asked, JOB_FIELDS_ASKED)) {
+                problem(src.name, w, `${id}: the job's fields answered only where asked ${pyRepr(sorted(asked))} are not ${pyRepr(sorted(JOB_FIELDS_ASKED))}: a client of the first release refuses an answer with a field it does not know`);
+            }
             if (target.additionalProperties !== false) {
                 problem(src.name, w, `${id}: the job status ${of} is open: its fields are a closed list (additionalProperties false), never the job's body under any name`);
             }
@@ -1135,6 +1139,12 @@ export function checkSource(src: Source, outcomes: WorkerOutcomes | null, units:
                 always = [];
             }
             for (const name of always) if (!(fields as Json[]).includes(name)) problem(src.name, w, `x-gb-fields-always ${pyStr(name)} is not in x-gb-fields`);
+            const asked = op['x-gb-fields-asked'] as Json | undefined;
+            if (!isNone(asked) && (!Array.isArray(asked) || asked.length === 0)) problem(src.name, w, 'x-gb-fields-asked is not a list of names');
+            for (const name of Array.isArray(asked) ? asked : []) {
+                if (!(fields as Json[]).includes(name)) problem(src.name, w, `x-gb-fields-asked ${pyStr(name)} is not in x-gb-fields`);
+                if (always.includes(name)) problem(src.name, w, `x-gb-fields-asked ${pyStr(name)} is in x-gb-fields-always too`);
+            }
             let of = op['x-gb-fields-of'] as Json | undefined;
             let target = typeof of === 'string' ? src.resolve(of) : undefined;
             if (isNone(of)) {
@@ -1218,7 +1228,7 @@ export function checkSource(src: Source, outcomes: WorkerOutcomes | null, units:
                         const kinds = store.kinds;
                         if (!Array.isArray(kinds) || kinds.length === 0 || !kinds.every((k) => STORE_KINDS.has(String(k)))) problem(src.name, w, `CLI store kinds ${pyRepr(kinds)} not a non-empty subset of ${pyRepr(sorted(STORE_KINDS))}`);
                         else if (kinds.includes('file-0600') && store.fileFlag !== FILE_FLAG) problem(src.name, w, `CLI store file-0600 without the explicit destination ${FILE_FLAG}`);
-                        if ('byUse' in store) problem(src.name, w, "CLI store by use: the administrator's session is gb --admin's, a local command, in memory; a projection stores the data session");
+                        if ('byUse' in store) problem(src.name, w, "CLI store by use: the administrator's session is gb --admin's, a local command; a projection stores the data session");
                         if (!(Array.isArray(kinds) ? kinds : []).includes(store.default as Json)) problem(src.name, w, 'CLI store default is not one of its kinds');
                     }
                 }
@@ -1313,13 +1323,24 @@ function checkJob(src: Source, outcomes: WorkerOutcomes, problem: Report): void 
         const states = isObject(state) ? state.enum : undefined;
         if (!Array.isArray(states)) problem(src.name, of, 'the job has no state with its closed set of values');
         else if (!jeq(sortedByStr(states), [...sets.pendingStates, ...sets.finishedStates].sort())) problem(src.name, of, `state ${pyRepr(sortedByStr(states))} is not the worker's states`);
-        // The job's tree names its fields and the members of the outcomes the worker writes, and nothing else: held at the
+        // The job's tree names its fields, a later stage's and the members of the outcomes the worker writes, and nothing else: held at the
         // status's top alone, the job's body nested in an outcome -- an optional input of a success -- would pass.
         const written = new Set<string>();
         for (const b of outcomes.branches) memberNames(b.outcome, written);
-        const foreign = [...propertyNames(job, src.resolve)].filter((name) => !JOB_FIELDS.has(name) && !written.has(name));
+        const foreign = [...propertyNames(job, src.resolve)].filter((name) => !JOB_FIELDS.has(name) && !LATER_STAGE_FIELDS.has(name) && !written.has(name));
         if (foreign.length > 0) {
             problem(src.name, w, `${oid}: the job ${of} names ${pyRepr(sorted(foreign))}, neither a field of the job status nor a member of an outcome the worker writes: never the job's body, under any name`);
+        }
+        // A later stage says its own state and outcome as the job does: the same states, and the outcome the worker's branches are checked
+        // against.
+        const later = deref(props.laterStages, src.resolve);
+        const stage = isObject(later) ? deref(later.items, src.resolve) : undefined;
+        if (stage !== undefined && isObject(stage)) {
+            const members = topProperties(stage, src.resolve);
+            if (!sameSet(new Set(Object.keys(members)), LATER_STAGE_FIELDS) || stage.additionalProperties !== false) {
+                problem(src.name, w, `${oid}: a later stage of the job ${of} names ${pyRepr(sorted(Object.keys(members)))}, not ${pyRepr(sorted(LATER_STAGE_FIELDS))} alone, closed`);
+            }
+            for (const name of ['state', 'outcome']) if (!jeq(members[name], props[name])) problem(src.name, w, `${oid}: a later stage's ${name} is not the job's own`);
         }
         const attempts = deref(props.attempts, src.resolve);
         if (!isObject(attempts)) problem(src.name, of, 'the job has no attempts');

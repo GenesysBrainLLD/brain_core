@@ -12,7 +12,7 @@ import { z } from '../zod.ts';
 import type { Operation, Parameter } from '../model.ts';
 import { param } from '../parameters.ts';
 import { DryRunResult, EncryptedReply, RenderedReply } from '../schemas/common.ts';
-import { ErasureAccepted, ErasureConfirmationRequest, ErasureProposal, ErasureProposalRequest, ErasureRecipients, ErasureState } from '../schemas/erasures.ts';
+import { ERASURE_STATES, ErasureAccepted, ErasureConfirmationRequest, ErasurePage, ErasureProposal, ErasureProposalRequest, ErasureRecipients, ErasureState } from '../schemas/erasures.ts';
 import {
     AdoptionRequest, ApiKey, ApiKeyCreate, ApiKeyCreated, ApiKeyPage, App, AppCreate, AppPage, AppUpdate, ClosingGrant, ClosingGrantCreate, ClosingGrantPage, KeyAdopted,
     KeyRevocation, KeyRevocationResult, Policy, PolicyUpdate,
@@ -962,6 +962,35 @@ export const confirmErasure: Operation = {
         'identity_not_found', 'generation_not_kept', 'not_proposed', 'account_not_found', 'masker_unavailable', 'deadline_exceeded',
     ],
     'x-gb-session-use': 'admin',
+};
+
+/** A list of an erasure's states as a query's one text writes it, comma separated, each a state's name. */
+const STATE = `(?:${ERASURE_STATES.join('|')})`;
+const ERASURE_STATES_LIST = new RegExp(`^${STATE}(?:,${STATE}){0,${ERASURE_STATES.length - 1}}$`);
+
+export const listErasures: Operation = {
+    ...erasures,
+    method: 'get',
+    path: '/v1/projects/{projectId}/erasures',
+    operationId: 'listErasures',
+    summary: "The erasures the project's administrators confirmed, the first confirmed first, each by its id, its state and its instants, never by whom it is of: "
+        + 'those in the states asked, or all.',
+    description: 'Whoever administers the project, with either session; a page at a time, its cursor the last erasure of the page before, whatever its state '
+        + 'since. Those not finished are the confirmed and the erasing.',
+    parameters: [param('ProjectId'), param('RequestProof'), {
+        name: 'state',
+        in: 'query',
+        required: false,
+        description: 'The states listed, comma separated: confirmed, erasing, erased; all unless given. confirmed,erasing lists those not finished.',
+        schema: z.string().regex(ERASURE_STATES_LIST),
+    }, param('Limit'), param('Cursor')],
+    responses: { '200': { description: 'A page of the erasures.', content: json(ErasurePage) }, ...problems('400', '401', '403', '404', '503'), ...boundaryProblem() },
+    'x-gb-idempotency': 'none',
+    'x-gb-cli': 'gb erasures list',
+    'x-gb-round-trips': '1 statement, 2 round trips',
+    'x-gb-next-step': 'Read one that is not erased by its id (getErasure): its steps say how far it is, and its lastFailure what it waits for.',
+    'x-gb-errors': ['invalid_request', ...ADMINISTERED],
+    'x-gb-session-use': 'any',
 };
 
 export const getErasure: Operation = {

@@ -98,7 +98,7 @@ test('an Expect other than 100-continue, on each operation served, is 417 expect
         'ingestMemory', 'internalEdgeAdmit', 'internalEdgeAdmitSearch', 'internalEdgeCredential', 'internalEdgeGetJob', 'internalEdgeListIdentities', 'internalEdgeListSpaces',
         'internalEdgeSearch', 'internalIngestMasked', 'listAdministrators', 'listApps', 'listKeys', 'listMembers', 'listProjects', 'listSpaces', 'oauthAuthorize', 'oauthCallback', 'oauthConsent', 'oauthToken',
         'removeAdministrator', 'removeMember', 'revokeKey', 'revokeKeysHeldBy', 'rotateClientKey', 'search', 'sendMessage', 'readChanges', 'readHistory', 'readMaskedHistory', 'updateApp', 'updateProject',
-        'linkIdentities', 'vetoIdentities', 'unmergeIdentities', 'removeUnmerge', 'listIdentities', 'proposeErasure', 'confirmErasure', 'getErasure', 'getErasureRecipients', 'createEndUser', 'askErasure',
+        'linkIdentities', 'vetoIdentities', 'unmergeIdentities', 'removeUnmerge', 'listIdentities', 'proposeErasure', 'confirmErasure', 'listErasures', 'getErasure', 'getErasureRecipients', 'createEndUser', 'askErasure',
         'askVeto', 'getPersonRequest', 'listPersonRequests', 'closePersonRequest', 'getPolicy', 'putPolicy', 'createClosingGrant', 'listClosingGrants', 'deleteClosingGrant',
         'declareType', 'closeType', 'listTypes',
         ...OPENED_TOOL_NAMES.map(toolOperationId),
@@ -120,8 +120,8 @@ test('an Expect other than 100-continue, on each operation served, is 417 expect
         assert.deepEqual(statusLines(asked), ['100', '200'], `${o.operationId}, 100-continue`);
         assert.deepEqual(called.slice(before), [o.operationId], `${o.operationId}, 100-continue: its handler called once`);
     }
-    // Two requests an operation served, on the core's two listeners: eighty operations, and one an opened tool.
-    assert.equal(requests, 2 * (80 + OPENED_TOOL_NAMES.length));
+    // Two requests an operation served, on the core's two listeners: eighty-one operations, and one an opened tool.
+    assert.equal(requests, 2 * (81 + OPENED_TOOL_NAMES.length));
 });
 
 // @lesson -- red with the logout's handler called behind GET /v1/openapi.json with a body of five bytes and, in the same

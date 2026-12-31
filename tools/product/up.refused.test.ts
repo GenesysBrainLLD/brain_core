@@ -63,6 +63,10 @@ test('refused by what the environment lacks: an identity provider named in part,
     for (const file of doubles) renameSync(`${file}.away`, file);
     await quiet(t, 'the identity provider named in part', inPart, 1,
         new RegExp(`^api .*"message":"core_start_refused".*"setting":"${IDENTITY_SETTINGS.audience}","reason":"missing"[^]*^up: api ended as it started: exit 1$`, 'm'));
+    // Which of the two holds of each, by its line: one that said of what is named what would hold were it not would leave that to a guess.
+    const [identity, models, ...others] = inPart.text().match(/^up: the (?:identity provider|models|release's destination): .*$/gm) ?? [];
+    assert.deepEqual([identity, others], [`up: the identity provider: yours, as ${IDENTITY_SETTINGS.issuer} says`, ['up: the release\'s destination: none, a search\'s mark refused']], 'what holds of each, and no more');
+    assert.match(models ?? '', /^up: the models: yours, as (?:[A-Z_]+, )+OPENAI_API_KEY_FILE says$/);
     writeFileSync(settings, '', { mode: 0o600 });
     const ner = { ...environment, [MASKER_ENV.nerSocket]: '' };
     const weights = join(root, 'weights');

@@ -631,8 +631,14 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   local MCP server's list of tools reads a key, a budget for a tool that answers by itself, so a locked keychain is unlocked before the
   command; and a recovery that signs in or mints again goes to a new file the CLI chooses in its state folder, held to `--out`'s rules, or,
   where a folder above it is writable by its group or by others, as a umask of 002 can leave `~/.local`, is given as a command with `<path>`
-  to fill. What a command past the bound answers, and when such a recovery is run, [The
-  CLI](cli.md#signing-in-and-the-administrators-session) says.
+  to fill. What a command past the bound answers, and when such a recovery is run, [Calling the CLI from a
+  program](cli-from-a-program.md#a-refusal) says.
+- **On Linux an item that is none of `gb`'s, left in the place of the administrator's session, costs that session its item too**: the
+  keychain's tool removes the two together. The session kept there then lives to its end, 15 minutes at the most from its sign-in, which `gb`
+  says; `gb auth login --close-compromise` ends it before.
+- **A logout at the instant of a `gb auth login` can miss the administrator's session**: the keychain's tool gives one item at a time, so a
+  sign-in takes the person's own out, to end another person's behind it, and puts it back. A logout in another terminal between the two
+  finds none there, and the session lives to its end, 15 minutes at the most from its sign-in: run the logout again.
 - **No answer carries a CORS header**: the core and the edge send no `Access-Control-*` header, so a web page cannot call them from a
   browser on another origin. A browser application calls through a server of its own.
 - **An MCP host's sign-in decides one flow at a time in a browser**: of two started together, the later decides as a rule, and the other's
@@ -694,6 +700,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
   it would have waited until, where a date-time can write that date: past the year 9999, the job gives no `until`. A refusal that lasts --
   the provider refusing the text, its length, the model or the key -- fails the job at its first attempt, and the job is not tried again.
+- **How far a write's brief and records have come is told for as long as its job is kept**, a day past the job's own end. Where a stage
+  waits longer than that, as for a quota, the job is answered `404 job_not_found`, and `gb jobs get --wait-all` ends there; the feed
+  (`readChanges`) still says when the document's stage comes.
 - **A long document's brief and records come from its start**: its brief from the start of its masked passages, 24,000 characters at the
   most, and none where that start is past the masker's budget; its records from its first eight sections, each of whole passages of at
   most 18,000 characters but for a longer passage alone, and from none where the schema step chose no type; a section whose own pages are

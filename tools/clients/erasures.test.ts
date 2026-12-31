@@ -1,7 +1,7 @@
 // A person's erasure through the CLI and the TypeScript SDK on the real core: proposed with the person's session and under `gb --admin`,
 // the proposal printed as the CLI opened it, her candidates at the project's generation; confirmed under `gb --admin` and with an
-// administrator's session, asked again with its key, and its state read; each refused by its problem; outside `gb --admin`, and with the
-// data plane's session in the SDK, the confirmation refused before any request. A candidate's passage, and what each answer costs, are the
+// administrator's session, asked again with its key, its state read and the project's listed; each refused by its problem; outside `gb
+// --admin`, and with the data plane's session in the SDK, the confirmation refused before any request. A candidate's passage, and what each answer costs, are the
 // routes' (services/core/src/http/erasureRoutes.test.ts).
 
 import { test } from 'node:test';
@@ -111,4 +111,52 @@ test('a person\'s erasure through the TypeScript SDK: proposed, confirmed under 
     const answered = world.h.answered.length;
     await assert.rejects(data.confirmErasure({ projectId, identity: H, generation: 1, identities: [H] }), refusedBy('admin_session_required'));
     assert.equal(world.h.answered.length, answered, 'no request reached the core');
+});
+
+// @lesson -- red without the list of a project's erasures: whoever upgrades is told to let each one end, and could read one by its id alone.
+// Red too with `--state` taken as one state and not as a list (apps/cli/src/main.ts, TEXT_LISTS), with a page of it that says nothing of the
+// next, or with a member of an erasure's record beside its id, its state and its instants.
+test('@lesson the erasures of a project listed through gb and the SDK, the first confirmed first: each by its id, its state and its instants, never by whom it is of; by the states asked, given as any list is; a page at a time and whole; read with either session, and by an administrator alone', async (t) => {
+    const world = await clientsWorld(t);
+    const { projectId, spaceId, person } = await personMakesWorkspace(world);
+    await hers(world, projectId, spaceId);
+    const confirmed: string[] = [];
+    for (const named of [[H, '--generation', '0', '--identities', H], ['--account', PERSON], [H2, '--generation', '0', '--identities', H2]]) {
+        confirmed.push(ok<Accepted>(await world.gb(['--admin', 'erasures', 'confirm', ...named]), 'gb --admin erasures confirm').erasureId);
+        world.h.clock.advance(1_000);
+    }
+    const [over, begun, waiting] = confirmed as [string, string, string];
+    await world.h.scratch.sql`UPDATE core.person_erasures SET step = ${ERASURE_STEPS.length}, attempts = 1, finished_at = ${new Date(world.h.clock.now())}, outcome = '{}', identity = NULL, identities = NULL,
+        request_fingerprint = NULL WHERE erasure_id = ${over}`;
+    await world.h.scratch.sql`UPDATE core.person_erasures SET attempts = 1, last_failure = 'requests_in_flight' WHERE erasure_id = ${begun}`;
+    type Listed = { readonly erasureId: string; readonly state: string; readonly confirmedAt: string; readonly finishedAt: string | null };
+    type Page = { readonly data: readonly Listed[]; readonly nextCursor: string | null };
+    const listed = async (...args: string[]) => ok<Page>(await world.gb(['erasures', 'list', ...args], person), `gb erasures list ${args.join(' ')}`);
+    const whole = await listed();
+    const read = await Promise.all(confirmed.map(async (id) => {
+        const { erasureId, state, confirmedAt, finishedAt } = ok<Listed>(await world.gb(['erasures', 'get', id], person), 'gb erasures get');
+        return { erasureId, state, confirmedAt, finishedAt };
+    }));
+    assert.deepEqual([whole, read.map(({ state }) => state)], [{ data: read, nextCursor: null }, ['erased', 'erasing', 'confirmed']]);
+    assert.ok(![H, H2, PERSON].some((of) => JSON.stringify(whole).includes(of)), 'whom each is of');
+    const idsOf = ({ data }: Page) => data.map(({ erasureId }) => erasureId);
+    for (const states of [['--state', 'confirmed,erasing'], ['--state', 'confirmed', '--state', 'erasing'], ['--state', '["erasing","confirmed"]']]) assert.deepEqual(idsOf(await listed(...states)), [begun, waiting], states.join(' '));
+    assert.deepEqual(ok(await world.gb(['--admin', 'erasures', 'list', '--state', 'erased']), 'gb --admin erasures list'), { data: [read[0]], nextCursor: null }, 'on the administrator\'s session too');
+    // A page, and the one its cursor starts; in NDJSON, where the cursor is not printed, the standard error says it; and every page in one.
+    const first = await listed('--limit', '2');
+    assert.deepEqual([idsOf(first), idsOf(await listed('--limit', '2', '--cursor', String(first.nextCursor)))], [[over, begun], [waiting]]);
+    const lines = await world.gb(['erasures', 'list', '--limit', '2', '--format', 'ndjson'], person);
+    assert.deepEqual([lines.status, lines.stdout.trim().split('\n').map((line) => JSON.parse(line) as Listed)], [0, read.slice(0, 2)]);
+    assert.match(lines.stderr, new RegExp(`--cursor ${begun} asks for its next page, --all for all of it`));
+    const all = await world.gb(['erasures', 'list', '--all', '--limit', '1', '--state', 'erasing,confirmed', '--format', 'ndjson'], person);
+    assert.deepEqual([all.status, all.stdout.trim().split('\n').map((line) => JSON.parse(line) as Listed), all.stderr], [0, read.slice(1), '']);
+    const refused = await world.gb(['erasures', 'list', '--state', 'finished'], person);
+    assert.deepEqual([refused.status, codeOf(refused)], [2, 'invalid_request']);
+    const { bearer, key } = await world.h.signIn(PERSON);
+    const data = world.sdk({ kind: 'session', bearer, clientKey: key, use: 'data' });
+    const walked: unknown[] = [];
+    for await (const erasure of data.paginate('listErasures', { projectId, state: 'confirmed,erasing', limit: 1 })) walked.push(erasure);
+    assert.deepEqual(walked, read.slice(1), 'the SDK\'s walk');
+    const another = await world.h.signIn('TEST-another');
+    await assert.rejects(world.sdk({ kind: 'session', bearer: another.bearer, clientKey: another.key, use: 'data' }).listErasures({ projectId }), (error: unknown) => error instanceof GenesysBrainError && error.code === 'not_a_member');
 });

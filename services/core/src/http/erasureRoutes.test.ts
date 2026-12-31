@@ -2,7 +2,7 @@
 // what is written for a proposal, a confirmation and an erasure's state; the proposal's reply opened by the client that holds its reply
 // key, her candidates each with the masked passage it stands in, and by no other; the confirmation's 202, its Location, its record and its
 // audit line, asked again with its key, with another body, and met in flight; each refusal of its own; an erasure's state as its record
-// moves; and what each operation costs, its statements on the server's log and its round trips on the relay; the identities the step read
+// moves, and the project's erasures listed by theirs; and what each operation costs, its statements on the server's log and its round trips on the relay; the identities the step read
 // beside her class and did not link, which the masker's double names. What a proposal reads and a confirmation writes is the repository's
 // (repositories/personErasures.test.ts). Every id is invented; needs a server.
 
@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { generateReplyKey, openReply, type KeyHeld } from '../../../../packages/client/src/index.ts';
 import { projectIdOf } from '../../../../packages/seal/src/testing/ids.ts';
-import { CONFIRMED_MOST, ErasureAccepted, ErasureProposal, ErasureRecipients, ErasureState } from '../../../../packages/surface/src/schemas/erasures.ts';
+import { CONFIRMED_MOST, ErasureAccepted, ErasurePage, ErasureProposal, ErasureRecipients, ErasureState } from '../../../../packages/surface/src/schemas/erasures.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { ERASURE_STEPS, stepsBefore } from '../repositories/erasureInventory.ts';
 import { writeClasses } from '../repositories/identityClasses.ts';
@@ -89,7 +89,7 @@ async function erasureWorld() {
 }
 type World = Awaited<ReturnType<typeof erasureWorld>>;
 
-const OPERATIONS = ['proposeErasure', 'confirmErasure', 'getErasure', 'getErasureRecipients'] as const;
+const OPERATIONS = ['proposeErasure', 'confirmErasure', 'listErasures', 'getErasure', 'getErasureRecipients'] as const;
 type OperationId = typeof OPERATIONS[number];
 
 const admin = async (subject: string) => (await h.signIn(subject, { use: 'admin' })).bearer;
@@ -132,6 +132,10 @@ function confirm(projectId: string, bearer: string | null, body: unknown = CONFI
 const state = (projectId: string, bearer: string | null, erasureId: string, proof?: ProofChoice): Promise<Reply> =>
     h.request('GET', `/v1/projects/${projectId}/erasures/${erasureId}`, { headers: auth(bearer), ...proofOf(proof) });
 
+/** A page of the project's erasures, read by the bearer given: `query` as its address writes it. */
+const list = (projectId: string, bearer: string | null, query = '', proof?: ProofChoice): Promise<Reply> =>
+    h.request('GET', `/v1/projects/${projectId}/erasures${query}`, { headers: auth(bearer), ...proofOf(proof) });
+
 /** An erasure's recipients, read by the bearer given. */
 const recipients = (projectId: string, bearer: string | null, erasureId: string, proof?: ProofChoice): Promise<Reply> =>
     h.request('GET', `/v1/projects/${projectId}/erasures/${erasureId}/recipients`, { headers: auth(bearer), ...proofOf(proof) });
@@ -165,6 +169,7 @@ test('each operation by a caller that may not -- no credential, the edge\'s, a k
     const ask: Record<OperationId, (presented: { readonly bearer: string | null; readonly proof?: ProofChoice }) => Promise<Reply>> = {
         proposeErasure: (p) => propose(w.projectId, p.bearer, H, { ...proofOf(p.proof) }),
         confirmErasure: (p) => confirm(w.projectId, p.bearer, CONFIRMED, { ...proofOf(p.proof) }),
+        listErasures: (p) => list(w.projectId, p.bearer, `?cursor=${erasureId}`, p.proof),
         getErasure: (p) => state(w.projectId, p.bearer, erasureId, p.proof),
         getErasureRecipients: (p) => recipients(w.projectId, p.bearer, erasureId, p.proof),
     };
@@ -182,8 +187,8 @@ test('each operation by a caller that may not -- no credential, the edge\'s, a k
     for (const subject of [w.owner, w.admin]) {
         const data = await h.bearerFor(subject);
         const before = await written(w.projectId);
-        assert.deepEqual([answerOf(await confirm(w.projectId, data)), (await propose(w.projectId, data)).status, (await state(w.projectId, data, erasureId)).status],
-            [[403, 'admin_session_required'], 200, 200], subject);
+        assert.deepEqual([answerOf(await confirm(w.projectId, data)), (await propose(w.projectId, data)).status, (await state(w.projectId, data, erasureId)).status, (await list(w.projectId, data)).status],
+            [[403, 'admin_session_required'], 200, 200, 200], subject);
         assert.deepEqual(await written(w.projectId), before, `${subject}'s data plane's session: nothing written`);
     }
 });
@@ -387,6 +392,64 @@ test('an erasure\'s state as its record moves: confirmed at step 0; erasing from
     assert.deepEqual(answerOf(await confirm(w.projectId, bearer, CONFIRMED, { key })), [422, 'idempotency_key_reused']);
 });
 
+// @lesson -- red with a page parted from the next by its rows' states and not by their place (personErasures.ts, listPersonErasures, `start`): an
+// erasure that ends between two pages, the page's last, starts the walk again or ends it, and one not finished is never listed. Red too with
+// a member of the record beside the four, or with a state said otherwise than getErasure says it.
+test('@lesson the project\'s erasures are listed the first confirmed first, two of one instant by their ids, each with its id, its state and its instants as getErasure says them and nothing else; by the states asked, a page at a time, past one that has ended since; another project\'s never', WAITS, async () => {
+    const [w, other] = [await erasureWorld(), await erasureWorld()];
+    const bearer = await admin(w.owner);
+    const made: string[] = [];
+    // The third and the fourth at one instant; the fifth by an account alone, a person's subject.
+    for (const [body, ms] of [[CONFIRMED, 1_000], [CONFIRMED, 1_000], [CONFIRMED, 0], [CONFIRMED, 1_000], [{ account: w.member }, 0]] as const) {
+        const reply = await confirm(w.projectId, bearer, body);
+        assert.equal(reply.status, 202, JSON.stringify(reply.body));
+        made.push((reply.body as { erasureId: string }).erasureId);
+        h.clock.advance(ms);
+    }
+    const foreign = (await confirm(other.projectId, await admin(other.owner))).body as { erasureId: string };
+    const ended = (id: string) => h.scratch.sql`UPDATE core.person_erasures SET step = ${ERASURE_STEPS.length}, attempts = attempts + 1, finished_at = ${new Date(h.clock.now())},
+        outcome = '{}', handles = NULL, identity = NULL, identities = NULL, request_fingerprint = NULL WHERE project_id = ${w.projectId} AND erasure_id = ${id}`;
+    await ended(made[0]!);
+    await h.scratch.sql`UPDATE core.person_erasures SET step = 1, attempts = 2, last_failure = 'handles_missing', handles = ${h.scratch.sql.json([PAGE])} WHERE project_id = ${w.projectId} AND erasure_id = ${made[1]!}`;
+    const [erased, erasing, ...confirmed] = [made[0]!, made[1]!, ...[made[2]!, made[3]!].sort(), made[4]!];
+    const page = async (query = '') => {
+        const reply = await list(w.projectId, bearer, query);
+        assert.equal(reply.status, 200, `${query}: ${JSON.stringify(reply.body)}`);
+        assert.ok(ErasurePage.safeParse(reply.body).success, 'the declared answer');
+        return reply.body as { readonly data: ReadonlyArray<{ readonly erasureId: string }>; readonly nextCursor: string | null };
+    };
+    const whole = await page();
+    assert.deepEqual(h.answered.at(-1)?.outcome, { rows: 5 }, 'its line on the log says how many, no id');
+    const said = await Promise.all([erased, erasing, ...confirmed].map(async (id) => {
+        const { erasureId, state: is, confirmedAt, finishedAt } = (await state(w.projectId, bearer, id!)).body as Record<string, unknown>;
+        return { erasureId, state: is, confirmedAt, finishedAt };
+    }));
+    assert.deepEqual([whole, said.map((one) => one.state)], [{ data: said, nextCursor: null }, ['erased', 'erasing', 'confirmed', 'confirmed', 'confirmed']]);
+    assert.ok(![H, H2, M, w.member, w.owner, foreign.erasureId].some((of) => JSON.stringify(whole).includes(of)), 'whom each is of, who confirmed it, another project\'s');
+    const ids = async (query: string) => (await page(query)).data.map(({ erasureId }) => erasureId);
+    for (const [states, listed] of [
+        ['erased', [erased]], ['erasing', [erasing]], ['confirmed', confirmed], ['confirmed,erasing', [erasing, ...confirmed]], ['erased,confirmed', [erased, ...confirmed]],
+        ['erasing,erased,confirmed', [erased, erasing, ...confirmed]], ['erased,erased', [erased]],
+    ] as const) assert.deepEqual(await ids(`?state=${states}`), listed, states);
+    // A walk of those not finished, the first of them ended once its page was read: the next page starts after it all the same, the one after
+    // it between the two of one instant, and the last, as full as a page may be, says it is the last.
+    const first = await page('?state=confirmed,erasing&limit=1');
+    assert.deepEqual([first.data.map(({ erasureId }) => erasureId), first.nextCursor], [[erasing], erasing]);
+    await ended(erasing!);
+    const second = await page(`?state=confirmed,erasing&limit=1&cursor=${first.nextCursor}`);
+    const last = await page(`?state=confirmed,erasing&limit=2&cursor=${second.nextCursor}`);
+    assert.deepEqual([second.data, last.data, last.nextCursor].map((part) => (Array.isArray(part) ? part.map((one: { erasureId: string }) => one.erasureId) : part)), [confirmed.slice(0, 1), confirmed.slice(1), null]);
+    for (const cursor of ['TEST', `era_${'0'.repeat(32)}`, foreign.erasureId]) {
+        const refused = await list(w.projectId, bearer, `?cursor=${cursor}`);
+        assert.deepEqual([answerOf(refused), (refused.body as { issues: unknown[] }).issues], [[400, 'invalid_request'], [{ in: 'query', name: 'cursor', code: 'invalid_cursor' }]], cursor);
+    }
+    for (const states of ['', 'finished', 'confirmed,', 'confirmed, erasing', 'ERASED', 'erased,erased,erased,erased']) {
+        const refused = await list(w.projectId, bearer, `?state=${encodeURIComponent(states)}`);
+        assert.deepEqual([answerOf(refused), (refused.body as { issues: unknown[] }).issues], [[400, 'invalid_request'], [{ in: 'query', name: 'state', code: 'malformed_parameter' }]], states);
+    }
+    assert.deepEqual((await list(other.projectId, await admin(other.owner), '?state=erasing')).body, { data: [], nextCursor: null }, 'none');
+});
+
 // @lesson -- red with the recipients read of no record, of another project's, or for a caller who administers nothing (erasureRoutes.ts,
 // getErasureRecipients; personErasures.ts, readPersonErasure's `recipients`).
 test('@lesson an erasure\'s recipients as its record keeps them: null until her identities\' step read them, then each destination by day, oldest first; an erasure of another project or of none 404 erasure_not_found', WAITS, async () => {
@@ -420,7 +483,7 @@ async function counted(t: TestContext, what: string, send: () => Promise<Reply>)
     return { reply, cost: `${statements.length} and ${roundTrips}` };
 }
 
-test('what each operation costs: a proposal 2 statements and 4 round trips, a confirmation 1 and 2 and asked again the same, an erasure\'s state and its recipients 1 and 2 each; each refused at its caller 1 and 2', WAITS, async (t) => {
+test('what each operation costs: a proposal 2 statements and 4 round trips, a confirmation 1 and 2 and asked again the same, the erasures listed, an erasure\'s state and its recipients 1 and 2 each; each refused at its caller 1 and 2', WAITS, async (t) => {
     const w = await erasureWorld();
     const bearer = await admin(w.owner);
     assert.deepEqual(((c) => [c.reply.status, c.cost])(await counted(t, 'a proposal', () => propose(w.projectId, bearer))), [200, '2 and 4']);
@@ -430,6 +493,7 @@ test('what each operation costs: a proposal 2 statements and 4 round trips, a co
     const again = await counted(t, 'a confirmation asked again', () => confirm(w.projectId, bearer, CONFIRMED, { key }));
     assert.deepEqual([again.reply.status, again.cost], [202, '1 and 2']);
     const { erasureId } = first.reply.body as { erasureId: string };
+    assert.deepEqual(((c) => [c.reply.status, c.cost])(await counted(t, 'the erasures not finished', () => list(w.projectId, bearer, '?state=confirmed,erasing'))), [200, '1 and 2']);
     assert.deepEqual(((c) => [c.reply.status, c.cost])(await counted(t, 'an erasure\'s state', () => state(w.projectId, bearer, erasureId))), [200, '1 and 2']);
     assert.deepEqual(((c) => [c.reply.status, c.cost])(await counted(t, 'an erasure\'s recipients', () => recipients(w.projectId, bearer, erasureId))), [200, '1 and 2']);
     const member = await admin(w.member);
@@ -437,6 +501,7 @@ test('what each operation costs: a proposal 2 statements and 4 round trips, a co
     for (const [what, send, answer] of [
         ['a proposal by a member', () => propose(w.projectId, member), [403, 'operation_not_permitted']],
         ['a confirmation with the data plane\'s session', () => confirm(w.projectId, data), [403, 'admin_session_required']],
+        ['the erasures listed by a member', () => list(w.projectId, member), [403, 'operation_not_permitted']],
         ['an erasure\'s state read by a member', () => state(w.projectId, member, erasureId), [403, 'operation_not_permitted']],
     ] as const) {
         const { reply, cost } = await counted(t, what, send);

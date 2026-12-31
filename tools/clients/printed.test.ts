@@ -210,7 +210,7 @@ test('gb --admin\'s own lines -- the session open until its expiry, the logout t
             return { status, body: JSON.stringify({ ...created, expiresAt: `${created.expiresAt} ${created.bearer} ${NOISE} ${'x'.repeat(100_000)}` }) };
         },
     });
-    const run = await world.gb(['--profile', 'front', '--admin', 'projects', 'list']);
+    const run = await world.gb(['--profile', 'front', '--admin', '--no-keep', 'projects', 'list']);
     assert.equal(run.status, 0, `the control: the command ran under the session: ${shown(run.stdout + run.stderr, bearers)}`);
     assert.equal(front.met(), 2, 'the control: the exchange and the logout answered by the peer');
     assert.ok(bearers.length === 1 && bearers[0]!.length >= 32, 'the control: the exchange answered a bearer');
@@ -230,7 +230,7 @@ test('gb --admin\'s own lines -- the session open until its expiry, the logout t
 test('@lesson gb --admin\'s logout the core refused is said on its line by the refusal\'s code and words, then its step on a line of its own, once', async (t) => {
     const { world, front } = await worldThroughFront(t);
     front.arm(isLogout, { rewrite: () => ({ status: 401, type: 'application/problem+json', body: JSON.stringify(problemOf(401, 'unauthorized', 'reauthenticate', { detail: 'TEST: the session is ended' })) }) });
-    const run = await world.gb(['--profile', 'front', '--admin', 'projects', 'list']);
+    const run = await world.gb(['--profile', 'front', '--admin', '--no-keep', 'projects', 'list']);
     assert.equal(run.status, 0, `the command's own outcome: ${run.stderr}`);
     const lines = run.stderr.split('\n');
     const at = lines.findIndex((line) => line === 'gb: the administrator\'s session did not close: unauthorized: TEST: the session is ended; it ends at its expiry');

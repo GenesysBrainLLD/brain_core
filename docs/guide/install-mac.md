@@ -360,11 +360,11 @@ keychain before the command (`security unlock-keychain`, its file named for a ke
 how a sign-in so refused recovers, [The CLI](cli.md#signing-in-and-the-administrators-session) says.
 
 Where the settings name an identity provider of yours, the line the start prints holds `<the CLI's client at the provider>` for
-`--client-id`: put the id of the CLI's client at your provider in its place before you run it. `gb profile add` takes any text there, and
-the sign-in then fails at the provider. That client is a public one, and takes the CLI's loopback redirect,
-`http://127.0.0.1:<port>/callback`, on any port: `gb auth login` and `gb --admin` each open a port of 127.0.0.1 for one sign-in, in the
-system's browser, with PKCE (S256) and the scope `openid`, and the ID token must name its issuer and its subject
-(`apps/cli/src/auth/authClient.ts`).
+`--client-id`: put the id of the CLI's client at your provider in its place before you run it. `gb profile add` refuses those words, and any
+between `<` and `>`; any other text it takes, and with an id that is not the client's the sign-in fails at the provider. That client is a
+public one, and takes the CLI's loopback redirect, `http://127.0.0.1:<port>/callback`, on any port: `gb auth login` and `gb --admin` each
+open a port of 127.0.0.1 for one sign-in, in the system's browser, with PKCE (S256) and the scope `openid`, and the ID token must name its
+issuer and its subject (`apps/cli/src/auth/authClient.ts`).
 
 ## 10. A first answer
 

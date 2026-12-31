@@ -24,7 +24,9 @@ import {
 import {
     CLIENT_STEPS, GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
 } from '../../../../packages/sdk/src/index.ts';
-import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf } from '../output.ts';
+import { wentTo } from '../done.ts';
+import { nextLine } from '../nextLine.ts';
+import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf, stepSaid } from '../output.ts';
 import { withManifest, type Manifest } from '../profile.ts';
 
 /** What the server runs with: the CLI's streams and stdin's lines, a signal, and a client for an operation's call. */
@@ -33,18 +35,19 @@ export type McpHost = {
     readonly err: (text: string) => void;
     readonly lines: () => AsyncIterable<string>;
     readonly signal: AbortSignal;
-    /** The SDK's client for `operationId`, with the credential the CLI calls it with. */
-    readonly client: (operationId: OperationId) => Promise<GenesysBrain>;
+    /** The SDK's client for `operationId`, with the credential the CLI calls it with: `signal` ends what reads it. */
+    readonly client: (operationId: OperationId, signal: AbortSignal) => Promise<GenesysBrain>;
     /**
      * The SDK's client with the key a call is made with, one that retries nothing, as under --no-retry; null where there is none, a call then a
-     * person's: no session is looked for. `signal` ends what reads the key. Absent, as in a suite's host, no key.
+     * person's: no session is looked for. Refused where a keychain that may hold one failed. `signal` ends what reads the key. Absent, as in a
+     * suite's host, no key.
      */
     readonly key?: (signal: AbortSignal) => Promise<GenesysBrain | null>;
     /** The working folder's manifest, whose project and Spaces a call that names none takes, as the CLI's commands do. */
     readonly manifest?: Manifest | null;
     /** Epoch milliseconds, which the minted ids are kept by: `Date.now` unless given. */
     readonly now?: () => number;
-    /** A signal that aborts `ms` milliseconds on, which a list's wait for its caller is bound by: `AbortSignal.timeout` unless given. */
+    /** A signal that aborts `ms` milliseconds on, which a list's wait for its caller and the server's end are bound by: `AbortSignal.timeout` unless given. */
     readonly endsIn?: (ms: number) => AbortSignal;
     readonly version: string;
 };
@@ -71,8 +74,17 @@ const LIST_UNKEPT = Object.freeze({ ttlMs: 0, cacheScope: 'private' });
  */
 export const CALLER_WAIT_MS = 2_000;
 
-/** Why a request in flight is aborted where its host gave it up, which is answered nothing; the stdin's end aborts with none. */
+/**
+ * The most the calls that may write are waited for once the server ends: past what a core within reach takes to admit a write, its text masked
+ * first, and a second short of the four that the hosts of the protocol's own SDKs leave a server, two between closing its input and a SIGTERM and
+ * two to a SIGKILL. So an answer that comes reaches its host, and one that does not is said.
+ */
+export const LAST_WRITES_MS = 3_000;
+
+/** Why a request in flight is aborted where its host gave it up, which is answered nothing; what only reads, given up as the server ends, is aborted with no reason. */
 const CANCELLED = Symbol('cancelled');
+/** Why a call that may write is aborted where the server ends before its answer comes, which it is answered. */
+const ENDED = Symbol('ended');
 
 type Message = { readonly jsonrpc?: unknown; readonly id?: unknown; readonly method?: unknown; readonly params?: unknown };
 
@@ -136,10 +148,10 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
 }
 
 /**
- * The tools the server's caller may call: a key's by its operations, as the core answers of it (`gb auth status`; McpToolView, keyOperation: what
- * the core refuses a key by); every one where no key calls, since a person may call each, asked of nobody. Asked with no retry, whose pause
- * would hold the list and the process past its end. Null where that cannot be known -- a key that does not read, a core away or busy, no
- * answer in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
+ * The tools the server's caller may call: a key's by its operations, as the core answers of it (`gb auth status`; McpToolView, keyOperation:
+ * what the core refuses a key by); every one where no key calls, since a person may call each, asked of nobody. Asked with no retry, whose
+ * pause would hold the list and the process past its end. Null where that cannot be known -- a key that does not read, a keychain that fails, a
+ * core away or busy, no answer in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
  */
 async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readonly McpToolView[] | null> {
     const bound = AbortSignal.any([signal, (host.endsIn ?? AbortSignal.timeout)(CALLER_WAIT_MS)]);
@@ -171,13 +183,13 @@ const wroteNothing = ({ code, nextStep }: GenesysBrainError): boolean => NOTHING
  * which no refusal of its client carries. `unwritten` where nothing was, by the call or by the same one before it: it is called again, however
  * long after. None where its code's step is its own.
  */
-function calledAgain(tool: string, reads: boolean, unwritten: boolean, { code, action, problem, nextStep }: GenesysBrainError): string | undefined {
+function calledAgain(tool: string, reads: boolean, unwritten: boolean, error: GenesysBrainError): string | undefined {
+    const { code, action, problem, nextStep } = error;
     const read = `Call ${tool} again`;
     const same = `the same call within ${KEPT} of the first, with the same arguments and while this server goes on running, is the same write. `
         + `Any other is another write: where you may not search, stop and tell your person; where you may, ${LOOK_FOR_A_WRITE}.`;
     // A write may have been made where the SDK says so, of an answer it refused or of a try that had none, and where the core failed inside.
-    const said = nextStep?.indexOf(CLIENT_STEPS.perhaps_written) ?? -1;
-    const perhaps = !reads && (code === 'internal' || said >= 0 || (code === 'unavailable' && problem === null));
+    const perhaps = !reads && (code === 'internal' || nextStep?.includes(CLIENT_STEPS.perhaps_written) === true || (code === 'unavailable' && problem === null));
     const steps: Readonly<Record<string, string>> = {
         ...doorSteps({ read, written: '', anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
         unavailable: `${read} in a minute.`,
@@ -199,9 +211,25 @@ function calledAgain(tool: string, reads: boolean, unwritten: boolean, { code, a
     };
     if (!perhaps) return own();
     // First its cause's own step, this server's or the one the SDK says before that of the write, where it says one.
-    const first = own() ?? nextStep?.slice(0, said).trimEnd() ?? '';
+    const first = own() ?? stepSaid(error)?.split(CLIENT_STEPS.perhaps_written, 1)[0]?.trimEnd() ?? '';
     return `${first}${first === '' ? '' : ' '}The write may have been made: ${same}`;
 }
+
+/**
+ * What a call that may write is answered where the server ends before its answer comes. The ids it was sent under end with the server
+ * (mintedFor), so that the same call asked of another is another write: whether this one was made is looked for first, unless no client was
+ * made to send it.
+ */
+const cutShort = (tool: string, sent: boolean): GenesysBrainError => refusedHere('interrupted', 'none', 'The server ended before the call\'s answer came', undefined, {
+    nextStep: sent ? `The write may have been made: where you may not search, stop and tell your person; where you may, ${LOOK_FOR_A_WRITE}.`
+        : `Nothing was written: call ${tool} again once the server runs.`,
+});
+
+/** Whether a request may write: a call of a tool whose operation does more than read. */
+const mayWrite = (method: string, params: unknown): boolean => {
+    const tool = method === 'tools/call' ? MCP_TOOLS.find(({ name }) => name === (params as { readonly name?: unknown } | null | undefined)?.name) : undefined;
+    return tool !== undefined && !OPERATIONS[tool.operationId as OperationId].safe;
+};
 
 /** A tool's call, to its result: the structured answer and its text, or the refusal with isError. */
 async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<Readonly<Record<string, unknown>>> {
@@ -231,12 +259,15 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     kept.open += 1;
     let client: GenesysBrain | null = null;
     try {
-        client = await host.client(tool.operationId as OperationId);
+        client = await host.client(tool.operationId as OperationId, signal);
         const answer = await client.call(tool.operationId as OperationId, input as never, { signal });
         heldToPrintedDepth(answer);
-        // Its text as the CLI writes its JSON, and its structured content written so by the message that carries it.
-        return { content: [{ type: 'text', text: jsonText(answer) }], structuredContent: answer };
+        // Its text as the CLI writes its JSON, and its structured content written so by the message that carries it; after them, of a write
+        // whose Space the manifest chose among several, which it went to: its host shows the agent a result, and not this server's stderr.
+        const went = wentTo(host.manifest ?? null, operation as ClientOperation, args.spaceId !== undefined, 'spaceId');
+        return { content: [jsonText(answer), ...(went === null ? [] : [went])].map((text) => ({ type: 'text', text })), structuredContent: answer };
     } catch (error) {
+        if (signal.reason === ENDED) return refused(cutShort(tool.name, client !== null));
         if (!(error instanceof GenesysBrainError)) throw error;
         // Nothing was written where no client was made to send it, or by the refusal's own word.
         if (client === null || wroteNothing(error)) kept.open -= 1;
@@ -244,13 +275,13 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     }
 }
 
-/** The server, until its stdin closes: 0. */
+/** The server, until its stdin closes or its signal ends it, its host's input left open or not, and the calls that may write have been answered: 0. */
 export async function serveMcp(host: McpHost): Promise<number> {
     const mint = mintedFor(host.now ?? Date.now);
     const serverInfo = { name: 'genesysbrain', version: host.version };
     // Whether a host opened with an `initialize`: from then on a message whose _meta names no revision is an older one's.
     let opened = false;
-    const inFlight = new Map<string, AbortController>();
+    const inFlight = new Map<string, { readonly controller: AbortController; readonly writes: boolean }>();
     const pending = new Set<Promise<void>>();
     // Every message as the CLI writes its JSON: no secret the process knows in it, the controls JSON leaves raw as escapes.
     const send = (message: Readonly<Record<string, unknown>>) => host.out(`${jsonText({ jsonrpc: '2.0', ...message })}\n`);
@@ -277,7 +308,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
         if (typeof method !== 'string') return fail(own, { code: RPC.invalidRequest, refusal: MCP_REFUSALS.notJsonRpc });
         const notification = id === undefined;
         if (notification) {
-            if (method === 'notifications/cancelled') inFlight.get(JSON.stringify(idWritten(read, 'params', 'requestId')))?.abort(CANCELLED);
+            if (method === 'notifications/cancelled') inFlight.get(JSON.stringify(idWritten(read, 'params', 'requestId')))?.controller.abort(CANCELLED);
             return;
         }
         if (own === undefined) return fail(undefined, { code: RPC.invalidRequest, refusal: MCP_REFUSALS.id });
@@ -304,7 +335,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
         }
         const key = JSON.stringify(own);
         const controller = new AbortController();
-        inFlight.set(key, controller);
+        inFlight.set(key, { controller, writes: mayWrite(method, params) });
         try {
             if (method === 'tools/list') {
                 const tools = await toolsOfCaller(host, controller.signal);
@@ -314,7 +345,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
             if (method === 'tools/call') {
                 // Params that are no object name no tool, as an empty one's do.
                 const result = await callTool(host, mint, params !== null && typeof params === 'object' ? params as Readonly<Record<string, unknown>> : {}, controller.signal);
-                if (!controller.signal.aborted) send({ id: own, result: dressed(result) });
+                if (!controller.signal.aborted || controller.signal.reason === ENDED) send({ id: own, result: dressed(result) });
                 return;
             }
             return fail(own, { code: RPC.methodNotFound, refusal: older ? MCP_REFUSALS.olderMethod : MCP_REFUSALS.method });
@@ -328,8 +359,12 @@ export async function serveMcp(host: McpHost): Promise<number> {
         }
     };
 
-    for await (const line of host.lines()) {
+    const lines = host.lines()[Symbol.asyncIterator]();
+    for (;;) {
         if (host.signal.aborted) break;
+        const next = await nextLine(lines, host.signal);
+        if (next === null || next.done === true) break;
+        const line = next.value;
         if (line.trim() === '') continue;
         let read: McpRead;
         try {
@@ -349,8 +384,14 @@ export async function serveMcp(host: McpHost): Promise<number> {
         pending.add(running);
         void running.finally(() => pending.delete(running));
     }
-    // The stdin closed: what is in flight is cancelled, and the server ends (basic/transports/stdio).
-    for (const controller of inFlight.values()) controller.abort();
+    // The stdin closed, or a signal came: no other message is read. What only reads is given up, and what may write is waited for, since the
+    // core may have made it and its host would not know: each is answered as it ends, or, at the bound, that it was cut short.
+    const writing = [...inFlight.values()].filter(({ writes }) => writes);
+    for (const { controller, writes } of inFlight.values()) if (!writes) controller.abort();
+    if (writing.length > 0) {
+        const bound = (host.endsIn ?? AbortSignal.timeout)(LAST_WRITES_MS);
+        bound.addEventListener('abort', () => { for (const { controller } of writing) controller.abort(ENDED); }, { once: true });
+    }
     await Promise.allSettled([...pending]);
     return 0;
 }

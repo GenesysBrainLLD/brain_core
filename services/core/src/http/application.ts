@@ -256,6 +256,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 listIdentities: identityList.listIdentities,
                 proposeErasure: erasures.proposeErasure,
                 confirmErasure: erasures.confirmErasure,
+                listErasures: erasures.listErasures,
                 getErasure: erasures.getErasure,
                 getErasureRecipients: erasures.getErasureRecipients,
                 createEndUser: createEndUserRoute({ database, verifyRequestProof, now, limiter }),

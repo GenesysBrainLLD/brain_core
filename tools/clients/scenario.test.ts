@@ -67,6 +67,6 @@ test('a person signs in once and makes a project, an app and a key; the agent th
     assert.deepEqual(JSON.parse(state.stdout), { jobId: accepted.jobId, state: 'succeeded' });
     for (const run of [ingest, job, state]) assert.doesNotMatch(run.stdout + run.stderr, SECRET_FORMS);
     assert.equal(readFileSync(world.browserLog, 'utf8'), browsed, 'no browser opened in the agent\'s run');
-    assert.equal(world.provider.authorizations.length, 5);
+    assert.equal(world.provider.authorizations.length, keychain ? 2 : 5, 'the person\'s sign-in, and the administrator\'s: one where a keychain keeps it, one a command where none does');
     assert.ok(existsSync(world.browserLog));
 });

@@ -10,10 +10,13 @@ keys](spaces-and-keys.md)).
 A person writes customers' messages in a Space, `inbox`. Two agents work in another Space, `tickets`. The triage agent reads the inbox
 and opens a card for each ticket. The resolver answers the ticket and updates its card.
 
-The commands are the CLI's ([The CLI](cli.md)), run in a folder whose manifest names the project (`gb init`). The person runs them
-signed in; each agent runs them with its key's file in `GB_CREDENTIALS`. `$INBOX`, `$TICKETS`, `$TRIAGE`, `$RESOLVER` and `$TICKET`
-stand for the ids that the commands which made them answered. The outputs are the product's, cut to what each step reads; a unit's
-front, which the records tool answers as JSON, is shown as each field's values and who said them.
+The commands are the CLI's ([The CLI](cli.md)), run in a folder whose manifest names the project (`gb init`). The person runs them signed
+in; each agent runs them as a user of its own, with its key's file in `GB_CREDENTIALS`. An agent that runs as the person can act with
+whatever the person's keychain keeps, the administrator's session among it for the 15 minutes after a `gb --admin` signs in, and nothing
+opens: a person whose agents share their user keeps none, with a profile made with `--no-keep` ([The
+CLI](cli.md#signing-in-and-the-administrators-session)). `$INBOX`, `$TICKETS`, `$TRIAGE`, `$RESOLVER` and `$TICKET` stand for the ids that
+the commands which made them answered. The outputs are the product's, cut to what each step reads; a unit's front, which the records tool
+answers as JSON, is shown as each field's values and who said them.
 
 ### 1. The type they share
 
@@ -27,7 +30,7 @@ gb --admin types declare --name ticket \
     {"name":"status","type":"string","description":"Where the ticket stands: open, answered or closed","required":true},
     {"name":"severity","type":"string","description":"How urgent the ticket is","required":false,"default":"normal"},
     {"name":"customer","type":"entity","description":"Who opened the ticket","required":false}]' \
-  --unit-key ticket --subject '[["ticket"]]' --succession state
+  --unit-key ticket --subject ticket --succession state
 ```
 
 ```json
@@ -61,6 +64,9 @@ other agent reads it.
 gb memories ingest --space $INBOX --content 'Halvard Quensel opened ticket LB-1042: the nightly export to the archive has failed since Monday with error 17. He asks for a fix this week.' --publish --wait
 ```
 
+`--wait` follows the write's job to its end: once it has succeeded, its passages are searched. The cards below are followed with
+`--wait-all`, to the end of their last stage: the records tool reads what that stage writes.
+
 The triage reads it with a search. The name comes as a tag:
 
 ```sh
@@ -77,7 +83,7 @@ The triage writes a card, the customer's tag copied from the row:
 
 ```sh
 printf '%s\n' '[{"ticket":"LB-1042","status":"open","severity":"high","customer":"[PERSON_1c5069b36343016c]"}]' > triage-card.json
-GB_CREDENTIALS=triage.env gb memories ingest --space $TICKETS --type $TICKET@1 --records triage-card.json --publish --wait
+GB_CREDENTIALS=triage.env gb memories ingest --space $TICKETS --type $TICKET@1 --records triage-card.json --publish --wait-all
 ```
 
 ```text
@@ -104,7 +110,7 @@ The same card is then written with it (`GB_CREDENTIALS=triage-clear.env`). The m
 again, as the card's own: the card holds the same tag.
 
 ```json
-{"jobId":"job_784902b7e0b34429c8ca1995c66fa133","kind":"ingest","state":"succeeded", ... "documentId":"doc_d5323baf060a4bfc19d29e43845eeb99","version":1}
+{"jobId":"job_784902b7e0b34429c8ca1995c66fa133","kind":"ingest","state":"succeeded", ... "documentId":"doc_d5323baf060a4bfc19d29e43845eeb99","version":1,"laterStages":[ ... ]}
 ```
 
 That key also lets the triage ask for the names of its read cone in clear (step 10). Give it to an agent that may read them.
@@ -137,7 +143,7 @@ The resolver answers the customer and writes its card:
 
 ```sh
 printf '%s\n' '[{"ticket":"LB-1042","status":"answered"}]' > resolver-card.json
-GB_CREDENTIALS=resolver.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card.json --publish --wait
+GB_CREDENTIALS=resolver.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card.json --publish --wait-all
 ```
 
 Read again with the records tool, the front now holds two values in two fields, the latest first:
@@ -191,7 +197,7 @@ moved since is refused, `replaces_version_moved`. The resolver writes its card a
 ```sh
 printf '%s\n' '[{"ticket":"LB-1042","status":"answered","severity":"high"}]' > resolver-card-2.json
 GB_CREDENTIALS=resolver.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card-2.json --publish \
-  --replaces '{"document":"doc_d5323baf060a4bfc19d29e43845eeb99","version":1,"because":"changed"}' --wait
+  --replaces '{"document":"doc_d5323baf060a4bfc19d29e43845eeb99","version":1,"because":"changed"}' --wait-all
 ```
 
 Read again with the records tool, the front holds one value in each field, the resolver's, and the triage's card stands behind it:
@@ -217,7 +223,7 @@ its old one revoked.
 ```sh
 gb --admin keys create --app $RESOLVER --spaces $TICKETS --read-spaces $TICKETS --read-clear on_request --operations ingest,search --out resolver-clear.env
 printf '%s\n' '[{"ticket":"LB-1042","status":"answered","severity":"high","customer":"[PERSON_1c5069b36343016c]"}]' > resolver-card-3.json
-GB_CREDENTIALS=resolver-clear.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card-3.json --publish --wait
+GB_CREDENTIALS=resolver-clear.env gb memories ingest --space $TICKETS --type $TICKET@1 --records resolver-card-3.json --publish --wait-all
 ```
 
 The front: customer `[PERSON_1c5069b36343016c]`, severity `high`, status `answered`, each the resolver's.

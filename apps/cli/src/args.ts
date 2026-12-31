@@ -1,7 +1,8 @@
 // The CLI's arguments, read off the table: a command's words are its view's (packages/surface/emitted/cli.json), its flags its
 // operation's inputs in kebab case -- `appId` is `--app-id`, `heldBy` is `--held-by`, as the view writes `--held-by <subject>` --, each
-// read as its declared schema types it: an integer, a boolean (`--dry-run`, `--no-dry-run`), a list of single values (repeated or
-// comma-separated), a list of objects or of lists (one JSON value, the whole list), an object (JSON). The global flags stand anywhere
+// read as its declared schema types it: an integer, a boolean (`--dry-run`, `--no-dry-run`), a list of single values (repeated,
+// comma-separated or one JSON list), a list of lists of them (a list a flag, comma-separated, or the whole list as one JSON value), a list
+// of objects (one JSON value, the whole list), an object (JSON). The global flags stand anywhere
 // on the line and are taken before the command's own: an input whose name one holds is given under another (main.ts, ownFlags). A
 // project and a Space are context: a flag names them, or the manifest does, never a bare word; a bare word after the command names the
 // resource it acts on -- a job, a key, an app -- or, for a creation, its name. What a deletion deletes its own line names, never the
@@ -13,7 +14,7 @@ import { atPlace, deref, isObject, resolverOf, validate, type Json } from '../..
 
 /** The global flags: a name and whether it takes a value. */
 export const GLOBAL_FLAGS: Readonly<Record<string, 'switch' | 'value'>> = Object.freeze({
-    admin: 'switch', profile: 'value', format: 'value', 'no-retry': 'switch', 'no-browser': 'switch', help: 'switch', version: 'switch',
+    admin: 'switch', profile: 'value', format: 'value', 'no-retry': 'switch', 'no-browser': 'switch', 'no-keep': 'switch', help: 'switch', version: 'switch',
     'allow-working-tree': 'switch',
 });
 
@@ -116,16 +117,18 @@ function jsonAt(line: string, from: number): { readonly text: string; readonly e
 
 /**
  * A shell's line as the words of a command line, parted at a space or a tab, and at no other character: a key that one follows is of another
- * form. The JSON of a flag among `json`, as `--fields`, after it or its equals sign, is one word to its end, its blanks kept, its quotes off.
+ * form. The JSON of a flag among `json`, as `--fields`, after it or its equals sign, is one word to its end, its blanks kept, its quotes off;
+ * so is a JSON list of texts after a flag among `lists`, whose value is otherwise the word it is.
  */
-export function shellWords(line: string, json: ReadonlySet<string>): string[] {
+export function shellWords(line: string, json: ReadonlySet<string>, lists: ReadonlySet<string> = new Set()): string[] {
     const words: string[] = [];
     let read = 0;
     for (const { 0: word, index } of line.matchAll(/[^ \t]+/g)) {
         if (index < read) continue;
         const inline = /^--[^=]+=/.exec(word)?.[0] ?? '';
         const flag = inline === '' ? words.at(-1) : inline.slice(0, -1);
-        const value = flag !== undefined && json.has(flag) ? jsonAt(line, index + inline.length) : null;
+        const opened = flag !== undefined && (json.has(flag) || lists.has(flag)) ? jsonAt(line, index + inline.length) : null;
+        const value = opened !== null && (json.has(flag!) || textsIn(opened.text) !== null) ? opened : null;
         words.push(value === null ? word : inline + value.text);
         read = value?.end ?? read;
     }
@@ -141,13 +144,43 @@ export type FlagSpec = {
     readonly kind: 'switch' | 'value' | 'list';
     /** Its value is JSON, an object or a list whole, which a shell's line gives as one word to its end (shellWords). */
     readonly json?: true;
+    /** A list of lists of single values, which a line may give a list a flag too, its values parted by commas. */
+    readonly lists?: true;
     /** A list's empty items kept, for a command that refuses them: by default an empty item is dropped. */
     readonly empties?: true;
     /** A list given an item a flag, each whole, never split on its commas: a name may hold one. */
     readonly whole?: true;
     /** How the command line gives it, where its argument's schema does not say: what the command's help says beside the argument. */
     readonly syntax?: string;
+    /** Taken on the line and never read, its input one the command makes by itself: a line that gives it is told so, and no help lists it. */
+    readonly idle?: true;
 };
+
+/** The texts of a JSON list, or null for a value that is no such list. */
+function textsIn(value: string): string[] | null {
+    let read: unknown;
+    try {
+        read = JSON.parse(value);
+    } catch {
+        return null;
+    }
+    return Array.isArray(read) && read.every((item) => typeof item === 'string') ? read : null;
+}
+
+/**
+ * The values one flag of a list of single values gives: a JSON list's texts, each as it is written there; else those its commas part, an empty
+ * one dropped unless its command refuses it, or the one a flag that holds a name gives. No value that commas part opens with a bracket, so
+ * that one that does and is no list of texts -- one whose quotes a shell took off, `[a,b]` -- is refused; a name may, as a masked tag does, and
+ * is then the name it is.
+ */
+function itemsOf(flag: string, { whole, empties }: FlagSpec, value: string): string[] {
+    const texts = value.startsWith('[') ? textsIn(value) : null;
+    if (texts !== null) return texts;
+    if (value.startsWith('[') && whole !== true) {
+        usage(`--${flag} takes its values parted by commas, a,b, or one JSON list of texts in single quotes, '["a","b"]': what it was given opens a list and is no JSON list of texts`);
+    }
+    return (whole === true ? [value] : value.split(',')).filter((item) => empties === true || item !== '');
+}
 
 /** What a command's flags and bare words gave, `spec` what each flag was read by, and the place of each bare word on the line. */
 export type Parsed = {
@@ -189,11 +222,13 @@ export function parseFlags(tokens: readonly string[], spec: ReadonlyMap<string, 
         if (inline === undefined) i += 1;
         if (flag.kind === 'list') {
             const before = flags.get(name);
-            const items = flag.whole === true ? [value] : value.split(',');
-            flags.set(name, [...(Array.isArray(before) ? before : []), ...items.filter((v) => flag.empties === true || v !== '')]);
+            flags.set(name, [...(Array.isArray(before) ? before : []), ...itemsOf(name, flag, value)]);
         } else {
-            if (flags.has(name)) usage(`--${name} is given twice`);
-            flags.set(name, value);
+            // A list of lists given a list a flag is given as often as it holds one; its one JSON value once, as any value is.
+            const before = flags.get(name);
+            const one = flag.lists === true && !value.startsWith('[');
+            if (before !== undefined && !(one && Array.isArray(before))) usage(`--${name} is given twice`);
+            flags.set(name, one ? [...(Array.isArray(before) ? before : []), value] : value);
         }
     }
     return { spec, flags, positionals, positionalsAt };
@@ -225,13 +260,28 @@ function isJsonList(schema: unknown): boolean {
     return [items, ...(Array.isArray(prefixItems) ? prefixItems : [])].some((item) => structured(item));
 }
 
-/** How a command line gives a list of objects or of lists, as its command's help says it. */
+/** Whether a list's items are each a list of single values, which commas part. */
+function listsOfSingles(schema: unknown): boolean {
+    const { items } = deref(schema as Json, resolveSchema) as { readonly items?: Json };
+    return typeOf(items) === 'array' && !isJsonList(items);
+}
+
+/** How a command line gives a list of objects, and a list of lists of single values, as its command's help says it. */
 const JSON_LIST = '\'[...]\', the whole list as one JSON value, each item of the schema beside it; \'[]\' is an empty list, the flag left out none';
+const LISTS = `${JSON_LIST}; or a list a flag, its values parted by commas`;
+
+/** What a JSON list's refusal shows, by its input: a value its schema takes, of a type the guide declares. */
+const RIGHT_ONE: Readonly<Record<string, string>> = Object.freeze({
+    fields: '[{"name":"depot","type":"string","description":"The depot leased","required":true}]',
+    personalValues: '[{"field":"iban","person":"tenant"}]',
+    subject: 'depot,tenant',
+});
 
 /** The flag an input is given by: a switch for a boolean, a list for an array of single values, a value for the rest, JSON where it holds objects or lists. */
 export function flagOf(input: ClientInput): FlagSpec {
     const type = typeOf(input.schema);
-    if (type === 'array') return isJsonList(input.schema) ? { input: input.name, kind: 'value', json: true, syntax: JSON_LIST } : { input: input.name, kind: 'list' };
+    if (type === 'array' && !isJsonList(input.schema)) return { input: input.name, kind: 'list' };
+    if (type === 'array') return { input: input.name, kind: 'value', json: true, ...(listsOfSingles(input.schema) ? { lists: true, syntax: LISTS } : { syntax: JSON_LIST }) };
     return { input: input.name, kind: type === 'boolean' ? 'switch' : 'value', ...(type === 'object' ? { json: true } : {}) };
 }
 
@@ -242,7 +292,7 @@ export function flagOf(input: ClientInput): FlagSpec {
 export function valueOf(flag: string, input: ClientInput, given: string | boolean | string[]): unknown {
     const type = typeOf(input.schema);
     if (type === 'boolean') return given === true || given === 'true';
-    if (type === 'array' && isJsonList(input.schema)) return jsonList(flag, input, String(given));
+    if (type === 'array' && isJsonList(input.schema)) return jsonList(flag, input, Array.isArray(given) ? given : String(given));
     if (type === 'array') return Array.isArray(given) ? given : String(given).split(',');
     if (type === 'integer' || type === 'number') {
         const number = Number(given);
@@ -264,20 +314,25 @@ export function valueOf(flag: string, input: ClientInput, given: string | boolea
 }
 
 /**
- * A list of objects or of lists off its flag's one JSON value, held to its input's schema before any request: a value that is no JSON
- * refused by its flag, one off the schema by its flag and each place in it, never by what it holds.
+ * A list of objects or of lists off its flag's one JSON value, or a list of lists off its flags, a list each, held to its input's schema before
+ * any request: a value that is no JSON refused by its flag, one off the schema by its flag and each place in it, never by what it holds, and
+ * either with a right one.
  */
-function jsonList(flag: string, input: ClientInput, text: string): Json {
-    const noJson = (): never => usage(`--${flag} is a JSON list, the whole list as one value: what it was given is no JSON`);
-    let list: Json;
-    try {
-        // A number past a double's range, which JSON.parse reads as infinite and no JSON writes back, is none of JSON's.
-        list = JSON.parse(text, (_name, value: unknown) => (value === Infinity || value === -Infinity ? noJson() : value)) as Json;
-    } catch {
-        return noJson();
-    }
+function jsonList(flag: string, input: ClientInput, given: string | readonly string[]): Json {
+    const right = RIGHT_ONE[input.name];
+    const refused = (why: string): never => usage(right === undefined ? why : `${why}; a right one: --${flag} ${right.startsWith('[') ? `'${right}'` : right}`);
+    const noJson = (): never => refused(`--${flag} is a JSON list, the whole list as one value: what it was given is no JSON`);
+    const read = (text: string): Json => {
+        try {
+            // A number past a double's range, which JSON.parse reads as infinite and no JSON writes back, is none of JSON's.
+            return JSON.parse(text, (_name, value: unknown) => (value === Infinity || value === -Infinity ? noJson() : value)) as Json;
+        } catch {
+            return noJson();
+        }
+    };
+    const list = typeof given === 'string' ? read(given) : given.map((one) => one.split(',').filter((value) => value !== ''));
     const errors = validate(list, input.schema as Json, resolveSchema, `--${flag}`, 0, false);
-    if (errors.length > 0) usage(errors.slice(0, 3).join('; '));
+    if (errors.length > 0) refused(errors.slice(0, 3).join('; '));
     return list;
 }
 

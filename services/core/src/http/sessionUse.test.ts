@@ -134,6 +134,7 @@ const REQUESTS: Readonly<Record<string, Driven>> = {
     confirmErasure: (bearer) => h.request('POST', `/v1/projects/${PRJ}/erasures`, {
         headers: auth(bearer, { 'idempotency-key': newOperation() }), body: { identity: IDENTITY, generation: 0, identities: [IDENTITY] },
     }),
+    listErasures: (bearer) => h.request('GET', `/v1/projects/${PRJ}/erasures`, { headers: auth(bearer) }),
     getErasure: (bearer) => h.request('GET', `/v1/projects/${PRJ}/erasures/${ERASURE}`, { headers: auth(bearer) }),
     getErasureRecipients: (bearer) => h.request('GET', `/v1/projects/${PRJ}/erasures/${ERASURE}/recipients`, { headers: auth(bearer) }),
     deleteConversation: (bearer) => h.request('DELETE', `/v1/projects/${PRJ}/spaces/${SPACE}/conversations/conv_${'c'.repeat(24)}`, { headers: auth(bearer) }),

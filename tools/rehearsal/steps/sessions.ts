@@ -22,7 +22,7 @@ export const SESSIONS: Step = {
     async run(r, checks) {
         const { project } = r;
         const both = [project, r.need('control')];
-        const admin = await r.cli.shell(['--admin'], [['projects', 'list'], ['policy', 'get', '--project', project], ['administrators', 'list', '--project', project]], { as: r.owner });
+        const admin = await r.cli.shell(['--admin', '--no-keep'], [['projects', 'list'], ['policy', 'get', '--project', project], ['administrators', 'list', '--project', project]], { as: r.owner });
         const [projects, policy, administrators] = admin.answers.map((a) => asJson(a.json));
         checks.push(check("the administrator's shell answers its every line under one session", {
             'its exit': admin.status === 0, 'her projects': sameSet(listOf(projects?.data).map((p) => p.projectId), both), "the project's policy": policy?.projectId === project, 'its names let out on request': releaseIs(asJson(policy?.release), 'on_request'),

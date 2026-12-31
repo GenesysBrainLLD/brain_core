@@ -49,8 +49,9 @@ Everything else, the chat and the administration among it, is the core's API.
 ## The ingest: a write, then three stages
 
 A write is accepted at once and answered with a job, which the client follows; the worker runs it from a queue.
-A document's version is built in three stages, each a job of its own, each committed in one transaction, the next enqueued by the
-commit of the one before:
+A document's version is built in three stages, each a job of its own, each committed in one transaction, the next enqueued by the commit of
+the one before. The job a write is answered with ends as the first stage does, and says beside its own end how far each later stage has come
+where its read's `fields` names `laterStages`:
 
 1. **Passages.** The pages are cut on their structure into passages, each kept masked, with its words for the lexical search and its
    vector for the semantic one; each table is also kept line by line, its cells in order, 200 a line at the most, a longer line's tail

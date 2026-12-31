@@ -486,6 +486,17 @@ export const CLI_COMMANDS: readonly CliCommandView[] = JSON.parse(`[
   "session": "any"
  },
  {
+  "command": "gb erasures list",
+  "operationId": "listErasures",
+  "outputs": [
+   {
+    "kind": "response",
+    "status": "200"
+   }
+  ],
+  "session": "any"
+ },
+ {
   "command": "gb erasures propose <identity>",
   "operationId": "proposeErasure",
   "outputs": [
@@ -1410,9 +1421,10 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
  {
   "calls": "createSession",
   "command": "gb --admin",
-  "description": "Opens the administrator's session: a new exchange with use admin, from the provider's flow, and an ephemeral key, kept in the process's memory; runs the command that follows, or a shell of commands, and closes the session at its end. A command whose view says session admin runs here alone: elsewhere the CLI refuses it before the call, admin_session_required. A command of the data plane, a key's or the data session's alone, takes no session of the administrator: it runs as without --admin, and opens none.",
-  "nextStep": "Name the administration command after it, gb --admin <command>, or give its shell one command a line; the session ends with the process.",
+  "description": "Runs the command that follows, or a shell of commands, under the administrator's session: the one the system's keychain keeps for the profile, or a new one, an exchange with use admin from the provider's flow and a key of its own, kept there for the 15 minutes the core gives it, which nothing extends. Where no keychain keeps it, or with --no-keep, on its line or in the profile, which takes none up either, the session is in the process's memory alone, closed at its end. gb auth status says one is kept, and gb --admin auth logout ends it. A command whose view says session admin runs here alone: elsewhere the CLI refuses it before the call, admin_session_required. A command of the data plane, a key's or the data session's alone, takes no session of the administrator: it runs as without --admin, and opens none.",
+  "nextStep": "Name the administration command after it, gb --admin <command>, or give its shell one command a line; gb --admin auth logout ends the session the keychain keeps before its time.",
   "stores": [
+   "keychain",
    "memory"
   ],
   "usage": "gb --admin [<command>]",
@@ -1439,10 +1451,10 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
  {
   "calls": null,
   "command": "gb profile add",
-  "description": "A profile of the user's, its endpoint among it, with a gesture of the user's own. One of the same name is written over with --force alone; the same one added again is taken.",
+  "description": "A profile of the user's, its endpoint among it, with a gesture of the user's own. One of the same name is written over with --force alone; the same one added again is taken. With --no-keep, no gb --admin under it keeps the administrator's session in the keychain, nor takes one up from it.",
   "nextStep": "Sign in with gb auth login, then write the working folder's manifest with gb init --project <projectId>.",
   "stores": [],
-  "usage": "gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file> [--keychain <file>] [--connect <origin>] [--default] [--force]",
+  "usage": "gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file> [--keychain <file>] [--connect <origin>] [--no-keep] [--default] [--force]",
   "use": null
  },
  {
@@ -2475,12 +2487,12 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "destructiveHint": false,
    "readOnlyHint": true
   },
-  "description": "An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
+  "description": "An ingest job's state, by its jobId, and, where fields asks for laterStages (state,outcome,laterStages), how far its version's later stages have come once it has succeeded: its brief and its records. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
   "inputSchema": {
    "additionalProperties": false,
    "properties": {
     "fields": {
-     "maxLength": 74,
+     "maxLength": 86,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     },
@@ -2548,7 +2560,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Job": {
-     "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+     "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
      "properties": {
       "attempts": {
        "type": "integer"
@@ -2580,6 +2592,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         {}
        ],
        "type": "string"
+      },
+      "laterStages": {
+       "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+       "items": {
+        "$ref": "#/$defs/LaterStage"
+       },
+       "type": "array"
       },
       "outcome": {
        "$ref": "#/$defs/JobOutcome"
@@ -2636,6 +2655,43 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       "refused": "#/$defs/RefusedOutcome",
       "succeeded": "#/$defs/SucceededOutcome"
      }
+    },
+    "LaterStage": {
+     "description": "A later stage of a version of a document, as its own job stands: its end and its outcome exactly when it has finished.",
+     "properties": {
+      "finishedAt": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "outcome": {
+       "$ref": "#/$defs/JobOutcome"
+      },
+      "stage": {
+       "description": "Which: 2, its brief; 3, its records. A change of the feed numbers them so (readChanges).",
+       "type": "integer"
+      },
+      "state": {
+       "anyOf": [
+        {
+         "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "refused",
+          "failed",
+          "abandoned"
+         ]
+        },
+        {}
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "stage",
+      "state"
+     ],
+     "type": "object"
     },
     "RefusalCredentialRevoked": {
      "description": "credential_revoked: the key that enqueued the job no longer holds at its stage's commit, or its holder is no longer an administrator.",
@@ -2904,7 +2960,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         {}
        ],
-       "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
+       "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits, or the document was deleted, or withheld from its readers, before the stage; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
        "type": "string"
       },
       "written": {

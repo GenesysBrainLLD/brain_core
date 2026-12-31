@@ -7,7 +7,7 @@
 // carried, sent once, never retried; one that holds them is read as its code and action, a code no table names among them; an answer that
 // is no problem is read by its status alone; no credential the client knows -- the bearer it called with, a Secret's value, a secret an
 // answer gave it, the client key's text the CLI holds -- in any printed form, the redaction marked where it was and the rest of the text
-// kept; the peer's text bounded, but for a refusal's next step, and printable on a terminal.
+// kept; the peer's text bounded, its next step among it, and printable on a terminal.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -325,20 +325,21 @@ test('a secret an answer gave the client, and the client key\'s text the CLI rea
 /** The characters a terminal acts on rather than shows: C0 but the line's end, DEL, C1, and the bidirectional overrides and isolates. */
 const UNPRINTABLE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/u;
 
-test('the peer\'s text is bounded where the CLI prints it and holds no control character on a terminal: one stderr line, each member of the text form one line', async () => {
+test('the peer\'s text is bounded where the CLI prints it and holds no control character on a terminal: a stderr line of the refusal and one of its next step, each member of the text form one line', async () => {
     const credential = await credentialWith(new Secret(canary()));
     const noise = '\u001b]0;TEST title\u0007\u001b[2J\r\nTEST: forged line\u009b31m\u202eTEST\u0000'.repeat(4000);
-    const error = await refusal(client(credential, peer(() => ({ status: 401, body: problemOf(401, 'credential_invalid', 'reauthenticate', false, { detail: noise, title: `TEST ${noise}` }) })).fetch).getJob(JOB));
-    assert.ok(String(error.detail).length > 100_000, 'the control: the SDK holds the peer\'s detail whole, for a program');
+    const error = await refusal(client(credential, peer(() => ({ status: 401, body: problemOf(401, 'credential_invalid', 'reauthenticate', false, { detail: noise, title: `TEST ${noise}`, nextStep: `TEST step ${noise}` }) })).fetch).getJob(JOB));
+    assert.ok(String(error.detail).length > 100_000 && String(error.nextStep).length > 100_000, 'the control: the SDK holds the peer\'s detail and its step whole, for a program');
     let out = '';
     let err = '';
     printRefusal({ out: (s) => { out += s; }, err: (s) => { err += s; } }, 'json', error);
-    assert.equal(err.indexOf('\n'), err.length - 1, 'the stderr is one line');
-    assert.ok(err.length < 1_200, `the stderr line is bounded: ${err.length} characters`);
-    assert.doesNotMatch(err.slice(0, -1), UNPRINTABLE, 'no control character on the stderr');
-    const printed = JSON.parse(out) as { detail: string; title: string; code: string };
+    const said = err.slice(0, -1).split('\n');
+    assert.deepEqual(said.map((line) => line.split(' ', 3)[1]), ['credential_invalid:', 'next'], 'the stderr is two lines');
+    assert.ok(said.every((line) => line.length < 1_200), `each line of the stderr is bounded: ${said.map((line) => line.length).join(', ')} characters`);
+    assert.doesNotMatch(said.join(''), UNPRINTABLE, 'no control character on the stderr');
+    const printed = JSON.parse(out) as { detail: string; title: string; nextStep: string; code: string };
     assert.equal(printed.code, 'credential_invalid', 'the control: the refusal printed');
-    assert.ok(printed.detail.length < 1_200 && printed.title.length < 1_200, 'each member of the problem printed is bounded');
+    assert.ok([printed.detail, printed.title, printed.nextStep].every((member) => member.length < 1_200), 'each member of the problem printed is bounded');
     assert.doesNotMatch(out.slice(0, -1), UNPRINTABLE, 'the JSON on the stdout escapes every control character');
     let text = '';
     printRefusal({ out: (s) => { text += s; }, err: () => {} }, 'text', error);

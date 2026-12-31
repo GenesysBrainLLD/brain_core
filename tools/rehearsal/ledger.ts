@@ -122,11 +122,11 @@ export async function cleanUp({ ledger, installed, cli, folder }: Cleaning): Pro
             if (owner === undefined) return 'its owner is no more at the issuer';
             const as = { as: await person(owner), ...wait };
             // A creation whose answer was lost is answered again under its key: the same project.
-            const id = entry.id ?? asJson((await cli.gb(['--admin', 'projects', 'create', entry.name, '--idempotency-key', entry.key], as)).json).projectId;
+            const id = entry.id ?? asJson((await cli.gb(['--admin', '--no-keep', 'projects', 'create', entry.name, '--idempotency-key', entry.key], as)).json).projectId;
             if (typeof id !== 'string') return 'its id could not be read again';
-            const deleted = await cli.gb(['--admin', 'projects', 'delete', '--project-id', id], as);
+            const deleted = await cli.gb(['--admin', '--no-keep', 'projects', 'delete', '--project-id', id], as);
             if (deleted.status !== 0 && codeOf(deleted) !== 'project_not_found') return codeOf(deleted);
-            const listed = await cli.gb(['--admin', 'projects', 'list'], as);
+            const listed = await cli.gb(['--admin', '--no-keep', 'projects', 'list'], as);
             if (listed.status !== 0) return codeOf(listed);
             return listOf(asJson(listed.json).data).some((p) => p.projectId === id) ? 'it is still listed' : null;
         });

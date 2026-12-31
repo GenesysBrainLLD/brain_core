@@ -105,12 +105,12 @@
     }
    },
    "Fields": {
-    "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
+    "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated; without it, all but those answered where they are named alone (x-gb-fields-asked).",
     "in": "query",
     "name": "fields",
     "required": false,
     "schema": {
-     "maxLength": 74,
+     "maxLength": 86,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     }
@@ -2170,6 +2170,67 @@
     },
     "type": "object"
    },
+   "ErasureEntry": {
+    "description": "A person's erasure as the project's administrators list it: its id, its state and its instants, and never whom it is of.",
+    "properties": {
+     "confirmedAt": {
+      "description": "When it was confirmed.",
+      "format": "date-time",
+      "type": "string"
+     },
+     "erasureId": {
+      "pattern": "^era_[a-f0-9]{32}$",
+      "type": "string"
+     },
+     "finishedAt": {
+      "description": "When its last step was done; null until then.",
+      "format": "date-time",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "state": {
+      "description": "confirmed, no attempt taken; erasing, from its first attempt; erased, its last step done.",
+      "enum": [
+       "confirmed",
+       "erasing",
+       "erased"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "erasureId",
+     "state",
+     "confirmedAt",
+     "finishedAt"
+    ],
+    "type": "object"
+   },
+   "ErasurePage": {
+    "description": "A page of the project's erasures, the first confirmed first.",
+    "properties": {
+     "data": {
+      "items": {
+       "$ref": "#/components/schemas/ErasureEntry"
+      },
+      "type": "array"
+     },
+     "nextCursor": {
+      "description": "The cursor of the next page; null on the last.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "data",
+     "nextCursor"
+    ],
+    "type": "object"
+   },
    "ErasureProposal": {
     "description": "A person's erasure proposed, given one of her identities.",
     "properties": {
@@ -3145,7 +3206,7 @@
    },
    "Job": {
     "additionalProperties": false,
-    "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+    "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
     "properties": {
      "attempts": {
       "maximum": 3,
@@ -3172,6 +3233,14 @@
      "kind": {
       "const": "ingest",
       "type": "string"
+     },
+     "laterStages": {
+      "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+      "items": {
+       "$ref": "#/components/schemas/LaterStage"
+      },
+      "maxItems": 2,
+      "type": "array"
      },
      "outcome": {
       "$ref": "#/components/schemas/JobOutcome"
@@ -3507,6 +3576,41 @@
     },
     "required": [
      "revoked"
+    ],
+    "type": "object"
+   },
+   "LaterStage": {
+    "additionalProperties": false,
+    "description": "A later stage of a version of a document, as its own job stands: its end and its outcome exactly when it has finished.",
+    "properties": {
+     "finishedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "outcome": {
+      "$ref": "#/components/schemas/JobOutcome"
+     },
+     "stage": {
+      "description": "Which: 2, its brief; 3, its records. A change of the feed numbers them so (readChanges).",
+      "maximum": 3,
+      "minimum": 2,
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "queued",
+       "running",
+       "succeeded",
+       "refused",
+       "failed",
+       "abandoned"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "stage",
+     "state"
     ],
     "type": "object"
    },
@@ -8059,7 +8163,7 @@
       "type": "integer"
      },
      "unchanged": {
-      "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
+      "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits, or the document was deleted, or withheld from its readers, before the stage; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
       "enum": [
        "older_version",
        "another_list",
@@ -11915,6 +12019,107 @@
    }
   },
   "/v1/projects/{projectId}/erasures": {
+   "get": {
+    "description": "Whoever administers the project, with either session; a page at a time, its cursor the last erasure of the page before, whatever its state since. Those not finished are the confirmed and the erasing.",
+    "operationId": "listErasures",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/ProjectId"
+     },
+     {
+      "$ref": "#/components/parameters/RequestProof"
+     },
+     {
+      "description": "The states listed, comma separated: confirmed, erasing, erased; all unless given. confirmed,erasing lists those not finished.",
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "pattern": "^(?:confirmed|erasing|erased)(?:,(?:confirmed|erasing|erased)){0,2}$",
+       "type": "string"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErasurePage"
+        }
+       }
+      },
+      "description": "A page of the erasures."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "403": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "The core: the sealed routes and the ones without content.",
+      "url": "https://api.{domain}",
+      "variables": {
+       "domain": {
+        "default": "example.invalid"
+       }
+      }
+     }
+    ],
+    "summary": "The erasures the project's administrators confirmed, the first confirmed first, each by its id, its state and its instants, never by whom it is of: those in the states asked, or all.",
+    "tags": [
+     "erasures"
+    ],
+    "x-gb-cli": "gb erasures list",
+    "x-gb-credential": "bound-session",
+    "x-gb-errors": [
+     "invalid_request",
+     "client_proof_missing",
+     "client_proof_stale",
+     "client_proof_invalid",
+     "unbound_credential_edge_only",
+     "unauthorized",
+     "not_a_member",
+     "operation_not_permitted",
+     "project_not_found",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-mcp": false,
+    "x-gb-next-step": "Read one that is not erased by its id (getErasure): its steps say how far it is, and its lastFailure what it waits for.",
+    "x-gb-plane": "core",
+    "x-gb-proof": "request",
+    "x-gb-round-trips": "1 statement, 2 round trips",
+    "x-gb-sealed": false,
+    "x-gb-session-use": "any",
+    "x-gb-stability": "stable"
+   },
    "post": {
     "description": "The administrator's session and its request proof. BY HER IDENTITIES: each id is one the proposal of the identity holds at the generation named, a generation the project keeps (0 only while none is published), and at the current one: another id is 409 not_proposed, a generation it keeps no more 409 generation_not_kept, an identity it does not hold 404 identity_not_found, and nothing is written. The erasure acts on the ids confirmed alone, whatever generation is published since; its audit line names its record, never her. Asked again with the same Idempotency-Key and the same body, the same 202 and the erasure of the first time; another body under the key, 422 idempotency_key_reused, and any body once the erasure ended, its record keeping no digest of her ids. The confirmation reads the classes at its statement's start, a veto said while it runs not read, and takes the exact ids it was given. The erasure takes what the archives hold when it runs, and a document sent again that names her makes her again; it reads every text of the project for a name of hers that no masking read, which goes too; a part of her name alone, another spelling, and, where no key of hers says a text holds her, a form in small letters or a first name that is an everyday word stay; a form of hers in clear that stands alone is hers, inside another's whole name in clear it is not; a link held back only by a veto of hers is live once she is erased. BY HER ACCOUNT, the subject of who owns, administers or is a member of the project or was, or wrote in it, 404 account_not_found otherwise: what she wrote by her sessions and her MCP hosts goes, whoever administers -- her documents, each as its deletion takes it, her pages in flight, her conversations with their threads and the turns she sent in another's with their answers --; what others wrote that names her stays, her identities' to take; a type her documents created that another's record names stays for its contract, without her id and with none of the text they gave it, her room for new ones whole again; her requests stay, who asked gone. Her rights in the project are untouched, and what she writes once the erasure ended is new; where no project gives her a right as it starts, or, where one did, as it ends, the sessions she has by then end with it.",
     "operationId": "confirmErasure",
@@ -12820,7 +13025,7 @@
   },
   "/v1/projects/{projectId}/jobs/{jobId}": {
    "get": {
-    "description": "Its window is its row's life: a day at least past the job's end, until the sweep takes the row, the window of the operation's key. With ?fields= the fields chosen, jobId and state always; without it, all of them. Never the job's body, which the row holds while the job waits or runs. The outcome is the worker's own, by state (JobOutcome). HEAD is this GET without its body, at its cost: the same statement. Whoever administers the project sees the jobs of its keys too.",
+    "description": "Its window is its row's life: a day at least past the job's end, until the sweep takes the row, the window of the operation's key. With ?fields= the fields chosen, jobId and state always; without it, all of them but laterStages. Never the job's body, which the row holds while the job waits or runs. The outcome is the worker's own, by state (JobOutcome). The job is the write's own, its version's first stage. How far that version has come past it is answered to whoever asks, ?fields=state,outcome,laterStages; Retry-After says nothing of it: whoever waits for it asks again at its own pace. HEAD is this GET without its body, at its cost: the same statement. Whoever administers the project sees the jobs of its keys too.",
     "operationId": "getJob",
     "parameters": [
      {
@@ -12924,11 +13129,15 @@
      "finishedAt",
      "outcome",
      "documentId",
-     "version"
+     "version",
+     "laterStages"
     ],
     "x-gb-fields-always": [
      "jobId",
      "state"
+    ],
+    "x-gb-fields-asked": [
+     "laterStages"
     ],
     "x-gb-fields-of": "#/components/schemas/Job",
     "x-gb-idempotency": "none",
@@ -12939,7 +13148,7 @@
      "content",
      "payload"
     ],
-    "x-gb-next-step": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
+    "x-gb-next-step": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
     "x-gb-plane": "core",
     "x-gb-proof": "request",
     "x-gb-round-trips": "1 statement, 2 round trips; HEAD the same",
@@ -17382,7 +17591,7 @@
   },
   "/v1/sessions": {
    "post": {
-    "description": "The bound profile alone, { providerToken, clientKey, nonceSalt, proof }: the client's key, the salt of the commitment in the token's nonce, and the key's proof of possession over { htm, htu, iat, ath, closure? }. A body with no key, or a token that commits to no key, is 400 exchange_key_required; a token that commits to another key, exchange_key_unbound; a proof that does not hold, exchange_proof_invalid. closeCompromise, under the proof, closes a compromise: the subject's sessions ended at the provider and revoked here under its exclusive lock, and this session minted unless it is barred; a key a session of the subject was minted under or holds is exchange_key_not_new, with nothing asked of the provider, and the 201's closure says what it came to. use admin mints the administrator's session, short and bound to an ephemeral key that gb --admin keeps in its process's memory. Not idempotent: every exchange mints a session, each bound to the key its token commits to.",
+    "description": "The bound profile alone, { providerToken, clientKey, nonceSalt, proof }: the client's key, the salt of the commitment in the token's nonce, and the key's proof of possession over { htm, htu, iat, ath, closure? }. A body with no key, or a token that commits to no key, is 400 exchange_key_required; a token that commits to another key, exchange_key_unbound; a proof that does not hold, exchange_proof_invalid. closeCompromise, under the proof, closes a compromise: the subject's sessions ended at the provider and revoked here under its exclusive lock, and this session minted unless it is barred; a key a session of the subject was minted under or holds is exchange_key_not_new, with nothing asked of the provider, and the 201's closure says what it came to. use admin mints the administrator's session, short and bound to a key of its own, which gb --admin makes and keeps with it, in the system's keychain or in its process's memory alone. Not idempotent: every exchange mints a session, each bound to the key its token commits to.",
     "operationId": "createSession",
     "requestBody": {
      "content": {
@@ -17700,7 +17909,7 @@
  ],
  "x-gb-conventions": {
   "errors": "application/problem+json (RFC 9457), with code, action, retryable and nextStep (packages/surface/src/problems.ts). On the core's planes the codes its boundary answers on any operation, before the route or around it, are one common response, BoundaryProblem (its x-gb-errors), at each operation's default, beside the operation's own codes by status; on the edge's plane, the masker's boundary's, one response of their own, EdgeProblem, the same way.",
-  "fields": "?fields=a,b on the reads that declare it (x-gb-fields, on the schema x-gb-fields-of names); x-gb-fields-always always there, exactly the required ones of that schema; without fields, all of them; x-gb-never-fields never.",
+  "fields": "?fields=a,b on the reads that declare it (x-gb-fields, on the schema x-gb-fields-of names); x-gb-fields-always always there, exactly the required ones of that schema; x-gb-fields-asked only where fields names them, never by an answer nobody asked them of; without fields, all the others; x-gb-never-fields never.",
   "idempotency": "An Idempotency-Key required on every POST with an effect that lasts (x-gb-idempotency required, otherwise none); its window published by each operation, structured: x-gb-idempotency-window { basis, seconds }, job_finished a job's end plus seconds and until the sweep, row_lifetime the row's life plus seconds.",
   "nextSteps": "x-gb-next-step on every operation: what its caller does where it gives no more, one sentence naming operations by their operationId, which its help says at every door -- its CLI command's, gb describe, its MCP tool's description, an SDK's table. A refusal says its cause's, its code's (packages/surface/src/problems.ts), never its operation's: every problem carries it, nextStep, the same text as the clients' tables.",
   "pagination": "?limit (1-100, 25 by default) and an opaque ?cursor; the answer { data, nextCursor }.",

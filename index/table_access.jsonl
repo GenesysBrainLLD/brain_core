@@ -41,7 +41,7 @@
 {"table":"authentication_sessions","module":"services/core/src/repositories/testing/edgeCredentials.ts","mode":"write","file":"services/core/src/repositories/testing/edgeCredentials.ts","line":94}
 {"table":"authentication_sessions","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":387}
 {"table":"authentication_sessions","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":1047}
-{"table":"authentication_sessions","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2094}
+{"table":"authentication_sessions","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2099}
 {"table":"closing_grants","module":"services/core/src/repositories/storeReads.ts","mode":"read","file":"services/core/src/repositories/storeReads.ts","line":1901}
 {"table":"closing_grants","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":605}
 {"table":"cluster_members","module":"services/core/src/repositories/administration.ts","mode":"read","file":"services/core/src/repositories/administration.ts","line":66}
@@ -86,7 +86,7 @@
 {"table":"document_changes","module":"services/core/src/repositories/documentChanges.ts","mode":"write","file":"services/core/src/repositories/documentChanges.ts","line":156}
 {"table":"document_changes","module":"services/core/src/repositories/documentChanges.ts","mode":"write","file":"services/core/src/repositories/documentChanges.ts","line":87}
 {"table":"document_changes","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":564}
-{"table":"document_changes","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2608}
+{"table":"document_changes","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2615}
 {"table":"document_fences","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":531}
 {"table":"document_receipts","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":613}
 {"table":"documents","module":"services/core/src/repositories/chatDeletions.ts","mode":"read","file":"services/core/src/repositories/chatDeletions.ts","line":244}
@@ -236,7 +236,7 @@
 {"table":"ingest_jobs","module":"services/core/src/repositories/documentStages.ts","mode":"write","file":"services/core/src/repositories/documentStages.ts","line":1084}
 {"table":"ingest_jobs","module":"services/core/src/repositories/documentStages.ts","mode":"write","file":"services/core/src/repositories/documentStages.ts","line":1535}
 {"table":"ingest_jobs","module":"services/core/src/repositories/documentStages.ts","mode":"write","file":"services/core/src/repositories/documentStages.ts","line":1635}
-{"table":"ingest_jobs","module":"services/core/src/repositories/edgeAdmission.ts","mode":"read","file":"services/core/src/repositories/edgeAdmission.ts","line":270}
+{"table":"ingest_jobs","module":"services/core/src/repositories/edgeAdmission.ts","mode":"read","file":"services/core/src/repositories/edgeAdmission.ts","line":271}
 {"table":"ingest_jobs","module":"services/core/src/repositories/erasureReading.ts","mode":"read","file":"services/core/src/repositories/erasureReading.ts","line":134}
 {"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":226}
 {"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":230}
@@ -249,8 +249,8 @@
 {"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":580}
 {"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":582}
 {"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":634}
-{"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":711}
-{"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":777}
+{"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":750}
+{"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"read","file":"services/core/src/repositories/ingestJobs.ts","line":817}
 {"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"write","file":"services/core/src/repositories/ingestJobs.ts","line":238}
 {"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"write","file":"services/core/src/repositories/ingestJobs.ts","line":364}
 {"table":"ingest_jobs","module":"services/core/src/repositories/ingestJobs.ts","mode":"write","file":"services/core/src/repositories/ingestJobs.ts","line":405}
@@ -339,11 +339,11 @@
 {"table":"oauth_authorizations","module":"services/core/src/repositories/authorizationServer.ts","mode":"write","file":"services/core/src/repositories/authorizationServer.ts","line":82}
 {"table":"oauth_authorizations","module":"services/core/src/repositories/testing/edgeCredentials.ts","mode":"write","file":"services/core/src/repositories/testing/edgeCredentials.ts","line":63}
 {"table":"oauth_authorizations","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":286}
-{"table":"oauth_authorizations","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2086}
+{"table":"oauth_authorizations","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2091}
 {"table":"oauth_codes","module":"services/core/src/repositories/authorizationServer.ts","mode":"read","file":"services/core/src/repositories/authorizationServer.ts","line":192}
 {"table":"oauth_codes","module":"services/core/src/repositories/testing/edgeCredentials.ts","mode":"write","file":"services/core/src/repositories/testing/edgeCredentials.ts","line":74}
 {"table":"oauth_codes","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":330}
-{"table":"oauth_codes","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2090}
+{"table":"oauth_codes","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2095}
 {"table":"oauth_refresh_families","module":"services/core/src/repositories/authorizationServer.ts","mode":"read","file":"services/core/src/repositories/authorizationServer.ts","line":215}
 {"table":"oauth_refresh_families","module":"services/core/src/repositories/authorizationServer.ts","mode":"write","file":"services/core/src/repositories/authorizationServer.ts","line":330}
 {"table":"oauth_refresh_families","module":"services/core/src/repositories/edgeCredential.ts","mode":"read","file":"services/core/src/repositories/edgeCredential.ts","line":77}
@@ -351,11 +351,11 @@
 {"table":"oauth_refresh_families","module":"services/core/src/repositories/testing/edgeCredentials.ts","mode":"write","file":"services/core/src/repositories/testing/edgeCredentials.ts","line":37}
 {"table":"oauth_refresh_families","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":233}
 {"table":"oauth_refresh_families","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":1044}
-{"table":"oauth_refresh_families","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2088}
+{"table":"oauth_refresh_families","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2093}
 {"table":"oauth_refresh_tokens","module":"services/core/src/repositories/authorizationServer.ts","mode":"read","file":"services/core/src/repositories/authorizationServer.ts","line":214}
 {"table":"oauth_refresh_tokens","module":"services/core/src/repositories/testing/edgeCredentials.ts","mode":"write","file":"services/core/src/repositories/testing/edgeCredentials.ts","line":83}
 {"table":"oauth_refresh_tokens","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":366}
-{"table":"oauth_refresh_tokens","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2091}
+{"table":"oauth_refresh_tokens","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2096}
 {"table":"overtaken_versions","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":642}
 {"table":"passage_lexicon","module":"services/core/src/repositories/documentStages.ts","mode":"read","file":"services/core/src/repositories/documentStages.ts","line":281}
 {"table":"passage_lexicon","module":"services/core/src/repositories/documentStages.ts","mode":"write","file":"services/core/src/repositories/documentStages.ts","line":1267}

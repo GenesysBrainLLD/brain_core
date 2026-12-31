@@ -20,7 +20,7 @@ export const createSession: Operation = {
         + 'proof that does not hold, exchange_proof_invalid. closeCompromise, under the proof, closes a compromise: the subject\'s '
         + "sessions ended at the provider and revoked here under its exclusive lock, and this session minted unless it is barred; a key a "
         + "session of the subject was minted under or holds is exchange_key_not_new, with nothing asked of the provider, and the 201's closure says what it came to. use admin mints the "
-        + "administrator's session, short and bound to an ephemeral key that gb --admin keeps in its process's memory. Not "
+        + "administrator's session, short and bound to a key of its own, which gb --admin makes and keeps with it, in the system's keychain or in its process's memory alone. Not "
         + 'idempotent: every exchange mints a session, each bound to the key its token commits to.',
     security: [],
     requestBody: { required: true, content: json(SessionExchange) },

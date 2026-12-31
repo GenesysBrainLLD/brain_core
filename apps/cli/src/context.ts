@@ -1,24 +1,26 @@
 // What a command of the CLI runs with: its process's streams and environment, the user's profile and the
 // working folder's manifest, the keychain, and the credential its operation is called with -- the CI's variables, a credentials file,
-// the keychain's key of the manifest's app or the session of `gb auth login`, or `gb --admin`'s session for the administration --;
-// and a command's words and flags read off the view (packages/surface/emitted/cli.json, through the generated table).
+// the keychain's key of the manifest's app or the session of `gb auth login`, or `gb --admin`'s session for the administration
+// (adminSession.ts) --; and a command's words and flags read off the view (packages/surface/emitted/cli.json, through the generated table).
 
 import { createHash, randomBytes } from 'node:crypto';
 import { lstatSync, mkdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import {
     CLI_COMMANDS, GenesysBrain, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, SCHEMAS, Secret, importClientKeyPkcs8, knowSecret, refusedHere, type CliCommandView, type CliOutput,
-    type ClientOperation, type Credential, type OperationId, type RefusalCode,
+    type ClientOperation, type ClientOptions, type Credential, type OperationId, type RefusalCode,
 } from '../../../packages/sdk/src/index.ts';
 import { IDEMPOTENCY_KEY, MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../packages/seal/src/formats.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
 import { USER_AGENT, userAgentOf } from '../../../packages/surface/src/userAgent.ts';
+import { AgainClient, type Again } from './againClient.ts';
 import { flagOf, kebab, usage, valueOf, type FlagSpec, type Parsed } from './args.ts';
+import { credentialLines, sayEmptyCredentials } from './emptyKeys.ts';
 import type { Format, Streams } from './output.ts';
 import { PROFILE_ANCHOR, anchorStateFile, callStores, certificatesFile, readAnchor, withManifest, type Manifest, type Places, type Profile } from './profile.ts';
 import {
-    CREDENTIALS_FILE, KEYCHAIN_SERVICE, PROFILE_KEYCHAIN, credentialFileText, edgeTokenFileText, keychainFileProblem, keyAccount, outcomeUnknown, readCredentialFile, readFromKeychain,
-    reserveSecretFile, secretFileTarget, sessionAccount, storeInKeychain, type Keychain, type Stored, type StoredCredential, type StoredEdgeToken,
+    KEYCHAIN_SERVICE, PROFILE_KEYCHAIN, credentialFileText, edgeTokenFileText, keychainFileProblem, keyAccount, outcomeUnknown, readFromKeychain,
+    reserveSecretFile, secretFileTarget, sessionAccount, storeInKeychain, type Keychain, type ServiceKeychain, type Stored, type StoredCredential, type StoredEdgeToken,
 } from './store.ts';
 import { platformCodeOf } from '../../../packages/sdk/src/client.ts';
 import { codeOf, readFile, textOf, unreadable } from './text.ts';
@@ -45,11 +47,19 @@ export type Io = {
     readonly signal: AbortSignal;
     /**
      * The terminals the process writes to, as gb.ts reads them: whether its stdout is one, where a shell's text is a person's
-     * (clearByDefault); its stderr's columns where the stderr is one, null where it is none, which the banner is chosen by (banner.ts).
-     * Absent, none, as in a suite's Io.
+     * (clearByDefault), and its columns, which a help is written in (help.ts); its stderr's columns where the stderr is one, null where it is
+     * none, which the banner is chosen by (banner.ts). Absent, none, as in a suite's Io.
      */
-    readonly terminal?: { readonly out: boolean; readonly errColumns: number | null };
+    readonly terminal?: { readonly out: boolean; readonly outColumns?: number | null; readonly errColumns: number | null };
+    /** Told as the local MCP server starts: what runs is its host's to end, and a host that ends it may read it no more (gb.ts). */
+    readonly serves?: () => void;
 };
+
+/**
+ * Whom a process acts as under `gb --admin`: the person of its first administrator's session (personOf), to its end, null before it; and whether
+ * the session it found next was another person's, which stops it: it takes none up from then on (commands/auth.ts, actsAs).
+ */
+export type Acting = { person: string | null; stopped: boolean };
 
 /** What a command runs with once its profile is read. */
 export type Context = {
@@ -61,8 +71,12 @@ export type Context = {
     readonly profileName: string;
     readonly profile: Profile;
     readonly keychain: Keychain | null;
-    /** The administrator's session, under `gb --admin` alone. */
+    /** Where `gb --admin` keeps its sessions for this profile, items of their own (adminSession.ts), or null where the system has no keychain. */
+    readonly adminKeychain: ServiceKeychain | null;
+    /** The administrator's session, under `gb --admin` alone: kept in the keychain, or this process's alone (adminSession.ts). */
     admin: Credential | null;
+    /** Whom the process administers as: one for a shell and every command typed in it. */
+    readonly acting: Acting;
     /**
      * Whether the command was typed in a shell a person opened, `gb shell` or `gb --admin` with no command, never run alone: where alone a
      * reply asked with no consent may come in clear (clearByDefault).
@@ -165,15 +179,16 @@ const namedFetch: typeof globalThis.fetch = (url, init) => globalThis.fetch(url,
 /**
  * The SDK's client on the profile: its endpoint, its connection, the CLI's clock, its requests named the CLI's; and, for a command that
  * seals, the anchor and its state, the files themselves, or read once for the client of one tool call (`call`). `once`: it retries nothing,
- * as under --no-retry.
+ * as under --no-retry. `again`: what signs in again, once, where the core takes its session no more (againClient.ts).
  */
-export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean; readonly once?: boolean } = {}): GenesysBrain {
+export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean; readonly once?: boolean; readonly again?: Again } = {}): GenesysBrain {
     const stores = options.call === true ? callStores(ctx.places, ctx.profileName) : { anchorState: anchorStateFile(ctx.places, ctx.profileName), certificates: certificatesFile(ctx.places, ctx.profileName) };
-    return new GenesysBrain({
+    const given: ClientOptions = {
         endpoint: ctx.profile.endpoint, credential, fetch: namedFetch, now: clockOf(ctx.io.env), retries: options.once === true || ctx.globals.has('no-retry') ? 0 : 3,
         ...(ctx.profile.connect === undefined ? {} : { connect: ctx.profile.connect }),
         ...(options.seals === true ? { environment: ctx.profile.environment, anchor: readAnchor(ctx.profile.anchor, PROFILE_ANCHOR), ...stores } : {}),
-    });
+    };
+    return options.again === undefined ? new GenesysBrain(given) : new AgainClient(given, options.again);
 }
 
 /**
@@ -232,14 +247,15 @@ type CredentialsFile = { readonly named: boolean; read(): Readonly<Record<string
 function credentialsFile(env: Readonly<Record<string, string | undefined>>): CredentialsFile {
     const path = env.GB_CREDENTIALS;
     let values: Readonly<Record<string, string>> | undefined;
-    return { named: path !== undefined && path !== '', read: () => (values ??= readCredentialFile(path!, CREDENTIALS_FILE)) };
+    return { named: path !== undefined && path !== '', read: () => (values ??= credentialLines(path!)) };
 }
 
 /**
  * An API key of the data plane: the CI's variables, the credentials file, or the keychain's key of the manifest's project and app, which
- * `signal` ends the reader of; the keychain is opened for none where a variable or a file is named, or where the manifest names no app.
+ * `signal` ends the reader of, a tool that failed what `failed` says (store.ts, Keychain); the keychain is opened for none where a variable or a
+ * file is named, or where the manifest names no app.
  */
-export async function keyCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env), signal?: AbortSignal): Promise<Credential | null> {
+export async function keyCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env), signal?: AbortSignal, failed?: 'refused'): Promise<Credential | null> {
     const { env } = ctx.io;
     if (env.GB_API_KEY !== undefined || env.GB_CLIENT_KEY !== undefined) {
         if (env.GB_API_KEY === undefined || env.GB_CLIENT_KEY === undefined) usage('GB_API_KEY and GB_CLIENT_KEY go together');
@@ -255,12 +271,17 @@ export async function keyCredential(ctx: Context, credentials: CredentialsFile =
     const project = ctx.manifest?.project;
     const app = ctx.manifest?.app;
     if (project === undefined || app === undefined) return null;
-    const stored = await readFromKeychain(ctx.keychain, keyAccount(ctx.profileName, project, app), signal);
-    return stored === null ? null : credentialOf(stored);
+    const stored = await readFromKeychain(ctx.keychain, keyAccount(ctx.profileName, project, app), signal, failed);
+    if (stored === null) return null;
+    sayEmptyCredentials(ctx.io, 'the key the keychain keeps for the folder\'s app');
+    return credentialOf(stored);
 }
 
-/** The data plane's session of `gb auth login`: the credentials file's, or the keychain's. */
-export async function sessionCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env)): Promise<Credential | null> {
+/** The session of `gb auth login`, as a command that goes on with it says it. */
+export const KEPT_SESSION = 'the session gb auth login keeps in the keychain';
+
+/** The data plane's session of `gb auth login`: the credentials file's, or the keychain's, which `signal` ends the reader of. */
+export async function sessionCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env), signal?: AbortSignal): Promise<Credential | null> {
     if (credentials.named) {
         const file = credentials.read();
         if (file.GB_SESSION !== undefined && file.GB_CLIENT_KEY !== undefined) {
@@ -268,14 +289,16 @@ export async function sessionCredential(ctx: Context, credentials: CredentialsFi
         }
         return null;
     }
-    const stored = await readFromKeychain(ctx.keychain, sessionAccount(ctx.profileName));
-    return stored === null ? null : credentialOf(stored);
+    const stored = await readFromKeychain(ctx.keychain, sessionAccount(ctx.profileName), signal);
+    if (stored === null) return null;
+    sayEmptyCredentials(ctx.io, KEPT_SESSION);
+    return credentialOf(stored);
 }
 
 /**
- * The operations whose command names the one session it acts on -- `gb auth logout` and `gb auth rotate-key`, on the data plane's session
- * this profile stores (commands/auth.ts) -- and calls with it: the precedence below picks none for them, since under `gb --admin` it
- * would pick the administrator's session, and with GB_CREDENTIALS a file's, while the command rewrites or removes the keychain's item.
+ * The operations whose command names the session it acts on, and calls with it (commands/auth.ts) -- `gb auth logout`, each session it ends,
+ * and `gb auth rotate-key`, the data plane's this profile stores --: the precedence below picks none for them, since it would pick another
+ * than the one whose item the command rewrites or removes.
  */
 const SESSION_NAMED_BY_ITS_COMMAND: ReadonlySet<string> = new Set(['deleteCurrentSession', 'rotateClientKey']);
 
@@ -289,23 +312,24 @@ export const takesAdminSession = (operation: ClientOperation): boolean => operat
 /**
  * The credential an operation is called with: the administrator's session under `gb --admin` where it takes it (takesAdminSession), a key
  * where one is taken, a session where one is; an operation of a key alone, an app's, never a session: with no key it is refused as the SDKs
- * refuse a session at it, never sent to a sign-in that would not call it.
+ * refuse a session at it, never sent to a sign-in that would not call it. `signal` ends what reads the keychain for it.
  */
-export async function credentialFor(ctx: Context, operation: ClientOperation): Promise<Credential | null> {
+export async function credentialFor(ctx: Context, operation: ClientOperation, signal?: AbortSignal): Promise<Credential | null> {
     if (operation.credentials.length === 0 || SESSION_NAMED_BY_ITS_COMMAND.has(operation.operationId)) return null;
     if (ctx.admin !== null && takesAdminSession(operation)) return ctx.admin;
     const takesSession = operation.credentials.includes('session');
     const credentials = credentialsFile(ctx.io.env);
     if (operation.credentials.includes('apiKey')) {
-        const key = await keyCredential(ctx, credentials);
+        const key = await keyCredential(ctx, credentials, signal);
         if (key !== null) return key;
     }
+    const session = takesSession ? await sessionCredential(ctx, credentials, signal) : null;
+    if (session !== null) return session;
+    sayEmptyCredentials(ctx.io, null);
     if (!takesSession) {
         throw refusedHere('api_key_required', 'fix_request', "The operation is an app's: its API key alone asks it",
             `${operation.operationId} takes the app's key alone: run it in the app's folder, or give GB_API_KEY and GB_CLIENT_KEY`);
     }
-    const session = await sessionCredential(ctx, credentials);
-    if (session !== null) return session;
     throw refusedHere('credential_missing', 'reauthenticate', 'No credential to call with', 'sign in with gb auth login, or give the CI\'s GB_API_KEY and GB_CLIENT_KEY');
 }
 
@@ -487,9 +511,10 @@ export class CredentialNotStored extends GenesysBrainError {
         const outside = "run under this command's profile outside an app's folder, GB_CREDENTIALS, GB_API_KEY and GB_CLIENT_KEY unset";
         const ends = credential.kind === 'apiKey' ? '' : ' until its expiry';
         const known = held === 'unconfirmed' && store.kind === 'file-0600'
-            ? `${made} was made at the core and written into --out's file, which another process then moved: that file may hold it${ends}.`
+            ? `${made} was ${said.rotation === true ? 'bound to a new key' : 'made'} at the core and written into --out's file, which another process then moved: that file may hold it${ends}.`
             : said.rotation === true
-                ? (held === 'none' ? `${made} was bound to a new key at the core, and the keychain did not take that key: the key it holds proves the session no more, and nothing holds the new one once this command ends.`
+                ? (store.kind === 'file-0600' ? `${made} was bound to a new key at the core, and --out's file does not hold that key: the key of the file GB_CREDENTIALS names proves the session no more, and nothing holds the new one once this command ends.`
+                    : held === 'none' ? `${made} was bound to a new key at the core, and the keychain did not take that key: the key it holds proves the session no more, and nothing holds the new one once this command ends.`
                     : `${made} was bound to a new key at the core, handed to the keychain, which did not confirm the store: it may hold that key or the one before, which proves the session no more; gb auth status says which, ${outside}.`)
                 : held === 'none'
                     ? `${made} was made at the core, and ${store.kind === 'file-0600' ? "--out's file does not hold its secret" : 'the keychain did not take its secret'}`
@@ -595,6 +620,15 @@ export function flagsOf(operation: ClientOperation, own: OwnFlags = {}): Map<str
     return spec;
 }
 
+/** What a command acts on, which a bare word of its line names: its view's placeholders first, then a path's parameters past the project and the Space. */
+export function targetsOf(pattern: Pattern, operation: ClientOperation): string[] {
+    const targets = operation.inputs.filter((i) => i.in === 'path' && i.name !== 'projectId' && i.name !== 'spaceId').map((i) => i.name);
+    return [...pattern.placeholders, ...targets.filter((t) => !pattern.placeholders.includes(t))];
+}
+
+/** What a DELETE deletes, its path's last parameter; undefined for any other operation. */
+export const deletedOf = (operation: ClientOperation): string | undefined => (operation.method === 'DELETE' ? /\{([A-Za-z]+)\}$/.exec(operation.path)?.[1] : undefined);
+
 /**
  * The inputs of an operation's command, from its flags, each the input its spec names, its bare words, the manifest, and with no consent given
  * the clear a shell's text asks (clearByDefault). What a DELETE deletes, its path's last parameter, comes from its line alone, never the manifest:
@@ -608,16 +642,14 @@ export function inputsOf(ctx: Context, pattern: Pattern, operation: ClientOperat
         if (declared !== undefined) input[declared.name] = valueOf(flag, declared, given);
     }
     const positionals = [...parsed.positionals];
-    // The resource the command acts on, by a bare word: a path's parameter past the project and the Space, the view's placeholders first.
-    const targets = operation.inputs.filter((i) => i.in === 'path' && i.name !== 'projectId' && i.name !== 'spaceId').map((i) => i.name);
-    for (const name of [...pattern.placeholders, ...targets.filter((t) => !pattern.placeholders.includes(t))]) {
+    for (const name of targetsOf(pattern, operation)) {
         if (positionals.length === 0 || input[name] !== undefined) continue;
         input[name] = positionals.shift();
     }
     const named = byName.get('name');
     if (positionals.length > 0 && named !== undefined && named.in === 'body' && input.name === undefined) input.name = positionals.shift();
     if (positionals.length > 0) usage(`the argument ${atPlace(parsed.positionalsAt[parsed.positionals.length - positionals.length]!)}, is one ${pattern.view.command} does not take`);
-    const deleted = operation.method === 'DELETE' ? /\{([A-Za-z]+)\}$/.exec(operation.path)?.[1] : undefined;
+    const deleted = deletedOf(operation);
     if (deleted !== undefined && input[deleted] === undefined) usage(`${pattern.view.command} deletes what its own line names, never the manifest's: give its --${kebab(deleted)}`);
     if (input.consent === undefined && rendersReply(operation) && clearByDefault(ctx)) input.consent = { mode: 'clear' };
     // The manifest gives what the operation requires: an optional member chooses among others, a closing grant's Space or its type, the line's alone.
@@ -630,6 +662,9 @@ export function inputsOf(ctx: Context, pattern: Pattern, operation: ClientOperat
  */
 const OF_THE_SPACE_SAID: ReadonlySet<string> = new Set<OperationId>(['deleteDocument', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'addMember', 'removeMember']);
 
+/** Whether an operation is one of these: its line names its Space, or its folder's manifest names one alone. */
+export const ofTheSpaceSaid = (operation: ClientOperation): boolean => OF_THE_SPACE_SAID.has(operation.operationId);
+
 /**
  * Refuses a line that takes a thing away from a Space, or gives or takes a person's access to it, and leaves the CLI to choose which: one that
  * names none has the manifest's where the manifest names one alone. Of several none is taken, since the first may not be the one meant: a thing
@@ -638,7 +673,7 @@ const OF_THE_SPACE_SAID: ReadonlySet<string> = new Set<OperationId>(['deleteDocu
  * opened for it, by the flag that names the Space.
  */
 export function spaceNamed(ctx: Context, { pattern, operation, parsed }: CommandLine): void {
-    if (!OF_THE_SPACE_SAID.has(operation.operationId) || [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId')) return;
+    if (!ofTheSpaceSaid(operation) || [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId')) return;
     const [command, spaces, named] = [pattern.view.command, new Set(ctx.manifest?.spaces), 'say which with --space <spaceId>'];
     if (spaces.size > 1) usage(`${command} names no Space, and this folder's manifest names ${spaces.size}: ${named}`);
     if (spaces.size === 0) throw refusedHere('invalid_request', 'fix_request', 'An input the operation requires is missing', `${command} names no Space, and no manifest of this folder names one: ${named}`);

@@ -1,6 +1,6 @@
 // The watch's one statement a round on the database: read-only, as the core's role, straight to the database
 // and never through the pooler, whose sessions are the requests'. It reads what the worker owes and has not done -- a deletion's mark past
-// its kept period, an account's erasure unfinished, the ingest's oldest job ready --, whether the worker listens on each of its channels,
+// its kept period, a person's erasure unfinished, the ingest's oldest job ready --, whether the worker listens on each of its channels,
 // the statements waiting on a lock, and the log archive's counters; counts and instants alone, never a row's id or value.
 
 import { spawn } from 'node:child_process';

@@ -20,8 +20,9 @@ An owner or an administrator may also, under an ordinary session, delete another
 their own, forget another writer's memory its turn proposed ([The chat](chat.md)).
 The names given to a project, a Space, an app or a key, and a Space's description, are kept as written: no masking reads them, so they
 should name no person.
-A project's name and a Space's name are 3 to 200 UTF-16 code units long, spaces at either end kept and counted; a Space's description is
-2,000 UTF-16 code units at most. A creation outside these bounds is refused, `400 invalid_request`.
+A project's name and a Space's name have three characters at the least and 200 at the most, spaces at either end kept and counted, and a
+Space's description 2,000 at the most: each counted in UTF-16 code units, where an emoji is two or more. A creation outside these bounds is
+refused, `400 invalid_request`.
 The project's own settings are its switch of records and its masking profile: [What it is and how it works](how-it-works.md) and
 [Masking and the clear](masking.md) say what each does.
 

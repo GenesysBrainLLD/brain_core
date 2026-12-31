@@ -224,7 +224,7 @@ export const PROBLEMS = Object.freeze({
         'Propose the erasure again (proposeErasure), and confirm at its generation.'),
     not_proposed: spec(409, 'fix_request', false, 'An id confirmed is not one the proposal holds at the generation named',
         'Confirm only ids the proposal holds at the generation named (proposeErasure).'),
-    erasure_not_found: spec(404, 'none', false, 'No erasure of the project under this id', 'Name an erasure by the erasureId its confirmation gave.'),
+    erasure_not_found: spec(404, 'none', false, 'No erasure of the project under this id', 'Name an erasure by the erasureId its confirmation gave, or one listErasures lists.'),
     account_not_found: spec(404, 'none', false, 'No person of the project, and no writer of it, under this subject',
         'Name a person or a writer of the project by her subject.'),
     person_request_not_found: spec(404, 'none', false, "No request of the person's under this id",
@@ -330,7 +330,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     credential_file_exposed: client("Make the file it names the user's alone, at 0600, with no ACL that lets another read it."),
     credential_not_stored: client(
         "Where the detail calls the store unconfirmed and says how to check it, check it first, and recover, by its recovery or template, only where the store does not hold the credential. Run the recovery it names once what failed the store is resolved, never the same command again, or where it names none, its template with <path> given, where it gives one. A sign-in on macOS can use a keychain file of the profile's own: give its whole gb profile add line again, its --keychain that file, and --force."),
-    another_credential_named: client("Run it naming no other credential in the environment, or for gb auth logout a session's own file (GB_CREDENTIALS)."),
+    another_credential_named: client("Run it naming no other credential in the environment, or for gb auth logout and gb auth rotate-key a session's own file (GB_CREDENTIALS), the rotation's with --out a new file."),
     keychain_failed: client('Unlock the keychain and run the command again, or store the secret in a file (--out <path>).'),
     keychain_item_exists: client('Rotate the key the keychain holds (--replaces <keyId>), or store the new one in a file (--out <path>).'),
     keychain_missing: client("Create the profile's keychain, or give its whole gb profile add line again, its --keychain a file that exists, and --force."),
@@ -352,7 +352,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     out_unwritable: client('Name a path in a folder the user may write, on a disk with room, then run the command again.'),
     restart_login: client(
         "Sign in again (createSession) asking the session's use the command takes: the data plane's, or the administrator's under gb --admin."),
-    interrupted: client('Follow the job again (gb jobs get <jobId> --wait): it runs on, the wait alone was interrupted.'),
+    interrupted: client('Follow the job again (gb jobs get <jobId> --wait, or --wait-all to the end of its last stage), which runs on, or, where the command followed none, run it again.'),
     document_incomplete: client('Report it to the operator with its detail: the pages the core admitted are not the document whole.'),
     document_plan_invalid: client('Read the plan it names, or remove it to send the document as a new one.'),
     key_not_accepted: client('Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.'),

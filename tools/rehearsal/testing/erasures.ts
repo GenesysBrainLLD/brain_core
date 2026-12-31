@@ -4,7 +4,7 @@
 // what she wrote and ends once the requests begun before it are over. What names no one of them stays as it was.
 
 import { REDACTED } from '../../../packages/gbtag/src/index.ts';
-import { texts, Refused, type Answers } from './core.ts';
+import { paged, texts, Refused, type Answers } from './core.ts';
 import { classOf, stepAsked, stepped } from './identities.ts';
 import { familyOf, tagsOf } from './masking.ts';
 import { changed, deleted, retired } from './memory.ts';
@@ -110,6 +110,9 @@ export function attempted(state: State, project: Project, erasureId: string): vo
     state.due.push({ at: state.now + (account === null ? PERSON_MS : ACCOUNT_MS), work: 'erasure', project: project.projectId, id: erasureId });
 }
 
+/** The state an erasure is in. */
+const stateOf = ({ finishedAt, attempts }: Erasure): string => (finishedAt !== null ? 'erased' : attempts === 0 ? 'confirmed' : 'erasing');
+
 export const ERASURES: Answers = {
     /** A person's, by one of her identities: the class it is of, each with the first passage that names it. */
     proposeErasure({ project, input }) {
@@ -132,10 +135,15 @@ export const ERASURES: Answers = {
         state.due.push({ at: state.now + BEGUN_MS, work: 'erasure', project: project.projectId, id: erasure.erasureId });
         return { status: 'Accepted', erasureId: erasure.erasureId, state: 'confirmed', repeated: false };
     },
+    listErasures({ project, input }) {
+        const asked = input.state === undefined ? null : String(input.state).split(',');
+        const listed = project.erasures.map((e) => ({ erasureId: e.erasureId, state: stateOf(e), confirmedAt: e.confirmedAt, finishedAt: e.finishedAt }));
+        return paged(listed.filter(({ state }) => asked?.includes(state) ?? true), 'erasureId', input);
+    },
     getErasure({ project, input }) {
-        const { erasureId, generation, attempts, lastFailure, confirmedAt, finishedAt, done, outcome } = find(project, String(input.erasureId));
-        const state = finishedAt !== null ? 'erased' : attempts === 0 ? 'confirmed' : 'erasing';
-        return { erasureId, generation, state, steps: STEPS.map((name, i) => ({ name, done: i < done })), attempts, lastFailure, confirmedAt, finishedAt, outcome: finishedAt === null ? null : outcome };
+        const erasure = find(project, String(input.erasureId));
+        const { erasureId, generation, attempts, lastFailure, confirmedAt, finishedAt, done, outcome } = erasure;
+        return { erasureId, generation, state: stateOf(erasure), steps: STEPS.map((name, i) => ({ name, done: i < done })), attempts, lastFailure, confirmedAt, finishedAt, outcome: finishedAt === null ? null : outcome };
     },
     getErasureRecipients({ project, input }) {
         const { erasureId, recipients } = find(project, String(input.erasureId));

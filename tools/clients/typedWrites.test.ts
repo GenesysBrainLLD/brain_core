@@ -144,12 +144,13 @@ test('@lesson through the CLI: a type declared with its whole contract is the on
     const admin = world.sdk({ kind: 'session', bearer, clientKey: key, use: 'admin' });
     const [authorized, answered] = [world.provider.authorizations.length, world.h.answered.length];
     for (const [member, value, detail] of [
-        ['fields', 'berth,pilot', '--fields is a JSON list, the whole list as one value: what it was given is no JSON'], ['subject', ['berth'], '--subject[0]: a string, not array'],
-        ['personalValues', [{ field: 'fee' }], '--personal-values[0]: lacks person'],
+        ['fields', 'berth,pilot', /^--fields is a JSON list, the whole list as one value: what it was given is no JSON; a right one: --fields '\[\{/u],
+        ['subject', ['berth'], /^--subject\[0\]: a string, not array; a right one: --subject [a-z]/u], ['personalValues', [{ field: 'fee' }], /^--personal-values\[0\]: lacks person; a right one: --personal-values '\[\{/u],
     ] as const) {
         const run = await world.gb(['--admin', ...declaring({ ...STAY, [member]: value })]);
         const problem = JSON.parse(run.stdout) as { readonly code: string; readonly detail: string };
-        assert.deepEqual([run.status, problem.code, problem.detail], [2, 'usage', detail], run.stdout + run.stderr);
+        assert.deepEqual([run.status, problem.code], [2, 'usage'], run.stdout + run.stderr);
+        assert.match(problem.detail, detail);
     }
     assert.deepEqual([world.provider.authorizations.length, world.h.answered.length], [authorized, answered], 'no session opened, no request made');
 
@@ -186,8 +187,8 @@ test('@lesson typed in gb --admin\'s shell, a declaration\'s JSON is read whole,
     const declared = await world.sdk({ kind: 'session', bearer, clientKey: key, use: 'admin' }).declareType({ projectId, ...SURVEY } as never) as { typeId: string };
     const spaced = (value: unknown) => JSON.stringify(value, null, 1).replaceAll('\n', ' ');
     const authorized = world.provider.authorizations.length;
-    const run = await world.gb(['--admin'], { stdin: [
-        `types declare --name quoted_stay --description Stays. --fields '${spaced(STAY.fields)}' --unit-key berth,pilot --subject='${spaced(STAY.subject)}' --succession each --period '${spaced(STAY.period)}'`,
+    const run = await world.gb(['--admin', '--no-keep'], { stdin: [
+        `types declare --name quoted_stay --description Stays. --fields '${spaced(STAY.fields)}' --unit-key ${spaced(['berth', 'pilot'])} --subject='${spaced(STAY.subject)}' --succession each --period '${spaced(STAY.period)}'`,
         `types declare --name bare_stay --description Stays. --fields ${spaced(STAY.fields)} --personal-values ${spaced(STAY.personalValues)} --unit-key= --subject [ ] --succession each`,
         `types state ${declared.typeId} --type-version 1 --state closed`, '',
     ].join('\n') });
