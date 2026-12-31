@@ -2060,7 +2060,6 @@
 {"test_file":"services/core/src/repositories/typedErasure.test.ts","module":"services/core/src/ingest/document/stageThree.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/typedErasure.test.ts","module":"services/core/src/ingest/document/stageTwo.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/typedErasure.test.ts","module":"services/core/src/repositories/copiedMaterial.ts","kind":"lesson"}
-{"test_file":"services/core/src/repositories/typedErasure.test.ts","module":"services/core/src/repositories/nameTags.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/typedErasure.test.ts","module":"services/core/src/repositories/storeErasure.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/typedErasure.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/typedErasure.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
