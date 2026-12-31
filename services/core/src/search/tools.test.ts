@@ -16,7 +16,7 @@ import { failureCode } from '../repositories/postgresError.ts';
 import {
     readAgentContext, readAnswerMaterial, readCountedPassages, readCountedRecords, readUnitHistory, readLinesAsRows, readNamePairs, readPassagePlaces, readRecordPlaces, readRoles, readTableLines,
     readTraversal, readWrittenAsOne,
-    searchRecords, type LineFilter, type StoreRead,
+    searchRecords, ROLES_LISTED, type LineFilter, type StoreRead,
 } from '../repositories/storeReads.ts';
 import { interleavedClient } from '../repositories/testing/interleaved.ts';
 import { sessionProof } from '../repositories/testing/classesWorld.ts';
@@ -2083,6 +2083,23 @@ test('@lesson of a name that rows write under two tags a read gives the one that
         assert.deepEqual([await given({ ...AS_QUILL, leaves: ['PERSON', 'ORGANIZATION'] }), await given({ ...AS_QUILL, leaves: ['PERSON', 'LOCATION'] })], [whole(firm), whole(place)]);
         assert.ok(!JSON.stringify(await given(AS_QUILL)).includes(who(x)), 'never by a tag that no row writes');
     } finally { for (const id of docs) await deleteDocument(id); await s.sql`DELETE FROM core.entity_identity WHERE project_id = ${PROJECT} AND entity_id = ANY(${names.map((n) => hex(n, 16))}::text[])`; }
+});
+
+// @lesson -- red with a list in the order of the tags that its names are given under (storeReads.ts, readRoles; tools.ts, formsOf, `least`): what a place's tag puts among the first, given by a
+// person's, which comes after every firm's, is left out of a list that is cut.
+test('@lesson a list that is cut keeps a role and a form at the place of the first of their writings, whichever tag they are given under', async () => {
+    const x = 0xb31, [place, person] = ['LOCATION', 'PERSON'].map((type) => tag(type, x)) as [string, string], [host, long] = [ORG(0xb32), ORG(0xb33)], docs = [documentId(0x8020), documentId(0x8021)] as const;
+    const met = (...roles: readonly string[]): RecordSpec => ({ type: 'event', passage: 1, statement: 'They met.', fields: { name: 'They met.' }, participants: roles.map((role) => [host, role] as const) });
+    const firms = Array.from({ length: ROLES_LISTED + 2 }, (_, n) => ORG(0xb40 + n));
+    await s.sql`INSERT INTO core.entity_identity ${s.sql({ project_id: PROJECT, entity_id: hex(x, 16), entity_class: 'name', entity_type: 'PERSON', commitment: hex(x, 16).repeat(4) })}`;
+    await writeDocument({ id: docs[0], owner: WREN, published: true, passages: [{ page: 1, text: 'Minutes.' }], records: [met(`agent for ${place}`, `agent for ${person}`), ...firms.map((firm) => met(`agent for ${firm}`))],
+        forms: [[tag('LOCATION', 0xb33), place], ...firms.slice(0, 9).map((firm) => [long, firm] as const)] });
+    await writeDocument({ id: docs[1], owner: WREN, published: true, passages: [{ page: 1, text: 'Minutes.' }], records: [], forms: [[tag('PERSON', 0xb33), person]] });
+    try {
+        const [{ roles, roles_total }, form] = [await answered<EntityReply>(entity(s.db, AS_QUILL, { tag: host })), await answered<EntityReply>(entity(s.db, AS_QUILL, { tag: long }))];
+        assert.deepEqual([roles[0]!.role, roles.length < roles_total], [`agent for ${person}`, true]);
+        assert.deepEqual([form.written_as_one_with![0], form.written_as_one_with_total], [{ ...form.written_as_one_with![0], tag: person }, 10]);
+    } finally { for (const id of docs) await deleteDocument(id); await s.sql`DELETE FROM core.entity_identity WHERE project_id = ${PROJECT} AND entity_id = ${hex(x, 16)}`; }
 });
 
 // @lesson -- red with a path's next step reaching the records of a name under the one tag its last record listed it by (storeReads.ts, reachedAs), with

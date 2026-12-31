@@ -1819,8 +1819,9 @@ export async function readRoles(db: Executor, read: StoreRead & ClassRead & Said
         .where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters), isNotNull(memories.typeVersion),
             read.typeName === undefined ? undefined : eq(memories.memoryType, read.typeName),
             read.participant === undefined ? undefined : isTagOf(recordParticipants.participant, read.participant, classes), classes?.held))
+        // Of as many records, by the least of its writings, whichever is given: a list cut leaves out no role that one of them would put in it.
         .groupBy(inOneWriting(recordParticipants.role))
-        .orderBy(desc(sql`2`), asc(sql`1`)).limit(ROLES_LISTED);
+        .orderBy(desc(sql`2`), asc(sql`pg_catalog.min(${recordParticipants.role})`)).limit(ROLES_LISTED);
     return {
         roles: rows.map(({ role, records, writers, saidIn }) => ({ role, records, writers: (writers ?? []).map(([ownerKind, ownerId, speaker]) => ({ ownerKind, ownerId, speaker })),
             saidIn: saidIn === null ? null : [saidIn[0]!, Number(saidIn[1]), saidIn[2]!, saidIn[3]!, saidIn[4]!, saidIn[5]!] satisfies SaidIn as SaidIn })),

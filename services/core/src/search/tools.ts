@@ -951,7 +951,10 @@ const totalsOf = (places: ReadonlyMap<string, { passages: number; records: numbe
 async function formsOf(db: Executor, read: StoreRead & ClassRead, form: string, options: ToolOptions): Promise<Forms> {
     const rows = await everyRow((after) => readWrittenAsOne(db, { ...read, ...saidFor(options), forms: [form], classOf: form, take: { after, rows: WHOLE } }));
     const givenAs = (text: string, given: (typeof rows)[number]['given']) => (oneWriting(text) === oneWriting(form) ? form : given?.[oneWriting(text)] ?? text);
-    const pairs = rows.map((row) => ({ ...row, longForm: givenAs(row.longForm, row.given), shortForm: givenAs(row.shortForm, row.given) }));
+    // Each form as it is given, by the least of its writings, which is its place in the list: a list cut leaves out no form that one of them would put in it.
+    const least = new Map<string, string>();
+    const written = (text: string, row: (typeof rows)[number]) => { const one = givenAs(text, row.given), was = least.get(one); if (was === undefined || text < was) least.set(one, text); return one; };
+    const pairs = rows.map((row) => ({ ...row, longForm: written(row.longForm, row), shortForm: written(row.shortForm, row) }));
     const writers = new Map<string, Writer[]>();
     for (const pair of pairs) for (const f of [pair.longForm, pair.shortForm]) writers.set(f, [...writers.get(f) ?? [], pair]);
     const saidIn = new Map<string, readonly SaidIn[]>();
@@ -972,7 +975,7 @@ async function formsOf(db: Executor, read: StoreRead & ClassRead, form: string, 
             leads(other, pair, saidIn.get(one));
         }
     }
-    const sorted = (forms: ReadonlySet<string>) => [...forms].filter((f) => f !== form).sort();
+    const sorted = (forms: ReadonlySet<string>) => [...forms].filter((f) => f !== form).sort((a, b) => (least.get(a)! < least.get(b)! ? -1 : 1));
     return { forms: [...sorted(mine), ...sorted(theirs).filter((f) => !mine.has(f))], writers, saidIn };
 }
 
