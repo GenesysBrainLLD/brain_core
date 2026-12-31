@@ -166,7 +166,7 @@ function planOf(path: string, text: string, pages: readonly string[], named: str
     }
     // One that reads and does not hold together is never followed: a stop moved past a page no run sent, or another document's id in it,
     // would send the rest under it and print the document whole, a page lost. Its version lists every page of the file, for the core retires
-    // the ones it does not; its stop names that version, or none where the pages are sent alone, and closes none, which no line of the CLI asks.
+    // the ones it does not; its stop names that version, or none where the pages are sent alone, and closes none, which no file's line asks.
     const problem = !PDF_DOCUMENT_ID.test(plan.sourceDoc) ? 'its sourceDoc is no document\'s id'
         : named !== undefined && named !== plan.sourceDoc ? `its sourceDoc is ${plan.sourceDoc}, and the file's ${named}`
             : plan.version !== undefined && plan.version.pages !== listOf(pages) ? 'its version is not of every page of the document'
@@ -303,8 +303,8 @@ async function endedWithoutItsPages(run: CommandRun, projectId: string, first: {
 }
 
 /**
- * What to run where a version of the document sent whole is open, which takes no page sent alone. The core's own step names what a program
- * gives, the version closed by the page, and no line of the CLI's does: here the line that completes that version, or the one that sends the
+ * What to run where a version of the document sent whole is open, which takes no page sent alone. The core's own step is to name that version
+ * closed in the page's provenance, which a line that sends a file does not take: here the line that completes it, or the one that sends the
  * file as a newer one, under the document's id where the file does not name it.
  */
 const pastOpenVersion = (sourceDoc: string, named: boolean): string => 'To complete the version that is open, send its last pages, with gb by the line with --whole that left it so, '

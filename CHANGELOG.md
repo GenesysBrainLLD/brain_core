@@ -106,9 +106,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - On Linux, where the keychain's tool failed at once, `gb mcp serve` gave its host the list of tools to keep for five minutes, as where
   there is no key: the host may now ask for it again at once.
 - Where a version of the document is open, `gb memories ingest --document` says which line to run. Its refusal, `version_open`, said to
-  name the version closed in the page's provenance, which no flag of `gb` does. It now says to complete that version, or to send the file
-  with `--whole`, as a newer one. And `gb` forgets how far it had come: a run again sends every page of the file, for the version once whole
-  takes the place of those sent before it.
+  name the version closed in the page's provenance, which that line does not take. It now says to complete that version, or to send the
+  file with `--whole`, as a newer one. And `gb` forgets how far it had come: a run again sends every page of the file, for the version once
+  whole takes the place of those sent before it.
 
 ## [1.0.3] - 2026-12-30
 

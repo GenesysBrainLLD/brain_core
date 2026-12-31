@@ -64,9 +64,9 @@ test('@lesson a run stopped at a page that another key of the app sent, and was 
     assert.deepEqual([again.status, numbers(again), await jobsOf(world, projectId)], [0, [1, 2, 3], 3], again.stdout + again.stderr);
 });
 
-// @lesson -- red with the core's own step for a version that is open (packages/surface/src/problems.ts, version_open), the version closed by the
-// page, which no line of the CLI's does; and with the plan of the pages refused kept (apps/cli/src/commands/memories.ts): the line with --whole that
-// the step gives is refused by it.
+// @lesson -- red with the core's own step for a version that is open (packages/surface/src/problems.ts, version_open), to name it closed in the page's
+// provenance, which a line that sends a file does not take; and with the plan of the pages refused kept (apps/cli/src/commands/memories.ts): the line
+// with --whole that the step gives is refused by it.
 test('@lesson a page sent alone while a version is open is refused with a line to run: the one that completes the version, or the same with --whole, which takes its place -- under the document\'s id where the file names none -- and each is taken', async (t) => {
     const s = await setting(t);
     const { world, as, projectId } = s;
