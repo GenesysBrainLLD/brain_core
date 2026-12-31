@@ -2207,6 +2207,39 @@ test('@lesson after a brief that began at once and was lost as the one before it
     letGo();
 });
 
+// @lesson -- red with a firing for a brief held to the recovery's interval from anything but the last recovery, or the start (ingestWorker.ts, recoveredOn): a worker started
+// long after its clock did, or past its first recovery, brought a recovery and its sweeps with each brief that waited.
+test('@lesson the firing for a brief that waited brings no recovery with it, in a worker started long after its clock did as in one whose recovery came a moment before', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const past = async () => (await s.sql`SELECT 1 FROM core.ingest_jobs WHERE finished_at < ${new Date(T0 - 86_400_000).toISOString()}::timestamptz`).length;
+    /** A page alone at T0 + `at`, its brief written at its instant by the timer's firing; beside them a stage past its retention, which a recovery's sweep deletes. */
+    const briefed = async (w: Awaited<ReturnType<typeof worker>>, memory: number, at: number) => {
+        await handWrittenStages(p).finished(`past ${memory}`, 1, T0 - 2 * 86_400_000, T0 - 2 * 86_400_000);
+        const page = aPage(p, memory, `pdf_${memory.toString(16).padStart(16, '0')}`, 1);
+        await enqueueIngestJob(s.db, page, new Date(T0 + at));
+        await until(t, () => w.timer.armed().includes(10_000), 'a timer armed for the brief that waits');
+        w.setNow(at + 10_000);
+        w.timer.fireUpTo(10_000);
+        await until(t, async () => (await briefOf(page)).state === 'succeeded', 'its brief written');
+    };
+    const late = await worker(t, { briefWait: BRIEF_WAIT_HERE });
+    late.advance(600_000);
+    await late.worker.start();
+    await until(t, () => late.timer.armings() === 2, 'the worker idle after its start');
+    await briefed(late, 4911, 600_000);
+    assert.equal(await past(), 1, 'in a worker started late');
+    await late.worker.close({ drainMs: 1 });
+
+    const recovered = await waitingWorker(t);
+    recovered.setNow(300_000);
+    assert.equal(recovered.timer.fireUpTo(300_000), 1, 'the timer armed for the recovery');
+    await until(t, () => recovered.timer.armed().includes(300_000), 'the timer armed for the next recovery');
+    assert.equal(await past(), 0, 'the control: a recovery deletes it');
+    await briefed(recovered, 4912, 300_000);
+    assert.equal(await past(), 1, 'in a worker whose recovery came a moment before');
+});
+
 test('a document deleted while its brief waits: at its instant the brief finds none, and ends with no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
