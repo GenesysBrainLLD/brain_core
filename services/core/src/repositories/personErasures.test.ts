@@ -89,11 +89,11 @@ async function stored(w: Awaited<ReturnType<typeof stageWorld>>, content: string
 }
 
 // @lesson -- red with what stands beside her sought on the pages that write her as a person alone (personErasures.ts, `in_passage`): of a card's line, which wrote her name before a
-// sentence said who she is, the e-mail is not proposed; red with the whole page's proposed, another contact's e-mail among it; or with a candidate's passage sought by the tag that its
+// sentence said who she is, the e-mail is not proposed; red with the whole page's proposed, another contact's e-mail among it, or another name that her passage writes; or with a candidate's passage sought by the tag that its
 // registry's type makes alone (storeErasure.ts, candidatePassages): she is shown in no passage.
 test('@lesson where a passage names her under another type than a person\'s, the values beside her are its own, and none of the rest of its page; and the passage a candidate is shown in is one that writes it under any of its tags', async () => {
     const w = await stageWorld(s), byOwner = { projectId: w.projectId, admin: w.owner };
-    const line = `TEST CARD [LOCATION_${H}] [EMAIL_${M}]`;
+    const line = `TEST CARD [LOCATION_${H}] [ORGANIZATION_${'c4'.repeat(8)}] [EMAIL_${M}]`;
     const page = await stored(w, `${line}\n\nTEST [PERSON_${A}] writes from [EMAIL_${B}].`, { inPart: [H] });
     // A firm's page, with a phone too, which is no candidate of an erasure of the firm.
     await stored(w, `TEST [ORGANIZATION_${O}] answers at [PHONE_${P}].`);
