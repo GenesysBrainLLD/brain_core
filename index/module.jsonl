@@ -256,7 +256,7 @@
 {"path":"services/core/src/answer/direct.test.ts","service":"core","layer":"service","owner":"core/service","loc":516,"is_test":true}
 {"path":"services/core/src/answer/direct.ts","service":"core","layer":"service","owner":"core/service","loc":63,"is_test":false}
 {"path":"services/core/src/answer/private.test.ts","service":"core","layer":"service","owner":"core/service","loc":1459,"is_test":true}
-{"path":"services/core/src/answer/private.ts","service":"core","layer":"service","owner":"core/service","loc":817,"is_test":false}
+{"path":"services/core/src/answer/private.ts","service":"core","layer":"service","owner":"core/service","loc":823,"is_test":false}
 {"path":"services/core/src/answer/prompts.ts","service":"core","layer":"service","owner":"core/service","loc":744,"is_test":false}
 {"path":"services/core/src/answer/reads.test.ts","service":"core","layer":"service","owner":"core/service","loc":572,"is_test":true}
 {"path":"services/core/src/answer/reads.ts","service":"core","layer":"service","owner":"core/service","loc":594,"is_test":false}
@@ -677,7 +677,7 @@
 {"path":"services/core/src/repositories/storeReadRuleRows.test.ts","service":"core","layer":"data","owner":"core/data","loc":516,"is_test":true}
 {"path":"services/core/src/repositories/storeReadRuleTools.test.ts","service":"core","layer":"data","owner":"core/data","loc":177,"is_test":true}
 {"path":"services/core/src/repositories/storeReadTraversal.test.ts","service":"core","layer":"data","owner":"core/data","loc":305,"is_test":true}
-{"path":"services/core/src/repositories/storeReads.ts","service":"core","layer":"data","owner":"core/data","loc":3911,"is_test":false}
+{"path":"services/core/src/repositories/storeReads.ts","service":"core","layer":"data","owner":"core/data","loc":3914,"is_test":false}
 {"path":"services/core/src/repositories/stringRules.test.ts","service":"core","layer":"data","owner":"core/data","loc":326,"is_test":true}
 {"path":"services/core/src/repositories/testing/apiKeyWorld.ts","service":"core","layer":"data","owner":"core/data","loc":135,"is_test":false}
 {"path":"services/core/src/repositories/testing/changeOwners.ts","service":"core","layer":"data","owner":"core/data","loc":10,"is_test":false}

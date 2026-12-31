@@ -263,11 +263,17 @@ function readCall(call: unknown, ledger: ResultLedger): Asked {
 
 // ------------------------------------------------------------------------------------------------------------- the rows of table lines
 
-/** A value of a unit stated twice, as a reply names it: its latest stated line's document, table and line, its cell as written, its document's day. */
+/**
+ * A value of a unit stated twice, as a reply names it: its latest stated line's document, table and line, its cell, a name in it by the tag that its reader
+ * is shown it by, its document's day.
+ */
 export type StatedLineSaid = { readonly document: string; readonly table: number; readonly line: number; readonly value: string | null; readonly day: string | null };
-/** A unit whose lines give values no proof orders: its text as written, each value, the latest stated first, how many where more than shown. */
+/** A unit whose lines give values no proof orders: its text, a name in it so too, each value, the latest stated first, how many where more than shown. */
 export type UnitStatedTwice = { readonly unit: string; readonly values: readonly StatedLineSaid[]; readonly values_total?: number };
-/** A unit of one value whose lines show other labels: its text as written, each labels' latest line with them and what it holds, the one taken first, how many where more. */
+/**
+ * A unit of one value whose lines show other labels: its text, a name in it so too, each labels' latest line with them and what it holds, the one taken first,
+ * how many where more.
+ */
 export type UnitLabelledTwice = {
     readonly unit: string; readonly lines: ReadonlyArray<StatedLineSaid & { readonly labels: readonly string[]; readonly holds: 'taken' | 'same' | 'superseded' }>;
     readonly lines_total?: number;

@@ -1065,17 +1065,20 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
 }
 /** The units a read shows at most of those stated twice, and of each unit its values: provisional. */
 export const TWICE_SHOWN = 4;
-/** A line as a unit stated twice names it: its document's facts and declared speaker, its address, its value's cell as stored, its document's day; and, asked, its document's version and its write. */
+/**
+ * A line as a unit stated twice names it: its document's facts and declared speaker, its address, its value's cell, a name in it by the tag that its reader is
+ * shown it by (nameTags.ts, asShown), its document's day; and, asked, its document's version and its write.
+ */
 export type StatedLine = {
     readonly projectId: string; readonly clusterId: string; readonly documentId: string; readonly ownerKind: string; readonly ownerId: string;
     readonly spacePublication: unknown; readonly speaker: string | null; readonly tableNo: number; readonly lineNo: number; readonly cell: string | null;
     readonly day: string | null; readonly version?: number; readonly write?: string | null;
 };
-/** A unit whose lines give values no proof orders at the day: its text as stored, each value's latest stated line, the latest stated first, how many. */
+/** A unit whose lines give values no proof orders at the day: its text, a name in it so too, each value's latest stated line, the latest stated first, how many. */
 export type StatedTwice = { readonly unit: string; readonly values: readonly StatedLine[]; readonly valuesTotal: number };
 /** A line of a unit labelled otherwise: as a unit stated twice names one, its labels beside it, and whether it is taken, gives the value taken, or one it superseded. */
 export type LabelledLine = StatedLine & { readonly labels: readonly string[]; readonly holds: 'taken' | 'same' | 'superseded' };
-/** A unit of one value whose lines show other labels: its text as stored, each labels' latest stated line, the one taken first, how many. */
+/** A unit of one value whose lines show other labels: its text, a name in it so too, each labels' latest stated line, the one taken first, how many. */
 export type LabelledTwice = { readonly unit: string; readonly lines: readonly LabelledLine[]; readonly linesTotal: number };
 const LINE_ROW_FIELDS = ['projectId', 'clusterId', 'documentId', 'ownerKind', 'ownerId', 'spacePublication', 'speaker', 'version', 'tableNo', 'lineNo', 'page', 'ordinal',
     'value', 'unit', 'labels'] as const;
@@ -2974,7 +2977,7 @@ export function besideShownAgain(db: Executor, projectId: SQLWrapper, entries: S
  */
 const frontMatches = (front: SQL, read: RecordFilter & Pick<HoldsAt, 'heldIn'>): SQL | undefined => {
     type Test = { readonly field: string; readonly passes: (value: SQL) => SQL };
-    // Each name in one writing, however many a text holds: a front writes a value as its latest statement does, not as the one that chose the unit.
+    // Each name in one writing, however many a text holds: a front gives a value by the tag that its reader is shown, which the statement that chose the unit need not write.
     const tests: Test[] = [...(read.fieldEquals ?? []).map((f) => ({ field: f.field, passes: (value: SQL) => sameText(inOneWriting(value), oneWriting(f.value)) })),
         ...(read.fieldHolds ?? []).map((f) => ({ field: f.field, passes: (value: SQL) => (asksATag(f.text) ? stores(inOneWriting(value), oneWriting(f.text)) : holdsText(value, f.text)) }))];
     const occurrence = sql`((${front}) -> 'occurrence') IS NOT NULL`;
