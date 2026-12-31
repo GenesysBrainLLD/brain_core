@@ -430,7 +430,8 @@ export const logout: Handler = {
         } finally {
             ended = await endAdministratorsToo(ctx, run, kept);
         }
-        if (stored instanceof GenesysBrainError && !ended) throw stored;
+        if (left !== null && (file === null || ending.left?.unread !== true)) throw left;
+        sayLeft(ctx, left);
         return EXIT.ok;
     },
 };

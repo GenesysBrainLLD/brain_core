@@ -261,7 +261,9 @@ test('@lesson gb auth rotate-key --out puts the session of the file GB_CREDENTIA
     const [text, held, stored, rows] = [readFileSync(file, 'utf8'), valuesOf(file), storedSession(world), await sessionsOf(world)];
     const theirs = sha256(held.GB_SESSION!);
     const run = await world.gb(['auth', 'rotate-key', '--out', next], { env: { GB_CREDENTIALS: file } });
-    assert.deepEqual([run.status, run.stdout, run.stderr], [0, '', `gb: the session's key is rotated: name ${next}, which keeps the session with the new one, in GB_CREDENTIALS from now on, and delete ${file}, whose key proves the session no more\n`]);
+    assert.deepEqual([run.status, run.stdout, run.stderr], [0, '',
+        'gb: the session\'s key is rotated: name the file of --out, which keeps the session with the new one, in GB_CREDENTIALS from now on, and delete the one it names now, whose key proves the session no more\n'],
+        'the two files by what names them: a path may hold a person\'s name');
     const fresh = valuesOf(next);
     assert.deepEqual([{ ...fresh, GB_CLIENT_KEY: '' }, statSync(next).mode & 0o777], [{ ...held, GB_CLIENT_KEY: '' }, 0o600], 'the same session, of the same person');
     const after = await sessionsOf(world);
