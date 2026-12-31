@@ -840,11 +840,21 @@ to go back: `git show <its tag>:deploy/README.md`.
 
 **Where the data stays as it is, each person's erasure ends first.** The release that runs ends an erasure by its own rules, and none runs
 it again: an older one may leave what the newer takes away. So the core is stopped only once the watch's `deletions.erasures` says `none
-unfinished` (section 11) or, without the watch, `gb erasures list --state confirmed,erasing --all` lists none, to an administrator of each
-project. `gb erasures get <erasureId>` tells the one that is not waited for, though the watch and the list go on giving it: its
-`lastFailure` is `handles_missing`, it has taken nothing, and it may never end ([Deletion](../docs/guide/deletion.md#a-persons-erasure)).
-Where the newer release cannot end one, as while its masker does not start, go back all the same: the older one ends it, and the notes say
-what that may leave.
+unfinished` (section 11) or, without the watch, once this gives `(0 rows)`. It counts them on the database, project by project, since
+running the installation makes nobody an administrator of its projects:
+
+```sh
+kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -c \
+  "SELECT project_id, owner_id, count(*) AS unfinished, count(*) FILTER (WHERE last_failure = 'handles_missing') AS not_waited_for
+   FROM core.person_erasures JOIN core.projects USING (project_id) WHERE finished_at IS NULL GROUP BY project_id, owner_id"
+```
+
+An erasure goes on by itself: ask again some minutes later. Where one stays, ask that project's administrators, its owner first, whose
+subject is `owner_id`: `gb erasures list --state confirmed,erasing --all` gives them its id, and `gb erasures get <erasureId>` what stopped
+it last, its `lastFailure`. One stopped by `handles_missing`, which `not_waited_for` counts, is not waited for, though the watch and the
+list go on giving it: it has taken nothing, and it may never end ([Deletion](../docs/guide/deletion.md#a-persons-erasure)). Where the newer
+release cannot end one, as while its masker does not start, go back all the same: the older one ends it, and the notes say what that may
+leave.
 
 Either way the source goes back to the older release's tag (`git checkout`), and the images' tags in the kustomization, and any setting that
 an upgrade has changed since, to what the folder's copy holds that was made as that release was left, `<installation>-<that release>`: after
