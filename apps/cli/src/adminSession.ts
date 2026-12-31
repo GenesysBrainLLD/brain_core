@@ -38,9 +38,9 @@ export const isKept = (credential: Credential): boolean => KEPT.has(credential);
 /** The account of a session's item: made of its bearer, so that no other session's item has it. */
 const accountOf = (bearer: string): string => createHash('sha256').update(['gb-admin-session/1', bearer].join('\0'), 'utf8').digest('hex').slice(0, 32);
 
-/** The items of a profile's administrator's sessions in the system's keychain (Context.adminKeychain), or null where the system has none. */
+/** The items of a profile's administrator's sessions in the system's keychain (Context.adminKeychain), or null where the system has none: a read that failed is refused, never taken for no item. */
 export const adminKeychainOf = (platform: string, profileName: string, profile: Profile): ServiceKeychain | null =>
-    systemKeychain(platform, profile.keychain ?? null, `${KEYCHAIN_SERVICE}/${profileName}/admin-session`);
+    systemKeychain(platform, profile.keychain ?? null, `${KEYCHAIN_SERVICE}/${profileName}/admin-session`, 'refused');
 
 /** What an item's value holds, or null for one that is no administrator's session of this profile's endpoint, in the CLI's form, with whose it is, an end and a key that loads. */
 async function keptIn(ctx: Context, value: string): Promise<Kept | null> {

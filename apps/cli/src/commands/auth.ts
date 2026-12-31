@@ -225,9 +225,15 @@ export async function closeAdminSession(ctx: Context): Promise<void> {
 /** What a command says of the administrator's sessions it could not end, or could not read: it did what it is for without them. */
 const sayAdministratorsLeft = (ctx: Context, error: unknown): void => printDiagnostic(ctx.io.streams)`gb: an administrator's session the keychain may keep for this profile was not ended: ${failureSaid(error)}; it ends 15 minutes from its sign-in at most, and gb --admin auth logout ends it before`;
 
+/** The administrator's sessions a command finds kept (adminSessionsKept), or null: a keychain that does not say what it keeps is said, and refuses nothing of what the command is for. */
+const administratorsKept = (ctx: Context): Promise<Awaited<ReturnType<typeof adminSessionsKept>> | null> => adminSessionsKept(ctx).catch((error: unknown) => {
+    sayAdministratorsLeft(ctx, error);
+    return null;
+});
+
 /** Those sessions ended beside what a command ends of its own, and said, `whose` they are where they are another's: whether any was. */
-async function endAdministratorsToo(ctx: Context, run: CommandRun, kept: Awaited<ReturnType<typeof adminSessionsKept>>, whose: '' | ', another person\'s,' = ''): Promise<boolean> {
-    const ended = await kept.end(run.options.signal) > 0;
+async function endAdministratorsToo(ctx: Context, run: CommandRun, kept: Awaited<ReturnType<typeof administratorsKept>>, whose: '' | ', another person\'s,' = ''): Promise<boolean> {
+    const ended = kept !== null && await kept.end(run.options.signal) > 0;
     if (ended) printDiagnostic(ctx.io.streams)`gb: the administrator's session the keychain kept${whose} is ended`;
     return ended;
 }
@@ -290,15 +296,26 @@ export const login: Handler = {
 };
 
 /**
- * `gb auth status`: the credential the environment or the keychain gives, as the core answers it; and, where the keychain is the one that
- * gives it, on the stderr whether it keeps an administrator's session of the profile beside it, and until when: never what holds it.
+ * On the stderr, whether the keychain keeps an administrator's session of the profile, and until when: never what holds it. A keychain that
+ * does not say is said, and refuses nothing here; but one that did not answer in its bound refuses the command where the credential it calls
+ * with is the keychain's too, which would only be waited for again.
  */
+async function sayAdministratorKept(ctx: Context): Promise<void> {
+    const say = printDiagnostic(ctx.io.streams);
+    try {
+        const kept = await keptAdminSession(ctx);
+        if (kept !== null) say`gb: the keychain keeps an administrator's session for gb --admin, until ${kept.until}; gb --admin auth logout ends it before`;
+    } catch (error) {
+        const named = ['GB_CREDENTIALS', 'GB_API_KEY', 'GB_CLIENT_KEY'].some((name) => setIn(ctx.io.env, name));
+        if (!named && error instanceof GenesysBrainError && error.code === 'keychain_unavailable') throw error;
+        say`gb: whether the keychain keeps an administrator's session is not known: ${failureSaid(error)}`;
+    }
+}
+
+/** `gb auth status`: the credential the environment or the keychain gives, as the core answers it, and whether an administrator's session is kept beside it. */
 export const status: Handler<Record<string, unknown>> = {
     async prepare(ctx, line) {
-        if (!ctx.globals.has('admin') && !['GB_CREDENTIALS', 'GB_API_KEY', 'GB_CLIENT_KEY'].some((name) => setIn(ctx.io.env, name))) {
-            const kept = await keptAdminSession(ctx);
-            if (kept !== null) printDiagnostic(ctx.io.streams)`gb: the keychain keeps an administrator's session for gb --admin, until ${kept.until}; gb --admin auth logout ends it before`;
-        }
+        if (!ctx.globals.has('admin')) await sayAdministratorKept(ctx);
         return inputsOf(ctx, line.pattern, line.operation, line.parsed);
     },
     async run(ctx, run, input) {
@@ -357,22 +374,18 @@ export const logout: Handler = {
         const file = ctx.io.env.GB_CREDENTIALS;
         if (file !== undefined && file !== '') {
             const { credential } = await fileSession(file, 'auth logout', 'end');
-            // The keychain is not where this session is: one that does not answer is said, and refuses nothing here.
-            const kept = await adminSessionsKept(ctx).catch((error: unknown) => {
-                sayAdministratorsLeft(ctx, error);
-                return null;
-            });
+            const kept = await administratorsKept(ctx);
             await run.client.deleteCurrentSession({}, { ...run.options, credential });
             printDiagnostic(ctx.io.streams)`gb: the session of ${whole(file)} is ended; the file still holds its bearer, of no use now: delete it`;
-            if (kept !== null) await endAdministratorsToo(ctx, run, kept);
+            await endAdministratorsToo(ctx, run, kept);
             return EXIT.ok;
         }
-        // Before the requests a keychain that refuses refuses the command, nothing changed.
-        const kept = await adminSessionsKept(ctx);
+        // Before the requests a keychain that refuses the session refuses the command, nothing changed.
         const stored = await keptSession(ctx, 'auth logout').catch((error: unknown) => {
             if (error instanceof GenesysBrainError && error.code === 'credential_missing') return error;
             throw error;
         });
+        const kept = await administratorsKept(ctx);
         // Each ended whether or not the core ends the other; with neither there, the command is refused.
         let ended = false;
         try {

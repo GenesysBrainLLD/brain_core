@@ -245,6 +245,38 @@ test('@lesson whose a kept session is: ended, and said, by the sign-in of anothe
 const ANOTHERS = 'gb: it is of another person than the one gb auth login signed in: gb --admin auth logout ends it, for the next gb --admin to sign in';
 const NOT_THEIRS = 'gb: the core refuses this to the person of the administrator\'s session the keychain keeps: to sign in as another, gb --admin auth logout ends it first';
 
+// @lesson -- red with a keychain's tool that failed taken for one that keeps nothing (apps/cli/src/adminSession.ts, adminKeychainOf), as
+// libsecret's ends with one status for both: whoever logs out believes the administrator's session ended; or with a status that says nothing
+// of a session kept beside the credential the environment names (commands/auth.ts, status).
+test('@lesson a keychain that cannot say what it keeps is not one that keeps nothing: gb auth logout says a session may be left and ends as it does without one, gb --admin auth logout is refused, gb auth status says it is not known; and says one kept whatever credential the environment names', async (t) => {
+    const { world, tool, admin, gb, kept } = await keptWorld(t);
+    const file = join(world.home, 'data.env');
+    ok(await gb(['auth', 'login', '--out', file]), 'a session in a file');
+    ok(await admin(['projects', 'list']), 'one kept');
+    const named = { env: { GB_CREDENTIALS: file } };
+    const code = (run: CliRun) => (JSON.parse(run.stdout) as { code?: string }).code ?? null;
+    const before = await gb(['auth', 'status'], named);
+    assert.deepEqual([before.status, said(before), code(before)], [0, [IS_KEPT], null], 'said beside a file\'s session');
+    const UNKNOWN = 'gb: whether the keychain keeps an administrator\'s session is not known: keychain_failed: secret-tool ended with status 1';
+    tool.answers('no bus');
+    const status = await gb(['auth', 'status'], named);
+    assert.deepEqual([status.status, status.stdout, said(status)], [0, before.stdout, [UNKNOWN]], 'answered all the same');
+    const bare = await gb(['auth', 'status']);
+    assert.deepEqual([bare.status, code(bare), said(bare)], [3, 'credential_missing', [UNKNOWN]]);
+    const logout = await gb(['auth', 'logout']);
+    assert.deepEqual([logout.status, code(logout), said(logout)], [3, 'credential_missing', [LEFT]], logout.stderr);
+    const own = await admin(['auth', 'logout']);
+    assert.deepEqual([own.status, code(own)], [1, 'keychain_failed'], own.stderr);
+    // The credential is the keychain's too, which does not answer in its bound: refused at the first wait, never waited for twice.
+    tool.answers('never');
+    tool.forget();
+    const slow = await gb(['auth', 'status'], { env: soon(tool.env) });
+    assert.deepEqual([slow.status, code(slow), tool.calls().length], [2, 'keychain_unavailable', 1], slow.stderr);
+    tool.answers('as it does');
+    const ended = await gb(['auth', 'logout'], named);
+    assert.deepEqual([ended.status, said(ended), kept()], [0, [ENDED_TOO], []], 'the control: the keychain answers, and both are ended');
+});
+
 // @lesson -- red with a command outside `gb --admin` that reads the administrator's item (apps/cli/src/main.ts, runOperation): a program a
 // person runs beside their work would act as the administrator; or with --no-keep that reads one or keeps one (commands/auth.ts,
 // openAdminSession).
