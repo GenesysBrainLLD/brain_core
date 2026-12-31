@@ -236,14 +236,6 @@
         "changelog": "`server/discover` and the refusal of a version list the five"
     },
     {
-        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:153: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
-        "says": [
-            "gb init: the table's, the declaration's",
-            "[1]: '...' -> \"... A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a person's access to it, names the Space (--space) where the manifest names several.\""
-        ],
-        "changelog": "`gb init` says so in its next step"
-    },
-    {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:227: @lesson every code of the problem table and of the clients' own table says its next step, the table's, at the CLI in JSON and in text and in both SDKs' refusal, the core's and the client's alike, never an operation's; a line given and its door say the door's",
         "says": [
             "+ 'model_provider_refused'"
@@ -299,31 +291,10 @@
         "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
     },
     {
-        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
-        "says": [
-            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
-        ],
-        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
-    },
-    {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
         "says": [
             "gb jobs get: the table's step, the declaration's",
             "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
-        ],
-        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:188: @lesson each MCP tool's description in tools/list ends with its operation's next step: the local server's, and the hosted one's",
-        "says": [
-            "local genesysbrain_get_job: An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back."
-        ],
-        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
-    },
-    {
-        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
-        "says": [
-            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
         ],
         "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
     },
@@ -513,7 +484,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/admin.test.ts:100: a signal ends gb --admin with its session closed: SIGTERM while its shell waits, the logout made, the status the shell's",
         "says": [
-            "Expected values to be strictly equal:",
             "1 -> 0"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
@@ -528,7 +498,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/adminShell.test.ts:58: the shell runs a command when its line arrives, the stdin still open, never asking for the stdin whole",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "- 'POST /v1/sessions'",
             "- 'DELETE /v1/sessions/current'"
         ],
@@ -546,7 +515,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/adminShell.test.ts:103: a line beyond the shell's bound is refused and not held, the line after it read as its own; a line at the bound runs",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "- 'POST /v1/sessions'",
             "- 'DELETE /v1/sessions/current'"
         ],
@@ -644,7 +612,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "[2]: description: …laterStages…",
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
             "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
@@ -657,7 +624,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
         "says": [
-            "Expected values to be strictly equal:",
             "73 -> 74"
         ],
         "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
@@ -681,7 +647,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:62: @lesson the SDK has a method for every operation the core serves for the SDKs, and for no other: its own methods those alone, none of its prototype's an operation the core declares -- planned, the authorization server's or any",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "+ 'listErasures'"
         ],
         "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
@@ -689,7 +654,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "[2]: description: …laterStages…",
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
             "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
@@ -710,7 +674,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/pipe.test.ts:26: gb --admin whose stdout's reader went away ends with its session closed, status 141, no unhandled error",
         "says": [
-            "Expected values to be strictly equal:",
             "1 -> 0"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
@@ -725,7 +688,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/scenario.test.ts:70: a person signs in once and makes a project, an app and a key; the agent then ingests sealed and reads its job, with no browser and no secret in its output",
         "says": [
-            "Expected values to be strictly equal:",
             "5 -> 2"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
@@ -827,7 +789,6 @@
     {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/pythonSdk.test.ts:132: @lesson the Python SDK ingests sealed against the real server, reads its job with ?fields=state and follows it to its end, then finds the page by a question sealed in its Space, the rows masked; asked for an answer and its reason, the reply whole, its answer member beside the rows, an answer beyond the memory false as stated on no row; printing no secret",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "{ jobId: '…', state: 'succeeded' } -> undefined"
         ],
         "changelog": "a program of 1.0.0 refuses that answer whole, `response_invalid`, so there `gb jobs get`, `gb memories ingest --wait` and the SDKs' read of a job fail"
@@ -865,7 +826,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/admin.test.ts:100: a signal ends gb --admin with its session closed: SIGTERM while its shell waits, the logout made, the status the shell's",
         "says": [
-            "Expected values to be strictly equal:",
             "1 -> 0"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
@@ -880,7 +840,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/adminShell.test.ts:58: the shell runs a command when its line arrives, the stdin still open, never asking for the stdin whole",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "- 'POST /v1/sessions'",
             "- 'DELETE /v1/sessions/current'"
         ],
@@ -898,7 +857,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/adminShell.test.ts:103: a line beyond the shell's bound is refused and not held, the line after it read as its own; a line at the bound runs",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "- 'POST /v1/sessions'",
             "- 'DELETE /v1/sessions/current'"
         ],
@@ -980,7 +938,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "[2]: description: …laterStages…",
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
             "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
@@ -993,7 +950,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:123: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
         "says": [
-            "Expected values to be strictly equal:",
             "73 -> 74"
         ],
         "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
@@ -1024,7 +980,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:61: @lesson the SDK has a method for every operation the core serves for the SDKs, and for no other: its own methods those alone, none of its prototype's an operation the core declares -- planned, the authorization server's or any",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "+ 'listErasures'"
         ],
         "changelog": "`gb erasures list`, `listErasures`, gives a project's administrators its persons' erasures"
@@ -1032,7 +987,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
         "says": [
-            "Expected values to be strictly deep-equal:",
             "[2]: description: …laterStages…",
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
             "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
@@ -1053,7 +1007,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/pipe.test.ts:26: gb --admin whose stdout's reader went away ends with its session closed, status 141, no unhandled error",
         "says": [
-            "Expected values to be strictly equal:",
             "1 -> 0"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
@@ -1068,7 +1021,6 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/scenario.test.ts:70: a person signs in once and makes a project, an app and a key; the agent then ingests sealed and reads its job, with no browser and no secret in its output",
         "says": [
-            "Expected values to be strictly equal:",
             "5 -> 2"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
