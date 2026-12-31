@@ -1,7 +1,7 @@
 // An identity's tags, as the rows may write it. A name has one id whatever its type (docs/architecture/formats/tags.md), and its type is the
 // one that the first reading in a context gives it (registryWrite.ts, promotion): a row written before that one, off a card's words alone,
 // keeps the type those words gave. So what finds a name's rows by its tag looks for the three under its id, and what holds two rows' texts for
-// one compares them with each name's tag in one writing; any other identity has one tag.
+// one compares them with each name's tag in one writing, and is given in the writing that whoever could read any of them reads; any other identity has one tag.
 
 import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { ONE_NAME, parseTags, tier12Tag, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
@@ -30,6 +30,29 @@ export function tagsOfTag(tag: string): readonly string[] {
  */
 export const inOneWriting = (text: SQLWrapper): SQL<string> => NAME_TYPES.reduce<SQL<string>>((written, type) =>
     sql<string>`pg_catalog.replace(${written}, ${sql.raw(`'[${type}_', '${ONE_NAME}'`)})`, sql<string>`${text}`);
+
+/** The types a name's tag writes, as a pattern of a statement reads them, and the ids that stand in one writing. */
+const NAME_ANYWHERE = sql.raw(`'\\[(${NAME_TYPES.join('|')})_([0-9a-f]{16})\\]'`), ONE_ANYWHERE = sql.raw(`'\\${ONE_NAME}([0-9a-f]{16})\\]'`);
+
+/**
+ * Of texts that write one thing, their names' tags under one type or another -- `texts`, a list, the first the one to keep to --, the one that a read gives: each name under
+ * the type that the registry holds it under, where one of them writes it so. A name is let out where its tag's type and the registry's both are (services/masker/src/edge/render.ts,
+ * leaving), so that a reader who is shown it by any of them is by that one. Where none writes it so, under a type of `leaves`, the families that the request may show its
+ * reader; else as the first writes it. The registry is read for texts that differ alone.
+ */
+export const asShown = (projectId: string, texts: SQL, leaves: readonly string[] = []): SQL<string> => sql<string>`(SELECT CASE WHEN (t.texts[1] = ALL(t.texts)) IS NOT FALSE THEN t.texts[1] ELSE (
+        SELECT pg_catalog.string_agg(p.words || COALESCE('[' || w.type || '_' || n.id || ']', ${sql.raw(`'${ONE_NAME}'`)} || n.id || ']', ''), '' ORDER BY p.at)
+        FROM pg_catalog.regexp_split_to_table(${inOneWriting(sql`t.texts[1]`)}, ${ONE_ANYWHERE}) WITH ORDINALITY AS p(words, at)
+            LEFT JOIN (SELECT m.id[1] AS id, m.at FROM pg_catalog.regexp_matches(${inOneWriting(sql`t.texts[1]`)}, ${ONE_ANYWHERE}, 'g') WITH ORDINALITY AS m(id, at)) AS n ON n.at = p.at
+            LEFT JOIN LATERAL (SELECT k.type FROM (SELECT m.tag[1] AS type, pg_catalog.min(x.at) AS at FROM pg_catalog.unnest(t.texts) WITH ORDINALITY AS x(text, at)
+                    CROSS JOIN LATERAL pg_catalog.regexp_matches(x.text, ${NAME_ANYWHERE}, 'g') AS m(tag) WHERE m.tag[2] = n.id GROUP BY 1) AS k
+                ORDER BY EXISTS (SELECT 1 FROM core.entity_identity AS e WHERE e.project_id = ${projectId} AND e.entity_id = n.id AND NOT e.parts_only AND e.entity_type = k.type) DESC,
+                    k.type = ANY(${sql.param([...leaves])}::pg_catalog.text[]) DESC, k.at LIMIT 1) AS w ON true) END
+    FROM (SELECT ${texts} AS texts) AS t)`;
+
+/** Whether a text writes each of its names as the registry holds it: then it gives whatever any other writing of the same text does (asShown). A name of no type yet is held under each. */
+export const asRegistered = (projectId: string, text: SQLWrapper): SQL => sql`NOT EXISTS (SELECT 1 FROM pg_catalog.regexp_matches(${text}, ${NAME_ANYWHERE}, 'g') AS m(tag)
+    JOIN core.entity_identity AS e ON e.project_id = ${projectId} AND e.entity_id = m.tag[2] WHERE NOT e.parts_only AND e.entity_type <> m.tag[1])`;
 
 /** The ids of the names whose tags a text holds, each once. */
 const namesIn = (text: string): readonly string[] => [...new Set(parseTags(text).flatMap((tag) => (tag.kind === 'tier12' && isName(tag.type) ? [tag.id] : [])))];

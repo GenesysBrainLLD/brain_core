@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sql } from 'drizzle-orm';
 import { oneWriting } from '../../../../packages/gbtag/src/index.ts';
-import { asRowsWrite, askedUnderTypes, classOfType, inOneWriting, tagsOfColumn, tagsOfIdentity, tagsOfRow, tagsOfTag } from './nameTags.ts';
+import { asRowsWrite, asShown, askedUnderTypes, classOfType, inOneWriting, tagsOfColumn, tagsOfIdentity, tagsOfRow, tagsOfTag } from './nameTags.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 
 let s: ScratchDatabase;
@@ -57,4 +57,30 @@ test('@lesson a statement forms of a tag, and of a text, what is formed here: a 
     assert.deepEqual(rows.map(({ text, tags, one }) => [text, [...tags].sort(), one]), texts.map((text) => [text, [...tagsOfTag(text)].sort(), oneWriting(text)]));
     const [none] = await s.db.execute<{ one: string | null }>(sql`SELECT ${inOneWriting(sql`NULL::pg_catalog.text`)} AS "one"`);
     assert.equal(none!.one, null);
+});
+
+// @lesson -- red with a name written as the first of the texts writes it where another writes it as the registry holds it (asShown): whoever may be shown firms and not places reads
+// neither; with one that no text writes so, or whose type no context gave, under a type that the request may not show; and with a name of a text of two passed by, or any other word of it moved.
+test('@lesson of texts that write one thing the one given writes each name as the registry holds it where one of them does, else as its reader may be shown it, else as the first', async () => {
+    const [firm, person, parts, unknown] = [A, B, C, D], tag = (type: string, id: string) => `[${type}_${id}]`, PROJECT = 'prj-names';
+    await s.sql`INSERT INTO core.users (subject) VALUES ('wren')`;
+    await s.sql`INSERT INTO core.projects (project_id, owner_id, project_name) VALUES (${PROJECT}, 'wren', 'Names'), ('prj-other', 'wren', 'Names')`;
+    for (const [project, id, type, partsOnly] of [[PROJECT, firm, 'ORGANIZATION', false], [PROJECT, person, 'PERSON', false], [PROJECT, parts, 'LOCATION', true], ['prj-other', unknown, 'PERSON', false]] as const) {
+        await s.sql`INSERT INTO core.entity_identity ${s.sql({ project_id: project, entity_id: id, entity_class: 'name', entity_type: type, commitment: id.repeat(4), parts_only: partsOnly })}`;
+    }
+    const given = async (texts: readonly string[], leaves?: readonly string[]) => (await s.db.execute<{ text: string }>(sql`SELECT ${asShown(PROJECT, sql`${sql.param([...texts])}::pg_catalog.text[]`, leaves)} AS "text"`))[0]!.text;
+    const [place, org, who] = ['LOCATION', 'ORGANIZATION', 'PERSON'].map((type) => tag(type, firm)) as [string, string, string];
+    for (const texts of [[place, org], [org, place], [who, place, org]]) for (const leaves of [undefined, ['LOCATION'], ['PERSON', 'LOCATION']]) assert.equal(await given(texts, leaves), org, `${texts} ${leaves}`);
+    assert.deepEqual([await given([place, who]), await given([who, place]), await given([place, who], ['PERSON', 'ORGANIZATION']), await given([who, place], ['ORGANIZATION', 'LOCATION']), await given([place, who], ['EMAIL'])], [place, who, who, place, place], 'none as the registry holds it');
+    const [ofParts, ofNobody] = [parts, unknown].map((id) => ['LOCATION', 'PERSON'].map((type) => tag(type, id))) as [string[], string[]];
+    assert.deepEqual([await given(ofParts), await given([...ofParts].reverse()), await given(ofNobody), await given(ofNobody, ['PERSON'])], [ofParts[0], ofParts[1], ofNobody[0], ofNobody[1]], 'of no type yet, and not the project\'s');
+    // Of two names, each by itself, wherever it stands; the rest of the text, a tag of no name's and what only looks like one among it, as it was.
+    const [boss, bossPlace] = [tag('PERSON', person), tag('LOCATION', person)], text = (one: string, two: string, again = one) => `Rent of ${one}, by ${two} ([EMAIL_${firm}], [NAME_${unknown}] | ${again}).`;
+    assert.equal(await given([text(place, boss), text(org, bossPlace, place)]), text(org, boss));
+    assert.equal(await given([text(place, bossPlace), text(place, boss)]), text(place, boss), 'one written one way stays');
+    for (const one of ['', place, 'No name.', text(place, bossPlace)]) assert.deepEqual([await given([one]), await given([one, one], ['ORGANIZATION'])], [one, one]);
+    // What it reads: nothing of the registry for one writing.
+    const reads = async (texts: readonly string[]) => (await s.db.execute<{ 'QUERY PLAN': string }>(sql`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT ${asShown(PROJECT, sql`${sql.param([...texts])}::pg_catalog.text[]`)}`))
+        .map((row) => row['QUERY PLAN']).filter((line) => line.includes('entity_identity')).map((line) => Number(/loops=(\d+)/u.exec(line)?.[1] ?? 0)).reduce((n, loops) => n + loops, 0);
+    assert.deepEqual([await reads([place, place]), await reads([place, org])], [0, 2], 'a probe for each type that two texts write a name under');
 });

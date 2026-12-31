@@ -155,7 +155,7 @@ export function createSearchRoute(options: SearchRouteOptions): Handler {
                 subject: read.recipient.subject, recipient: read.recipient.via, want, clear: EXIT_FAMILIES.filter((family) => presentation.families[family].exit === 'on_request'),
                 at: now(),
             } : null;
-            const search = { reader, scope, filters: filtersOf(asks), question: asked.masked, vector, embeddingModel: options.embeddingModel, generation: call.registryGeneration,
+            const search = { reader, scope, filters: filtersOf(asks), ...(clear === null ? {} : { leaves: clear.clear }), question: asked.masked, vector, embeddingModel: options.embeddingModel, generation: call.registryGeneration,
                 nameKeys: [...new Set(asked.nameKeys.map((k) => k.key))], day: dayAt(now()) };
             const limit = Math.min(asks.limit ?? ANSWER_K, ANSWER_K);
             let rows: readonly FoundPassage[];

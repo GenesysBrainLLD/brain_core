@@ -391,7 +391,9 @@ export async function serveAnswer(deps: AnswerDeps, asked: AnswerAsked): Promise
         facts: undefined, seen: { kept: new Map(), refused: new Map() }, offered: false, agentText: false, rememberFailed: undefined, writes: new Set(), versions: new Set(),
         shown: new Set(), types: new Map(),
     };
-    return toldOf(await answering(deps, asked, told), told);
+    // What its model reads writes a name as whoever the answer is shown to may be shown it.
+    const read = asked.clear === undefined ? asked.read : { ...asked.read, leaves: asked.clear.clear };
+    return toldOf(await answering(deps, { ...asked, read }, told), told);
 }
 
 /**

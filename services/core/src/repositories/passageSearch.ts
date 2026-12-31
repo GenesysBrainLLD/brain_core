@@ -19,12 +19,12 @@ import { anyOf } from './listParameter.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { failureCode } from './postgresError.ts';
 import { clearMaterialOf, levelsRead, renderingColumn, servedCounts, servedInClear, writingsRead, type ClearMaterial, type ClearRead } from './clearMaterial.ts';
-import { askedUnderTypes, inOneWriting, tagsOfRow } from './nameTags.ts';
+import { asRegistered, askedUnderTypes, inOneWriting, tagsOfRow } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, readsNothing, ruleNames, type ReadFactColumns } from './readRule.ts';
 import { InvalidCandidateQuery, PassageSearchFailure } from './statementFailures.ts';
 import {
     DOCUMENT_READ_COLUMNS, allowedRows, briefSourcesOf, briefUnitEntries, clearHeldRows, dayOrderOver, decidedMoved, dictionariesOf, displacementsOf, documentFacts,
-    documentReadFacts, documentWritten,
+    documentReadFacts, documentWritten, fieldsOf,
     memoryReadFacts, namedWritesOf, besideShownAgain, inClearFor, pageUnitEntries, readableRows, recordShownAgain, type Beside, type Displacement,
     type DisplacementLink, type Held, type MovedIn, type NamedWriteRow, type NamedWrites, type StoreRead,
 } from './storeReads.ts';
@@ -212,20 +212,21 @@ type RowsSource = {
     readonly besides: SQL<Held | null>;
 };
 
-/** Who wrote a passage, as a fold compares them, and its text, a name's tag in it in one writing: one writer's equal texts are one partition. */
-const sameWords = (ownerKind: SQLWrapper, ownerId: SQLWrapper, speaker: SQLWrapper, host: SQLWrapper, text: SQLWrapper) => sql`${ownerKind}, ${ownerId}, ${speaker}, ${host}, ${inOneWriting(text)}`;
-
 /**
  * The channels, every candidate they fuse to by reciprocal rank -- each channel's K at most --, joined to its passage and its document under
  * the rule, and the ANSWER_K places: one writer's equal texts one row, its latest stated, at the best score among them, the others beside it
- * (`also_said`); different writers' never one. The expressions every form of the statement reads first.
+ * (`also_said`); different writers' never one. Two texts equal but for the type of a name's tag are equal where the latest writes each name as the
+ * registry holds it: else who may be shown the name by the other's tag alone would not be shown it, and each stays a row. The expressions every form of the statement reads first.
  */
 function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: boolean; readonly sourced?: boolean } = {}): RowsSource {
     const { vectorCtes, expansionCtes, held, dense, lexical, ofTheDocument } = channels(db, search);
     const projectId = search.scope.projectId;
     const fused = db.$with('fused', fusedColumns()).as(sql`SELECT document_id AS fused_document_id, ordinal AS fused_ordinal, pg_catalog.sum(1.0 / (${constant(RRF_K)} + r))::pg_catalog.float8 AS fused_score
             FROM (SELECT document_id, ordinal, r FROM ${dense} UNION ALL SELECT document_id, ordinal, r FROM ${lexical}) AS u GROUP BY document_id, ordinal`);
-    const candidates = db.$with('candidates').as(db.select({
+    // Who wrote a passage, and its text with a name's tag in one writing; and whether another of theirs differs by such a tag alone, and the latest of them.
+    const sameWriting = sql`${documents.ownerKind}, ${documents.ownerId}, ${documents.speaker}, ${documents.host}, ${inOneWriting(passages.text)}`;
+    const latest = sql`${documents.statedDay} DESC NULLS LAST, ${documents.versionAt} DESC NULLS LAST, ${documents.versionTicket} DESC NULLS LAST, ${documents.documentId}, ${passages.ordinal}`;
+    const found = db.select({
         documentId: sql<string>`${documents.documentId}`.as('candidate_document_id'),
         ordinal: sql<number>`${passages.ordinal}`.as('candidate_ordinal'),
         version: sql<number>`${passages.version}`.as('candidate_version'),
@@ -234,20 +235,27 @@ function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: 
         clusterId: sql<string>`${documents.clusterId}`.as('candidate_cluster_id'),
         writerKey: sql<string | null>`${documents.writerKey}`.as('candidate_writer_key'),
         speaker: sql<string | null>`${documents.speaker}`.as('candidate_speaker'),
-        best: sql<number>`pg_catalog.max(${fused.score}) OVER (PARTITION BY ${sameWords(documents.ownerKind, documents.ownerId, documents.speaker, documents.host, passages.text)})`
-            .as('candidate_best'),
-        fold: sql<number>`pg_catalog.dense_rank() OVER (ORDER BY ${sameWords(documents.ownerKind, documents.ownerId, documents.speaker, documents.host, passages.text)})`
-            .as('candidate_fold'),
-        copy: sql<number>`pg_catalog.row_number() OVER (PARTITION BY ${sameWords(documents.ownerKind, documents.ownerId, documents.speaker, documents.host, passages.text)}
-            ORDER BY ${documents.statedDay} DESC NULLS LAST, ${documents.versionAt} DESC NULLS LAST, ${documents.versionTicket} DESC NULLS LAST, ${documents.documentId}, ${passages.ordinal})`
-            .as('candidate_copy'),
+        host: sql<string | null>`${documents.host}`.as('candidate_host'),
+        score: sql<number>`${fused.score}`.as('candidate_score'),
+        text: sql<string>`${passages.text}`.as('candidate_text'),
+        age: sql<number>`pg_catalog.row_number() OVER (ORDER BY ${latest})`.as('candidate_age'),
+        latest: sql<string | null>`(CASE WHEN pg_catalog.min(${passages.text}) OVER (PARTITION BY ${sameWriting}) <> pg_catalog.max(${passages.text}) OVER (PARTITION BY ${sameWriting})
+            THEN pg_catalog.first_value(${passages.text}) OVER (PARTITION BY ${sameWriting} ORDER BY ${latest}) END)`.as('candidate_latest'),
         also: sql<AlsoSaid>`pg_catalog.jsonb_build_object('projectId', ${documents.projectId}, 'clusterId', ${documents.clusterId}, 'documentId', ${documents.documentId},
             'ownerKind', ${documents.ownerKind}, 'ownerId', ${documents.ownerId}, 'spacePublication', ${documents.spacePublication}, 'ordinal', ${passages.ordinal},
             'version', ${passages.version}, 'day', ${documents.statedDay}, 'dayStated', ${documents.dayStated}, 'sourceDoc', ${documents.sourceDoc}, 'write', ${passages.tier3Ns})`.as('candidate_also'),
     }).from(fused)
         .innerJoin(passages, and(eq(passages.projectId, projectId), eq(passages.documentId, fused.documentId), eq(passages.ordinal, fused.ordinal)))
         .innerJoin(documents, ofTheDocument)
-        .where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, search.reader, search.scope, search.filters))));
+        .where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, search.reader, search.scope, search.filters))).as('found');
+    const sameWords = sql`${found.ownerKind}, ${found.ownerId}, ${found.speaker}, ${found.host},
+        CASE WHEN ${found.latest} IS NOT NULL AND NOT (${asRegistered(projectId, found.latest)}) THEN ${found.text} ELSE ${inOneWriting(found.text)} END`;
+    const candidates = db.$with('candidates').as(db.select({
+        ...fieldsOf(found, ['documentId', 'ordinal', 'version', 'ownerKind', 'ownerId', 'clusterId', 'writerKey', 'speaker', 'also'] as const),
+        best: sql<number>`pg_catalog.max(${found.score}) OVER (PARTITION BY ${sameWords})`.as('candidate_best'),
+        fold: sql<number>`pg_catalog.dense_rank() OVER (ORDER BY ${sameWords})`.as('candidate_fold'),
+        copy: sql<number>`pg_catalog.row_number() OVER (PARTITION BY ${sameWords} ORDER BY ${found.age})`.as('candidate_copy'),
+    }).from(found));
     const kept = db.$with('kept', keptColumns()).as(sql`SELECT c.candidate_document_id AS kept_document_id, c.candidate_ordinal AS kept_ordinal, c.candidate_best AS kept_score,
             COALESCE((SELECT pg_catalog.jsonb_agg(o.candidate_also ORDER BY o.candidate_copy) FROM ${candidates} AS o
                 WHERE o.candidate_fold = c.candidate_fold AND o.candidate_copy > 1), '[]'::pg_catalog.jsonb) AS also_said,

@@ -2,7 +2,7 @@
 // server, and the edge's search, its rows and an answer whose agent reads with the same tools. A shop that a statement's line names by itself, a
 // person for all its words say, and a contract calls a company: the line first, so that the rows write it by two tags of one id, or the contract first,
 // by one. Either way each read is of one shop; and what the edge shows in clear, of a project that lets out both kinds of name, one, and none, is told of
-// each tag. Every name is invented. Needs a server.
+// each tag, and an answer writes the shop by the tag that its reader may be shown. Every name is invented. Needs a server.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,7 +58,8 @@ async function shopped(t: TestContext, first: 'line' | 'contract') {
         const reply = await sendTo(edge.port, edge.ca, 'POST', `/v1/projects/${projectId}/search`, { host: `${EDGE_HOST}:${edge.port}`, 'content-type': 'application/json', authorization: `Bearer ${child}` },
             Buffer.from(JSON.stringify({ question: `Who is ${SHOP}, paid by card for the rents?`, spaces: [spaceId], want, consent: { mode: 'clear' } })));
         assert.equal(reply.status, 200, reply.text);
-        return reply.body as { readonly data: ReadonlyArray<{ readonly text: string; readonly values?: ReadonlyArray<{ readonly tag: string; readonly value?: string; readonly reason?: string }> }> };
+        type Values = ReadonlyArray<{ readonly tag: string; readonly value?: string; readonly reason?: string }>;
+        return reply.body as { readonly data: ReadonlyArray<{ readonly text: string; readonly values?: Values }>; readonly answer?: { readonly values?: Values } };
     };
     /** A tool through the SDK, and through the local MCP server: one reply. */
     const tool = async (name: 'records' | 'entity' | 'unit_history' | 'private', args: Readonly<Record<string, unknown>>): Promise<unknown> => {
@@ -82,7 +83,8 @@ async function shopped(t: TestContext, first: 'line' | 'contract') {
 
 // @lesson -- red with a name's rows read by the one tag that a read is handed (services/core/src/repositories/storeReads.ts: isColumn, columnAt, readLinesAsRows, frontOfUnit;
 // nameTags.ts): of the pages and the records written before the contract, a filter on the column finds none, the sum takes the shop's rent twice, and who pays for the
-// stall is told as two.
+// stall is told as two. Red with who pays told by the latest record's tag alone (asShown), or an answer's tools not told what its reader may be shown
+// (services/core/src/answer/serve.ts, http/edgeSearchRoutes.ts, `leaves`): who may be shown one kind of name reads a tag, where the record beside writes the shop by that kind.
 for (const first of ['line', 'contract'] as const) {
     test(`@lesson one shop, the ${first === 'line' ? 'line of a card first and a contract after, by two tags' : 'contract first and the line after, by one'}: one at every door and to every reader`, WAITS, async (t) => {
         const { world, projectId, written, searched, tool } = await shopped(t, first);
@@ -109,9 +111,10 @@ for (const first of ['line', 'contract'] as const) {
         const read = world.model.attempts.at(-1)!.prompt.split('\n').find((line) => line.startsWith('Its reply: {"type":"table_line"'))!;
         assert.deepEqual((JSON.parse(read.slice('Its reply: '.length)) as Rows).rows.map((row) => (row.cells as string[])[0]), ['Quay 4'], 'the agent\'s reply, read through the edge');
         const kinds = ['PERSON', 'ORGANIZATION', 'LOCATION'] as const;
-        for (const [who, kept] of [['both', []], ['one', ['PERSON']], ['the other', ['ORGANIZATION']], ['none', kinds]] as const) {
-            await world.h.scratch.sql`INSERT INTO core.exit_switches (project_id, family, clear_policy) SELECT ${projectId}, f, CASE WHEN f = ANY(${[...kept]}::text[]) THEN 'forbidden' ELSE 'on_request' END
+        const keeps = (kept: readonly string[]) => world.h.scratch.sql`INSERT INTO core.exit_switches (project_id, family, clear_policy) SELECT ${projectId}, f, CASE WHEN f = ANY(${[...kept]}::text[]) THEN 'forbidden' ELSE 'on_request' END
                 FROM pg_catalog.unnest(${[...kinds]}::text[]) AS f ON CONFLICT (project_id, family) DO UPDATE SET clear_policy = EXCLUDED.clear_policy`;
+        for (const [who, kept] of [['both', []], ['one', ['PERSON']], ['the other', ['ORGANIZATION']], ['none', kinds]] as const) {
+            await keeps(kept);
             const data = (await searched('rows')).data.filter((row) => row.text.includes(id));
             const shown = data.flatMap((row) => (row.values ?? []).filter(({ tag }) => tag.includes(id)).map(({ tag, value, reason }) => `${tag.slice(1, tag.indexOf('_'))} ${value ?? reason}`)).sort();
             // The tag of a card's line leaves where both what it says and what the contract does may.
@@ -119,5 +122,16 @@ for (const first of ['line', 'contract'] as const) {
             assert.deepEqual(shown, [...Array.from({ length: 5 - lines }, () => `ORGANIZATION ${firm ? 'not_output' : SHOP}`), ...Array.from({ length: lines }, () => `PERSON ${firm || person ? 'not_output' : SHOP}`)],
                 `${who}: the contract, each table and each record, found by either tag`);
         }
+        if (first === 'contract') return;
+        // An answer whose agent reads who pays, whom one record writes as a person and the latest as a firm: held as either, or as a place that neither writes.
+        const paying = async (type: string, kept: readonly string[]) => {
+            await world.h.scratch.sql`UPDATE core.entity_identity SET entity_type = ${type} WHERE project_id = ${projectId} AND entity_id = ${id}`;
+            await keeps(kept);
+            let asked = 0;
+            world.model.script = ({ prompt }) => ({ text: JSON.stringify((asked += 1) === 1 ? callWritten('records', { type: 'stall_let' }) : answerWritten(`${/"payer":\[\{"value":"CARD (\[[A-Z]+_[0-9a-f]{16}\])"/u.exec(prompt)![1]!} pays.`, [1])) });
+            return (await searched('reason')).answer!.values?.map(({ tag, value, reason }) => `${tag.slice(1, tag.indexOf('_'))} ${value ?? reason}`);
+        };
+        assert.deepEqual([await paying('PERSON', []), await paying('PERSON', ['ORGANIZATION']), await paying('ORGANIZATION', ['PERSON']), await paying('LOCATION', ['ORGANIZATION']), await paying('LOCATION', ['PERSON']), await paying('PERSON', ['PERSON']), await paying('PERSON', kinds)],
+            [[`PERSON ${SHOP}`], [`PERSON ${SHOP}`], [`ORGANIZATION ${SHOP}`], [`PERSON ${SHOP}`], [`ORGANIZATION ${SHOP}`], ['PERSON not_output'], ['PERSON not_output']]);
     });
 }

@@ -364,7 +364,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                 subject: read.recipient.subject, recipient: read.recipient.via, want, clear: EXIT_FAMILIES.filter((family) => presentation.families[family].exit === 'on_request'),
                 at: now(),
             } : null;
-            const search = { reader, scope, filters: filtersOf({ writers: null, source: null }), question: question.masked, vector, embeddingModel: options.embeddingModel, generation: call.registryGeneration,
+            const search = { reader, scope, filters: filtersOf({ writers: null, source: null }), ...(clear === null ? {} : { leaves: clear.clear }), question: question.masked, vector, embeddingModel: options.embeddingModel, generation: call.registryGeneration,
                 nameKeys: [...new Set(question.nameKeys.map((k) => k.key))], day: dayAt(now()) };
             let rows: readonly FoundPassage[];
             let material: ClearMaterial | null = null;
