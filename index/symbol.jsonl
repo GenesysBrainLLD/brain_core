@@ -4805,7 +4805,7 @@
 {"name":"ITERATIVE","kind":"const","module":"tools/db/verify.test.ts","file":"tools/db/verify.test.ts","line":50,"exported":false}
 {"name":"ITS_AMOUNT_AFTER","kind":"const","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":148,"exported":false}
 {"name":"ITS_CURRENCY","kind":"const","module":"services/masker/src/detectors/table.ts","file":"services/masker/src/detectors/table.ts","line":228,"exported":false}
-{"name":"ITS_REST","kind":"const","module":"tools/clients/adminPerson.test.ts","file":"tools/clients/adminPerson.test.ts","line":256,"exported":false}
+{"name":"ITS_REST","kind":"const","module":"tools/clients/adminPerson.test.ts","file":"tools/clients/adminPerson.test.ts","line":255,"exported":false}
 {"name":"I_MEMBERSHIP_DELETED","kind":"const","module":"services/core/src/http/discoveryRoute.test.ts","file":"services/core/src/http/discoveryRoute.test.ts","line":26,"exported":false}
 {"name":"Id","kind":"type","module":"services/core/src/search/tools.ts","file":"services/core/src/search/tools.ts","line":60,"exported":true}
 {"name":"IdKind","kind":"type","module":"packages/kernel-contract/src/logger.ts","file":"packages/kernel-contract/src/logger.ts","line":29,"exported":true}
