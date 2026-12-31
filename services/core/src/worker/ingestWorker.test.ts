@@ -2000,8 +2000,9 @@ test('@lesson pages that go on coming bring a brief once the wait has lasted its
 });
 
 // Pages slower than the wait, and faster than the wait and a brief together: each brief that waited would be begun, and lost with its version. @lesson -- red with
-// the brief after one that was lost waiting too (documentStages.ts, briefWaiting, running): none was ever written, where each was with no wait.
-test('@lesson the brief after one begun and lost with its version is due at once: pages slower than the wait have a brief for one version in two at the least', WAITS, async (t) => {
+// the brief after one that was lost waiting too (documentStages.ts, briefWaiting, running): none was ever written, where each was with no wait. And red with the wait
+// begun anew after each one that was written (finished): one brief in two was lost.
+test('@lesson the brief after one begun and lost with its version is due at once, and so is each one after it while the pages come as slowly: they lose the first brief alone', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
     const base = answering();
@@ -2014,28 +2015,66 @@ test('@lesson the brief after one begun and lost with its version is due at once
             return base.chat(request, options);
         },
     };
-    const w = await waitingWorker(t, { models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
+    // Places for two briefs at once, as the masker declares them.
+    const w = await waitingWorker(t, { masker: { ...stagesMasker(), places: () => 4 }, models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
     const sourceDoc = `pdf_${'54'.repeat(8)}`;
     const pages = [1, 2, 3].map((n) => aPage(p, 4850 + n, sourceDoc, n));
     await enqueueIngestJob(s.db, pages[0]!, new Date(T0));
     await w.ended(1);
     await w.firedAt(10_000);
     await until(t, () => held.length === 1, 'the first\'s brief under way');
-    w.setNow(12_000);
+    /** The brief of the page `n` that comes at T0 + `at`: when it is due, and whether it waits. */
+    const dueOf = async (n: number, at: number) => {
+        w.setNow(at);
+        await enqueueIngestJob(s.db, pages[n]!, new Date(T0 + at));
+        await until(t, async () => (await stagesOf(pages[n]!)).length >= 2, `page ${n + 1}'s version committed`);
+        const { at: due, waiting } = await briefOf(pages[n]!);
+        return [due, waiting];
+    };
+    assert.deepEqual(await dueOf(1, 12_000), [12_000, false]);
+    // A brief takes eleven seconds here, and a page comes every twelve.
+    await until(t, () => held.length === 2, 'the second\'s brief under way');
+    w.setNow(23_000);
     holding = false;
-    await enqueueIngestJob(s.db, pages[1]!, new Date(T0 + 12_000));
-    await until(t, async () => (await stagesOf(pages[1]!)).length >= 2, 'the second page\'s version committed');
-    const second = await briefOf(pages[1]!);
-    assert.deepEqual([second.at, second.waiting], [12_000, false]);
     for (const answer of held) answer();
     // Two first stages, two briefs' jobs, the second's records.
     await w.ended(5);
     assert.deepEqual([(await briefOf(pages[0]!)).outcome, (await briefOf(pages[1]!)).outcome], [{ written: 0, unchanged: 'older_version' }, { written: 1 }]);
-    w.setNow(24_000);
-    await enqueueIngestJob(s.db, pages[2]!, new Date(T0 + 24_000));
-    await w.ended(6);
-    const third = await briefOf(pages[2]!);
-    assert.deepEqual([third.at, third.waiting], [34_000, true], 'after one that was written, the wait begins anew');
+    assert.deepEqual(await dueOf(2, 24_000), [24_000, false]);
+    await w.ended(8);
+    assert.deepEqual((await briefOf(pages[2]!)).outcome, { written: 1 });
+});
+
+// The bounds of the same. @lesson -- red with any of the three asked otherwise (documentStages.ts, briefWaiting: waiting_since, available_at, finished_at): pages quicker
+// than the wait had a brief each once one of them had been due at once, or a page that came long after, or after a brief that had waited, had its own at once, lost where
+// another page followed.
+test('@lesson after a brief that was due at once itself the next one is too where its page comes the wait or more after that one\'s, and less than the wait after its end; else it waits anew', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const w = await waitingWorker(t);
+    // The brief before was due as its page came, and ended five seconds after it.
+    const cases = [
+        ['a page the wait after the one before it', false, 10_000, 10_000],
+        ['a millisecond sooner', false, 9_999, 19_999],
+        ['a page a millisecond within the wait of that brief\'s end', false, 14_999, 14_999],
+        ['a millisecond later', false, 15_000, 25_000],
+        ['the same page after a brief that had waited', true, 10_000, 20_000],
+    ] as const;
+    for (const [n, [what, waited, comes, due]] of cases.entries()) {
+        const base = n * 100_000;
+        const sourceDoc = `pdf_${(0xb0 + n).toString(16).repeat(8)}`;
+        const [first, second] = [aPage(p, 5001 + 2 * n, sourceDoc, 1), aPage(p, 5002 + 2 * n, sourceDoc, 2)];
+        w.setNow(base);
+        await enqueueIngestJob(s.db, first, new Date(T0 + base));
+        await until(t, async () => (await stagesOf(first)).length === 2, 'the first page\'s version committed');
+        await s.sql`UPDATE core.ingest_jobs SET state = 'succeeded', attempts = 1, outcome = '{"written": 1}', available_at = ${new Date(T0 + base).toISOString()}::timestamptz,
+            finished_at = ${new Date(T0 + base + 5_000).toISOString()}::timestamptz, waiting_since = CASE WHEN ${waited} THEN waiting_since END WHERE job_id = ${(await briefOf(first)).jobId}`;
+        w.setNow(base + comes);
+        await enqueueIngestJob(s.db, second, new Date(T0 + base + comes));
+        await until(t, async () => (await stagesOf(second)).length >= 2, 'the second page\'s version committed');
+        const brief = await briefOf(second);
+        assert.deepEqual([brief.at - base, brief.waiting], [due, due !== comes], what);
+    }
 });
 
 // @lesson -- red with a brief waiting whatever its version is (stageOne.ts, alone): each of these waited for a page none was to send.

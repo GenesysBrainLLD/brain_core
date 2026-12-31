@@ -703,16 +703,19 @@ export type BriefWaiting = BriefWait & { readonly replaced: number };
  * A waiting brief's two instants, as columns of its job and the CTE they read: `quietMs` past `at`, and since when it waits, on the server's clock. Where the
  * brief of the version it replaces, found by its key, was still waiting, this one goes on with its count, and is due at once when that has come to
  * `longestMs`: pages that never stop bring a brief as often. It is due at once too where that brief had begun, and is lost with its version: such pages come
- * slower than the wait, and each brief that waited for the next would be lost as that one. A brief due at once waits no more, and the next one's count starts.
+ * slower than the wait, and each brief that waited for the next would be lost as that one. And after one that was due at once itself, where the pages still come
+ * slower than the wait, its own `quietMs` before `at` or more, and it ended less than `quietMs` before: they leave a brief the time it takes, and not the wait
+ * besides. A brief due at once waits no more, and the next one's count starts.
  */
 function briefWaiting(tx: Transaction, job: Pick<StageJob, 'documentId'>, { quietMs, longestMs, replaced }: BriefWaiting, at: Date) {
+    const after = (ms: number): SQL => sql`${new Date(at.getTime() + ms).toISOString()}::pg_catalog.timestamptz`;
     const cte = tx.$with('brief_waiting', { since: sql<Date | null>`since` }).as(sql`SELECT CASE
+            WHEN b.waiting_since IS NULL AND b.available_at <= ${after(-quietMs)} AND b.finished_at > ${after(-quietMs)} THEN NULL
             WHEN b.waiting_since IS NULL OR b.finished_at IS NOT NULL THEN pg_catalog.statement_timestamp()
             WHEN b.state = 'running' OR b.waiting_since <= pg_catalog.statement_timestamp() - ${millisecondsOf(longestMs)} THEN NULL
             ELSE b.waiting_since END AS since
         FROM (VALUES (1)) AS one (n) LEFT JOIN core.ingest_jobs AS b ON b.job_id = ${stageJobOf(job.documentId, replaced, 2).jobId}`);
     const since = sql`(SELECT w.since FROM ${cte} AS w)`;
-    const after = (ms: number): SQL => sql`${new Date(at.getTime() + ms).toISOString()}::pg_catalog.timestamptz`;
     return { cte, columns: { waitingSince: since, availableAt: sql`CASE WHEN ${since} IS NULL THEN ${after(0)} ELSE ${after(quietMs)} END` } };
 }
 

@@ -641,9 +641,10 @@ queued or runs, or one sent whole a page of which came within that time --, it i
 attempt nor a deferral counted (`newerToCome`, `putOffIngestJob`). A newer version whose first stage is refused or fails for good, or whose
 pages stop half way, holds nothing back: the version a reader goes on reading has its brief. The wait has two ends, for pages that never stop.
 Briefs that replace one another as they wait count from the first of them (`ingest_jobs.waiting_since`), and once `BRIEF_WAIT.longestMs` has
-passed one is due at once. And so is the brief after one that had begun and was lost with its version: such pages come slower than the wait. A
-version sent whole, a memory, a connector's item and a typed write wait for no page. A job queued for later wakes a pass of the queue alone, without
-the recovery and its sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
+passed one is due at once. And so is the brief after one that had begun and was lost with its version, for such pages come slower than the wait;
+and each one after it, while the pages come as slowly and leave a brief the time that it takes, but not the wait besides. A version sent whole, a
+memory, a connector's item and a typed write wait for no page. A job queued for later wakes a pass of the queue alone, without the recovery and
+its sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 
 A third stage pays for its model's calls and its maskings before its single commit: it reads at most `MAX_RECORD_SECTIONS` (8) sections,
 their model calls made at once and their maskings one at a time, and once a section has failed the others mask nothing more, while their
