@@ -129,9 +129,10 @@ test('@lesson a gb told to end while what it wrote stands unread: a command wait
 });
 
 // @lesson -- red with the refusal of a sign-in that a signal ends handled only where the browser is waited for (apps/cli/src/auth/authClient.ts):
-// while the provider is asked where it signs people in, it ended the process with a trace. Red too with a signal that came before it, which no
-// listener hears: the browser opened, and waited for five minutes; or with a provider that does not answer waited for past the signal.
-test('@lesson a signal ends a sign-in wherever it is, refused restart_login as interrupted: before it starts, the provider asked nothing; while the provider does not answer where it signs people in, no browser opened; while the browser is away; while the provider does not answer for its code', { timeout: 60_000 }, async (t) => {
+// as the port of its way back opens, and while the provider is asked where it signs people in, it ended the process with a trace. Red too with
+// a signal that came before it, which no listener hears: the browser opened, and waited for five minutes; or with a provider that does not
+// answer waited for past the signal.
+test('@lesson a signal ends a sign-in wherever it is, refused restart_login as interrupted: before it starts, the provider asked nothing; as it starts, before any step waits; while the provider does not answer where it signs people in, no browser opened; while the browser is away; while the provider does not answer for its code', { timeout: 60_000 }, async (t) => {
     let [origin, reached] = ['', (_path: string) => {}];
     const asked: string[] = [];
     const held = new Set<string>();
@@ -167,6 +168,13 @@ test('@lesson a signal ends a sign-in wherever it is, refused restart_login as i
         }), { code: 'restart_login', detail: 'the sign-in was interrupted' }, where);
         assert.deepEqual(asked, reaches, where);
     }
+    // As it starts: the signal comes while the port of the way back is opened, and no step of the flow waits for it yet.
+    const signal = new AbortController();
+    let opened = false;
+    const started = signInThroughProvider({ issuer: origin, clientId: 'TEST', nonce: 'TEST', signal: signal.signal, open: () => { opened = true; } });
+    signal.abort();
+    await assert.rejects(started, { code: 'restart_login', detail: 'the sign-in was interrupted' }, 'as it starts');
+    assert.equal(opened, false);
 });
 
 // @lesson -- red with a write under way given up where the server ends (apps/cli/src/mcp/server.ts, serveMcp): its host asks for it again, and has
