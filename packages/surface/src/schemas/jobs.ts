@@ -24,9 +24,10 @@ export const FINISHED_JOB_STATES = ['succeeded', 'refused', 'failed', 'abandoned
 export const ABANDON_REASONS = ['project_gone', 'project_replaced'] as const;
 
 /**
- * Why a page's job, or a stage's of its version, succeeded with nothing written (services/core/src/repositories/documentStages.ts,
- * STAGE_ENDS): a newer write took its page or its stage, by the order of receipt, never of the commits (`older_version`), it names
- * another list of pages than its version's (`another_list`), or an erasure took every record a typed write held in flight (`erased`).
+ * Why a page's job, or a stage's of its version, succeeded with nothing written (services/core/src/repositories/documentStages.ts, STAGE_ENDS):
+ * a newer write took its page or its stage, by the order of receipt, never of the commits, or its document was deleted or withheld before the
+ * stage (`older_version`), it names another list of pages than its version's (`another_list`), or an erasure took every record a typed write
+ * held in flight (`erased`).
  */
 export const UNCHANGED_REASONS = ['older_version', 'another_list', 'erased'] as const;
 export type UnchangedReason = typeof UNCHANGED_REASONS[number];
@@ -48,7 +49,7 @@ export const SucceededOutcome = component('SucceededOutcome', annotate(z.strictO
     unchanged: annotate(z.enum(UNCHANGED_REASONS), {
         description: "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer "
             + 'write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, '
-            + 'never the order of the commits; another_list, it names another list of pages than its version was received with; erased, a typed '
+            + 'never the order of the commits, or the document was deleted, or withheld from its readers, before the stage; another_list, it names another list of pages than its version was received with; erased, a typed '
             + "write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
     }).optional(),
 }), { description: 'succeeded: the rows written, counted, the values redacted, the records a stage dropped, the pages a stage refused, and a page or a stage left unchanged.' }));
@@ -149,6 +150,14 @@ const documentNamed = {
     }),
 };
 
+/** A stage of the write's version that follows its first, which writes its passages and whose end is the write's own job's. */
+export const LaterStage = component('LaterStage', annotate(z.strictObject({
+    stage: annotate(z.number().int().min(2).max(3), { description: 'Which: 2, its brief; 3, its records. A change of the feed numbers them so (readChanges).' }),
+    state: z.enum(JOB_STATES),
+    finishedAt: z.iso.datetime().optional(),
+    outcome: JobOutcome.optional(),
+}), { description: 'A later stage of a version of a document, as its own job stands: its end and its outcome exactly when it has finished.' }));
+
 export const Job = component('Job', annotate(z.strictObject({
     jobId: z.string().regex(JOB_ID),
     kind: z.literal('ingest').optional(),
@@ -159,10 +168,16 @@ export const Job = component('Job', annotate(z.strictObject({
     outcome: JobOutcome.optional(),
     documentId: documentNamed.documentId.optional(),
     version: documentNamed.version.optional(),
+    laterStages: annotate(z.array(LaterStage).max(2), {
+        description: "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the "
+            + 'first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended '
+            + 'otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where '
+            + 'the version after it took it in.',
+    }).optional(),
 }), {
-    description: 'A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; '
-        + 'finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its '
-        + 'body, which the row holds while the job waits or runs.',
+    description: 'A job, from its row: jobId and state always, the others chosen with ?fields=, all of them but laterStages without it; '
+        + 'finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. '
+        + 'Never its body, which the row holds while the job waits or runs.',
 }));
 
 /** The 202's members whatever it names of a document. */

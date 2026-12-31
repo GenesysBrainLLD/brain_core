@@ -654,6 +654,42 @@ export class IngestJobReadFailure extends Error {
     }
 }
 
+/** A stage of a version that follows its first, as its own job's row says it: its number, its state, and once it has finished its end and its outcome. */
+export type LaterStageView = { readonly stage: number; readonly state: PublicJobState; readonly finishedAt: Date | null; readonly outcome: IngestJobOutcome | null };
+
+/**
+ * A stage's job's id in SQL, over a document's id and a version's number the statement holds, of the stage given: the TypeScript recipe's
+ * (contract.ts, stageJobOf) byte for byte, which a lesson holds (documentReceipt.test.ts).
+ */
+export const stageJobId = (documentId: SQLWrapper, version: SQLWrapper, stage: number): SQL<string> => sql<string>`'job_' || pg_catalog.left(pg_catalog.encode(pg_catalog.sha256(
+    pg_catalog.convert_to('stage job ' || ${documentId} || ' ' || ${version}::pg_catalog.text || ' ' || ${String(stage)}::pg_catalog.text, 'UTF8')), 'hex'), 32)`;
+
+/** The stages that follow a version's first, whose end is its pages' own: its brief, then its records (documentStages.ts). */
+const LATER_STAGES = [2, 3] as const;
+
+/**
+ * The later stages of a version, as far as each has begun, by their jobs' ids, which its document's id and its number make: null for a job
+ * of no document, and for a version none has begun of. A scalar of the statement that holds the two and the project, two probes of the
+ * key. A stage's job is enqueued by the commit of the one before it, so that none is missing between two of them.
+ */
+const laterStages = (projectId: SQLWrapper, documentId: SQLWrapper, version: SQLWrapper): SQL =>
+    sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_array(l.stage, ${publicJobState(sql`l.state`)}, l.finished_at, l.outcome) ORDER BY l.stage) FROM core.ingest_jobs AS l
+        WHERE l.job_id IN (${sql.join(LATER_STAGES.map((stage) => stageJobId(documentId, version, stage)), sql`, `)}) AND l.project_id = ${projectId})`;
+
+/** The job a read names, of the project named; and whether it asks how far the later stages of the job's version have come. */
+export type JobAsked = { readonly projectId: string; readonly jobId: string; readonly laterStages?: boolean };
+
+/** The later stages' column of the statement that reads a job, where they are asked for alone: any other read of a job makes none of their probes. */
+export const laterStagesAsked = (asked: JobAsked): { readonly laterStages: SQL.Aliased } | Record<never, never> => (asked.laterStages === true
+    ? { laterStages: laterStages(ingestJobs.projectId, ingestJobs.documentId, ingestJobs.documentVersion).as('later_stages') } : {});
+
+/** The later stages of such a statement's row, as a job's view holds them: null where they were not asked for. */
+export const laterStagesOf = (row: object): readonly LaterStageView[] | null => {
+    if (!('laterStages' in row)) return null;
+    const rows = row.laterStages as ReadonlyArray<readonly [number, PublicJobState, string | null, IngestJobOutcome | null]> | null;
+    return Object.freeze((rows ?? []).map(([stage, state, finishedAt, outcome]) => Object.freeze({ stage, state, finishedAt: finishedAt === null ? null : new Date(finishedAt), outcome })));
+};
+
 /** A job as its route answers it: never its request; its state the surface's (publicJobState). */
 export type IngestJobView = {
     readonly jobId: string;
@@ -666,6 +702,8 @@ export type IngestJobView = {
     /** The document a page was received into, the core's id, and the version received, 0 where a newer one overtook it; none for a job of no document. */
     readonly documentId: string | null;
     readonly version: number | null;
+    /** The later stages of that version, as far as each has begun: null where the read did not ask for them. */
+    readonly laterStages: readonly LaterStageView[] | null;
 };
 
 /**
@@ -689,7 +727,7 @@ export type IngestJobUnderSession =
  * holder is held to: a tombstoned project's administrator reads none of its keys' jobs, as its keys hold nowhere). One statement.
  */
 export async function readIngestJobUnderSession(
-    db: Executor, target: { readonly projectId: string; readonly jobId: string }, proof: SessionProof,
+    db: Executor, target: JobAsked, proof: SessionProof,
 ): Promise<IngestJobUnderSession> {
     const session = liveSession(db, proof).as('live_session');
     let rows;
@@ -707,6 +745,7 @@ export async function readIngestJobUnderSession(
             outcome: jsonbAsStored(ingestJobs.outcome).as('outcome'),
             documentId: ingestJobs.documentId,
             documentVersion: ingestJobs.documentVersion,
+            ...laterStagesAsked(target),
             anotherKey: underAnotherKey(db, proof, sql`${session.sessionId} IS NULL`),
         }).from(sql`(SELECT 1) AS presented`).leftJoin(session, sql`true`).leftJoin(ingestJobs, and(
             eq(ingestJobs.jobId, target.jobId),
@@ -733,7 +772,7 @@ export async function readIngestJobUnderSession(
         session: vouched,
         job: Object.freeze({
             jobId: row.jobId, state: row.state, attempts: row.attempts, enqueuedAt: row.enqueuedAt, finishedAt: row.finishedAt,
-            outcome: row.outcome as IngestJobOutcome | null, documentId: row.documentId, version: row.documentVersion,
+            outcome: row.outcome as IngestJobOutcome | null, documentId: row.documentId, version: row.documentVersion, laterStages: laterStagesOf(row),
         }),
     };
 }
@@ -748,7 +787,7 @@ export type IngestJobUnderApiKey =
  * enqueued, read under a key that holds: one statement. Whether the key may read it -- `ingest` -- is the kernel's to decide on the key it returns.
  */
 export async function readIngestJobUnderApiKey(
-    db: Executor, target: { readonly projectId: string; readonly jobId: string }, proof: ApiKeyProof,
+    db: Executor, target: JobAsked, proof: ApiKeyProof,
 ): Promise<IngestJobUnderApiKey> {
     const key = presentedApiKey(db, proof).as('presented_key');
     let rows;
@@ -772,6 +811,7 @@ export async function readIngestJobUnderApiKey(
             outcome: jsonbAsStored(ingestJobs.outcome).as('outcome'),
             documentId: ingestJobs.documentId,
             documentVersion: ingestJobs.documentVersion,
+            ...laterStagesAsked(target),
             clientKeyThumbprint: key.clientKeyThumbprint,
             holds: key.holds,
         }).from(sql`(SELECT 1) AS presented`).leftJoin(key, sql`true`).leftJoin(ingestJobs, and(
@@ -802,7 +842,7 @@ export async function readIngestJobUnderApiKey(
         key: held,
         job: Object.freeze({
             jobId: row.jobId, state: row.state, attempts: row.attempts, enqueuedAt: row.enqueuedAt, finishedAt: row.finishedAt,
-            outcome: row.outcome as IngestJobOutcome | null, documentId: row.documentId, version: row.documentVersion,
+            outcome: row.outcome as IngestJobOutcome | null, documentId: row.documentId, version: row.documentVersion, laterStages: laterStagesOf(row),
         }),
     };
 }

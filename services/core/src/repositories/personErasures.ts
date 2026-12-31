@@ -294,9 +294,16 @@ FROM caller`);
     return { caller: writeCallerOf(row), refused: row?.refused ?? null, created: row?.created ?? null, named: row?.named ?? null, unlinked: unlinkedOf(row?.unlinked) };
 }
 
+/** A state an erasure is in. */
+export type ErasureStateName = 'confirmed' | 'erasing' | 'erased';
+
+/** The state the record `e` of an erasure is in, which no column holds: erased once ended, confirmed while no runner took it, erasing between. */
+const STATE = sql`CASE WHEN e.finished_at IS NOT NULL THEN 'erased' WHEN e.attempts = 0 THEN 'confirmed' ELSE 'erasing' END`;
+
 /** An erasure's state, as its record says it: the steps it has done, its attempts and last failure, and once ended what it came to. */
 export type PersonErasureState = {
     readonly erasureId: string;
+    readonly state: ErasureStateName;
     readonly generation: number;
     readonly step: number;
     readonly attempts: number;
@@ -317,7 +324,7 @@ type StateJson = Omit<PersonErasureState, 'confirmedAt' | 'finishedAt'> & { read
 export async function readPersonErasure(db: Executor, proof: SessionProof, projectId: string, erasureId: string): Promise<PersonErasureRead> {
     const [row] = await erasureRows<AdministrationCallerRow & { erasure: StateJson | null }>(db, sql`WITH ${administrationCallerCte(db, proof, projectId)}
 SELECT ${CALLER_COLUMNS},
-    (SELECT pg_catalog.json_build_object('erasureId', e.erasure_id, 'generation', e.generation, 'step', e.step, 'attempts', e.attempts,
+    (SELECT pg_catalog.json_build_object('erasureId', e.erasure_id, 'state', ${STATE}, 'generation', e.generation, 'step', e.step, 'attempts', e.attempts,
         'lastFailure', e.last_failure, 'confirmedAt', e.confirmed_at, 'finishedAt', e.finished_at, 'outcome', e.outcome, 'recipients', e.recipients)
         FROM core.person_erasures e WHERE e.project_id = ${projectId} AND e.erasure_id = ${erasureId} AND (SELECT administers FROM caller)) AS erasure
 FROM caller`);
@@ -326,6 +333,38 @@ FROM caller`);
         caller: administrationCallerOf(row),
         erasure: json === null ? null : { ...json, confirmedAt: new Date(json.confirmedAt), finishedAt: json.finishedAt === null ? null : new Date(json.finishedAt) },
     };
+}
+
+/** An erasure as the project's administrators list it: nothing of whom it is of. */
+export type ListedErasure = Pick<PersonErasureState, 'erasureId' | 'state' | 'confirmedAt' | 'finishedAt'>;
+
+/** A page of the project's erasures: its caller, whether the erasure it starts after is one of the project's, its entries, whether more follow. */
+export type ErasuresPage = { readonly caller: AdministrationCaller; readonly known: boolean; readonly entries: readonly ListedErasure[]; readonly more: boolean };
+
+/**
+ * The erasures of `projectId` in one of `states`, or in any where it is null, the first confirmed first, `limit` at most after the erasure
+ * `after`, for whoever administers it: one statement, its caller read beside, nothing for one who does not. `after` is taken whatever its
+ * state, so that a walk of those not finished goes on where one of them has ended since. Asked none that ended, the statement says it of the
+ * column, and is read off the index of the unfinished in its order.
+ */
+export async function listPersonErasures(
+    db: Executor, proof: SessionProof, projectId: string, states: readonly ErasureStateName[] | null, after: string | null, limit: number,
+): Promise<ErasuresPage> {
+    const asked = states === null ? sql`` : sql`AND ${STATE} = ANY(${textList(states)}) ${states.includes('erased') ? sql`` : sql`AND e.finished_at IS NULL`}`;
+    const [row] = await erasureRows<AdministrationCallerRow & { known: boolean; page: Array<Pick<StateJson, 'erasureId' | 'state' | 'confirmedAt' | 'finishedAt'>> | null }>(db, sql`WITH ${administrationCallerCte(db, proof, projectId)},
+start AS (SELECT s.confirmed_at, s.erasure_id FROM core.person_erasures s WHERE s.project_id = ${projectId} AND s.erasure_id = ${after}::pg_catalog.text)
+SELECT ${CALLER_COLUMNS}, (${after}::pg_catalog.text IS NULL OR EXISTS (SELECT 1 FROM start)) AS "known",
+    (SELECT pg_catalog.json_agg(pg_catalog.json_build_object('erasureId', p.erasure_id, 'state', p.state, 'confirmedAt', p.confirmed_at, 'finishedAt', p.finished_at)
+        ORDER BY p.confirmed_at, p.erasure_id) FROM (
+        SELECT e.erasure_id, ${STATE} AS state, e.confirmed_at, e.finished_at FROM core.person_erasures e, caller c WHERE e.project_id = ${projectId} AND c.administers
+            AND (${after}::pg_catalog.text IS NULL OR (e.confirmed_at, e.erasure_id) > (SELECT s.confirmed_at, s.erasure_id FROM start s)) ${asked}
+        ORDER BY e.confirmed_at, e.erasure_id LIMIT ${limit + 1}
+    ) p) AS "page"
+FROM caller`);
+    const read = (row?.page ?? []).map(({ erasureId, state, confirmedAt, finishedAt }): ListedErasure => ({
+        erasureId, state, confirmedAt: new Date(confirmedAt), finishedAt: finishedAt === null ? null : new Date(finishedAt),
+    }));
+    return { caller: administrationCallerOf(row), known: row?.known === true, entries: read.slice(0, limit), more: read.length > limit };
 }
 
 /** What a confirmation that met another of its operation in flight reads again: its caller, and the erasure the operation names. */

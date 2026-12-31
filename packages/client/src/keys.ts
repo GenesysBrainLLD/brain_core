@@ -1,7 +1,7 @@
 // The keys of a client: the ES256 key a session or an API key is bound to, and the reply key, a P-256 key of ECDH apart from it,
 // new for each request that wants a reply only its holder opens: never the ES256 key reused as an ECDH one. Generated on WebCrypto,
 // the private half NOT extractable unless the caller asks: the CLI asks for a key it stores, in the keychain or a file,
-// its session's or an agent's, and never for the administrator's, which lives in its process alone.
+// a session's or an agent's, and not for an administrator's that stays in its process alone (`gb --admin --no-keep`).
 
 import { canonicalJson } from '../../anchor/src/canonicalJson.ts';
 import { buffered, digest, fromBase64url, toBase64url } from './encoding.ts';

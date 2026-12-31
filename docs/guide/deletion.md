@@ -96,7 +96,8 @@ account alone; or both.
 A person may ask the administrators for their own erasure, which the administrators act on or refuse.
 
 The confirmation writes the erasure's record, which the worker takes in nine steps, each run again until the record says it is done;
-the record names the person until its last step.
+the record names the person until its last step. An administrator reads how far it is by its id (`gb erasures get <erasureId>`), and finds
+the ids in the list of the project's erasures (`gb erasures list`), which gives each one's state and instants and never whom it is of.
 By their identities, the forms of their names the masker reads left in clear in the project's texts are rewritten `[REDACTED]`, and so
 are those in the names given to the project, its Spaces, apps and keys and in a Space's description, where these are still as it read
 them; their identities are erased from the identity classes; and every write that held a value of theirs is sealed again without it.

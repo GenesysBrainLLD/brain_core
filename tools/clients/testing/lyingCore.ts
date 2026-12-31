@@ -38,8 +38,8 @@ type Row = { readonly text: string; readonly values?: ReadonlyArray<{ readonly t
 /** The honest search in clear a lesson made first, through the real core: its rows, beside the masker's values, and its presentation. */
 export type Honest = { readonly data: readonly Row[]; readonly partial: boolean; readonly presentation: unknown };
 
-/** An answer of the core's on its way back through the relay, and the request it answers. */
-export type Relayed = { readonly method: string; readonly path: string; readonly status: number; readonly headers: Readonly<Record<string, string>>; readonly body: string };
+/** An answer of the core's on its way back through the relay, and the request it answers, its query as it was sent. */
+export type Relayed = { readonly method: string; readonly path: string; readonly query: string; readonly status: number; readonly headers: Readonly<Record<string, string>>; readonly body: string };
 
 /**
  * A relay before the core at `connect`: every request passed on, but the next that carries a reply key -- a sealed one's, its envelope
@@ -70,7 +70,8 @@ export async function relayOf(t: TestContext, connect: string, changed?: (answer
             const passed = await fetch(`${connect}${request.url ?? '/'}`, { method: request.method ?? 'GET', headers, ...(body.length === 0 ? {} : { body }) });
             const answered = Object.fromEntries([...passed.headers].filter(([name]) => name !== 'content-length' && name !== 'content-encoding' && name !== 'transfer-encoding'));
             if (changed !== undefined) {
-                const answer = changed({ method: request.method ?? 'GET', path: (request.url ?? '/').split('?')[0]!, status: passed.status, headers: answered, body: await passed.text() });
+                const [path = '/', query = ''] = (request.url ?? '/').split('?');
+                const answer = changed({ method: request.method ?? 'GET', path, query, status: passed.status, headers: answered, body: await passed.text() });
                 response.writeHead(answer.status, answer.headers).end(answer.body);
                 return;
             }

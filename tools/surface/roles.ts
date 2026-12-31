@@ -28,14 +28,18 @@ export const PROOF = new Set(['request', 'envelope', 'body-c9', 'none']);
 export const WINDOW_BASIS = new Set(['job_finished', 'row_lifetime']);
 export const OP_EXTENSIONS = new Set(['x-gb-plane', 'x-gb-unit', 'x-gb-stability', 'x-gb-credential', 'x-gb-sealed', 'x-gb-sealed-payload',
     'x-gb-proof', 'x-gb-idempotency', 'x-gb-idempotency-window', 'x-gb-safe', 'x-gb-repeatable', 'x-gb-masked-input', 'x-gb-fields',
-    'x-gb-fields-always', 'x-gb-fields-of', 'x-gb-never-fields', 'x-gb-cli', 'x-gb-cli-output', 'x-gb-mcp', 'x-gb-round-trips',
+    'x-gb-fields-always', 'x-gb-fields-asked', 'x-gb-fields-of', 'x-gb-never-fields', 'x-gb-cli', 'x-gb-cli-output', 'x-gb-mcp', 'x-gb-round-trips',
     'x-gb-next-step', 'x-gb-errors', 'x-gb-session-use', 'x-gb-since', 'x-gb-body-most']);
 export const NEVER_FIELDS_OF_A_JOB = new Set(['body', 'request', 'content', 'payload']);
 /**
  * The job status's fields, closed, as ROLE_TABLE holds the routes: what the job's route answers and selects from. Held to
  * its x-gb-fields alone, both the declaration's, the status's properties would pass a synonym of the job's body declared in both.
  */
-export const JOB_FIELDS = new Set(['jobId', 'kind', 'state', 'attempts', 'enqueuedAt', 'finishedAt', 'outcome', 'documentId', 'version']);
+export const JOB_FIELDS = new Set(['jobId', 'kind', 'state', 'attempts', 'enqueuedAt', 'finishedAt', 'outcome', 'documentId', 'version', 'laterStages']);
+/** Those the job status answers only where they are asked for, closed too: a field that a client of the first release does not know, in an answer it did not ask it of, is refused with the whole answer. */
+export const JOB_FIELDS_ASKED = new Set(['laterStages']);
+/** A later stage's members in the job status, closed as the job's own fields are: which it is, and its state, its end and its outcome by the names the job says its own by. */
+export const LATER_STAGE_FIELDS = new Set(['stage', 'state', 'finishedAt', 'outcome']);
 
 /** The proofs, by the names the gate reads them under: the request proof and the sealed envelope's. */
 export const PROOF_HEADERS = ['GB-Request-Proof', 'GB-Envelope-Proof'] as const;
@@ -93,7 +97,7 @@ export const ADMIN_WRITES = new Set(['createKey', 'revokeKey', 'createApp', 'upd
     'deleteClosingGrant', 'declareType', 'closeType']);
 export const SESSION_USE = new Set(['data', 'admin', 'any']);
 export const ANY_SESSION_OPS = new Set(['deleteCurrentSession', 'rotateClientKey', 'getCurrentCredential', 'listProjects', 'listKeys', 'getKey',
-    'listApps', 'getApp', 'getPolicy', 'listAdministrators', 'listMembers', 'proposeErasure', 'getErasure', 'getErasureRecipients', 'askErasure', 'askVeto', 'getPersonRequest',
+    'listApps', 'getApp', 'getPolicy', 'listAdministrators', 'listMembers', 'proposeErasure', 'listErasures', 'getErasure', 'getErasureRecipients', 'askErasure', 'askVeto', 'getPersonRequest',
     'listPersonRequests', 'listIdentities', 'listClosingGrants']);
 export const DATA_SESSION_OPS = new Set(['createEdgeToken', 'getJob', 'listSpaces', 'readChanges', 'listTypes', 'ingestMemory', 'search', 'createConversation', 'sendMessage',
     'readMaskedHistory', 'readHistory', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'internalIngestMasked', ...OPENED_TOOL_OPS]);
@@ -107,7 +111,7 @@ export const IDEMPOTENT_CREATIONS = new Set(['ingestMemory', 'edgeIngestMemory',
     'createConversation', 'sendMessage', 'createProject', 'createSpace', 'confirmErasure', 'linkIdentities', 'vetoIdentities', 'unmergeIdentities', 'removeUnmerge',
     'createEndUser', 'createClosingGrant']);
 export const LOCAL_COMMANDS = new Set(['gb init', 'gb profile add', 'gb mcp serve', 'gb --admin', 'gb shell']);
-export const ADMIN_LOCAL = { command: 'gb --admin', calls: 'createSession', use: 'admin', store: { kinds: ['memory'], default: 'memory' } } as const;
+export const ADMIN_LOCAL = { command: 'gb --admin', calls: 'createSession', use: 'admin', store: { kinds: ['keychain', 'memory'], default: 'keychain' } } as const;
 
 /** Each operationId bound to its plane, method and path, closed. */
 export const ROLE_TABLE: Readonly<Record<string, readonly [string, string, string]>> = {
@@ -130,6 +134,7 @@ export const ROLE_TABLE: Readonly<Record<string, readonly [string, string, strin
     listIdentities: ['core', 'post', '/v1/projects/{projectId}/identity-lists'],
     proposeErasure: ['core', 'post', '/v1/projects/{projectId}/erasure-proposals'],
     confirmErasure: ['core', 'post', '/v1/projects/{projectId}/erasures'],
+    listErasures: ['core', 'get', '/v1/projects/{projectId}/erasures'],
     getErasure: ['core', 'get', '/v1/projects/{projectId}/erasures/{erasureId}'],
     getErasureRecipients: ['core', 'get', '/v1/projects/{projectId}/erasures/{erasureId}/recipients'],
     adoptKey: ['core', 'post', '/v1/projects/{projectId}/keys/{keyId}/adoptions'],

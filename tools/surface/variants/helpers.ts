@@ -94,7 +94,7 @@ export function withoutEndUser(d: JsonObject): void {
     for (const o of operations(d)) if (o['x-gb-unit'] === 'end-user') o['x-gb-stability'] = 'planned';
 }
 
-/** The declaration with the erasure's unit and the end user's out of `built` (withoutEndUser): its three operations planned, a proposal, a confirmation and an erasure's state. */
+/** The declaration with the erasure's unit and the end user's out of `built` (withoutEndUser): its operations planned, a proposal, a confirmation, an erasure's state, their list and whom one's names were shown. */
 export function withoutErasure(d: JsonObject): void {
     withoutEndUser(d);
     d.built = list(d.built, 'built').filter((unit) => unit !== 'erasure');

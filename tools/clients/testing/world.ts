@@ -113,10 +113,10 @@ export type ClientsWorld = CliHome & {
     down: boolean;
     /**
      * What a lesson runs at a point inside a request: once the masker answered a question, before the core goes on to the search's
-     * statement; when the chat model is called, before its double answers -- the points a level, a page or a credential changes at --; and
+     * statement, given that request's signal; when the chat model is called, before its double answers -- the points a level, a page or a credential changes at --; and
      * before the masker reads a list's call, which the core has read already: where the clock goes on between the two.
      */
-    readonly hooks: { onQuestion?: () => Promise<void>; duringModel?: () => Promise<void>; beforeList?: () => void };
+    readonly hooks: { onQuestion?: (signal: AbortSignal) => Promise<void>; duringModel?: () => Promise<void>; beforeList?: () => void };
     /** Each masking from the `from`th on waits for `until` before the masker reads it: an event of the suite's, never a timer. */
     holdMasking(from: number, until: Promise<unknown>): void;
     readonly provider: ProviderFront;
@@ -308,7 +308,7 @@ export async function clientsWorld(t: TestContext, options: ClientsWorldOptions 
         questionMask: async (request, signal, traceId, budgetMs) => {
             calls.question += 1;
             const answered = await route().questionMask(request, signal, traceId, budgetMs);
-            await hooks.onQuestion?.();
+            await hooks.onQuestion?.(signal);
             return answered;
         },
         turnMask: (request, signal, traceId, budgetMs) => { calls.turn += 1; return route().turnMask(request, signal, traceId, budgetMs); },

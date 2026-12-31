@@ -3,9 +3,10 @@
 // needs more than its inputs -- the sign-in and the credential's store, the key a body binds, the sealed ingest and its document, the
 // job's wait, a question, a turn or a tool's call read off a file, a list of identities in its forms -- has a handler of its own
 // (commands/); the local MCP server is apps/cli/src/mcp/server.ts.
-// The administrator's session is `gb --admin`'s alone (commands/auth.ts): opened for the process, used for the administration's
-// commands, closed with a logout when the command or its shell ends, an error and a signal included. Outside it, a command whose
-// operation wants that session is refused before any request (admin_session_required, exit 3); `gb shell` is the data plane's shell.
+// The administrator's session is `gb --admin`'s alone (commands/auth.ts): the one the keychain keeps, or one signed in for, used for the
+// administration's commands; one no keychain keeps is closed with a logout when the command or its shell ends, an error and a signal
+// included. Outside `gb --admin`, a command whose operation wants that session is refused before any request (admin_session_required, exit
+// 3); `gb shell` is the data plane's shell.
 // `gb mcp serve` writes MCP alone to its stdout from its start, as a host reads every line there: a refusal before the server runs, or
 // one that ends it, goes to its stderr, on any line that names the command (namesMcpServe; tools/clients/mcpStart.test.ts).
 
@@ -15,11 +16,12 @@ import {
     CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
 } from '../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
-import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type Split } from './args.ts';
+import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type FlagSpec, type Split } from './args.ts';
+import { adminKeychainOf } from './adminSession.ts';
 import { bannerOf, unicodeOf } from './banner.ts';
-import { closeAdminSession, edgeToken, login, logout, openAdminSession, rotateKey } from './commands/auth.ts';
+import { closeAdminSession, edgeToken, login, logout, openAdminSession, rotateKey, signsInAgain, status } from './commands/auth.ts';
 import { history, remove, send } from './commands/chat.ts';
-import { describe, describeCommand } from './commands/describe.ts';
+import { describe, printHelp } from './commands/describe.ts';
 import { listIdentities } from './commands/identities.ts';
 import { adoptKey, createKey } from './commands/keys.ts';
 import { init, profileAdd } from './commands/local.ts';
@@ -31,7 +33,11 @@ import {
     type CommandLine, type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
-import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printRefusal, printResult, type Format } from './output.ts';
+import { sayChosen, sayGone, sayNextPage } from './done.ts';
+import { noEmptyKey } from './emptyKeys.ts';
+import { columnsOf, listForPerson } from './help.ts';
+import { nextLine } from './nextLine.ts';
+import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
 import { systemKeychain } from './store.ts';
 import { textOf } from './text.ts';
@@ -44,6 +50,7 @@ export const CLI_VERSION = RELEASE;
 /** The commands the CLI calls with more than their operation's inputs, by their words. */
 const HANDLERS: Readonly<Record<string, Handler>> = Object.freeze({
     'auth login': login,
+    'auth status': status as Handler,
     'auth logout': logout,
     'auth rotate-key': rotateKey,
     'auth edge-token': edgeToken,
@@ -59,17 +66,26 @@ const HANDLERS: Readonly<Record<string, Handler>> = Object.freeze({
     ...TOOL_HANDLERS,
 });
 
+/** What a command is called with more than its operation's inputs by; undefined for any other. */
+export const handlerOf = (pattern: Pattern): Handler | undefined => HANDLERS[pattern.words.join(' ')];
+
 /**
  * The inputs a command gives under another name than their own, by its words: one whose own a global flag holds, which the CLI takes first
  * wherever it stands on the line (args.ts, readArgv), so that the input would never be read.
  */
 const RENAMED: Readonly<Record<string, OwnFlags>> = Object.freeze({ 'types state': { version: null, 'type-version': { input: 'version', kind: 'value' } } });
 
-/** The flags of a command's own besides its operation's inputs: an input's under another name, its handler's, `--all` where its operation answers a page (answersPage). */
+/** The inputs that are several values and that their routes take as one text, commas between them: a line gives each as it gives any list. By a command's words. */
+const TEXT_LISTS: Readonly<Record<string, OwnFlags>> = Object.freeze({
+    'jobs get': { fields: { input: 'fields', kind: 'list', empties: true } },
+    'erasures list': { state: { input: 'state', kind: 'list', empties: true } },
+});
+
+/** The flags of a command's own besides its operation's inputs: an input's under another name or as a list, its handler's, `--all` where its operation answers a page (answersPage). */
 export function ownFlags(pattern: Pattern): OwnFlags {
     const words = pattern.words.join(' ');
     const paged = answersPage(OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation);
-    return { ...RENAMED[words], ...HANDLERS[words]?.flags, ...(paged ? { all: { kind: 'switch' } } : {}) };
+    return { ...RENAMED[words], ...TEXT_LISTS[words], ...handlerOf(pattern)?.flags, ...(paged ? { all: { kind: 'switch' } } : {}) };
 }
 
 /** A line split as the CLI reads it, each word's and each token's place on it kept. */
@@ -98,32 +114,37 @@ function commandLineOf(ctx: Context, line: Line): CommandLine {
  * to it (spaceNamed). A command it refuses asks nothing of anyone.
  */
 async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
-    const handler = HANDLERS[line.pattern.words.join(' ')];
+    const handler = handlerOf(line.pattern);
     const prepared = handler !== undefined ? await handler.prepare?.(ctx, line)
         : line.pattern.view.operationId === 'getMaskerCertificates' ? undefined : inputsOf(ctx, line.pattern, line.operation, line.parsed);
     spaceNamed(ctx, line);
     return prepared;
 }
 
-/** A command over an operation, run on what it prepared, here unless `held`: refused before any request where it must be, its handler's, or its operation's call and output. */
-async function runOperation(ctx: Context, line: CommandLine, held?: { readonly prepared: unknown }): Promise<number> {
+/**
+ * A command over an operation, run on what it prepared: refused before any request where it must be, its handler's, or its operation's call and
+ * output. Under `gb --admin` a command whose call takes the administrator's session has it opened once it is prepared, so that a line refused
+ * asks nothing of anyone; one whose call takes none -- an app's key alone, the data plane's -- opens none, and runs as without --admin.
+ */
+async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
     const { pattern, operation, parsed } = line;
     const view = pattern.view;
-    const key = pattern.words.join(' ');
-    if (view.session === 'admin' && ctx.admin === null) {
+    const administers = ctx.globals.has('admin') && takesAdminSession(operation);
+    if (view.session === 'admin' && !administers) {
         throw refusedHere('admin_session_required', 'use_admin_session', 'An administrator\'s session is required',
-            `${view.command} is a write of the administration: it runs under gb --admin alone, which opens the session and keeps it in memory`);
+            `${view.command} is a write of the administration: it runs under gb --admin alone, which signs in as the administrator, or takes up the session it signed in for`);
     }
-    const prepared = held === undefined ? await prepare(ctx, line) : held.prepared;
+    const prepared = await prepare(ctx, line);
+    if (administers) ctx.admin ??= await openAdminSession(ctx);
     const credential = await credentialFor(ctx, operation);
     const seals = sealsFor(operation) || view.operationId === 'getMaskerCertificates';
-    const client = clientOf(ctx, credential, { seals });
+    const client = clientOf(ctx, credential, { seals, ...(administers ? { again: signsInAgain(ctx) } : {}) });
     let status = 0;
     const run: CommandRun = {
         pattern, operation, parsed, client, status: () => status,
         options: { signal: ctx.io.signal, answered: (s) => { status = s; } },
     };
-    const handler = HANDLERS[key];
+    const handler = handlerOf(pattern);
     if (parsed.flags.get('all') === true) return allPages(ctx, run, prepared, handler?.line);
     if (handler !== undefined) return handler.run(ctx, run, prepared);
     // The masker's certificates are what the anchor verifies, and the command prints the document it verified: the core's, read for the
@@ -138,6 +159,9 @@ async function runOperation(ctx: Context, line: CommandLine, held?: { readonly p
     if (output.kind === 'projection') throw refusedHere('projection_invalid', 'none', 'A projection the CLI has no store for', view.command);
     // A decrypted answer is printed as the SDK opened and held it to its plaintext's schema.
     if (output.kind === 'response' || output.kind === 'decrypted') printResult(ctx.io.streams, ctx.format, answer);
+    else sayGone(ctx, line, prepared as Readonly<Record<string, unknown>>);
+    sayNextPage(ctx, answer);
+    sayChosen(ctx, line);
     return EXIT.ok;
 }
 
@@ -269,17 +293,20 @@ export function shellIo(io: Io): Io {
     return { ...io, stdin: async () => refused(), lines: refused, input: refused, read: shellRead };
 }
 
-/** The flags whose value is JSON of the command a shell's line names by its words as its blanks part them: each value one word of the line (shellWords). */
-function jsonFlagsOf(line: string): ReadonlySet<string> {
+/** A shell's line as its words (shellWords): a value of JSON one word, by the flags of the command its words name as its blanks part them. */
+function wordsOfLine(line: string): string[] {
     const { words, rest } = readArgv(shellWords(line, new Set()));
     const pattern = commandOf(words, rest);
     const flags = pattern === null ? [] : [...flagsOf(OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation, ownFlags(pattern))];
-    return new Set(flags.filter(([, spec]) => spec.json === true).map(([flag]) => `--${flag}`));
+    const named = (read: (spec: FlagSpec) => boolean) => new Set(flags.filter(([, spec]) => read(spec)).map(([flag]) => `--${flag}`));
+    return shellWords(line, named((spec) => spec.json === true), named((spec) => spec.kind === 'list'));
 }
 
 /**
- * A shell, one command a line of the stdin, run as its line arrives: `gb --admin`'s with no command, under its one session,
- * and `gb shell`'s, each command with the credential it takes; each command a person's typed (Context.shell); its status the last one's.
+ * A shell, one command a line of the stdin, run as its line arrives: `gb --admin`'s with no command, under the session it opened at its start
+ * -- or, that one ended, by a logout in it or at its end, the one of the same person a command of it takes up or signs in for again
+ * (Context.acting) --, and `gb shell`'s, each command with the credential it takes; each command a person's typed (Context.shell); its status
+ * the last one's.
  */
 async function runShell(ctx: Context): Promise<number> {
     let status: number = EXIT.ok;
@@ -288,27 +315,25 @@ async function runShell(ctx: Context): Promise<number> {
     // refuses, and so does its reader of a command's file at a path that opens to the stdin (shellRead), every command's read of a file
     // going through it (Io.read); a command reads its input before its request (commands/memories.ts): refused before any request of
     // its own, for any command written later that reads the stdin or a file.
-    const shell: Context = { ...ctx, io: shellIo(ctx.io), shell: true };
+    const shell: Context = {
+        ...ctx, io: shellIo(ctx.io), shell: true,
+        // The process's one session, which its end closes: a command's that signs in again is the shell's from there on.
+        get admin() { return ctx.admin; },
+        set admin(session) { ctx.admin = session; },
+    };
     // A signal ends the shell while it waits for a line as well as while a command runs: the read yields to it, and the session is
     // closed by the caller's finally.
-    const interrupted = new Promise<null>((resolve) => {
-        if (ctx.io.signal.aborted) resolve(null);
-        ctx.io.signal.addEventListener('abort', () => resolve(null), { once: true });
-    });
     const lines = boundedLines(ctx.io.input(), SHELL_LINE_BYTES);
     for (;;) {
         if (ctx.io.signal.aborted) break;
-        const next = lines.next();
-        // A read a signal overtook ends with the process (gb.ts), its outcome no one's.
-        next.catch(() => undefined);
-        const read = await Promise.race([next, interrupted]);
+        const read = await nextLine(lines, ctx.io.signal);
         if (read === null) return EXIT.other;
         if (read.done === true) break;
         const line = read.value;
         let command: string | null = null;
         try {
             if (line === null) usage(`a line of more than ${SHELL_LINE_BYTES} bytes: no command of the shell is that long; it is not read, and the next line is read as its own`);
-            const argv = shellWords(line, jsonFlagsOf(line));
+            const argv = wordsOfLine(line);
             if (argv.length === 0) continue;
             const split = splitArgv(argv);
             command = commandNamed(split.words, split.rest);
@@ -327,7 +352,7 @@ async function runShell(ctx: Context): Promise<number> {
  * core's, each with its summary, its next step and the session it wants, and the CLI's own as their views --, and the global flags; off
  * the table, as a command's own help, so with no profile and no request.
  */
-function helpOf(words: readonly string[], at: readonly number[]): Readonly<Record<string, unknown>> {
+function helpOf(words: readonly string[], at: readonly number[]) {
     const begins = (command: string) => words.every((word, i) => command.split(' ')[i + 1] === word);
     const commands = CLI_COMMANDS.filter((c) => begins(c.command)).map((c) => {
         const { summary, nextStep } = OPERATIONS[c.operationId as OperationId] as ClientOperation;
@@ -413,14 +438,18 @@ export async function main(io: Io): Promise<number> {
         // view of `gb --admin`.
         const local = localCommandOf(words, globals.has('admin'));
         if (globals.has('help') || (local !== undefined && words[0] === 'describe' && words.length === 1)) {
-            const helped = local === undefined && words.length > 0 ? commandOf(words, rest) : null;
-            const view = local ?? (helped === null ? helpOf(words, read.at.words) : describeCommand(helped, ownFlags(helped)));
-            // Its view made first: a help refused prints no banner.
-            if (globals.has('help')) printBannerOf(io, format, mcpLine);
-            printResult(io.streams, format, view);
+            // A help prints for a person where text is asked, or at a terminal where no format is: every other output is JSON unless asked.
+            const shown: Format = given === undefined && globals.has('help') && io.terminal?.out === true ? 'text' : format;
+            const pattern = local === undefined && words.length > 0 ? commandOf(words, rest) : null;
+            const listed = local === undefined && pattern === null ? helpOf(words, read.at.words) : null;
+            // What it lists found first: a help refused prints no banner.
+            if (globals.has('help')) printBannerOf(io, shown, mcpLine);
+            if (listed === null) printHelp(io, shown, local ?? { pattern: pattern!, own: ownFlags(pattern!) });
+            else if (shown === 'text') printLines(io.streams, listForPerson(listed.commands, listed.localCommands, columnsOf(io)));
+            else printResult(io.streams, shown, listed);
             return EXIT.ok;
         }
-        if (words[0] === 'profile' && words[1] === 'add') return profileAdd(io, places, format, tokensFrom(read, 2));
+        if (words[0] === 'profile' && words[1] === 'add') return profileAdd(io, places, format, tokensFrom(read, 2), globals.has('no-keep'));
         if (words[0] === 'init') return init(io, places, format, tokensFrom(read, 1), named);
         if (words[0] === 'describe' && words.length > 1) return await describe(null, io, words.slice(1), format, ownFlags, rest, read.at.words.slice(1));
         // `gb describe` alone reads the document the core serves and takes no flag of its own: one given is a line the CLI does not read.
@@ -433,10 +462,12 @@ export async function main(io: Io): Promise<number> {
             const parsed = parseFlags(tokens, new Map(), at);
             if (parsed.positionals.length > 0) usage(`the argument ${atPlace(parsed.positionalsAt[0]!)}, is one ${bare} does not take`);
         }
+        noEmptyKey(io.env);
         const manifest = readManifest(io.cwd, io.streams);
         const { name, profile } = selectProfile(places, named, manifest, typeof flagged === 'string' ? '--profile' : 'GB_PROFILE');
         const ctx: Context = {
-            io, format, globals, places, manifest, profileName: name, profile, keychain: systemKeychain(io.platform, profile.keychain ?? null), admin: null, shell: false,
+            io, format, globals, places, manifest, profileName: name, profile, keychain: systemKeychain(io.platform, profile.keychain ?? null),
+            adminKeychain: adminKeychainOf(io.platform, name, profile), admin: null, acting: { person: null, stopped: false }, shell: false,
         };
         if (words[0] === 'describe') return await describe(ctx, io, [], format, ownFlags, [], []);
         if (words[0] === 'mcp' && words[1] === 'serve') {
@@ -444,14 +475,16 @@ export async function main(io: Io): Promise<number> {
             // A client a tool call, its anchor, state, certificates and clock read afresh, each file once for the call (callStores); the clients of
             // the server's process share their rereads of the certificates, each taking what one read: a run of forged heads across tool calls
             // costs one fetch (docs/architecture/formats/anchor.md).
+            io.serves?.();
             return await serveMcp({
                 out: io.streams.out, err: io.streams.err, lines: io.lines, signal: io.signal, version: CLI_VERSION, manifest,
-                client: async (operationId) => {
+                client: async (operationId, signal) => {
                     const operation = OPERATIONS[operationId] as ClientOperation;
-                    return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true });
+                    return clientOf(ctx, await credentialFor(ctx, operation, signal), { seals: operation.body === 'sealed', call: true });
                 },
                 key: async (signal) => {
-                    const key = await keyCredential(ctx, undefined, signal);
+                    // A keychain that failed is no word that there is no key: refused, for the list to be one its host asks for again.
+                    const key = await keyCredential(ctx, undefined, signal, 'refused');
                     return key === null ? null : clientOf(ctx, key, { call: true, once: true });
                 },
             });
@@ -463,17 +496,12 @@ export async function main(io: Io): Promise<number> {
             return await runShell(ctx);
         }
         if (globals.has('admin')) {
-            // The command line read and prepared before the session opens: one it refuses asks nothing of the core, the session's opening among it.
-            const line = words.length === 0 ? null : commandLineOf(ctx, read);
-            // A command whose call takes no administrator's session -- an app's key alone, the data plane's -- opens none: it runs as without --admin.
-            if (line !== null && !takesAdminSession(line.operation)) return await runOperation(ctx, line);
-            const held = line === null ? null : { prepared: await prepare(ctx, line) };
-            // The shell's start: its banner, before its session opens.
-            if (line === null) printBannerOf(io, format, mcpLine);
-            ctx.admin = await openAdminSession(ctx);
             try {
-                if (line === null || held === null) return await runShell(ctx);
-                return await runOperation(ctx, line, held);
+                if (words.length > 0) return await runCommand(ctx, read);
+                // The shell's start: its banner, before its session opens.
+                printBannerOf(io, format, mcpLine);
+                ctx.admin = await openAdminSession(ctx);
+                return await runShell(ctx);
             } finally {
                 await closeAdminSession(ctx);
             }

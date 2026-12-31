@@ -3538,6 +3538,7 @@ OPERATIONS: dict[str, Any] = {
                 "outcome",
                 "documentId",
                 "version",
+                "laterStages",
             ],
             "of": "Job",
         },
@@ -3572,8 +3573,8 @@ OPERATIONS: dict[str, Any] = {
                 "python": "fields",
                 "required": False,
                 "schema": {
-                    "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
-                    "maxLength": 74,
+                    "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated; without it, all but those answered where they are named alone (x-gb-fields-asked).",
+                    "maxLength": 86,
                     "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
                     "type": "string",
                 },
@@ -3582,7 +3583,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": "genesysbrain_get_job",
         "method": "GET",
-        "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
+        "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
         "operationId": "getJob",
         "path": "/v1/projects/{projectId}/jobs/{jobId}",
         "proof": "request",
@@ -4699,6 +4700,111 @@ OPERATIONS: dict[str, Any] = {
         "safe": True,
         "sessionUse": "any",
         "summary": "The project's closing grants, for its owner or an administrator, by their ids: each with its writers, its scope and who gave it.",
+    },
+    "listErasures": {
+        "body": None,
+        "bodyMost": None,
+        "cli": "gb erasures list",
+        "credentials": [
+            "session",
+        ],
+        "envelopeOp": None,
+        "errors": [
+            "body_too_complex",
+            "body_too_large",
+            "client_proof_invalid",
+            "client_proof_missing",
+            "client_proof_stale",
+            "deadline_exceeded",
+            "expectation_failed",
+            "internal",
+            "invalid_request",
+            "malformed_body",
+            "method_not_allowed",
+            "not_a_member",
+            "not_found",
+            "operation_not_permitted",
+            "project_not_found",
+            "request_timeout",
+            "unauthorized",
+            "unavailable",
+            "unbound_credential_edge_only",
+            "unstorable_text",
+            "unsupported_media_type",
+        ],
+        "fields": None,
+        "idempotency": "none",
+        "inputs": [
+            {
+                "in": "path",
+                "minted": False,
+                "name": "projectId",
+                "python": "project_id",
+                "required": True,
+                "schema": {
+                    "pattern": "^prj_[a-f0-9]{24}$",
+                    "type": "string",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "state",
+                "python": "state",
+                "required": False,
+                "schema": {
+                    "description": "The states listed, comma separated: confirmed, erasing, erased; all unless given. confirmed,erasing lists those not finished.",
+                    "pattern": "^(?:confirmed|erasing|erased)(?:,(?:confirmed|erasing|erased)){0,2}$",
+                    "type": "string",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "limit",
+                "python": "limit",
+                "required": False,
+                "schema": {
+                    "default": 25,
+                    "description": "How many items the page holds at the most, from the cursor's on: 25 unless given, 100 at the most.",
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "cursor",
+                "python": "cursor",
+                "required": False,
+                "schema": {
+                    "description": "Opaque: a page's nextCursor, never one a client builds.",
+                    "maxLength": 512,
+                    "type": "string",
+                },
+            },
+        ],
+        "keyBinding": None,
+        "mcp": None,
+        "method": "GET",
+        "nextStep": "Read one that is not erased by its id (getErasure): its steps say how far it is, and its lastFailure what it waits for.",
+        "operationId": "listErasures",
+        "path": "/v1/projects/{projectId}/erasures",
+        "proof": "request",
+        "repeatable": False,
+        "responses": [
+            {
+                "schema": {
+                    "$ref": "#/components/schemas/ErasurePage",
+                },
+                "secrets": [],
+                "status": "200",
+            },
+        ],
+        "safe": True,
+        "sessionUse": "any",
+        "summary": "The erasures the project's administrators confirmed, the first confirmed first, each by its id, its state and its instants, never by whom it is of: those in the states asked, or all.",
     },
     "listIdentities": {
         "body": "json",
@@ -12481,6 +12587,67 @@ SCHEMAS: dict[str, Any] = {
         },
         "type": "object",
     },
+    "ErasureEntry": {
+        "description": "A person's erasure as the project's administrators list it: its id, its state and its instants, and never whom it is of.",
+        "properties": {
+            "confirmedAt": {
+                "description": "When it was confirmed.",
+                "format": "date-time",
+                "type": "string",
+            },
+            "erasureId": {
+                "pattern": "^era_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "finishedAt": {
+                "description": "When its last step was done; null until then.",
+                "format": "date-time",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "state": {
+                "description": "confirmed, no attempt taken; erasing, from its first attempt; erased, its last step done.",
+                "enum": [
+                    "confirmed",
+                    "erasing",
+                    "erased",
+                ],
+                "type": "string",
+            },
+        },
+        "required": [
+            "erasureId",
+            "state",
+            "confirmedAt",
+            "finishedAt",
+        ],
+        "type": "object",
+    },
+    "ErasurePage": {
+        "description": "A page of the project's erasures, the first confirmed first.",
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ErasureEntry",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "description": "The cursor of the next page; null on the last.",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
     "ErasureProposal": {
         "description": "A person's erasure proposed, given one of her identities.",
         "properties": {
@@ -13456,7 +13623,7 @@ SCHEMAS: dict[str, Any] = {
     },
     "Job": {
         "additionalProperties": False,
-        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
         "properties": {
             "attempts": {
                 "maximum": 3,
@@ -13483,6 +13650,14 @@ SCHEMAS: dict[str, Any] = {
             "kind": {
                 "const": "ingest",
                 "type": "string",
+            },
+            "laterStages": {
+                "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once it has begun: the brief begins as the first ends, the records as the brief ends. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+                "items": {
+                    "$ref": "#/components/schemas/LaterStage",
+                },
+                "maxItems": 2,
+                "type": "array",
             },
             "outcome": {
                 "$ref": "#/components/schemas/JobOutcome",
@@ -13818,6 +13993,41 @@ SCHEMAS: dict[str, Any] = {
         },
         "required": [
             "revoked",
+        ],
+        "type": "object",
+    },
+    "LaterStage": {
+        "additionalProperties": False,
+        "description": "A later stage of a version of a document, as its own job stands: its end and its outcome exactly when it has finished.",
+        "properties": {
+            "finishedAt": {
+                "format": "date-time",
+                "type": "string",
+            },
+            "outcome": {
+                "$ref": "#/components/schemas/JobOutcome",
+            },
+            "stage": {
+                "description": "Which: 2, its brief; 3, its records. A change of the feed numbers them so (readChanges).",
+                "maximum": 3,
+                "minimum": 2,
+                "type": "integer",
+            },
+            "state": {
+                "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "refused",
+                    "failed",
+                    "abandoned",
+                ],
+                "type": "string",
+            },
+        },
+        "required": [
+            "stage",
+            "state",
         ],
         "type": "object",
     },
@@ -18370,7 +18580,7 @@ SCHEMAS: dict[str, Any] = {
                 "type": "integer",
             },
             "unchanged": {
-                "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
+                "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits, or the document was deleted, or withheld from its readers, before the stage; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
                 "enum": [
                     "older_version",
                     "another_list",
@@ -20252,6 +20462,54 @@ READ_SCHEMAS: dict[str, Any] = {
         ],
         "type": "object",
     },
+    "ErasureEntry": {
+        "properties": {
+            "confirmedAt": {
+                "type": "string",
+            },
+            "erasureId": {
+                "pattern": "^era_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "finishedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "state": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "erasureId",
+            "state",
+            "confirmedAt",
+            "finishedAt",
+        ],
+        "type": "object",
+    },
+    "ErasurePage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ErasureEntry",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
     "ErasureProposal": {
         "properties": {
             "candidates": {
@@ -20557,6 +20815,12 @@ READ_SCHEMAS: dict[str, Any] = {
             "kind": {
                 "type": "string",
             },
+            "laterStages": {
+                "items": {
+                    "$ref": "#/components/schemas/LaterStage",
+                },
+                "type": "array",
+            },
             "outcome": {
                 "$ref": "#/components/schemas/JobOutcome",
             },
@@ -20738,6 +21002,27 @@ READ_SCHEMAS: dict[str, Any] = {
         },
         "required": [
             "revoked",
+        ],
+        "type": "object",
+    },
+    "LaterStage": {
+        "properties": {
+            "finishedAt": {
+                "type": "string",
+            },
+            "outcome": {
+                "$ref": "#/components/schemas/JobOutcome",
+            },
+            "stage": {
+                "type": "integer",
+            },
+            "state": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "stage",
+            "state",
         ],
         "type": "object",
     },
@@ -22629,7 +22914,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "erasure_not_found": {
         "action": "none",
-        "nextStep": "Name an erasure by the erasureId its confirmation gave.",
+        "nextStep": "Name an erasure by the erasureId its confirmation gave, or one listErasures lists.",
         "retryable": False,
         "status": 404,
     },
@@ -23118,7 +23403,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Report it to the operator: a certificate certifies its key for another use.",
     },
     "another_credential_named": {
-        "nextStep": "Run it naming no other credential in the environment, or for gb auth logout a session's own file (GB_CREDENTIALS).",
+        "nextStep": "Run it naming no other credential in the environment, or for gb auth logout and gb auth rotate-key a session's own file (GB_CREDENTIALS), the rotation's with --out a new file.",
     },
     "config_busy": {
         "nextStep": "Add the profile again once the other gb profile add of this machine has ended: one writes the configuration at a time.",
@@ -23151,7 +23436,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Make the folder of the file it names the user's to write, with room on its disk, then run the command again.",
     },
     "interrupted": {
-        "nextStep": "Follow the job again (gb jobs get <jobId> --wait): it runs on, the wait alone was interrupted.",
+        "nextStep": "Follow the job again (gb jobs get <jobId> --wait, or --wait-all to the end of its last stage), which runs on, or, where the command followed none, run it again.",
     },
     "key_not_accepted": {
         "nextStep": "Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.",
@@ -23544,6 +23829,16 @@ class ErasureConfirmationRequest(TypedDict, total=False):
     identities: list[str]
     identity: str
 
+class ErasureEntry(TypedDict, total=False):
+    confirmedAt: Required[str]
+    erasureId: Required[str]
+    finishedAt: Required[Optional[str]]
+    state: Required[Literal["confirmed", "erasing", "erased"]]
+
+class ErasurePage(TypedDict, total=False):
+    data: Required[list["ErasureEntry"]]
+    nextCursor: Required[Optional[str]]
+
 class ErasureProposal(TypedDict, total=False):
     candidates: Required[list["ErasureCandidate"]]
     generation: Required[int]
@@ -23668,6 +23963,7 @@ class Job(TypedDict, total=False):
     finishedAt: str
     jobId: Required[str]
     kind: Literal["ingest"]
+    laterStages: list["LaterStage"]
     outcome: "JobOutcome"
     state: Required[Literal["queued", "running", "succeeded", "refused", "failed", "abandoned"]]
     version: int
@@ -23699,6 +23995,12 @@ class KeyRevocation(TypedDict, total=False):
 
 class KeyRevocationResult(TypedDict, total=False):
     revoked: Required[int]
+
+class LaterStage(TypedDict, total=False):
+    finishedAt: str
+    outcome: "JobOutcome"
+    stage: Required[int]
+    state: Required[Literal["queued", "running", "succeeded", "refused", "failed", "abandoned"]]
 
 class ListedIdentity(TypedDict, total=False):
     documents: Required[int]

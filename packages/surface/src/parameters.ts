@@ -124,7 +124,7 @@ export const PARAMETERS = {
         name: 'fields',
         in: 'query',
         required: false,
-        description: 'The fields to answer, among those the operation declares (x-gb-fields), comma separated.',
+        description: 'The fields to answer, among those the operation declares (x-gb-fields), comma separated; without it, all but those answered where they are named alone (x-gb-fields-asked).',
         schema: z.string().max(JOB_FIELDS_MAX_CHARACTERS).regex(FIELDS_LIST),
     },
 } as const satisfies Record<string, Parameter>;

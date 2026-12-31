@@ -70,7 +70,10 @@ export const besideValuesOf = (row: Readonly<Record<string, unknown>>): Array<st
     return Array.isArray(list) ? list.map((entry: unknown) => (entry !== null && typeof entry === 'object' && typeof (entry as { value?: unknown }).value === 'string'
         ? (entry as { value: string }).value : null)) : [];
 });
-export const JOB_FIELDS = Object.freeze(['jobId', 'kind', 'state', 'attempts', 'enqueuedAt', 'finishedAt', 'outcome', 'documentId', 'version'] as const);
+export const JOB_FIELDS = Object.freeze(['jobId', 'kind', 'state', 'attempts', 'enqueuedAt', 'finishedAt', 'outcome', 'documentId', 'version', 'laterStages'] as const);
+
+/** Those answered only where `?fields=` names them: a client refuses whole an answer with a member it does not know, and one of the first release knows none of these. */
+export const JOB_FIELDS_ASKED = Object.freeze(['laterStages'] as const);
 
 /** The most characters a job's fields hold as `?fields=` writes them, comma separated, each once: what reads the list holds it to before it splits it. */
 export const JOB_FIELDS_MAX_CHARACTERS = JOB_FIELDS.join(',').length;

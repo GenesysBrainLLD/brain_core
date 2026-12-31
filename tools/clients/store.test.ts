@@ -373,7 +373,7 @@ test('@lesson gb auth logout removes the profile\'s keychain item only while it 
         await storeInKeychain(keychain, account, await session(`gbs_${'A'.repeat(43)}`));
         const newer = await session(`gbs_${'B'.repeat(43)}`);
         let err = '';
-        const ctx = { io: { env: {}, streams: { out: () => {}, err: (text: string) => { err += text; } } }, profileName: 'TEST', keychain, globals: new Map() } as unknown as Context;
+        const ctx = { io: { env: {}, streams: { out: () => {}, err: (text: string) => { err += text; } } }, profileName: 'TEST', keychain, adminKeychain: null, globals: new Map() } as unknown as Context;
         // The logout's request with the core: the moment a sign-in of the same profile stores its session, or another logout removes it.
         const run = {
             client: { deleteCurrentSession: async () => { if (meanwhile === 'stored') await storeInKeychain(keychain, account, newer); else if (meanwhile === 'removed') await keychain.remove(account); } },
@@ -382,7 +382,8 @@ test('@lesson gb auth logout removes the profile\'s keychain item only while it 
         assert.equal(await logout.run(ctx, run, undefined), EXIT.ok, what);
         const left = await readFromKeychain(keychain, account);
         assert.deepEqual(left?.bearer ?? null, meanwhile === 'stored' ? newer.bearer : null, `${what}: the item ${meanwhile === 'stored' ? 'kept' : 'gone'}`);
-        assert.equal(err, meanwhile === 'stored' ? 'gb: the session is ended; the profile\'s keychain item holds another, stored since: it is kept\n' : '', `${what}: said`);
+        const said = meanwhile === 'stored' ? 'gb: the session is ended; the profile\'s keychain item holds another, stored since: it is kept\n' : 'gb: the session is ended, and the keychain keeps it no more\n';
+        assert.equal(err, said, `${what}: said`);
     }
 });
 
@@ -391,7 +392,7 @@ function sessionCommand(t: TestContext, keychain: Keychain, client: Record<strin
     const said = { err: '' };
     const state = join(folder(t), 'state');
     const ctx = {
-        io: { env: {}, cwd: state, platform: process.platform, streams: { out: () => {}, err: (text: string) => { said.err += text; } } }, profileName: 'TEST', keychain,
+        io: { env: {}, cwd: state, platform: process.platform, streams: { out: () => {}, err: (text: string) => { said.err += text; } } }, profileName: 'TEST', keychain, adminKeychain: null,
         globals: new Map([['no-browser', true]]), places: { config: join(state, 'config'), state },
     } as unknown as Context;
     return { ctx, run: { client, options: {} } as unknown as CommandRun, said, state };
@@ -436,6 +437,28 @@ test('@lesson gb auth logout: a keychain past its bound before the request refus
         'the read again after the answer': after, 'the removal after the answer': after,
         'the removal refused after the answer': { ...after, stderr: after.stderr.replace('<the keychain\'s refusal>', 'the keychain\'s tool did not remove it\n') },
     });
+});
+
+// @lesson -- red with a session's item read whatever its use says (apps/cli/src/store.ts, readFromKeychain): an item no sign-in wrote is called
+// with, under a use the CLI then holds no call to.
+test('@lesson a session the keychain keeps is for data or for admin, or its item is refused by its place before any request, its words quoted nowhere and a new sign-in its next step: by a read, and by the commands that act on it; an API key\'s item says no use', async (t) => {
+    const session = await keptSession();
+    const holding = (item: object): Keychain => ({ read: async () => Buffer.from(JSON.stringify(item), 'utf8').toString('base64url'), write: async () => {}, remove: async () => true });
+    const refusal = ['keychain_failed', 'the item genesysbrain/<profile>/session is for neither data nor admin', 'Sign in again: gb auth login writes the item anew.'];
+    for (const use of [undefined, null, '', 'TEST-use', 'Data', 'admin ', 7, ['data']]) {
+        const item = { ...session, use };
+        const read = await readFromKeychain(holding(item), sessionAccount('TEST')).then(() => null, (error: unknown) => error) as GenesysBrainError;
+        assert.deepEqual([read?.code, read?.detail, read?.nextStep], refusal, JSON.stringify(use));
+        for (const command of [logout, rotateKey]) {
+            let asked = 0;
+            const { ctx, run } = sessionCommand(t, holding(item), { deleteCurrentSession: async () => { asked += 1; }, rotateClientKey: async () => { asked += 1; } });
+            const refused = await command.run(ctx, run, undefined).then(() => null, (error: unknown) => error) as GenesysBrainError;
+            assert.deepEqual([[refused?.code, refused?.detail, refused?.nextStep], asked], [refusal, 0], JSON.stringify(use));
+        }
+    }
+    for (const use of ['data', 'admin']) assert.equal((await readFromKeychain(holding({ ...session, use }), sessionAccount('TEST')))?.use, use);
+    const key = { format: 'gb-credential/1', kind: 'apiKey', bearer: `gbk_${'K'.repeat(43)}`, clientKey: session.clientKey };
+    assert.deepEqual(await readFromKeychain(holding(key), 'TEST/key/TEST/TEST'), key, 'the control: a key\'s');
 });
 
 // @lesson -- red with gb auth rotate-key's refusal before its request said as a store after it, a store refused or not confirmed after the
@@ -509,6 +532,9 @@ test('@lesson a credential the core made is said as the CLI knows its store: ref
     for (const [store, error] of [['refused', refused], ['unconfirmed', unconfirmed]] as const) {
         say(`rotation, ${store}`, new CredentialNotStored({ credential: session, replaced: null, recovery: 'TEST-recovery' }, { kind: 'keychain', location: 'TEST' }, error, { rotation: true }));
     }
+    for (const [store, error] of [['file refused', taken], ['file moved', moved]] as const) {
+        say(`rotation, ${store}`, new CredentialNotStored({ credential: { ...session, expiresAt: null }, replaced: null, recovery: 'TEST-recovery' }, { kind: 'file-0600', location: 'TEST' }, error, { rotation: true }));
+    }
     // The longest reason a state folder refuses a file -- folderProblem's longest, of a folder three digits above --, and a key's members all of
     // no form: what keeps each form within its bound. A session of no expiry said has no check by its end.
     const longest = "the CLI's state folder cannot take a file (the folder 999 above --out's carries an ACL entry the CLI cannot read)";
@@ -549,6 +575,10 @@ test('@lesson a credential the core made is said as the CLI knows its store: ref
             detail: "a session (data, until 2026-12-21T10:00:00.000Z) was bound to a new key at the core, and the keychain did not take that key: the key it holds proves the session no more, and nothing holds the new one once this command ends. A new sign-in recovers it into a new file the CLI chose, which GB_CREDENTIALS then names." },
         "rotation, unconfirmed": { title: "The core bound the session to a new key and its store did not confirm it", held: "unconfirmed",
             detail: "a session (data, until 2026-12-21T10:00:00.000Z) was bound to a new key at the core, handed to the keychain, which did not confirm the store: it may hold that key or the one before, which proves the session no more; gb auth status says which, run under this command's profile outside an app's folder, GB_CREDENTIALS, GB_API_KEY and GB_CLIENT_KEY unset. Where the session is refused, a new sign-in recovers it into a new file the CLI chose, which GB_CREDENTIALS then names." },
+        "rotation, file refused": { title: "The core bound the session to a new key and its store did not take it", held: "none",
+            detail: "a session (data) was bound to a new key at the core, and --out's file does not hold that key: the key of the file GB_CREDENTIALS names proves the session no more, and nothing holds the new one once this command ends. A new sign-in recovers it into a new file the CLI chose, which GB_CREDENTIALS then names." },
+        "rotation, file moved": { title: "The core bound the session to a new key and its store did not confirm it", held: "unconfirmed",
+            detail: "a session (data) was bound to a new key at the core and written into --out's file, which another process then moved: that file may hold it until its expiry. Where the session is refused, a new sign-in recovers it into a new file the CLI chose, which GB_CREDENTIALS then names." },
         "session, unconfirmed, a template": { title: "The core made the credential and its store did not confirm it", held: "unconfirmed",
             detail: "a session (data, until 2026-12-21T10:00:00.000Z) was made at the core and handed to the keychain, which did not confirm the store: gb auth status shows the one it holds, this one only if it ends then, and gb auth logout ends that one, each run under this command's profile outside an app's folder, GB_CREDENTIALS, GB_API_KEY and GB_CLIENT_KEY unset. No ready command recovers it: the CLI's state folder cannot take a file (the folder 999 above --out's carries an ACL entry the CLI cannot read)." },
         "rotation, unconfirmed, a template": { title: "The core bound the session to a new key and its store did not confirm it", held: "unconfirmed",

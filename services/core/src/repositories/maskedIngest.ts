@@ -22,7 +22,7 @@ import { liveApiKey } from './apiKeys.ts';
 import { liveSession, subjectLock } from './authenticationSessions.ts';
 import { STAGE_ENDS } from './documentStages.ts';
 import { epochHolds } from './logoutEpoch.ts';
-import { INGEST_JOBS_CHANNEL, publicJobState, replacedThere, replacementOf, type EnqueuedIngestJob, type PublicJobState } from './ingestJobs.ts';
+import { INGEST_JOBS_CHANNEL, publicJobState, replacedThere, replacementOf, stageJobId, type EnqueuedIngestJob, type PublicJobState } from './ingestJobs.ts';
 import { errorChain, postgresError } from './postgresError.ts';
 import { ErasureMarkMissing, erasureMarkHeld } from './sealedIngestFacts.ts';
 import type { ShownRow } from './conversationTurns.ts';
@@ -390,7 +390,7 @@ function stageColumns(documentId: SQL, version: SQL, stage: number): { readonly 
     const of = sql`${documentId} || ' ' || ${version}::pg_catalog.text || ' ' || ${String(stage)}::pg_catalog.text`;
     const family = sha(sql`${documentId} || ':' || ${version}::pg_catalog.text`);
     return {
-        jobId: sql`'job_' || pg_catalog.left(${sha(sql`'stage job ' || ${of}`)}, 32)`,
+        jobId: stageJobId(documentId, version, stage),
         // The top bit of the first digit set: 0 to 7 read as 8 to f, the rest as they are (packages/masker-wire, inReservedForm).
         memoryId: sql`pg_catalog.translate(pg_catalog.left(${family}, 1), '01234567', '89abcdef') || pg_catalog.substr(${family}, 2, 31)`,
         operation: sha(sql`'stage ' || ${of}`),

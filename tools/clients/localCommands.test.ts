@@ -12,6 +12,7 @@ import fs, { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFil
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { typed } from '../../apps/cli/src/help.ts';
 import { main } from '../../apps/cli/src/main.ts';
 import { mintTestAnchor } from '../../packages/anchor/src/testing/testAnchor.ts';
 import { CLIENT_PROBLEMS, CLI_COMMANDS, LOCAL_COMMANDS, OPERATIONS } from '../../packages/sdk/src/index.ts';
@@ -161,6 +162,28 @@ test('@lesson gb init refuses each placeholder, an empty value, a flag taken for
     assert.deepEqual((JSON.parse(readFileSync(manifest, 'utf8')) as { spaces: string[] }).spaces, fifty);
 });
 
+// @lesson -- red with the guide's word for the client's id taken as that id (apps/cli/src/commands/local.ts, profileAdd): the line ./tools/up
+// prints for a provider of one's own, copied with what it leaves to fill, makes a profile whose every sign-in the provider refuses.
+test('@lesson gb profile add refuses the guide\'s word for an id, between < and >, given as the client\'s id: exit 2, nothing written, a profile there left as it was, --force or not; an id is taken as it is', (t) => {
+    const at = home(t);
+    const config = join(at.dir, 'config', 'genesysbrain', 'config.json');
+    const add = (name: string, clientId: string, ...more: string[]) => gb(at, ['profile', 'add', name, '--endpoint', 'https://test.example', '--environment', 'dev', '--issuer', 'https://idp.test.example', '--client-id', clientId, '--anchor', at.anchor, ...more]);
+    for (const [name, ...more] of [['TEST-new'], ['TEST'], ['TEST', '--force']] as const) {
+        for (const word of ['<the CLI\'s client at the provider>', '<clientId>', '<…>', '<>']) {
+            const before = existsSync(config) ? readFileSync(config, 'utf8') : null;
+            const run = add(name, word, ...more);
+            assert.deepEqual([run.status, run.json?.code], [2, 'usage'], `${name} ${word}: ${run.stdout}`);
+            assert.match(String(run.json?.detail), /^--client-id was given the guide's word for the id, between < and >: give the id itself/);
+            assert.equal(existsSync(config) ? readFileSync(config, 'utf8') : null, before, `${name} ${word}: nothing written`);
+        }
+        if (name === 'TEST-new') assert.equal(add('TEST', 'TEST').status, 0, 'a profile there');
+    }
+    for (const id of ['genesysbrain-cli', '0oa<TEST>1', 'https://test.example/client']) {
+        assert.equal(add('TEST', id, '--force').status, 0, id);
+        assert.equal((JSON.parse(readFileSync(config, 'utf8')) as { profiles: Record<string, { clientId: string }> }).profiles.TEST!.clientId, id);
+    }
+});
+
 // @lesson -- red with no shell of the data plane, or one that takes what follows it into a shell of the default profile (apps/cli/src/
 // main.ts, main): a word, a misspelt global flag, or --admin, whose shell is gb --admin's alone, opened it all the same.
 test('@lesson gb shell takes no word or flag of its own, nor --admin: each refused as a usage error, its next step its help; with none, it reads its stdin\'s lines and ends with them, exit 0', (t) => {
@@ -193,6 +216,21 @@ test('@lesson gb profile add refuses another profile of a name it holds, its con
     assert.equal(profileAdd(at, 'TEST-other', 'https://other.test.example').status, 0);
     assert.equal(profileAdd(at, 'TEST', 'https://other.test.example', '--force').status, 0);
     assert.deepEqual(Object.fromEntries(Object.entries(configOf(at).profiles).map(([name, p]) => [name, p.endpoint])), { TEST: 'https://other.test.example', 'TEST-other': 'https://other.test.example' });
+});
+
+// @lesson -- red with --no-keep on gb profile add's line read as on any line and dropped (apps/cli/src/commands/local.ts, profileAdd): whoever
+// runs an agent in their own terminal believes that the profile keeps none; or with a member written that the line did not ask for.
+test('@lesson gb profile add --no-keep writes in the profile, and prints, that it keeps no administrator\'s session; a profile without it is written byte for byte as its line gives it; the one never put in the other\'s place but with --force', (t) => {
+    const at = home(t);
+    const keeps = { endpoint: 'https://test.example', environment: 'dev', issuer: 'https://idp.test.example', clientId: 'TEST', anchor: at.anchor };
+    const written = () => readFileSync(join(at.dir, 'config', 'genesysbrain', 'config.json'), 'utf8');
+    const holding = (profile: object) => `${JSON.stringify({ format: 'gb-config/1', default: 'TEST', profiles: { TEST: profile } })}\n`;
+    assert.deepEqual([profileAdd(at, 'TEST').json, written()], [{ name: 'TEST', ...keeps, default: true }, holding(keeps)]);
+    const refused = profileAdd(at, 'TEST', undefined, '--no-keep');
+    assert.deepEqual([refused.json?.code, written()], ['profile_exists', holding(keeps)], 'another profile');
+    const none = { ...keeps, noKeep: true };
+    assert.deepEqual([profileAdd(at, 'TEST', undefined, '--no-keep', '--force').json, written()], [{ name: 'TEST', ...none, default: true }, holding(none)]);
+    assert.deepEqual([profileAdd(at, 'TEST', undefined, '--no-keep').status, profileAdd(at, 'TEST').json?.code, written()], [0, 'profile_exists', holding(none)], 'taken again, and never made to keep one by a line that does not say so');
 });
 
 // @lesson -- red with two gb profile add at once each reading the configuration before the other wrote it (apps/cli/src/profile.ts,
@@ -239,8 +277,9 @@ const OF_THE_ROWS = ['getJob', ...OPENED_TOOL_NAMES.map((name) => toolOperationI
 const lineStep = (command: string) => `${command} --help prints what the command takes: give the line again by it.`;
 
 /**
- * An operation's next step as its declaration writes it once, said by its command's --help, gb describe and gb --help's line; a usage
- * error of its line says its own cause's, the command's help, and never the operation's.
+ * An operation's next step as its declaration writes it once, said by its command's --help and gb describe, in text with the operations it
+ * names as the commands that call them, and by gb --help's JSON; a usage error of its line says its own cause's, the command's help, and never
+ * the operation's.
  */
 function saysItsStep(at: Home, operationId: string) {
     const declared = SURFACE.operations.find((o) => o.operationId === operationId)!;
@@ -252,7 +291,7 @@ function saysItsStep(at: Home, operationId: string) {
     assert.equal(listed.find((c) => c.command === command)?.nextStep, step, `gb --help, ${command}`);
     for (const args of [[...words, '--help'], ['describe', ...words]]) {
         assert.equal(gb(at, args).json?.nextStep, step, `gb ${args.join(' ')}, JSON`);
-        assert.ok(gb(at, ['--format', 'text', ...args]).stdout.split('\n').includes(`nextStep: ${step}`), `gb ${args.join(' ')}, text`);
+        assert.ok(gb(at, ['--format', 'text', ...args]).stdout.replace(/\s+/g, ' ').includes(`Next: ${typed(step)} `), `gb ${args.join(' ')}, text`);
     }
     const usage = lineStep(['gb', ...words].join(' '));
     const refused = gb(at, [...words, '--TEST-no-flag']);
@@ -265,7 +304,7 @@ function saysItsStep(at: Home, operationId: string) {
 // @lesson -- red with a command's next step left to its operation's description, which the CLI's table does not carry, and said by none
 // of its help (apps/cli/src/commands/describe.ts, describeCommand; apps/cli/src/main.ts, helpOf): `gb keys get --help` saying a key's
 // metadata alone. A usage error of its line says the step of its cause all the same.
-test('@lesson each operation of a key\'s cones says its next step as its declaration writes it once, the core\'s refusals the same sentence: its command\'s --help, gb describe and gb --help\'s line, in JSON and in text; a usage error of its line the step of its cause', (t) => {
+test('@lesson each operation of a key\'s cones says its next step as its declaration writes it once, the core\'s refusals the same sentence: its command\'s --help and gb describe, in JSON and in text, and gb --help\'s JSON; a usage error of its line the step of its cause', (t) => {
     const at = home(t);
     assert.equal(profileAdd(at, 'TEST').status, 0);
     const declared = (id: string) => SURFACE.operations.find((o) => o.operationId === id)!;
@@ -275,7 +314,7 @@ test('@lesson each operation of a key\'s cones says its next step as its declara
 
 // @lesson -- red with a job's read or an opened tool declaring no next step (packages/surface/src/operations/jobs.ts, tools.ts): `gb jobs get`
 // said nothing of the document and the version a write is cited by, a tool's help nothing of the cones it reads through.
-test('@lesson a job\'s read and each opened tool say their next step as their declaration writes it once: their command\'s --help, gb describe and gb --help\'s line, in JSON and in text; a usage error of their line the step of its cause', (t) => {
+test('@lesson a job\'s read and each opened tool say their next step as their declaration writes it once: their command\'s --help and gb describe, in JSON and in text, and gb --help\'s JSON; a usage error of their line the step of its cause', (t) => {
     const at = home(t);
     assert.equal(profileAdd(at, 'TEST').status, 0);
     for (const operationId of OF_THE_ROWS) saysItsStep(at, operationId);

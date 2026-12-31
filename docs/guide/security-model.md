@@ -90,6 +90,10 @@ A session and a key are each bound to a client's key and proved on every request
 lives 15 minutes at the most, never past the session it was minted from -- for an MCP host, its sign-in's family --; each is stored as a
 hash of its secret, never as the secret.
 A session lives an hour from its sign-in, an administrator's 15 minutes: use never extends either, and no setting changes them.
+The CLI keeps both in the system's keychain, each with its key, to its end: whoever can read a person's keychain, as a coding agent that
+runs as them can, acts as that person, and, for the 15 minutes after a `gb --admin` signed in, as the administrator. `gb --admin --no-keep`,
+and each `gb --admin` under a profile made with `--no-keep`, holds the administrator's in its process's memory alone and closes it with the
+command, and `gb auth logout` ends both ([The CLI](cli.md#signing-in-and-the-administrators-session)).
 The identity provider's sign-in token mints a session each time it is presented, until it expires, each bound to the client's key its
 sign-in named; signing out everywhere ends the product's sessions even where the provider cannot be asked to end its own, and its answer
 says so ([Limits](limits.md)).

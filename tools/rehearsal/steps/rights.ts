@@ -76,7 +76,7 @@ const ofTwo = (): Json => ({ identity: IDENTITY, other: OTHER });
 const ADMINISTRATION = {
     reads: {
         getApp: ofTheHost, getErasure: ofAnErasure, getErasureRecipients: ofAnErasure, getKey: ofTheOldKey, getPolicy: () => ({}), listAdministrators: () => ({}), listApps: () => ({}), listClosingGrants: () => ({}),
-        listIdentities: () => ({}), listKeys: () => ({}), listMembers: (_r, spaceId) => ({ spaceId }), listPersonRequests: () => ({}), proposeErasure: () => ({ identity: IDENTITY }),
+        listErasures: () => ({}), listIdentities: () => ({}), listKeys: () => ({}), listMembers: (_r, spaceId) => ({ spaceId }), listPersonRequests: () => ({}), proposeErasure: () => ({ identity: IDENTITY }),
     },
     writes: {
         addAdministrator: ofTheOutsider, addMember: (r, spaceId) => ({ spaceId, ...ofTheOutsider(r) }), closePersonRequest: () => ({ requestId: `req_${'0'.repeat(24)}`, outcome: 'refused' }),

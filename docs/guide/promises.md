@@ -5,8 +5,8 @@ what `retryable` means, and what to do with each; a `503` to be sent again; the 
 operation keeps when the same request is sent twice; and what a restore of the installation changes for a client. The refusals below are
 those of the core's and the edge's operations, the sending again that of the CLI and the SDKs, which call the core's; the sign-in's OAuth
 answers in OAuth's own form, and an MCP server in JSON-RPC's. Each operation says the rest itself, in its description, its next step and its
-refusals, at each door that serves it: `gb <command> --help`, `gb describe`, an MCP tool's description, an SDK's table. The served documents
-are the core's `GET /v1/openapi.json` (`gb describe`) and the edge's own.
+refusals, at each door that serves it: the CLI's help in JSON, `gb describe`, an MCP tool's description, an SDK's table. The served
+documents are the core's `GET /v1/openapi.json` (`gb describe`) and the edge's own.
 
 ## Stability
 

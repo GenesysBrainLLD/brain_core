@@ -32,7 +32,7 @@ import { RowWriting, TOOL_PAYLOADS, ToolResult } from './schemas/tools.ts';
 import {
     addAdministrator, addMember, adoptKey, confirmErasure, createApp, createClosingGrant, createKey, deleteApp, deleteClosingGrant, deleteDocument, deleteProject,
     deleteSpace, edgeListIdentities, getApp, getErasure, getErasureRecipients, getKey, getMaskerCertificates, getPolicy, linkIdentities, listAdministrators, listApps, listClosingGrants,
-    listIdentities, listKeys, listMembers, proposeErasure, putPolicy, removeAdministrator, removeMember, revokeKey, removeUnmerge, revokeKeysHeldBy,
+    listErasures, listIdentities, listKeys, listMembers, proposeErasure, putPolicy, removeAdministrator, removeMember, revokeKey, removeUnmerge, revokeKeysHeldBy,
     unmergeIdentities, updateApp, updateProject, vetoIdentities,
 } from './operations/administration.ts';
 import {
@@ -135,7 +135,8 @@ export const SURFACE: Declaration = {
             + "codes by status; on the edge's plane, the masker's boundary's, one response of their own, EdgeProblem, the same way.",
         pagination: '?limit (1-100, 25 by default) and an opaque ?cursor; the answer { data, nextCursor }.',
         fields: "?fields=a,b on the reads that declare it (x-gb-fields, on the schema x-gb-fields-of names); x-gb-fields-always "
-            + 'always there, exactly the required ones of that schema; without fields, all of them; x-gb-never-fields never.',
+            + 'always there, exactly the required ones of that schema; x-gb-fields-asked only where fields names them, never by an answer '
+            + 'nobody asked them of; without fields, all the others; x-gb-never-fields never.',
         idempotency: 'An Idempotency-Key required on every POST with an effect that lasts (x-gb-idempotency required, '
             + 'otherwise none); its window published by each operation, structured: x-gb-idempotency-window { basis, '
             + "seconds }, job_finished a job's end plus seconds and until the sweep, row_lifetime the row's life plus seconds.",
@@ -229,7 +230,7 @@ export const SURFACE: Declaration = {
     operations: [
         getSurface, createSession, deleteCurrentSession, rotateClientKey, createEdgeToken, getCurrentCredential, listProjects, createProject,
         createSpace, updateProject, listAdministrators, addAdministrator, removeAdministrator, listMembers, addMember, removeMember,
-        linkIdentities, vetoIdentities, unmergeIdentities, removeUnmerge, listIdentities, proposeErasure, confirmErasure, getErasure, getErasureRecipients, createEndUser, deleteEndUser, askErasure, askVeto,
+        linkIdentities, vetoIdentities, unmergeIdentities, removeUnmerge, listIdentities, proposeErasure, confirmErasure, listErasures, getErasure, getErasureRecipients, createEndUser, deleteEndUser, askErasure, askVeto,
         getPersonRequest, listPersonRequests, closePersonRequest,
         getJob, ingestMemory, search, listKeys, createKey, getKey, revokeKey, listApps, createApp, getApp, updateApp, deleteApp, listClosingGrants, createClosingGrant,
         deleteClosingGrant, listTypes, declareType, closeType, deleteDocument,
@@ -243,13 +244,13 @@ export const SURFACE: Declaration = {
     cli: {
         description: "The gb CLI: JSON by default, data on stdout and diagnostics on stderr; each command an operation's "
             + '(x-gb-cli), but the local commands, a closed set. A local command calls no operation, but gb --admin, which opens '
-            + "the administrator's session with the exchange (calls createSession, use admin) and keeps it in the memory "
-            + "store. An operation whose answer carries a secret declares its projected output (x-gb-cli-output). An "
+            + "the administrator's session with the exchange (calls createSession, use admin) and keeps it in the keychain, or in the memory "
+            + "store alone. An operation whose answer carries a secret declares its projected output (x-gb-cli-output). An "
             + "encrypted reply the CLI opens with the ephemeral private key it holds in memory: its view is on the plaintext.",
         stores: {
-            keychain: "The system's keychain: Keychain on macOS, Secret Service on Linux, Credential Manager on Windows.",
+            keychain: "The system's keychain: Keychain on macOS, Secret Service on Linux. On any other system there is none, and a credential goes to a file.",
             'file-0600': 'A file at 0600, created from nothing (O_CREAT, O_EXCL, O_NOFOLLOW), never overwritten, at the explicit destination of --out <path>.',
-            memory: "The memory of gb --admin's process alone: the administrator's session and its ephemeral key, never on disk nor in the keychain; they end with the process, which closes the session.",
+            memory: "The memory of gb --admin's process alone, where no keychain keeps the administrator's session, or --no-keep or the profile asks for none: the session and its key, never on disk nor in the keychain; they end with the process, which closes the session.",
         },
         localCommands: [
             {
@@ -263,9 +264,10 @@ export const SURFACE: Declaration = {
             },
             {
                 command: 'gb profile add',
-                usage: `${PROFILE_ADD} [--keychain <file>] [--connect <origin>] [--default] [--force]`,
+                usage: `${PROFILE_ADD} [--keychain <file>] [--connect <origin>] [--no-keep] [--default] [--force]`,
                 description: "A profile of the user's, its endpoint among it, with a gesture of the user's own. One of the same name is "
-                    + 'written over with --force alone; the same one added again is taken.',
+                    + 'written over with --force alone; the same one added again is taken. With --no-keep, no gb --admin under it keeps the '
+                    + "administrator's session in the keychain, nor takes one up from it.",
                 nextStep: "Sign in with gb auth login, then write the working folder's manifest with gb init --project <projectId>.",
             },
             {
@@ -277,16 +279,18 @@ export const SURFACE: Declaration = {
             {
                 command: 'gb --admin',
                 usage: 'gb --admin [<command>]',
-                description: "Opens the administrator's session: a new exchange with use admin, from the provider's flow, and an "
-                    + "ephemeral key, kept in the process's memory; runs the command that follows, or a shell of commands, and "
-                    + 'closes the session at its end. A command whose view says session admin runs here alone: elsewhere the '
+                description: "Runs the command that follows, or a shell of commands, under the administrator's session: the one the system's keychain "
+                    + "keeps for the profile, or a new one, an exchange with use admin from the provider's flow and a key of its own, kept there for "
+                    + 'the 15 minutes the core gives it, which nothing extends. Where no keychain keeps it, or with --no-keep, on its line or in the profile, which takes none up '
+                    + "either, the session is in the process's memory alone, closed at its end. gb auth status says one is kept, and gb --admin auth "
+                    + 'logout ends it. A command whose view says session admin runs here alone: elsewhere the '
                     + "CLI refuses it before the call, admin_session_required. A command of the data plane, a key's or the data "
                     + "session's alone, takes no session of the administrator: it runs as without --admin, and opens none.",
-                nextStep: 'Name the administration command after it, gb --admin <command>, or give its shell one command a line; the session ends with '
-                    + 'the process.',
+                nextStep: 'Name the administration command after it, gb --admin <command>, or give its shell one command a line; gb --admin auth logout '
+                    + 'ends the session the keychain keeps before its time.',
                 calls: 'createSession',
                 use: 'admin',
-                store: { kinds: ['memory'], default: 'memory' },
+                store: { kinds: ['keychain', 'memory'], default: 'keychain' },
             },
             {
                 command: 'gb shell',
@@ -374,7 +378,10 @@ export const SURFACE: Declaration = {
                 consent: ['masked'],
                 withheld: ['memoryId', 'provenance'],
             },
-            genesysbrain_get_job: { description: "An ingest job's state, by its jobId." },
+            genesysbrain_get_job: {
+                description: "An ingest job's state, by its jobId, and, where fields asks for laterStages (state,outcome,laterStages), how far its version's later stages have "
+                    + 'come once it has succeeded: its brief and its records.',
+            },
             genesysbrain_changes: {
                 description: `What changed in the Spaces followed since the cursor of the last call, which you may read: ${changes.FEED_PROMISE}. Each document by its `
                     + 'ids, its version, its stage, its last change -- a version, a stage, an erasure, its deletion -- and how many it folded, never a value or a '

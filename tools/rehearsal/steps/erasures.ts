@@ -69,6 +69,11 @@ export const PERSON_ERASURE: Step = {
         checks.push(check('her erasure ends, every step done, every identity confirmed gone', {
             ...endedWhole(ended, erasure), 'as many as confirmed': asJson(ended.outcome).identities === own.length, 'each passage that named her rewritten': Number(asJson(asJson(ended.outcome).rewritten).passages) >= placesOf(hers).length,
         }, ended.outcome));
+        const inState = (state: string) => r.listed(r.owner, ['erasures', 'list', '--state', state], `the erasures ${state}`);
+        const [over, left] = [await inState('erased'), await inState('confirmed,erasing')];
+        checks.push(check('her erasure is listed among those that ended, by its id and its instants alone, and none is left unfinished', {
+            'hers, as it is read by its id': over.some((one) => sameJson(one, { erasureId: erasure, state: 'erased', confirmedAt: ended.confirmedAt, finishedAt: ended.finishedAt })), 'none unfinished': left.length === 0,
+        }, { ended: over.length, unfinished: left.length }));
         const recipients = r.ok(await r.as(r.owner, ['erasures', 'recipients', erasure]), 'whom her names were shown');
         const shown = r.made.releases.filter((x) => x.tags.includes(her)).map(({ destination, day }) => `${destination} ${day}`);
         checks.push(check('whom her name was shown is listed, each destination by its day, as the audits kept the releases of the run', {

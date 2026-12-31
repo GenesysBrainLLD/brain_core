@@ -210,8 +210,11 @@ export class Rehearsal {
     }
     json(name: string, value: unknown): string { return this.text(`${name}.json`, JSON.stringify(value)); }
 
-    /** A command of the CLI's in the run's project: under the administrator's session of a person, on a person's data session, and on a key. */
-    admin(person: Person, argv: readonly string[], options: CliOptions = {}): Promise<CliRun> { return this.cli.gb(['--admin', ...argv, ...this.#scope(argv)], { ...options, as: person }); }
+    /**
+     * A command of the CLI's in the run's project: under the administrator's session of a person, on a person's data session, and on a key. The
+     * run's people share one profile, whose keychain would give the next of them the session kept for the one before (--no-keep).
+     */
+    admin(person: Person, argv: readonly string[], options: CliOptions = {}): Promise<CliRun> { return this.cli.gb(['--admin', '--no-keep', ...argv, ...this.#scope(argv)], { ...options, as: person }); }
     as(person: Person, argv: readonly string[], options: CliOptions = {}): Promise<CliRun> { return this.cli.gb([...argv, ...this.#scope(argv)], { ...options, credentials: this.sessionFile(person) }); }
     key(name: string, argv: readonly string[], options: CliOptions = {}): Promise<CliRun> { return this.cli.gb([...argv, ...this.#scope(argv)], { ...options, credentials: this.keyFile(name) }); }
 

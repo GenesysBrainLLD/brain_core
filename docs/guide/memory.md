@@ -34,11 +34,11 @@ read:
 
 ## How a document enters
 
-A write is answered at once, 202 with its job, and the worker builds it in the three stages [What it is and how it
-works](how-it-works.md) describes: its passages, its brief, its records.
-Its job's state says how far it came. A finished job's row is kept a day, and the same write asked again under the same
-Idempotency-Key in that time is answered with the job of the first time, after the document's deletion too; another write under that
-key is refused.
+A write is answered at once, 202 with its job, and the worker builds it in the three stages [What it is and how it works](how-it-works.md)
+describes: its passages, its brief, its records. Its job's state says how the first stage ended, and its `laterStages`, where the read's
+`fields` names them, how each of the two after it stands, once it has begun. A finished job's row is kept a day, and the same write asked
+again under the same Idempotency-Key in that time is answered with the job of the first time, after the document's deletion too; another
+write under that key is refused.
 
 A version is readable once its first stage commits, which replaces the version before it whole; its brief and its records follow,
 each in its own stage.

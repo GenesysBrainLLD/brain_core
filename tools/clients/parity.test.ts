@@ -19,6 +19,7 @@ import { GenesysBrain, LOCAL_COMMANDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIO
 import { commandOf, PATTERNS } from '../../apps/cli/src/context.ts';
 import { ownFlags } from '../../apps/cli/src/main.ts';
 import { toolDefinition } from '../../apps/cli/src/mcp/server.ts';
+import { systemKeychain } from '../../apps/cli/src/store.ts';
 import { MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { forTheSdks } from './generate.ts';
@@ -35,7 +36,7 @@ const excludedIds = servedOperations.filter((o) => !forTheSdks(o)).map((o) => o.
 test('the CLI\'s commands are the view\'s over the operations the core serves: each resolved to its operation, its session\'s use and outputs the declaration\'s', () => {
     const view = emitted('cli.json');
     const built = (view.commands as Array<Record<string, any>>).filter((c) => servedIds.has(c.operationId));
-    assert.equal(built.length, 67 + OPENED_TOOL_NAMES.length, 'the control: the view\'s commands over built operations, the catalog\'s three and one an opened tool among them');
+    assert.equal(built.length, 68 + OPENED_TOOL_NAMES.length, 'the control: the view\'s commands over built operations, the catalog\'s three and one an opened tool among them');
     assert.deepEqual(PATTERNS.map((p) => p.view.command).sort(), built.map((c) => c.command).sort(), 'the CLI\'s commands, no more and no fewer');
     for (const command of built) {
         const words = (command.command as string).split(' ').slice(1);
@@ -52,7 +53,26 @@ test('the CLI\'s commands are the view\'s over the operations the core serves: e
     }
     assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), (view.localCommands as Array<{ command: string }>).map((c) => c.command).sort(), 'the CLI\'s own commands, the view\'s closed set');
     const admin = LOCAL_COMMANDS.find((c) => c.command === 'gb --admin');
-    assert.deepEqual({ calls: admin?.calls, use: admin?.use, stores: admin?.stores }, { calls: 'createSession', use: 'admin', stores: ['memory'] });
+    assert.deepEqual({ calls: admin?.calls, use: admin?.use, stores: admin?.stores }, { calls: 'createSession', use: 'admin', stores: ['keychain', 'memory'] });
+});
+
+// @lesson -- red with a keychain that the declaration names on a system where the CLI has none, or none named where it has one
+// (packages/surface/src/declaration.ts, the CLI's stores; apps/cli/src/store.ts, systemKeychain).
+test('@lesson the keychains the declaration names are those of the CLI, each on its own system', () => {
+    const { keychain } = emitted('cli.json').stores as { readonly keychain: string };
+    for (const [platform, named] of Object.entries({ darwin: /\bmacOS\b/, linux: /\bLinux\b/, win32: /\bWindows\b/, freebsd: /\bFreeBSD\b/ })) {
+        assert.equal(named.test(keychain), systemKeychain(platform, null) !== null, `${platform}: ${keychain}`);
+    }
+});
+
+// @lesson -- red with a page of the guide that has a person name a project or a Space and does not say how short its name may be: the first a
+// person gives is refused, `400 invalid_request`.
+test('@lesson the guide says where a project and a Space are named how many characters a name takes, as the declaration bounds them', () => {
+    const bounds = (component: string) => { const { minLength, maxLength } = served.components.schemas[component].properties.name; return [minLength, maxLength]; };
+    assert.deepEqual([bounds('ProjectCreate'), bounds('SpaceCreate')], [[3, 200], [3, 200]]);
+    const page = (name: string) => readFileSync(join(REPO, 'docs', 'guide', name), 'utf8').replace(/\s+/g, ' ');
+    assert.match(page('start-here.md'), /A project's name and a Space's have three characters at the least/);
+    assert.match(page('spaces-and-keys.md'), /A project's name and a Space's name have three characters at the least and 200 at the most/);
 });
 
 // @lesson -- red with a method of the SDK's for an operation the core does not serve for the SDKs (packages/sdk/src/client.ts, the methods

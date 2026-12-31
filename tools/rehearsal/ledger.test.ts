@@ -44,7 +44,7 @@ function left(t: TestContext, fails: Readonly<Record<string, number>> = {}, entr
         clock,
         async gb(argv, { env, ms }) {
             held.bounds.add(ms);
-            const line = argv.filter((word) => word !== '--admin').join(' ');
+            const line = argv.filter((word) => word !== '--admin' && word !== '--no-keep').join(' ');
             const who = /\/([a-z]+)\.(person\.json|closing\.session)$/.exec(env[PERSON_FILE] ?? env.GB_CREDENTIALS ?? '')?.[1] as typeof PEOPLE[number];
             held.lines.push(`${who}: ${line.replace(/ --out .*/, '')}`);
             if (line.startsWith('projects create')) return line.endsWith('--idempotency-key TEST-key') && !failing('creation') ? printed(projectOf(PROJECT)) : problem('invalid_request', 2);

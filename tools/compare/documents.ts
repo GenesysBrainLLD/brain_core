@@ -30,7 +30,7 @@ const MEMBERS: Readonly<Record<string, 'words' | 'unpromised' | 'read'>> = {
     'x-gb-unit': 'unpromised', 'x-gb-round-trips': 'unpromised',
     // Read below, by rules of their own, or in the command line's and the tools' own documents.
     operationId: 'read', parameters: 'read', requestBody: 'read', responses: 'read', deprecated: 'read', 'x-gb-stability': 'read', 'x-gb-errors': 'read', 'x-gb-fields': 'read',
-    'x-gb-fields-always': 'read', 'x-gb-idempotency-window': 'read', 'x-gb-body-most': 'read', 'x-gb-sealed-payload': 'read', 'x-gb-cli': 'read', 'x-gb-cli-output': 'read', 'x-gb-mcp': 'read',
+    'x-gb-fields-always': 'read', 'x-gb-fields-asked': 'read', 'x-gb-idempotency-window': 'read', 'x-gb-body-most': 'read', 'x-gb-sealed-payload': 'read', 'x-gb-cli': 'read', 'x-gb-cli-output': 'read', 'x-gb-mcp': 'read',
 };
 
 /** The parts of a document a person reads, and no program. */
@@ -328,7 +328,7 @@ function compareOperation(before: Operation, after: Operation, reading: (side: S
         codes(say, place, texts(x['x-gb-errors']), texts(y['x-gb-errors']));
         for (const part of new Set([...Object.keys(x), ...Object.keys(y)])) if (!['content', 'headers', 'x-gb-reply', 'x-gb-errors'].includes(part)) parts(say, 'document.other', place, part, x[part], y[part]);
     }
-    for (const list of ['x-gb-fields', 'x-gb-fields-always']) {
+    for (const list of ['x-gb-fields', 'x-gb-fields-always', 'x-gb-fields-asked']) {
         const [names, others] = [texts(a[list]), texts(b[list])];
         for (const name of others) if (!names.includes(name)) say('operation.fields.more', id, `${list} ${name}`, [name]);
         for (const name of names) if (!others.includes(name)) say('operation.fields.less', id, `${list} ${name}`, [name]);

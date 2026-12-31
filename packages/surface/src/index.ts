@@ -19,7 +19,7 @@ export { READ_CONE_WRITE, SEARCH_FIELDS } from './operations/content.ts';
 export { TYPE_DECLARATION_MOST_BYTES } from './operations/types.ts';
 export { FORGET_LEFT_OUT_STEP, FORGET_MOST, SPEAKER_OF_A_KEY, WRITING_OF_A_VERSION } from './schemas/content.ts';
 export { OAUTH_STATE_MAX } from './operations/oauth.ts';
-export { CLOSING_GRANT_ID, Problem, ReplyKeyBodyRead } from './schemas/common.ts';
+export { CLOSING_GRANT_ID, ERASURE_ID, Problem, ReplyKeyBodyRead } from './schemas/common.ts';
 export { ChangesAsked, FEED_CHANGES, FEED_PAGE_MOST, FEED_PROMISE, FEED_TYPES_MOST } from './schemas/changes.ts';
 export { AdoptionRequest, ApiKeyCreate, AppCreate, AppUpdate, ClosingGrant, ClosingGrantCreate, ClosingGrantPage, KeyRevocation, PolicyUpdate } from './schemas/keys.ts';
 export { TypeDeclaration, TypeField, TypePage, TypeStateChange, TypeVersion } from './schemas/types.ts';

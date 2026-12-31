@@ -447,7 +447,7 @@ const ROLES_V3: Variant[] = [
         onDecl('adoptKey, a creation, without a required Idempotency-Key')]),
     declaration('hole_job_always_only_state', 'ROLES', jobAlwaysOnlyState, [onDecl('getJob: jobId and state are not always present')]),
     declaration('hole_job_body_under_another_name', 'ROLES', (d) => { obj(sch(d, 'Job').properties).source = { type: 'object' }; }, [
-        onDecl("getJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'outcome', 'source', 'state', 'version'] are not exactly its fields")], {
+        onDecl("getJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'laterStages', 'outcome', 'source', 'state', 'version'] are not exactly its fields")], {
         adapted: "the expected line's words in full: its start alone meets as well the line of the gate's closed list of the "
             + "job's fields (tools/surface/roles.ts, JOB_FIELDS), which would stand for this rule with this rule gone",
     }),
@@ -479,8 +479,8 @@ const ROLES_V3: Variant[] = [
         onDecl('putPolicy takes a session without x-gb-session-use')]),
     declaration('d20_admin_without_its_code', 'ROLES', (d) => { remove(errors(op(d, 'createKey')), 'admin_session_required'); }, [
         onDecl("createKey wants the administrator's session without admin_session_required")]),
-    declaration('d20_admin_session_in_the_keychain', 'ROLES', (d) => {
-        for (const c of list(obj(d.cli).localCommands)) if (obj(c).command === 'gb --admin') obj(c).store = { kinds: ['keychain'], default: 'keychain' };
+    declaration('d20_admin_session_in_a_file', 'ROLES', (d) => {
+        for (const c of list(obj(d.cli).localCommands)) if (obj(c).command === 'gb --admin') obj(c).store = { kinds: ['keychain', 'file-0600'], default: 'keychain' };
     }, [onDecl('cli.localCommands: gb --admin store')]),
     declaration('d20_memory_for_a_key', 'ROLES', (d) => {
         obj(obj(obj(op(d, 'createKey')['x-gb-cli-output'])['201']).store).kinds = ['keychain', 'file-0600', 'memory'];

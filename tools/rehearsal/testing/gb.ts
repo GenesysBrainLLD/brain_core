@@ -173,13 +173,13 @@ async function entered(world: World, io: Io): Promise<number> {
     const named = typeof place === 'string' ? place : null;
     const name = commandNamed(io.argv) ?? (globals.has('version') ? 'gb --version' : 'gb');
     if (globals.has('version')) return spoken(world, io, name, (streams) => { printResult(streams, 'json', { name: 'gb', version: CLI_VERSION }); return 0; });
-    if (words[0] === 'profile') return spoken(world, io, name, (streams) => profileAdd({ ...io, streams }, places, 'json', tokensFrom(line, 2)));
+    if (words[0] === 'profile') return spoken(world, io, name, (streams) => profileAdd({ ...io, streams }, places, 'json', tokensFrom(line, 2), globals.has('no-keep')));
     if (words[0] === 'init') return spoken(world, io, name, (streams) => init({ ...io, streams }, places, 'json', tokensFrom(line, 1), named));
 
     const commands = new Commands(world);
     const manifest = readManifest(io.cwd, io.streams);
     const { name: profileName, profile } = selectProfile(places, named, manifest, '--profile');
-    const ctx: Context = { io, format: 'json', globals, places, manifest, profileName, profile, keychain: keychainAt(world.state, profile.keychain ?? null), admin: null, shell: false };
+    const ctx: Context = { io, format: 'json', globals, places, manifest, profileName, profile, keychain: keychainAt(world.state, profile.keychain ?? null), adminKeychain: null, admin: null, acting: { person: null, stopped: false }, shell: false };
     const one = (of: Line, run: (held: Context, of: Line) => Promise<number>, held = ctx): Promise<number> =>
         spoken(world, io, commandNamed([...of.words, ...of.rest]) ?? 'gb', (streams) => run({ ...held, io: { ...held.io, streams } }, of));
     const shell = async (): Promise<number> => {
@@ -215,7 +215,7 @@ export function mcpServed(world: World, { env, cwd }: Parameters<Installed['mcp'
         const io = ioOf(['mcp', 'serve'], { env, cwd }, { out: (text) => answered(text), err() {} });
         const manifest = readManifest(cwd, io.streams);
         const { name: profileName, profile } = selectProfile(placesOf(env), null, manifest, 'GB_PROFILE');
-        const ctx: Context = { io, format: 'json', globals: new Map(), places: placesOf(env), manifest, profileName, profile, keychain: null, admin: null, shell: false };
+        const ctx: Context = { io, format: 'json', globals: new Map(), places: placesOf(env), manifest, profileName, profile, keychain: null, adminKeychain: null, admin: null, acting: { person: null, stopped: false }, shell: false };
         const client = async (id: string) => world.over(await credentialFor(ctx, operationOf(id))) as unknown as GenesysBrain;
         await serveMcp({ ...io.streams, signal: io.signal, version: CLI_VERSION, manifest, now: world.clock.now, client, async* lines() { yield line; await answer; } });
         return answer;
