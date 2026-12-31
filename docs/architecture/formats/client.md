@@ -832,9 +832,9 @@ What the core holds of the document, once the first stages of the versions recei
   is complete at once --, and commits the version as one: each page of its list as the newest write admitted on it for this version or an
   earlier one holds it, declared as the version is (below), and never older than the write of that page committed last; else as the
   version a reader sees holds it; and no page outside the list. Until that commit a reader reads the version before whole, and from it
-  the new version whole; its brief and its records follow, each in a stage of its own ([the data](../data.md#the-stages)). A page refused
-  at the stage keeps its page as the version before held it, and a version refused, or a stage failed for good, leaves the document as it
-  was.
+  the new version whole; its brief and its records follow, each in a stage of its own, the brief of a page sent alone once the document's
+  next page has had time to come ([the data](../data.md#the-stages)). A page refused at the stage keeps its page as the version before
+  held it, and a version refused, or a stage failed for good, leaves the document as it was.
 - **An empty page** stores nothing, and retires the earlier version's same page, its job succeeding with `written` 0. No model's
   extraction decides whether a page is written: the first stage writes its passages and their vectors, and the brief and the records a
   model extracts follow. A page's job that wrote nothing says why in `unchanged`, `older_version` or `another_list` (above); the third
