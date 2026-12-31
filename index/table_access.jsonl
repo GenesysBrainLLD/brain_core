@@ -74,7 +74,7 @@
 {"table":"conversation_messages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2589}
 {"table":"conversation_messages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2593}
 {"table":"conversation_messages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2598}
-{"table":"conversation_messages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2865}
+{"table":"conversation_messages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2872}
 {"table":"conversation_messages","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":2606}
 {"table":"conversation_messages","module":"services/core/src/schema/conversations.ts","mode":"define","file":"services/core/src/schema/conversations.ts","line":64}
 {"table":"conversations","module":"services/core/src/schema/conversations.ts","mode":"define","file":"services/core/src/schema/conversations.ts","line":14}
@@ -263,7 +263,7 @@
 {"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":1304}
 {"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":1791}
 {"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2306}
-{"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2868}
+{"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2875}
 {"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":1794}
 {"table":"ingest_jobs","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":2310}
 {"table":"ingest_jobs","module":"services/core/src/repositories/testing/maskedJob.ts","mode":"read","file":"services/core/src/repositories/testing/maskedJob.ts","line":116}
@@ -395,6 +395,7 @@
 {"table":"passages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2748}
 {"table":"passages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2847}
 {"table":"passages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2855}
+{"table":"passages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":2862}
 {"table":"passages","module":"services/core/src/repositories/storeErasure.ts","mode":"read","file":"services/core/src/repositories/storeErasure.ts","line":906}
 {"table":"passages","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":2381}
 {"table":"passages","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":2821}

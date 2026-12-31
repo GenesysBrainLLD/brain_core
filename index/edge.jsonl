@@ -3976,6 +3976,7 @@
 {"from_module":"services/core/src/repositories/personErasures.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/personErasures.ts","to_module":"services/core/src/repositories/registryWrite.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/personErasures.ts","to_module":"services/core/src/repositories/sealedIngestFacts.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/personErasures.ts","to_module":"services/core/src/repositories/storeErasure.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/personErasures.ts","to_module":"services/core/src/repositories/writerRows.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/personErasures.ts","to_module":"services/core/src/schema/person-erasures.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/personErasures.ts","to_module":"services/core/src/session/ports.ts","kind":"import-type"}

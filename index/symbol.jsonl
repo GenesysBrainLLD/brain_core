@@ -1789,7 +1789,7 @@
 {"name":"Candidate","kind":"type","module":"services/masker/src/pipeline/candidate.ts","file":"services/masker/src/pipeline/candidate.ts","line":47,"exported":true}
 {"name":"CandidateNode","kind":"type","module":"services/masker/src/identity/keys.ts","file":"services/masker/src/identity/keys.ts","line":84,"exported":true}
 {"name":"CandidatePassage","kind":"type","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":2838,"exported":true}
-{"name":"CandidateRelation","kind":"type","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":55,"exported":true}
+{"name":"CandidateRelation","kind":"type","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":56,"exported":true}
 {"name":"CandidateRow","kind":"type","module":"services/core/src/repositories/spaceReadFacts.ts","file":"services/core/src/repositories/spaceReadFacts.ts","line":120,"exported":false}
 {"name":"CandidateSpace","kind":"type","module":"services/core/src/repositories/spaceReadFacts.ts","file":"services/core/src/repositories/spaceReadFacts.ts","line":91,"exported":true}
 {"name":"CandidatesOf","kind":"type","module":"services/core/src/repositories/spaceCandidates.ts","file":"services/core/src/repositories/spaceCandidates.ts","line":14,"exported":true}
@@ -3309,7 +3309,7 @@
 {"name":"ErasureAccepted","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":23888,"exported":true}
 {"name":"ErasureCandidate","kind":"const","module":"packages/surface/src/schemas/erasures.ts","file":"packages/surface/src/schemas/erasures.ts","line":25,"exported":true}
 {"name":"ErasureCandidate","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":23895,"exported":true}
-{"name":"ErasureCandidate","kind":"type","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":58,"exported":true}
+{"name":"ErasureCandidate","kind":"type","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":59,"exported":true}
 {"name":"ErasureClass","kind":"type","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":199,"exported":true}
 {"name":"ErasureConfirmation","kind":"type","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":211,"exported":true}
 {"name":"ErasureConfirmationRequest","kind":"const","module":"packages/surface/src/schemas/erasures.ts","file":"packages/surface/src/schemas/erasures.ts","line":59,"exported":true}
@@ -8189,7 +8189,7 @@
 {"name":"Person","kind":"type","module":"services/masker/src/testing/corpus/scene.ts","file":"services/masker/src/testing/corpus/scene.ts","line":23,"exported":true}
 {"name":"Person","kind":"type","module":"tools/rehearsal/issuer.ts","file":"tools/rehearsal/issuer.ts","line":15,"exported":true}
 {"name":"PersonErasure","kind":"type","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":43,"exported":true}
-{"name":"PersonErasureFailure","kind":"class","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":29,"exported":true}
+{"name":"PersonErasureFailure","kind":"class","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":30,"exported":true}
 {"name":"PersonErasureRead","kind":"type","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":309,"exported":true}
 {"name":"PersonErasureReport","kind":"type","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":111,"exported":true}
 {"name":"PersonErasureState","kind":"type","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":295,"exported":true}
@@ -12223,7 +12223,7 @@
 {"name":"VALUE_HIDDEN_ANYWHERE","kind":"const","module":"packages/gbtag/src/grammar.ts","file":"packages/gbtag/src/grammar.ts","line":79,"exported":true}
 {"name":"VALUE_READINGS","kind":"const","module":"services/masker/src/pipeline/recordKeys.ts","file":"services/masker/src/pipeline/recordKeys.ts","line":162,"exported":false}
 {"name":"VALUE_SUBJECTS_OK","kind":"const","module":"tools/ddl/emit.ts","file":"tools/ddl/emit.ts","line":40,"exported":true}
-{"name":"VALUE_TYPES","kind":"const","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":61,"exported":false}
+{"name":"VALUE_TYPES","kind":"const","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":62,"exported":false}
 {"name":"VALUE_TYPES","kind":"const","module":"services/masker/src/pipeline/heldTags.ts","file":"services/masker/src/pipeline/heldTags.ts","line":104,"exported":true}
 {"name":"VALUE_TYPES","kind":"const","module":"tools/masking-benchmark/documents.ts","file":"tools/masking-benchmark/documents.ts","line":56,"exported":false}
 {"name":"VARIANTS","kind":"const","module":"tools/surface/variants/portViews.ts","file":"tools/surface/variants/portViews.ts","line":23,"exported":false}
@@ -14479,7 +14479,7 @@
 {"name":"candidate","kind":"function","module":"services/core/src/search/readerView.test.ts","file":"services/core/src/search/readerView.test.ts","line":23,"exported":false}
 {"name":"candidatePassages","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":2845,"exported":true}
 {"name":"candidatesColumn","kind":"function","module":"services/core/src/repositories/spaceCandidates.ts","file":"services/core/src/repositories/spaceCandidates.ts","line":32,"exported":true}
-{"name":"candidatesCtes","kind":"function","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":70,"exported":false}
+{"name":"candidatesCtes","kind":"function","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":71,"exported":false}
 {"name":"candidatesOf","kind":"function","module":"packages/client/src/rendering.ts","file":"packages/client/src/rendering.ts","line":77,"exported":false}
 {"name":"candidatesOf","kind":"function","module":"packages/masker-wire/src/ledger.ts","file":"packages/masker-wire/src/ledger.ts","line":371,"exported":true}
 {"name":"candidatesOf","kind":"function","module":"services/core/src/http/readGate.test.ts","file":"services/core/src/http/readGate.test.ts","line":69,"exported":false}
@@ -16549,7 +16549,7 @@
 {"name":"erasurePieceKeys","kind":"function","module":"services/masker/src/tags/erasure.ts","file":"services/masker/src/tags/erasure.ts","line":122,"exported":true}
 {"name":"erasureReseal","kind":"function","module":"services/masker/src/calls/erasure.ts","file":"services/masker/src/calls/erasure.ts","line":288,"exported":true}
 {"name":"erasureRewrite","kind":"function","module":"services/masker/src/calls/erasure.ts","file":"services/masker/src/calls/erasure.ts","line":208,"exported":true}
-{"name":"erasureRows","kind":"function","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":39,"exported":true}
+{"name":"erasureRows","kind":"function","module":"services/core/src/repositories/personErasures.ts","file":"services/core/src/repositories/personErasures.ts","line":40,"exported":true}
 {"name":"erasureUpkeep","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":2230,"exported":true}
 {"name":"erasureWorld","kind":"function","module":"services/core/src/http/erasureRoutes.test.ts","file":"services/core/src/http/erasureRoutes.test.ts","line":73,"exported":false}
 {"name":"erasures","kind":"const","module":"packages/surface/src/operations/administration.ts","file":"packages/surface/src/operations/administration.ts","line":882,"exported":false}
@@ -17865,7 +17865,7 @@
 {"name":"holdsOneAsked","kind":"function","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":399,"exported":false}
 {"name":"holdsPair","kind":"function","module":"packages/seal/src/frame.ts","file":"packages/seal/src/frame.ts","line":121,"exported":false}
 {"name":"holdsPart","kind":"function","module":"packages/seal/src/frame.ts","file":"packages/seal/src/frame.ts","line":127,"exported":false}
-{"name":"holdsPerson","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":2862,"exported":true}
+{"name":"holdsPerson","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":2869,"exported":true}
 {"name":"holdsPrivate","kind":"function","module":"services/masker/src/custody/resealBackup.ts","file":"services/masker/src/custody/resealBackup.ts","line":25,"exported":false}
 {"name":"holdsReleased","kind":"function","module":"packages/seal/src/frame.ts","file":"packages/seal/src/frame.ts","line":137,"exported":false}
 {"name":"holdsRendered","kind":"function","module":"packages/seal/src/formats.ts","file":"packages/seal/src/formats.ts","line":132,"exported":true}
@@ -27379,6 +27379,7 @@
 {"name":"writersTypes","kind":"function","module":"services/core/src/repositories/documentStageRecords.test.ts","file":"services/core/src/repositories/documentStageRecords.test.ts","line":934,"exported":false}
 {"name":"writes","kind":"function","module":"services/core/src/http/sessionUse.test.ts","file":"services/core/src/http/sessionUse.test.ts","line":180,"exported":false}
 {"name":"writesAmount","kind":"function","module":"services/core/src/answer/prompts.ts","file":"services/core/src/answer/prompts.ts","line":317,"exported":true}
+{"name":"writesNaming","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":2862,"exported":true}
 {"name":"writesOf","kind":"function","module":"services/core/src/answer/private.ts","file":"services/core/src/answer/private.ts","line":580,"exported":false}
 {"name":"writesOf","kind":"function","module":"services/core/src/repositories/documentStageChunks.test.ts","file":"services/core/src/repositories/documentStageChunks.test.ts","line":82,"exported":false}
 {"name":"writesOf","kind":"function","module":"services/core/src/repositories/storeErasure.test.ts","file":"services/core/src/repositories/storeErasure.test.ts","line":2095,"exported":false}
