@@ -261,8 +261,8 @@ stream holds the job again at each state one of them is seen in, and the standar
 last one ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way
 where no stage follows it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its
 own to wait for, and ends 0, the standard error saying which. Of a document's pages, sent alone, it follows each page's job and then the
-last page's version, which holds them all. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and
-waits as `--wait` does.
+last page's version, which holds them all. With `--fields`, `gb jobs get --wait-all` prints `outcome` and `laterStages` beside the fields
+named. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits as `--wait` does.
 
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the

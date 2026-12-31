@@ -8,7 +8,7 @@
 {"path":"apps/cli/src/commands/chat.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":119,"is_test":false}
 {"path":"apps/cli/src/commands/describe.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":82,"is_test":false}
 {"path":"apps/cli/src/commands/identities.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":59,"is_test":false}
-{"path":"apps/cli/src/commands/jobs.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":216,"is_test":false}
+{"path":"apps/cli/src/commands/jobs.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":218,"is_test":false}
 {"path":"apps/cli/src/commands/keys.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":278,"is_test":false}
 {"path":"apps/cli/src/commands/local.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":91,"is_test":false}
 {"path":"apps/cli/src/commands/memories.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":440,"is_test":false}
@@ -1267,7 +1267,7 @@
 {"path":"tools/clients/testing/world.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":410,"is_test":false}
 {"path":"tools/clients/typedWrites.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":377,"is_test":true}
 {"path":"tools/clients/vectors.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":2466,"is_test":false}
-{"path":"tools/clients/waitAll.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":209,"is_test":true}
+{"path":"tools/clients/waitAll.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":229,"is_test":true}
 {"path":"tools/compare/answers.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":276,"is_test":false}
 {"path":"tools/compare/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":94,"is_test":false}
 {"path":"tools/compare/compare.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":417,"is_test":true}

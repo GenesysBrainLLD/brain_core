@@ -180,18 +180,20 @@ function sayLastStage(ctx: Context, last: LaterStage | undefined): number {
 }
 
 /**
- * A job followed to the end of its version's last stage: by `fields` with the later stages beside them, or, on a core of 1.0.x, which refuses a
- * name it does not know at the first read, by those given alone.
+ * A job followed to the end of its version's last stage: by `fields` with the outcome beside them, which tells a write that changed nothing
+ * from one a later version took in, and the later stages; or, on a core of 1.0.x, which refuses their name at the first read, without them.
  */
 export async function followVersion(ctx: Context, client: GenesysBrain, projectId: string, jobId: string, fields: string | undefined): Promise<Followed> {
-    const asked = fields === undefined || fields.split(',').includes('laterStages') ? fields : `${fields},laterStages`;
+    const beside = (names: string | undefined, name: string) => (names === undefined || names.split(',').includes(name) ? names : `${names},${name}`);
+    const known = beside(fields, 'outcome');
+    const asked = beside(known, 'laterStages');
     let older = false;
     const ended = await followJob(ctx, client, projectId, jobId, asked).catch((error: unknown) => {
-        if (asked === fields || !(error instanceof GenesysBrainError) || error.code !== 'invalid_request') throw error;
+        if (asked === known || !(error instanceof GenesysBrainError) || error.code !== 'invalid_request') throw error;
         older = true;
-        return followJob(ctx, client, projectId, jobId, fields);
+        return followJob(ctx, client, projectId, jobId, known);
     });
-    return followLaterStages(ctx, client, projectId, ended, older ? fields : asked, older);
+    return followLaterStages(ctx, client, projectId, ended, older ? known : asked, older);
 }
 
 /**

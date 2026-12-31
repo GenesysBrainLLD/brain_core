@@ -113,20 +113,40 @@ test('@lesson the exit status of --wait-all is how the last stage ended, each en
 });
 
 // @lesson -- red with a core that says nothing of the later stages waited on for ever, or taken for one whose version is whole.
-test('@lesson before a core of 1.0.x --wait-all says that the later stages are not told, and waits as --wait does; the fields asked with a name that core refuses are asked again as they were given, and any other refusal is the command\'s', async (t) => {
+test('@lesson before a core of 1.0.x --wait-all says that the later stages are not told, and waits as --wait does; the fields asked with a name that core refuses are asked again without it, and any other refusal is the command\'s', async (t) => {
     const { laterStages: _, ...before } = written();
     const old = 'gb: the write is found by its passages, and this core does not say how far its brief and its records are: --wait-all has waited as --wait does';
     const whole = await following(t, [{ jobId: ID, state: 'queued', documentId: before.documentId, version: 1 } as Job, before], all());
     assert.deepEqual([whole.status, whole.asked, whole.waits, whole.err], [0, [undefined, undefined], [2], [old]]);
     const unknown = new GenesysBrainError({ code: 'invalid_request', action: 'fix_request', retryable: false, title: 'TEST', status: 400 });
     const chosen = await following(t, [unknown, { jobId: ID, state: 'succeeded' }], all('state'));
-    assert.deepEqual([chosen.status, chosen.asked, chosen.err], [0, ['state,laterStages', 'state'], [old]]);
+    assert.deepEqual([chosen.status, chosen.asked, chosen.err], [0, ['state,outcome,laterStages', 'state,outcome'], [old]]);
     // The controls: this release's core, the name taken; and a refusal of anything else, thrown as it came after one read.
     const now = await following(t, [{ jobId: ID, state: 'succeeded', laterStages: [ended(2), ended(3)] as unknown as Stages }], all('state'));
-    assert.deepEqual([now.status, now.asked, now.err], [0, ['state,laterStages'], ['gb: its one record is written: its last stage has ended']]);
+    assert.deepEqual([now.status, now.asked, now.err], [0, ['state,outcome,laterStages'], ['gb: its one record is written: its last stage has ended']]);
     const gone = refusedHere('interrupted', 'none', 'TEST');
     const thrown = await following(t, [gone], all('state'));
     assert.deepEqual([thrown.status, thrown.asked.length], [gone, 1]);
+});
+
+// @lesson -- red with the outcome not asked beside the fields a line gives (apps/cli/src/commands/jobs.ts, followVersion): a write that changed
+// nothing would be said taken in by a later version, and one that failed would be said with no reason.
+test('@lesson --wait-all with --fields asks for the outcome too, before a core of 1.0.x as before this one: what changed nothing is said so, with why, and what failed by its names; a name the line gives is asked once', async (t) => {
+    const nothing = { jobId: ID, state: 'succeeded', outcome: { written: 0, unchanged: 'same_content' }, laterStages: [] as Stages } as unknown as Job;
+    const said = 'gb: the write changed nothing (same_content): no later stage follows it';
+    for (const [fields, asked] of [['state', 'state,outcome,laterStages'], ['state,outcome', 'state,outcome,laterStages'], ['laterStages', 'laterStages,outcome'], ['outcome,laterStages', 'outcome,laterStages']] as const) {
+        const seen = await following(t, [nothing], all(fields));
+        assert.deepEqual([seen.status, seen.asked, seen.err], [0, [asked], [said]], fields);
+    }
+    const unknown = new GenesysBrainError({ code: 'invalid_request', action: 'fix_request', retryable: false, title: 'TEST', status: 400 });
+    const { laterStages: _, ...older } = nothing;
+    const before = await following(t, [unknown, older as Job], all('state'));
+    assert.deepEqual([before.status, before.asked, before.err], [0, ['state,outcome,laterStages', 'state,outcome'], [said]]);
+    const failed = await following(t, [{ jobId: ID, state: 'failed', outcome: { failure: 'ModelCallMisconfigured', code: 'invalid_api_key' }, laterStages: [] as Stages } as unknown as Job], all('state'));
+    assert.deepEqual([failed.status, failed.err], [1, [`gb: the write's job ${ID} ended failed (ModelCallMisconfigured invalid_api_key): nothing of it is written, and no later stage follows it`, AGAIN]]);
+    // Both refused: the refusal of the fields given is the command's, the later stages asked for by name.
+    const own = await following(t, [unknown], all('state,laterStages'));
+    assert.deepEqual([own.status, own.asked], [unknown, ['state,laterStages,outcome']]);
 });
 
 test('@lesson a document\'s pages are followed to the end of the last page\'s version, which holds them all: each page\'s own end first, one that ended otherwise said and told by the exit status where the last stage succeeded', async (t) => {
