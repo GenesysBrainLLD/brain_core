@@ -241,7 +241,7 @@ test('@lesson a plan whose version does not hold together with the document is r
     const [reads, holds, later] = ['it is no plan', 'its stop names another version than its pages are sent as', 'a later release\'s CLI wrote it'];
     const cases: ReadonlyArray<readonly [string, string, (plan: KeptPlan) => void]> = [
         ['its id in another form', reads, (p) => { p.version!.id = 'F'.repeat(32); }],
-        ['its id no text', reads, (p) => { Object.assign(p.version!, { id: 7 }); }],
+        ['its id no text, a list of one', reads, (p) => { Object.assign(p.version!, { id: [p.version!.id] }); }],
         ['its list no text', reads, (p) => { Object.assign(p.version!, { pages: 3 }); }],
         ['null for a version', reads, (p) => { Object.assign(p, { version: null }); }],
         ['its list short of a page, the stop\'s too', 'its version is not of every page of the document', (p) => { p.version!.pages = '1-2'; Object.assign(p.stop!, { version: { ...p.version } }); }],
