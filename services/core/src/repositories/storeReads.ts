@@ -36,7 +36,7 @@ import { catalogColumn, catalogOf } from './catalogNames.ts';
 import { instantOf } from './instants.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf } from './listParameter.ts';
-import { asRowsWrite, inOneWriting, nameIn, namesSame, tagsOfColumn, tagsOfRow, tagsOfTag } from './nameTags.ts';
+import { asRowsWrite, inOneWriting, nameIn, tagsOfColumn, tagsOfRow, tagsOfTag } from './nameTags.ts';
 import { checkNames, clearColumn, clearRows, readRuleConditions, ruleNames, type ReadFactColumns, type ReadFilters } from './readRule.ts';
 import { unitWords } from './writtenKeys.ts';
 import { identitiesOf, recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
@@ -3316,8 +3316,8 @@ function stepLinks(db: Executor, read: TraversalRead, step: Step, rule: Readonly
         via: link.via, clusterId: link.clusterId, ids: sql<string[]>`pg_catalog.array_agg(${link.memoryId} ORDER BY ${link.memoryId} COLLATE "C")`.as('ids'),
     }).from(link).groupBy(link.via, link.clusterId));
     const reached = { projectId: memories.projectId, clusterId: memories.clusterId, memoryId: memories.memoryId };
-    // The identity a record is reached through holds a role itself: under one of its tags, or of the class read, one of its class's.
-    const itself = classes === null ? namesSame(recordParticipants.participant, links.via)
+    // The identity a record is reached through holds a role itself: its tag, or of the class read, one of its class's.
+    const itself = classes === null ? eq(recordParticipants.participant, links.via)
         : or(eq(recordParticipants.participant, links.via), and(eq(links.via, step.classOf!), ofClass(recordParticipants.participant)));
     const own = (conditions: ReadonlyArray<SQL | undefined>) => exists(participantRows(db, reached, [itself, ...conditions]));
     const { at } = read, roles = read.roles?.flatMap(asRowsWrite);
