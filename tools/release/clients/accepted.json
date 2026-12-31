@@ -562,7 +562,7 @@
             "components.schemas.RecordsPayload.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'",
             "paths./v1/projects/{projectId}/tools/records.post: description: '...' -> \"...filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it. A ...\""
         ],
-        "changelog": "And the `records` tool says that a filter asks its value one way, by the word or by its tag"
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
     {
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
@@ -576,7 +576,7 @@
         "says": [
             "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
         ],
-        "changelog": "And the `records` tool says that a filter asks its value one way, by the word or by its tag"
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
@@ -590,7 +590,7 @@
         "says": [
             "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
         ],
-        "changelog": "And the `records` tool says that a filter asks its value one way, by the word or by its tag"
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
@@ -605,7 +605,7 @@
             "components.schemas.RecordsPayload.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'",
             "paths./v1/projects/{projectId}/tools/records.post: description: '...and the core reads the call masked...' -> \"...the value of a field or of a column as its rows write it, and the core reads the call masked. A filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it...\""
         ],
-        "changelog": "And the `records` tool says that a filter asks its value one way, by the word or by its tag"
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
     {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
@@ -619,13 +619,13 @@
         "says": [
             "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
         ],
-        "changelog": "And the `records` tool says that a filter asks its value one way, by the word or by its tag"
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
         "says": [
             "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
         ],
-        "changelog": "And the `records` tool says that a filter asks its value one way, by the word or by its tag"
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     }
 ]

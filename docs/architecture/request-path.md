@@ -455,11 +455,11 @@ Who asks:
 A write's copied tags are read as a read naming their Spaces would. The write's first statement finds, for each tag it copies, the first
 writing that holds it of a row its writer reads in clear in a live Space, a Space marked deleted left out before the statement's limit -- of
 a name's tag that no such writing holds, one that holds it under another of its types, which stands for the copy where the exit of that type
-too lets it out --, and reads beside it the facts the gate reads of that Space (`services/core/src/repositories/copiedMaterial.ts`). `copiedOf` asks
-`decideRequestRead` on each holder's Space for the write's caller as a read of its request takes it, a key's asked for a search, or for a
-chat where it may not search (`keyReadOperation`), so that a key that may do neither copies no tag in clear; then it decides the
-holder's row in the scope admitted (`decideMemoryRead`, `readInClear`). The masker is handed those holders' material alone. A sealed
-write that copies costs its two statements and four round trips all the same (`tools/sealed/copiedTags.test.ts`).
+too lets it out --, and reads beside it the facts the gate reads of that Space (`services/core/src/repositories/copiedMaterial.ts`).
+`copiedOf` asks `decideRequestRead` on each holder's Space for the write's caller as a read of its request takes it, a key's asked for a
+search, or for a chat where it may not search (`keyReadOperation`), so that a key that may do neither copies no tag in clear; then it
+decides the holder's row in the scope admitted (`decideMemoryRead`, `readInClear`). The masker is handed those holders' material alone. A
+sealed write that copies costs its two statements and four round trips all the same (`tools/sealed/copiedTags.test.ts`).
 
 The codemap invariant `search-reached-through-its-doors` (`index/invariant.jsonl`) holds the store reads and the search to six doors:
 `searchRoute.ts`, `toolRoute.ts` and `turnRoute.ts` through their one entry, `sealedRead.ts`; `edgeSearchRoutes.ts`;
@@ -785,13 +785,13 @@ type under which the registry holds it where it is a name's, without which a rar
 question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
 or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag
 words. The names past the 2,048 most shown (`VOCABULARY_NAMES_FIRST`) are read last, of the words that every other tag leaves, so that a rare
-one takes no other's place. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a day, but for one that a
-typed write's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers
-them, words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do
-not show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what
-it hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in [the security
-model](../guide/security-model.md). Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing
-where every word is told; an entry left out keeps its reading masked.
+one takes no other's place. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a
+day, but for one that a typed write's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and,
+where nothing covers them, words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among
+words that the stores do not show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag,
+the word would tell what it hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in
+[the security model](../guide/security-model.md). Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose
+words is missing where every word is told; an entry left out keeps its reading masked.
 
 `tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
 takes the writing of that field's rows where their entries say one (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag,

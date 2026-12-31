@@ -29,8 +29,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   It left out the question's tags, but kept what the agent's own steps had read: who the name is, under which other tags, and in which
   documents each stands.
 - `not_output` is told as it is, in the API's description and in the guide: a level keeps the value's family masked, or, of a name, that of the
-  kind of name that its project holds it under, where a row writes another. And the `records` tool says that a filter asks its value one way, by the word or by its tag, so that a
-  count that must be whole reads the type's records without it.
+  kind of name that its project holds it under, where a row writes another.
+- The `records` tool says that a filter asks its value one way, by the word or by its tag, so that a count that must be whole reads the type's
+  records without it.
 
 ## [1.0.3] - 2026-12-30
 
