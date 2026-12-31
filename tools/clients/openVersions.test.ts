@@ -278,7 +278,7 @@ test('@lesson a version of which the plan knows no page come for as long as the 
 test('@lesson a run again goes on wherever nothing says that its version has ended: stopped at its first page, none of it with the core; the job of its first page asked past the person\'s rate; and pages sent alone, the first one\'s job kept no longer, of which nothing is asked', async (t) => {
     const s = await setting(t);
     const { world, projectId } = s;
-    // Her session in a file, for the CLI and for the lesson alike: the core counts the reads of a session and its key together.
+    // The person's session in a file, for the CLI and for the lesson alike: the core counts the reads of a session and its key together.
     const key = await generateClientKey({ extractable: true });
     const { bearer } = await world.h.signIn(PERSON, { key });
     const as = { env: { GB_CREDENTIALS: join(world.home, 'signed-in.env') } };
@@ -300,7 +300,7 @@ test('@lesson a run again goes on wherever nothing says that its version has end
     };
     assert.deepEqual(await goesOn(1, ['--whole'], async (plan) => { assert.deepEqual(plan.stop?.ingested, []); }), [], 'no page with the core: nothing to ask');
     assert.deepEqual(await goesOn(2, ['--whole'], async (plan) => {
-        // Her reads of the jobs' states spent, which come back with the world's clock: it stands still.
+        // The person's reads of the jobs' states spent, which come back with the world's clock: it stands still.
         const read = () => data.getJob({ projectId, jobId: plan.stop!.ingested[0]!.jobId }).then(() => null, (error: unknown) => (error instanceof GenesysBrainError ? error.code : String(error)));
         let refused = await read();
         for (let reads = 1; refused === null && reads < 1_000; reads += 1) refused = await read();
