@@ -57,11 +57,17 @@ function libraryFailure(error: unknown): string {
     return `the provider could not be reached, or answered otherwise than the flow asks${failed === null ? '' : `: ${failed}`}`;
 }
 
-/** The authorization code flow, to its ID token, and the issuer and the subject it names. */
+/** The authorization code flow, to its ID token, and the issuer and the subject it names. A signal that came already, or comes at any step of it, ends it there. */
 export async function signInThroughProvider(request: SignIn): Promise<{ readonly idToken: string; readonly issuer: string; readonly subject: string }> {
+    const interrupted = () => notFinished('the sign-in was interrupted');
+    if (request.signal?.aborted === true) throw interrupted();
     let answered: ((url: string) => void) | null = null;
-    let failed: ((error: Error) => void) | null = null;
-    const redirected = new Promise<string>((resolve, reject) => { answered = resolve; failed = reject; });
+    let stop: ((error: Error) => void) | null = null;
+    const redirected = new Promise<string>((resolve) => { answered = resolve; });
+    const stopped = new Promise<never>((_resolve, reject) => { stop = reject; });
+    // Handled from its making: a signal may come where no step waits for it yet, and what no one handles ends the process with a trace.
+    stopped.catch(() => {});
+    const orStopped = <T>(step: Promise<T>): Promise<T> => Promise.race([step, stopped]);
     const server = createServer((incoming: IncomingMessage, response: ServerResponse) => {
         const url = new URL(incoming.url ?? '/', 'http://127.0.0.1');
         if (incoming.method !== 'GET' || url.pathname !== CALLBACK_PATH) {
@@ -73,22 +79,22 @@ export async function signInThroughProvider(request: SignIn): Promise<{ readonly
         response.end('<!doctype html><title>GenesysBrain</title><p>Signed in: this window may be closed.</p>');
         answered?.(`http://127.0.0.1:${(server.address() as { port: number }).port}${incoming.url ?? ''}`);
     });
-    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
-    const timer = setTimeout(() => failed?.(notFinished(`the browser did not come back to the CLI within ${SIGN_IN_WAIT_MS / 1000} seconds`)), SIGN_IN_WAIT_MS);
-    const abort = () => failed?.(notFinished('the sign-in was interrupted'));
+    const timer = setTimeout(() => stop?.(notFinished(`the browser did not come back to the CLI within ${SIGN_IN_WAIT_MS / 1000} seconds`)), SIGN_IN_WAIT_MS);
+    const abort = () => stop?.(interrupted());
     request.signal?.addEventListener('abort', abort, { once: true });
     try {
+        await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
         const redirectUri = `http://127.0.0.1:${(server.address() as { port: number }).port}${CALLBACK_PATH}`;
         const client = new OidcClient({
             authority: request.issuer, client_id: request.clientId, redirect_uri: redirectUri, response_type: 'code', scope: 'openid',
             stateStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }), loadUserInfo: false,
         });
-        const signin = await client.createSigninRequest({ nonce: request.nonce });
+        const signin = await orStopped(client.createSigninRequest({ nonce: request.nonce }));
         await request.open(signin.url);
-        const back = await redirected;
+        const back = await orStopped(redirected);
         const params = new URL(back).searchParams;
         if (params.has('error')) throw notFinished(`the provider refused the sign-in: ${registered(params.get('error'))}`);
-        const response = await client.processSigninResponse(back);
+        const response = await orStopped(client.processSigninResponse(back));
         if (typeof response.id_token !== 'string' || response.id_token === '') throw notFinished('the provider answered no ID token');
         const { iss, sub } = response.profile as { readonly iss?: unknown; readonly sub?: unknown };
         if (typeof iss !== 'string' || iss === '' || typeof sub !== 'string' || sub === '') throw notFinished('the provider\'s ID token names no issuer or no subject');

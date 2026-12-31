@@ -1,5 +1,5 @@
 // How gb's process ends where whoever started it goes away or listens no more (apps/cli/src/gb.ts): its terminal closed as it opens it, and a
-// signal while what it wrote stands unread; how the local MCP server ends with calls under way (apps/cli/src/mcp/server.ts), the whole way in
+// signal while what it wrote stands unread; how a sign-in ends at a signal, whatever it waits for (apps/cli/src/auth/authClient.ts); how the local MCP server ends with calls under way (apps/cli/src/mcp/server.ts), the whole way in
 // mcp.test.ts; and what a process keeps of its stdin's lines while it runs (apps/cli/src/nextLine.ts). Each process on a profile of the lesson's;
 // each step known by an event -- a line, a process that ended, a pipe that closed --, and one left behind ended with its lesson.
 
@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
+import { signInThroughProvider } from '../../apps/cli/src/auth/authClient.ts';
 import { LAST_WRITES_MS, serveMcp } from '../../apps/cli/src/mcp/server.ts';
 import { nextLine } from '../../apps/cli/src/nextLine.ts';
 import { mintTestAnchor } from '../../packages/anchor/src/testing/testAnchor.ts';
@@ -124,6 +125,47 @@ test('@lesson a gb told to end while what it wrote stands unread: a command wait
         let text = '';
         left.child.stdout.setEncoding('utf8').on('data', (chunk: string) => { text += chunk; });
         assert.deepEqual([await left.closed, text.trimEnd().split('\n').length, text.length > 200_000], [0, ERASURES, true], `a pipe, ${String(signal)}`);
+    }
+});
+
+// @lesson -- red with the refusal of a sign-in that a signal ends handled only where the browser is waited for (apps/cli/src/auth/authClient.ts):
+// while the provider is asked where it signs people in, it ended the process with a trace. Red too with a signal that came before it, which no
+// listener hears: the browser opened, and waited for five minutes; or with a provider that does not answer waited for past the signal.
+test('@lesson a signal ends a sign-in wherever it is, refused restart_login as interrupted: before it starts, the provider asked nothing; while the provider does not answer where it signs people in, no browser opened; while the browser is away; while the provider does not answer for its code', { timeout: 60_000 }, async (t) => {
+    let [origin, reached] = ['', (_path: string) => {}];
+    const asked: string[] = [];
+    const held = new Set<string>();
+    const provider = createServer((request, response) => {
+        const { pathname } = new URL(request.url ?? '/', origin);
+        asked.push(pathname);
+        reached(pathname);
+        if (held.has(pathname)) return;
+        response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
+            issuer: origin, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`, jwks_uri: `${origin}/jwks`, response_types_supported: ['code'], subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['RS256'],
+        }));
+    });
+    await new Promise<void>((resolve) => { provider.listen(0, '127.0.0.1', resolve); });
+    t.after(() => { provider.closeAllConnections(); provider.close(); });
+    origin = `http://127.0.0.1:${(provider.address() as AddressInfo).port}`;
+    const DISCOVERY = '/.well-known/openid-configuration';
+    /** The browser's way back with a code, as the provider sends it. */
+    const back = async (url: string) => {
+        const [there, state] = ['redirect_uri', 'state'].map((name) => new URL(url).searchParams.get(name)!);
+        await fetch(`${there}?code=TEST&state=${state}`);
+    };
+    for (const [where, holds, browser, reaches] of [
+        ['before it starts', [], back, []], ['the discovery', [DISCOVERY], back, [DISCOVERY]], ['the browser', [], null, [DISCOVERY, 'browser']], ['the code', ['/token'], back, [DISCOVERY, 'browser', '/token']],
+    ] as const) {
+        const signal = new AbortController();
+        held.clear();
+        asked.length = 0;
+        for (const path of holds) held.add(path);
+        reached = (path) => { if (path === reaches.at(-1)) signal.abort(); };
+        if (reaches.length === 0) signal.abort();
+        await assert.rejects(signInThroughProvider({
+            issuer: origin, clientId: 'TEST', nonce: 'TEST', signal: signal.signal, open: (url) => { asked.push('browser'); void browser?.(url); reached('browser'); },
+        }), { code: 'restart_login', detail: 'the sign-in was interrupted' }, where);
+        assert.deepEqual(asked, reaches, where);
     }
 });
 
