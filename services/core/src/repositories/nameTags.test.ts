@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sql } from 'drizzle-orm';
 import { oneWriting } from '../../../../packages/gbtag/src/index.ts';
-import { asRowsWrite, asShown, askedUnderTypes, classOfType, inOneWriting, tagsOfColumn, tagsOfIdentity, tagsOfRow, tagsOfTag } from './nameTags.ts';
+import { asRowsWrite, asShown, askedAlike, askedUnderTypes, classOfType, inOneWriting, tagsOfColumn, tagsOfIdentity, tagsOfRow, tagsOfTag } from './nameTags.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 
 let s: ScratchDatabase;
@@ -30,6 +30,17 @@ test('@lesson a filter\'s text is asked with each of its names under every type,
     assert.deepEqual([two[0], [...two].sort()], [`[PERSON_${A}] | [LOCATION_${B}]`, under(A).flatMap((a) => under(B).map((b) => `${a} | ${b}`)).sort()]);
     const four = [A, B, C, D].map((id) => `[PERSON_${id}]`).join(' ');
     assert.deepEqual([asRowsWrite(four), asRowsWrite(four.slice(0, -20)).length, asRowsWrite('9.50'), asRowsWrite(`[EMAIL_${A}]`)], [[four], 27, ['9.50'], [`[EMAIL_${A}]`]]);
+});
+
+// @lesson -- red with two texts told alike that are asked by other writings, or apart that are asked by the same (askedAlike): an answer's ledger keys by it what a list was asked
+// (services/core/src/answer/reads.ts, setKeyOf), and takes the end of one list for another's.
+test('@lesson two texts of a filter are told alike where they are asked by the same writings, and nowhere else, however many names they hold', () => {
+    const asked = (text: string) => [...asRowsWrite(text)].sort().join('\n');
+    for (const ids of [[], [A], [A, B], [A, B, C], [A, B, C, D], [A, B, C, D, A], [A, B, C, A]]) {
+        const board = `Board of [EMAIL_${'5e'.repeat(8)}]: ${ids.map((id) => `[PERSON_${id}]`).join(', ')}.`;
+        const texts = [board, board.replace('PERSON', 'LOCATION'), board.replaceAll('PERSON', 'ORGANIZATION'), board.toLowerCase(), board.replace('Board', 'A board')];
+        for (const one of texts) for (const other of texts) assert.equal(askedAlike(one) === askedAlike(other), asked(one) === asked(other), `${one} | ${other}`);
+    }
 });
 
 // @lesson -- red with a question's words looked for under its own tags' types alone (askedUnderTypes), each once whatever times it writes them.

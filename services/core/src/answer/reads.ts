@@ -6,11 +6,11 @@
 // computation answered in clear by its step among them -- and the values its text writes, and on what its handles' computations read. It is
 // complete where it rests on a read and on none that is partial, and names each partial one by its set's first read.
 
-import { oneWriting } from '../../../../packages/gbtag/src/index.ts';
 import {
     CATALOG_SET, LISTED_SET, SEARCH_BESIDE, handlesIn, memoryReads, restOf, shownKey, valuesIn, type AnswerPartialRead, type AnswerUnitStatedTwice, type LedgerSummary, type LedgerTwice,
     type Resting, type AgentToolName, type ShownRow,
 } from '../../../../packages/masker-wire/src/index.ts';
+import { askedAlike } from '../repositories/nameTags.ts';
 import type { AnswerRows, ReadDocument } from '../repositories/storeReads.ts';
 import type { ReadSet } from '../search/tools.ts';
 import type { RestingRow } from './contract.ts';
@@ -373,19 +373,25 @@ function asSet(items: readonly unknown[]): unknown[] {
     const byKey = new Map(items.map((item) => [canonical(item), item]));
     return [...byKey.keys()].sort().map((key) => byKey.get(key));
 }
-const textsAsSet = (x: unknown) => asSet(listOf(x).map(lowerAscii));
+/** An identity as the store finds it, by its tag's letters: a name under any of its tags. */
+const identity = (x: unknown): unknown => (typeof x === 'string' ? askedAlike(x) : x);
+/** A text as the store asks it: its names under any of their tags, where it asks them so (repositories/nameTags.ts, asRowsWrite). */
+const askedText = (x: unknown): unknown => lowerAscii(identity(x));
+const textsAsSet = (x: unknown) => asSet(listOf(x).map(askedText));
 const columnRef = (x: unknown) => (isObject(x) && Array.isArray(x.names) ? { ...x, names: x.names.map(columnName) } : x);
 
 /**
- * How the store compares each condition a read hands it (repositories/storeReads.ts), so that spellings it reads alike key one set: a name
- * under any of its tags, the texts it lowers, a column's names as it lowers and trims them, the lists it reads as sets; the labels a reader sees
- * beside each line, which change no line read, aside. A condition not named here is keyed as given. Every condition is kept, two on one column among them.
+ * How the store compares each condition a read hands it (repositories/storeReads.ts), so that spellings it reads alike key one set: an identity,
+ * and each text by itself, as the store asks it; a column's names as it lowers and trims them, a name's tag among them as written, since of two columns
+ * it reads the one that writes the very tag; the lists it reads as sets; the labels a reader sees beside each line, which change no line read, aside. A
+ * condition not named here is keyed as given. Every condition is kept, two on one column among them.
  */
 const AS_THE_STORE_READS: Readonly<Record<string, (value: unknown) => unknown>> = {
+    participant: identity, mentions: identity, tag: identity, start: identity,
     documentIds: (x) => asSet(listOf(x)), pages: (x) => asSet(listOf(x)), tables: (x) => asSet(listOf(x)), lines: (x) => asSet(listOf(x)),
-    skip: (x) => asSet(listOf(x)), containsAll: textsAsSet, containsAny: textsAsSet, roles: textsAsSet, role: lowerAscii,
-    fieldEquals: (x) => asSet(listOf(x).map((f) => (isObject(f) ? { ...f, value: lowerAscii(f.value) } : f))),
-    fieldHolds: (x) => asSet(listOf(x).map((f) => (isObject(f) ? { ...f, text: lowerAscii(f.text) } : f))),
+    skip: (x) => asSet(listOf(x)), containsAll: textsAsSet, containsAny: textsAsSet, roles: textsAsSet, role: askedText,
+    fieldEquals: (x) => asSet(listOf(x).map((f) => (isObject(f) ? { ...f, value: askedText(f.value) } : f))),
+    fieldHolds: (x) => asSet(listOf(x).map((f) => (isObject(f) ? { ...f, text: askedText(f.text) } : f))),
     cells: (x) => asSet(listOf(x).map((c) => (isObject(c) ? { ...c, column: columnName(c.column), texts: textsAsSet(c.texts) } : c))),
     value: columnRef, unit: columnRef, labels: () => undefined,
 };
@@ -393,7 +399,7 @@ const AS_THE_STORE_READS: Readonly<Record<string, (value: unknown) => unknown>> 
 /** A set's key: its read and every condition its tool handed the store, as the store reads them, whatever order they came in. */
 export function setKeyOf(set: ReadSet): string {
     const conditions: Record<string, unknown> = {};
-    for (const [name, value] of Object.entries(JSON.parse(oneWriting(JSON.stringify(set.conditions))) as Record<string, unknown>)) {
+    for (const [name, value] of Object.entries(set.conditions)) {
         const read = Object.hasOwn(AS_THE_STORE_READS, name) ? AS_THE_STORE_READS[name]!(value) : value;
         if (read !== undefined) conditions[name] = read;
     }

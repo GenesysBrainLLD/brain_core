@@ -4,7 +4,7 @@
 // one compares them with each name's tag in one writing, and is given in the writing that whoever could read any of them reads; any other identity has one tag.
 
 import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
-import { ONE_NAME, parseTags, tier12Tag, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
+import { ONE_NAME, oneWriting, parseTags, tier12Tag, type Tier12Type } from '../../../../packages/gbtag/src/index.ts';
 import { retyped } from '../ingest/contract.ts';
 import { IDENTITY_TAG, NAME_TYPES } from '../schema/columns.ts';
 
@@ -65,6 +65,15 @@ export function asRowsWrite(text: string): readonly string[] {
     const names = namesIn(text);
     if (names.length > NAMES_ASKED_MOST) return [text];
     return [...new Set(names.reduce<string[]>((texts, id) => texts.flatMap((one) => [one, ...NAME_TYPES.map((type) => retyped(one, new Map([[id, type]])))]), [text]))];
+}
+
+/**
+ * What the texts that a filter asks alike have in common: the text in one writing where each of its names is asked under every type, itself where it is asked as it is, or where it writes
+ * one name by two tags, which a text that writes it by one does not ask.
+ */
+export function askedAlike(text: string): string {
+    const written = new Set(parseTags(text).flatMap((tag) => (tag.kind === 'tier12' && isName(tag.type) ? [`${tag.type}_${tag.id}`] : [])));
+    return asRowsWrite(text).length > 1 && written.size === namesIn(text).length ? oneWriting(text) : text;
 }
 
 /** The id of the first name whose tag a filter's text holds, which each of its writings holds: none where it holds no name's. */
