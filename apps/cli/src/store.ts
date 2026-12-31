@@ -244,8 +244,9 @@ const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).co
 
 /**
  * The Secret Service through libsecret's `secret-tool`: where the tool is not installed, no keychain -- nothing read, and `--out`. Its `lookup`
- * ends with one status, 1, for an item that is not there and for a service it cannot reach, and tells the second on its stderr alone: that one
- * is no item to a command, which goes on to say the credential it lacks, or refused, by the read's `failed`.
+ * ends with one status, 1, for an item that is not there and for a service it cannot reach, and tells the second on its stderr alone: that one,
+ * and any end but those of an item given and of one not there, is no item to a command, which goes on to say the credential it lacks, or
+ * refused, by the read's `failed`.
  */
 function secretServiceKeychain(service: string): ServiceKeychain {
     const attributes = (account: string | null) => ['service', service, ...(account === null ? [] : ['account', account])];
@@ -265,11 +266,13 @@ function secretServiceKeychain(service: string): ServiceKeychain {
         async read(account, signal, failed = 'none') {
             try {
                 const ran = await run(['lookup', ...attributes(account)], undefined, signal);
-                if (failed === 'refused' && ran.status !== 0 && (ran.status !== 1 || ran.stderr.trim() !== '')) {
-                    throw refusedHere('keychain_failed', 'none', 'The Secret Service did not read the item', toolEnded('secret-tool', ran));
+                const found = ran.stdout.trim();
+                if (ran.status === 0 && found !== '') return found;
+                const notThere = ran.status === 1 && found === '' && ran.stderr.trim() === '';
+                if (failed === 'refused' && !notThere) {
+                    throw refusedHere('keychain_failed', 'none', 'The Secret Service did not read the item', `${toolEnded('secret-tool', ran)}${ran.status === 0 ? ', and gave no item' : ''}`);
                 }
-                if (ran.status !== 0 || ran.stdout.trim() === '') return null;
-                return ran.stdout.trim();
+                return null;
             } catch (error) {
                 if (missing(error)) return null;
                 throw error;

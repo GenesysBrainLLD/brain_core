@@ -24,11 +24,11 @@ export type SecretTool = {
     /** Every item taken away. */
     readonly empty: () => void;
     /**
-     * How the tool answers from here on: as it does, as one the service's bus does not reach, never, or once the same was asked twice; of
-     * `service` alone, where one is given. A run that never answers ends with nothing done once the suite has the tool answer otherwise, or is
-     * over: its CLI may have been killed.
+     * How the tool answers from here on: as it does, as one the service's bus does not reach, never, once the same was asked twice, as done with
+     * nothing done, or as it does but with a failure's status; of `service` alone, where one is given. A run that never answers ends with nothing
+     * done once the suite has the tool answer otherwise, or is over: its CLI may have been killed.
      */
-    readonly answers: (how: 'as it does' | 'no bus' | 'never' | 'in pairs', verbs?: readonly ('store' | 'lookup' | 'clear')[], service?: string) => void;
+    readonly answers: (how: 'as it does' | 'no bus' | 'never' | 'in pairs' | 'done, for nothing' | 'failed, though done', verbs?: readonly ('store' | 'lookup' | 'clear')[], service?: string) => void;
 };
 
 const SCRIPT = (dir: string) => `#!/bin/sh
@@ -40,6 +40,8 @@ if [ -f "$dir/how-$verb" ] && { [ ! -f "$dir/of" ] || [ "$2" = "$(cat "$dir/of")
   case "$(cat "$dir/how-$verb")" in
     never) while [ -f "$dir/how-$verb" ]; do sleep 0.05; done; exit 1;;
     'in pairs') until [ "$(grep -cxF -- "$verb $*" "$dir/calls")" -ge 2 ]; do sleep 0.05; done;;
+    'done, for nothing') cat > /dev/null; exit 0;;
+    'failed, though done') trap 'exit 1' EXIT;;
     *) cat > /dev/null; echo 'secret-tool: Cannot autolaunch D-Bus without X11 $DISPLAY' >&2; exit 1;;
   esac
 fi

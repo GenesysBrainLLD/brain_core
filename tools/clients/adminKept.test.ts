@@ -203,12 +203,16 @@ test('@lesson a keychain that cannot say what it keeps is not one that keeps not
     const bare = await gb(['auth', 'status']);
     assert.deepEqual([bare.status, codeOf(bare), said(bare)], [3, 'credential_missing', [UNKNOWN]]);
     const [answered, items] = [world.h.answered.length, tool.items()];
-    for (const args of [['auth', 'logout'], ['auth', 'rotate-key'], ['--admin', 'auth', 'logout']]) {
-        const run = await gb(args);
-        const { detail } = JSON.parse(run.stdout) as { readonly detail: string };
-        assert.deepEqual([run.status, codeOf(run), detail], [1, 'keychain_failed', args[0] === '--admin' ? UNREAD : 'secret-tool ended with status 1'], args.join(' '));
+    // The last two: a tool that ends well and gives nothing, and one that gives an item and ends badly, neither of which says there is none.
+    for (const [how, why] of [['no bus', 'secret-tool ended with status 1'], ['done, for nothing', 'secret-tool ended with status 0, and gave no item'], ['failed, though done', 'secret-tool ended with status 1']] as const) {
+        tool.answers(how);
+        for (const args of [['auth', 'logout'], ['auth', 'rotate-key'], ['--admin', 'auth', 'logout']]) {
+            const run = await gb(args);
+            const { detail } = JSON.parse(run.stdout) as { readonly detail: string };
+            assert.deepEqual([run.status, codeOf(run), detail], [1, 'keychain_failed', args[0] === '--admin' ? mayBeLeft(0, `keychain_failed: ${why}`) : why], `${how}: ${args.join(' ')}`);
+        }
+        assert.deepEqual([world.h.answered.length, tool.items()], [answered, items], `${how}: nothing asked of the core, and nothing changed`);
     }
-    assert.deepEqual([world.h.answered.length, tool.items()], [answered, items], 'nothing asked of the core, and nothing changed');
     const ownFile = join(world.home, 'own.env');
     tool.answers('as it does');
     ok(await gb(['auth', 'login', '--out', ownFile]), 'another session in a file');
