@@ -2103,7 +2103,7 @@ test('@lesson a participant whose two roles an erasure left alike is shown in ea
 test('@lesson a release is told the identities of the classes of the names that its statement lets out, and of no other it was admitted with', async () => {
     const [let_out, also, kept, keptToo] = [PERSON(0x7e0), PERSON(0x7e1), ORG(0x7e2), ORG(0x7e3)], idOf = (tag: string) => tag.slice(-17, -1);
     const g = await publishedClasses([[let_out, also], [kept, keptToo]]);
-    await searchWorld(s).member(PROJECT, SPACE, QUILL);
+    await s.sql`INSERT INTO core.cluster_members (project_id, cluster_id, subject, added_by) VALUES (${PROJECT}, ${SPACE}, ${QUILL}, ${QUILL}) ON CONFLICT DO NOTHING`;
     const session = await sessionProof(s, QUILL, 'data', Date.parse('2042-02-01T12:00:00Z'));
     const [{ id }] = await s.sql<Array<{ id: string }>>`SELECT session_id AS id FROM core.authentication_sessions WHERE token_hash = ${session.tokenHash}` as unknown as [{ id: string }];
     const [{ incarnation }] = await s.sql<Array<{ incarnation: string }>>`SELECT incarnation_id::text AS incarnation FROM core.projects WHERE project_id = ${PROJECT}` as unknown as [{ incarnation: string }];
