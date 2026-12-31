@@ -2856,6 +2856,13 @@ export async function candidatePassages(db: Executor, projectId: string, wanted:
 }
 
 /**
+ * The writes of the project's passages that hold one of `tags`, a list of the statement it is a subquery of, by the tags' index: read for an administrator, under no
+ * reader's rule, for what a proposal of an erasure says was seen beside her.
+ */
+export const writesNaming = (db: Pick<Executor, 'select'>, projectId: string, tags: SQL) => db.select({ ns: passages.tier3Ns }).from(passages)
+    .where(and(eq(passages.projectId, projectId), sql`pg_catalog.cardinality(${passages.tags}) > 0`, sql`${passages.tags} && ${tags}`));
+
+/**
  * Whether a row of the stores or a held page still holds her, by an attempt's search: what a writer that read a mark older than the
  * erasure's left past the stores' step, which the erasure's step of her identities asks under the mark it moved again.
  */

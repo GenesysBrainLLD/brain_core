@@ -410,7 +410,7 @@ export const CHECKS: Check[] = [
             + 'write\'s, and the documents of the lines its handles read and its '
             + 'units stated twice name, and those that replace the documents of a computation\'s lines; and the memories a write names as replaced, read in its second statement, which hands their ids and '
             + 'versions to its job alone (maskedIngest.ts) --; and services/core/src/repositories/storeErasure.ts, '
-            + 'in thirty-four -- the search for the documents of the rows an erasure finds, their locks, which of them the masker reads whole, by '
+            + 'in thirty-five -- the search for the documents of the rows an erasure finds, their locks, which of them the masker reads whole, by '
             + 'the keys of their rows, the reads that lock the rows it rewrites or deletes, the marks of the passages a typed write\'s records in '
             + 'flight cite, with their documents, by which the records are attributed as their third stage will (herRows), '
             + 'the passages of her documents that hold a value of hers another keeps and the lines of their tables, rewritten occurrence by occurrence (givenAgain), '
@@ -424,7 +424,8 @@ export const CHECKS: Check[] = [
             + 'its administrator asks, and the namespaces its passages name; the lock of the documents each deletion of documents takes, '
             + 'with the documents bound to them, which the replacements\' index finds (heldWithBinders); and the '
             + 'masked passage each candidate of a person\'s erasure stands in, found by the tags\' index and then read by its key, which '
-            + 'its proposal hands an administrator alone, encrypted for the request (candidatePassages) --; '
+            + 'its proposal hands an administrator alone, encrypted for the request (candidatePassages), and the writes of the passages that name her, by the '
+            + 'tags\' index, by whose namespaces the proposal reads what was seen beside her (writesNaming) --; '
             + 'services/core/src/repositories/erasureReading.ts, in five, the texts of every document of a project, its passages, its brief and its records\' '
             + 'participants\' roles, each with its document, which a person\'s erasure hands the masker for a name of hers no key says; and '
             + 'services/core/src/repositories/passageSearch.ts, in eleven, the search\'s one '
@@ -520,7 +521,7 @@ export const CHECKS: Check[] = [
                              AND module = 'services/core/src/repositories/storeReads.ts') = 60
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read'
                              AND "table" IN ('documents', 'passages', 'table_lines', 'written_as_one', 'record_participants', 'passage_lexicon', 'record_vectors')
-                             AND module = 'services/core/src/repositories/storeErasure.ts') = 34
+                             AND module = 'services/core/src/repositories/storeErasure.ts') = 35
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read'
                              AND "table" IN ('documents', 'passages', 'table_lines', 'written_as_one', 'record_participants', 'passage_lexicon', 'record_vectors')
                              AND module = 'services/core/src/repositories/erasureReading.ts') = 5

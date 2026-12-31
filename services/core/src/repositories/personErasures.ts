@@ -22,6 +22,7 @@ import { SEEN_TYPES, textList } from './registryWrite.ts';
 import { carried, carriedParts, type WrapRow } from './sealedIngestFacts.ts';
 import { PERSON_ERASURE_IDENTITIES_MOST, PERSON_ERASURE_IDENTITY_STEPS } from '../schema/person-erasures.ts';
 import type { ChangeOwners } from './changeOwners.ts';
+import { writesNaming } from './storeErasure.ts';
 import { writerLeft, writerOf } from './writerRows.ts';
 import type { WireWrap } from '../../../../packages/masker-wire/src/index.ts';
 
@@ -67,7 +68,7 @@ const VALUE_TYPES = SEEN_TYPES.filter((type) => type !== 'PERSON');
  * line does before a sentence says who she is --, and each of `unlinked` outside her class; none where the project holds no such identity, nor
  * another's.
  */
-function candidatesCtes(projectId: string, identityId: string, shown: SQL, current: SQL, unlinked: readonly string[] = []): SQL {
+function candidatesCtes(db: Pick<Executor, 'select'>, projectId: string, identityId: string, shown: SQL, current: SQL, unlinked: readonly string[] = []): SQL {
     return sql`asked AS (
     SELECT e.entity_id FROM core.entity_identity e WHERE e.project_id = ${projectId} AND e.entity_id = ${identityId}
 ),
@@ -98,8 +99,7 @@ writings AS (
 ),
 hers (ns) AS (
     SELECT p.ns FROM core.seen_together p WHERE p.project_id = ${projectId} AND p.entity_id IN (SELECT id FROM class)
-    UNION SELECT g.tier3_ns FROM core.entity_identity e JOIN core.passages g ON g.project_id = e.project_id AND pg_catalog.cardinality(g.tags) > 0
-        AND g.tags && ${tagsOfRow(sql`e.entity_type`, sql`e.entity_id`)}
+    UNION SELECT g.tier3_ns FROM core.entity_identity e CROSS JOIN LATERAL ${writesNaming(db, projectId, tagsOfRow(sql`e.entity_type`, sql`e.entity_id`))} AS g
     WHERE e.project_id = ${projectId} AND e.entity_id IN (SELECT id FROM class) AND e.entity_type = 'PERSON'
 ),
 beside AS (
@@ -180,7 +180,7 @@ const currentGeneration = (projectId: string): SQL => sql`current AS (
 export async function readErasureProposal(db: Executor, proof: SessionProof, projectId: string, identityId: string): Promise<ErasureProposalRead> {
     const [row] = await erasureRows<AdministrationCallerRow & { generation: string; found: boolean; candidates: ErasureCandidate[]; truncated: boolean; unlinked: UnlinkedRow }>(db, sql`WITH RECURSIVE ${administrationCallerCte(db, proof, projectId)},
 ${currentGeneration(projectId)},
-${candidatesCtes(projectId, identityId, sql`(SELECT generation FROM current)`, sql`(SELECT generation FROM current)`)},
+${candidatesCtes(db, projectId, identityId, sql`(SELECT generation FROM current)`, sql`(SELECT generation FROM current)`)},
 each_id AS (
     SELECT DISTINCT ON (c.id) c.relation, c.id, c.type, c.ns FROM candidates c WHERE (SELECT administers FROM caller)
     ORDER BY c.id, CASE c.relation WHEN 'class' THEN 0 WHEN 'step' THEN 1 WHEN 'url' THEN 2 ELSE 3 END, c.ns
@@ -255,7 +255,7 @@ export async function confirmErasure(db: Executor, proof: SessionProof, confirma
 ${administrationCallerCte(db, proof, projectId)},
 ${callerAgain(db, proof, projectId)},
 ${currentGeneration(projectId)},
-${by === null ? sql`` : sql`${candidatesCtes(projectId, by.identity, by.generation, current, confirmation.unlinked ?? [])},
+${by === null ? sql`` : sql`${candidatesCtes(db, projectId, by.identity, by.generation, current, confirmation.unlinked ?? [])},
 kept AS (
     SELECT 1 FROM core.identity_generations g WHERE g.project_id = ${projectId} AND g.generation = ${by.generation}
 ),`}
