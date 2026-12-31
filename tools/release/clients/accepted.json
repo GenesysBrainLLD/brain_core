@@ -270,7 +270,7 @@
     {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
-            "paths./v1/projects/{projectId}/jobs/{jobId}.get: x-gb-next-step: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: x-gb-next-step: …; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
         ],
         "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
     },
@@ -286,7 +286,7 @@
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
         "says": [
             "gb --help, gb jobs get",
-            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+            "…; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
         ],
         "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
     },
@@ -420,12 +420,16 @@
         "says": [
             "gb describe prints the served document",
             "components.parameters.Fields.schema: maxLength: 74 -> 86",
-            "components.schemas.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "components.parameters.Fields: description: '...' -> '...; without it, all but those answered where they are named alone (x-gb-fields-asked)...'",
+            "components.schemas.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "components.schemas.Job.properties: + laterStages: …",
             "components.schemas.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
             "components.schemas: + LaterStage: …",
             "paths./v1/projects/{projectId}/jobs/{jobId}.get: description: …laterStages…",
-            "paths./v1/projects/{projectId}/jobs/{jobId}.get.x-gb-fields: + 'laterStages'"
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get.x-gb-fields: + 'laterStages'",
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: + x-gb-fields-asked: [ 'laterStages' ]",
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: x-gb-next-step: …a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come…",
+            "x-gb-conventions: fields: '...without fields, all of them...' -> '...x-gb-fields-asked only where fields names them, never by an answer nobody asked them of; without fields, all the others...'"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
     },
@@ -444,34 +448,6 @@
             "paths./v1/sessions.post: description: …keeps with it, in the system's keychain…"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
-    },
-    {
-        "lesson": "the clients of v1.0.3 on this tree's server: tools/release/installation/later.test.ts: later on: a little written beside the rest and read with it, three things taken away, a document and a deletion left under way, the document waited for and both ended; each a state more, and an earlier one read again says what came after it",
-        "says": [
-            "the hosted MCP's genesysbrain_get_job answered what it does not declare"
-        ],
-        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
-    },
-    {
-        "lesson": "the clients of v1.0.3 on this tree's server: tools/release/installation/program.test.ts: an installation the program has written in",
-        "says": [
-            "the hosted MCP's genesysbrain_get_job answered what it does not declare"
-        ],
-        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
-    },
-    {
-        "lesson": "the clients of v1.0.3 on this tree's server: tools/release/installation/restored.test.ts: read as put back from a copy: the follower's cursor of before it must be refused, an MCP host whose sign-in the copy does not hold signs in again, and the state it was read as is the newest from then on",
-        "says": [
-            "the hosted MCP's genesysbrain_get_job answered what it does not declare"
-        ],
-        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
-    },
-    {
-        "lesson": "the clients of v1.0.3 on this tree's server: tools/release/installation/tables.test.ts: each table emptied is said by a reading, or is named as one no reading shows",
-        "says": [
-            "the hosted MCP's genesysbrain_get_job answered what it does not declare"
-        ],
-        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/admin.test.ts:61: the administrator's session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request",
@@ -614,7 +590,7 @@
         "says": [
             "[2]: description: …laterStages…",
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
-            "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "[2].outputSchema.$defs.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "[2].outputSchema.$defs.Job.properties: + laterStages: …",
             "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
             "[2].outputSchema.$defs: + LaterStage: …"
@@ -656,10 +632,25 @@
         "says": [
             "[2]: description: …laterStages…",
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
-            "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "[2].outputSchema.$defs.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "[2].outputSchema.$defs.Job.properties: + laterStages: …",
             "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
             "[2].outputSchema.$defs: + LaterStage: …"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
+        "says": [
+            "gb --help, gb jobs get",
+            "'...' -> '...a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come; ...'"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:191: @lesson each MCP tool's description in tools/list ends with its operation's next step: the local server's, and the hosted one's",
+        "says": [
+            "local genesysbrain_get_job: …laterStages…"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
     },
@@ -725,12 +716,16 @@
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
             "components.parameters.Fields.schema: maxLength: 74 -> 86",
-            "components.schemas.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "components.parameters.Fields: description: '...' -> '...; without it, all but those answered where they are named alone (x-gb-fields-asked)...'",
+            "components.schemas.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "components.schemas.Job.properties: + laterStages: …",
             "components.schemas.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
             "components.schemas: + LaterStage: …",
             "paths./v1/projects/{projectId}/jobs/{jobId}.get: description: …laterStages…",
-            "paths./v1/projects/{projectId}/jobs/{jobId}.get.x-gb-fields: + 'laterStages'"
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get.x-gb-fields: + 'laterStages'",
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: + x-gb-fields-asked: [ 'laterStages' ]",
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: x-gb-next-step: …a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come…",
+            "x-gb-conventions: fields: '...without fields, all of them...' -> '...x-gb-fields-asked only where fields names them, never by an answer nobody asked them of; without fields, all the others...'"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
     },
@@ -875,7 +870,7 @@
         "says": [
             "[2]: description: …laterStages…",
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
-            "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "[2].outputSchema.$defs.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "[2].outputSchema.$defs.Job.properties: + laterStages: …",
             "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
             "[2].outputSchema.$defs: + LaterStage: …"
@@ -924,10 +919,17 @@
         "says": [
             "[2]: description: …laterStages…",
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
-            "[2].outputSchema.$defs.Job: description: '... and version...' -> '..., version and laterStages...'",
+            "[2].outputSchema.$defs.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "[2].outputSchema.$defs.Job.properties: + laterStages: …",
             "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
             "[2].outputSchema.$defs: + LaterStage: …"
+        ],
+        "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
+        "says": [
+            "…a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come…"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
     },
