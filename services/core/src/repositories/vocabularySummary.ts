@@ -2,15 +2,18 @@
 // statement on one snapshot: the parts of the counts the view sums that the database holds, with their generations; the entries and the
 // ids their units show, the counts summed over the parts, in three lists -- the phrases' entries, those of one word first; the typed records'
 // keys', those of a value first, in a room of their own and in what the phrases leave of theirs, so that neither pushes the other out; the ids
-// --, each the most shown first, then by code unit, and cut at VOCABULARY_MOST_ENTRIES, vocabularyKeysRoom and VOCABULARY_MOST_IDS; and the
-// name identities the registry knows whose ids the view's units name, born of parts or whole, the KNOWN_IDENTITIES_BOUND it names most. An
-// entry and an id are ASCII of one length each, so the order of code units is the bytes' (COLLATE "C"). vocabularyStore.test.ts and
+// --, each the most shown first, then by code unit, and cut at VOCABULARY_MOST_ENTRIES, vocabularyKeysRoom and VOCABULARY_MOST_IDS; beside the
+// ids a letter each, the registry's type of every name among them, by which a rare name's tag is asked as a common one's is; and the
+// name identities the registry knows whose ids the view's units name, born of parts or whole, the KNOWN_IDENTITIES_BOUND it names most, with
+// their words. An entry and an id are ASCII of one length each, so the order of code units is the bytes' (COLLATE "C"). vocabularyStore.test.ts and
 // viewVocabulary.test.ts hold it to the suites' oracle, summaryOf (packages/gbtag/src/testing/summary.ts), over the view's units, each unit
 // decided by the kernel's read rule.
 
-import { and, desc, eq, lt, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, lt, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import { VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, vocabularyKeysRoom } from '../../../../packages/gbtag/src/index.ts';
+import {
+    VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_NAME_LETTERS, VOCABULARY_NO_NAME, vocabularyKeysRoom,
+} from '../../../../packages/gbtag/src/index.ts';
 import type { VocabularySummary } from '../../../../packages/masker-wire/src/index.ts';
 import { entityIdentity, vocabularyCounts, vocabularyParts } from '../schema/index.ts';
 import { failureCode } from './postgresError.ts';
@@ -35,13 +38,18 @@ type Row = {
     entries: string[];
     keys: string[];
     ids: string[];
+    types: string;
     known: Array<[string, ViewIdentity['type'], string[]]>;
 };
 
+/** The letter of a name's type, a column of a statement; that of no name where it is null. */
+const letterOf = (type: SQLWrapper): SQL => sql`CASE ${type} ${sql.join(Object.entries(VOCABULARY_NAME_LETTERS).map(([name, letter]) =>
+    sql`WHEN ${sql.raw(`'${name}'`)} THEN ${sql.raw(`'${letter}'`)}`), sql` `)} ELSE ${sql.raw(`'${VOCABULARY_NO_NAME}'`)} END`;
+
 /**
  * The view of `parts` in the project: their summed counts' phrases' entries above zero, one-word first, then the most shown, then by code
- * unit; their keys' entries, those of a value first, then so; their ids, the most shown, then by code unit; the registry's names among those
- * ids, the most shown, then by code unit, to their bound; the parts held, with their generations.
+ * unit; their keys' entries, those of a value first, then so; their ids, the most shown, then by code unit, each with its letter; the registry's
+ * names among those ids, the most shown, then by code unit, to their bound; the parts held, with their generations.
  */
 export async function readViewVocabulary(db: Executor, projectId: string, parts: readonly VocabularyPart[]): Promise<ViewVocabulary> {
     const column = (pick: (part: VocabularyPart) => string) => sql`pg_catalog.unnest(${sql.param(parts.map(pick))}::pg_catalog.text[])`;
@@ -68,25 +76,28 @@ export async function readViewVocabulary(db: Executor, projectId: string, parts:
     const entries = ranked(lt(summed.list, 2)).limit(VOCABULARY_MOST_ENTRIES).as('e');
     const keysRoom = sql`(SELECT ${sql.raw(`${vocabularyKeysRoom(0)}`)} - least(pg_catalog.count(*), ${sql.raw(`${VOCABULARY_MOST_ENTRIES}`)}) FROM summed p WHERE p.list < 2)`;
     const keys = sql`(${ranked(sql`${summed.list} IN (2, 3)`)} LIMIT ${keysRoom}) y`;
-    const ids = db.select({ value: summed.value, units: summed.units }).from(summed).where(eq(summed.list, 4))
-        .orderBy(desc(summed.units), byCodeUnit).limit(VOCABULARY_MOST_IDS).as('i');
-    // Whatever the mark of a name born of its parts, and cut by the view's own counts as its ids are, a tie by id: the mark and the
-    // registry's first claim are any write's, one in a Space the reader may not read too, and the view's names would move with them.
-    const known = db.select({ id: entityIdentity.entityId, type: entityIdentity.entityType, words: entityIdentity.wordKeys, units: summed.units }).from(summed)
-        .innerJoin(entityIdentity, and(eq(entityIdentity.projectId, projectId), eq(entityIdentity.entityId, summed.value)))
-        .where(and(eq(summed.list, 4), eq(entityIdentity.entityClass, 'name')))
-        .orderBy(desc(summed.units), byCodeUnit).limit(KNOWN_IDENTITIES_BOUND).as('k');
+    // The ids with the registry's type of each that is a name's, read once for their letters and for the names: the names' words are read of those handed
+    // alone. Whatever the mark of a name born of its parts, and cut by the view's own counts as its ids are, a tie by id: the mark and the registry's
+    // first claim are any write's, one in a Space the reader may not read too, and the view's names would move with them.
+    const named = db.$with('named').as(db.select({ id: sql<string>`${summed.value}`.as('id'), units: sql<number>`${summed.units}`.as('shown'), type: entityIdentity.entityType }).from(summed)
+        .leftJoin(entityIdentity, and(eq(entityIdentity.projectId, projectId), eq(entityIdentity.entityId, summed.value), eq(entityIdentity.entityClass, 'name'))).where(eq(summed.list, 4)));
+    const mostShown = [desc(named.units), sql`${named.id} COLLATE "C"`];
+    const ids = db.$with('ids').as(db.select().from(named).orderBy(...mostShown).limit(VOCABULARY_MOST_IDS));
+    const first = db.select({ id: named.id, units: named.units }).from(named).where(isNotNull(named.type)).orderBy(...mostShown).limit(KNOWN_IDENTITIES_BOUND).as('f');
+    const known = db.select({ id: entityIdentity.entityId, type: entityIdentity.entityType, words: entityIdentity.wordKeys, units: first.units }).from(first)
+        .innerJoin(entityIdentity, and(eq(entityIdentity.projectId, projectId), eq(entityIdentity.entityId, first.id))).as('k');
     // Each list aggregated in the order its subquery cut it by, written again: a subquery's order is no aggregate's.
     let rows: Row[];
     try {
-        rows = await db.with(held, summed).select({
+        rows = await db.with(held, summed, named, ids).select({
             parts: sql<Row['parts']>`(SELECT coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_array(h.kind, h.space_id, h.owner_kind, h.owner_id, h.generation)
                 ORDER BY h.kind, h.space_id, h.owner_kind, h.owner_id), '[]'::pg_catalog.jsonb) FROM held h)`,
             entries: sql<string[]>`(SELECT coalesce(pg_catalog.array_agg(e.value ORDER BY e.rank, e.value COLLATE "C"), '{}'::pg_catalog.text[]) FROM ${entries})`,
             keys: sql<string[]>`(SELECT coalesce(pg_catalog.array_agg(y.value ORDER BY y.rank, y.value COLLATE "C"), '{}'::pg_catalog.text[]) FROM ${keys})`,
-            ids: sql<string[]>`(SELECT coalesce(pg_catalog.array_agg(i.value ORDER BY i.units DESC, i.value COLLATE "C"), '{}'::pg_catalog.text[]) FROM ${ids})`,
+            ids: sql<string[]>`(SELECT coalesce(pg_catalog.array_agg(i.id ORDER BY i.shown DESC, i.id COLLATE "C"), '{}'::pg_catalog.text[]) FROM ${ids} AS i)`,
+            types: sql<string>`(SELECT coalesce(pg_catalog.string_agg(${letterOf(sql`i.entity_type`)}, '' ORDER BY i.shown DESC, i.id COLLATE "C"), '') FROM ${ids} AS i)`,
             known: sql<Row['known']>`(SELECT coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_array(k.entity_id, k.entity_type, k.word_keys)
-                ORDER BY k.units DESC, k.entity_id COLLATE "C"), '[]'::pg_catalog.jsonb) FROM ${known})`,
+                ORDER BY k.shown DESC, k.entity_id COLLATE "C"), '[]'::pg_catalog.jsonb) FROM ${known})`,
         }).from(sql`(SELECT 1) AS one`) as Row[];
     } catch (error) {
         throw new VocabularySummaryFailure(failureCode(error));
@@ -94,7 +105,7 @@ export async function readViewVocabulary(db: Executor, projectId: string, parts:
     const [row] = rows;
     return {
         parts: (row?.parts ?? []).map(([kind, spaceId, ownerKind, ownerId, generation]) => ({ kind, spaceId, ownerKind, ownerId, generation })),
-        summary: { entries: row?.entries ?? [], keys: row?.keys ?? [], ids: row?.ids ?? [] },
+        summary: { entries: row?.entries ?? [], keys: row?.keys ?? [], ids: row?.ids ?? [], types: row?.types ?? '' },
         known: (row?.known ?? []).map(knownOfRow),
     };
 }

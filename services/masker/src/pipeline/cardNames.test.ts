@@ -150,14 +150,14 @@ test('@lesson a derived text that quotes a card\'s line proposes its name as one
     assert.deepEqual([await of(`It shows ${LINE}`), await of(CONTEXT)], [[['PERSON'], [['PERSON', true]]], [['ORGANIZATION'], [['ORGANIZATION', false]]]]);
 });
 
-// @lesson -- red with a turn's words given no tag of a name that the project's known names leave out (heldTags.ts, shownTypes): a chat could not ask after
+// @lesson -- red with a turn's words given no tag of a name that the project's known names leave out (heldTags.ts, storesOf): a chat could not ask after
 // a shop that only a statement names; red with the turn's write proposing it settled, under a type that no context gave.
 test('@lesson a turn\'s word takes the tag that its asker\'s view shows of a name of no context, under the type that the tag stands under, and proposes it unsettled; where nobody shows it, or the texts write the word, it stays', async () => {
     const shows = (text: string): QuestionVocabulary => ({ entries: new Set(maskedTextEntries(TEST_KEYS, text).vocabulary.entries), keys: new Set(), ids: new Set([ID]) });
     const vocabulary = shows('They did sell');
-    const turn = async (shownTypes: ReadonlyMap<string, NameType>, view = vocabulary) => {
-        const own = deps(port('person', null), { shownTypes });
-        const { result } = writeOfPlan((await askedPlan(await planWhole(`What did ${NAME} sell?`, own, signal()), own, { vocabulary: view }, signal())).plan, own);
+    const turn = async (types: ReadonlyMap<string, NameType>, view = vocabulary) => {
+        const own = deps(port('person', null));
+        const { result } = writeOfPlan((await askedPlan(await planWhole(`What did ${NAME} sell?`, own, signal()), own, { vocabulary: { ...view, types } }, signal())).plan, own);
         return [result.masked, result.identities.map((i) => [i.type, i.unsettled]), (result.dictionary.occurrences ?? []).map((o) => o.detected)];
     };
     assert.deepEqual(await turn(new Map([[ID, 'LOCATION']])), [`What did [LOCATION_${ID}] sell?`, [['LOCATION', true]], [null]]);

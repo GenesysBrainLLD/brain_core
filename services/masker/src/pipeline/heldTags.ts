@@ -41,14 +41,14 @@ export type Stores = {
     readonly shows: (phrase: string) => 'shown' | 'nowhere' | 'untold';
     /**
      * The tags they hold of a writing, by any reading of it or, `named`, by a name's alone, a name's under the type the registry saved, the one most
-     * texts show first; none where they hold none, or may.
+     * texts show first; none where they hold none, or may, nor one of a name whose type nobody tells.
      */
     readonly holds: (writing: string, named?: true) => readonly HeldTag[];
     /** Whether a record's key holds an identity's tag, alone or beside words in clear, as the keys' entries say (tags/vocabulary.ts, keyTagEntry, keyFieldEntry). */
     readonly keyed: (id: string) => boolean;
 };
 
-export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys' | 'knownTypes' | 'shownTypes'>, { entries, keys: ofKeys, ids }: QuestionVocabulary): Stores {
+export function storesOf({ keys, knownTypes }: Pick<MaskDeps, 'keys' | 'knownTypes'>, { entries, keys: ofKeys, ids, types }: QuestionVocabulary): Stores {
     const shown = new Map<string, boolean>();
     // The entry of a phrase of two words stands among the keys' once in 2^24, by how it begins (packages/gbtag, VOCABULARY_KEY_ENTRY).
     const has = (phrase: string) => {
@@ -70,7 +70,7 @@ export function storesOf({ keys, knownTypes, shownTypes }: Pick<MaskDeps, 'keys'
     const read = (writing: string, named?: true): readonly HeldTag[] => {
         const tags = [...identitiesOf(keys, writing, named)].flatMap(([id, { canonical, category }]): HeldTag[] => {
             const known = knownTypes?.get(id);
-            const type = !ids.has(id) ? undefined : category === undefined ? known ?? shownTypes?.get(id) : TAG_TYPE[category] as Tier12Type;
+            const type = !ids.has(id) ? undefined : category === undefined ? known ?? types?.get(id) : TAG_TYPE[category] as Tier12Type;
             return type === undefined ? [] : [{ type, id, canonical, category: category ?? COPIED_READING[type]!, ...(category === undefined && known === undefined ? { unsettled: true } : {}) }];
         });
         if (tags.length < 2) return tags;
@@ -116,7 +116,7 @@ const idOf = (keys: TagKeys, p: Planned): string | undefined =>
  * its words alone, then with the signs glued to them; a span under it goes with it whole, or the writing stays: one that the question shows in
  * clear too, which a turn's write tags.
  */
-export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Planned[], deps: Pick<MaskDeps, 'keys' | 'knownTypes' | 'shownTypes'>,
+export async function byHeldTags<P extends MaskPlan>(plan: P, kept: readonly Planned[], deps: Pick<MaskDeps, 'keys' | 'knownTypes'>,
     vocabulary: QuestionVocabulary | null, signal: AbortSignal): Promise<HeldPlan<P>> {
     const { escaped } = plan;
     const none = { plan, kept, inPlace: new Map<Planned, string>(), taken: 0, words: 0 };

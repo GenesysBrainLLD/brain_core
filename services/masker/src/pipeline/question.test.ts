@@ -216,7 +216,7 @@ test('@lesson the stamp says the registry\'s generation and the profile the ques
     assert.equal(r.masked, 'Did Odalys Quenfeld sign?', 'persons off: the name in clear, as at the ingest under that profile');
     assert.equal(r.maskedBy.registryGeneration, 41);
     assert.deepEqual(r.maskedBy.profile, { version: 0, off: ['person'] });
-    assert.deepEqual(r.maskedBy.question, { rules: 'question/3', summary: 'none' });
+    assert.deepEqual(r.maskedBy.question, { rules: 'question/4', summary: 'none' });
     // The summary the core handed is named by its digest: the same summary, the same digest; another, another (the summary is the core's word).
     const digest = async (vocabulary: QuestionVocabulary) => (await maskQuestion('Did Odalys Quenfeld sign?', deps(NAMES), { vocabulary }, signal())).maskedBy.question!.summary;
     const one = vocabularyFrom(['Odalys Quenfeld signed.']);
@@ -492,7 +492,7 @@ test('@lesson a clear run\'s words are cut at the tags\' edges: a value read ins
 
 test('@lesson the reader takes a summary of entries in their own form and refuses another: a phrase in an entry\'s place, in either case, or a member more; and the vetoes of their form alone', () => {
     const body = (entries: readonly string[], more: Readonly<Record<string, unknown>> = {}, vetoes: unknown = { pairs: [], past: false }) => ({
-        envelope: 'TEST envelope', proof: 'TEST proof', roots: [], knownIdentities: [], vetoes, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: { entries, keys: [], ids: [], ...more },
+        envelope: 'TEST envelope', proof: 'TEST proof', roots: [], knownIdentities: [], vetoes, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: { entries, keys: [], ids: [], types: '', ...more },
         context: { subject: 'TEST-subject', workspace: 'TEST-workspace', spaces: ['TEST-space'], operation: 'search', phase: 'create', sid: '1'.repeat(64),
             clientKey: { kty: 'EC', crv: 'P-256', x: 'TEST', y: 'TEST' }, policy: { locale: 'en', forbidden: [], released: [], key: null, app: null, host: null }, currentEpoch: 1 },
     });

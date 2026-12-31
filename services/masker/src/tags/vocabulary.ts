@@ -12,7 +12,7 @@
 import { Buffer } from 'node:buffer';
 import { createHmac, type Hmac } from 'node:crypto';
 import { REDACTED, VOCABULARY_WORD_CLASS, parseTags, unescapeLiterals } from '../../../../packages/gbtag/src/index.ts';
-import { TAG_SCHEMA, type Tier12Type } from '../entities.ts';
+import { TAG_SCHEMA, type NameType, type Tier12Type } from '../entities.ts';
 import type { TagKeys } from './keys.ts';
 
 /** The most words a phrase holds: a reading of more stays masked. Provisional, as the summary's bounds: the final benchmark sizes them. */
@@ -149,9 +149,10 @@ export const keyFieldEntry = (keys: TagKeys, of: KeyField, { type, id }: { reado
 
 /**
  * What a project's stores show in clear and hold, as the core's summary hands it with a question: the entries of their phrases, those of their
- * typed records' keys, and the ids of their tags, each list the most shown first and cut at its bound (packages/gbtag, vocabulary.ts).
+ * typed records' keys, and the ids of their tags, each list the most shown first and cut at its bound (packages/gbtag, vocabulary.ts); and, of
+ * the ids that are a name's, the type that the registry saved, none of one that it does not hold.
  */
-export type QuestionVocabulary = { readonly entries: ReadonlySet<string>; readonly keys: ReadonlySet<string>; readonly ids: ReadonlySet<string> };
+export type QuestionVocabulary = { readonly entries: ReadonlySet<string>; readonly keys: ReadonlySet<string>; readonly ids: ReadonlySet<string>; readonly types?: ReadonlyMap<string, NameType> };
 
 /** What one text shows in clear: its phrases' entries and its Tier 1 and 2 tags' ids, each once, in UTF-16 order. */
 export type TextVocabulary = { readonly entries: string[]; readonly ids: string[] };

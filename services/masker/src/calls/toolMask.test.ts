@@ -248,7 +248,7 @@ test('the channel\'s body of a tool: its operation an opened tool\'s, its vocabu
     const catalog = [{ type: 'agreement', fields: ['object', 'terms'] }];
     const wire = (call: ToolMaskCall): Record<string, unknown> => ({
         envelope: call.envelope, proof: call.proof, context: { ...call.context, policy: { locale: 'en', forbidden: [], released: [], key: null, app: null, host: null } }, roots: call.roots.map(wireWrap),
-        knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: call.vocabulary === null ? null : { entries: [], keys: [], ids: [] }, catalog: call.catalog === null ? null : catalog,
+        knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: call.vocabulary === null ? null : { entries: [], keys: [], ids: [], types: '' }, catalog: call.catalog === null ? null : catalog,
     });
     for (const tool of OPENED_TOOL_NAMES) {
         const body = wire(toolCall(world, tool, { spaces: [SPACE] }));
@@ -256,7 +256,7 @@ test('the channel\'s body of a tool: its operation an opened tool\'s, its vocabu
         // The project's profile, read as every masking call reads it; none, or one of another form, the core's defect.
         assert.deepEqual(readToolMask({ ...body, profile: { version: 2, off: ['person'] } }).profile, { version: 2, off: ['person'] }, tool);
         for (const odd of [undefined, { version: 0, off: ['person'] }]) assert.throws(() => readToolMask({ ...body, profile: odd }), MalformedCall, `${tool}: ${JSON.stringify(odd)}`);
-        const flipped = { ...body, vocabulary: body.vocabulary === null ? { entries: [], keys: [], ids: [] } : null };
+        const flipped = { ...body, vocabulary: body.vocabulary === null ? { entries: [], keys: [], ids: [], types: '' } : null };
         assert.throws(() => readToolMask(flipped), MalformedCall, `${tool}: its vocabulary ${toolMasks(tool) ? 'missing' : 'sent'}`);
         assert.throws(() => readToolMask({ ...body, catalog: body.catalog === null ? catalog : null }), MalformedCall, `${tool}: its catalog ${namesTheCatalog(tool) ? 'missing' : 'sent'}`);
     }

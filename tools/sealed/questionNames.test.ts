@@ -55,7 +55,7 @@ const cards = (alone: Reading = 'person', inContext: Reading = 'organization'): 
 
 // @lesson -- red with a card's reading claimed whole (calls/ingestMask.ts, sealedIdentities; maskedIngest.ts, proposed): the bank's line says for good that
 // the shop is a person, in the contract too; red with a name in the registry under another type than a row's found by no question (nameTags.ts); red with
-// a turn told nothing of a name that its asker's view alone shows (turnRoute.ts, shownIdentities): it goes to the core, and to the answering model, in clear.
+// a turn told no type of a name that its asker's view alone shows (vocabularySummary.ts, `types`): it goes to the core, and to the answering model, in clear.
 test('@lesson a shop that a statement\'s line names first is what a contract says it is: hidden in both, its question finds both, and a chat may ask after it before any contract names it', { timeout: 120_000 }, async (t) => {
     const world = await sealedWorld(t, { ner: cards() });
     const session = await world.signIn();
@@ -66,18 +66,18 @@ test('@lesson a shop that a statement\'s line names first is what a contract say
     assert.equal((await world.ingest(session, `Statement of March. BY CARD ${SHOP} 9.50.`, { publishToSpace: true })).status, 202);
     await worker.ended(3);
     assert.deepEqual(await registered(), ['PERSON 1 true'], 'by its words alone');
-    // A turn that names it: how its question asks, and the list by which the masker was told of it, the project's own names or its asker's view's.
+    // A turn that names it: how its question asks, and what the masker was told of it, by the project's own names and by the letter beside its id.
     const turned = async () => {
         let told: readonly unknown[] = [];
-        world.hooks.onTurn = (request, answer) => { told = [answer.question.masked, ...[request.knownIdentities, request.shownIdentities ?? []].map((list) => list.filter((k) => k.id === id).map((k) => k.type))]; };
+        world.hooks.onTurn = (request, answer) => { told = [answer.question.masked, request.knownIdentities.filter((k) => k.id === id).map((k) => k.type), request.vocabulary.types[request.vocabulary.ids.indexOf(id)]]; };
         await world.chatted(session, await world.conversation(session), { text: `What did ${SHOP} sell?` }, { want: 'rows' });
         return told;
     };
-    assert.deepEqual(await turned(), [`What did [ORGANIZATION_${id}] sell?`, [], ['PERSON']], 'told by its asker\'s view alone, and read by its own context');
+    assert.deepEqual(await turned(), [`What did [ORGANIZATION_${id}] sell?`, [], 'P'], 'told by its asker\'s view alone, and read by its own context');
     assert.equal((await world.ingest(session, `${SHOP} sells quills and pays its rent.`, { publishToSpace: true })).status, 202);
     await worker.ended(6);
     assert.deepEqual(await registered(), ['ORGANIZATION 2 false'], 'by the first context');
-    assert.deepEqual(await turned(), [`What did [ORGANIZATION_${id}] sell?`, ['ORGANIZATION'], []], 'told by the project\'s names, and not twice');
+    assert.deepEqual(await turned(), [`What did [ORGANIZATION_${id}] sell?`, ['ORGANIZATION'], 'O'], 'told by the project\'s names too');
     const { result } = await world.searched(session, { question: `Did ${SHOP} sell quills by card?`, spaces: [SPACE] }, 'masked');
     const texts = (result as { readonly data: ReadonlyArray<{ readonly text: string }> }).data.map((row) => row.text).sort();
     assert.deepEqual(texts, [`Statement of March. BY CARD [PERSON_${id}] 9.50.`, `[ORGANIZATION_${id}] sells quills and pays its rent.`]);

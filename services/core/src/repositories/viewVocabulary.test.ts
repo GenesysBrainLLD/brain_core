@@ -111,7 +111,7 @@ async function unitsOf(projectId: string): Promise<Unit[]> {
     }));
 }
 
-/** The oracle: summaryOf over the units the kernel lets `reader` read in `spaceIds`, the catalog's every reader's; the registry's names they name, the most named first, a tie by id, to the bound. */
+/** The oracle: summaryOf over the units the kernel lets `reader` read in `spaceIds`, the catalog's every reader's, with the types of the registry's names; those that they name, the most named first, a tie by id, to the bound. */
 async function oracle(projectId: string, reader: MemoryReader, spaceIds: readonly string[]) {
     const units = (await unitsOf(projectId)).filter((u) => u.facts === null || decideMemoryRead(u.facts, reader, { projectId, clusterIds: spaceIds }).readable);
     const counted = new Map<string, number>();
@@ -121,7 +121,7 @@ async function oracle(projectId: string, reader: MemoryReader, spaceIds: readonl
         WHERE project_id = ${projectId} AND entity_class = 'name'`;
     const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
     return {
-        summary: summaryOf(new Map([...counted].filter(([v]) => v.length === 21)), new Map([...counted].filter(([v]) => v.length === 16))),
+        summary: summaryOf(new Map([...counted].filter(([v]) => v.length === 21)), new Map([...counted].filter(([v]) => v.length === 16)), new Map(registry.map((r) => [r.id, r.type as 'PERSON' | 'ORGANIZATION' | 'LOCATION']))),
         known: registry.filter((r) => named.has(r.id)).sort((a, b) => (counted.get(b.id)! - counted.get(a.id)!) || byCodeUnit(a.id, b.id)).slice(0, KNOWN_IDENTITIES_BOUND),
     };
 }
