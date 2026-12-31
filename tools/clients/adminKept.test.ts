@@ -2,7 +2,8 @@
 // keychain Linux's by a stand-in of its tool (testing/secretTool.ts), so that every system proves it, and on macOS a keychain file of the
 // suite's:
 //   - ONE SIGN-IN for the commands of 15 minutes; past its end, or where the core takes it no more, one more, once, and said;
-//   - WHO READS IT: `gb --admin`, and what ends it or says it -- `gb auth logout`, a sign-in that closes a compromise, `gb auth status`;
+//   - WHOSE IT IS: whoever signed in for it; said where that is another person than `gb auth login`'s, whose sign-in ends it;
+//   - WHO READS IT: `gb --admin`, and what ends it or says it -- `gb auth logout`, `gb auth login`, `gb auth status`;
 //   - WHERE IT IS: its item alone, never on a stream nor in a file; one a command at once with another's, neither lost;
 //   - WITH NO KEYCHAIN, one that refuses or does not answer, and under --no-keep: the process's memory, closed with it.
 // The flow without a keychain is tools/clients/admin.test.ts's.
@@ -10,7 +11,7 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { KEYCHAIN_WAIT_MS } from '../../apps/cli/src/store.ts';
@@ -63,7 +64,7 @@ const rows = (world: ClientsWorld) => world.h.scratch.sql<Row[]>`
     SELECT token_hash, revoked_at, expires_at FROM core.authentication_sessions WHERE subject = ${PERSON} AND session_use = 'admin' ORDER BY created_at, token_hash`;
 
 /** The lines of a run's stderr that speak of the administrator's session, an instant in them `<instant>`: a refusal's own, its next step among them, left out. */
-const said = (run: CliRun): string[] => run.stderr.split('\n').filter((line) => /administrator's session|signing in again/u.test(line) && !/^gb: (?:[a-z_]+|next step): /u.test(line)).map((line) => line.replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, '<instant>'));
+const said = (run: CliRun): string[] => run.stderr.split('\n').filter((line) => /administrator's (?:session|place)|signing in again|of another person/u.test(line) && !/^gb: (?:[a-z_]+|next step): /u.test(line)).map((line) => line.replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/gu, '<instant>'));
 
 const OPENED = 'gb: the administrator\'s session is open, and kept in the keychain for the next gb --admin, until <instant>; gb --admin auth logout ends it before';
 const TAKEN_UP = 'gb: the administrator\'s session is open, the one the keychain keeps, until <instant>';
@@ -74,6 +75,15 @@ const AGAIN = 'gb: signing in again, once';
 const NEVER_ENDS = { timeout: 120_000 };
 const ALONE = 'gb: the administrator\'s session is open, in this process\'s memory alone, until <instant>';
 const CLOSED = 'gb: the administrator\'s session is closed';
+/** What a command that could not read the administrator's items says, by the code it was refused with. */
+const LEFT = 'gb: an administrator\'s session the keychain may keep for this profile was not ended: keychain_failed: secret-tool ended with status 1; it ends 15 minutes from its sign-in at most, and gb --admin auth logout ends it before';
+
+/** The browser of another person whom the provider knows, with cookies of its own: the options of a run that signs in through it. */
+function anotherPerson(world: ClientsWorld, subject: string): GbOptions {
+    const password = `TEST${randomBytes(12).toString('hex')}`;
+    world.provider.person(subject, password);
+    return { env: { GB_TEST_BROWSER_USER: subject, GB_TEST_BROWSER_PASSWORD: password, GB_TEST_BROWSER_JAR: join(world.home, `${subject}.jar`) } };
+}
 
 /** Every text a run printed and every file below the CLI's home, read for a session's bearer and key. */
 function anywhere(world: ClientsWorld, runs: readonly CliRun[]): string {
@@ -198,6 +208,42 @@ test('@lesson what ends a kept session: gb --admin auth logout it alone, refused
     world.h.clock.advance(LIFE_MS);
     assert.deepEqual([said(await gb(['auth', 'status'])), kept(), said(await gb(['auth', 'status']))], [[PAST_ITS_END], [], []]);
 });
+
+// @lesson -- red with a sign-in that leaves the administrator's session of whoever was there before (apps/cli/src/commands/auth.ts, login;
+// adminSession.ts, adminSessionsKept): the next person on the machine would act as that administrator; with a session taken up as another
+// person's and not said to be (sayWhose); or with a person the core refuses kept out until the session's end, no browser and no word of why
+// (signsInAgain).
+test('@lesson whose a kept session is: ended, and said, by the sign-in of another person on the profile; left by the same person\'s, by one a file keeps, and, said, by one whose keychain does not answer; taken up as another person\'s than the data plane\'s it says so; a person the core refuses is told how to sign in as another', async (t) => {
+    const { world, tool, projectId, admin, gb, sessions, kept, signIns } = await keptWorld(t);
+    const second = anotherPerson(world, 'TEST-second-person');
+    ok(await admin(['projects', 'list']), 'the first person\'s');
+    const [item] = kept();
+    const same = await gb(['auth', 'login']);
+    const toFile = await gb(['auth', 'login', '--out', join(world.home, 'second.env')], second);
+    assert.deepEqual([same.status, said(same), toFile.status, said(toFile), kept()], [0, [], 0, [], [item]], 'left by the same person\'s sign-in, and by one a file keeps');
+    // The keychain takes the second person's session, and does not say what it keeps of the administrator's: the next gb --admin does.
+    tool.answers('no bus', ['lookup']);
+    const unread = await gb(['auth', 'login'], second);
+    tool.answers('as it does');
+    assert.deepEqual([unread.status, said(unread), kept()], [0, [LEFT], [item]], unread.stderr);
+    assert.deepEqual(said(await admin(['projects', 'list'], second)), [TAKEN_UP, ANOTHERS], 'the first person\'s, and said so');
+    const login = await gb(['auth', 'login'], second);
+    assert.deepEqual([login.status, said(login), kept(), (await sessions()).map((row) => row.revoked_at === null)], [0, ['gb: the administrator\'s session the keychain kept, another person\'s, is ended'], [], [false]], login.stderr);
+    assert.deepEqual(Object.keys(JSON.parse(login.stdout) as object), Object.keys(JSON.parse(same.stdout) as object), 'its answer in the form of any sign-in\'s');
+    // The second person administers nothing of the first's: refused, with no browser while their session is kept, and told how to be another.
+    const create = ['apps', 'create', 'TEST-not-theirs', '--kind', 'agent', '--project', projectId];
+    const flows = signIns();
+    const [refused, again] = [await admin(create, second), await admin(create, second)];
+    assert.deepEqual([refused, again].map((run) => [run.status, (JSON.parse(run.stdout) as { code: string }).code]), [[4, 'not_a_member'], [4, 'not_a_member']]);
+    assert.deepEqual([said(refused), said(again), signIns() - flows], [[OPENED, NOT_THEIRS], [TAKEN_UP, NOT_THEIRS], 1]);
+    ok(await admin(['auth', 'logout'], second), 'as it says');
+    const first = await admin(create);
+    assert.deepEqual([first.status, said(first)], [0, [OPENED, ANOTHERS]], 'signed in as the first person, beside the second\'s session of the data plane');
+    assert.deepEqual(said(await admin(['--no-keep', 'projects', 'list'])), [ALONE, CLOSED], 'the control: nothing of whose it is where nothing is kept');
+});
+
+const ANOTHERS = 'gb: it is of another person than the one gb auth login signed in: gb --admin auth logout ends it, for the next gb --admin to sign in';
+const NOT_THEIRS = 'gb: the core refuses this to the person of the administrator\'s session the keychain keeps: to sign in as another, gb --admin auth logout ends it first';
 
 // @lesson -- red with a command outside `gb --admin` that reads the administrator's item (apps/cli/src/main.ts, runOperation): a program a
 // person runs beside their work would act as the administrator; or with --no-keep that reads one or keeps one (commands/auth.ts,
@@ -361,7 +407,7 @@ test('@lesson the administrator\'s shell takes up the kept session and leaves it
     await world.h.scratch.sql`UPDATE core.projects SET owner_id = 'TEST-somebody-else' WHERE project_id = ${projectId}`;
     const flows = signIns();
     const refused = await admin(['apps', 'create', 'TEST-not-mine', '--kind', 'agent']);
-    assert.deepEqual([(JSON.parse(refused.stdout) as { action: string }).action, said(refused), signIns() - flows, kept().length], ['ask_admin', [TAKEN_UP], 0, 1], refused.stdout);
+    assert.deepEqual([(JSON.parse(refused.stdout) as { action: string }).action, said(refused), signIns() - flows, kept().length], ['ask_admin', [TAKEN_UP, NOT_THEIRS], 0, 1], refused.stdout);
     assert.notEqual(refused.status, 0);
 });
 

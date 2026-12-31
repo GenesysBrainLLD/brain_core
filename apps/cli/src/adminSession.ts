@@ -8,7 +8,7 @@
 // WHAT IS TAKEN UP: an item of the CLI's form, an administrator's session, of this profile's endpoint, before its end; any other is never sent
 // to anyone and is taken away. The end is this machine's clock's to read and the core's to say: one the core takes no more is taken away by
 // whoever calls, who takes up another that is kept, or signs in again (commands/auth.ts, signsInAgain). No command but `gb --admin`'s takes
-// one up: `gb auth logout`, a sign-in that closes a compromise and `gb auth status` read it, to end it and to say it.
+// one up: `gb auth logout` and `gb auth login` read it to end it, a sign-in one of another person's alone, and `gb auth status` to say it.
 
 import { createHash } from 'node:crypto';
 import { GenesysBrainError, refusedHere, type Credential } from '../../../packages/sdk/src/index.ts';
@@ -20,8 +20,8 @@ import { KEYCHAIN_SERVICE, storeInKeychain, systemKeychain, type ServiceKeychain
 /** An administrator's session as its item holds it: the endpoint it is of beside what a session's item holds, a profile's name taking another with --force. */
 type AdminItem = StoredCredential & { readonly kind: 'session'; readonly use: 'admin'; readonly expiresAt: string; readonly endpoint: string };
 
-/** A session the keychain keeps: its end, the account that names its item, and the credential a command calls with, its key one no code can take out again. */
-type Kept = { readonly until: string; readonly account: string; readonly credential: Credential };
+/** A session the keychain keeps: its end, whose it is (context.ts, personOf), the account that names its item, and the credential a command calls with, its key one no code can take out again. */
+type Kept = { readonly until: string; readonly person: string; readonly account: string; readonly credential: Credential };
 
 /** What a sign-in for the administrator hands its keeper. */
 export type AdminSession = { readonly bearer: string; readonly clientKey: string; readonly person: string; readonly expiresAt: unknown };
@@ -42,7 +42,7 @@ const accountOf = (bearer: string): string => createHash('sha256').update(['gb-a
 export const adminKeychainOf = (platform: string, profileName: string, profile: Profile): ServiceKeychain | null =>
     systemKeychain(platform, profile.keychain ?? null, `${KEYCHAIN_SERVICE}/${profileName}/admin-session`);
 
-/** What an item's value holds, or null for one that is no administrator's session of this profile's endpoint, in the CLI's form, with an end and a key that loads. */
+/** What an item's value holds, or null for one that is no administrator's session of this profile's endpoint, in the CLI's form, with whose it is, an end and a key that loads. */
 async function keptIn(ctx: Context, value: string): Promise<Kept | null> {
     let read: unknown;
     try {
@@ -54,12 +54,12 @@ async function keptIn(ctx: Context, value: string): Promise<Kept | null> {
     const item = read as Partial<Record<keyof AdminItem, unknown>>;
     if (item.format !== 'gb-credential/1' || item.kind !== 'session' || item.use !== 'admin' || item.endpoint !== ctx.profile.endpoint) return null;
     const until = instantOf(item.expiresAt);
-    if (typeof item.bearer !== 'string' || typeof item.clientKey !== 'string' || until === null) return null;
+    if (typeof item.bearer !== 'string' || typeof item.clientKey !== 'string' || typeof item.person !== 'string' || until === null) return null;
     const credential = await credentialOf(item as AdminItem).catch((error: unknown) => {
         if (error instanceof GenesysBrainError) return null;
         throw error;
     });
-    return credential === null ? null : { until, account: accountOf(item.bearer), credential };
+    return credential === null ? null : { until, person: item.person, account: accountOf(item.bearer), credential };
 }
 
 /**
@@ -92,7 +92,7 @@ const sayForeign = (ctx: Context): void => printDiagnostic(ctx.io.streams)`gb: t
  * and said, and each the core took no more in this process, said already. A keychain that refuses, or does not answer in its bound, refuses
  * here.
  */
-export async function keptAdminSession(ctx: Context): Promise<{ readonly credential: Credential; readonly until: string } | null> {
+export async function keptAdminSession(ctx: Context): Promise<Kept | null> {
     if (ctx.adminKeychain === null) return null;
     for await (const kept of walk(ctx, ctx.adminKeychain)) {
         if (kept === null) sayForeign(ctx);
@@ -158,16 +158,17 @@ async function endedAtTheCore(ctx: Context, { credential }: Kept, signal: AbortS
  * The administrator's sessions the keychain keeps for this profile, for a command that ends them: the first item read and left there, so that
  * a keychain that refuses, or does not answer in its bound, refuses here, before any request; then their end, each at the core and then its
  * item taken away, how many ended. The core answers one that ended already as one it ends. A core that refuses to end one is the command's
- * refusal, that item left for it to be run again; an item the keychain does not let go of once its session ended is said.
+ * refusal, that item left for it to be run again; an item the keychain does not let go of once its session ended is said. Given the person who
+ * is there now, `but`, the first of their own is left, and ends the walk.
  */
-export async function adminSessionsKept(ctx: Context): Promise<{ readonly end: (signal: AbortSignal) => Promise<number> }> {
+export async function adminSessionsKept(ctx: Context, but: string | null = null): Promise<{ readonly end: (signal: AbortSignal) => Promise<number> }> {
     if (ctx.adminKeychain === null) return { end: async () => 0 };
     const items = walk(ctx, ctx.adminKeychain);
     let at = await items.next();
     return {
         async end(signal) {
             let ended = 0;
-            while (at.done !== true) {
+            while (at.done !== true && (at.value === null || at.value.person !== but)) {
                 if (at.value === null) sayForeign(ctx);
                 else if (await endedAtTheCore(ctx, at.value, signal)) ended += 1;
                 try {

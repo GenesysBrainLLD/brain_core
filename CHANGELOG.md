@@ -17,12 +17,14 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   could already act as you with the session of `gb auth login`; until now that session's key was never written anywhere. Nothing extends it,
   and `gb auth status` says that one is kept, and until when. To keep none, as 1.0.3 did, write `gb --admin --no-keep`: the session is in
   the process's memory alone, and is closed as the command ends. A script in which several people act under one profile, or one that signs
-  in as somebody else from one command to the next, needs it. Where no keychain can keep the session, `gb --admin` does as 1.0.3 did.
+  in as somebody else from one command to the next, needs it: a kept session acts as whoever signed in for it, which `gb` says where `gb
+  auth login` signed in another person. Where no keychain can keep the session, `gb --admin` does as 1.0.3 did.
 
 ### Added
 
 - `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
-  `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`.
+  `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`; a `gb auth login` of another person, kept
+  in the keychain, ends the one of whoever was there before.
 - **Help a person can read.** At a terminal, and with `--format text` anywhere, `gb --help` lists the commands by their groups, a line each
   within the terminal's width, and `gb <command> --help` prints its line, what it does, each flag it takes with what it is for and whether it
   is required, and an example from the guide. Piped, or with `--format json`, help is JSON as before.

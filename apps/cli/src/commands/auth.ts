@@ -2,13 +2,15 @@
 // key's commitment in the nonce, exchanges the ID token for a bound session of the data plane, and stores the session and its key -- in the
 // keychain, or in a file at 0600 with --out --, printing its projection, never the bearer. `gb auth logout` ends it; `gb auth rotate-key`
 // gives it a new key, proved by the old one and the new; `gb auth edge-token` mints its child for the edge, stored as the session is.
-// THE ADMINISTRATOR'S SESSION is `gb --admin`'s: the same flow with `use: admin`, kept in the keychain for the 15 minutes the core gives it and
-// taken up by the next `gb --admin` with no browser (adminSession.ts). Where no keychain keeps it, or under --no-keep, it is held for a key
-// WebCrypto holds NOT EXTRACTABLE, so no code of this process can write it anywhere, in memory alone, and closed with a logout at the end. The
-// flow separates the privileges, it does not prove a person is there. EACH COMMAND NAMES THE SESSION IT ACTS ON, called with it alone
-// (context.ts picks none for them): `gb auth logout` ends the data plane's and each of the administrator's kept, `gb --admin auth logout` the
-// administrator's alone; `gb auth rotate-key` gives the data plane's a new key, refused under `gb --admin`, and where the environment names
-// another credential, a file never written over.
+// THE ADMINISTRATOR'S SESSION is `gb --admin`'s: the same flow with `use: admin`, kept in the keychain for the 15 minutes the core gives it
+// and taken up by the next `gb --admin` with no browser (adminSession.ts), whoever signed in for it: said where that is another person than
+// the data plane's session is of, whose sign-in ends it. Under --no-keep, or on a system with no keychain, it is in this process's memory
+// alone, bound to a key WebCrypto makes NOT EXTRACTABLE, which no code of the process can write anywhere, and closed with a logout at the
+// end; so it is where a keychain was to keep it and did not, its key, which that keychain was handed, held so from then on. The flow
+// separates the privileges, it does not prove a person is there. EACH COMMAND NAMES THE SESSION IT ACTS ON, called with it alone
+// (context.ts picks none for them): `gb auth logout` ends the data plane's and each of the administrator's kept, `gb --admin auth logout`
+// the administrator's alone; `gb auth rotate-key` gives the data plane's a new key, refused under `gb --admin`, and where the environment
+// names another credential, a file never written over.
 
 import { spawn } from 'node:child_process';
 import {
@@ -119,6 +121,17 @@ export async function signIn(ctx: Context, key: KeyHeld, use: 'data' | 'admin', 
 /** Whether the keychain is to keep the session a command signs in for; and why not, where --no-keep did not ask for that. */
 type Keeping = { readonly keeps: boolean; readonly why: string | null };
 
+/**
+ * Said where the administrator's session the keychain keeps is of another person than the data plane's session it keeps for the profile, as
+ * each names whose it is: whoever administers from another account of theirs reads it, and whoever finds here the session somebody else left
+ * is told how to end it. A keychain that gives no session of the data plane's tells nothing.
+ */
+async function sayWhose(ctx: Context, person: string): Promise<void> {
+    const data = await readFromKeychain(ctx.keychain, sessionAccount(ctx.profileName)).catch(() => null);
+    if (typeof data?.person !== 'string' || data.person === person) return;
+    printDiagnostic(ctx.io.streams)`gb: it is of another person than the one gb auth login signed in: gb --admin auth logout ends it, for the next gb --admin to sign in`;
+}
+
 /** The administrator's session the keychain keeps for the profile, taken up with no browser, and said; or, where it gives none, whether it is to keep the next. */
 async function takenUp(ctx: Context): Promise<Credential | Keeping> {
     if (ctx.globals.has('no-keep')) return { keeps: false, why: null };
@@ -127,6 +140,7 @@ async function takenUp(ctx: Context): Promise<Credential | Keeping> {
         const kept = await keptAdminSession(ctx);
         if (kept === null) return { keeps: true, why: null };
         printDiagnostic(ctx.io.streams)`gb: the administrator's session is open, the one the keychain keeps, until ${kept.until}`;
+        await sayWhose(ctx, kept.person);
         return kept.credential;
     } catch (error) {
         // A keychain that refuses to say what it keeps, or did not answer in its bound, is asked to keep nothing: it would refuse again.
@@ -147,6 +161,7 @@ async function signedInFor(ctx: Context, { keeps, why: unkept }: Keeping): Promi
         const stored = await keepAdminSession(ctx, { bearer: created.bearer.reveal(), clientKey: pkcs8, person, expiresAt: created.expiresAt });
         if ('credential' in stored) {
             printDiagnostic(ctx.io.streams)`gb: the administrator's session is open, and kept in the keychain for the next gb --admin, until ${created.expiresAt}; gb --admin auth logout ends it before`;
+            await sayWhose(ctx, person);
             return stored.credential;
         }
         why = stored.why;
@@ -166,15 +181,17 @@ export async function openAdminSession(ctx: Context): Promise<Credential> {
  * What a client of `gb --admin`'s calls with where the core takes its session no more (againClient.ts): one the keychain kept -- past its
  * end, or ended elsewhere since, by a logout, a closure or an installation made again -- is taken away, and the command goes on with another
  * the keychain keeps, since what ended one of a person's may have ended all, or, none left, with one it signs in for, ONCE A COMMAND, each
- * step said. The refusal of a session that was this process's alone is the command's, as of any. The core says it by one code, whatever ended
- * the session.
+ * step said. The refusal of a session that was this process's alone is the command's, as of any; and so is one of the person, who is told how
+ * to be another, since no command signs in while the session is kept. The core says a session taken no more by one code, whatever ended it.
  */
 export function signsInAgain(ctx: Context): Again {
     let signedIn = false;
     return async (refused) => {
         const ended = ctx.admin;
-        if (signedIn || ended === null || !isKept(ended) || refused.code !== 'unauthorized' || refused.status !== 401) return null;
+        if (ended === null || !isKept(ended)) return null;
         const say = printDiagnostic(ctx.io.streams);
+        if (refused.code === 'not_a_member') say`gb: the core refuses this to the person of the administrator's session the keychain keeps: to sign in as another, gb --admin auth logout ends it first`;
+        if (signedIn || refused.code !== 'unauthorized' || refused.status !== 401) return null;
         say`gb: the core takes the administrator's session the keychain kept no more: it is taken away`;
         await takeAway(ctx, ended);
         ctx.admin = null;
@@ -208,18 +225,32 @@ export async function closeAdminSession(ctx: Context): Promise<void> {
 /** What a command says of the administrator's sessions it could not end, or could not read: it did what it is for without them. */
 const sayAdministratorsLeft = (ctx: Context, error: unknown): void => printDiagnostic(ctx.io.streams)`gb: an administrator's session the keychain may keep for this profile was not ended: ${failureSaid(error)}; it ends 15 minutes from its sign-in at most, and gb --admin auth logout ends it before`;
 
-/** The administrator's sessions a command found kept (adminSessionsKept) ended beside what it ends of its own, and said: whether any was. */
-async function endAdministratorsToo(ctx: Context, run: CommandRun, kept: Awaited<ReturnType<typeof adminSessionsKept>>): Promise<boolean> {
+/** Those sessions ended beside what a command ends of its own, and said, `whose` they are where they are another's: whether any was. */
+async function endAdministratorsToo(ctx: Context, run: CommandRun, kept: Awaited<ReturnType<typeof adminSessionsKept>>, whose: '' | ', another person\'s,' = ''): Promise<boolean> {
     const ended = await kept.end(run.options.signal) > 0;
-    if (ended) printDiagnostic(ctx.io.streams)`gb: the administrator's session the keychain kept is ended`;
+    if (ended) printDiagnostic(ctx.io.streams)`gb: the administrator's session the keychain kept${whose} is ended`;
     return ended;
+}
+
+/**
+ * The administrator's sessions the keychain keeps, ended by a sign-in: each, where it closed a compromise, or those of another person than
+ * the one who signed in, `person`, for whoever the profile is from now on is not to act with them. Whatever stands in the way is said, and
+ * refuses nothing of the sign-in.
+ */
+async function endAdministratorsOf(ctx: Context, run: CommandRun, person: string | null): Promise<void> {
+    try {
+        await endAdministratorsToo(ctx, run, await adminSessionsKept(ctx, person), person === null ? '' : ', another person\'s,');
+    } catch (error) {
+        sayAdministratorsLeft(ctx, error);
+    }
 }
 
 /**
  * `gb auth login [--no-browser] [--close-compromise] [--keychain | --out <path>]`. Its destination reserved before the exchange; a store
  * failing once the session is minted said as the CLI knows it -- refused, or not confirmed, the keychain or a moved --out file perhaps
- * holding it --, its recovery a sign-in into a new file; ending the session would be one request more on that path, not made. With
- * --close-compromise the core ends every session of the person's, and the administrator's this machine keeps are ended and taken away.
+ * holding it --, its recovery a sign-in into a new file; ending the session would be one request more on that path, not made. The
+ * administrator's sessions the keychain keeps are ended with it (endAdministratorsOf): each with --close-compromise, wherever this one goes,
+ * the core having ended every session of the person's; another person's, where the keychain keeps this one, once it does.
  */
 export const login: Handler = {
     // The exchange's own inputs, which the sign-in makes: a line that gives one is run, and told that it does nothing.
@@ -235,13 +266,7 @@ export const login: Handler = {
             const key = await generateClientKey({ extractable: true });
             const closing = run.parsed.flags.get('close-compromise') === true;
             const { created, person } = await signIn(ctx, key, 'data', closing, run.options.answered);
-            if (closing) {
-                try {
-                    await endAdministratorsToo(ctx, run, await adminSessionsKept(ctx));
-                } catch (error) {
-                    sayAdministratorsLeft(ctx, error);
-                }
-            }
+            if (closing) await endAdministratorsOf(ctx, run, null);
             const account = sessionAccount(ctx.profileName);
             let stored: Stored;
             try {
@@ -256,6 +281,7 @@ export const login: Handler = {
                     destination.where(account), error, said);
             }
             printProjection(ctx.io.streams, ctx.format, outputFor(run.pattern.view, run.status()), created as unknown as Record<string, unknown>, stored);
+            if (!closing && stored.kind === 'keychain') await endAdministratorsOf(ctx, run, person);
             return EXIT.ok;
         } finally {
             destination.release();

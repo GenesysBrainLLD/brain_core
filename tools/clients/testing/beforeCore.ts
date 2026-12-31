@@ -53,7 +53,7 @@ export async function beforeCore(t: TestContext) {
     const connect = `http://127.0.0.1:${(core.address() as AddressInfo).port}`;
     const added = await gb(['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--connect', connect, '--environment', 'dev', '--issuer', 'https://idp.test.example', '--client-id', 'TEST', '--anchor', anchor]);
     assert.equal(added.status, 0, added.out + added.lines.join('\n'));
-    const item = (bearer: string, more: object) => Buffer.from(JSON.stringify({ format: 'gb-credential/1', kind: 'session', bearer, clientKey, expiresAt: UNTIL, ...more }), 'utf8').toString('base64url');
+    const item = (bearer: string, more: object) => Buffer.from(JSON.stringify({ format: 'gb-credential/1', kind: 'session', bearer, clientKey, person: 'TEST-person', expiresAt: UNTIL, ...more }), 'utf8').toString('base64url');
     return {
         gb, dir, answer, asked, key: { GB_API_KEY: `gbk_${'K'.repeat(43)}`, GB_CLIENT_KEY: clientKey },
         /** The two sessions the keychain keeps, put back as a sign-in leaves them. */
