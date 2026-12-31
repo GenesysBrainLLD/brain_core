@@ -480,6 +480,27 @@ test('@lesson a run again goes on wherever nothing says that its version has end
     }), [], 'pages sent alone: nothing asked');
 });
 
+// @lesson -- red with a document sent whole without what its line asks beside it (apps/cli/src/commands/memories.ts, its call of ingestDocument): private though --publish asked for it
+// published, its pages declared by nobody, or a page refused sent again and again under --no-retry.
+test('@lesson a document sent whole carries what its line asks with every page, those a run again sends as well: its publication and its declaration; and with --no-retry a page is sent once', async (t) => {
+    const s = await setting(t);
+    const { world, as, projectId } = s;
+    const line = [...LINE, fileOf(s, PAGES, DOCUMENT), '--whole', '--publish', '--speaker', 'agent', '--source', 'said'];
+    const from = world.h.answered.length;
+    const back = maskerGoneAt(world, world.calls.mask + 2);
+    assert.equal((await world.gb(line, as)).status, 7);
+    back();
+    assert.equal(postsFrom(world, from), 2, 'the second page refused, and not sent again');
+    ok(await world.gb(line, as), 'the pages left');
+    const asked = await world.h.scratch.sql<Array<{ page: number; publish: boolean | null; speaker: string; source: string }>>`
+        SELECT page_number AS page, (request -> 'publishToSpace')::text::boolean AS publish, speaker, source FROM core.ingest_jobs WHERE project_id = ${projectId} AND kind = 'page' ORDER BY 1`;
+    assert.deepEqual(asked.map((page) => ({ ...page })), [1, 2, 3].map((page) => ({ page, publish: true, speaker: 'agent', source: 'said' })));
+    await (await world.worker(t)).settled();
+    const [document] = await world.h.scratch.sql<Array<{ version: number; published: boolean }>>`
+        SELECT version, space_publication IS NOT NULL AS published FROM core.documents WHERE project_id = ${projectId} AND source_doc = ${DOCUMENT}`;
+    assert.deepEqual({ ...document }, { version: 1, published: true }, 'its one version, published');
+});
+
 // @lesson -- red with --whole taken beside a write that has no pages, and dropped (apps/cli/src/commands/memories.ts, ingestFlags).
 test('@lesson --whole goes with --document alone: beside a text, a file or records it is refused before any request', async (t) => {
     const s = await setting(t);
