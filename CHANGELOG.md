@@ -71,9 +71,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records may go on.
 - **Pages sent one after another have one brief, as a rule, and the brief of a page sent alone comes ten seconds later than it did**, its
   records after it. It waits that long for the document's next page, whichever client sends it: until now the model was asked for a brief
-  as each page came, often for a version that the next page was about to replace. A page is read and searched as soon as before. Pages
-  that go on coming, each within that time, have a brief every five minutes or so. A document sent whole, a memory and typed records wait
-  for nothing.
+  as each page came, often for a version that the next page was about to replace. A page is read and searched as soon as before. Where
+  pages go on coming, each within that time, a brief is asked for every five minutes or so all the same, and is kept if it is written
+  before the next page comes. A document sent whole, a memory and typed records wait for nothing.
 - An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
   so, with which, and to unset it or have it name a file.
 - The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.
