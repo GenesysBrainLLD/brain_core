@@ -453,8 +453,9 @@ Who asks:
   each holder of a tag a write copies (below).
 
 A write's copied tags are read as a read naming their Spaces would. The write's first statement finds, for each tag it copies, the first
-writing that holds it of a row its writer reads in clear in a live Space, a Space marked deleted left out before the statement's limit,
-and reads beside it the facts the gate reads of that Space (`services/core/src/repositories/copiedMaterial.ts`). `copiedOf` asks
+writing that holds it of a row its writer reads in clear in a live Space, a Space marked deleted left out before the statement's limit -- of
+a name's tag that no such writing holds, one that holds it under another of its types, which stands for the copy where the exit of that type
+too lets it out --, and reads beside it the facts the gate reads of that Space (`services/core/src/repositories/copiedMaterial.ts`). `copiedOf` asks
 `decideRequestRead` on each holder's Space for the write's caller as a read of its request takes it, a key's asked for a search, or for a
 chat where it may not search (`keyReadOperation`), so that a key that may do neither copies no tag in clear; then it decides the
 holder's row in the scope admitted (`decideMemoryRead`, `readInClear`). The masker is handed those holders' material alone. A sealed
@@ -783,7 +784,8 @@ type under which the registry holds it where it is a name's, without which a rar
 `packages/gbtag/src/vocabulary.ts`). A reading, but one of the floor, whose words the stores show and whose tag they do not hold leaves the
 question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
 or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag
-words. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a day, but for one that a
+words. The names past the 2,048 most shown (`VOCABULARY_NAMES_FIRST`) are read last, of the words that every other tag leaves, so that a rare
+one takes no other's place. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a day, but for one that a
 typed write's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers
 them, words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do
 not show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what
@@ -861,7 +863,9 @@ release's prompt lists no entities of the question, whose summaries say as much 
 place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name. So where that prompt leaves another
 tag of the name or of its class, whose identities the statement before the release reads (`releasedClass` in `readAnswerMaterial`), it is
 composed again with no step of the agent that ties the two (`stepsReleased` in `answer/agent.ts`, `answer/releasedSteps.ts`): a summary of
-the name goes without its other tags and the documents where they stand, and what was asked of it keeps its rows alone.
+the name goes without its other tags and the documents where they stand; a step that asked for the name, and brought a row or a record that
+the steps show with the tag left, keeps its rows, their count and whether they are all, without its call; and a computation keeps its
+result, with what of its call names neither.
 
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its

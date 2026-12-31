@@ -18416,7 +18416,7 @@ SCHEMAS: dict[str, Any] = {
                 "additionalProperties": False,
                 "properties": {
                     "reason": {
-                        "description": "Why it stays a tag: not_output, its family's exit is off, or, of a name, that of another kind of name it is held as, since one name may stand under a person's, an organization's and a place's tag; not_held, not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+                        "description": "Why it stays a tag: not_output, its family's exit is off, or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write; not_held, not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status); undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
                         "enum": [
                             "not_output",
                             "not_held",

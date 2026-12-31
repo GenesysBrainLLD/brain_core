@@ -16,9 +16,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   who takes part in a record, listed twice; one writer's equal passages, which took two places in a search; and a page of a read continued,
   or a title an answer copies, by the other tag. A value written again by the other tag, `[PERSON_…]` for the `[ORGANIZATION_…]` a row
   shows, is found where its writer reads that row. Nothing stored changes, and nothing has to be done.
-- The erasure of a person reaches what a card's line wrote beside her name, which it took for a company's or a place's: an e-mail or a telephone
-  there is proposed with her; the passage that names her so is shown; and a sum or a date that such a row called nobody's goes with her, where it
-  stayed beside her `[REDACTED]`.
+- The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
+  company's or a place's; and it shows the passage that names her so.
 - A question, a turn of the chat, a tool's words and a filter ask a rare name by its tag. The masker was told which kind of name each of the
   2,048 most shown is: of any other it knew that a tag exists and not which, and asked the word, which no row holds. It is told every one's
   now, up to the 65,536 tags that it is told at all.
@@ -29,8 +28,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - The last prompt of an answer, where a request marks a name to be shown to its model in clear, no longer says which other tag is that name.
   It left out the question's tags, but kept what the agent's own steps had read: who the name is, under which other tags, and in which
   documents each stands.
-- `not_output` is told as it is, in the API's description and in the guide: a level keeps the value's family masked, or, of a name that is held
-  as another kind of name too, that kind's. And the `records` tool says that a filter asks its value one way, by the word or by its tag, so that a
+- `not_output` is told as it is, in the API's description and in the guide: a level keeps the value's family masked, or, of a name, that of the
+  kind of name that its project holds it under, where a row writes another. And the `records` tool says that a filter asks its value one way, by the word or by its tag, so that a
   count that must be whole reads the type's records without it.
 
 ## [1.0.3] - 2026-12-30
