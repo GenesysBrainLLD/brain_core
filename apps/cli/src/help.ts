@@ -121,6 +121,7 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     'gb profile add --anchor': { says: 'The file of the anchor the masker\'s certificates are verified with.' },
     'gb profile add --keychain': { says: 'On a Mac, a keychain\'s file of its own, in place of the login keychain.' },
     'gb profile add --connect': { says: 'A loopback address its requests go to, signed for the endpoint all the same.' },
+    'gb profile add --no-keep': { says: 'No gb --admin under it keeps its session, nor takes one up: each signs in, as with --no-keep on its own line.' },
     'gb profile add --default': { says: 'Makes it the profile a command runs under where none is named.' },
     'gb profile add --force': { says: 'Writes over the profile of that name.' },
 });

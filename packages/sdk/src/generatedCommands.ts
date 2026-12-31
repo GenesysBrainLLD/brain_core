@@ -1421,7 +1421,7 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
  {
   "calls": "createSession",
   "command": "gb --admin",
-  "description": "Runs the command that follows, or a shell of commands, under the administrator's session: the one the system's keychain keeps for the profile, or a new one, an exchange with use admin from the provider's flow and a key of its own, kept there for the 15 minutes the core gives it, which nothing extends. Where no keychain keeps it, or with --no-keep, which takes none up either, the session is in the process's memory alone, closed at its end. gb auth status says one is kept, and gb --admin auth logout ends it. A command whose view says session admin runs here alone: elsewhere the CLI refuses it before the call, admin_session_required. A command of the data plane, a key's or the data session's alone, takes no session of the administrator: it runs as without --admin, and opens none.",
+  "description": "Runs the command that follows, or a shell of commands, under the administrator's session: the one the system's keychain keeps for the profile, or a new one, an exchange with use admin from the provider's flow and a key of its own, kept there for the 15 minutes the core gives it, which nothing extends. Where no keychain keeps it, or with --no-keep, on its line or in the profile, which takes none up either, the session is in the process's memory alone, closed at its end. gb auth status says one is kept, and gb --admin auth logout ends it. A command whose view says session admin runs here alone: elsewhere the CLI refuses it before the call, admin_session_required. A command of the data plane, a key's or the data session's alone, takes no session of the administrator: it runs as without --admin, and opens none.",
   "nextStep": "Name the administration command after it, gb --admin <command>, or give its shell one command a line; gb --admin auth logout ends the session the keychain keeps before its time.",
   "stores": [
    "keychain",
@@ -1451,10 +1451,10 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
  {
   "calls": null,
   "command": "gb profile add",
-  "description": "A profile of the user's, its endpoint among it, with a gesture of the user's own. One of the same name is written over with --force alone; the same one added again is taken.",
+  "description": "A profile of the user's, its endpoint among it, with a gesture of the user's own. One of the same name is written over with --force alone; the same one added again is taken. With --no-keep, no gb --admin under it keeps the administrator's session in the keychain, nor takes one up from it.",
   "nextStep": "Sign in with gb auth login, then write the working folder's manifest with gb init --project <projectId>.",
   "stores": [],
-  "usage": "gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file> [--keychain <file>] [--connect <origin>] [--default] [--force]",
+  "usage": "gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file> [--keychain <file>] [--connect <origin>] [--no-keep] [--default] [--force]",
   "use": null
  },
  {

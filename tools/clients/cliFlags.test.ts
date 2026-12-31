@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, SCHEMAS, type ClientInput, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
-import { flagOf, parseFlags, readArgv, shellWords, tokensFrom, valueOf, type FlagSpec } from '../../apps/cli/src/args.ts';
+import { GLOBAL_FLAGS, flagOf, parseFlags, readArgv, shellWords, tokensFrom, valueOf, type FlagSpec } from '../../apps/cli/src/args.ts';
 import { describeCommand } from '../../apps/cli/src/commands/describe.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
 import { remove } from '../../apps/cli/src/commands/chat.ts';
@@ -57,7 +57,8 @@ const takenOf = (words: readonly string[], flags: Flags): string[] => [...flags]
 test('@lesson no flag of a command is one a global flag takes first, over the whole table: its operation\'s inputs and its own, the CLI\'s own commands\' too, after a blank, after an equals sign and negated', () => {
     const wordsOf = (command: string) => command.split(' ').slice(1);
     for (const { command, usage } of LOCAL_COMMANDS) {
-        const said = [...usage.slice(command.length).matchAll(/--([a-z][a-z-]*)/g)].map(([, flag]) => flag!);
+        // A global flag a line says is read off it as off any other: `gb profile add`'s --no-keep (localCommands.test.ts).
+        const said = [...usage.slice(command.length).matchAll(/--([a-z][a-z-]*)/g)].map(([, flag]) => flag!).filter((flag) => !Object.hasOwn(GLOBAL_FLAGS, flag));
         assert.deepEqual([...(LOCAL[command]?.keys() ?? [])].sort(), said.sort(), `${command}: the flags its line says, each read below`);
     }
     const commands = [...PATTERNS.map((p) => [p.view.command, p.words, flagsIn(p)] as const), ...Object.entries(LOCAL).map(([command, flags]) => [command, wordsOf(command), flags] as const)];

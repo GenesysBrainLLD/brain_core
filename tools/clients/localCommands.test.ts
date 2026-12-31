@@ -218,6 +218,21 @@ test('@lesson gb profile add refuses another profile of a name it holds, its con
     assert.deepEqual(Object.fromEntries(Object.entries(configOf(at).profiles).map(([name, p]) => [name, p.endpoint])), { TEST: 'https://other.test.example', 'TEST-other': 'https://other.test.example' });
 });
 
+// @lesson -- red with --no-keep on gb profile add's line read as on any line and dropped (apps/cli/src/commands/local.ts, profileAdd): whoever
+// runs an agent in their own terminal believes that the profile keeps none; or with a member written that the line did not ask for.
+test('@lesson gb profile add --no-keep writes in the profile, and prints, that it keeps no administrator\'s session; a profile without it is written byte for byte as its line gives it; the one never put in the other\'s place but with --force', (t) => {
+    const at = home(t);
+    const keeps = { endpoint: 'https://test.example', environment: 'dev', issuer: 'https://idp.test.example', clientId: 'TEST', anchor: at.anchor };
+    const written = () => readFileSync(join(at.dir, 'config', 'genesysbrain', 'config.json'), 'utf8');
+    const holding = (profile: object) => `${JSON.stringify({ format: 'gb-config/1', default: 'TEST', profiles: { TEST: profile } })}\n`;
+    assert.deepEqual([profileAdd(at, 'TEST').json, written()], [{ name: 'TEST', ...keeps, default: true }, holding(keeps)]);
+    const refused = profileAdd(at, 'TEST', undefined, '--no-keep');
+    assert.deepEqual([refused.json?.code, written()], ['profile_exists', holding(keeps)], 'another profile');
+    const none = { ...keeps, noKeep: true };
+    assert.deepEqual([profileAdd(at, 'TEST', undefined, '--no-keep', '--force').json, written()], [{ name: 'TEST', ...none, default: true }, holding(none)]);
+    assert.deepEqual([profileAdd(at, 'TEST', undefined, '--no-keep').status, profileAdd(at, 'TEST').json?.code, written()], [0, 'profile_exists', holding(none)], 'taken again, and never made to keep one by a line that does not say so');
+});
+
 // @lesson -- red with two gb profile add at once each reading the configuration before the other wrote it (apps/cli/src/profile.ts,
 // addProfile): the later write kept its own profile alone, the other's lost with no refusal.
 test('@lesson two gb profile add at once, the other a process of its own the moment the first puts the configuration at its name: the other refused, config_busy, exit 7, its step to add it again, and added again once the first ended; no profile lost, the lock given back', async (t) => {

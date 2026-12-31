@@ -250,7 +250,7 @@ export const SURFACE: Declaration = {
         stores: {
             keychain: "The system's keychain: Keychain on macOS, Secret Service on Linux. On any other system there is none, and a credential goes to a file.",
             'file-0600': 'A file at 0600, created from nothing (O_CREAT, O_EXCL, O_NOFOLLOW), never overwritten, at the explicit destination of --out <path>.',
-            memory: "The memory of gb --admin's process alone, where no keychain keeps the administrator's session or --no-keep asks for none: the session and its key, never on disk nor in the keychain; they end with the process, which closes the session.",
+            memory: "The memory of gb --admin's process alone, where no keychain keeps the administrator's session, or --no-keep or the profile asks for none: the session and its key, never on disk nor in the keychain; they end with the process, which closes the session.",
         },
         localCommands: [
             {
@@ -264,9 +264,10 @@ export const SURFACE: Declaration = {
             },
             {
                 command: 'gb profile add',
-                usage: `${PROFILE_ADD} [--keychain <file>] [--connect <origin>] [--default] [--force]`,
+                usage: `${PROFILE_ADD} [--keychain <file>] [--connect <origin>] [--no-keep] [--default] [--force]`,
                 description: "A profile of the user's, its endpoint among it, with a gesture of the user's own. One of the same name is "
-                    + 'written over with --force alone; the same one added again is taken.',
+                    + 'written over with --force alone; the same one added again is taken. With --no-keep, no gb --admin under it keeps the '
+                    + "administrator's session in the keychain, nor takes one up from it.",
                 nextStep: "Sign in with gb auth login, then write the working folder's manifest with gb init --project <projectId>.",
             },
             {
@@ -280,7 +281,7 @@ export const SURFACE: Declaration = {
                 usage: 'gb --admin [<command>]',
                 description: "Runs the command that follows, or a shell of commands, under the administrator's session: the one the system's keychain "
                     + "keeps for the profile, or a new one, an exchange with use admin from the provider's flow and a key of its own, kept there for "
-                    + 'the 15 minutes the core gives it, which nothing extends. Where no keychain keeps it, or with --no-keep, which takes none up '
+                    + 'the 15 minutes the core gives it, which nothing extends. Where no keychain keeps it, or with --no-keep, on its line or in the profile, which takes none up '
                     + "either, the session is in the process's memory alone, closed at its end. gb auth status says one is kept, and gb --admin auth "
                     + 'logout ends it. A command whose view says session admin runs here alone: elsewhere the '
                     + "CLI refuses it before the call, admin_session_required. A command of the data plane, a key's or the data "

@@ -173,7 +173,7 @@ async function entered(world: World, io: Io): Promise<number> {
     const named = typeof place === 'string' ? place : null;
     const name = commandNamed(io.argv) ?? (globals.has('version') ? 'gb --version' : 'gb');
     if (globals.has('version')) return spoken(world, io, name, (streams) => { printResult(streams, 'json', { name: 'gb', version: CLI_VERSION }); return 0; });
-    if (words[0] === 'profile') return spoken(world, io, name, (streams) => profileAdd({ ...io, streams }, places, 'json', tokensFrom(line, 2)));
+    if (words[0] === 'profile') return spoken(world, io, name, (streams) => profileAdd({ ...io, streams }, places, 'json', tokensFrom(line, 2), globals.has('no-keep')));
     if (words[0] === 'init') return spoken(world, io, name, (streams) => init({ ...io, streams }, places, 'json', tokensFrom(line, 1), named));
 
     const commands = new Commands(world);

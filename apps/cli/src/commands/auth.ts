@@ -5,8 +5,8 @@
 // THE ADMINISTRATOR'S SESSION is `gb --admin`'s: the same flow with `use: admin`, kept in the keychain for the 15 minutes the core gives it
 // and taken up by the next `gb --admin` with no browser (adminSession.ts), whoever signed in for it: said where that is another person than
 // the data plane's session is of, whose sign-in ends it. A PROCESS ADMINISTERS AS ONE PERSON to its end, the one of the first session it
-// opened: the session it finds next, or signs in for, is asked nothing where it is another's (actsAs). Under --no-keep, or on a system with no
-// keychain, the session is in this process's memory alone, bound to a key WebCrypto makes NOT EXTRACTABLE, which no code of the process can
+// opened: the session it finds next, or signs in for, is asked nothing where it is another's (actsAs). Under --no-keep, on a line or in the
+// profile, or on a system with no keychain, the session is in this process's memory alone, bound to a key WebCrypto makes NOT EXTRACTABLE, which no code of the process can
 // write anywhere, and closed with a logout at the end; so it is where a keychain was to keep it and did not, its key, which that keychain was
 // handed, held so from then on. The flow separates the privileges, it does not prove a person is there. EACH COMMAND NAMES THE SESSION IT
 // ACTS ON, called with it alone (context.ts picks none for them): `gb auth logout` ends each of the administrator's kept and then the data
@@ -17,7 +17,7 @@ import { spawn } from 'node:child_process';
 import {
     GenesysBrainError, exportClientKey, generateClientKey, importClientKeyPkcs8, newNonceSalt, nonceCommitment, refusedHere, type Credential, type KeyHeld,
 } from '../../../../packages/sdk/src/index.ts';
-import { endAdminSessions, isKept, keepAdminSession, keptAdminSession, takeAway, type Ending } from '../adminSession.ts';
+import { endAdminSessions, isKept, keepAdminSession, keepsNone, keptAdminSession, takeAway, type Ending } from '../adminSession.ts';
 import type { Again } from '../againClient.ts';
 import { usage } from '../args.ts';
 import { signInThroughProvider } from '../auth/authClient.ts';
@@ -125,7 +125,7 @@ export async function signIn(ctx: Context, key: KeyHeld, use: 'data' | 'admin', 
     return { created, person: personOf(issuer, subject) };
 }
 
-/** Whether the keychain is to keep the session a command signs in for; and why not, where --no-keep did not ask for that. */
+/** Whether the keychain is to keep the session a command signs in for; and why not, where neither --no-keep nor the profile asked for that. */
 type Keeping = { readonly keeps: boolean; readonly why: string | null };
 
 /**
@@ -158,7 +158,7 @@ const stoppedHere = (): GenesysBrainError => refusedHere('admin_session_required
 
 /** The administrator's session the keychain keeps for the profile, taken up with no browser, and said, null where it is another person's than the process acts as; or, where it gives none, whether it is to keep the next. */
 async function takenUp(ctx: Context): Promise<Credential | Keeping | null> {
-    if (ctx.globals.has('no-keep')) return { keeps: false, why: null };
+    if (keepsNone(ctx)) return { keeps: false, why: null };
     if (ctx.adminKeychain === null) return { keeps: false, why: 'this system has no keychain gb keeps one in' };
     try {
         const kept = await keptAdminSession(ctx);
@@ -174,8 +174,8 @@ async function takenUp(ctx: Context): Promise<Credential | Keeping | null> {
 }
 
 /**
- * The administrator's session signed in for, and kept in the keychain. Where no keychain keeps it, said once with why, or under --no-keep,
- * which asks the keychain nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory. Null where
+ * The administrator's session signed in for, and kept in the keychain. Where no keychain keeps it, said once with why, or where none is to
+ * (keepsNone), the keychain asked nothing, it is this process's alone: a key WebCrypto holds and will not export, the session in memory. Null where
  * whoever signed in is another person than the process acts as: what the keychain keeps is theirs there, and what it does not is closed.
  */
 async function signedInFor(ctx: Context, { keeps, why: unkept }: Keeping): Promise<Credential | null> {
@@ -357,15 +357,17 @@ export const login: Handler = {
 };
 
 /**
- * On the stderr, whether the keychain keeps an administrator's session of the profile, and until when: never what holds it. A keychain that
- * does not say is said, and refuses nothing here; but one that did not answer in its bound refuses the command where the credential it calls
+ * On the stderr, whether the keychain keeps an administrator's session of the profile, and until when: never what holds it; and that the
+ * profile keeps none, where it was made so, one kept before it said beside it. A keychain that does not say is said, and refuses nothing here; but one that did not answer in its bound refuses the command where the credential it calls
  * with is the keychain's too, which would only be waited for again.
  */
 async function sayAdministratorKept(ctx: Context): Promise<void> {
     const say = printDiagnostic(ctx.io.streams);
+    const none = Boolean(ctx.profile.noKeep);
+    if (none) say`gb: this profile keeps no administrator's session: each gb --admin under it signs in, and its session ends with it`;
     try {
         const kept = await keptAdminSession(ctx);
-        if (kept !== null) say`gb: the keychain keeps an administrator's session for gb --admin, until ${kept.until}; gb --admin auth logout ends it before`;
+        if (kept !== null) say`gb: the keychain ${none ? 'still keeps an administrator\'s session, which no gb --admin under this profile takes up' : 'keeps an administrator\'s session for gb --admin'}, until ${kept.until}; gb --admin auth logout ends it before`;
     } catch (error) {
         const named = ['GB_CREDENTIALS', 'GB_API_KEY', 'GB_CLIENT_KEY'].some((name) => setIn(ctx.io.env, name));
         if (!named && error instanceof GenesysBrainError && error.code === 'keychain_unavailable') throw error;

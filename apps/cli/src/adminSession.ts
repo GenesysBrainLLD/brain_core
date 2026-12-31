@@ -1,6 +1,7 @@
 // The administrator's session `gb --admin` keeps in the system's keychain, for the 15 minutes the core gives it and never past them: the
 // command after the one that signed in takes it up with no browser. WHAT IT COSTS: for those minutes whoever reads the person's keychain can
-// act as the administrator, as whoever reads it acts as the person with the data plane's session; `--no-keep` keeps none and takes none up.
+// act as the administrator, as whoever reads it acts as the person with the data plane's session; `--no-keep`, or a profile made with it,
+// keeps none and takes none up.
 // AN ITEM A SESSION: each under a service of its profile's own, `genesysbrain/<profile>/admin-session`, and an account made of its bearer, for
 // a keychain's tool writes over an item and removes one by those two names alone, holding it to no value (measured on `security`). So two
 // commands that sign in at once keep two items, neither written over; what a command takes away is the item of the session it read, never one
@@ -45,6 +46,9 @@ const ENDED = new Set<string>();
 
 /** Whether `credential` is a session the keychain keeps, which is left to its end, never closed with the process that called with it. */
 export const isKept = (credential: Credential): boolean => KEPT.has(credential);
+
+/** Whether a `gb --admin` keeps no session and takes none up: its line says so, or its profile does, by any value a hand may have written there but a false one. */
+export const keepsNone = (ctx: Context): boolean => ctx.globals.has('no-keep') || Boolean(ctx.profile.noKeep);
 
 /** The account of a session's item: made of its bearer, so that no other session's item has it. */
 const accountOf = (bearer: string): string => createHash('sha256').update(['gb-admin-session/1', bearer].join('\0'), 'utf8').digest('hex').slice(0, 32);

@@ -37,10 +37,13 @@ const specOf = (pattern: Pattern): Spec => flagsOf(operationOf(pattern), ownFlag
 /** The words that name a command on a line, an embedded flag's value TEST. */
 const wordsOf = (command: string): string[] => command.split(' ').slice(1).flatMap((word, i, all) => (!word.startsWith('<') ? [word] : all[i - 1]?.startsWith('--') === true ? ['TEST'] : []));
 
+/** The flags of `gb profile add`'s line: its parser's, and the global one it writes in the profile. */
+const PROFILE_LINE: Spec = new Map([...PROFILE_FLAGS, ['no-keep', { kind: 'switch' }]]);
+
 /** Each command, the core's and the CLI's own: the words that name it, and the flags its line is read by. */
 const COMMANDS: ReadonlyArray<readonly [string, readonly string[], Spec]> = [
     ...PATTERNS.map((pattern) => [pattern.view.command, wordsOf(pattern.view.command), specOf(pattern)] as const),
-    ...LOCAL_COMMANDS.map(({ command }) => [command, wordsOf(command), command === 'gb init' ? INIT_FLAGS : command === 'gb profile add' ? PROFILE_FLAGS : new Map()] as const),
+    ...LOCAL_COMMANDS.map(({ command }) => [command, wordsOf(command), command === 'gb init' ? INIT_FLAGS : command === 'gb profile add' ? PROFILE_LINE : new Map()] as const),
 ];
 
 /** A command's flags as its help in text lists them: the names a line gives it by, whether it is required, and what it is for. */

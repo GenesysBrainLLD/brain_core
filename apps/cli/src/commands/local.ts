@@ -21,7 +21,7 @@ export const INIT_FLAGS: ReadonlyMap<string, FlagSpec> = new Map<string, FlagSpe
     ['project', { kind: 'value' }], ['app', { kind: 'value' }], ['space', { kind: 'list', empties: true }], ['spaces', { kind: 'list', empties: true }], ['force', { kind: 'switch' }],
 ]);
 
-/** The flags gb profile add reads, each its usage's. */
+/** The flags gb profile add reads, each its usage's, beside --no-keep, a global flag, which it writes in the profile. */
 export const PROFILE_FLAGS: ReadonlyMap<string, FlagSpec> = new Map<string, FlagSpec>([
     ['endpoint', { kind: 'value' }], ['environment', { kind: 'value' }], ['issuer', { kind: 'value' }], ['client-id', { kind: 'value' }], ['anchor', { kind: 'value' }],
     ['keychain', { kind: 'value' }], ['connect', { kind: 'value' }], ['default', { kind: 'switch' }], ['force', { kind: 'switch' }],
@@ -68,8 +68,8 @@ export function init(io: Io, places: Places, format: Format, line: Tokens, named
     return EXIT.ok;
 }
 
-/** `gb profile add`: a profile of the user's. */
-export function profileAdd(io: Io, places: Places, format: Format, line: Tokens): number {
+/** `gb profile add`: a profile of the user's; with --no-keep on its line, one under which no gb --admin keeps its session. */
+export function profileAdd(io: Io, places: Places, format: Format, line: Tokens, noKeep: boolean): number {
     const parsed = parseFlags(line.tokens, PROFILE_FLAGS, line.at);
     const [name, ...extra] = parsed.positionals;
     if (name === undefined || extra.length > 0) usage(usageOf('gb profile add'));
@@ -81,7 +81,7 @@ export function profileAdd(io: Io, places: Places, format: Format, line: Tokens)
         endpoint: value('endpoint') ?? '', environment: (value('environment') ?? '') as Profile['environment'], issuer: value('issuer') ?? '', clientId: value('client-id') ?? '',
         anchor: anchor === undefined ? '' : isAbsolute(anchor) ? anchor : resolve(io.cwd, anchor),
         ...(keychain === undefined ? {} : { keychain: isAbsolute(keychain) ? keychain : resolve(io.cwd, keychain) }),
-        ...(connect === undefined ? {} : { connect }),
+        ...(connect === undefined ? {} : { connect }), ...(noKeep ? { noKeep } : {}),
     } satisfies Profile;
     // The guide's word for the id, copied with the rest of the line: every sign-in of the profile would name a client the provider does not know.
     if (/^<[^<>]*>$/.test(profile.clientId)) usage('--client-id was given the guide\'s word for the id, between < and >: give the id itself, that of the CLI\'s client at the identity provider');

@@ -18,6 +18,7 @@ import ts from 'typescript';
 import { SIGN_IN_ERRORS } from '../../apps/cli/src/auth/authClient.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
 import { documentPlanPath } from '../../apps/cli/src/commands/memories.ts';
+import { GLOBAL_FLAGS } from '../../apps/cli/src/args.ts';
 import { CredentialNotStored } from '../../apps/cli/src/context.ts';
 import { typed } from '../../apps/cli/src/help.ts';
 import { keysIssued, recordKeyIssued } from '../../apps/cli/src/keysHere.ts';
@@ -164,7 +165,9 @@ test('@lesson each of the CLI\'s own commands says the line it reads and its nex
     }
     const flagsIn = (line: string) => new Set([...line.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1]!));
     for (const [command, flags] of [['gb init', INIT_FLAGS], ['gb profile add', PROFILE_FLAGS]] as const) {
-        assert.deepEqual([...flagsIn(LOCAL_COMMANDS.find((c) => c.command === command)!.usage)].sort(), [...flags.keys()].sort(), `${command}: its line, its parser's flags`);
+        const said = [...flagsIn(LOCAL_COMMANDS.find((c) => c.command === command)!.usage)];
+        assert.deepEqual(said.filter((flag) => !Object.hasOwn(GLOBAL_FLAGS, flag)).sort(), [...flags.keys()].sort(), `${command}: its line, its parser's flags`);
+        assert.deepEqual(said.filter((flag) => Object.hasOwn(GLOBAL_FLAGS, flag)), command === 'gb init' ? [] : ['no-keep'], `${command}: the global flags it does something with`);
     }
     // gb init's usage error sends its user to its help, which says the line.
     const refused = await gb(at, ['init', '--project']);

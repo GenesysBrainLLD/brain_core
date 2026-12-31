@@ -449,7 +449,7 @@ export async function main(io: Io): Promise<number> {
             else printResult(io.streams, shown, listed);
             return EXIT.ok;
         }
-        if (words[0] === 'profile' && words[1] === 'add') return profileAdd(io, places, format, tokensFrom(read, 2));
+        if (words[0] === 'profile' && words[1] === 'add') return profileAdd(io, places, format, tokensFrom(read, 2), globals.has('no-keep'));
         if (words[0] === 'init') return init(io, places, format, tokensFrom(read, 1), named);
         if (words[0] === 'describe' && words.length > 1) return await describe(null, io, words.slice(1), format, ownFlags, rest, read.at.words.slice(1));
         // `gb describe` alone reads the document the core serves and takes no flag of its own: one given is a line the CLI does not read.

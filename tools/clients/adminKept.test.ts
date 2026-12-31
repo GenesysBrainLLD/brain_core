@@ -5,14 +5,15 @@
 //   - WHOSE IT IS: whoever signed in for it; said where that is another person than `gb auth login`'s, whose sign-in ends it;
 //   - WHO READS IT: `gb --admin`, and what ends it or says it -- `gb auth logout`, `gb auth login`, `gb auth status`;
 //   - WHERE IT IS: its item alone, never on a stream nor in a file; one a command at once with another's, neither lost;
-//   - WITH NO KEYCHAIN, one that refuses or does not answer, and under --no-keep: the process's memory, closed with it.
+//   - WITH NO KEYCHAIN, one that refuses or does not answer, and under --no-keep, on a line or in the profile: the process's memory, closed
+//     with it.
 // The flow without a keychain is tools/clients/admin.test.ts's; whom a process acts as to its end, and what ending the sessions leaves,
 // tools/clients/adminPerson.test.ts's.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KEYCHAIN_WAIT_MS } from '../../apps/cli/src/store.ts';
 import { problemOf } from '../../packages/surface/src/problems.ts';
@@ -247,6 +248,34 @@ test('@lesson who reads the administrator\'s item: no command without --admin bu
     assert.deepEqual([signIns(), tool.items().map(({ service }) => service).sort()], [3, ['genesysbrain', 'genesysbrain/default/admin-session', 'genesysbrain/other/admin-session']], 'signed in for, an item of its own');
     ok(await gb(['--profile', 'other', '--admin', 'auth', 'logout']), 'the other profile\'s logout');
     assert.deepEqual([kept(), (await sessions()).length, await alive()], [[item], 3, [digest(item.held?.bearer)]], 'the first profile\'s as it was');
+});
+
+// @lesson -- red with a profile that says it keeps none and whose gb --admin keeps its session, or takes one up (apps/cli/src/adminSession.ts,
+// keepsNone): an agent in its person's terminal finds the administrator's session that the person was told is never there.
+test('@lesson a profile made with --no-keep keeps no administrator\'s session: each gb --admin under it, a command or a shell, signs in for its own, closed at its end, the keychain asked nothing; gb auth status says so, and one kept before, which its logout ends; a value a hand wrote there keeps none either', async (t) => {
+    const { world, tool, admin, gb, alive, kept, signIns } = await keptWorld(t);
+    const KEEPS_NONE = 'gb: this profile keeps no administrator\'s session: each gb --admin under it signs in, and its session ends with it';
+    ok(await admin(['projects', 'list']), 'one kept before');
+    const item = kept();
+    const made = ok<{ readonly noKeep?: boolean }>(await gb([...world.profileArgs(), '--no-keep', '--force']), 'gb profile add default --no-keep --force');
+    assert.equal(made.noKeep, true);
+    tool.forget();
+    const command = await admin(['apps', 'list']);
+    const shell = await admin([], { stdin: 'apps list\nprojects list\n' });
+    for (const run of [command, shell]) assert.deepEqual([run.status, said(run)], [0, [ALONE, CLOSED]], run.stderr);
+    assert.deepEqual([signIns(), tool.calls(), kept(), await alive()], [3, [], item, [digest(item[0]!.held?.bearer)]], 'a sign-in each, the keychain asked nothing, the one kept before as it was');
+    const status = await gb(['auth', 'status']);
+    assert.deepEqual([status.status, said(status)], [0, [KEEPS_NONE, 'gb: the keychain still keeps an administrator\'s session, which no gb --admin under this profile takes up, until <instant>; gb --admin auth logout ends it before']]);
+    const logout = await admin(['auth', 'logout']);
+    assert.deepEqual([logout.status, said(logout), kept(), await alive()], [0, [ENDED], [], []], 'ended');
+    assert.deepEqual(said(await gb(['auth', 'status'])), [KEEPS_NONE]);
+    const config = join(world.configHome, 'genesysbrain', 'config.json');
+    const written = readFileSync(config, 'utf8');
+    for (const [value, lines] of [['"true"', [ALONE, CLOSED]], ['1', [ALONE, CLOSED]], ['false', [OPENED]]] as const) {
+        writeFileSync(config, written.replace('"noKeep":true', `"noKeep":${value}`));
+        assert.deepEqual(said(await admin(['apps', 'list'])), lines, `"noKeep": ${value}`);
+    }
+    assert.deepEqual(said(await gb(['auth', 'status', '--no-keep'])), [IS_KEPT], 'the control: the flag of a line says nothing of its profile');
 });
 
 // @lesson -- red with one item for the sessions of a profile (apps/cli/src/adminSession.ts, accountOf), which two commands at once write one
