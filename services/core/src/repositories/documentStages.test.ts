@@ -12,6 +12,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import type { Database } from '../../../../packages/db/src/index.ts';
+import { inClientForm } from '../../../../packages/client/src/index.ts';
 import { stageJobOf } from '../ingest/contract.ts';
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
@@ -250,6 +251,21 @@ test('2. the stages in order: a stage 2 or 3 run before the stage before it comm
     ].sort(), 'each stage committed once, each out-of-turn job ended left');
     assert.deepEqual([doubles.model.callsOf(BRIEF_CALLER), doubles.model.callsOf(SCHEMA_CALLER)], [1, 1], 'one brief and one schema step generated');
     assert.equal((await recordsOf(written.documentId)).length, 1);
+});
+
+// @lesson -- red with a version that asks no brief put off as one that does (stageTwo.ts, said): the second stage of a memory said waited for a newer version of it, and with it
+// its records.
+test('@lesson a memory said, which asks no brief, waits for no newer version of it; a memory written as a document waits while the newer one\'s first stage is still to run', WAITS, async () => {
+    const doubles = laterDoubles(PERSONS);
+    const briefWait = { quietMs: 10_000, longestMs: 300_000 };
+    for (const [source, outcome] of [['said', { kind: 'committed', written: 0 }], ['document', { kind: 'waits' }]] as const) {
+        const w = await stageWorld(s);
+        const memoryId = inClientForm(hex(16));
+        const two = await throughStages(s, w, await receive(s, w, { content: MINUTES, memoryId, source }), 2, doubles);
+        assert.equal((await receive(s, w, { content: AMENDED, memoryId, source })).version, 2, 'received, its first stage queued');
+        assert.deepEqual(await runStageTwo({ ...laterPorts(w, s.db, doubles), briefWait }, two), outcome, source);
+    }
+    assert.equal(doubles.model.callsOf(BRIEF_CALLER), 0);
 });
 
 // ------------------------------------------------------------------------------------------------ 3. two versions in a race
