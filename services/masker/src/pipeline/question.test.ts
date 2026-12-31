@@ -224,6 +224,10 @@ test('@lesson the stamp says the registry\'s generation and the profile the ques
     const [a, b, c, d] = [await digest(one), await digest(vocabularyFrom(['Odalys Quenfeld signed.'])), await digest(vocabularyFrom(['Odalys Quenfeld wrote.'])), await digest({ ...one, keys: new Set([key]) })];
     assert.match(a, /^sha256:[0-9a-f]{64}$/u);
     assert.deepEqual([a === b, a === c, a === d], [true, false, false]);
+    // The types of its names decide tags too: of the same entries and ids, another type, or none, another digest.
+    const held = vocabularyFrom([`${personTag('Odalys Quenfeld')} signed.`]), [id] = held.ids;
+    const typed = await Promise.all([undefined, 'PERSON', 'PERSON', 'LOCATION'].map((type) => digest(type === undefined ? held : { ...held, types: new Map([[id!, type as NameType]]) })));
+    assert.deepEqual([typed[1] === typed[2], new Set(typed).size], [true, 3]);
 });
 
 test('@lesson a name read in pieces, each dropped by its rule, stays whole and masked: side by side in clear, the pieces would show the name the project holds', async () => {

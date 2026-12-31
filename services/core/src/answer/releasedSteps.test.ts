@@ -48,6 +48,8 @@ test('@lesson what was asked of a marked name, or is of one thing that bears it,
     assert.deepEqual(stepReleased(step('graph', { start: NAME, depth: 2 }, path), SHOWN), { called: false, reply: { records: [mine, theirs] } });
     const history = { unit: { holder: NAME }, total: 2, rows: [mine, theirs] };
     assert.deepEqual(stepReleased(step('unit_history', { record: ['space', 'record'] }, history), SHOWN), { called: false, reply: { rows: [mine, theirs] } });
+    const plain = { type: 'event', total: 1, rows: [{ unit: { name: 'the fair' }, front: {} }] };
+    assert.deepEqual(stepReleased(step('records', { type: 'event', where: { participant: OTHER } }, plain), SHOWN), { called: false, reply: { type: 'event', rows: plain.rows } }, 'a tag left in the call alone');
     // Nothing to show: no step.
     for (const reply of [{ tag: OTHER, list: 'records', total: 0, records: [] }, { error: `no such tag ${OTHER}` }]) assert.equal(stepReleased(step('entity', { tag: OTHER, list: 'records' }, reply), SHOWN), null);
 });

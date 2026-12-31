@@ -1443,7 +1443,7 @@ test('@lesson a release\'s prompt holds none of the question\'s entities, whose 
 });
 
 // @lesson -- red with the steps handed to a release whole (agent.ts, stepsReleased; releasedSteps.ts): beside the name in clear the provider reads, in the
-// reply to a step that asked who it is, which tag left in the prompt is another writing of it; red with a step that says nothing of that sort changed, or
+// reply to a step that asked who it is, which tag left in the prompt is another writing of it; red with a tag left in a step's own words passed by; red with a step that says nothing of that sort changed, or
 // placed elsewhere than its line; and with the prompt of a request that leaves no such tag, or whose names are not tied yet, composed otherwise than whole.
 test('@lesson a release\'s prompt holds each step with nothing that ties a name it shows to a tag that it leaves, and the rest of it to the byte; where it leaves none, the whole', async () => {
     const other = '[PERSON_9f8e7d6c5b4a3928]', id = (tag: string) => tag.slice(tag.lastIndexOf('_') + 1, -1);
@@ -1471,6 +1471,13 @@ test('@lesson a release\'s prompt holds each step with nothing that ties a name 
     assert.deepEqual(tied.written.map(({ step }) => step), [0, 1, 4].map((n) => whole.written[n]!.step));
     const [before, after] = [whole.prompt, tied.prompt].map((prompt) => [prompt.slice(0, prompt.indexOf('The steps so far:')), prompt.slice(prompt.indexOf('This is your last answer'))]);
     assert.deepEqual(after, before, 'what stands before the steps and past them');
+    // Its other tag in a call alone, which the prompt holds sealed, at a place where nothing stands.
+    const asked = scripted((_call, n) => (n === 1 ? toolCall('records', { type: 'payment', where: { participant: other } }) : { kind: 'values' })), sent: string[] = [];
+    await runAgent(input({ model: asked, tools: tools(() => WHOLE_READ), values: true, release: async (prompts) => {
+        sent.push(prompts().prompt, prompts({ tags: [PERSON], identities: [id(PERSON), id(other)] }).prompt);
+        return null;
+    } }));
+    assert.deepEqual([sent[0]!.includes(other), ...sent.map((prompt) => said({ prompt, written: [] }))], [false, ['Step 1. Your call: ', read], [`Step 1. ${reply({ rows: WHOLE_READ.rows })}`]], 'the call goes, the rows stay');
 });
 
 // @lesson -- red with the agent ending where its release ties no name, or offering it again (agent.ts, runAgent): the request answers no

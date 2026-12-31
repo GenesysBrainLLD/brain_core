@@ -15,6 +15,7 @@ import { runStageTwo } from '../ingest/document/stageTwo.ts';
 import { sql } from 'drizzle-orm';
 import { recordTypes } from '../schema/index.ts';
 import { copiedColumn, type CopiedColumn, type CopyReader } from './copiedMaterial.ts';
+import { tagsOfTag } from './nameTags.ts';
 import { citedIn, erasePerson, erasePersonRows, withoutOccurrences, type ClearFormsRewrite, type GiveAgain } from './storeErasure.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { claimed, embedder, firstPorts, laterDoubles, laterPorts, receive, stageJob, stageWorld, type Received, type StageWorld } from './testing/stageWorld.ts';
@@ -148,6 +149,28 @@ test('@lesson between a typed write\'s stages, a value its type makes hers is re
         ORDER BY extracted_fields ->> 'berth'`;
     assert.deepEqual(written3.map((r) => [r.fields.debtor, r.fields.surveyor ?? null, r.fields.due]), [['[REDACTED]', BO, '[REDACTED]'], [COMPANY, null, theirs]],
         JSON.stringify(written3));
+});
+
+// @lesson -- red with a record in flight read by the tags of its row, which it has none of, where it writes her under another kind of name's (storeErasure.ts,
+// reattributed): its type gives the amount to its debtor, a firm as the card's line read her, so that it is nobody's there, and stood past her erasure.
+test('@lesson between a typed write\'s stages, the amount of a debtor that the record writes under a firm\'s tag goes with the person whose name it is; that of a firm stays, another person beside each', async () => {
+    const w = await stageWorld(s);
+    await s.db.insert(recordTypes).values({
+        projectId: w.projectId, typeId: DEBT_ID, typeName: 'debt_item', version: 1, origin: 'declared', standard: null, description: 'TEST A debt.',
+        fields: DEBT_FIELDS.map((f) => ({ ...f, description: 'TEST The field.' })), unitKey: ['berth'], personalValues: [{ field: 'due', person: 'debtor' }],
+        period: null, succession: 'state', subject: [['berth']],
+    });
+    const namespace = 'b3'.repeat(8), [amount, theirs] = [`[AMOUNT_${namespace}_1]`, `[AMOUNT_${namespace}_2]`], [, asFirm] = tagsOfTag(HER);
+    const records = [{ berth: 'Berth 6', debtor: asFirm!, surveyor: BO, due: amount }, { berth: 'Berth 7', debtor: COMPANY, surveyor: BO, due: theirs }];
+    const rendered = renderRecords('debt_item', records, DEBT_FIELDS);
+    const written = await receive(s, w, { content: rendered.text, source: 'said', namespace, tier3Tags: [amount, theirs].map((tag) => ({ tag, personal: false })),
+        typed: { type: { id: DEBT_ID, version: 1 }, records, at: rendered.starts } });
+    assert.equal((await stage(w, written, 1)).kind, 'committed');
+    const report = await erasePerson(s.db, { projectId: w.projectId, tags: [...tagsOfTag(HER)], erasureKeys: [], pieceKeys: [] }, noMasker);
+    assert.deepEqual([asFirm!.startsWith('[ORGANIZATION_'), report.valuesHers, report.valuesUnowned], [true, [], [amount]]);
+    for (const n of [2, 3] as const) assert.equal((await stage(w, written, n)).kind, 'committed');
+    const left = await s.sql<Array<{ fields: Record<string, string> }>>`SELECT extracted_fields AS fields FROM core.memories WHERE document_id = ${written.documentId} ORDER BY extracted_fields ->> 'berth'`;
+    assert.deepEqual(left.map(({ fields }) => [fields.debtor, fields.surveyor, fields.due]), [[REDACTED, BO, REDACTED], [COMPANY, BO, theirs]]);
 });
 
 /** A pledge, its amount due before its notes: the passage its record cites holds the amount, a later one her name. */
