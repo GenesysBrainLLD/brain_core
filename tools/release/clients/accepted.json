@@ -438,7 +438,6 @@
     {
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
-            "gb describe prints the served document",
             "components.schemas.RecordsPayload.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'",
             "paths./v1/projects/{projectId}/tools/records.post: description: '...' -> \"...filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it. A ...\""
         ],
