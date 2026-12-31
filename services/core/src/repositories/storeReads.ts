@@ -1264,12 +1264,13 @@ const pageWritingOf = (db: Executor) => db.select({ ns: passages.tier3Ns }).from
  * After an answer's model, before its release, or for a turn asked again, in one statement, what its rendering in clear reads (clearMaterial.ts)
  * as this read still reads it -- passages, lines, records, documents, supports, under the read rule; the writes its tags and handles read where a
  * readable row names each (witnessesOf); wraps, levels, cards --, its audit line, and a release's tags the levels still let out (releasedTags),
- * with the identities of their classes at its request's generation, their own among them.
+ * by the names they are: those of one identity, or of one class at its request's generation, one name, with the identities of its class.
  * Under the rule alone, never the filters a search named: they narrowed the rows it found, and what stands beside a row, displaces it or
  * holds in its place is told whoever wrote it.
  */
 export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreRead, names: AnswerNames, clear: ClearRead): Promise<AnswerRows & {
-    readonly material: ClearMaterial; readonly releasedTags: readonly string[]; readonly releasedClass: readonly string[]; readonly releaseLine: string | null;
+    readonly material: ClearMaterial; readonly releasedTags: readonly string[]; readonly releasedNames: ReadonlyArray<{ readonly tags: readonly string[]; readonly identities: readonly string[] }>;
+    readonly releaseLine: string | null;
 }> {
     const passageKeys = [...names.shown, ...names.restsOn.flatMap((row) => ('ordinal' in row ? [row] : []))];
     const lineKeys = names.restsOn.flatMap((row) => ('line' in row ? [row] : []));
@@ -1426,6 +1427,12 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
     for (const [tag, key, version] of row?.cards ?? []) {
         cardRows.set(tag, [...(cardRows.get(tag) ?? []), version === null ? { kind: 'record', key } : { kind: 'passage', key, version }]);
     }
+    // Of the names let out alone: one that the levels keep since its admission stays its tag, which nothing ties to a name.
+    const releasedNames = new Map<string, { readonly tags: string[]; readonly identities: readonly string[] }>();
+    for (const tag of row?.released ?? []) {
+        const identities = identitiesOf([tag, ...row?.classOf?.[tag] ?? []].join(' ')).sort(), key = identities.join(' ');
+        (releasedNames.get(key) ?? releasedNames.set(key, { tags: [], identities }).get(key)!).tags.push(tag);
+    }
     return {
         passages: new Map(passagesFound.map((p) => [passageKey(p.documentId, p.ordinal), { space: p.clusterId, text: p.textNs, brief: p.briefNs, clear: p.clear, version: p.version }])),
         briefs: new Map(briefsFound.map((b) => [b.documentId, { space: b.clusterId, writing: b.briefNs, clear: b.clear, version: b.version }])),
@@ -1438,8 +1445,7 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
         supports: new Set(supports.map((r) => `${r.clusterId} ${r.memoryId}`)),
         material: clearMaterialOf(row?.rendering, clear),
         releasedTags: row?.released ?? [],
-        // Of the names let out alone: one that the levels keep since its admission stays its tag, which nothing ties to a name.
-        releasedClass: identitiesOf((row?.released ?? []).flatMap((tag) => [tag, ...row?.classOf?.[tag] ?? []]).join(' ')),
+        releasedNames: [...releasedNames.values()],
         releaseLine: row?.releaseLine ?? null,
     };
 }

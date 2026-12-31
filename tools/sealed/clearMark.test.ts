@@ -199,7 +199,7 @@ test('@lesson a request that marks a name is told at no prompt which of its tags
 });
 
 // @lesson -- red with a release handed its agent's steps as they were (services/core/src/answer/agent.ts, stepsReleased), or with its names' classes not read
-// beside its line (services/core/src/repositories/storeReads.ts, readAnswerMaterial, `releasedClass`): beside the name in clear, the reply to the step that asked
+// beside its line (services/core/src/repositories/storeReads.ts, readAnswerMaterial, `releasedNames`): beside the name in clear, the reply to the step that asked
 // who it is names the tag of its other writing, which the asker marked nowhere.
 test('@lesson an agent\'s release, its steps having asked who the marked name is and what the memory holds of it: no step ties the name in clear to the tag of its other writing, whose rows stand; with no such class, its steps as they were', WAITS, async (t) => {
     const OTHER = 'Lettings of Halvercombe';
@@ -224,9 +224,11 @@ test('@lesson an agent\'s release, its steps having asked who the marked name is
     const { masked, shown, prompt } = await asked();
     assert.ok(masked.some((line) => line.startsWith('Its reply: {"tag"') && line.includes(org) && line.includes(other)), 'the control: a masked step\'s reply ties the two');
     assert.ok(prompt.includes(other) && prompt.includes(ORG) && !prompt.includes(org), 'the name shown, its other tag in its own row');
-    assert.deepEqual(shown.map((line) => line.slice(0, 20)), ['Step 1. Your call: {', 'Its reply: {"tag":"H', 'Step 2. Its reply: {', 'Step 3. Your call: {', 'Its reply: {"error":'], JSON.stringify(shown));
-    assert.ok(!shown[1]!.includes(other) && !shown[1]!.includes('"places"'), 'who it is, without its other writing nor where each stands');
-    const { passages } = JSON.parse(shown[2]!.slice('Step 2. Its reply: '.length)) as { readonly passages: ReadonlyArray<{ readonly text: string }> };
+    assert.deepEqual(shown.map((line) => line.slice(0, 20)), ['Step 1. Your call: {', 'Its reply: {"tag":"H', 'Step 2. Your call, l', 'Its reply, to the wh', 'Step 3. Your call: {', 'Its reply: {"error":'], JSON.stringify(shown));
+    const { places, places_total: placesTotal } = JSON.parse(shown[1]!.slice('Its reply: '.length)) as { readonly places: readonly unknown[]; readonly places_total: number };
+    assert.ok(!shown[1]!.includes(other) && places.length === 1 && placesTotal === 2, `who it is, without its other writing nor the document that writes it so, how many there are said: ${shown[1]}`);
+    const { passages, total } = JSON.parse(shown[3]!.slice('Its reply, to the whole call: '.length)) as { readonly passages: ReadonlyArray<{ readonly text: string }>; readonly total: number };
+    assert.equal(total, passages.length);
     assert.deepEqual(passages.map(({ text }) => [text.includes(ORG), text.includes(other)]).sort(), [[false, true], [true, false]], 'the rows of both, no word of whose they are');
 });
 

@@ -2098,8 +2098,8 @@ test('@lesson a participant whose two roles an erasure left alike is shown in ea
     } finally { await s.sql`DELETE FROM core.memories WHERE project_id = ${PROJECT} AND memory_id = ${id!}`; }
 });
 
-// @lesson -- red with the classes read of every name that a release was admitted with (storeReads.ts, readAnswerMaterial, `releasedClass`): one that the levels keep since stays its tag, and
-// the steps that ask for it, which tie nothing, are taken from the prompt as the shown one's are.
+// @lesson -- red with the classes read of every name that a release was admitted with (storeReads.ts, readAnswerMaterial, `releasedNames`): one that the levels keep since stays its tag, and
+// the steps that ask for it, which tie nothing, are cut as the shown one's are. Red with two tags of one class told as two names: a row that writes the one would tie the other.
 test('@lesson a release is told the identities of the classes of the names that its statement lets out, and of no other it was admitted with', async () => {
     const [let_out, also, kept, keptToo] = [PERSON(0x7e0), PERSON(0x7e1), ORG(0x7e2), ORG(0x7e3)], idOf = (tag: string) => tag.slice(-17, -1);
     const g = await publishedClasses([[let_out, also], [kept, keptToo]]);
@@ -2112,7 +2112,7 @@ test('@lesson a release is told the identities of the classes of the names that 
         const read = await readAnswerMaterial(s.db, AS_QUILL, { shown: [], restsOn: [], namespaces: [], results: [], cards: [], identities: [], written: [], documents: [], versions: [] },
             { subject: QUILL, recipient: { kind: 'session', session: id }, want: 'reason', clear: ['PERSON', 'ORGANIZATION'], at: session.at,
                 release: { tags: [let_out, kept], destination: 'test-destination', retentionDays: 30, incarnation, generation: g } });
-        assert.deepEqual([read.releasedTags, [...read.releasedClass].sort()], [[let_out], [idOf(let_out), idOf(also)]]);
+        assert.deepEqual([read.releasedTags, read.releasedNames], [[let_out], [{ tags: [let_out], identities: [idOf(let_out), idOf(also)] }]]);
     } finally { await s.sql`DELETE FROM core.exit_switches WHERE project_id = ${PROJECT}`; }
 });
 

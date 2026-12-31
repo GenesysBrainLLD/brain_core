@@ -653,7 +653,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         // tool, its release's model says whether the turn asks to keep anything (prompts.ts, REMEMBERS_RULE).
         const keep = asked.keep === undefined ? {} : { keep: asked.keep, ...(asked.remember === undefined ? {} : { remembers: true as const }) };
         // The names tied, what it is asked holds them in clear: nothing in it says which tag that it leaves is one of theirs.
-        const untied = asks({ tags: read.releasedTags, identities: read.releasedClass });
+        const untied = asks(read.releasedNames);
         const sent = await deps.masker.release({ ...(untied === model ? request : requested(untied)), release: { tags: read.releasedTags, ledger: summary, candidates: member.released, reply, ...keep } }, asked.signal, asked.traceId, budget);
         if ('answered' in sent) {
             unused = asked.marks;

@@ -19,7 +19,7 @@ import type { AnswerMember, RestingRow, ResultLedger } from './contract.ts';
 import type { Complete } from './direct.ts';
 import { agentPrompt, contextText, directLength, handlesIn, tagFormsIn, tagsIn, threadLength, writesAmount, type AnswerPrompt, type Classes, type FirstContext } from './prompts.ts';
 import { identitiesOf } from '../search/lexical.ts';
-import { recordsTied, stepReleased, tagsOfNames, type NamesShown, type ToolStep } from './releasedSteps.ts';
+import { leavesATag, stepsUntied, type NameShown, type ShownBefore, type ToolStep } from './releasedSteps.ts';
 import { RESTS_ON_NO_READ, ReadLedger, type Completeness, type PartialRead, type ReadSets, type Resting, type ShownRows } from './reads.ts';
 
 /** The characters of the steps so far a step's prompt holds at most: the oldest left out past them, a line saying how many. */
@@ -98,7 +98,7 @@ export function memberOf(want: AnswerMember['want'], agent: AgentAnswer): Answer
  * by; and once they are, for the release itself, its steps with nothing that ties one of them to a tag it leaves (releasedSteps.ts).
  */
 export type ReleaseModel = Pick<CompletionModelCall, 'prompt' | 'written' | 'amountsAt'> & Pick<AnswerPrompt, 'maskedAt'>;
-export type ReleaseAsked = (shown?: NamesShown) => ReleaseModel;
+export type ReleaseAsked = (shown?: readonly NameShown[]) => ReleaseModel;
 /**
  * The release at the agent's last answer, `asked` what it asks its model, `reads` the agent's reads and `steps` its steps with it: the release,
  * which the request serves, or none where no marked name ties or it could not answer, the agent asking its last step on.
@@ -169,23 +169,20 @@ const heldAs = (kept: readonly HistoryLine[], head: readonly string[]): HeldStep
 
 const replied = (reply: unknown): string => `\nIts reply: ${JSON.stringify(reply)}`;
 /**
- * The steps a release's prompt holds once its names are tied (releasedSteps.ts): a tool's as it ties none, its number and its reply, with what of its call may stay
- * where the whole would; and an answer that its model wrote before, whose words name a tag of theirs left, by why it was sent back.
+ * The steps a release's prompt holds once its names are tied (releasedSteps.ts): a tool's as it ties none, its reply told to answer the whole of a call that stands
+ * there in part or not at all; and an answer that its model wrote before, whose words name a tag of theirs left, by why it was sent back. `before`, what the prompt shows before them.
  */
-function stepsReleased(held: HeldSteps, names: NamesShown): HeldSteps {
-    const tied = recordsTied(held.kept.flatMap(({ of }) => of?.read ?? []), names);
+function stepsReleased(held: HeldSteps, names: readonly NameShown[], before: ShownBefore): HeldSteps {
+    const read = held.kept.flatMap(({ of }) => of?.read ?? []), untied = stepsUntied(read, names, before);
     const lines = held.kept.flatMap((line): HistoryLine[] => {
         if (line.of === undefined) return [line];
-        const { step, masked, read } = line.of;
-        if (read === undefined) {
-            const tail = line.line.slice(line.place!.at);
-            return tagsOfNames(masked, names).left.length === 0 ? [line] : [{ line: `Step ${step}.${tail.replace('\n', ' ')}`, size: 0 }];
-        }
-        const told = stepReleased(read, names, tied);
+        const { step, masked, read: asked } = line.of, tail = line.line.slice(line.place!.at);
+        if (asked === undefined) return leavesATag(masked, names) ? [{ line: `Step ${step}. Your words, left out here.${tail}`, size: 0 }] : [line];
+        const told = untied[read.indexOf(asked)]!;
         if (told === null) return [];
-        if (told.call === null) return [{ line: `Step ${step}.${replied(told.reply).replace('\n', ' ')}`, size: 0 }];
-        if (told.call !== 'as written') return [{ line: `Step ${step}. Your call, in part: ${JSON.stringify(told.call)}${replied(told.reply)}`, size: 0 }];
-        return [told.reply === read.reply ? line : { ...line, line: `${line.line.slice(0, line.place!.at)}${replied(told.reply)}` }];
+        const { call, reply } = told;
+        if (call === 'as written') return [reply === asked.reply ? line : { ...line, line: `${line.line.slice(0, line.place!.at)}${replied(reply)}` }];
+        return [{ line: `Step ${step}. ${call === null ? 'Your call, left out here.' : `Your call, "..." where a part of it is left out: ${JSON.stringify(call)}`}\nIts reply, to the whole call: ${JSON.stringify(reply)}`, size: 0 }];
     });
     return heldAs(lines, held.lines.slice(0, held.lines.length - held.kept.length));
 }
@@ -309,7 +306,7 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
             const whole = asking(shown);
             // Where no tag of theirs is left, in the prompt or in a step's own words, which stand in it sealed, nothing of it can tie one.
             const all = [whole.prompt, ...shown.kept.map((line) => line.of?.masked ?? '')].join('\n');
-            const released = await input.release!((names) => (names === undefined || tagsOfNames(all, names).left.length === 0 ? whole : asking(stepsReleased(shown, names))), ledger, steps + 1);
+            const released = await input.release!((names) => (names === undefined || !leavesATag(all, names) ? whole : asking(stepsReleased(shown, names, input.context))), ledger, steps + 1);
             if (released !== null) return { ...ended('no_usable_step'), steps: steps + 1, released };
             values = false;
             lastAsked = true;

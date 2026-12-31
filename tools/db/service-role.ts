@@ -2815,13 +2815,13 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         await db.execute(sql`INSERT INTO core.exit_switches (project_id, family, clear_policy, release_policy) VALUES (${PROJECT}, 'PERSON', 'on_request', 'on_request')
             ON CONFLICT (project_id, family) DO UPDATE SET release_policy = 'on_request'`);
         const [project] = await db.execute<{ incarnation: string }>(sql`SELECT incarnation_id::pg_catalog.text AS incarnation FROM core.projects WHERE project_id = ${PROJECT}`);
-        const { releasedClass } = await readAnswerMaterial(db, { reader: read.reader, scope: read.scope },
+        const { releasedNames } = await readAnswerMaterial(db, { reader: read.reader, scope: read.scope },
             { shown: [], restsOn: [], namespaces: [], results: [], cards: [], identities: [], written: [], documents: [], versions: [] },
             { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'reason', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000,
                 release: { tags: [`[PERSON_${linked}]`], destination: 'test-destination', retentionDays: 400, incarnation: project!.incarnation, generation: 1 } });
         await db.execute(sql`UPDATE core.exit_switches SET release_policy = 'forbidden' WHERE project_id = ${PROJECT} AND family = 'PERSON'`);
         return first(ran.length === 9 && read.generation >= 1 ? undefined : `the class's reads ran at generation ${read.generation}`,
-            JSON.stringify([...releasedClass].sort()) === JSON.stringify([itsRoot, linked]) ? undefined : `the identities of a release's class are ${JSON.stringify(releasedClass)}`,
+            JSON.stringify(releasedNames) === JSON.stringify([{ tags: [`[PERSON_${linked}]`], identities: [itsRoot, linked] }]) ? undefined : `the names of a release are ${JSON.stringify(releasedNames)}`,
             ...told.map((classes) => (JSON.stringify([...classes]) === JSON.stringify([[linked, itsRoot]]) ? undefined : `the classes a model is told are ${JSON.stringify([...classes])}`)));
     });
     // What the masker reads of a person's stores, as the role (erasureMaterial.ts): an identity of its own with its value and a write's

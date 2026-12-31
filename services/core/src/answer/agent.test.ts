@@ -1444,7 +1444,8 @@ test('@lesson a release\'s prompt holds none of the question\'s entities, whose 
 
 // @lesson -- red with the steps handed to a release whole (agent.ts, stepsReleased; releasedSteps.ts): beside the name in clear the provider reads, in the
 // reply to a step that asked who it is, which tag left in the prompt is another writing of it; red with a tag left in a step's own words passed by; red with a step that says nothing of that sort changed, or
-// placed elsewhere than its line; and with the prompt of a request that leaves no such tag, or whose names are not tied yet, composed otherwise than whole.
+// placed elsewhere than its line; with what is left out of a call said by nothing, so that its reply's counts read as another call's; and with the prompt of a request that leaves no such tag, or whose names
+// are not tied yet, composed otherwise than whole.
 test('@lesson a release\'s prompt holds each step with nothing that ties a name it shows to a tag that it leaves, and the rest of it to the byte; where it leaves none, the whole', async () => {
     const other = '[PERSON_9f8e7d6c5b4a3928]', id = (tag: string) => tag.slice(tag.lastIndexOf('_') + 1, -1);
     const [asks, rows] = [toolCall('entity', { tag: PERSON }), toolCall('entity', { tag: PERSON, list: 'passages' })];
@@ -1454,7 +1455,7 @@ test('@lesson a release\'s prompt holds each step with nothing that ties a name 
     const model = scripted((_call, n) => steps[n - 1] ?? { kind: 'values' });
     const composed: Array<{ readonly prompt: string; readonly written: ReadonlyArray<{ readonly at: number; readonly step: string }> }> = [];
     const release: Released = async (asked) => {
-        const shown = (tags: readonly string[], identities: readonly string[]) => asked({ tags, identities });
+        const shown = (tags: readonly string[], identities: readonly string[]) => asked([{ tags, identities }]);
         composed.push(...[asked(), shown([PERSON], [id(PERSON), id(other)]), shown([PERSON], [id(PERSON)]), shown([PERSON, other], [id(PERSON), id(other)])].map(({ prompt, written = [] }) => ({ prompt, written })));
         return null;
     };
@@ -1465,8 +1466,9 @@ test('@lesson a release\'s prompt holds each step with nothing that ties a name 
     const reply = (value: unknown) => `Its reply: ${JSON.stringify(value)}`;
     const [read, back] = [reply(WHOLE_READ), said(whole).find((line) => line.startsWith('It was sent back: '))!];
     assert.deepEqual(said(whole), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply(summary), 'Step 3. Your call: ', reply(passages), 'Step 4. Your answer: ', back, 'Step 5. Your call: ', read], 'the control');
-    const { places: _places, places_total: _total, ...kept } = summary;
-    assert.deepEqual(said(tied), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply({ ...kept, written_as_one_with: [] }), `Step 3. ${reply({ total: 2, returned: 2, complete: true, passages: passages.passages })}`, `Step 4. ${back}`, 'Step 5. Your call: ', read]);
+    const { note, ...kept } = summary, whole_ = (value: unknown) => `Its reply, to the whole call: ${JSON.stringify(value)}`;
+    assert.deepEqual(said(tied), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply({ ...kept, written_as_one_with: [], written_as_one_with_total: 1, note }),
+        'Step 3. Your call, left out here.', whole_({ total: 2, returned: 2, complete: true, passages: passages.passages }), 'Step 4. Your words, left out here.', back, 'Step 5. Your call: ', read]);
     assert.deepEqual(tied.written.map(({ at }) => tied.prompt.slice(tied.prompt.lastIndexOf('\n', at - 1) + 1, at)), ['Step 1. Your call: ', 'Step 2. Your call: ', 'Step 5. Your call: '], 'each step its model wrote, that stays, at its place');
     assert.deepEqual(tied.written.map(({ step }) => step), [0, 1, 4].map((n) => whole.written[n]!.step));
     const [before, after] = [whole.prompt, tied.prompt].map((prompt) => [prompt.slice(0, prompt.indexOf('The steps so far:')), prompt.slice(prompt.indexOf('This is your last answer'))]);
@@ -1475,11 +1477,12 @@ test('@lesson a release\'s prompt holds each step with nothing that ties a name 
     const ofBoth = { op: 'sum', rows: { where: { contains_any: [PERSON, other] }, value: 'Amount' } };
     const asked = scripted((_call, n) => (n === 1 ? toolCall('private', ofBoth) : { kind: 'values' })), sent: string[] = [];
     await runAgent(input({ model: asked, tools: tools(() => WHOLE_READ), values: true, release: async (prompts) => {
-        sent.push(prompts().prompt, prompts({ tags: [PERSON], identities: [id(PERSON), id(other)] }).prompt);
+        sent.push(prompts().prompt, prompts([{ tags: [PERSON], identities: [id(PERSON), id(other)] }]).prompt);
         return null;
     } }));
-    const inPart = { tool: 'private', op: 'sum', rows: { where: { contains_any: [PERSON] }, value: 'Amount' } };
-    assert.deepEqual([sent[0]!.includes(other), ...sent.map((prompt) => said({ prompt, written: [] }))], [false, ['Step 1. Your call: ', read], [`Step 1. Your call, in part: ${JSON.stringify(inPart)}`, read]], 'the call without it, the reply whole');
+    const inPart = { tool: 'private', op: 'sum', rows: { where: { contains_any: [PERSON, '...'] }, value: 'Amount' } };
+    assert.deepEqual([sent[0]!.includes(other), ...sent.map((prompt) => said({ prompt, written: [] }))], [false, ['Step 1. Your call: ', read],
+        [`Step 1. Your call, "..." where a part of it is left out: ${JSON.stringify(inPart)}`, whole_(WHOLE_READ)]], 'the call without it, the reply whole');
 });
 
 // @lesson -- red with the agent ending where its release ties no name, or offering it again (agent.ts, runAgent): the request answers no

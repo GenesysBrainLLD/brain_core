@@ -137,6 +137,15 @@ export type EntityReply = {
     readonly shares_one_word?: Candidate[]; readonly shares_one_word_total?: number; readonly more_candidates?: string;
     readonly empty?: string; readonly note: string;
 };
+/** Every one of an identity's records, passages or candidates, a page at a time: `rows` under the list's own name. */
+type EntityList<L extends string, Row> = {
+    readonly tag: string; readonly list: L; readonly total: number; readonly returned: number; readonly complete: boolean; readonly next_cursor?: Cursor;
+    readonly part?: RowPart; readonly part_note?: string; readonly part_gone?: Cursor; readonly gone_note?: string;
+} & { readonly [M in L]: Row[] };
+export type EntityListReply =
+    | EntityList<'records', { readonly id: Id; readonly document: string | null; readonly type: string | null; readonly roles: readonly string[]; readonly statement: string | null } & RowWriting>
+    | EntityList<'passages', { readonly document: string; readonly passage: number; readonly page: number; readonly text: string } & RowWriting>
+    | EntityList<'candidates', { readonly tag: string; readonly shares: string; readonly sign: string }>;
 export type Edge = {
     readonly record: Id; readonly document: string | null; readonly type: string | null; readonly statement: string | null; readonly standing?: string;
     readonly event_period: Span | null; readonly participants: ParticipantShown[]; readonly participants_more?: number; readonly via: string[];
@@ -1021,7 +1030,7 @@ const ENTITY_NOTE = 'written_as_one_with: forms a document writes beside this on
  * and its roles, the forms written as one with it, and the persons whose names share a word with it; or, with "list", every one of its
  * records, passages or candidates, a page at a time.
  */
-export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall, options: ToolOptions = {}): Promise<EntityReply | Record<string, unknown> | ToolError> {
+export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall, options: ToolOptions = {}): Promise<EntityReply | EntityListReply | ToolError> {
     return answer(async () => {
         const asked = onlyKeys(call, ['tag', 'list', 'cursor'], 'entity');
         const tag = identityOf(asked.tag, 'tag');
@@ -1041,7 +1050,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
                 id: idOf(row), document: row.documentId, type: row.memoryType, roles: row.classRoles ?? [], statement: row.statement, ...standingOf(row.standing),
                 ...noLongerHolds(row.moved, 'document'), ...recordWriting(row, options),
             }));
-            const built = (some: ReadonlyArray<(typeof rows)[number]>, left: boolean, next?: Cursor, part?: RowPart) => ({
+            const built = (some: ReadonlyArray<(typeof rows)[number]>, left: boolean, next?: Cursor, part?: RowPart): EntityListReply => ({
                 tag, list: 'records', total, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }), records: [...some], ...parted(part),
             });
             // A record is given in parts for its own length alone, never for what of it no longer holds: as much of that as a reply of its own holds.
@@ -1059,7 +1068,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             const page = await readCountedPassages(db, { ...read, tag, take: { ...takeOf(after), rows: PASSAGES_PAGE } });
             const total = page.counts.matching;
             const rows = page.rows.map((row) => ({ document: row.documentId, passage: row.ordinal, page: row.page, text: row.text, ...writingOf(row, options) }));
-            return pageOf(rows, page.next !== null, (row) => [row.document, row.passage], after, (some, left, next, part) => ({
+            return pageOf(rows, page.next !== null, (row) => [row.document, row.passage], after, (some, left, next, part): EntityListReply => ({
                 tag, list: 'passages', total, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }), passages: [...some], ...parted(part),
             }), (n) => {
                 const shown = page.rows.slice(0, n);
@@ -1077,7 +1086,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             const later = after === undefined ? candidates : candidates.filter((c) => rank(c) > after.key[0]
                 || (rank(c) === after.key[0] && (after.part === undefined ? c.tag > after.key[1] : c.tag >= after.key[1])));
             const rows = later.slice(0, RECORDS_PAGE).map((c) => ({ tag: c.tag, shares: c.shares, sign: c.strong ? 'likely the same entity' : 'weak' }));
-            return pageOf(rows, later.length > rows.length, (c) => [c.sign === 'weak' ? 1 : 0, c.tag], after, (some, left, next, part) => ({
+            return pageOf(rows, later.length > rows.length, (c) => [c.sign === 'weak' ? 1 : 0, c.tag], after, (some, left, next, part): EntityListReply => ({
                 tag, list: 'candidates', total: candidates.length, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
                 candidates: [...some], ...parted(part),
             }), (n) => options.onShown?.(later.slice(0, n).flatMap((c) => c.saidIn)));
