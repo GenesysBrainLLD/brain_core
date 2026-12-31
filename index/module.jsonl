@@ -677,7 +677,7 @@
 {"path":"services/core/src/repositories/storeReadRuleRows.test.ts","service":"core","layer":"data","owner":"core/data","loc":516,"is_test":true}
 {"path":"services/core/src/repositories/storeReadRuleTools.test.ts","service":"core","layer":"data","owner":"core/data","loc":177,"is_test":true}
 {"path":"services/core/src/repositories/storeReadTraversal.test.ts","service":"core","layer":"data","owner":"core/data","loc":305,"is_test":true}
-{"path":"services/core/src/repositories/storeReads.ts","service":"core","layer":"data","owner":"core/data","loc":3890,"is_test":false}
+{"path":"services/core/src/repositories/storeReads.ts","service":"core","layer":"data","owner":"core/data","loc":3889,"is_test":false}
 {"path":"services/core/src/repositories/stringRules.test.ts","service":"core","layer":"data","owner":"core/data","loc":326,"is_test":true}
 {"path":"services/core/src/repositories/testing/apiKeyWorld.ts","service":"core","layer":"data","owner":"core/data","loc":135,"is_test":false}
 {"path":"services/core/src/repositories/testing/changeOwners.ts","service":"core","layer":"data","owner":"core/data","loc":10,"is_test":false}

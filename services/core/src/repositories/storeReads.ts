@@ -1729,15 +1729,14 @@ function besideOf(db: Executor, read: StoreRead & RecordsBeside, classes: AskedC
     // Who takes part, as what and when: a name that the record lists under two of its tags once, where the first stands. Two rows of one role in two periods stay two, as an
     // erasure of those a role named may leave them.
     const [one, as, ...when] = [inOneWriting(recordParticipants.participant), inOneWriting(recordParticipants.role), recordParticipants.rolePeriod, recordParticipants.rolePeriodLabel] as const;
-    const given = (column: AnyPgColumn) => asShown(read.scope.projectId, sql`pg_catalog.array_agg(${column} ORDER BY ${recordParticipants.ordinal})`, read.leaves);
-    const first = sql<number>`pg_catalog.min(${recordParticipants.ordinal})`.as('ordinal');
+    const given = (column: AnyPgColumn, ordinal: AnyPgColumn) => asShown(read.scope.projectId, sql`pg_catalog.array_agg(${column} ORDER BY ${ordinal})`, read.leaves);
     const each = db.select({
-        participant: given(recordParticipants.participant).as('participant'), role: given(recordParticipants.role).as('role'), period: sql`${recordParticipants.rolePeriod}::pg_catalog.text`.as('period'),
-        label: sql`${recordParticipants.rolePeriodLabel}`.as('label'), ordinal: first,
+        participant: given(recordParticipants.participant, recordParticipants.ordinal).as('participant'), role: given(recordParticipants.role, recordParticipants.ordinal).as('role'),
+        period: sql`${recordParticipants.rolePeriod}::pg_catalog.text`.as('period'), label: sql`${recordParticipants.rolePeriodLabel}`.as('label'), ordinal: sql<number>`pg_catalog.min(${recordParticipants.ordinal})`.as('ordinal'),
     }).from(recordParticipants).where(ofRecord).groupBy(one, as, ...when).as('each');
     const shown = (most: number) => db.select(fieldsOf(each, ['participant', 'role', 'period', 'label', 'ordinal'] as const)).from(each).orderBy(asc(each.ordinal)).limit(most);
     const counted = db.select({ n: sql`(pg_catalog.count(*))::pg_catalog.int4` }).from(each);
-    const itsRoles = (tag: string) => db.select({ role: given(recordParticipants.role).as('role'), ordinal: first })
+    const itsRoles = (tag: string) => db.select({ role: given(recordParticipants.role, recordParticipants.ordinal).as('role'), ordinal: sql<number>`pg_catalog.min(${recordParticipants.ordinal})`.as('ordinal') })
         .from(recordParticipants).where(and(ofRecord, isTagOf(recordParticipants.participant, tag, classes))).groupBy(as, ...when);
     const roles = (tag: string) => sql`SELECT pg_catalog.array_agg(r.role ORDER BY r.ordinal) FROM (${itsRoles(tag)}) AS r`;
     const document = db.select({
