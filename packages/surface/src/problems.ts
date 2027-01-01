@@ -423,7 +423,7 @@ export const CLIENT_STEPS = Object.freeze({
     stop_declared_otherwise: 'Give the speaker and the source the stop names, or none.',
     front_unavailable: `Ask a read again later; a ${PERHAPS_WRITTEN}`,
     perhaps_written: `A ${PERHAPS_WRITTEN}`,
-    written_under: "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    written_under: "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
     not_written: 'The write was not made: make it again.',
     document_unsendable: "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
 } satisfies Record<string, string>);

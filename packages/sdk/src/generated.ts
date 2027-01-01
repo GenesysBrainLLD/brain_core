@@ -23868,7 +23868,7 @@ export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
  "stop_declared_otherwise": "Give the speaker and the source the stop names, or none.",
  "stop_of_another_document": "Give back the stop with the sourceDoc it names, or with no sourceDoc.",
  "stop_off": "Give back the stop as the SDK gave it (the refusal's document), with the document's pages as they were first given.",
- "written_under": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write."
+ "written_under": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there."
 };
 
 export type AbandonedOutcome = {

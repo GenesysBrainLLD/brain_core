@@ -155,7 +155,8 @@ async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
 
 /**
  * What is said of a write a line may have made, by what it was sent under (WriteSent): the flags that make the line the same write again, of each
- * thing the one that gives it, with its value, but for what the line gives already. Null for no such write.
+ * thing the one that gives it, with its value, but for what the line gives already; and that much later it may be another, its key's receipt
+ * gone (docs/guide/promises.md). Null for no such write.
  */
 function writtenBy({ parsed }: CommandLine, write: WriteSent | null): Written | null {
     if (write === null) return null;
@@ -163,7 +164,7 @@ function writtenBy({ parsed }: CommandLine, write: WriteSent | null): Written | 
         const giving = [...parsed.spec].filter(([, spec]) => spec.input === name).map(([flag]) => flag);
         return giving.some((flag) => parsed.flags.has(flag)) ? [] : [`--${giving[0] ?? kebab(name)} ${value}`];
     }).join(' ');
-    return { said: `The write may have been made: give the same line again${flags === '' ? '' : ` with ${flags}`}, and it is the same write.`, again: true };
+    return { said: `The write may have been made: give the same line again soon${flags === '' ? '' : ` with ${flags}`}, and it is the same write; much later, look first at what is there.`, again: true };
 }
 
 /** A command's call and its output, its credential and its client made: its handler's, or its operation's. */
