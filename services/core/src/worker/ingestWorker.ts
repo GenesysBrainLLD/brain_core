@@ -13,7 +13,9 @@ import type { DatabaseHandle, Listening } from '../../../../packages/db/src/inde
 import type { WireWrap } from '../../../../packages/masker-wire/src/index.ts';
 import { FailedOutcome, type ABANDON_REASONS } from '../../../../packages/surface/src/index.ts';
 import type { z } from '../../../../packages/surface/src/zod.ts';
-import { ModelCallDeferred, ModelCallFailure, type ProjectRef, JsonCompletion, type JsonLineup, type JsonRequests, type ChatTransport } from '../../../../packages/model-client/src/index.ts';
+import {
+    ModelCallDeferred, ModelCallFailure, ModelCallRetryable, type ProjectRef, JsonCompletion, type JsonLineup, type JsonRequests, type ChatTransport,
+} from '../../../../packages/model-client/src/index.ts';
 import { FactEmbedder } from '../embedding/factEmbedder.ts';
 import type { EmbeddingTransport } from '../embedding/transport.ts';
 import type { SealedColumn } from '../ingest/contract.ts';
@@ -58,7 +60,7 @@ export const INGEST_JOB_RETRY_PAUSES_MS: readonly number[] = Object.freeze([1_00
 
 
 /**
- * How long a job deferred by a model call refused for a while waits where the answer said no `retry-after`, as OpenAI's quota says none:
+ * How long a job that met a spent quota waits where the answer said no `retry-after`, as OpenAI's quota says none:
  * INGEST_JOB_DEFERRAL_PAUSE_MS doubled for each deferral it had before, INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS at most, so 5, 10, 20 and 40
  * minutes, then an hour each time, a quota looked at less and less often while it lasts. Provisional.
  */
@@ -66,6 +68,14 @@ export const INGEST_JOB_DEFERRAL_PAUSE_MS = 300_000;
 export const INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS = 3_600_000;
 /** The least a deferred job waits where the answer said a `retry-after`. Provisional. */
 export const INGEST_JOB_DEFERRAL_LEAST_MS = 1_000;
+
+/**
+ * The deferrals, a busy masker's aside, within which a later stage waits uncounted for a provider that took no call of it where its own text may be why: a 500,
+ * which does not say whether the provider is failing or this request fails it, or a connection made and dropped. Past them such a failure counts its attempt, so
+ * that a text that always meets one ends, failed, at its 39th try: at the pauses between them (awayPauseMs) the 36 last twelve and a half hours at the least, a
+ * provider's night, and a day at the most. Provisional.
+ */
+export const INGEST_JOB_DOUBTFUL_DEFERRALS = 36;
 
 /**
  * The longest a job waits for a provider, a week on the database's clock from its first wait, a retry or a deferral: a wait an answer said
@@ -228,6 +238,8 @@ export type IngestWorkerOptions = {
      * on; a test that drives its own timer gives its own. The one timer's firing is compared on it, never on `now`.
      */
     readonly timerNow?: () => number;
+    /** A number in [0, 1), the draw of a pause before a provider that took no call is asked again (awayPauseMs): `Math.random` unless a test gives its own. */
+    readonly random?: () => number;
     /** Told of each attempt's end; what it throws is its own: the usage counter's hook and the chat's. */
     readonly onEnded?: (ended: JobEnded) => void;
     /** The process's central logger, whose lines ingestWorker.test.ts's lessons hold: none, and nothing is written. */
@@ -348,16 +360,25 @@ export function answeredWaitMs(error: unknown): number | null {
 }
 
 /**
- * A deferral's wait where no answer said one: `base` doubled for each of the `count` deferrals of its kind before it, an hour at most. Two callers: a quota's,
- * from five minutes on the deferrals but a busy masker's (deferred), and a busy masker's, from a retry's first pause on those alone (failed), so that one
- * service's deferrals never lengthen the other's wait, and a masker that stays full has a stage's paid calls asked less and less often.
+ * A deferral's wait where no answer said one: `base` doubled for each of the `count` deferrals of its kind before it, an hour at most. Three callers: a quota's,
+ * from five minutes, and a provider's that took no call (awayPauseMs), both on the deferrals but a busy masker's; and a busy masker's, from a retry's first pause
+ * on those alone (failed), so that one service's deferrals never lengthen the other's wait, and a masker that stays full has a stage's paid calls asked less and
+ * less often.
  */
 export const pauseMs = (base: number, count: number): number => Math.min(INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS, base * 2 ** count);
 
 /**
+ * The pause before a later stage asks again a provider that took none of its calls, after `count` deferrals but a busy masker's: from a retry's first, doubling to an
+ * hour, and drawn in its upper half by `draw`, a number in [0, 1). So the stages that one outage or one rate put off together come back apart: all at one instant, those
+ * past the provider's rate would be refused together each time they came, and wait on while it stood idle between.
+ */
+export const awayPauseMs = (count: number, draw: number): number => Math.ceil(pauseMs(INGEST_JOB_RETRY_PAUSES_MS[0]!, count) * (1 + draw) / 2);
+
+/**
  * The worker, its waits bounded by a time, not a count of deferrals, since a deferral counts no attempt: a budget that opens again at
- * the end of a day, a week or a month is waited for. A process that ends all the same leaves its jobs to their leases, and must be
- * started again by the deploy.
+ * the end of a day, a week or a month is waited for, and a provider away for a night; the one count is of the failures that a text may cause
+ * itself (INGEST_JOB_DOUBTFUL_DEFERRALS). A process that ends all the same leaves its jobs to their leases, and must be started again by the
+ * deploy.
  */
 export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     const { database } = options;
@@ -379,6 +400,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     const now = options.now ?? Date.now;
     const timer = options.timer ?? WORKER_SYSTEM_TIMER;
     const timerNow = options.timerNow ?? (() => performance.now());
+    const random = options.random ?? Math.random;
     const at = () => new Date(now());
     const model = new JsonCompletion(options.models.transport, options.models.lineup, options.models.requests);
     // An embedder of the worker's own, never the search's, whose queries would wait behind every stage's texts.
@@ -718,9 +740,9 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
             completeJson: async (call: Parameters<JsonCompletion['completeJson']>[0]) => {
                 const goesOn = call.callerGoesOn === true;
                 try {
-                    return await model.completeJson({
+                    return await calls.made(() => model.completeJson({
                         ...call, timeoutMs: goesOn ? call.timeoutMs : Math.max(call.timeoutMs ?? 0, timeLeftMs(endsAt, timerNow())), project, signal: calls.signal, closed: calls.closed,
-                    });
+                    }));
                 } catch (error) {
                     if (error instanceof ModelCallFailure && !(goesOn && calls.absorbs(error))) calls.fail(error);
                     throw error;
@@ -761,7 +783,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
             // The attempt's most binding failure among its calls', whichever rejected first (WorkCalls).
             const binding = calls.failure ?? error;
             if (binding instanceof ModelCallFailure && !(signal.reason instanceof WorkerClosing)) alone.provider = providerFields(binding);
-            return failed(job, binding, signal, calls.deferralUnsaid);
+            return failed(job, binding, signal, calls);
         }
     }
 
@@ -781,7 +803,8 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         });
     }
 
-    async function failed(job: ClaimedStageJob, error: unknown, signal: AbortSignal, unsaid = false): Promise<JobEnded> {
+    /** What an attempt that `error` ended comes to, the most binding failure of its `calls` where one came to any: its job's end, or its being put back to wait. */
+    async function failed(job: ClaimedStageJob, error: unknown, signal: AbortSignal, calls: WorkCalls): Promise<JobEnded> {
         if (error instanceof IngestJobFenced) {
             // The stage's commit rolled back. Still held by this lease, the job's project is another incarnation now.
             if (await holdsIngestJob(database.db, job)) return finish(job, abandonedAtCommit());
@@ -796,15 +819,22 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // lasts, a quota --, before the deadline overtook the calls the job then waited for, is the attempt's, as it would be had
         // the job not waited for them.
         const deadline = signal.aborted && signal.reason instanceof JobDeadlineExceeded && !(error instanceof ModelCallFailure);
-        if (!deadline && error instanceof ModelCallDeferred) return deferred(job, error, unsaid);
+        if (!deadline && error instanceof ModelCallDeferred) return deferred(job, error, calls.deferralUnsaid);
         if (!deadline && maskerBusy(error)) return putBack(job, pauseMs(INGEST_JOB_RETRY_PAUSES_MS[0]!, job.busyDeferrals), failureOf(error), deferBusyIngestJob, 'deferred');
         const outcome = deadline ? deadlineExceeded() : failureOf(error);
-        if ((!deadline && lasting(error)) || job.attempt >= INGEST_JOB_ATTEMPTS) return finish(job, { state: 'failed', outcome });
-        // The pause before the job's next attempt, or the wait an answer behind the failure said when it is longer, whole: a
-        // retry the client ended at once, its wait past what it waits inside a call, comes back no sooner than that wait, its
-        // attempt counted as any retry's.
-        const pause = INGEST_JOB_RETRY_PAUSES_MS[Math.min(job.attempt, INGEST_JOB_RETRY_PAUSES_MS.length) - 1];
-        return putBack(job, Math.max(pause, answeredWaitMs(error) ?? 0), outcome, retryIngestJob, 'retried');
+        // A later stage none of whose calls the provider took has paid for nothing, and its write was answered long since: it waits for the provider as it waits for a
+        // quota, its attempt not counted, within its horizon; where its own text may be why, within INGEST_JOB_DOUBTFUL_DEFERRALS besides. An attempt that may have paid
+        // for a call counts whatever came after it, so that a provider that answers some calls and refuses others is paid for no more attempts than a job has. A first
+        // stage counts too: whoever writes waits for its end, and is told that it failed.
+        const untaken = job.stage !== 1 && !calls.taken && error instanceof ModelCallRetryable;
+        const waits = job.deferrals - job.busyDeferrals;
+        const counted = !(untaken && (error.away || waits < INGEST_JOB_DOUBTFUL_DEFERRALS));
+        if (counted && ((!deadline && lasting(error)) || job.attempt >= INGEST_JOB_ATTEMPTS)) return finish(job, { state: 'failed', outcome });
+        // The pause before the job is tried again, or the wait an answer behind the failure said when it is longer, whole: a call the
+        // client ended at once, its wait past what it waits inside one, has its job back no sooner than that wait.
+        const pause = untaken ? awayPauseMs(waits, random()) : INGEST_JOB_RETRY_PAUSES_MS[Math.min(job.attempt, INGEST_JOB_RETRY_PAUSES_MS.length) - 1]!;
+        const waitMs = Math.max(pause, answeredWaitMs(error) ?? 0);
+        return counted ? putBack(job, waitMs, outcome, retryIngestJob, 'retried') : putBack(job, waitMs, outcome, deferIngestJob, 'deferred');
     }
 
     /**
