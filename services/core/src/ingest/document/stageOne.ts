@@ -178,8 +178,9 @@ function compose(source: StageOneSource, typeMaps: ReadonlyMap<string, Readonly<
     for (const stored of source.current) carriedByPage.set(stored.page, [...(carriedByPage.get(stored.page) ?? []), stored]);
     const newest = new Map<number, HeldPage>();
     // The read orders a page's writes oldest first. A write that named another list than its version's is no page of any version; one
-    // declared otherwise, a page of an earlier version admitted under its own, is superseded by this one.
-    for (const page of source.held) if (page.versionOrder !== 0 && declaredAs(declared, page.writing)) newest.set(page.page, page);
+    // declared otherwise, a page of an earlier version admitted under its own, is superseded by this one; and so is one of a version over short of
+    // its last page, whose pages would stand among those of another edition.
+    for (const page of source.held) if (page.versionOrder !== 0 && !page.over && declaredAs(declared, page.writing)) newest.set(page.page, page);
     const anotherList = source.held.filter((page) => page.versionOrder === 0).map((page) => page.jobId);
     const now = source.document.mark;
     const passages: Composed[] = [];

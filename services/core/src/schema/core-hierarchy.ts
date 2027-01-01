@@ -418,8 +418,8 @@ export const documents = core.table("documents", {
     sourceDoc: holds('id', text("source_doc")).notNull(), // The client's id of the document: one row a writer's document in a Space.
     receivedVersion: integer("received_version").notNull(), // The versions received, counted from 1 at the first receipt: the number the newest receipt took.
     receivedTicket: bigint("received_ticket", { mode: 'number' }).notNull().default(sql`pg_catalog.nextval('core.receipt_tickets'::pg_catalog.regclass)`), // The ticket of the newest received version's first admitted page (core.receipt_tickets): a page of no version received whose ticket is below it is overtaken. A row no route wrote takes the next one.
-    admittedOrder: integer("admitted_order").notNull().default(1), // The pages the route admitted of the document, from 1: one more for each, overtaken pages among them, whose move puts two receipts of the document in a line, GB006 when it moved since a statement's snapshot. 1 for a row no route wrote.
-    openVersion: holds('id', text("open_version")), // The id of the version sent whole open on the document, null when none is: from its first page's admission until every page of its list is admitted, a newer version is received, or a page sent alone closes it, which is refused while it is open and names it not (409 version_open).
+    admittedOrder: integer("admitted_order").notNull().default(1), // The pages the route admitted of the document, from 1: one more for each, overtaken pages among them, and for the end that closes its open version (documentStages.ts, endHeldOf), whose move puts two receipts of the document in a line, GB006 when it moved since a statement's snapshot. 1 for a row no route wrote.
+    openVersion: holds('id', text("open_version")), // The id of the version sent whole open on the document, null when none is: from its first page's admission until every page of its list is admitted, a newer version is received, a week passes with no page held for the document, or a page sent alone closes it, which is refused while it is open and names it not (409 version_open).
     openPages: integer("open_pages").notNull().default(0), // The pages of the open version's list not admitted yet, 0 when none is open: the version is complete when it reaches 0.
     sessionId: holds('id', text("session_id")).notNull().default(sql`pg_catalog.md5(pg_catalog.gen_random_uuid()::pg_catalog.text)`), // The document's session in the masker (packages/masker-wire, MaskSession): 16 bytes of a CSPRNG in hex the receipt mints at the first, never a version's id nor another document's. A row no route wrote takes a random one.
     sessionKnown: holds('person', text("session_known").array()).notNull().default(sql`'{}'::text[]`), // The name identities the document's pages proposed, by id, newest last, at most SESSION_KNOWN_BOUND: what its later pages are masked against first. An erasure clears it on the documents it locks.
@@ -526,14 +526,14 @@ export const documents = core.table("documents", {
 /**
  * A deleted document's fence, by its source, as documents_source_uq keys it, named by a digest, so that it names no writer and outlives what one
  * wrote: the receipt ticket its last deletion took, below which a write admitted before a deletion is refused, and every version its deletions
- * left open, whose pages are refused whenever admitted (core.document_fenced; repositories/maskedIngest.ts). Kept as long as its Space.
+ * left short of its last page, whose pages are refused whenever admitted (core.document_fenced; repositories/maskedIngest.ts). Kept as long as its Space.
  */
 export const documentFences = core.table("document_fences", {
     projectId: holds('id', text("project_id")).notNull(), // The key's first part, and of the FK to its Space.
     clusterId: holds('id', text("cluster_id")).notNull(), // The Space, whose erasure, and its project's, takes the fence.
     sourceKey: holds('digest', text("source_key")).notNull(), // The source's, core.document_fence_key of its writer's namespace and the client's id of the document: a SHA-256, which names neither.
     ticket: bigint("ticket", { mode: 'number' }).notNull(), // core.receipt_tickets taken by the last deletion's last statement: a write whose door took a lower one is refused.
-    openVersions: holds('id', text("open_versions").array()).notNull().default(sql`'{}'::text[]`), // The versions sent whole its deletions found open, one at most a deletion, so as many as the source's deletions: their pages are refused.
+    openVersions: holds('id', text("open_versions").array()).notNull().default(sql`'{}'::text[]`), // The versions sent whole its deletions found short of their last page, the one open and those over (storeErasure.ts, unfinishedVersions): their pages are refused.
 }, (t) => [
     primaryKey({ name: "document_fences_pk", columns: [t.projectId, t.clusterId, t.sourceKey] }), // One fence a source, read by the reception and moved by a deletion by its key.
     foreignKey({
@@ -608,7 +608,8 @@ export const documentChanges = core.table("document_changes", {
 /**
  * A version of a document as the route received it, numbered at its receipt (the document's received_version moved on by one) and read
  * by the stages by its key: complete once every page of its list is admitted, each counted once (core.received_pages), or closed by a page
- * sent alone; the statement that completes it enqueues its first stage (services/core/src/repositories/maskedIngest.ts).
+ * sent alone; the statement that completes it enqueues its first stage (services/core/src/repositories/maskedIngest.ts). One incomplete that is
+ * not the document's open version is over: no page of it is taken any more, and none is read.
  */
 export const documentReceipts = core.table("document_receipts", {
     projectId: holds('id', text("project_id")).notNull(), // Of the key, and of the FK to the document's row: a project's erasure, a Space's and a document's take the row.
@@ -635,9 +636,9 @@ export const documentReceipts = core.table("document_receipts", {
 ]);
 
 /**
- * A version sent whole that its document overtook: its first page admitted with a ticket below the document's newest received version's,
- * so that it is never received and every later page of it is overtaken too, whatever its ticket. Written by the route alone, on the
- * document's row's lock; its document's erasure takes it.
+ * A version sent whole every later page of which is overtaken, whatever its ticket: one its document overtook, its first page admitted with a
+ * ticket below the document's newest received version's, so that it is never received; or one a page sent alone closed short of its last
+ * page, its receipt complete with what it had. Written by the route alone, on the document's row's lock; its document's erasure takes it.
  */
 export const overtakenVersions = core.table("overtaken_versions", {
     projectId: holds('id', text("project_id")).notNull(), // Of the key, and of the FK to the document's row.

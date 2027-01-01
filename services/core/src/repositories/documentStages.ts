@@ -25,7 +25,7 @@ import {
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { lexicalText, spaceKeyOf } from '../search/lexical.ts';
 import {
-    IngestJobFenced, LEASE_EXPIRED, fencedJob, finishIngestJob, millisecondsOf, recoverIngestJobStages, succeedInTransaction, type ClaimedStageJob,
+    IngestJobFenced, LEASE_EXPIRED, fencedJob, finishIngestJob, millisecondsOf, recoverIngestJobStages, succeedInTransaction, waitsForOthers, type ClaimedStageJob,
     type IngestJobFinishUnhonoured, type IngestJobLease, type IngestJobWait, type IngestJobWaited, type Recovered,
 } from './ingestJobs.ts';
 import type { ChangeOwners } from './changeOwners.ts';
@@ -175,6 +175,8 @@ export type HeldPage = {
     readonly receiptTicket: number;
     /** The route's version order of it: 0 for a page that named another list of pages than its version was received with, which no version takes. */
     readonly versionOrder: number | null;
+    /** Whether its version, sent whole, is over short of its last page, a newer one received before it: no version takes a page of it. */
+    readonly over: boolean;
     /** Who wrote it: the credential its stage's commit holds the page to (StageTransaction.gateWriters). */
     readonly writer: PageWriter;
     /** Who it says spoke and what it is, as its door held them, and the host that wrote it; none of a page held without them. */
@@ -324,7 +326,8 @@ export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'proj
             'version', j.document_version, 'page', j.page_number, 'request', j.request, 'typeMap', j.type_map,
             'tier3Ns', j.tier3_ns, 'sealed', j.sealed, 'erasureMark', j.erasure_mark, 'vetoed', ${vetoedSince}, 'receiptTicket', j.receipt_ticket,
             'maskedOff', ${maskedOffOf}, 'weaker', ${weakerThanProject},
-            'versionOrder', j.version_order, 'writer', pg_catalog.json_build_object('kind', j.actor_kind, 'actorId', j.actor_id, 'keyId', j.key_id),
+            'versionOrder', j.version_order, 'over', (SELECT NOT v.complete FROM core.document_receipts AS v WHERE v.project_id = j.project_id
+                AND v.document_id = j.document_id AND v.version = j.document_version), 'writer', pg_catalog.json_build_object('kind', j.actor_kind, 'actorId', j.actor_id, 'keyId', j.key_id),
             'writing', pg_catalog.json_build_object('speaker', j.speaker, 'source', j.source, 'host', j.host),
             'replaces', CASE WHEN j.replaces_document IS NOT NULL THEN pg_catalog.json_build_object('document', j.replaces_document, 'version', j.replaces_version,
                 'because', j.replaces_because) END, 'administered', j.administered)
@@ -587,8 +590,10 @@ async function documentNow(db: Executor, job: Pick<StageJob, 'projectId' | 'docu
  * endPagesLeft, endHeldOf), so that it, a transition, which updates the row, and another end are in a line -- and so that a project with
  * no row of its mark, which writes nothing, keeps no other project's pages from their ends. Null when no document has the row.
  */
-async function documentLocked(tx: Executor, job: Pick<StageJob, 'projectId' | 'documentId'>): Promise<{ readonly version: number; readonly openVersion: string | null } | null> {
-    const [row] = await tx.select({ version: documents.version, openVersion: documents.openVersion }).from(documents).where(theDocument(job)).for('no key update');
+async function documentLocked(tx: Executor, job: Pick<StageJob, 'projectId' | 'documentId'>):
+    Promise<{ readonly version: number; readonly receivedVersion: number; readonly openVersion: string | null } | null> {
+    const [row] = await tx.select({ version: documents.version, receivedVersion: documents.receivedVersion, openVersion: documents.openVersion })
+        .from(documents).where(theDocument(job)).for('no key update');
     return row ?? null;
 }
 
@@ -1661,8 +1666,9 @@ export type HeldPagesAfter = { readonly projectId: string; readonly documentId: 
 
 /**
  * The held pages of versions that never completed, ended: of the documents whose newest held page came more than `horizonMs` before `at`,
- * those no first stage still to run reads, failed, version_incomplete, their content dropped and their writes retired; `limit` documents
- * past `after` in their order, each in a transaction of its own, its row locked first. How many it found, and where the next batch begins.
+ * those no first stage still to run reads, failed, version_incomplete, their content dropped and their writes retired, and the version open on
+ * the document closed with them (endHeldOf); `limit` documents past `after` in their order, each in a transaction of its own, its row locked
+ * first. How many it found, and where the next batch begins.
  */
 export async function endHeldPastHorizon(db: Database, at: Date, horizonMs: number, limit: number, after: HeldPagesAfter = { projectId: '', documentId: '' }):
     Promise<{ readonly found: number; readonly next: HeldPagesAfter | null }> {
@@ -1684,11 +1690,14 @@ function versionOf(row: { readonly version: number } | null): number {
 }
 
 /**
- * A document's held pages past the horizon, in `tx`: its row locked first, as every end of pages takes it, and the horizon read again; last, their writes
- * retired, where a request it dropped held a key of a name in clear the end counted among the deletions of its project's texts there (pagesRetired).
+ * A document's held pages past the horizon, in `tx`: its row locked first, as every end of pages takes it, and the horizon read again; then the version open on it closed,
+ * where a page of it ended so or none is left to wait for its others (waitsForOthers), its receipt left incomplete: a page of it that comes after is overtaken, and a receipt
+ * that read the version open decides again, the document's order moved on (maskedIngest.ts, GB006); last, the pages' writes retired, where a request it dropped held a key of
+ * a name in clear the end counted among the deletions of its project's texts there (pagesRetired).
  */
 async function endHeldOf(tx: Transaction, document: { readonly projectId: string; readonly documentId: string }, at: Date, before: SQL): Promise<void> {
-    const version = versionOf(await documentLocked(tx, document));
+    const row = await documentLocked(tx, document);
+    const version = versionOf(row);
     const newest = sql`(SELECT pg_catalog.max(h.available_at) FROM core.ingest_jobs AS h WHERE h.project_id = ${document.projectId}
         AND h.document_id = ${document.documentId} AND h.kind = 'page' AND h.state = 'held')`;
     // A first stage still to run that reads the page: queued or running, of a version from the page's on and newer than the row's.
@@ -1701,7 +1710,13 @@ async function endHeldOf(tx: Transaction, document: { readonly projectId: string
         .orderBy(asc(ingestJobs.jobId)).for('update'));
     const ended = await tx.with(left).update(ingestJobs).set({
         state: 'failed', outcome: VERSION_INCOMPLETE, finishedAt: at, request: null, typeMap: null, tier3Ns: null, sealed: null,
-    }).from(left).where(eq(ingestJobs.jobId, left.jobId)).returning({ ns: left.ns, keyed: left.keyed });
+    }).from(left).where(eq(ingestJobs.jobId, left.jobId)).returning({ ns: left.ns, keyed: left.keyed, version: ingestJobs.documentVersion });
+    if (row !== null && row.openVersion !== null) {
+        const endedOfIt = ended.some((page) => page.version === row.receivedVersion);
+        const waits = waitsForOthers('h', document.projectId, sql`${document.documentId}::pg_catalog.text`, sql`${row.receivedVersion}::pg_catalog.int4`);
+        await tx.update(documents).set({ openVersion: null, openPages: 0, admittedOrder: sql`${documents.admittedOrder} + 1` })
+            .where(and(theDocument(document), endedOfIt ? undefined : sql`NOT EXISTS (SELECT 1 FROM core.ingest_jobs AS h WHERE ${waits})`));
+    }
     await pagesRetired(tx, [pagesEnded(document.projectId, ended)], at.getTime());
 }
 

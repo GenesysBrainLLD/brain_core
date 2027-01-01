@@ -9,10 +9,11 @@ import { REPO } from '../../rehearsal/contracts.ts';
 /** Every table of this tree's schema, by the DDL. */
 export const TABLES: readonly string[] = Object.freeze([...readFileSync(join(REPO, 'services/core/db/ddl.sql'), 'utf8').matchAll(/^CREATE TABLE "core"\."([a-z0-9_]+)" \(/gm)].map(([, table]) => table!));
 
-/** The tables the program leaves empty, each with why: no public door writes them, or none at a caller's will. */
+/** The tables the program leaves empty, each with why: no public door writes them, none at a caller's will, or the program sends nothing that does. */
 export const NOT_WRITTEN: Readonly<Record<string, string>> = Object.freeze({
     authentication_barriers: "a person barred, by the operator's command alone (tools/bar-subject), which no public door reaches",
-    overtaken_versions: 'a version of a document whose first page was taken in before that of a newer one and admitted after it: two writers at once, in an order no caller can ask for',
+    overtaken_versions: 'a version of a document closed short of its last page by a page sent alone, which the program sends none of; or one whose first page was taken in before '
+        + 'that of a newer one and admitted after it: two writers at once, in an order no caller can ask for',
 });
 
 /** The tables whose rows go by themselves soon after the writing: empty, they say only that a while has passed. */

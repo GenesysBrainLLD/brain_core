@@ -37,6 +37,17 @@ export type PublicJobState = Exclude<IngestJobState, 'held'>;
  */
 export const publicJobState = (state: SQLWrapper): SQL<PublicJobState> => sql<PublicJobState>`CASE WHEN ${state} = 'held' THEN 'queued' ELSE ${state} END`;
 
+/**
+ * Of the jobs under the alias `h`, a page of a version open on its document that waits there for the version's others: held for its first stage, or refused as it was admitted
+ * or by an erasure, whose sender goes on with the others, its row there for a finished job's day. With none, a week has ended what was held for the version, and it is over:
+ * completed by the pages left, it would be read without the first ones (maskedIngest.ts, pageReceiptPart; documentStages.ts, endHeldOf). The one copy of the rule.
+ */
+export const waitsForOthers = (h: string, projectId: string, documentId: SQLWrapper, version: SQLWrapper): SQL => {
+    const of = (column: string) => sql.raw(`${h}.${column}`);
+    return sql`${of('project_id')} = ${projectId}::pg_catalog.text AND ${of('document_id')} = ${documentId} AND ${of('document_version')} = ${version}
+        AND ${of('kind')} = 'page' AND ${of('state')} IN ('held', 'refused')`;
+};
+
 /** A builder of statements with no client of its own: what replacedThere reads, in whatever statement holds it. */
 const STATEMENT = new QueryBuilder();
 

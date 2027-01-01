@@ -1,8 +1,8 @@
 // The order of admission at the route, as the
 // ingest by document receives it: the route writes every write it admits as a page of a version of its document, held for its
-// version's stages, and decides its refusals from the receipts alone, whatever any stage has committed. Each family below is an admission
+// version's stages, or ended at once where its version is over, and decides its refusals from the receipts alone, whatever any stage has committed. Each family below is an admission
 // history through the product's route statement, in a world of its own (the harness below), held to what the receipt alone decides of
-// it (received, below): each write admitted, its page held, or refused at the route -- of two writes of one slot under one memory id the
+// it (received, below): each write admitted, its page held, or ended, or refused at the route -- of two writes of one slot under one memory id the
 // second, and a page sent alone while a version is open. What the core then holds is its versions' stages', the stage protocol's
 // lessons (services/core/src/repositories/documentStages.test.ts).
 // Seven fixed histories, and every history of three admissions: orderOfAdmission.histories.test.ts, orderOfAdmission.coordinator.test.ts.
@@ -86,21 +86,22 @@ async function admit(s: ScratchDatabase, w: World, write: Write): Promise<Admitt
     return answer.ok ? { write, jobId: answer.named.jobId, memoryId } : { write, refused: answer };
 }
 
-/** A world's options: another member and other Spaces. */
-type Options = { readonly member?: string; readonly spaces?: readonly string[] };
+/** A world's options: another member and other Spaces; and the history's writes that are pages of a version over, short of its last page. */
+type Options = { readonly member?: string; readonly spaces?: readonly string[]; readonly over?: readonly string[] };
 
 /**
  * What the receipt alone decides of an admission history (the ingest by document): the route writes every write it admits as a page
- * of a version of its document, held for its stages, and decides its refusals from the receipts alone -- so, in a world of its own, each
- * write admitted, its page held, or refused as `refused` says. What the core then holds is the stage protocol's (documentStages.test.ts).
+ * of a version of its document, held for its stages, or ended at once where that version is over, and decides its refusals from the receipts
+ * alone -- so, in a world of its own, each write admitted, its page held, or ended as `over` says, or refused as `refused` says. What the core
+ * then holds is the stage protocol's (documentStages.test.ts).
  */
 async function received(s: ScratchDatabase, history: readonly Write[], refused: Readonly<Record<string, string>> = {}, opts: Options = {}): Promise<void> {
     const w = await world(s, opts);
     const got: Record<string, string> = {};
-    const admitted: string[] = [];
+    const admitted: Array<[string, string]> = [];
     for (const write of history) {
         const a = await admit(s, w, write);
-        if ('jobId' in a) admitted.push(a.jobId);
+        if ('jobId' in a) admitted.push([a.jobId, opts.over?.includes(write.name) === true ? 'succeeded' : 'held']);
         else if (!a.refused.ok && a.refused.refusal === 'version_open') {
             const open = a.refused.openVersion;
             got[write.name] = `version_open ${history.find((x) => x.version !== undefined && versionId(x.version) === open)?.version ?? '?'}`;
@@ -108,7 +109,7 @@ async function received(s: ScratchDatabase, history: readonly Write[], refused: 
     }
     assert.deepEqual(got, refused, 'the route\'s refusals');
     const held = await s.sql<Array<{ job_id: string; state: string }>>`SELECT job_id, state FROM core.ingest_jobs WHERE project_id = ${w.projectId} AND kind = 'page'`;
-    assert.deepEqual(held.map((r) => [r.job_id, r.state]).sort(), admitted.map((jobId) => [jobId, 'held']).sort(), 'each write admitted, its page held for its version\'s stages');
+    assert.deepEqual(held.map((r) => [r.job_id, r.state]).sort(), admitted.sort(), 'each write admitted, its page held for its version\'s stages, or ended where its version is over');
 }
 
 // ---------------------------------------------------------------- the families
@@ -119,14 +120,14 @@ after(async () => { await s?.drop(); });
 
 const LONG = { timeout: 300_000 };
 
-test('three versions, the second stopped and resumed after the third came: the route admits each page, the second\'s resumed after the third\'s first', LONG, async () => {
+test('three versions, the second stopped and resumed after the third came: the route admits each page, and ends at once the second\'s, over, resumed after the third\'s first', LONG, async () => {
     await received(s, [
         { name: 'A1', page: 1, version: 'A', pages: '1-2' },
         { name: 'B1', page: 1, version: 'B', pages: '1-3' },
         { name: 'C1', page: 1, version: 'C', pages: '1-2' },
         { name: 'B2', page: 2, version: 'B', pages: '1-3' },
         { name: 'B3', page: 3, version: 'B', pages: '1-3' },
-    ]);
+    ], {}, { over: ['B2', 'B3'] });
 });
 
 test('a version of a longer list after a version written whole: the route admits each of its pages', LONG, async () => {
@@ -167,7 +168,7 @@ test('a page sent alone while a version is open is refused at the route, 409 ver
     ], { S3: 'version_open B' });
 });
 
-test('two versions of one page, and a page of an older version that comes late, its first page admitted before or after the newer\'s: the route admits each', LONG, async () => {
+test('two versions of one page, and a page of an older version that comes late, its first page admitted before or after the newer\'s: the route admits each, the page that comes late ended at once', LONG, async () => {
     await received(s, [{ name: 'A1', page: 1, version: 'A', pages: '1' }, { name: 'B1', page: 1, version: 'B', pages: '1' }]);
     // A's first page admitted before B's makes A the older, its second sent late; and the other way: A's first page admitted after B's
     // makes A the newer, whatever its name -- the order is the core's, never the client's.
@@ -175,7 +176,7 @@ test('two versions of one page, and a page of an older version that comes late, 
         { name: 'A1', page: 1, version: 'A', pages: '1-2' },
         { name: 'B1', page: 1, version: 'B', pages: '1-2' },
         { name: 'A2', page: 2, version: 'A', pages: '1-2' },
-    ]);
+    ], {}, { over: ['A2'] });
     await received(s, [
         { name: 'B1', page: 1, version: 'B', pages: '1-2' },
         { name: 'A2', page: 2, version: 'A', pages: '1-2' },

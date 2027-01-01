@@ -22,7 +22,9 @@ import { liveApiKey } from './apiKeys.ts';
 import { liveSession, subjectLock } from './authenticationSessions.ts';
 import { STAGE_ENDS } from './documentStages.ts';
 import { epochHolds } from './logoutEpoch.ts';
-import { INGEST_JOBS_CHANNEL, publicJobState, replacedThere, replacementOf, stageJobId, type EnqueuedIngestJob, type PublicJobState } from './ingestJobs.ts';
+import {
+    INGEST_JOBS_CHANNEL, publicJobState, replacedThere, replacementOf, stageJobId, waitsForOthers, type EnqueuedIngestJob, type PublicJobState,
+} from './ingestJobs.ts';
 import { errorChain, postgresError } from './postgresError.ts';
 import { ErasureMarkMissing, erasureMarkHeld } from './sealedIngestFacts.ts';
 import type { ShownRow } from './conversationTurns.ts';
@@ -561,23 +563,33 @@ function pageReceiptPart(db: Executor, head: Head, doc: Received, page: NonNulla
     const sourceDoc = page.sourceDoc;
     const ticket = sql`${head.receiptTicket}::pg_catalog.int8`;
     const whole = page.version;
-    // Read ahead of the claim: whether the document overtook the write -- its ticket below its newest received version's first page's, or,
-    // of a version sent whole and not received, the version recorded overtaken --, so that such a write claims, receives and holds nothing.
-    const arrival = whole === null ? sql`,
-doc_seen AS (${seenPart(db, head)}),
+    // The document as the statement finds it, its open version, the newest received, read as none where no page of it waits for the others: the
+    // week's end closes such a version (documentStages.ts, endHeldOf), or left it open where the server that ran it was of 1.0.x. Asked where one is open alone.
+    const docSeen = sql`,
+doc_seen AS (
+    SELECT s.document_id, s.admitted_order, s.received_version, s.received_ticket, s.source_doc,
+        CASE WHEN w.waits THEN s.open_version END AS open_version, CASE WHEN w.waits THEN s.open_pages ELSE 0 END AS open_pages
+    FROM (${seenPart(db, head)}) AS s LEFT JOIN LATERAL (
+        SELECT true AS waits FROM core.ingest_jobs AS h WHERE s.open_version IS NOT NULL AND ${waitsForOthers('h', projectId, sql`s.document_id`, sql`s.received_version`)} LIMIT 1
+    ) AS w ON true
+)`;
+    // Read ahead of the claim: whether the document overtook the write, so that such a write claims, receives and holds nothing. Of a version not
+    // received, and of a page sent alone: its ticket is below the newest received version's first page's. Of a version received: it is short of its
+    // last page and open no more -- a newer version was received, or a week passed with no page held for it. Of either: it is recorded so.
+    const arrival = whole === null ? sql`${docSeen},
 arrival AS (
     SELECT 1::pg_catalog.int4 AS ord, ${ticket} < coalesce(s.received_ticket, 0) AS overtaken FROM (SELECT 1) AS one LEFT JOIN doc_seen s ON true
-)` : sql`,
-doc_seen AS (${seenPart(db, head)}),
+)` : sql`${docSeen},
 known AS (
-    SELECT r.version, r.pages, r.speaker, r.source, r.host FROM core.document_receipts r, doc_seen s
+    SELECT r.version, r.pages, r.complete, r.speaker, r.source, r.host FROM core.document_receipts r, doc_seen s
     WHERE r.project_id = ${projectId} AND r.document_id = s.document_id AND r.version_id = ${whole.id}
 ),
 overtaken_seen AS (
     SELECT 1 FROM core.overtaken_versions o, doc_seen s WHERE o.project_id = ${projectId} AND o.document_id = s.document_id AND o.version_id = ${whole.id}
 ),
 arrival AS (
-    SELECT 1::pg_catalog.int4 AS ord, k.version IS NULL AND (EXISTS (SELECT 1 FROM overtaken_seen) OR ${ticket} < coalesce(s.received_ticket, 0)) AS overtaken
+    SELECT 1::pg_catalog.int4 AS ord, EXISTS (SELECT 1 FROM overtaken_seen) OR CASE WHEN k.version IS NULL THEN ${ticket} < coalesce(s.received_ticket, 0)
+        ELSE NOT k.complete AND s.open_version IS DISTINCT FROM ${whole.id} END AS overtaken
     FROM (SELECT 1) AS one LEFT JOIN doc_seen s ON true LEFT JOIN known k ON true
 )`;
     // The page's job and its version's first stage are written from its row written back (documentRowPart): none for a request asked again.
@@ -609,15 +621,26 @@ receipt_row AS (
         ${speaker}::pg_catalog.text, ${source}::pg_catalog.text, ${host}::pg_catalog.text FROM placed p, decided x WHERE x.new_version
     RETURNING version
 )`;
+    // A version no later page of which is taken: one never received, which its document overtook, or one a page sent alone closed.
+    const overtakenRow = (versionId: SQL, when: SQL) => sql`,
+overtaken_row AS (
+    INSERT INTO core.overtaken_versions (project_id, document_id, version_id)
+    SELECT ${projectId}, p.document_id, ${versionId} FROM placed p, decided x WHERE ${when}
+    ON CONFLICT (project_id, document_id, version_id) DO NOTHING
+    RETURNING version_id
+)`;
     if (page.version === null) {
-        // A page sent alone: a version of its own, complete at once, its set the newest version's received before it with its page added,
-        // as runs (the runs read off the newest receipt, the page one more, and those that touch or meet joined). It closes the open
-        // version it names, with what it has; any other open version refuses it, but where the page is overtaken, older than that version.
+        // A page sent alone: a version of its own, complete at once, its set that of the newest version received before it that a reader gets or
+        // may get -- complete, or the one open that it closes, never one over short of its last page -- with its page added, as runs (the runs read
+        // off that receipt, the page one more, and those that touch or meet joined). It closes the open version it names, with what it has, and
+        // records it so, for its late pages; any other open version refuses it, but where the page is overtaken, older than that version.
         const closes = page.closes ?? null;
         return { arrival, receipt: sql`,
 newest AS (
-    SELECT r.pages, r.speaker, r.source, r.host FROM core.document_receipts r, doc_seen s
-    WHERE r.project_id = ${projectId} AND r.document_id = s.document_id AND r.version = s.received_version
+    SELECT n.* FROM doc_seen s CROSS JOIN LATERAL (
+        SELECT r.pages, r.speaker, r.source, r.host FROM core.document_receipts r
+        WHERE r.project_id = ${projectId} AND r.document_id = s.document_id AND (r.complete OR r.version_id = s.open_version) ORDER BY r.version DESC LIMIT 1
+    ) AS n
 ),
 merged AS (
     SELECT pg_catalog.string_agg(CASE WHEN m.first = m.last THEN m.first::pg_catalog.text ELSE m.first::pg_catalog.text || '-' || m.last::pg_catalog.text END, ','
@@ -650,11 +673,12 @@ completed_row AS (
     UPDATE core.document_receipts AS r SET complete = true FROM placed p, decided x
     WHERE x.closed IS NOT NULL AND r.project_id = ${projectId} AND r.document_id = p.document_id AND r.version_id = x.closed
     RETURNING r.version
-)`, unread: ['mem_row', 'receipt_row', 'completed_row'] };
+)${overtakenRow(sql`x.closed`, sql`x.closed IS NOT NULL`)}`, unread: ['mem_row', 'receipt_row', 'completed_row', 'overtaken_row'] };
     }
     // A page of a version sent whole: of the version its id names, received now when it is new -- open while a page of its list is left,
     // complete at once when its list is one page --, else the receipt as it is; counted once while that version is open, its last page
-    // completing it; naming another list than the version was received with, no page of it, counted nothing; overtaken, recorded so.
+    // completing it; naming another list than the version was received with, no page of it, counted nothing; overtaken before its version was
+    // received, the version recorded so.
     const { id, pages } = page.version;
     const size = pagesIn(pages);
     return { arrival, receipt: sql`,
@@ -672,7 +696,7 @@ page_seen AS (
             ELSE c.open_version END AS open_version,
         CASE WHEN c.overtaken THEN c.open_pages WHEN c.known IS NULL THEN ${size}::pg_catalog.int4 - 1 WHEN c.counted THEN c.open_pages - 1 ELSE c.open_pages END AS open_pages,
         CASE WHEN c.overtaken THEN false WHEN c.known IS NULL THEN ${size}::pg_catalog.int4 = 1 ELSE c.counted AND c.open_pages = 1 END AS completes,
-        CASE WHEN c.known IS NULL AND NOT c.overtaken THEN ${ticket} ELSE c.received_ticket END AS received_ticket, c.overtaken, c.differs,
+        CASE WHEN c.known IS NULL AND NOT c.overtaken THEN ${ticket} ELSE c.received_ticket END AS received_ticket, c.overtaken, c.known, c.differs,
         (c.known IS NULL OR ${ticket} < coalesce(c.received_ticket, 0)) AS fenceable
     FROM (
         SELECT k.version AS known, k.pages = ${pages} AS same, coalesce(s.received_version, 0) AS received, s.open_version, coalesce(s.open_pages, 0) AS open_pages,
@@ -690,13 +714,7 @@ page_row AS (
     SELECT ${projectId}, p.document_id, ${page.pageNumber}::pg_catalog.int4, p.version FROM placed p, decided x WHERE x.same_list
     ON CONFLICT (project_id, document_id, page_number) DO UPDATE SET version = GREATEST(rp.version, EXCLUDED.version)
     RETURNING rp.page_number
-),
-overtaken_row AS (
-    INSERT INTO core.overtaken_versions (project_id, document_id, version_id)
-    SELECT ${projectId}, p.document_id, ${id}::pg_catalog.text FROM placed p, decided x WHERE x.overtaken
-    ON CONFLICT (project_id, document_id, version_id) DO NOTHING
-    RETURNING version_id
-)`, unread: ['mem_row', 'receipt_row', 'completed_row', 'page_row', 'overtaken_row'] };
+)${overtakenRow(sql`${id}::pg_catalog.text`, sql`x.overtaken AND x.known IS NULL`)}`, unread: ['mem_row', 'receipt_row', 'completed_row', 'page_row', 'overtaken_row'] };
 }
 
 /** A statement's receipts: a page's, the statement's one document; memories' and items', a set of none or more. */
