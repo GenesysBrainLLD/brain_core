@@ -680,10 +680,10 @@ A document is ingested a page at a time: `ingestDocument` (`packages/client/src/
 `ingest_document` (`packages/anchor/python/genesysbrain_client/document.py`), held to the `document` part of the vectors, whose
 cases say for each answer what a client does next.
 
-**One envelope a page**, an ingest's (`op` `ingest`, `ph` `create`, `consent` `{ "mode": "masked" }`, `ws` the project, `sp` the
-one Space), posted to `/v1/projects/{projectId}/spaces/{spaceId}/memories` with `Content-Type: application/jose`,
-`Authorization: Bearer <bearer>`, `Idempotency-Key`, `GB-Envelope-Proof` and `GB-Document-Page`, the body the compact envelope. Its
-payload is the canonical JSON of the page:
+**One envelope a page**, an ingest's (`op` `ingest`, `ph` `create`, `consent` `{ "mode": "masked" }`, `ws` the project, `sp` the one Space),
+posted to `/v1/projects/{projectId}/spaces/{spaceId}/memories` with `Content-Type: application/jose`, `Authorization: Bearer <bearer>`,
+`Idempotency-Key`, `GB-Envelope-Proof` and `GB-Document-Page`, and `GB-Pages-Follow` on a page sent alone that others follow, the body the
+compact envelope. Its payload is the canonical JSON of the page:
 
 ```
 { "content": <the page's text>, "memoryId": <32 lowercase hex, its first digit 0 to 7>, "provenance": { "docType": "pdf", "pageNumber": <decimal>, "pages": <runs>, "sourceDoc": "pdf_" <16 lowercase hex>, "version": <32 lowercase hex> }, "publishToSpace": true, "source": "document" | "said", "speaker": "person" | "agent" }
@@ -729,6 +729,12 @@ payload is the canonical JSON of the page:
   issue `page_mismatch`), nothing written, and one outside its grammar the same (`malformed_document_page`). Beside `GB-End-User`
   it is refused before any statement, `400 invalid_request` (`end_user_with_a_page`), and both SDKs refuse the two together before
   any request: a document is its app's. A page sent without it is masked alone.
+- **`GB-Pages-Follow: true` says that other pages of the document follow**, in clear, on each page sent alone but a call's last, on every
+  attempt of it and in a resumption too; on the last as well where the caller says that a later call sends others (`pagesFollow`,
+  `pages_follow`), which is taken only with pages sent alone; and on no page of a version sent whole, whose pages name their list. It is a
+  hint of when the document's brief is asked for ([the data](../data.md#the-stages)), which no seal and no proof covers: any other value is
+  as none, nothing is refused for it, and no reader, no order and no fingerprint turns on it (`packages/masker-wire/src/index.ts`,
+  `PAGES_FOLLOW_HEADER`). A core of 1.0.x passes over it.
 
 **Before anything is sent**, every page is read, and the document is refused, naming every page refused and its length, when a page
 is past `MAX_CONTENT_UNITS` UTF-16 code units (20,000; `packages/masker-wire/src/index.ts`), or holds text no row can
@@ -790,18 +796,18 @@ document is its writer's, in its Space: another writer's document, or the same p
 version of this one reaches. A version whose pages ask another publication to the Space than the document's committed versions, or two,
 is refused whole at its first stage, `publication_changed`, and the document stays as it was.
 
-**The order is the core's, taken at each request's receipt, before any masking**, never the client's clock nor what the masking
-took: each request takes a ticket at the door, in the order of the calls whatever connection makes them, and a document's writes are
-ordered by those tickets ([the data](../data.md#receipts-and-versions) says how). A version's place among its document's versions is its
-first admitted page's ticket, whichever page that is; every other page of it takes its number, whenever it comes. The clients send a
-version's pages one after another, each after the answer to the page before it, so that a version's first admitted page is its first
-received; a client that sent them at once would order the version by whichever of its pages the core admitted first. A page of a version
-not received whose ticket is below the ticket of its document's newest received version is overtaken: nothing of it received, held or
-written, its job succeeding at once with `written` 0 and `unchanged` `older_version`; its version is recorded so, and every later page of
-it is overtaken too, whatever its ticket. A page sent alone and a memory written again are overtaken alike. A page asked again under its
-key finds its job as it is; a request sent again after an answer a retry may clear -- a 503 before any job -- is a new receipt, ordered
-after the versions received in between. Every page of a version names the list the version was first admitted with; a page naming
-another list writes nothing, its job succeeding with `written` 0 and `unchanged` `another_list`.
+**The order is the core's, taken at each request's receipt, before any masking**, never the client's clock nor what the masking took: each
+request takes a ticket at the door, in the order of the calls whatever connection makes them, and a document's writes are ordered by those
+tickets ([the data](../data.md#receipts-and-versions) says how). A version's place among its document's versions is its first admitted
+page's ticket, whichever page that is; every other page of it takes its number, whenever it comes. The clients send a version's pages one
+after another, each after the answer to the page before it, so that a version's first admitted page is its first received; a client that
+sent them at once would order the version by whichever of its pages the core admitted first. A page of a version not received whose ticket
+is below the ticket of its document's newest received version is overtaken: nothing of it received, held or written, its job succeeding at
+once with `written` 0 and `unchanged` `older_version`, and its 202 naming version 0; its version is recorded so, and every later page of it
+is overtaken too, whatever its ticket, as is every page of a version that is over (below). A page sent alone and a memory written again are
+overtaken alike. A page asked again under its key finds its job as it is; a request sent again after an answer a retry may clear -- a 503
+before any job -- is a new receipt, ordered after the versions received in between. Every page of a version names the list the version was
+first admitted with; a page naming another list writes nothing, its job succeeding with `written` 0 and `unchanged` `another_list`.
 
 **Of two writes of one page, the one received last wins, whichever job the worker runs first.** A page is its writer's, in its
 Space: another writer's page, or the same page in another Space, is a page of its own. The pages of a newer version are newer than every
@@ -815,36 +821,43 @@ versions received have committed is the same in every order of the jobs, for no 
 refuses the second (below, "A memory id"). A page's job says what was done of its write when the job ended; what the core holds now is
 read from the core.
 
-**A version open.** A version is open on its document from the admission of its first page until every page of its list has been
-admitted, a newer version of the document has been admitted, or a page sent alone closes it. While a version is open, a page sent alone
-received after it is refused, `409 version_open`, with the open version's id in the problem's `openVersion`, nothing of it written -- one
-received before it is older than it, and overtaken, above --: the client stops at the page (`PageRefused`, its `openVersion`). It sends
-the page again once the version is closed -- its last page sent, or a newer version sent --, or closes the version itself: the page sent
-again with `closes` the open version's id. A page sent alone that names in `closes` the version open on its document closes it and is
-admitted, a version of its own, complete at once, whose list is the closed version's and its own page: the pages the closed version
-received are written with it. One that names another version is refused, `409 version_open`, with the id of the one open; one that names
-a version when none is open is admitted. A page of a version is never refused for a version open: a page of the open version, or of an
-older one, is admitted as with no version open, and a page of a newer version closes the open one, which then never completes. Open and
-closed are decided from the admissions alone, never from the jobs.
+**A version open.** A version is open on its document from the admission of its first page until every page of its list has been admitted, a
+newer version of the document has been admitted, a page sent alone closes it, or a week has passed with no page held for the document. While
+a version is open, a page sent alone received after it is refused, `409 version_open`, with the open version's id in the problem's
+`openVersion`, nothing of it written -- one received before it is older than it, and overtaken, above --: the client stops at the page
+(`PageRefused`, its `openVersion`). It sends the page again once the version is closed -- its last page sent, or a newer version sent --, or
+closes the version itself: the page sent again with `closes` the open version's id. A page sent alone that names in `closes` the version
+open on its document closes it and is admitted, a version of its own, complete at once, whose list is the closed version's and its own page:
+the pages the closed version received are written with it. One that names another version is refused, `409 version_open`, with the id of the
+one open; one that names a version when none is open is admitted. No page of a version is refused for a version open, and one of a newer
+version closes the open one.
+
+**A version that is over**, closed in any of these ways short of its last page, takes no page: each page of it that comes after is
+overtaken, as above, its 202 naming version 0, so that none completes it and no reader gets it in part. So a client reads the `version` of
+each page's answer, above all after a resumption: 0, for a version's page, says that nobody reads what was sent of the version, and the
+edition is sent again from its first page as a newer one, `whole` with no `version` given. `ingestDocument` goes on to the last page, and
+gives back each page's `version`. What is open and what is over is decided from the admissions, and from the pages held for the version,
+never from what a first stage came to.
 
 What the core holds of the document, once the first stages of the versions received have run:
-- **The moment of the change is the commit of the version's first stage**, not a page's 202, which admits the page alone, its job
-  `queued` until a first stage reads it. The stage runs once the version is complete, every page of its list admitted -- a page sent alone
-  is complete at once --, and commits the version as one: each page of its list as the newest write admitted on it for this version or an
-  earlier one holds it, declared as the version is (below), and never older than the write of that page committed last; else as the
-  version a reader sees holds it; and no page outside the list. Until that commit a reader reads the version before whole, and from it
-  the new version whole; its brief and its records follow, each in a stage of its own, the brief of a page sent alone once the document's
-  next page has had time to come ([the data](../data.md#the-stages)). A page refused at the stage keeps its page as the version before
-  held it, and a version refused, or a stage failed for good, leaves the document as it was.
+- **The moment of the change is the commit of the version's first stage**, not a page's 202, which admits the page alone, its job `queued`
+  until a first stage reads it. The stage runs once the version is complete, every page of its list admitted -- a page sent alone is
+  complete at once --, and commits the version as one: each page of its list as the newest write admitted on it for this version or an
+  earlier one holds it, declared as the version is (below), and never older than the write of that page committed last; else as the version
+  a reader sees holds it; and no page outside the list. Until that commit a reader reads the version before whole, and from it the new
+  version whole; its brief and its records follow, each in a stage of its own, the brief of a page that others follow once they have come
+  ([the data](../data.md#the-stages)). A page refused at the stage keeps its page as the version before held it, and a version refused, or a
+  stage failed for good, leaves the document as it was.
 - **An empty page** stores nothing, and retires the earlier version's same page, its job succeeding with `written` 0. No model's
   extraction decides whether a page is written: the first stage writes its passages and their vectors, and the brief and the records a
   model extracts follow. A page's job that wrote nothing says why in `unchanged`, `older_version` or `another_list` (above); the third
   reason a job can give, `erased`, is a typed write's last stage's, every record it held taken by an erasure (`UNCHANGED_REASONS`,
   `packages/surface/src/schemas/jobs.ts`).
 - **A document stopped partway** leaves its version incomplete: nothing of it is written, and a reader reads the version before whole
-  until the version completes -- the resumption (below) sends the rest of its list --, or a page sent alone closes it with what it
-  received; a newer version admitted meanwhile leaves it incomplete for good. A page held for no first stage to come fails,
-  `version_incomplete`, nothing of it written, once a week has passed since the newest page held for its document was admitted.
+  until the version completes -- the resumption (below) sends the rest of its list --, or a page sent alone closes it with what it received;
+  a newer version admitted meanwhile ends it for good. Once a week has passed since the newest page held for its document was admitted, each
+  page held for no first stage to come fails, `version_incomplete`, nothing of it written, and the version open on the document is over with
+  them: its other pages, sent after that, are overtaken.
 - **A version declares one writer**: every page of it declares the speaker, the source and the host its first page did, and a page
   sent alone, which keeps the pages of the newest version, declares as they do: a page declaring otherwise is refused, `400
   invalid_request` (`writing_mismatch`, the member by its place), nothing of it written. A version declared otherwise than the version a
@@ -855,10 +868,10 @@ What the core holds of the document, once the first stages of the versions recei
   version's, and a page the core had is answered with the job of the first time. The pages given are the list's pages from the first
   given to its last, none skipped; a page past a gap is given its number. Without the stop's `version` the pages are another version,
   newer, whose list is the pages given: it would retire the pages before them.
-- **Two versions sent interleaved**, two syncs of one document: the version received last -- by the first of its pages the core
-  admitted, whichever -- is the newest, and closes the other, which never completes: the newest is written whole once every page of its
-  list has been admitted, whichever job runs first, and the other's pages its first stage reads end `older_version`. Written one version
-  after the other, the later is whole once its first stage has committed.
+- **Two versions sent interleaved**, two syncs of one document: the version received last -- by the first of its pages the core admitted,
+  whichever -- is the newest, and closes the other, whose pages that come after are overtaken: the newest is written whole once every page
+  of its list has been admitted, whichever job runs first, and the other's pages its first stage reads end `older_version`. Written one
+  version after the other, the later is whole once its first stage has committed.
 
 ## A memory id
 

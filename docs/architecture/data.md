@@ -602,9 +602,18 @@ write, a connector item's write, a page sent alone and a version sent whole are 
 takes the ticket of its first admitted page. A write of a version not received before, whose ticket is below that of the document's
 newest received version, is overtaken, as is every later page of a version sent whole one of whose pages was (`core.overtaken_versions`):
 its version is 0, and its job succeeds with `unchanged: older_version` (`OVERTAKEN_OUTCOME`; `setReceiptPart`, `pageReceiptPart` in
-`maskedIngest.ts`). A first stage takes each page's newest write, never one older than the write of that page it has committed, compared
-by version, then by ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). So neither how long a masking took nor the
-order in which jobs run or commit decides what a reader sees.
+`maskedIngest.ts`).
+
+A version sent whole is over, short of its last page, once a newer version of its document has been received, a page sent alone has closed
+it, or a week has passed with no page held for the document. Every page of it that comes after is overtaken too, for no reader would get it,
+and its receipt stays, incomplete, so that its id begins no other version. The week ends the pages held, `version_incomplete`, and closes
+the version that the document holds open, in one transaction (`endHeldOf` in `documentStages.ts`): the pages left would complete it without
+the first ones. A server of 1.0.x left such a version open, with nothing held for it: each page of the document that comes reads it as
+closed (`doc_seen` in `maskedIngest.ts`, `waitsForOthers` in `ingestJobs.ts`), and the recovery's pass over the document closes it.
+
+A first stage takes each page's newest write, never one older than the write of that page it has committed, compared by version, then by
+ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). So neither how long a masking took nor the order in which jobs run or
+commit decides what a reader sees.
 
 A sealed ingest under an API key takes its number in its first statement, where the key holds and no job has the operation's key, before
 the key's client thumbprint is compared with the proof's in memory (`keyRefused` in `apiKeys.ts`), and before the route refuses an end user
@@ -634,24 +643,14 @@ ends `StageKeptMoving`, which the queue tries again. A later stage started again
 corrected -- reads its source again and generates again: no text generated before is masked again, nor written under a mark read after
 its generation.
 
-A page sent alone is a version of its own, which the next page replaces, and its brief with it. So the brief of such a version waits for the
-pages to stop coming, and pages sent one after another have one, as a rule. Its first stage queues it for `BRIEF_WAIT.quietMs` later
-(`briefWaiting`; `ingest_jobs.available_at`). Due while a version received after its own may still be committed -- one whose first stage is
-queued or runs, or one sent whole a page of which came within that time --, it is put back for as long, with no model called and neither its
-attempt nor a deferral counted (`newerToCome`, `putOffIngestJob`). A newer version whose first stage is refused or fails for good, or whose
-pages stop half way, holds nothing back: the version a reader goes on reading has its brief. A version sent whole, a memory, a connector's
-item and a typed write wait for no page. A job queued for later wakes a pass of the queue alone, without the recovery and its sweeps, which
-keep their own interval (`armAt` in `ingestWorker.ts`).
-
-A brief is due at its version's commit all the same in two cases. The first is pages that never stop: its row counts from when its document
-was first without a brief as its pages came (`ingest_jobs.waiting_since`), through each brief that the next page put off or lost, and once
-`BRIEF_WAIT.longestMs` has passed one is begun, whatever newer page is on its way, and the count starts anew. It goes no further back than
-that, for the week that a job may wait for a provider counts from the same instant. The second is pages that come more slowly than the wait,
-which would only take from a brief the time that they leave it: one of the last two came the wait or more after the one before, by their
-receipts, and the brief before is lost with its version, or ended a moment ago -- less than the wait, or less than the longest where both
-pages came so. After a longer rest a page waits again, for it may be the first of many. Pages of any pace ask for no more briefs than one
-each. Where some come quicker than the wait and some do not, by turns, fewer of those briefs may be written than with no wait: each begun is
-written only if the next page leaves it the time.
+A page sent alone is a version of its own, which the next page's replaces, its brief with it. Whoever sends the pages knows how many they
+are, and says of each whether others follow (`PAGES_FOLLOW_HEADER` in `packages/masker-wire`): the page's job keeps the word for its first
+stage, in `ingest_jobs.waiting_since`. The brief of such a page's version is queued for `BRIEF_AFTER_MS` after its first stage
+(`enqueueNext` in `documentStages.ts`), and the first stage of the version that takes its place ends it, where it still waits, in its own
+transaction, with the outcome a worker would give it, `older_version`: a document has one such brief at the most, and none wakes the
+worker for a version that is gone. Where the next page never comes, is refused or fails for good, the brief is begun once that time has
+passed. Of every other write it is due at the first stage's commit. A job queued for later wakes a pass of the queue alone, without the
+recovery and its sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 
 A third stage pays for its model's calls and its maskings before its single commit: it reads at most `MAX_RECORD_SECTIONS` (8) sections,
 their model calls made at once and their maskings one at a time, and once a section has failed the others mask nothing more, while their
