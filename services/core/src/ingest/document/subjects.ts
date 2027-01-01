@@ -82,27 +82,31 @@ function sentencesOf(line: string): readonly number[] {
     return [...starts, line.length];
 }
 
-/** Where the stretch of `text` around `at` starts and ends, between two of `ends`, in their order. */
-const between = (ends: readonly number[], at: number): readonly [number, number] => [ends.findLast((end) => end <= at)!, ends.find((end) => end > at)!];
+/**
+ * The clauses of `text` that hold `value`, one a place of it, each between two ends of a sentence or two semicolons of its line: the names before the
+ * value there, and all of them.
+ */
+function clausesWith(value: string, text: string): ReadonlyArray<{ readonly before: readonly string[]; readonly names: readonly string[] }> {
+    return text.split('\n').filter((line) => line.includes(value)).flatMap((line) => {
+        const ends = [...sentencesOf(line), ...[...line.matchAll(/[;\u061B\uFF1B]/gu)].map(({ index }) => index)].sort((a, b) => a - b);
+        const namesIn = (from: number, to: number) => handlesOf([line.slice(from, to)]).tags.filter(isNameTag);
+        const out = [];
+        for (let at = line.indexOf(value); at >= 0; at = line.indexOf(value, at + value.length)) {
+            const from = ends.findLast((end) => end <= at)!;
+            out.push({ before: namesIn(from, at), names: namesIn(from, ends.find((end) => end > at)!) });
+        }
+        return out;
+    });
+}
 
 /**
- * The names `value` stands with in `texts`, their tags: wherever it stands, those of the smallest stretch around it that names anybody -- its clause, between
- * two semicolons, its sentence, its line --, each once. Of a line that names nobody, none: whose its values are, it does not say.
+ * The names `value` stands with in `texts`, their tags: those of its clause, in each text where a clause of it names any; and none where in such a text
+ * it also stands with no name before it. What is somebody's is written after their name, on a card's line, in a table's row and in most sentences; a
+ * figure that comes first is something else's, and the name after it is whom to ask, or who says it.
  */
 export function namesBeside(value: string, texts: readonly string[]): readonly string[] {
-    const beside = new Set<string>();
-    for (const line of texts.filter((text) => text.includes(value)).flatMap((text) => text.split('\n'))) {
-        const sentences = line.includes(value) ? sentencesOf(line) : [];
-        const clauses = [...sentences, ...[...line.matchAll(/[;\u061B\uFF1B]/gu)].map(({ index }) => index)].sort((a, b) => a - b);
-        for (let at = line.indexOf(value); at >= 0; at = line.indexOf(value, at + value.length)) {
-            for (const ends of [clauses, sentences, [0, line.length]]) {
-                const names = handlesOf([line.slice(...between(ends, at))]).tags.filter(isNameTag);
-                for (const name of names) beside.add(name);
-                if (names.length > 0) break;
-            }
-        }
-    }
-    return [...beside];
+    const told = texts.map((text) => clausesWith(value, text)).filter((clauses) => clauses.some(({ names }) => names.length > 0)).flat();
+    return told.some(({ before }) => before.length === 0) ? [] : [...new Set(told.flatMap(({ names }) => names))];
 }
 
 /**
@@ -163,40 +167,28 @@ export type Attributed = {
  */
 export function typedAttribution(fields: Readonly<Record<string, unknown>>, personalValues: unknown, personal: Iterable<string>): Attributed {
     const values: string[] = [];
-    const tags: string[] = [];
+    const persons: string[] = [];
     for (const text of Object.values(fields).flatMap(stringsIn)) {
-        for (const tag of parseTags(text)) (tag.kind === 'tier3' ? values : tags).push(text.slice(tag.start, tag.end));
+        for (const tag of parseTags(text)) (tag.kind === 'tier3' ? values : persons).push(text.slice(tag.start, tag.end));
     }
-    return attribute({ values, tags, texts: Object.values(fields).flatMap(stringsIn), byType: byTypeOf(rulesOf(personalValues), fields), model: new Map(), personal: new Set(personal) });
-}
-
-/** Whether a value no rule gave an owner may be of `others` rather than of the row's one person: the model `said` so, or named nobody and the text says so. */
-function mayBeOf(others: ReadonlySet<string>, said: Said | undefined, value: string, texts: readonly string[]): boolean {
-    if (said !== undefined && said !== 'nobody') return said.some((tag) => others.has(tag));
-    const beside = namesBeside(value, texts);
-    return beside.length > 0 && beside.every((tag) => others.has(tag));
+    return attribute({ values, persons, byType: byTypeOf(rulesOf(personalValues), fields), model: new Map(), personal: new Set(personal) });
 }
 
 /**
- * The attribution of `values`, a row's Tier 3 tags, each once, among the persons of `tags`, those its handles hold: a value of `personal`
+ * The attribution of `values`, a row's Tier 3 tags, each once, among `persons`, the person tags its handles hold: a value of `personal`
  * by the persons `given` gave it to that the row names (`byBrief`), then by the type's decisions (`byType`), the model's, the row's own
  * persons (above); a value of `personal`, a person's by the masker's category, is never 'nobody': a 'nobody' for it decides nothing.
- * What none of them gives an owner is the row's one person's, or unowned among several; and unowned too where it may be of the row's one other name, a place's or an
- * organization's tag, as a person's own name is read at times: the model gave it to that name, or named nobody, and in `texts` it stands with that name alone. The
- * erasure of either takes it. Where the row holds more such names it stays that one person's, or the erasure of one would take another's.
  */
 export function attribute(input: {
     readonly values: readonly string[];
-    readonly tags: readonly string[];
-    readonly texts: readonly string[];
+    readonly persons: readonly string[];
     readonly byType?: ReadonlyMap<string, Said>;
     readonly model: ReadonlyMap<string, Said>;
     readonly personal?: ReadonlySet<string>;
     readonly given?: ReadonlyMap<string, readonly string[] | 'unowned'>;
     readonly givenPersons?: readonly string[];
 }): Attributed {
-    const persons = [...new Set(input.tags.filter(isPersonTag))].sort(byCodePoint);
-    const others: ReadonlySet<string> = new Set(input.tags.filter((tag) => isNameTag(tag) && !isPersonTag(tag)));
+    const persons = [...new Set(input.persons.filter(isPersonTag))].sort(byCodePoint);
     const counts = { byBrief: 0, byType: 0, byModel: 0, nobody: 0, hers: 0, unowned: 0, subjectsDropped: 0 };
     const givenOf = (value: string) => (input.personal?.has(value) === true ? input.given?.get(value) : undefined);
     const values = [...new Set(input.values)].sort(byCodePoint);
@@ -252,7 +244,7 @@ export function attribute(input: {
             }
         }
         if (subjects === null) {
-            if (persons.length === 1 && !(others.size === 1 && mayBeOf(others, input.model.get(value), value, input.texts))) {
+            if (persons.length === 1) {
                 subjects = [persons[0] as string];
                 counts.hers += 1;
             } else {
@@ -276,7 +268,7 @@ export function writtenAttribution(text: string, tags: readonly string[], marks:
 } {
     const marked = new Set(marks.filter((mark) => mark.personal).map((mark) => mark.tag));
     const personalTags = handlesOf([text]).tier3.map((value) => value.tag).filter((tag) => marked.has(tag));
-    return { personalTags, valueSubjects: personalTags.length === 0 ? null : attribute({ values: personalTags, tags, texts: [text], model: new Map() }).valueSubjects };
+    return { personalTags, valueSubjects: personalTags.length === 0 ? null : attribute({ values: personalTags, persons: tags, model: new Map() }).valueSubjects };
 }
 
 /**

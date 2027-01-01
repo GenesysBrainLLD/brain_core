@@ -183,17 +183,19 @@ async function rowsOf(written: Received) {
 const without = (text: string, tags: readonly string[]): string => tags.reduce((left, tag) => left.replaceAll(tag, REDACTED), text);
 
 // @lesson -- red with the values written as nobody's left as they are (storeErasure.ts, standingWithHer): what she owes stays beside [REDACTED] in the passage, the brief and the
-// record, and in a passage no record cites; with every one of the row taken: the company's turnover and the marquee's cost, whose line names nobody, go too; with a value taken
-// where the row names her by a person's tag as well, which the model saw; and with one taken where the row holds another's name in clear, which its text shows to nobody.
-test('@lesson a value the model called nobody\'s, beside her name read as a place\'s: her erasure takes it where it stands with her alone, in the passage, the brief and the record, and leaves his, a company\'s and a figure of no name', async () => {
-    for (const [say, hers, clear, recorded, goes] of [
-        ['her name a place\'s', HER_AS_PLACE, false, true, true], ['no record of the passage', HER_AS_PLACE, false, false, true],
-        ['her name a person\'s, which the model saw', HER, false, true, false], ['another\'s name in clear in the same rows', HER_AS_PLACE, true, true, false],
+// record, and in a passage no record cites; with every one of the row taken: the turnover that she told and the marquee's cost, which its line gives to nobody, go too; with one taken
+// where the row names a company, whose order it may be and she its contact, or a place, which may be one's name; with a value taken where the row names her by a person's tag as well,
+// which the model saw; and with one taken where the row holds another's name in clear, which its text shows to nobody.
+test('@lesson a value the model called nobody\'s, after her name read as a place\'s: her erasure takes it where it stands with her alone, in the passage, the brief and the record, and leaves his, a figure of nobody\'s, and every one where a company or a place is named', async () => {
+    for (const [say, hers, other, clear, recorded, goes] of [
+        ['her name a place\'s', HER_AS_PLACE, 'The day', false, true, true], ['no record of the passage', HER_AS_PLACE, 'The day', false, false, true],
+        ['a company in the same rows', HER_AS_PLACE, COMPANY, false, true, false], ['a place in the same rows', HER_AS_PLACE, COMPANY.replace('ORGANIZATION', 'LOCATION'), false, true, false],
+        ['her name a person\'s, which the model saw', HER, 'The day', false, true, false], ['another\'s name in clear in the same rows', HER_AS_PLACE, 'The day', true, true, false],
     ] as const) {
         const w = await stageWorld(s);
         const namespace = 'e9'.repeat(8);
         const values = Object.fromEntries(['due', 'his', 'turnover', 'marquee'].map((name, i) => [name, `[AMOUNT_${namespace}_${i + 1}]`])) as Record<'due' | 'his' | 'turnover' | 'marquee', string>;
-        const text = `TEST CARD ${hers} owes ${values.due} at the gate. ${BO} owes ${values.his}. ${COMPANY} turned over ${values.turnover}, ${hers} said.\nThe marquee cost ${values.marquee}.`;
+        const text = `TEST CARD ${hers} owes ${values.due} at the gate. ${BO} owes ${values.his}. ${other} brought ${values.turnover}, ${hers} said.\nThe marquee cost ${values.marquee}.`;
         const attribution = [{ value: values.due, subjects: ['nobody'] }, { value: values.his, subjects: [BO] }, { value: values.turnover, subjects: ['nobody'] }, { value: values.marquee, subjects: ['nobody'] }];
         const record = {
             type: 'event', fields: { name: 'TEST dues', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null }, participants: [{ tag: BO, role: 'debtor' }],
@@ -229,23 +231,18 @@ test('@lesson a value the model called nobody\'s, in her record alone, her name 
         `TEST ${REDACTED} owes ${REDACTED} for North. ${BO} wrote it down.`]);
 });
 
-// @lesson -- red with a value no rule gives an owner given to the row's one person (subjects.ts, attribute), in the passage as it is first written and as its third stage writes it, in the
-// brief, or in the record, whether or not the brief gave it first: her date of birth is his, and her erasure leaves it; and red with his made unowned beside hers: her erasure takes it.
-test('@lesson a date of birth, which is never nobody\'s, beside her name read as a place\'s, one person in the row: her erasure takes hers and leaves his, whether it comes after the first stage or the third', async () => {
-    for (const [stages, subjects, inBrief] of [[1, null, false], [3, [HER_AS_PLACE], true], [3, ['nobody'], true], [3, ['nobody'], false]] as const) {
-        const w = await stageWorld(s);
-        const namespace = 'ea'.repeat(8), [hers, his] = [`[DOB_${namespace}_1]`, `[DOB_${namespace}_2]`];
-        const text = `TEST CARD ${HER_AS_PLACE}, born ${hers}. ${BO}, born ${his}.`, other = 'TEST The cards of two guests.', attribution = subjects === null ? [] : [{ value: hers, subjects: [...subjects] }, { value: his, subjects: [BO] }];
-        const record = { type: 'event', fields: { name: 'TEST cards', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null }, participants: [{ tag: BO, role: 'guest' }],
-            statement: text, evidence: '', passage: 1, event: { from: null, to: null, label: null }, attribution };
-        const later = doubles([record], [{ passage: 1, attribution }], { title: 'TEST Cards', kind: 'minutes', summary: inBrief ? text : other, parties: [], defined_terms: [], sections: [],
-            period: null, attribution });
-        const written = await receive(s, w, { content: text, source: 'document', namespace, tier3Tags: [hers, his].map((tag) => ({ tag, personal: true })) });
-        const erased = () => erasePersonRows(s.db, { projectId: w.projectId, tags: ERASED, erasureKeys: [], pieceKeys: [] }, noMasker, undefined, { giveAgain });
-        for (const n of [1, 2, 3] as const) if (n <= stages) assert.equal((await stage(w, written, n, later)).kind, 'committed', `stage ${n}`);
-        await erased();
-        const left = without(text, [HER_AS_PLACE, hers]);
-        assert.deepEqual(await rowsOf(written), { passage: left, brief: stages === 1 ? null : inBrief ? left : other, record: stages === 1 ? null : left },
-            `after stage ${stages}, the model saying ${subjects ?? 'nothing yet'}, the brief ${inBrief ? 'holding them' : 'without them'}`);
-    }
+// @lesson -- red with a value that no rule gave an owner left unowned where the text beside it names a place alone (subjects.ts, attribute): his date of birth goes from the brief and
+// from the record with the erasure of somebody else, whom the record names.
+test('@lesson the date of birth of a row\'s one person, told in a sentence that names their town alone: the erasure of a witness leaves it in the passage, the brief and the record', async () => {
+    const w = await stageWorld(s);
+    const namespace = 'ea'.repeat(8), born = `[DOB_${namespace}_1]`, town = `[LOCATION_${'d1'.repeat(8)}]`;
+    const text = `TEST ${BO} signed the lease. Born in ${town} on ${born}.`, statement = `TEST ${BO}, born on ${born}, signed the lease before ${HER}.`, attribution = [{ value: born, subjects: [BO] }];
+    const record = { type: 'event', fields: { name: 'TEST lease', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null },
+        participants: [{ tag: BO, role: 'tenant' }, { tag: HER, role: 'witness' }], statement, evidence: '', passage: 1, event: { from: null, to: null, label: null }, attribution };
+    const later = doubles([record], [], { title: 'TEST Lease', kind: 'lease', summary: text, parties: [], defined_terms: [], sections: [], period: null, attribution: [] });
+    const written = await receive(s, w, { content: text, source: 'document', namespace, tier3Tags: [{ tag: born, personal: true }] });
+    for (const n of [1, 2, 3] as const) assert.equal((await stage(w, written, n, later)).kind, 'committed', `stage ${n}`);
+    const report = await erasePersonRows(s.db, { projectId: w.projectId, tags: ERASED, erasureKeys: [], pieceKeys: [] }, noMasker, undefined, { giveAgain });
+    assert.deepEqual(await rowsOf(written), { passage: text, brief: text, record: without(statement, [HER]) });
+    assert.deepEqual([report.valuesHers, report.valuesUnowned], [[], []], 'and his dictionary keeps it');
 });

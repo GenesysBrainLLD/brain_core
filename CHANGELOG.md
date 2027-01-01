@@ -139,10 +139,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A record that a person shared with a company stays when the person is erased, though it writes the company as a place**, as one read off
   a card's line does: it loses the person alone, `[REDACTED]` where they stood. It went whole, unlike the same record with the company's own
   tag. A person written so keeps it too. What an earlier erasure took does not come back.
-- **What a person owes goes with their erasure though their name was read as a company's or a place's**, as on a card's line. An amount, an
-  address or a date of birth is given to names read as persons' alone, so theirs was marked as nobody's, and stayed beside `[REDACTED]`. It
-  goes now where the record's type gives it to them, or where its clause, its sentence or its line names them alone, in what was written before
-  too. Beside another name, or none, it stays. What an earlier erasure left is tied to no name any more, and stays as well.
+- **An amount that follows a person's name goes with their erasure though the name was read as a company's or a place's**, as on a card's
+  line. An amount, an address or a date of birth is given to names read as persons' alone, so theirs was marked as nobody's, and stayed beside
+  `[REDACTED]`. It goes now where the record's type gives it to them, or where it follows their name in a clause that names them alone, in a
+  row that names no other place or company; in what was written before too. Anywhere else it stays, for it may be another's. What an earlier
+  erasure left is tied to no name any more, and stays as well.
 - Making a Space while the database clears up after a deletion no longer holds every other write of the installation until the clearing ends.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another

@@ -21,7 +21,7 @@ import {
 import { UNIT_MOST_ENTRIES } from '../schema/clear-vocabulary.ts';
 import { NAME_TYPES } from '../schema/columns.ts';
 import { cellsOf, placesOf } from '../ingest/document/cut.ts';
-import { isNameTag, isPersonTag } from '../ingest/document/derived.ts';
+import { handlesOf, isNameTag, isPersonTag } from '../ingest/document/derived.ts';
 import { namedByType, namesBeside, typedAttribution } from '../ingest/document/subjects.ts';
 import { lexicalText, spaceKeyOf } from '../search/lexical.ts';
 import { VERSION_INCOMPLETE, idsOf, retireUnnamed } from './documentStages.ts';
@@ -343,8 +343,9 @@ type FoundByText = { readonly byText?: 'beside' | 'alone' };
 /**
  * A row's attribution as her erasure reads it: a value written as nobody's is hers where it stands with her alone. A write's model is asked for persons, so what belongs
  * to one whose name was read as a place's or an organization's is nobody's to it, as a company's figures are. Whom it stands with says the type, by its personal values
- * (`byType`, namedByType), or else the row's `texts` (namesBeside). Where a person's tag of hers is beside it too, the model saw her, and its word stands; and of a row that
- * holds another's name in clear nothing is told, since no tag shows where.
+ * (`byType`, namedByType), or else the row's `texts` (namesBeside), but where they name another place or organization: a company's figure stands anywhere, beside its
+ * contact's name too, and a company may be read as a place. Every other name is then a person's, whom the model could have named. Where a person's tag of hers is
+ * beside it too, the model saw her, and its word stands; and of a row that holds another's name in clear nothing is told, since no tag shows where.
  */
 function standingWithHer(row: { readonly valueSubjects: unknown; readonly erasureKeys: readonly string[] }, texts: readonly string[], erasure: PersonErasure,
     byType: ReadonlyMap<string, readonly string[]> = new Map()): unknown {
@@ -352,8 +353,9 @@ function standingWithHer(row: { readonly valueSubjects: unknown; readonly erasur
     const hers: readonly string[] = erasure.tags.filter((tag) => isNameTag(tag) && !isPersonTag(tag));
     if (!entries.some(([, entry]) => entry === 'nobody') || !texts.some((text) => hers.some((tag) => text.includes(tag)))
         || row.erasureKeys.some((key) => !erasure.erasureKeys.includes(key))) return row.valueSubjects;
+    const another = handlesOf(texts).tags.some((tag) => isNameTag(tag) && !isPersonTag(tag) && !hers.includes(tag));
     return Object.fromEntries(entries.map(([value, entry]) => {
-        const names = entry === 'nobody' ? byType.get(value) ?? namesBeside(value, texts) : [];
+        const names = entry === 'nobody' ? byType.get(value) ?? (another ? [] : namesBeside(value, texts)) : [];
         return [value, names.length > 0 && names.every((name) => hers.includes(name)) ? names : entry];
     }));
 }

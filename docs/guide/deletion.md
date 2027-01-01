@@ -110,10 +110,10 @@ written `[REDACTED]` in it; so does a record that names them only by a form of t
 In each row that names them, an amount, an address or a date of birth is written `[REDACTED]` where it is theirs alone, or where it is
 given to no one. A value shared with other persons stays with them, and a value marked as no person's stays, unless it stands with them
 alone under a name read as a place's or an organization's, as on a card's line: only what belongs to a name read as a person's is marked as
-somebody's. Whom it stands with, its record's type says, or else its text, by the names of its clause, of its sentence where the clause has
-none, or of its line; beside another name, or none, it stays ([Limits](limits.md#deletion-and-erasure)). A value that no brief, type or model
-gives to anyone belongs to the row's person where the row names one person, and to no one where it names several, or where it may be that of
-its one other name: such a value goes with the erasure of any person its row names.
+somebody's. Whom it stands with, its record's type says, or else its text: their name comes before it in its clause, which names nobody
+else, and the row names no other place and no organization, whose figure it might be ([Limits](limits.md#deletion-and-erasure)). A value
+that no brief, type or model gives to anyone belongs to the row's person where the row names one person, and to no one where it names
+several: such a value goes with the erasure of any person its row names.
 Where the name of a type, or of one of its fields, holds their name left in clear, the erasure renames it `redacted_<n>`: a type takes the
 first such name no type of the project has, in all its versions, and a field the first no field of any version of its type has, one name
 for that field across the versions. The type's records follow the new names.

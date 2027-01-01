@@ -151,8 +151,9 @@ test('@lesson between a typed write\'s stages, a value its type makes hers is re
 });
 
 // @lesson -- red with a typed record's values told by its text alone (storeErasure.ts, standingWithHer's `byType`), in flight (inFlightValues) or written (herRows): no line of
-// the amount names anybody, its type does, and what she owes stays beside her name's [REDACTED]; red with it given to her wherever the record names her: another's goes; red with the
-// type read of another version, which gives the amount to the surveyor, or of any project; and red with it told of a record whose passage holds another's name in clear.
+// the amount names anybody, its type does, and what she owes stays beside her name's [REDACTED]; red with what the type says held back where the record names another place; red with it
+// given to her wherever the record names her: another's goes; red with the type read of another version, which gives the amount to the surveyor, or of any project; and red with it told
+// of a record whose passage holds another's name in clear.
 test('@lesson an amount whose type gives it to her, her name read as a place\'s: her erasure takes it from the record, in flight and written; one it gives to another name stays', async () => {
     const [herAsPlace, otherPlace] = [HER, BO.replace('b1b1', 'd1d1')].map((tag) => tag.replace('PERSON', 'LOCATION')) as [string, string];
     for (const written3 of [false, true]) {
@@ -163,7 +164,7 @@ test('@lesson an amount whose type gives it to her, her name read as a place\'s:
             period: null, succession: 'state', subject: [['berth']],
         });
         const namespace = 'b7'.repeat(8), [hers, theirs] = [`[AMOUNT_${namespace}_1]`, `[AMOUNT_${namespace}_2]`];
-        const records = [{ berth: 'Berth 4', debtor: herAsPlace, surveyor: BO, due: hers }, { berth: 'Berth 5', debtor: otherPlace, surveyor: BO, notes: `TEST ${herAsPlace} saw it.`, due: theirs }];
+        const records = [{ berth: 'Berth 4', debtor: herAsPlace, surveyor: BO, notes: `TEST Moored beside ${otherPlace}.`, due: hers }, { berth: 'Berth 5', debtor: otherPlace, surveyor: BO, notes: `TEST ${herAsPlace} saw it.`, due: theirs }];
         const rendered = renderRecords('debt_item', records, DEBT_FIELDS);
         const written = await receive(s, w, { content: rendered.text, source: 'said', namespace, tier3Tags: [hers, theirs].map((tag) => ({ tag, personal: false })),
             typed: { type: { id: DEBT_ID, version: 1 }, records, at: rendered.starts } });
