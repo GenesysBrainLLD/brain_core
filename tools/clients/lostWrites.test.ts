@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateClientKey } from '../../packages/client/src/index.ts';
 import { CLIENT_STEPS, GenesysBrainError, OPERATIONS, Secret, type OperationId, type WriteSent } from '../../packages/sdk/src/index.ts';
+import { afterCall } from '../../packages/sdk/src/client.ts';
 import { PROBLEMS } from '../../packages/surface/src/problems.ts';
 import { cuttingFront, type CuttingFront } from './testing/cuttingFront.ts';
 import { keptWorld, type Kept } from './testing/keptSession.ts';
@@ -263,4 +264,14 @@ test('@lesson a creation whose answer was lost, and whose next try finds the kep
     assert.deepEqual([gone.status, problem.code, problem.write], [7, 'unavailable', undefined], gone.stdout);
     assert.ok(problem.nextStep.endsWith(CLIENT_STEPS.perhaps_written), problem.nextStep);
     assert.ok((await apps()).every(({ appId }) => appId !== app!.appId), 'the first try deleted it');
+});
+
+// @lesson -- red with what an earlier call left said of a refusal that says it already (packages/sdk/src/client.ts, afterCall): its step said twice.
+test('@lesson a refusal that says of its own write that it may have been made is the same after an earlier call that left it so; one that does not, says it after its own step, with what the earlier was sent under', () => {
+    const refusal = (nextStep: string, write: WriteSent | null) => new GenesysBrainError({ code: 'invalid_request', action: 'fix_request', retryable: false, title: 'TEST', status: 400, nextStep, write });
+    const sent = { idempotencyKey: '7b0d9a52-6c1e-4f0b-9d3a-5e2f8c4b1a60' };
+    const open = refusal(`TEST. ${CLIENT_STEPS.written_under}`, sent);
+    assert.equal(afterCall(open, open), open);
+    const said = afterCall(refusal('TEST.', null), open);
+    assert.deepEqual([said.nextStep, said.write, said.status], [`TEST. ${CLIENT_STEPS.written_under}`, sent, 400]);
 });
