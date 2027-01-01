@@ -147,8 +147,9 @@ function keyStep(run: CliRun, what: string, made: 'key' | 'adoption' = 'key'): {
 // @lesson -- red with a key's line said to be the same write again (apps/cli/src/commands/keys.ts, lostKey): each run makes its client key anew, so
 // that the line is another request under the first one's key, refused, while a key nobody can use lives on. Red too with the core's own step said
 // before it, which has that line given again; with the key looked for by its being new, where an app's other key was made at the same time; and
-// with the line that ends it short of what the command asked, a read Space or a level, which the core refuses as another scope. And with the same
-// said of a key that the core refused, which was not made: whoever reads it looks for what is not there.
+// with the line that ends it short of what the command asked, a read Space or a level, which the core refuses as another scope, or of the end of a
+// key adopted, which a rotation puts ninety days from then. And with the same said of a key that the core refused, which was not made: whoever
+// reads it looks for what is not there.
 test('@lesson `gb` says of a key whose making had no answer one step: to look for it by its thumbprint, and the line that ends it, each run as printed -- of every permission it was asked with, issued, rotated or adopted, its answer lost or its deadline passed --; where none has it, the line given again makes one; of a dry run, that it makes none', async (t) => {
     const { world, gb, admin, projectId } = await keptWorld(t);
     const { data: [{ spaceId }] } = ok<{ data: [{ spaceId: string }] }>(await admin(['spaces', 'list']), 'gb spaces list');

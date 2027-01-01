@@ -147,9 +147,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - The Python SDK takes a whole number written with its point, `2.0`, wherever it takes one, as the TypeScript SDK does: it refused a
   document's stop handed back so.
 - `./tools/up` ends in one line that says what to do where it may not read a file of its folder, or the disk fills as it writes one: it
-  ended in a trace. Ports it cannot read are not drawn anew, which left `gb`'s profile on the old ones. Where another run holds the folder, or
-  a killed one left its processes, it says how to tell whose they are without showing their environment: the command it gave printed the
-  database's password.
+  ended in a trace. Ports it cannot read are not drawn anew, which left `gb`'s profile on the old ones. Where another run holds the folder, it
+  says how to tell whose that run is; and of the processes that a killed one left, it does so by their numbers alone: the command it gave
+  printed the whole environment of each.
 - The command that recovers an API key its store did not take, `credential_not_stored`, or an adoption's answered once already, keeps the name
   the key was asked with and its end, an adopted key's the old one's: the key it put in its place had no name, and ended 90 days later.
 - The API's description says what is so. Of `deleteMessage`, that every later answer of the thread is retired, whether it read the turn or
