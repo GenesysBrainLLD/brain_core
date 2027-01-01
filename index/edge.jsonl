@@ -3,6 +3,7 @@
 {"from_module":"apps/cli/src/adminSession.ts","to_module":"apps/cli/src/profile.ts","kind":"import-type"}
 {"from_module":"apps/cli/src/adminSession.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
 {"from_module":"apps/cli/src/adminSession.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"apps/cli/src/againClient.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/againClient.ts","to_module":"packages/sdk/src/client.ts","kind":"import"}
 {"from_module":"apps/cli/src/againClient.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/args.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
@@ -19,7 +20,6 @@
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/auth.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
-{"from_module":"apps/cli/src/commands/auth.ts","to_module":"packages/surface/src/problems.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/chat.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/chat.ts","to_module":"apps/cli/src/commands/memories.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/chat.ts","to_module":"apps/cli/src/commands/search.ts","kind":"import"}
@@ -46,6 +46,7 @@
 {"from_module":"apps/cli/src/commands/keys.ts","to_module":"apps/cli/src/keysHere.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/keys.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/keys.ts","to_module":"apps/cli/src/store.ts","kind":"import"}
+{"from_module":"apps/cli/src/commands/keys.ts","to_module":"packages/sdk/src/client.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/keys.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/keys.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/local.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
@@ -137,7 +138,6 @@
 {"from_module":"apps/cli/src/main.ts","to_module":"apps/cli/src/text.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/main.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
-{"from_module":"apps/cli/src/main.ts","to_module":"packages/surface/src/problems.ts","kind":"import"}
 {"from_module":"apps/cli/src/mcp/server.ts","to_module":"apps/cli/src/done.ts","kind":"import"}
 {"from_module":"apps/cli/src/mcp/server.ts","to_module":"apps/cli/src/nextLine.ts","kind":"import"}
 {"from_module":"apps/cli/src/mcp/server.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
