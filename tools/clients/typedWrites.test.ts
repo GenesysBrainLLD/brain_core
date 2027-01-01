@@ -15,6 +15,8 @@ import { serveMcp } from '../../apps/cli/src/mcp/server.ts';
 import { describeCommand } from '../../apps/cli/src/commands/describe.ts';
 import { PATTERNS } from '../../apps/cli/src/context.ts';
 import { ownFlags } from '../../apps/cli/src/main.ts';
+import { printRefusal } from '../../apps/cli/src/output.ts';
+import { heldWords } from '../../packages/surface/src/heldWords.ts';
 import { extractedVersion } from './testing/catalog.ts';
 import { ok, personMakesAgent, personMakesWorkspace } from './testing/person.ts';
 import { PERSON, clientsWorld, type ClientsWorld } from './testing/world.ts';
@@ -159,6 +161,18 @@ test('@lesson through the CLI: a type refused for a common word read as a name s
     }
     assert.ok(!/Quarrowdesk|4111111111111111/u.test(JSON.stringify(world.h.lines)), 'no line of the core\'s');
     assert.equal(Object.keys(await catalogOf(world, (await world.h.scratch.sql<Array<{ id: string }>>`SELECT project_id AS id FROM core.projects`)[0]!.id)).length, 0, 'nothing written');
+});
+
+// @lesson -- red with a type's id printed as the words read in it (apps/cli/src/output.ts, printRefusal): of a next version, named by its type's id,
+// the name read is the catalog's, and who declares it would look for an organization in `typ_...`.
+test('@lesson of a next version refused for the name the catalog gives its type, the id its line names it by is none of the words; a field\'s name is', () => {
+    const issue = (path: string) => ({ path, code: 'identifier_masked', message: heldWords('ORGANIZATION') });
+    const refused = new GenesysBrainError({ code: 'type_holds_data', action: 'fix_request', retryable: false, status: 422, title: 'TEST', problem: { issues: [issue('/typeId'), issue('/fields/0/name')] } });
+    let said = '';
+    printRefusal({ out: () => {}, err: (text) => { said += text; } }, 'json', refused, null, { typeId: `typ_${'0a'.repeat(12)}`, fields: [{ name: 'quarrowdesk' }] });
+    assert.deepEqual(said.split('\n').filter((line) => line.startsWith('gb: issue: ')), [
+        "gb: issue: body /typeId: identifier_masked: read as an organization's name", 'gb: issue: body /fields/0/name: identifier_masked: read as an organization\'s name: "quarrowdesk"',
+    ], said);
 });
 
 // @lesson -- red with a list of objects or of lists parted at its commas (apps/cli/src/args.ts): every declaration by the CLI refused 400, each

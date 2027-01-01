@@ -394,7 +394,8 @@ export function printRefusal(streams: Streams, format: Format, error: GenesysBra
         // A later release's issue may say its place otherwise than by either: its code and its words, no place.
         const place = typeof issue.name === 'string' ? [issue.in, issue.name].filter((part) => typeof part === 'string' && part !== '').join(' ')
             : typeof issue.path === 'string' ? `body ${issue.path}` : '';
-        const words = error.code === 'type_holds_data' && typeof issue.path === 'string' ? wordsHeld(issue.message, sentAt(sent, issue.path)) : null;
+        // Of a version declared by its type's id, the name read is the catalog's, which the line did not write: the id is none of the words.
+        const words = error.code === 'type_holds_data' && typeof issue.path === 'string' && issue.path !== '/typeId' ? wordsHeld(issue.message, sentAt(sent, issue.path)) : null;
         say`gb: issue: ${place === '' ? '' : `${place}: `}${issue.code}${message}${words === null ? '' : `: "${words}"`}`;
     }
     // The request it answers, whose line whoever runs the installation finds by this id: the SDK's reading of GB-Request-Id.
