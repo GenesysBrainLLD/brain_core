@@ -12,8 +12,8 @@ import type { DocumentBrief } from './brief.ts';
 import { MASKED_TEXT_RULES, byCodePoint, textsOf, type GeneratingModel } from './derived.ts';
 import type { Period } from './periods.ts';
 import {
-    MAX_RECORDS, PART_CHARS, PART_RECORDS, PART_ROWS, RECORDS_CALLER, SECTION_CHARS, TYPES_AS_DATA, askForRecords, beginningIn, coverageOf, halvesOf, inRuns, lessThoseIn, maskRecords,
-    partsOf, restOf, sectionsOf, spanOf, typedRecordRead, unitKeyOctets, upTo, withEveryValue, type Answered, type Asked, type CallInput, type Part, type RecordRow, type SectionRecords,
+    CUT_CHARS, CUT_ROWS, MAX_RECORDS, PART_LIKELY, PART_RECORDS, RECORDS_CALLER, SECTION_CHARS, TYPES_AS_DATA, askForRecords, coverageOf, gather, leftBy, maskRecords,
+    sectionsOf, smallerThan, subjectsOf, typedRecordRead, unitKeyOctets, wholeOf, writtenOf, type Answered, type Asked, type CallInput, type Part, type PassageSaid, type RecordRow, type SectionRecords,
 } from './records.ts';
 import { recordChk, valueSubjectsOk } from './testing/checks.ts';
 import { MaskerRefused } from '../../masker/channel.ts';
@@ -59,11 +59,17 @@ function record(type: string, fields: Record<string, unknown>, more: Record<stri
     };
 }
 
-/** The records of one call of a section, or of the part of it asked for: asked, then masked and shaped. */
-async function extractRecords(ports: { readonly model: GeneratingModel; readonly maskDerived: MaskDerived }, input: CallInput): Promise<SectionRecords & Pick<Answered, 'reach'>> {
+/** The records of one call of a section, or of the part of it asked for: asked, then masked and shaped; and whose its passages' values are by it. */
+async function extractRecords(ports: { readonly model: GeneratingModel; readonly maskDerived: MaskDerived }, input: CallInput) {
     const answered = await askForRecords(ports.model, input);
-    return { ...(await maskRecords(ports.maskDerived, input, [answered]))[0]!, reach: answered.reach };
+    const result = await maskRecords(ports.maskDerived, input, answered);
+    return { ...result, passageSubjects: subjectsIn(input.section, result) };
 }
+/** Whose the values of a section's passages are, by one reading of it alone. */
+const subjectsIn = (section: readonly SourcePassage[], ...read: readonly SectionRecords[]) => new Map(section.flatMap((p) => {
+    const heard = read.flatMap(({ passages }) => passages.get(p.ordinal) ?? []);
+    return heard.length === 0 ? [] : [[p.ordinal, subjectsOf(p, heard)] as const];
+}));
 
 async function extract(records: readonly unknown[], options: {
     readonly section?: readonly SourcePassage[]; readonly passages?: readonly unknown[]; readonly script?: Parameters<typeof maskerDouble>[0];
@@ -97,156 +103,167 @@ test('sections: consecutive passages in their order, up to SECTION_CHARS each, a
     assert.deepEqual(sectionsOf([]), []);
 });
 
-/** A part as a call shows it: each stretch's passage, and what of its text it holds. */
-const wordsIn = (part: Part): ReadonlyArray<readonly [number, string]> => part.map(({ passage: p, start, end }) => [p.ordinal, p.text.slice(start, end)]);
-/** A passage of prose of `chars` characters, in lines of `line`. */
-const prose = (ordinal: number, chars: number, line = 90): SourcePassage => passage(ordinal, 1, 'w'.repeat(chars).replace(new RegExp(`(.{${line - 1}}).`, 'gu'), '$1\n'));
+/** A part as its stretches: each one's passage, and what of its text it holds. */
+const wordsIn = (part: Part): ReadonlyArray<readonly [number, string]> => part.map(({ passage: p, start, end }) => [p.ordinal, p.text.slice(start, end).trim()]);
+const textIn = (part: Part): string => wordsIn(part).map(([, text]) => text).join('\n');
 /** A table of `rows` lines under its heading, each one a fact. */
 const rowsOf = (ordinal: number, rows: number): SourcePassage => tablePassage(ordinal, 1, 1, [['Item', 'Price'], ...Array.from({ length: rows }, (_, k) => [`item ${k}`, String(k)])], 'Prices');
+/** What a call answers of a section, or of a part of it, each record a finding that rests on the words given. */
+const answering = async (section: readonly SourcePassage[], cited: ReadonlyArray<readonly [passage: number, evidence: string, over?: Record<string, unknown>]>, part?: Part, passages: readonly unknown[] = []): Promise<Answered> =>
+    askForRecords(modelDouble({ records: cited.map(([ordinal, evidence, over], k) => record('finding', { topic: 'notes', finding: evidence }, { evidence, passage: ordinal, statement: `TEST ${k}`, ...over })), passages }).model,
+        { section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, ...(part === undefined ? {} : { asked: { part } }) });
 
-// @lesson -- red with the lines of a table not told apart (cutInParts, without rowsIn): 70 facts are one answer, the seconds of 70 records; red with a
-// passage past the bound asked whole (runsOf): 9,000 characters are one; red with a part begun at the next passage's second line: text read by none.
-test('@lesson a section\'s parts hold the whole of it, in its order, each of no more than PART_CHARS characters and PART_ROWS lines of a table, a passage cut only where it is past either, at the end of a line', () => {
-    const section = [prose(1, 1_200), prose(2, 1_200), rowsOf(3, 70), prose(4, 9_000), passage(5, 1, 'x'.repeat(4_000)), prose(6, 500)];
-    const parts = partsOf([section], 48)[0]!;
-    for (const one of section) {
-        const held = parts.flat().filter((stretch) => stretch.passage === one);
-        assert.equal(held.map(({ start, end }) => one.text.slice(start, end)).join('\n'), one.text, `passage ${one.ordinal} whole, cut at its lines' ends`);
-        if (one.ordinal === 1 || one.ordinal === 2 || one.ordinal === 6) assert.equal(held.length, 1, `passage ${one.ordinal}, within the bounds, is not cut`);
-    }
-    assert.deepEqual(parts.flat().map((stretch) => stretch.passage.ordinal), [1, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 6], 'in the text\'s order');
-    for (const part of parts) {
-        const words = wordsIn(part);
-        const chars = words.reduce((sum, [, text]) => sum + text.length, 0);
-        assert.ok(chars <= PART_CHARS || (words.length === 1 && !words[0]![1].includes('\n')), `${chars} characters: a line past the bound alone is not cut`);
-        assert.ok(part.filter((stretch) => stretch.passage.isTable).reduce((sum, { passage: p, start, end }) => sum + p.text.slice(start, end).split('\n').length, 0) <= PART_ROWS);
-    }
-    // A version whose tables hold more lines than `most` parts of them: cut by its characters alone.
-    assert.equal(partsOf([section], parts.length - 1)[0]!.flat().filter((stretch) => stretch.passage.ordinal === 3).length, 1, 'the table whole');
+// @lesson -- red with what an answer passed over left out (leftBy, `left`): the row it skipped is asked of nobody; red with what its last record rests on left
+// out: a row that states two facts gives one; red with prose cut at its lines alone (piecesOf): a sentence passed over in a paragraph that others were cited of
+// is lost.
+test('@lesson what a full answer leaves is every line of a table and every sentence of prose that none of its records rests on, passed over or past its end, and what the last one rests on', async () => {
+    const table = rowsOf(1, 6);
+    const notes = passage(2, 1, 'The roof was mended. The gate was painted, and it was greased. Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.');
+    const section = [table, notes];
+    const answer = await answering(section, [[1, 'item 0 | 0'], [1, 'item 2 | 2'], [1, 'item 3 | 3'], [1, 'item 4 | 4'], [1, 'item 5 | 5'], [2, 'The roof was mended.'], [2, 'The gate was painted']]);
+    const left = leftBy(wholeOf(section), answer.read);
+    assert.deepEqual(left.flatMap(({ part }) => wordsIn(part)), [[1, 'Prices\nItem | Price'], [1, 'item 1 | 1'], [2, 'The gate was painted, and it was greased. Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.']]);
+    // Nothing new came of it: the words it stops on are given up, and the rest is left.
+    assert.deepEqual(leftBy(wholeOf(section), answer.read, false).flatMap(({ part }) => wordsIn(part)).at(-1), [2, 'Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.']);
+    // A part read on leaves of itself alone; where the last record rests on its last words, those; and where none rests on words of it, what it left is not known.
+    const part = left[0]!.part;
+    assert.deepEqual(leftBy(part, (await answering(section, [[1, 'item 1 | 1'], [2, 'Nobody came.']], part)).read).flatMap(({ part: each }) => textIn(each)),
+        ['Prices\nItem | Price\nThe gate was painted, and it was greased. Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.']);
+    assert.deepEqual(leftBy(part, (await answering(section, [[1, 'item 3 | 3'], [2, 'words of its own']], part)).read), [], 'records of other words than the part\'s');
 });
 
-// @lesson -- red with a passage's runs that follow one another left apart in a part (cutInParts, joined): a part holds a passage once to whoever reads it, by
-// its last run, and the records on the rows of the others are dropped, counted among those that rest on nothing and told to nobody.
-test('@lesson a part holds each passage once, in one stretch, whatever the lengths of a table\'s rows; and a record on each row of it is kept', async () => {
-    let seed = 11;
-    const drawn = (n: number): number => { seed = (seed * 48_271) % 2_147_483_647; return seed % n; };
-    let several = 0;
-    for (let round = 0; round < 200; round += 1) {
-        // Rows of a few characters and rows of hundreds, in a table of its own between two passages of prose.
-        const rows = Array.from({ length: 4 + drawn(40) }, (_, k) => [`row ${k}`, drawn(3) === 0 ? 'long '.repeat(20 + drawn(120)).trim() : 'short']);
-        const table = tablePassage(2, 1, 1, rows);
-        const section = [passage(1, 1, 'Before the table.'), table, passage(3, 1, 'After it.')];
-        const parts = partsOf([section], 48)[0]!;
-        for (const part of parts) assert.equal(new Set(part.map((stretch) => stretch.passage.ordinal)).size, part.length, `round ${round}: a passage once`);
-        assert.equal(parts.flat().filter((stretch) => stretch.passage === table).map(({ start, end }) => table.text.slice(start, end)).join('\n'), table.text, `round ${round}: every row`);
-        for (const part of parts) {
-            const own = part.find((stretch) => stretch.passage === table);
-            const lines = own === undefined ? [] : table.text.slice(own.start, own.end).split('\n');
-            if (lines.length > 1 && lines.some((line) => line.length > 400) && lines.some((line) => line.length < 20)) several += 1;
-            if (lines.length === 0 || round % 20 !== 0) continue;
-            const answer = lines.map((line) => record('finding', { topic: 'rows', finding: line.slice(0, 20) }, { evidence: line, passage: 2 }));
-            const { result } = await extract(answer, { section, asked: { part } });
-            assert.deepEqual([result.records.map((row) => row.evidence), result.counts.noPassage], [lines, 0], `round ${round}`);
-        }
-    }
-    assert.ok(several > 20, `the control: ${several} parts of long rows and short ones`);
+// @lesson -- red with what is left asked in one part (leftBy, `evenly`): the seconds of a hundred records; red with a table's lines told as its prose's were
+// (`given`): a list after a page of text is one part; red with what was passed over weighed as what is to come: a page of headings makes parts of its own.
+test('@lesson what is left is asked in as many parts as the records to come are likely to fill, by what the lines and the sentences read so far gave, as even as they allow, and holds all of it, once, in its order', async () => {
+    const [long, letter] = [rowsOf(1, 124), passage(2, 1, Array.from({ length: 40 }, (_, k) => `Sentence ${k} of it.`).join(' '))];
+    const first = Array.from({ length: 25 }, (_, k): [number, string] => [1, `item ${k} | ${k}`]);
+    // 25 records on 27 lines: the 99 rows left and the one it stops on are likely 92.6, in six parts.
+    const left = leftBy(wholeOf([long]), (await answering([long], first)).read);
+    assert.deepEqual([left.length, left.length === Math.ceil(100 * 25 / 27 / PART_LIKELY)], [6, true]);
+    for (const { part, likely } of left) assert.ok(likely <= PART_LIKELY && Math.abs(textIn(part).split('\n').length - 100 / 6) < 3, `${likely} likely, ${textIn(part).split('\n').length} lines`);
+    assert.equal(left.map(({ part }) => textIn(part)).join('\n'), ['Prices', 'Item | Price', ...Array.from({ length: 100 }, (_, k) => `item ${24 + k} | ${24 + k}`)].join('\n'));
+    // Prose that gave a record every second sentence; then a table of which no line was read, a line of it likely a record.
+    const half = Array.from({ length: 10 }, (_, k): [number, string] => [2, `Sentence ${2 * k} of it.`]);
+    const mixed = leftBy(wholeOf([letter, rowsOf(3, 34)]), (await answering([letter, rowsOf(3, 34)], half)).read);
+    const likely = mixed.reduce((sum, one) => sum + one.likely, 0);
+    assert.ok(Math.abs(likely - (22 * 10 / 19 + 36)) < 0.01, `${likely}: twenty-two sentences at ten in nineteen, and thirty-six lines`);
+    assert.equal(mixed.length, 3);
+    // Passed over, they weigh nothing: what the last record rests on is all that is likely to come.
+    const over = leftBy(wholeOf([letter]), (await answering([letter], [[2, 'Sentence 39 of it.']])).read);
+    assert.deepEqual([over.length, over[0]!.likely], [1, 1 / 40]);
 });
 
-test('a part in two halves, in runs, and up to and past a place of it, holds what the part held, none of it twice; a part of one line is not cut', () => {
-    const table = rowsOf(3, 40);
-    const part: Part = [{ passage: prose(1, 300), start: 0, end: 300 }, { passage: table, start: table.lines[11]!.start, end: table.text.length }];
-    const held = (of: readonly Part[]) => of.flat().map(({ passage: p, start, end }) => p.text.slice(start, end)).join('\n');
-    const halves = halvesOf(part)!;
-    assert.equal(held(halves), held([part]));
-    const [first, second] = halves.map((half) => wordsIn(half).reduce((sum, [, text]) => sum + text.length, 0)) as [number, number];
-    assert.ok(Math.abs(first - second) < 90, `${first} and ${second} characters`);
-    for (const n of [1, 2, 3, 5]) assert.deepEqual([inRuns(part, n).length, held(inRuns(part, n))], [n, held([part])]);
-    assert.equal(halvesOf([{ passage: passage(5, 1, 'x'.repeat(900)), start: 0, end: 900 }]), null);
-    // Cut at the end of a line: up to there, and what is left.
-    const at = { ordinal: 3, at: table.lines[20]!.end };
-    assert.deepEqual(wordsIn(upTo(part, at)).map(([ordinal]) => ordinal), [1, 3]);
-    assert.equal(wordsIn(restOf(part, at)!)[0]![1].trimStart(), table.text.slice(table.lines[21]!.start));
-    assert.equal(wordsIn(upTo(part, at)).map(([, text]) => text).join('\n') + wordsIn(restOf(part, at)!)[0]![1], held([part]));
-    assert.equal(restOf(part, { ordinal: 3, at: table.text.length }), null, 'nothing is left past the end');
+// @lesson -- red with a part cut in two whatever its length (smallerThan): the half of a section is cut as it was, and its facts come after the job's end.
+test('@lesson a part whose call was cut is asked again in smaller ones: as many as CUT_CHARS characters and CUT_ROWS lines of a table make of it, two at the least; one sentence, or one line of a table, is not cut', () => {
+    const letter = passage(1, 1, Array.from({ length: 200 }, (_, k) => `Sentence ${k} of a long letter, as it was written then.`).join(' '));
+    const held = (parts: readonly Part[]) => parts.map(textIn).join(' ');
+    const ofLetter = smallerThan(wholeOf([letter]))!;
+    assert.equal(ofLetter.length, Math.ceil(letter.text.length / CUT_CHARS));
+    assert.equal(held(ofLetter), letter.text, 'the whole of it, once');
+    for (const part of ofLetter) assert.ok(textIn(part).length < CUT_CHARS * 1.1);
+    const ofTable = smallerThan(wholeOf([rowsOf(2, 70)]))!;
+    assert.equal(ofTable.length, Math.ceil(72 / CUT_ROWS));
+    assert.deepEqual(smallerThan(wholeOf([passage(1, 1, 'One. Two. Three. Four.')]))!.map(textIn), ['One. Two.', 'Three. Four.']);
+    for (const one of [passage(1, 1, 'w'.repeat(9_000)), passage(1, 1, 'One sentence alone.\n\n'), tablePassage(1, 1, 1, [['One. Two.', 'three']])]) assert.equal(smallerThan(wholeOf([one])), null);
 });
 
-// @lesson -- red with the words of a part looked for from its passage's start (askForRecords, `at`): a line the table writes twice rests on the first
-// for both parts; red with the rest of the section's facts kept: the fact on 2021 is written by the part that holds it and by the one that does not.
-test('@lesson a call asked for a part is shown the section whole and the part after it, the same to the character for every part but what follows the break; its records rest on the part\'s own words, another part\'s dropped, counted; and how far they reach is told', async () => {
-    const table = tablePassage(4, 2, 1, [['Year', 'Note'], ['2021', 'kept'], ['again', 'same'], ['2022', 'kept'], ['again', 'same']], 'Notes');
+// @lesson -- red with the part shown before the section, or the section cut to it: the calls share no start, and a table's row is read without its columns'
+// names; red with a break in a call that no other follows (recordsPrompt, `repeated`): a section read in one call pays to be kept for nobody.
+test('@lesson a call asked for a part is shown the section whole and the part after it, and the statements written already of the part; the calls that share the section break after it, and a section asked whole nowhere', async () => {
+    const table = tablePassage(4, 2, 1, [['Year', 'Note'], ['2021', 'kept'], ['2022', 'kept']], 'Notes');
     const section = [...LEASE, table];
-    const stretch = (from: number, to: number): Part => [{ passage: table, start: table.lines[from]!.start, end: table.lines[to]!.end }];
-    const note = (text: string, over: Record<string, unknown> = {}) => record('finding', { topic: 'notes', finding: text }, { evidence: text, passage: 4, ...over });
-    const [early, late] = [stretch(1, 2), stretch(3, 4)];
-    const answer = [note('2022 | kept'), note('again | same'), note('2021 | kept'), note('of another passage', { passage: 1, evidence: 'Lease of the depot' })];
-    const asked = await extract(answer, { section, asked: { part: late, most: 7 } });
-    // Words that run over the end of a part are of the part they begin in, and of no other.
-    const across = note('again | same\n2022 | kept');
-    const [begun, ended] = [await extract([across], { section, asked: { part: early } }), await extract([across], { section, asked: { part: late } })];
-    assert.deepEqual([begun.result.records.map((row) => at(row, section)), ended.result.records.length, ended.result.counts.noPassage], [['again | same\n2022 | kept'], 0, 1]);
-    assert.deepEqual(asked.result.records.map((row) => row.evidence), ['2022 | kept', 'again | same']);
-    assert.equal(asked.result.counts.noPassage, 2, 'of the other part\'s line, and of a passage of none of the part');
-    assert.deepEqual(asked.result.records.map((row) => at(row, section)), ['2022 | kept', 'again | same'], 'the span locates the words');
-    assert.ok(asked.result.records[1]!.evidenceSpan!.start > table.lines[3]!.start, 'in the part, not where the table first writes them');
-    assert.deepEqual(asked.result.reach, { last: { ordinal: 4, at: table.lines[4]!.start }, end: { ordinal: 4, at: table.lines[4]!.end } });
-    const other = await extract([note('2021 | kept')], { section, asked: { part: [{ passage: LEASE[2]!, start: 0, end: LEASE[2]!.text.length }, ...early], most: 7 } });
-    assert.equal(other.result.records.length, 1, 'the control: a part of two passages');
-    const [one, two] = [other.model.calls[0]!, asked.model.calls[0]!];
-    const [cut] = two.cacheBreaks as readonly number[];
+    const [early, late] = [1, 2].map((line): Part => [{ passage: table, start: table.lines[line]!.start, end: table.lines[line]!.end }]) as [Part, Part];
+    const [one, two] = [await extract([], { section, asked: { part: early, most: 7, shared: true } }), await extract([], { section, asked: { part: [{ passage: LEASE[2]!, start: 0, end: LEASE[2]!.text.length }, ...late], shared: true, written: ['TEST said "so"'] } })]
+        .map(({ model }) => model.calls[0]!) as [ReturnType<typeof modelDouble>['calls'][number], ReturnType<typeof modelDouble>['calls'][number]];
+    const [cut] = one.cacheBreaks as readonly number[];
     assert.deepEqual([one.cacheBreaks, one.schema], [two.cacheBreaks, two.schema], 'one schema and one break, whatever the part');
     assert.equal(one.prompt.slice(0, cut), two.prompt.slice(0, cut));
-    for (const p of section) assert.ok(two.prompt.slice(0, cut).includes(p.text), `the section whole before the break: passage ${p.ordinal}`);
-    assert.ok(two.prompt.slice(cut).includes('<part>\n<passage ordinal="4" page="2">\n2022 | kept\nagain | same\n</passage>\n</part>') && !two.prompt.slice(cut).includes('2021'));
-    assert.ok(two.prompt.includes('at most 7:'), 'the most records it is asked for');
-    // The section whole: one showing of it, no part and no break.
-    const whole = (await extract([], { section })).model.calls[0]!;
-    assert.deepEqual([whole.cacheBreaks, whole.prompt.includes('<part>'), whole.prompt.includes(`at most ${PART_RECORDS}:`)], [[], false, true]);
-    assert.equal((await extract([], { section })).result.reach, null);
+    for (const p of section) assert.ok(one.prompt.slice(0, cut).includes(p.text), `the section whole before the break: passage ${p.ordinal}`);
+    assert.ok(one.prompt.slice(cut).includes('<part>\n<passage ordinal="4" page="2">\n2021 | kept\n</passage>\n</part>\n\nExtract') && !one.prompt.slice(cut).includes('2022'));
+    assert.ok(one.prompt.includes('at most 7:'), 'the most records it is asked for');
+    assert.ok(two.prompt.slice(cut).includes('</part>\nALREADY WRITTEN of this part') && two.prompt.slice(cut).includes('["TEST said \\"so\\""]'));
+    const [alone, whole] = [await extract([], { section, asked: { part: early } }), await extract([], { section })].map(({ model }) => model.calls[0]!);
+    assert.deepEqual([alone!.cacheBreaks, whole!.cacheBreaks, whole!.prompt.includes('<part>'), whole!.prompt.includes(`at most ${PART_RECORDS}:`)], [[], [], false, true]);
 });
 
-// @lesson -- red with what is left read on from the last record's words in a table (askForRecords, `last`): a row that states two facts is shown from its
-// second cell; red with a record read again kept beside the later answer's (lessThoseIn), or counted as dropped.
-test('@lesson where the last record of an answer begins is told, its row\'s start in a table and its own words\' in prose; and the records from there on are those a later answer takes the place of', async () => {
-    const table = tablePassage(4, 2, 1, [['Year', 'Note'], ['2021', 'kept'], ['2022', 'lost']], 'Notes');
-    // A letter of two UTF-16 units and one code point before the words: a record's span is told in the second, a part's stretch in the first.
-    const said = passage(5, 2, `${String.fromCodePoint(0x1d4b3)} The roof was mended in May. The gate was painted in June and in July.`);
-    const section = [...LEASE, table, said];
-    const note = (text: string, ordinal: number) => record('finding', { topic: 'notes', finding: text }, { evidence: text, passage: ordinal });
-    const part: Part = [table, said].map((one) => ({ passage: one, start: 0, end: one.text.length }));
-    const inTable = await extract([note('2021 | kept', 4), note('lost', 4)], { section, asked: { part } });
-    assert.deepEqual(inTable.result.reach, { last: { ordinal: 4, at: table.lines[2]!.start }, end: { ordinal: 4, at: table.lines[2]!.end } });
-    const answer = [note('2021 | kept', 4), note('The roof was mended in May.', 5), note('The gate was painted in June', 5), note('painted in June and in July', 5)];
-    const inProse = await extract(answer, { section, asked: { part } });
-    const from = said.text.indexOf('painted');
-    assert.deepEqual(inProse.result.reach, { last: { ordinal: 5, at: from }, end: { ordinal: 5, at: said.text.length - 1 } });
-    // The words of one record may begin before those of the one before it: where the last begins, and where the furthest of them all end.
-    const back = await extract([answer[3]!, answer[2]!], { section, asked: { part } });
-    assert.deepEqual(back.result.reach, { last: { ordinal: 5, at: said.text.indexOf('The gate') }, end: { ordinal: 5, at: said.text.length - 1 } });
-    const rest = restOf(part, { ordinal: 5, at: said.text.indexOf('The gate') })!;
-    const answered = await askForRecords(modelDouble({ records: answer, passages: [] }).model, {
-        section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, asked: { part },
-    });
-    assert.equal(beginningIn(answered, rest), 2);
-    const less = lessThoseIn(inProse.result, [rest]);
-    assert.deepEqual(less.records.map((row) => row.evidence), ['2021 | kept', 'The roof was mended in May.']);
-    assert.deepEqual([less.counts.answered - less.counts.kept, less.counts.kept, less.typed.get('finding')], [0, 2, { answered: 2, kept: 2 }], 'none of them dropped');
-    assert.equal(lessThoseIn(inProse.result, [part.slice(0, 1)]).records.length, 3, 'of another passage, its own alone');
+// @lesson -- red with a record's words looked for as the model wrote them (askForRecords, placeOf): those a line's end breaks rest on nothing, and two answers
+// each write the record; red with each looked for from its passage's start: of a sentence that stands three times every record rests on the first.
+test('@lesson a record rests on its words wherever they stand in its passage, whatever white space the text has between them, its evidence the text\'s own; a sentence cited again is the next of its like; and words that only another part of the section holds are as good', async () => {
+    const said = passage(5, 2, `${String.fromCodePoint(0x1d4b3)} The gate was\n  painted in June. It rained. The gate was painted in June. 契約は\n終了した。It rained.`);
+    const section = [...LEASE, said];
+    const cited = async (words: readonly string[], part?: Part) => {
+        const { result } = await extract(words.map((evidence) => record('finding', { topic: 'notes', finding: 'f' }, { evidence, passage: 5 })), { section, asked: part === undefined ? {} : { part } });
+        for (const row of result.records) assert.equal(at(row, section), row.evidence, 'the span locates it, in code points');
+        return result.records.map((row) => [row.evidence, row.evidenceSpan?.start]);
+    };
+    const [broken, whole, dry] = ['The gate was\n  painted in June.', 'The gate was painted in June.', 'It rained.'];
+    const place = (words: string, from = 0) => [...said.text.slice(0, said.text.indexOf(words, from))].length;
+    assert.deepEqual(await cited([whole, dry, whole, '契約は終了した。', dry, dry]), [[broken, 2], [dry, place(dry)], [whole, place(whole)], ['契約は\n終了した。', place('契約は')],
+        [dry, place(dry, said.text.lastIndexOf(dry))], [dry, place(dry, said.text.lastIndexOf(dry))]], 'in turn, and the last again where none is left');
+    assert.deepEqual(await cited([dry, whole]), [[dry, place(dry)], [whole, place(whole)]]);
+    assert.deepEqual(await cited(['契約は終了した。', broken]), [['契約は\n終了した。', place('契約は')], [broken, 2]], 'an answer out of the text\'s order');
+    // A part that begins past the first of its like rests on the next; words the part does not hold, on those another part does.
+    const late: Part = [{ passage: said, start: said.text.indexOf(whole), end: said.text.length }];
+    assert.deepEqual(await cited([dry, whole], late), [[dry, place(dry, said.text.lastIndexOf(dry))], [whole, place(whole)]]);
+    assert.deepEqual(await cited([broken.slice(0, 20)], [{ passage: LEASE[0]!, start: 0, end: 9 }]), [[broken.slice(0, 20), 2]]);
+    assert.deepEqual(await cited(['The gate was closed.']), [[null, undefined]]);
 });
 
-// @lesson -- red with a part's values the passage's alone (maskRecords, passageSubjects over the whole text): the parts of one passage give a value of the
-// other's to its persons, unowned, over what the call that read it said.
-test('@lesson a passage read in two parts gives each value of its text the subjects the part that holds it gave; one of no part, as its persons alone give it', async () => {
+// @lesson -- red with a record taken for its like by its words alone (fuller): a sentence that states two things gives one; red with the first's taken out
+// whatever the later answer holds: the record the second leaves out is written by neither; red with the emptier of two kept: a value one of them gave is lost.
+test('@lesson two answers of a section are one reading: a record both give once, the one that states more, and counted once; two facts of one sentence, two like sentences and a record that one leaves out all kept, in the text\'s order', async () => {
+    const said = passage(5, 2, 'The gate and the roof were painted. It rained. It rained. The lamp was lit.');
+    const section = [...LEASE, said];
+    const painted = (what: string, over: Record<string, unknown> = {}) => [5, 'The gate and the roof were painted.', { fields: { topic: what, finding: 'painted', method: null, claimed_by: null }, ...over }] as [number, string, Record<string, unknown>];
+    const rained = [5, 'It rained.', { fields: { topic: 'weather', finding: 'rain', method: null, claimed_by: null } }] as [number, string, Record<string, unknown>];
+    const first = await answering(section, [painted('gate'), rained, rained]);
+    const late: Part = [{ passage: said, start: said.text.lastIndexOf('It rained.'), end: said.text.length }];
+    const second = await answering(section, [rained, [5, 'The lamp was lit.'], painted('roof'), painted('gate', { fields: { topic: 'gate', finding: 'painted', method: 'by hand', claimed_by: null }, statement: 'TEST more' })], late);
+    const both = gather(first, second);
+    const told = (of: Answered) => of.read.map(({ words, generated }) => [words!.start, generated.fields.topic, generated.fields.method ?? null]);
+    assert.deepEqual(told(both), [[0, 'gate', 'by hand'], [0, 'roof', null], [36, 'weather', null], [47, 'weather', null], [58, 'notes', null]]);
+    assert.deepEqual([both.counts.answered, both.typed.get('finding')!.answered], [5, 5], 'seven answered, two of them again');
+    assert.deepEqual(told(gather(second, first)).map(String).sort(), told(both).map(String).sort(), 'whichever came first');
+    assert.deepEqual(told(gather(first, await answering(section, []))), told(first), 'what a later answer leaves out stays');
+    assert.equal(gather(null, first), first);
+    // Another mark, another day or another person is another fact; one that states nothing is told by its statement.
+    for (const over of [{ mark: { asserts: 'ends', fields: null } }, { event: { from: '2026-05-03', to: null, label: null } }, { fields: { topic: 'gate', finding: 'repainted', method: null, claimed_by: null } }]) {
+        const one = await answering(section, [painted('gate', { event: { from: '2026-05-04', to: null, label: null } })]);
+        assert.equal(gather(one, await answering(section, [painted('gate', over)])).read.length, 2, JSON.stringify(over));
+    }
+    const nothing = (statement: string) => [5, 'The lamp was lit.', { fields: {}, statement }] as [number, string, Record<string, unknown>];
+    assert.deepEqual(gather(await answering(section, [nothing('TEST a')]), await answering(section, [nothing('TEST b'), nothing('TEST a')])).read.map(({ generated }) => generated.statement), ['TEST a', 'TEST b']);
+    // What its next call is told of: the statements of the records that rest on its part, and of one whose words stand nowhere in a passage of it.
+    const lost = await answering(section, [painted('gate'), rained, [5, 'words of its own'], [1, 'words of its own']]);
+    assert.deepEqual(writtenOf(lost, [{ passage: said, start: 30, end: 40 }]), ['TEST 0', 'TEST 1', 'TEST 2']);
+    assert.deepEqual([writtenOf(lost, late), writtenOf(null, late)], [['TEST 2'], []]);
+});
+
+// @lesson -- red with the first answer's word kept of a value (subjectsOf, without saidTogether): the same sum in a payroll's total and in somebody's pay is
+// nobody's, and stays past her erasure; red with what no call said told as said: a value of a stretch left unread is nobody's.
+test('@lesson whose a passage\'s value is, every answer of its section says together, in whatever order and number they came, a record of two answers too; a value that none says is its persons\' as they alone give it', async () => {
     const [seven, eight, nine] = [7, 8, 9].map((n) => tier3Tag('AMOUNT', PAGE_TWO, n)) as [string, string, string];
-    const shared = passage(5, 2, `${TENANT} owes ${seven}.\n${GUARANTOR} owes ${eight}.\nThe two owe ${nine}.`);
-    const [first, second] = ([[0, shared.text.indexOf('\n')], [shared.text.indexOf('\n') + 1, shared.text.lastIndexOf('\n')]] as const).map(([start, end]): Part => [{ passage: shared, start, end }]);
-    const of = async (part: Part, value: string, who: string) => (await extract([], {
-        section: [shared], asked: { part }, passages: [{ passage: 5, attribution: [{ value, subjects: [who] }] }],
-    })).result.passageSubjects.get(5)!;
-    const [one, two] = [await of(first!, seven, TENANT), await of(second!, eight, GUARANTOR)];
-    assert.deepEqual([one, two], [{ [seven]: [TENANT] }, { [eight]: [GUARANTOR] }]);
-    const all = withEveryValue(shared, { ...one, ...two });
-    assert.deepEqual(all, { [seven]: [TENANT], [eight]: [GUARANTOR], [nine]: 'unowned' });
-    assert.equal(valueSubjectsOk(all, [...shared.tags, ...shared.erasureKeys]), null);
+    const payroll = passage(5, 2, `Total ${seven}.\n${TENANT} ${seven}.\n${GUARANTOR} ${eight}.\n${nine} is left.`);
+    const says = (attribution: readonly unknown[]) => [{ passage: 5, attribution }];
+    const [total, hers, his] = [says([{ value: seven, subjects: ['nobody'] }, { value: eight, subjects: ['nobody'] }]), says([{ value: seven, subjects: [TENANT] }]), says([{ value: eight, subjects: [GUARANTOR] }, { value: seven, subjects: ['nobody'] }])];
+    for (const order of [[total, hers, his], [his, hers, total], [hers, total, his], [hers, his, total]]) {
+        const answers = await Promise.all(order.map((passages) => answering([payroll], [], undefined, passages)));
+        const input = { section: [payroll], brief: BRIEF, briefWrite: BRIEF_WRITE, documentId: DOCUMENT_ID };
+        const whole = { [seven]: [TENANT], [eight]: [GUARANTOR], [nine]: 'unowned' };
+        const together = await maskRecords(maskerDouble().maskDerived, input, answers.reduce<Answered | null>(gather, null)!);
+        assert.deepEqual(subjectsIn([payroll], together).get(5), whole, 'answers of one reading');
+        const apart = await Promise.all(answers.map((answered) => maskRecords(maskerDouble().maskDerived, input, answered)));
+        assert.deepEqual(subjectsIn([payroll], ...apart).get(5), whole, 'readings of one attempt');
+    }
+    const marked: PassageSaid = { said: new Map([[nine, 'nobody']]), personal: new Set([nine]) };
+    assert.deepEqual(subjectsOf(payroll, [{ said: new Map(), personal: new Set() }, marked]), { [seven]: 'unowned', [eight]: 'unowned', [nine]: 'unowned' }, 'one the masker marked a person\'s is never nobody\'s');
+    // Two answers that give one record, each with its word on whose the sum is.
+    const pay = (subjects: readonly string[]) => answering([payroll], [[5, `${TENANT} ${seven}.`, { fields: { topic: 'pay', finding: seven, method: null, claimed_by: TENANT }, attribution: [{ value: seven, subjects }] }]]);
+    for (const [one, other] of [[['nobody'], [TENANT]], [[TENANT], ['nobody']]] as const) {
+        const read = gather(await pay(one), await pay(other));
+        const { records } = await maskRecords(maskerDouble().maskDerived, { section: [payroll], brief: BRIEF, briefWrite: BRIEF_WRITE, documentId: DOCUMENT_ID }, read);
+        assert.deepEqual(records.map((row) => row.valueSubjects), [{ [seven]: [TENANT] }]);
+    }
 });
 
 // @lesson -- a record that cites no passage it was given is dropped and counted, never kept resting on nothing; an evidence the model
@@ -259,7 +276,7 @@ test('a record citing no passage of the section is dropped and counted; evidence
         record('financial_item', { item: 'rent', amount: PAID[0], party: TENANT }, { evidence: line, passage: 4 }),
         record('financial_item', { item: 'rent', amount: PAID[0], party: TENANT }, { evidence: line, passage: 99 }),
         record('financial_item', { item: 'rent', amount: PAID[1], party: TENANT }, { evidence: line, passage: null }),
-        record('financial_item', { item: 'rent', amount: PAID[1], party: TENANT }, { evidence: `2022  |  ${PAID[1]}`, passage: 4 }),
+        record('financial_item', { item: 'rent', amount: PAID[1], party: TENANT }, { evidence: `in 2022, ${PAID[1]}`, passage: 4 }),
         record('financial_item', { item: 'deposit', amount: DEPOSIT, party: TENANT }, { evidence: line, passage: 2 }),
         record('financial_item', { item: 'deposit', amount: DEPOSIT, party: TENANT }, { evidence: ` a deposit of ${DEPOSIT}. `, passage: '2' }),
     ]);
@@ -268,11 +285,11 @@ test('a record citing no passage of the section is dropped and counted; evidence
     assert.equal(result.counts.evidenceNull, 2, 'rewritten, and of another passage of the section');
     const [first, , , last] = result.records;
     assert.equal(at(first!), line, 'the span locates the evidence in its passage, past a character of two UTF-16 units');
-    assert.deepEqual(first!.evidenceSpan, spanOf(SCHEDULE.text, line));
     assert.equal(first!.evidenceSpan!.start, [...SCHEDULE.text].length - [...SCHEDULE.text.slice(SCHEDULE.text.indexOf(line))].length);
     assert.notEqual(first!.evidenceSpan!.start, SCHEDULE.text.indexOf(line), 'code points, not UTF-16 units');
     assert.equal(at(last!), `a deposit of ${DEPOSIT}.`);
-    assert.deepEqual([spanOf('abc', ''), spanOf('abc', 'x'), spanOf(`a${String.fromCodePoint(0x1d4b3)}b`, '\ude73b')], [null, null, null]);
+    const half = await extract([record('finding', { topic: 't', finding: 'f' }, { evidence: '\udcb3 of payments', passage: 4 })]);
+    assert.equal(half.result.records[0]!.evidence, null, 'half a character is no words of it');
 });
 
 // @lesson -- a value a record writes is found again in its source, at its evidence; how many lines of a table no record holds, and which
@@ -338,28 +355,6 @@ const TICKET: TypeContract = {
         { name: 'watchers', type: 'list', description: 'TEST who follows it', required: false }],
     unitKey: ['ticket_ref'], personalValues: [], period: null, succession: 'state', subject: [['ticket_ref']], reference: null, commonOrder: false,
 };
-
-// @lesson -- red with a key's value as the model copied it (records.ts, named): the text's [LB-1042] is a unit beside the one the app's typed writes hold,
-// LB-1042, with a value of its own in front; red with every field of the record so read: the title loses the brackets its text gives it.
-test('@lesson a value of a key read in a text is its thing\'s name, in the field, the key and a correction\'s wrong value alike; a field of no key and the evidence stay as the text writes them, and a typed write\'s value as its writer sent it', async () => {
-    const text = `TEST The ticket [LB-1042], "(Gate)", follows „LB-1041“. ${TENANT} paid receipt (R-7).`;
-    const { result } = await extract([
-        { ...record('test_ticket', { ticket_ref: '[LB-1042]', title: '"(Gate)"' }), passage: 1, evidence: 'The ticket [LB-1042], "(Gate)"' },
-        { ...record('test_ticket', { ticket_ref: 'LB-1042.' }), passage: 1, mark: { asserts: 'corrects', fields: [{ field: 'ticket_ref', wrong: '„LB-1041“' }, { field: 'title', wrong: '"(Gate)"' }] } },
-        record('lease_payment', { payer: `(${TENANT})`, label: '"first"', receipt: '(R-7)', note: '(none)' }, { passage: 1 }),
-    ], { section: [passage(1, 1, text)], types: [TICKET, PAYMENT] });
-    const [first, corrected, paid] = result.records;
-    assert.deepEqual([first!.fields, first!.unitKey], [{ ticket_ref: 'LB-1042', title: '"(Gate)"' }, ['test_ticket', [], { ticket_ref: 'LB-1042' }]]);
-    assert.equal(first!.evidence, 'The ticket [LB-1042], "(Gate)"');
-    assert.deepEqual(corrected!.unitKey, first!.unitKey, 'one thing, one unit');
-    assert.deepEqual(corrected!.markFields, { ticket_ref: 'LB-1041', title: '"(Gate)"' });
-    assert.deepEqual(paid!.fields, { payer: TENANT, label: 'first', receipt: 'R-7', note: '(none)' });
-    assert.deepEqual(paid!.unitKey, ['lease_payment', [TENANT], { payer: TENANT, receipt: 'R-7' }], 'a tag to the character, and the occurrence\'s own number');
-    assert.deepEqual(paid!.participants.map((p) => [p.participant, p.role]), [[TENANT, 'payer']]);
-    const typed = typedRecordRead(TICKET, { ticket_ref: '[LB-1042]' }, [], null);
-    assert.ok('unitKey' in typed);
-    assert.deepEqual(typed.unitKey, ['test_ticket', [], { ticket_ref: '[LB-1042]' }], 'the control: a typed write\'s value is its writer\'s own');
-});
 
 // @lesson -- an event of 2020 in a statement of 2022 keeps its own period, never the document's nor the dates its passage's heading
 // names, and a role from 2019 to 2021 is no role in 2023. Red with an undated record given the first year its passage names: the
@@ -685,12 +680,12 @@ test('@lesson a write the masker has no time for is sent again in halves, every 
         const model = modelDouble({ records: Array.from({ length: 20 }, (_, i) => finding(i, `TEST dense ${i}.`)), passages: [] }).model;
         const input = { section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT };
         const units = { most: MAX_CONTENT_UNITS };
-        const [first] = await maskRecords(maskDerived, input, [await askForRecords(model, input)], units);
-        assert.deepEqual([first!.records.length, first!.counts.tooLong, first!.counts.kept], [20, 0, 20], why);
+        const first = await maskRecords(maskDerived, input, await askForRecords(model, input), units);
+        assert.deepEqual([first.records.length, first.counts.tooLong, first.counts.kept], [20, 0, 20], why);
         const refused = sizes.filter((n) => n > 6).length;
         sizes.length = 0;
-        const [other] = await maskRecords(maskDerived, input, [await askForRecords(model, input)], units);
-        assert.ok(refused > 0 && other!.records.length === 20 && sizes.every((n) => n <= 6), `${why}: ${refused} refused, then ${sizes.join(', ')}`);
+        const other = await maskRecords(maskDerived, input, await askForRecords(model, input), units);
+        assert.ok(refused > 0 && other.records.length === 20 && sizes.every((n) => n <= 6), `${why}: ${refused} refused, then ${sizes.join(', ')}`);
         const alone = modelDouble({ records: [finding(0, 'TEST dense alone.')], passages: [] }).model;
         await assert.rejects(extractRecords({ model: alone, maskDerived: async () => { asked.n += 1; throw new MaskerRefused(why); } }, input),
             (error: unknown) => error instanceof MaskerRefused && error.refusal === why);

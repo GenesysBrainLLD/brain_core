@@ -1084,12 +1084,12 @@ const typesOf = (call: Parameters<LaterDoubles['model']['model']['completeJson']
         .map((branch) => branch.properties.type.enum[0]!);
 
 /**
- * A third stage's model using the base vocabulary's event and creating VISIT: of a version's first passage and of its nineteenth an event,
- * and of the first a visit, each of a type its call is given, its statement naming its call; of any other passage, nothing. Its calls wait
- * for `release`, `reached` once `waiting` of them wait.
+ * A third stage's model using the base vocabulary's event and creating VISIT: of each section -- the second the one of paragraph 19 --
+ * an event, and of the first a visit, each of a type its call is given, its statement naming its call. Its calls wait for `release`,
+ * `reached` once `waiting` of them wait.
  */
 function visiting(waiting: number) {
-    const calls: Array<{ readonly passages: readonly number[]; readonly types: readonly string[] }> = [];
+    const calls: Array<{ readonly section: number; readonly types: readonly string[] }> = [];
     let open!: () => void;
     let reach!: () => void;
     const gate = new Promise<void>((resolve) => { open = resolve; });
@@ -1104,17 +1104,17 @@ function visiting(waiting: number) {
                     return { use: ['event'], create: [VISIT] };
                 }
                 const types = typesOf(call);
-                const passages = passagesAsked(call.prompt).map(({ ordinal }) => ordinal);
-                const n = calls.push({ passages, types });
+                const section = call.prompt.includes('Paragraph 19') ? 2 : 1;
+                const n = calls.push({ section, types });
                 if (n === waiting) reach();
                 await gate;
-                const record = (type: string, passage: number, fields: Record<string, unknown>) => ({
-                    type, fields, participants: [], statement: `TEST A record of ${type}, by call ${n}.`, evidence: '', passage, event: { from: null, to: null, label: null }, attribution: [],
+                const record = (type: string, fields: Record<string, unknown>) => ({
+                    type, fields, participants: [], statement: `TEST A record of ${type}, by call ${n}.`, evidence: '', passage: section === 1 ? 1 : 19,
+                    event: { from: null, to: null, label: null }, attribution: [],
                 });
-                const [dated, first] = [passages.find((ordinal) => ordinal === 1 || ordinal === 19), passages.includes(1)];
                 return {
-                    records: [...(dated !== undefined && types.includes('event') ? [record('event', dated, { name: `TEST the visit of passage ${dated}`, date: '2024-03-01' })] : []),
-                        ...(first && types.includes('site_visit') ? [record('site_visit', 1, { site: 'TEST the north site' })] : [])],
+                    records: [...(types.includes('event') ? [record('event', { name: `TEST the visit of section ${section}`, date: '2024-03-01' })] : []),
+                        ...(section === 1 && types.includes('site_visit') ? [record('site_visit', { site: 'TEST the north site' })] : [])],
                     passages: [],
                 };
             },
@@ -1126,20 +1126,20 @@ function visiting(waiting: number) {
 const statementsOf = async (documentId: string) => (await s.sql<Array<{ memory_type: string; content: string }>>`SELECT memory_type, content FROM core.memories
     WHERE document_id = ${documentId} ORDER BY memory_type, content`).map((r) => [r.memory_type, r.content]);
 
-/** A page of nineteen paragraphs of a thousand characters: two sections, eighteen passages, read three to a part, and one (records.ts). */
+/** A page of nineteen paragraphs of a thousand characters: two sections, eighteen passages and one (records.ts, SECTION_CHARS). */
 const LONG_PAGE = Array.from({ length: 19 }, (_, i) => `TEST Paragraph ${String(i + 1).padStart(2, '0')} ${'p'.repeat(980)}.`).join('\n\n');
 
 // A stage of two sections, held at its records' calls while another stage creates the visit it creates, agreeing: it reads again for the
-// visit alone, of the one part holding one, its events kept as first read. @lesson -- red with every part kept asked again with all
-// its types (stageThree.ts, `asked`): twice the records' calls, its events of the later ones.
-test('a third stage reading again for a name another stage took asks only the parts holding a record of it, for it alone, the records of every other type kept as read', WAITS, async () => {
+// visit alone, of the one section holding one, its events kept as first read. @lesson -- red with every section kept asked again with all
+// its types (stageThree.ts, `asked`): four records' calls, its events of the later ones.
+test('a third stage reading again for a name another stage took asks only the sections holding a record of it, for it alone, the records of every other type kept as read', WAITS, async () => {
     const w = await stageWorld(s);
     const doubles = laterDoubles([]);
     const a = await receive(s, w, { content: LONG_PAGE });
     const threeA = await throughStages(s, w, a, 3, doubles);
     const b = await receive(s, w, { content: 'TEST The south site was visited by the auditors.' });
     const threeB = await throughStages(s, w, b, 3, doubles);
-    const ofA = visiting(7);
+    const ofA = visiting(2);
     const ofB = siteVisits(['site']);
     ofB.held.release();
     const attemptA = runStageThree({ ...laterPorts(w, s.db, doubles), model: ofA.model }, threeA);
@@ -1147,9 +1147,8 @@ test('a third stage reading again for a name another stage took asks only the pa
     assert.deepEqual(await runStageThree({ ...laterPorts(w, s.db, doubles), model: ofB.model }, threeB), { kind: 'committed', written: 1 }, 'the control: B created the visit');
     ofA.release();
     assert.deepEqual(await attemptA, { kind: 'committed', written: 3 }, 'A committed its two events and its visit');
-    assert.deepEqual(ofA.calls.slice(0, 7).flatMap((call) => call.passages).sort((x, y) => x - y), Array.from({ length: 19 }, (_, k) => k + 1), 'the control: every passage asked once');
-    assert.deepEqual(ofA.calls.slice(7), [{ passages: [1, 2, 3], types: ['site_visit'] }], 'asked again: the part of the first passage, for the visit alone');
-    assert.deepEqual((await statementsOf(a.documentId)).map(([type, text]) => [type, /by call (\d)/u.exec(text!)![1] === '8']),
+    assert.deepEqual(ofA.calls.slice(2), [{ section: 1, types: ['site_visit'] }], 'asked again: the first section, for the visit alone');
+    assert.deepEqual((await statementsOf(a.documentId)).map(([type, text]) => [type, /by call (\d)/u.exec(text!)![1] === '3']),
         [['event', false], ['event', false], ['site_visit', true]], 'its events as first read, its visit of the reading again');
 });
 

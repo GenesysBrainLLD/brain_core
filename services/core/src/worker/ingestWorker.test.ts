@@ -21,13 +21,11 @@ import { createCoreLogger } from '../log/coreLogger.ts';
 import { embeddingDouble, vectorOf, type EmbeddingAttempt, type EmbeddingOutcome } from '../embedding/testing/transport.ts';
 import type { EmbeddingCallOptions, EmbeddingTransport } from '../embedding/transport.ts';
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
-import { RECORDS_CALLER } from '../ingest/document/records.ts';
+import { PART_RECORDS, RECORDS_CALLER } from '../ingest/document/records.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
-import { PART_LEAD_MS } from '../ingest/document/sectionParts.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { PostgresSessionStore } from '../repositories/authenticationSessions.ts';
 import { StageStoreFailure, stagedJob } from '../repositories/documentStages.ts';
-import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import { STAGE_RECORD, stageAnswer } from '../ingest/document/testing/stageAnswers.ts';
 import {
     claimIngestJobsCounting, holdsIngestJob, INGEST_JOBS_CHANNEL, nextIngestJobDue, readIngestJobUnderApiKey, recoverIngestJobStages, type ClaimedStageJob,
@@ -1194,25 +1192,22 @@ test('@lesson each refusal of the provider\'s ends its attempt as it did, and th
 // more; red with a part's refusal told to the attempt (`generating`, callerGoesOn): the document has no record at all.
 test('@lesson a third stage one of whose parts the provider refuses for good writes the others\' records, and its line says how many sections it read in part and why; the job\'s outcome says what it said', WAITS, async (t) => {
     await emptyQueue();
-    // Four paragraphs of a little more than a thousand characters: a section of two parts, two passages each.
-    const content = Array.from({ length: 4 }, (_, k) => `Paragraph ${k + 1} of ${PERSON} ${'p'.repeat(980)}.`).join('\n\n');
+    // A section of a fact a line, more than one answer holds: read whole for its first records, then the one part it leaves.
+    const content = Array.from({ length: PART_RECORDS + 5 }, (_, k) => `The entry ${k + 1} of ${PERSON}.`).join('\n');
     const { w, double } = await onAProvider(t, (schema, prompt) => {
-        const asked = passagesAsked(prompt);
         if (schema !== 'document_records') return stageAnswerTo(schema);
-        return asked[0]!.ordinal === 3 ? openaiError(400, 'invalid_request_error', 'content_filter', ITS_WORDS) : stageAnswerTo(schema);
+        if (prompt.includes('<part>')) return openaiError(400, 'invalid_request_error', 'content_filter', ITS_WORDS);
+        return chatAnswer(JSON.stringify({ passages: [], records: Array.from({ length: PART_RECORDS }, (_, k) => ({ ...STAGE_RECORD, statement: `The entry ${k + 1}.`, evidence: `The entry ${k + 1} of ${PERSON}.` })) }));
     });
     const p = await project();
     await w.worker.start();
     await enqueueIngestJob(s.db, job(p, 330, content), new Date(T0));
-    // The section's second part goes PART_LEAD_MS after its first, on the worker's timer.
-    await until(t, () => double.requests.length === 3 && w.timer.armed().includes(PART_LEAD_MS), 'the first part\'s call, and the wait of the second');
-    w.timer.fireUpTo(PART_LEAD_MS);
     await w.ended(3);
     const line = w.lines.find((one) => one.message === 'job_attempt_ended' && one.stage === 3) as { readonly state: string; readonly severity: string; readonly outcome: Record<string, unknown> };
-    assert.deepEqual([line.state, line.severity, line.outcome], ['succeeded', 'INFO', { written: 1, provider: { outcome: 'refused', status: 400, code: 'content_filter' }, sections: 1, unread: 0, inPart: 1 }]);
-    assert.deepEqual(w.endings[2]!.outcome, { written: 1 }, 'the job\'s, as at any stage');
-    assert.equal((await rowsOf(p.projectId)).length, 1);
-    assert.equal(double.requests.length, 4, 'the brief, the types, and each part once: a part refused for good is not asked again');
+    assert.deepEqual([line.state, line.severity, line.outcome], ['succeeded', 'INFO', { written: PART_RECORDS, provider: { outcome: 'refused', status: 400, code: 'content_filter' }, sections: 1, unread: 0, inPart: 1 }]);
+    assert.deepEqual(w.endings[2]!.outcome, { written: PART_RECORDS }, 'the job\'s, as at any stage');
+    assert.equal((await rowsOf(p.projectId)).length, PART_RECORDS);
+    assert.equal(double.requests.length, 4, 'the brief, the types, the section, and its part once: a part refused for good is not asked again');
 });
 
 test('a body the contract refuses when its version\'s first stage runs ends the stage refused, by its issues\' paths alone, never tried again, no vector or model asked', WAITS, async (t) => {
@@ -4091,9 +4086,13 @@ test('every door of a version\'s stages, every outcome: a stop, a configuration,
                 const seen: Array<{ readonly signal: AbortSignal | undefined; readonly late: boolean }> = [];
                 let ended = () => false;
                 const record = (signal: AbortSignal | undefined) => { seen.push({ signal, late: ended() }); };
+                // A call of the records' that the provider could not take is made again while their time lasts: here it is over at the first.
+                let past = () => {};
                 const transport = providerDouble((sent) => {
                     record(sent.signal);
-                    return 'model' in door && sent.caller.startsWith(door.model) ? outcome : stageAnswer(sent.caller);
+                    if (!('model' in door && sent.caller.startsWith(door.model))) return stageAnswer(sent.caller);
+                    if (door.model === RECORDS_CALLER && what === 'a retry spent') past();
+                    return outcome;
                 });
                 const embeddings = embeddingDouble((sent) => {
                     record(sent.signal);
@@ -4101,6 +4100,7 @@ test('every door of a version\'s stages, every outcome: a stop, a configuration,
                 });
                 const w = await worker(st, { models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST }, embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
                 ended = () => w.endings.length > door.stage;
+                past = () => w.setNow(INGEST_JOB_DEADLINE_MS);
                 const j = job(p, memory++);
                 await enqueueIngestJob(s.db, j, new Date(T0));
                 await w.worker.start();

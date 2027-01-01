@@ -12,11 +12,10 @@ import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { connectDatabase } from '../../../../packages/db/src/index.ts';
 import { spacePublicationFor, stageJobOf } from '../ingest/contract.ts';
-import { RECORDS_CALLER } from '../ingest/document/records.ts';
+import { MAX_RECORDS, RECORDS_CALLER } from '../ingest/document/records.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { runStageThree } from '../ingest/document/stageThree.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
-import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import type { MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
 import { SEARCH_MOST_SPACES } from '../../../../packages/masker-wire/src/index.ts';
 import { KEEPS } from '../masker/testing/untold.ts';
@@ -275,20 +274,19 @@ test('a change row is never written under an owner its document\'s row does not 
     assert.equal((await changeOf(written.documentId))!.owner_id, ownerOf(w.writer), 'the control: its own owner written');
 });
 
-/** A page of prose of sixty lines, each a passage of near a thousand characters: its third stage asks for the records of three at a time, in PARTS calls. */
-const PARTS = 20;
-const EVENTS = 12;
+/** A page of prose in SECTIONS sections, each line a passage of near a thousand characters: its third stage asks for records once a section. */
+const SECTIONS = 4;
 const LONG = Array.from({ length: 60 }, (_, k) => `TEST Item ${k} of the minutes. ${'The board met and minuted its business. '.repeat(24).trim()}`).join('\n');
 
-/** The records' model double: EVENTS events a part, each of its own name, on the part's first passage, its calls counted; the others `base`'s. */
-function eventsByPart(base: LaterDoubles) {
+/** The records' model double: MAX_RECORDS events a section, each of its own name, on the section's first passage, its calls counted; the others `base`'s. */
+function eventsBySection(base: LaterDoubles) {
     const inner = base.model.model;
     const asked = { records: 0 };
     const doubles: LaterDoubles = { ...base, model: { ...base.model, model: { async completeJson(call) {
         if (!call.caller.startsWith(RECORDS_CALLER)) return inner.completeJson(call);
         const n = ++asked.records;
-        const passage = passagesAsked(call.prompt)[0]!.ordinal;
-        return { passages: [], records: Array.from({ length: EVENTS }, (_, k) => ({
+        const passage = Number(/<passage ordinal="(\d+)"/u.exec(call.prompt)?.[1]);
+        return { passages: [], records: Array.from({ length: MAX_RECORDS }, (_, k) => ({
             type: 'event', fields: { name: `TEST meeting ${n}.${k}`, date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null },
             participants: [], statement: `TEST The meeting ${n}.${k} was held.`, evidence: '', passage, event: { from: null, to: null, label: null }, attribution: [],
         })) };
@@ -317,14 +315,14 @@ async function planOf(entry: { readonly statement: string; readonly detail: stri
     return (await s.sql.unsafe<Array<Record<string, string>>>(`EXPLAIN ${entry.statement}`, params as string[])).map((row) => Object.values(row)[0]!);
 }
 
-// A third stage of PARTS parts' records, EVENTS each, past a lot, RECORD_BATCH: its first lot writes the change row from the row the
+// A third stage of four sections' records, MAX_RECORDS each, past a lot, RECORD_BATCH: its first lot writes the change row from the row the
 // transition returned, with the types it reads once, a relation its records' insert shares; its second, its records by the ids the first
 // handed back. @lesson -- red with the row written with each lot, the document's row read again, or the catalog read again for the row or a
 // record (documentStages.ts, insertRecords; documentChanges.ts, typesNamed): a second write of the row, or a plan that reads them again.
 test('a third stage of more records than a lot writes its change row once, with its first lot, from the row its transition returned, and reads its records\' types once; one change folded, every record under its type\'s id', WAITS, async (t) => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG });
-    const { doubles, asked } = eventsByPart(laterDoubles([]));
+    const { doubles, asked } = eventsBySection(laterDoubles([]));
     const [one] = await claimed(s, [stageJob(written, 1)]);
     assert.equal((await runStageOne(firstPorts(w, s.db, doubles.embed), one!)).kind, 'committed');
     const [two] = await claimed(s, [stageJob(written, 2)]);
@@ -339,9 +337,10 @@ test('a third stage of more records than a lot writes its change row once, with 
     t.after(() => logged.close());
     const [three] = await claimed(s, [stageJob(written, 3)]);
     log.clear();
-    const records = PARTS * EVENTS;
-    assert.deepEqual(await runStageThree(laterPorts(w, logged.db, doubles), three!), { kind: 'committed', written: records });
-    assert.equal(asked.records, PARTS, 'the control: its records asked once a part');
+    const records = SECTIONS * MAX_RECORDS;
+    // More than each call asked for, on no words of its section: kept, and every section told read in part.
+    assert.deepEqual(await runStageThree(laterPorts(w, logged.db, doubles), three!), { kind: 'committed', written: records, unread: { sections: SECTIONS, unread: 0, inPart: SECTIONS, failure: null } });
+    assert.equal(asked.records, SECTIONS, 'the control: its records asked once a section');
     const [event] = await s.sql<Array<{ type_id: string }>>`SELECT type_id FROM core.record_types WHERE project_id = ${w.projectId} AND type_name = 'event' AND version = 1`;
     const held = await s.sql<Array<{ type_id: string | null; n: number }>>`SELECT type_id, count(*)::int AS n FROM core.memories WHERE document_id = ${written.documentId} GROUP BY type_id`;
     assert.deepEqual(held.map((r) => [r.type_id, r.n]), [[event!.type_id, records]], 'every record under its type\'s id');

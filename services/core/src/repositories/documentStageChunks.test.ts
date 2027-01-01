@@ -15,7 +15,6 @@ import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { runStageThree, type StageThreePorts } from '../ingest/document/stageThree.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
-import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import { MaskerRefused } from '../masker/channel.ts';
 import { recordTypes } from '../schema/index.ts';
 import { DICTIONARY_BLOB_MAX_BYTES, DICTIONARY_PIECES_MAX } from '../schema/masking-registry.ts';
@@ -53,8 +52,8 @@ const longNote = (n: number, who: string) => ({
 const left = (sections: number, unread: number, inPart = 0) => ({ unread: { sections, unread, inPart, failure: null } });
 
 /**
- * The model double of a third stage: the type given used, the types `create` proposed, and `records` a call's answer, of its number and of
- * the first passage it is asked for.
+ * The model double of a third stage: the type given used, the types `create` proposed, and `records` a section's answer, of its call's
+ * number and its first passage.
  */
 function answering(base: LaterDoubles, use: string, records: (call: number, firstPassage: number) => readonly unknown[], create: readonly unknown[] = []): LaterDoubles {
     const inner = base.model.model;
@@ -63,7 +62,7 @@ function answering(base: LaterDoubles, use: string, records: (call: number, firs
         if (call.caller.startsWith(SCHEMA_CALLER)) return { use: [use], create };
         if (call.caller.startsWith(RECORDS_CALLER)) {
             await inner.completeJson(call);
-            return { records: records(++calls, passagesAsked(call.prompt)[0]!.ordinal), passages: [] };
+            return { records: records(++calls, Number(/<passage ordinal="(\d+)"/u.exec(call.prompt)?.[1] ?? 1)), passages: [] };
         }
         if (!call.caller.startsWith(BRIEF_CALLER)) throw new Error(`the model double has no answer for ${call.caller}`);
         return inner.completeJson(call);
@@ -159,8 +158,7 @@ async function sectionsRead(written: Received): Promise<{ readonly sections: num
     return { sections: row!.residue.sections, unread: row!.residue.unread };
 }
 
-/** A page of nineteen paragraphs of a thousand characters: two sections, eighteen passages and one, and seven parts, three passages each and one (records.ts). */
-const PARTS = 7;
+/** A page of nineteen paragraphs of a thousand characters: two sections, eighteen passages and one (records.ts, SECTION_CHARS). */
 const LONG_PAGE = Array.from({ length: 19 }, (_, i) => `TEST Paragraph ${String(i + 1).padStart(2, '0')} ${'p'.repeat(980)}.`).join('\n\n');
 
 // @lesson -- red with the stage's limit of sections not held (stageThree.ts, MAX_RECORD_SECTIONS): the second section's records asked of
@@ -175,55 +173,55 @@ test('a third stage extracts at most its limit of sections: those past it unread
         return { outcome, asked: doubles.model.callsOf(RECORDS_CALLER), written };
     };
     const limited = await run(1);
-    assert.deepEqual([limited.outcome, limited.asked], [{ kind: 'committed', written: 6, ...left(2, 1) }, 6], 'one section read, each of its parts asked once');
+    assert.deepEqual([limited.outcome, limited.asked], [{ kind: 'committed', written: 1, ...left(2, 1) }, 1], 'one section read, its records asked once');
     assert.deepEqual(await sectionsRead(limited.written), { sections: 2, unread: 1 }, 'the other unread, counted');
     const within = await run(undefined);
-    assert.deepEqual([within.outcome, within.asked, await sectionsRead(within.written)], [{ kind: 'committed', written: PARTS }, PARTS, { sections: 2, unread: 0 }],
+    assert.deepEqual([within.outcome, within.asked, await sectionsRead(within.written)], [{ kind: 'committed', written: 2 }, 2, { sections: 2, unread: 0 }],
         'the control: within the limit, both read');
 });
 
-// @lesson -- red with the parts read one after another (sectionParts.ts, PARTS_AT_ONCE at one): an attempt lasting the sum of its parts'
+// @lesson -- red with the sections read one after another (sectionParts.ts, PARTS_AT_ONCE at one): an attempt lasting the sum of its sections'
 // calls, past its job's deadline on a model that takes minutes a call, every attempt of a long document ended and its records never written.
-test('a third stage reads its sections\' parts at once: each one\'s records asked before any is answered, so that an attempt lasts as its slowest part, not their sum', WAITS, async () => {
+test('a third stage reads its sections at once: each section\'s records asked before any is answered, so that an attempt lasts as its slowest section, not their sum', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
     const base = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
-    // Each records' call held until every other part's is asked too: read one after another, the first is never answered.
-    const asked = { calls: 0, all: () => {} };
-    const all = new Promise<void>((resolve) => { asked.all = resolve; });
+    // Each records' call held until the other section's is asked too: read one after another, the first is never answered.
+    const asked = { calls: 0, both: () => {} };
+    const both = new Promise<void>((resolve) => { asked.both = resolve; });
     const doubles: LaterDoubles = { ...base, model: { ...base.model, model: { async completeJson(call) {
-        if (call.caller.startsWith(RECORDS_CALLER) && ++asked.calls === PARTS) asked.all();
-        if (call.caller.startsWith(RECORDS_CALLER) && await within(all, 2_000, 'alone') === 'alone') throw new Error('TEST a part asked while the others wait for none');
+        if (call.caller.startsWith(RECORDS_CALLER) && ++asked.calls === 2) asked.both();
+        if (call.caller.startsWith(RECORDS_CALLER) && await within(both, 2_000, 'alone') === 'alone') throw new Error('TEST a section asked while the other waits for none');
         return base.model.model.completeJson(call);
     } } } };
     const three = await throughStages(s, w, written, 3, doubles);
     const outcome = await runStageThree(laterPorts(w, s.db, doubles), three);
-    assert.deepEqual([outcome, asked.calls, await sectionsRead(written)], [{ kind: 'committed', written: PARTS }, PARTS, { sections: 2, unread: 0 }], 'every part read, at once');
+    assert.deepEqual([outcome, asked.calls, await sectionsRead(written)], [{ kind: 'committed', written: 2 }, 2, { sections: 2, unread: 0 }], 'both sections read, at once');
 });
 
-// @lesson -- red with a stage's maskings as many at once as its sections (stageThree.ts, readParts, `masking`): a long document's
-// maskings meeting the masker together, past what it takes at once and holds waiting, refused busy or past their wait, every attempt
+// @lesson -- red with a stage's maskings as many at once as its sections (stageThree.ts, readAll, `masking`): a long document's
+// eight maskings meeting the masker together, past what it takes at once and holds waiting, refused busy or past their wait, every attempt
 // alike. The most at once this lesson holds: one.
-test('a third stage whose parts\' model calls overlap masks their records a section at a time, one masking at once, in the order they came', WAITS, async () => {
+test('a third stage whose sections\' model calls overlap masks their records one at a time, in the order they came', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
     const base = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
-    // The records' calls answered together, so that their maskings would meet; each masking held a while, its overlap counted.
-    const asked = { calls: 0, all: () => {} };
-    const all = new Promise<void>((resolve) => { asked.all = resolve; });
+    // Both records' calls answered together, so that their maskings would meet; each masking held a while, its overlap counted.
+    const asked = { calls: 0, both: () => {} };
+    const both = new Promise<void>((resolve) => { asked.both = resolve; });
     const held = { now: 0, most: 0, masked: 0 };
     const doubles: LaterDoubles = {
         ...base,
         model: { ...base.model, model: { async completeJson(call) {
-            if (call.caller.startsWith(RECORDS_CALLER) && ++asked.calls === PARTS) asked.all();
-            if (call.caller.startsWith(RECORDS_CALLER)) await all;
+            if (call.caller.startsWith(RECORDS_CALLER) && ++asked.calls === 2) asked.both();
+            if (call.caller.startsWith(RECORDS_CALLER)) await both;
             return base.model.model.completeJson(call);
         } } },
         masker: { ...base.masker, async derivedMask(request) {
             held.now += 1;
             held.most = Math.max(held.most, held.now);
             try {
-                await new Promise((resolve) => { setTimeout(resolve, 20); });
+                await new Promise((resolve) => { setTimeout(resolve, 50); });
                 return await base.masker.derivedMask(request);
             } finally {
                 held.now -= 1;
@@ -235,77 +233,78 @@ test('a third stage whose parts\' model calls overlap masks their records a sect
     held.masked = 0;
     held.most = 0;
     const outcome = await runStageThree(laterPorts(w, s.db, doubles), three);
-    assert.deepEqual([outcome, asked.calls], [{ kind: 'committed', written: PARTS }, PARTS], 'the control: every part read, their model\'s calls together');
-    assert.deepEqual([held.most, held.masked], [1, 2], 'a masking a section, never two at once');
+    assert.deepEqual([outcome, asked.calls], [{ kind: 'committed', written: 2 }, 2], 'the control: both sections read, their model\'s calls together');
+    assert.deepEqual([held.most, held.masked >= 2], [1, true], 'their maskings never two at once');
 });
 
-// @lesson -- red with the attempt ended at the failure that ends it (sectionParts.ts, `underWay`): a part's calls outliving their attempt,
-// paid while the next one asks them again; red with a later failure taken for it: an attempt ended otherwise than by what ended it.
-test('a third stage one of whose parts meets what ends the attempt ends once every part under way settled, with that failure', WAITS, async () => {
+// @lesson -- red with the attempt ended at the failure that ends it (sectionParts.ts, `underWay`): a section's calls outliving their
+// attempt, paid while the next one asks them again; red with a later failure taken for it: an attempt ended otherwise than by what ended it.
+test('a third stage one of whose sections meets what ends the attempt ends once every section settled, with that failure', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
     const base = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
     const ended: string[] = [];
     const doubles: LaterDoubles = { ...base, model: { ...base.model, model: { async completeJson(call) {
         if (!call.caller.startsWith(RECORDS_CALLER)) return base.model.model.completeJson(call);
-        if (passagesAsked(call.prompt)[0]!.ordinal === 4) {
+        if (/<passage ordinal="1"/u.test(call.prompt)) {
             ended.push('first');
-            throw new Error('TEST the first failure');
+            throw new Error('TEST the first section failed');
         }
         await new Promise((resolve) => { setTimeout(resolve, 200); });
-        ended.push('later');
-        throw new Error('TEST a later failure');
+        ended.push('second');
+        throw new Error('TEST the second section failed');
     } } } };
     const three = await throughStages(s, w, written, 3, doubles);
-    await assert.rejects(runStageThree(laterPorts(w, s.db, doubles), three), /TEST the first failure/u);
-    assert.deepEqual(ended, ['first', ...Array.from({ length: PARTS - 1 }, () => 'later')], 'every other part settled before the attempt ended');
+    await assert.rejects(runStageThree(laterPorts(w, s.db, doubles), three), /TEST the first section failed/u);
+    assert.deepEqual(ended, ['first', 'second'], 'the second section settled before the attempt ended');
 });
 
-// @lesson -- red with the parts masking on past a failure (stageThree.ts, readParts, `ended`): an attempt already lost sending its other
-// parts' records to a masker that refused it busy, which they keep busy for nothing; red with the stop thrown for the failure:
+// @lesson -- red with the sections masking on past a failure (stageThree.ts, readAll, `ended`): an attempt already lost sending its
+// other sections' records to a masker that refused it busy, which they keep busy for nothing; red with the stop thrown for the failure:
 // the attempt ended by a stop of its own making, never by why it failed.
-test('a third stage one of whose parts\' maskings fails masks nothing more, and ends with that failure', WAITS, async () => {
+test('a third stage one of whose sections fails masks nothing more of the others, and ends with that failure', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
     const base = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
     const refused = { now: () => {} };
     const busy = new Promise<void>((resolve) => { refused.now = resolve; });
-    const masked = { asked: 0, armed: false };
+    const masked = { first: 0, armed: false };
     const doubles: LaterDoubles = {
         ...base,
-        // The first part's records answered once the other section's masking was refused, so that its own section's comes after the failure.
+        // The first section's records answered once the second's masking was refused, so that its own masking comes after the failure.
         model: { ...base.model, model: { async completeJson(call) {
-            if (call.caller.startsWith(RECORDS_CALLER) && passagesAsked(call.prompt)[0]!.ordinal === 1) await busy;
+            if (call.caller.startsWith(RECORDS_CALLER) && /<passage ordinal="1"/u.test(call.prompt)) await busy;
             return base.model.model.completeJson(call);
         } } },
         masker: { ...base.masker, async derivedMask(request) {
             if (!masked.armed) return base.masker.derivedMask(request);
-            masked.asked += 1;
+            if (request.source.texts.some((text) => text.includes('Paragraph 01'))) masked.first += 1;
             refused.now();
             throw new MaskerRefused('masker_busy');
         } },
     };
     const three = await throughStages(s, w, written, 3, doubles);
     masked.armed = true;
-    await assert.rejects(runStageThree(laterPorts(w, s.db, doubles), three), (error: unknown) => error instanceof MaskerRefused && error.refusal === 'masker_busy');
-    assert.equal(masked.asked, 1, 'the masking refused, and no other part\'s after it');
+    await assert.rejects(runStageThree(laterPorts(w, s.db, doubles), three), (error: unknown) => error instanceof MaskerRefused && error.refusal === 'masker_busy',
+        'the second section\'s failure, though the first comes first in their order');
+    assert.equal(masked.first, 0, 'no masking of the first section asked of the masker once the second failed');
 });
 
-// @lesson -- red with a part's failed model call left unsaid to the others (stageThree.ts, readParts, the part's `ended`): an
-// attempt already lost by a records call that failed masking its other parts' records all the same, for nothing.
-test('a third stage one of whose parts meets what ends the attempt at its model call masks nothing more of the others', WAITS, async () => {
+// @lesson -- red with a section's failed model call left unsaid to the others (sectionParts.ts, `over`): an
+// attempt already lost by a records call that failed masking its other sections' records all the same, for nothing.
+test('a third stage one of whose sections fails at its model call masks nothing more of the others, and ends with that failure', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
     const base = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
     const failed = { now: () => {} };
     const after = new Promise<void>((resolve) => { failed.now = () => { setTimeout(resolve, 50); }; });
-    const masked = { asked: 0, armed: false };
+    const masked = { first: 0, armed: false };
     const doubles: LaterDoubles = {
         ...base,
-        // The last part's records call fails; the others' are answered once that failure has settled, their maskings after it.
+        // The second section's records call fails; the first's is answered once that failure has settled, its masking after it.
         model: { ...base.model, model: { async completeJson(call) {
             if (masked.armed && call.caller.startsWith(RECORDS_CALLER)) {
-                if (passagesAsked(call.prompt)[0]!.ordinal === 19) {
+                if (!/<passage ordinal="1"/u.test(call.prompt)) {
                     failed.now();
                     throw new Error('TEST the records call failed');
                 }
@@ -314,19 +313,19 @@ test('a third stage one of whose parts meets what ends the attempt at its model 
             return base.model.model.completeJson(call);
         } } },
         masker: { ...base.masker, async derivedMask(request) {
-            if (masked.armed) masked.asked += 1;
+            if (masked.armed && request.source.texts.some((text) => text.includes('Paragraph 01'))) masked.first += 1;
             return base.masker.derivedMask(request);
         } },
     };
     const three = await throughStages(s, w, written, 3, doubles);
     masked.armed = true;
-    await assert.rejects(runStageThree(laterPorts(w, s.db, doubles), three), /TEST the records call failed/u);
-    assert.equal(masked.asked, 0, 'no masking asked of the masker once the call failed');
+    await assert.rejects(runStageThree(laterPorts(w, s.db, doubles), three), /TEST the records call failed/u, 'the second section\'s failure');
+    assert.equal(masked.first, 0, 'no masking of the first section asked of the masker once the second\'s call failed');
 });
 
-// @lesson -- red with a masking past its bounds taken for a failure (stageThree.ts, readParts, `ended`): a write the part would cut
-// smaller and mask again stopping every other part, the attempt lost for a write the masker asked to be smaller.
-test('a third stage one of whose maskings the masker refuses past its bounds cuts it smaller and masks on, the other parts with it', WAITS, async () => {
+// @lesson -- red with a masking past its bounds taken for a failure (stageThree.ts, readAll, `mask`): a write the section would cut
+// smaller and mask again stopping every other section, the attempt lost for a write the masker asked to be smaller.
+test('a third stage one of whose maskings the masker refuses past its bounds cuts it smaller and masks on, the other sections with it', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
     const doubles = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
@@ -340,15 +339,15 @@ test('a third stage one of whose maskings the masker refuses past its bounds cut
         }
         return masker.derivedMask(request);
     } } });
-    assert.deepEqual(await runStageThree(ports, three), { kind: 'committed', written: PARTS }, 'every part\'s records, one masked again smaller');
+    assert.deepEqual(await runStageThree(ports, three), { kind: 'committed', written: 2 }, 'both sections\' records, the first masked again smaller');
 });
 
-// @lesson -- red with a masking past its time taken for what ends the attempt (stageThree.ts, readParts, `mask`): a masker with much to do costs the document
+// @lesson -- red with a masking past its time taken for what ends the attempt (stageThree.ts, readAll, `mask`): a masker with much to do costs the document
 // every record of it, its model paid again at each try.
 test('@lesson a third stage one of whose maskings the masker had no time for asks for it again in two and writes every record, the other section\'s too', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
-    const doubles = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
+    const doubles = answering(laterDoubles([]), 'event', (n, first) => Array.from({ length: first === 1 ? 6 : 1 }, (_, k) => event(10 * n + k, { passage: first })));
     const three = await throughStages(s, w, written, 3, doubles);
     const masker = doubles.masker;
     const asked: number[] = [];
@@ -358,105 +357,118 @@ test('@lesson a third stage one of whose maskings the masker had no time for ask
         if (records > 3) throw new MaskerRefused('deadline_passed');
         return masker.derivedMask(request);
     } } });
-    assert.deepEqual(await runStageThree(ports, three), { kind: 'committed', written: PARTS });
+    assert.deepEqual(await runStageThree(ports, three), { kind: 'committed', written: 7 });
     const masked = asked.filter((n) => n <= 3);
-    assert.deepEqual([asked.filter((n) => n > 3), masked.reduce((sum, n) => sum + n, 0)], [[PARTS - 1], PARTS], 'the first section\'s six records refused once, then asked for fewer at a time');
+    assert.deepEqual([asked.filter((n) => n > 3), masked.reduce((sum, n) => sum + n, 0)], [[6], 7], 'the first section\'s six records refused once, then asked for fewer at a time');
 });
 
-/** A page of nine paragraphs of a thousand characters: a section read in three parts, three passages each (records.ts, PART_CHARS). */
-const THREE_PARTS = Array.from({ length: 9 }, (_, i) => `TEST Paragraph ${String(i + 1).padStart(2, '0')} ${'q'.repeat(980)}.`).join('\n\n');
+/** Two pages of nineteen paragraphs of a thousand characters: a version of three sections (records.ts, SECTION_CHARS). */
+const THREE_SECTIONS = [0, 19].map((from) => Array.from({ length: 19 }, (_, i) => `TEST Paragraph ${String(from + i + 1).padStart(2, '0')} ${'q'.repeat(980)}.`).join('\n\n'));
 
-/** What an attempt meets, at the seconds from its start it meets it: a part's records answered, the deadline. */
-type Met = { readonly at: number; readonly part?: number; readonly then: 'answered' | 'deadline' };
+/** What an attempt meets, at the seconds from its start it meets it: a section's records answered, its call cut by the transport and sent again, the deadline. */
+type Met = { readonly at: number; readonly section?: number; readonly then: 'answered' | 'sent_again' | 'deadline' };
 
 /**
- * A third stage's attempt on a version of `content`, read in `parts` parts, meeting `met` in the order of its seconds, the masker refusing
- * `busy` where given: each part's records call held until answered, aborted by the deadline as the worker's calls are (ingestWorker.ts,
- * `generating`), its section's masking held until the deadline where `heldMasking`; what the stage did, in order, and how the attempt ended.
+ * A third stage's attempt on a version of `pages`, of `sections` sections, meeting `met` in the order of its seconds, the masker refusing
+ * `busy` where given: each section's records call held until answered, aborted by the deadline as the worker's calls are (ingestWorker.ts,
+ * `generating`), a masking of `heldMasking` held until the deadline; what the stage did, in order, and how the attempt ended.
  */
-async function attemptMeeting(content: string, parts: number, met: readonly Met[], options: { readonly busy?: true; readonly heldMasking?: true } = {}) {
+async function attemptMeeting(pages: readonly string[], sections: number, met: readonly Met[], options: { readonly busy?: true; readonly heldMasking?: number } = {}) {
     const w = await stageWorld(s);
-    const written = await receive(s, w, { content });
-    const base = answering(laterDoubles([]), 'event', (_, first) => [event(first, { passage: first })]);
-    const three = await throughStages(s, w, written, 3, base);
-    // What the stage did, a call by its part's first passage, numbered by the parts' order once the attempt has ended.
-    const did: Array<readonly [string, number?]> = [];
+    const [sourceDoc, version] = [`pdf_${randomBytes(8).toString('hex')}`, randomBytes(16).toString('hex')];
+    let written: Received | undefined;
+    for (const [at, content] of pages.entries()) {
+        written = await receive(s, w, pages.length === 1 ? { content } : { content, page: { sourceDoc, number: at + 1, version, pages: `1-${pages.length}` } });
+    }
+    const base = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
+    const three = await throughStages(s, w, written!, 3, base);
+    // What the stage did, each by its section's first passage, numbered by the sections' order once the attempt has ended.
+    const did: Array<readonly [string, number]> = [];
     const deadline = new AbortController();
-    const calls = new Map<number, { readonly answer: () => void }>();
+    const calls = new Map<number, { readonly prompt: string; readonly answer: () => void }>();
     const firsts = () => [...calls.keys()].sort((a, b) => a - b);
     const doubles: LaterDoubles = {
         ...base,
         model: { ...base.model, model: { async completeJson(call) {
             if (!call.caller.startsWith(RECORDS_CALLER)) return base.model.model.completeJson(call);
-            const first = passagesAsked(call.prompt)[0]!.ordinal;
+            const first = Number(/<passage ordinal="(\d+)"/u.exec(call.prompt)?.[1]);
             did.push(['records asked', first]);
             await new Promise<void>((resolve, reject) => {
                 const aborted = () => { did.push(['records aborted', first]); reject(deadline.signal.reason); };
                 deadline.signal.addEventListener('abort', aborted, { once: true });
-                calls.set(first, { answer: () => { deadline.signal.removeEventListener('abort', aborted); resolve(); } });
+                calls.set(first, { prompt: call.prompt, answer: () => { deadline.signal.removeEventListener('abort', aborted); resolve(); } });
             });
             did.push(['records answered', first]);
             return base.model.model.completeJson(call);
         } } },
     };
     const masker: StageThreePorts['masker'] = { async derivedMask(request, signal) {
-        did.push(['masking asked']);
+        // Its section the one whose prompt alone holds one of its texts: the brief's, which every section's prompt holds, tells none.
+        const own = (at: number) => request.source.texts.some((text) => text.trim() !== '' && firsts().every((other) => (other === at) === calls.get(other)!.prompt.includes(text)));
+        const first = firsts().find(own) ?? 0;
+        did.push(['masking asked', first]);
         if (options.busy === true) {
-            did.push(['masking refused busy']);
+            did.push(['masking refused busy', first]);
             throw new MaskerRefused('masker_busy');
         }
-        if (options.heldMasking === true) {
-            await new Promise<void>((_, reject) => { signal.addEventListener('abort', () => { did.push(['masking aborted']); reject(signal.reason); }, { once: true }); });
+        if (options.heldMasking !== undefined && firsts()[options.heldMasking - 1] === first) {
+            await new Promise<void>((_, reject) => { signal.addEventListener('abort', () => { did.push(['masking aborted', first]); reject(signal.reason); }, { once: true }); });
         }
         const answer = await base.masker.derivedMask(request);
-        did.push(['masking answered']);
+        did.push(['masking answered', first]);
         return answer;
     } };
     const ports: StageThreePorts = { ...laterPorts(w, s.db, doubles), masker, signal: deadline.signal };
     let over = false;
     const ended = runStageThree(ports, three).then((outcome) => ({ outcome }), (error: unknown) => ({ error })).finally(() => { over = true; });
     const until = async (holds: () => boolean) => { while (!over && !holds()) await new Promise((resolve) => { setTimeout(resolve, 2); }); };
-    // Every part asked, then each second in its order, what it starts settled before the next: a part answered, and with the last its section's masking.
-    await until(() => calls.size === parts);
-    for (const { part, then } of [...met].sort((a, b) => a.at - b.at)) {
+    // Every section asked, then each second in its order, what it starts settled before the next: a section answered masked or refused.
+    await until(() => calls.size === sections);
+    for (const { section, then } of [...met].sort((a, b) => a.at - b.at)) {
         if (then === 'deadline') {
-            did.push(['deadline']);
+            did.push(['deadline', 0]);
             deadline.abort(new Error('TEST the job\'s deadline'));
+        } else if (then === 'sent_again') {
+            did.push(['records sent again', firsts()[section! - 1]!]);
         } else {
-            const first = firsts()[part! - 1]!;
+            const first = firsts()[section! - 1]!;
             calls.get(first)!.answer();
-            await until(() => did.some(([what, at]) => at === first && what === 'records answered')
-                && (did.filter(([what]) => what === 'records answered').length < parts || did.some(([what]) => what === (options.heldMasking === true ? 'masking asked' : 'masking answered'))));
+            await until(() => did.some(([what, at]) => at === first && (what === 'masking answered' || what === 'masking refused busy' || (what === 'masking asked' && options.heldMasking === section))));
         }
     }
     const end = await ended;
-    const trace = did.map(([what, first]) => (first === undefined ? what : what.replace(/^records/u, `records ${firsts().indexOf(first) + 1}`)));
-    const stored = await s.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.memories WHERE document_id = ${written.documentId}`;
+    const trace = did.map(([what, first]) => (what === 'deadline' ? what : `${what.replace(/ (asked|answered|aborted|refused busy|sent again)$/u, '')} ${firsts().indexOf(first) + 1} ${/ (asked|answered|aborted|refused busy|sent again)$/u.exec(what)![1]}`));
+    const stored = await s.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.memories WHERE document_id = ${written!.documentId}`;
     return { trace, end, stored: stored[0]!.n };
 }
 
-/** The seconds an attempt met its ends at, from its start, on a model that gives a part's records in minutes, whatever time its calls were given. */
+/** The seconds a long document's attempt met its ends at, from its start, on a model that writes a section's records in minutes. */
 const LONG_ATTEMPT: readonly Met[] = [
-    { at: 188.9, part: 1, then: 'answered' }, { at: 201.3, part: 2, then: 'answered' }, { at: 600, then: 'deadline' }, { at: 621.5, part: 3, then: 'answered' },
+    { at: 188.9, section: 1, then: 'answered' }, { at: 201.3, section: 2, then: 'answered' }, { at: 310.3, section: 3, then: 'sent_again' },
+    { at: 600, then: 'deadline' }, { at: 621.5, section: 3, then: 'answered' },
 ];
 
-// @lesson -- red with an attempt that keeps the parts it has once its deadline is past (sectionParts.ts, endsAll): its writing begun by a job that is
-// no longer its own. Whichever of the deadline and a masking in flight comes first, the attempt ends with the deadline, nothing written.
-test('@lesson a third stage whose deadline passes while a part\'s call is in flight: nothing of its section masked, the attempt ended with the deadline and nothing written; a masking in flight at the deadline the same', WAITS, async () => {
-    const inFlight = await attemptMeeting(THREE_PARTS, 3, LONG_ATTEMPT);
-    assert.deepEqual(inFlight.trace, ['records 1 asked', 'records 2 asked', 'records 3 asked', 'records 1 answered', 'records 2 answered', 'deadline', 'records 3 aborted']);
+// @lesson -- red with an attempt that keeps the sections it has once its deadline is past (sectionParts.ts, endsAll): its
+// deadline overrun by a section's call, the records of those answered before it written, the one in flight lost. Whichever of the deadline
+// and a masking in flight comes first, the attempt ends with the deadline, nothing written.
+test('@lesson a third stage of three sections whose deadline passes while a section\'s call, cut by the transport and sent again, is in flight: the sections answered before it masked one at a time as they came, the one in flight never masked, the attempt ended with the deadline and nothing written; a masking in flight at the deadline the same', WAITS, async () => {
+    const inFlight = await attemptMeeting(THREE_SECTIONS, 3, LONG_ATTEMPT);
+    assert.deepEqual(inFlight.trace, [
+        'records 1 asked', 'records 2 asked', 'records 3 asked', 'records 1 answered', 'masking 1 asked', 'masking 1 answered', 'records 2 answered', 'masking 2 asked',
+        'masking 2 answered', 'records 3 sent again', 'deadline', 'records 3 aborted',
+    ]);
     assert.deepEqual([(inFlight.end as { error?: Error }).error?.message, inFlight.stored], ['TEST the job\'s deadline', 0], 'the deadline\'s end, nothing written');
-    // The third part answered just before the deadline, its section's masking in flight when the deadline comes.
-    const masking = await attemptMeeting(THREE_PARTS, 3, [...LONG_ATTEMPT.slice(0, 2), { at: 590, part: 3, then: 'answered' }, { at: 600, then: 'deadline' }], { heldMasking: true });
-    assert.deepEqual(masking.trace.slice(5), ['records 3 answered', 'masking asked', 'deadline', 'masking aborted']);
+    // The third section answered just before the deadline, its masking in flight when the deadline comes.
+    const masking = await attemptMeeting(THREE_SECTIONS, 3, [...LONG_ATTEMPT.slice(0, 3), { at: 590, section: 3, then: 'answered' }, { at: 600, then: 'deadline' }], { heldMasking: 3 });
+    assert.deepEqual(masking.trace.slice(9), ['records 3 sent again', 'records 3 answered', 'masking 3 asked', 'deadline', 'masking 3 aborted']);
     assert.deepEqual([(masking.end as { error?: Error }).error?.message, masking.stored], ['TEST the job\'s deadline', 0], 'the deadline\'s end, nothing written');
 });
 
 // @lesson -- red with a masking the masker refuses busy taken for one past its bounds (derivedWrite.ts, PAST_BOUNDS): the section cut
 // smaller and masked again while the masker is busy, within the attempt it refused.
 test('@lesson a third stage of one section whose masking the masker refuses busy once its model answered ends with that refusal: its masking asked once, nothing written', WAITS, async () => {
-    const busy = await attemptMeeting('TEST The minutes of the meeting.', 1, [{ at: 19.9, part: 1, then: 'answered' }], { busy: true });
-    assert.deepEqual(busy.trace, ['records 1 asked', 'records 1 answered', 'masking asked', 'masking refused busy']);
+    const busy = await attemptMeeting(['TEST The minutes of the meeting.'], 1, [{ at: 19.9, section: 1, then: 'answered' }], { busy: true });
+    assert.deepEqual(busy.trace, ['records 1 asked', 'records 1 answered', 'masking 1 asked', 'masking 1 refused busy']);
     const error = (busy.end as { error?: unknown }).error;
     assert.ok(error instanceof MaskerRefused && error.refusal === 'masker_busy', String(error));
     assert.equal(busy.stored, 0, 'nothing written');
@@ -540,9 +552,9 @@ test('@lesson a third stage over pages its brief reads every one of weighs each 
             FROM core.documents WHERE document_id = ${written!.documentId}`;
         return [outcome, carried, row!.residue.sections, row!.residue.unread, row!.residue.typesRefused];
     };
-    assert.deepEqual(await run(MAX_SOURCE_WRITES - 2), [{ kind: 'committed', written: 7 },
+    assert.deepEqual(await run(MAX_SOURCE_WRITES - 2), [{ kind: 'committed', written: 2 },
         [[BRIEF_CALLER, MAX_SOURCE_WRITES - 2], [SCHEMA_CALLER, MAX_SOURCE_WRITES - 1], [RECORDS_CALLER, MAX_SOURCE_WRITES - 1], [RECORDS_CALLER, MAX_SOURCE_WRITES - 1]], 2, 0, {}]);
-    assert.deepEqual(await run(MAX_SOURCE_WRITES - 1), [{ kind: 'committed', written: 7 },
+    assert.deepEqual(await run(MAX_SOURCE_WRITES - 1), [{ kind: 'committed', written: 2 },
         [[BRIEF_CALLER, MAX_SOURCE_WRITES - 1], [RECORDS_CALLER, 54], [RECORDS_CALLER, MAX_SOURCE_WRITES - 1 - 54]], 2, 0, { too_long: 1 }]);
 });
 

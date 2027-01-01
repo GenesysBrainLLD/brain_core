@@ -1,8 +1,9 @@
 // A version's third stage: the types its records are written under, chosen by one schema step from the project's catalog and the
-// brief; its records, each section read in parts (sectionParts.ts) and its records masked as their source was, with their periods, their
-// unit's key, their values' subjects (subjects.ts) and their participants; the coverage of its tables; a vector each record; in one
-// transaction that moves the document's row from stage 2 to stage 3 on the fingerprint the stage read. A proposed type's derived write is never saved: a type holding a tag,
-// a key or a name in clear is refused (schemaStep.ts), so a type that is kept names nobody, and no row would name its namespace.
+// brief; its records, each section read by sectionParts.ts and its records masked as their source was, with their periods, their unit's
+// key, their values' subjects (subjects.ts) and their participants; the coverage of its tables; a vector each record; in one transaction
+// that moves the document's row from stage 2 to stage 3 on the fingerprint the stage read. A proposed type's derived write is never
+// saved: a type holding a tag, a key or a name in clear is refused (schemaStep.ts), so a type that is kept names nobody, and no row
+// would name its namespace.
 // A RECORD IS COMPOSED AS IT IS STORED: the section's texts are retyped by the registry's types before any rule reads them
 // (derivedWrite.ts), so that its vector is its stored text's; a correction between that read and the claim is read again
 // (TypesCorrected), and a records write claims only the identities its kept records name. What the stage dropped or left unread, and the
@@ -22,15 +23,14 @@ import type { DocumentBrief } from './brief.ts';
 import { TypesCorrected, derivedFamily, derivedMasker, heldAsRead, namedOnly, withinSourceBudget, type MaskedDerivedWrite } from './derivedWrite.ts';
 import { daterangeText } from './periods.ts';
 import {
-    RECORDS_CALLER, RECORDS_WRITE_UNITS, TYPED_COUNTS, askForRecords, coverageOf, maskRecords, partsOf, sectionsOf, sourceOfSection, typedRows, withEveryValue, type RecordCounts,
-    type RecordRow, type SectionInput, type SectionRecords, type TypedCount, type WriteUnits,
+    RECORDS_CALLER, RECORDS_WRITE_UNITS, TYPED_COUNTS, askForRecords, coverageOf, maskRecords, sectionsOf, sourceOfSection, subjectsOf, typedRows,
+    type PassageSaid, type RecordCounts, type RecordRow, type SectionInput, type SectionRecords, type TypedCount, type WriteUnits,
 } from './records.ts';
 import { SCHEMA_CALLER, chooseTypes, joins, type SchemaCounts, type TypeRefusal } from './schemaStep.ts';
-import { MOST_PARTS, PartTooLate, readInParts, type PartRead, type Reading, type ToRead } from './sectionParts.ts';
+import { PartTooLate, readSections, type Reading, type ToRead } from './sectionParts.ts';
 import { STAGE_RESTARTS, StageKeptMoving, endedUnwritten, type StageOutcome } from './stageOne.ts';
 import type { StageLaterPorts } from './stageTwo.ts';
 import type { GeneratingModel } from './derived.ts';
-import type { ValueSubjects } from './subjects.ts';
 import type { ModelCallFailure } from '../../../../../packages/model-client/src/index.ts';
 import { INGEST_JOB_ATTEMPTS } from '../../schema/index.ts';
 
@@ -46,10 +46,10 @@ function catalogOf(stored: readonly CatalogType[]): { readonly catalog: readonly
     return { catalog: [...stored, ...seeded], seeded };
 }
 
-/** The stop a part meets where another of its attempt met what ends them all: no masking of it is asked of the masker. */
+/** The stop a section meets where another of its attempt met what ends them all: no masking of it is asked of the masker. */
 class SectionsEnded extends Error {
     constructor() {
-        super('another part of the attempt met what ends it: no masking more');
+        super('another section of the attempt met what ends it: no masking more');
         this.name = 'SectionsEnded';
     }
 }
@@ -67,14 +67,14 @@ function oneAtATime(): <T>(call: () => Promise<T>) => Promise<T> {
 /** One vector each, in order, of the embedding space. */
 type Embed = (texts: readonly string[]) => Promise<readonly (readonly number[])[]>;
 
-/** What a third stage is given: a later stage's ports, the port that embeds its records, and what its parts' calls go by. */
+/** What a third stage is given: a later stage's ports, the port that embeds its records, and what its sections' calls go by. */
 export type StageThreePorts = StageLaterPorts & {
     readonly embedRecords: Embed;
     /** What is left of the attempt's time before the last `share` of it, in milliseconds. */
     readonly leftMs: (share: number) => number;
     /** A wait, which rejects where the attempt ends meanwhile, or what it waits for, whose end `ended` says. */
     readonly pause: (ms: number, ended: AbortSignal) => Promise<void>;
-    /** How far a section's first part goes before its others (sectionParts.ts, PART_LEAD_MS): none where no cache holds what they share. */
+    /** How far the first of several parts goes before the others (sectionParts.ts, PART_LEAD_MS): none where no cache holds what they share. */
     readonly leadMs: number;
 };
 
@@ -85,7 +85,7 @@ export const MAX_RECORD_SECTIONS = 8;
 export const MAX_VERSION_RECORDS = TYPED_RECORDS_MOST;
 
 /**
- * The last of an attempt's time no part's call is given, for the records that came to be masked, embedded and written; and the last no masking is
+ * The last of an attempt's time no call for records is given, for those that came to be masked, embedded and written; and the last no masking is
  * begun in, for those masked: an attempt writes what it read, rather than lose it to its deadline. Provisional.
  */
 export const AFTER_CALLS = 0.15;
@@ -100,8 +100,8 @@ export type RecordsResidue = {
     readonly sections: number;
     readonly unread: number;
     /**
-     * The sections read in part: past a version's bound of records, past the attempt's time, where a call was cut at one line or refused for good, or
-     * where a line may state more than an answer gave; and the records answered past a bound, an answer's or the version's.
+     * The sections read in part: past a version's bound of records, past the attempt's time, where a call was cut at one line or sentence or refused for
+     * good, or where what an answer left is not known; and the records answered past a bound, an answer's or the version's.
      */
     readonly saturated: number;
     readonly beyondBound: number;
@@ -115,12 +115,12 @@ export type RecordsResidue = {
     readonly typesRefused: SchemaCounts['refused'];
 };
 
-/** A part's records as an attempt holds them, a typed write's all in one of no part. */
+/** One reading of a section as an attempt holds it, a typed write's records all in one of no section. */
 type Piece = { readonly read: SectionRecords; readonly of: ToRead | null };
 
 /**
  * What an attempt extracted, kept for the next where only its catalog moved (CatalogMoved): of its mark, its fingerprint and the registry's
- * generation its maskings read first; the types it creates; the schema step's refusals; its parts' readings and their records' vectors;
+ * generation its maskings read first; the types it creates; the schema step's refusals; its sections' readings and their records' vectors;
  * the sections unread or read in part; and the records dropped since their reading, their type refused.
  */
 type Extracted = {
@@ -133,7 +133,7 @@ type Extracted = {
     /** Whether the schema step read its writer's types at their bound. */
     readonly atBound: boolean;
     readonly pieces: readonly Piece[];
-    /** The sections read nothing of, and those read in part, by their places; and what left a part so, where the model did. */
+    /** The sections read nothing of, and those read in part, by their places; and what left one so, where the model did. */
     readonly unread: ReadonlySet<number>;
     readonly inPart: ReadonlySet<number>;
     readonly failure: ModelCallFailure | null;
@@ -202,18 +202,28 @@ function onlyOf(piece: Piece, names: ReadonlySet<string>): Piece {
     };
 }
 
-/** The pieces' records up to a version's bound, in the text's order: those past it dropped, counted, and the sections they were of read in part. */
+/**
+ * The readings' records up to a version's bound, shared by them: where they are more, each keeps its first ones, as many as the others but where it has fewer, in the
+ * text's order; those past it dropped, counted, and the sections they were of read in part.
+ */
 function bounded(pieces: readonly Piece[]): { readonly pieces: readonly Piece[]; readonly inPart: readonly number[] } {
-    let room = MAX_VERSION_RECORDS;
+    const of = pieces.map((piece) => piece.read.records.length);
+    let [level, room, left] = [Number.POSITIVE_INFINITY, MAX_VERSION_RECORDS, of.length];
+    if (of.reduce((sum, n) => sum + n, 0) > room) {
+        for (const n of [...of].sort((a, b) => a - b)) {
+            level = Math.floor(room / left);
+            if (n > level) break;
+            room -= n;
+            left -= 1;
+        }
+    }
     const inPart: number[] = [];
     const out = pieces.map((piece) => {
         const { records, counts } = piece.read;
-        const kept = records.slice(0, room);
-        room -= kept.length;
-        const past = records.length - kept.length;
+        const past = Math.max(0, records.length - level);
         if (past === 0) return piece;
         if (piece.of !== null) inPart.push(piece.of.at);
-        return { ...piece, read: { ...piece.read, records: kept, counts: { ...counts, kept: counts.kept - past, beyondBound: counts.beyondBound + past } } };
+        return { ...piece, read: { ...piece.read, records: records.slice(0, level), counts: { ...counts, kept: counts.kept - past, beyondBound: counts.beyondBound + past } } };
     });
     return { pieces: out, inPart };
 }
@@ -255,37 +265,38 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
         };
         const all = sectionsOf(source.passages);
         const withBrief = (section: (typeof all)[number]) => withinSourceBudget(source.material, sourceOfSection(section, brief, briefWrite, source.briefEntries));
-        // The parts asked read as sectionParts.ts says, within the attempt's time but its last; their maskings one at a time, so that an attempt
+        const day = document.dayAttested === true ? document.statedDay : null;
+        // The sections asked read as sectionParts.ts says, within the attempt's time but its last; their maskings one at a time, so that an attempt
         // asks the masker for one masking at once, and none once one met what ends them all, the masker asked of nothing the attempt will not keep,
-        // or once the time left is the writing's. A section's writes are of families named by its place and their own among them, a later reading's by it too
-        // (`label`).
-        const readParts = async (asked: readonly ToRead[], label: string): Promise<Reading> => {
+        // or once the time left is the writing's. A section's writes are of families named by its place, a later reading's by it too (`label`).
+        const readAll = async (asked: readonly ToRead[], label: string): Promise<Reading> => {
             const masking = oneAtATime();
             const ended = { now: false };
             const model = answering(ports.model, mark);
-            const chunks = new Map<number, number>();
             const units: WriteUnits = { most: RECORDS_WRITE_UNITS };
             // A section with the brief where its source holds it, else its own pages alone (withBrief).
-            const input = (at: number): SectionInput => ({
-                section: all[at]!, documentId: job.documentId, day: document.dayAttested === true ? document.statedDay : null,
-                ...(withBrief(all[at]!) ? { brief, briefWrite, briefEntries: source.briefEntries, briefPersonal, briefSubjects } : { brief: null, briefWrite: null }),
+            const input = (section: ToRead['section']): SectionInput => ({
+                section, documentId: job.documentId, day,
+                ...(withBrief([...section]) ? { brief, briefWrite, briefEntries: source.briefEntries, briefPersonal, briefSubjects } : { brief: null, briefWrite: null }),
             });
-            return readInParts(asked, {
-                ask: async ({ at, part, types, most }, timeoutMs) => {
-                    const [section, first, last] = [all[at]!, part[0]!, part.at(-1)!];
-                    const whole = first.passage === section[0] && first.start === 0 && last.passage === section.at(-1) && last.end === last.passage.text.length;
-                    return askForRecords(model, { ...input(at), types, project: ports.project, timeoutMs, asked: { most, said: document.source === 'said', ...(whole ? {} : { part }) } });
-                },
-                // A write past the masker's bounds, or past its time, is cut smaller there (records.ts, maskedInChunks); any other refusal ends the attempt.
-                mask: (at, answers) => maskRecords((derived, from) => {
-                    const chunk = chunks.get(at) ?? 0;
-                    chunks.set(at, chunk + 1);
-                    return masking(() => (ended.now ? Promise.reject(new SectionsEnded()) : ports.leftMs(AFTER_MASKINGS) <= 0 ? Promise.reject(new PartTooLate())
-                        : masker(derivedFamily(job.documentId, job.version, `records:${at}${label}:${chunk}`), `${RECORDS_CALLER}${job.documentId}`, derived, from)));
-                }, input(at), answers, units).catch((error: unknown) => {
-                    if (!(error instanceof PartTooLate)) ended.now = true;
-                    throw error;
+            return readSections(asked, {
+                ask: async ({ of, ...call }, timeoutMs) => askForRecords(model, {
+                    ...input(of.section), types: of.types, project: ports.project, timeoutMs, asked: { ...call, said: document.source === 'said' },
                 }),
+                // A write past the masker's bounds, or past its time, is cut smaller there (records.ts, maskedInChunks); any other refusal ends the attempt.
+                mask: async ({ at, section }, answered) => {
+                    let chunk = 0;
+                    try {
+                        return await maskRecords((derived, from) => {
+                            const family = derivedFamily(job.documentId, job.version, `records:${at}${label}:${chunk++}`);
+                            return masking(() => (ended.now ? Promise.reject(new SectionsEnded()) : ports.leftMs(AFTER_MASKINGS) <= 0 ? Promise.reject(new PartTooLate())
+                                : masker(family, `${RECORDS_CALLER}${job.documentId}`, derived, from)));
+                        }, input(section), answered, units);
+                    } catch (error) {
+                        if (!(error instanceof PartTooLate)) ended.now = true;
+                        throw error;
+                    }
+                },
                 leftMs: () => ports.leftMs(AFTER_CALLS), pause: ports.pause, leadMs: ports.leadMs, triedAgain: job.attempt < INGEST_JOB_ATTEMPTS,
             }, MAX_VERSION_RECORDS);
         };
@@ -304,7 +315,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             // A typed write: its records in flight under their version, no schema step and no model; a version gone since writes none, counted.
             const read = source.typedContract === null ? null : typedRows({
                 type: source.typedContract, records: typedRecords.records, passages: source.passages, documentId: job.documentId,
-                day: document.dayAttested === true ? document.statedDay : null,
+                day,
             });
             const pieces = read === null ? [] : [{ of: null, read }];
             extracted = {
@@ -344,9 +355,8 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                     // without it where its own pages alone are within the masker's budget, as a version's sections are whose brief is past
                     // it (brief.ts); past the stage's limit, or its own pages past the budget, it is unread: counted, and no model asked.
                     const readable = everySection.filter((at) => at < limit && (withBrief(all[at]!) || withinSourceBudget(source.material, sourceOfSection(all[at]!, null, null))));
-                    const parts = partsOf(readable.map((at) => all[at]!), MOST_PARTS);
-                    const reading = readable.length === 0 ? null : await readParts(readable.flatMap((at, k) => parts[k]!.map((part) => ({ at, part, types }))), '');
-                    pieces = (reading?.parts ?? []).map(({ read, ...of }) => ({ of, read }));
+                    const reading = readable.length === 0 ? null : await readAll(readable.map((at) => ({ at, section: all[at]!, types })), '');
+                    pieces = (reading?.read ?? []).map(({ of, records }) => ({ of, read: records }));
                     unread = everySection.filter((at) => !readable.includes(at) || reading?.unread.includes(at) === true);
                     inPart = reading?.inPart ?? [];
                     failure = reading?.failure ?? null;
@@ -380,17 +390,18 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             }
             const records = kept.pieces.flatMap((piece) => piece.read.records);
             const changed = new Set([...again.keys(), ...refused]);
-            // Each part holding a record of a name joined, with those names: read again for them alone, its first reading less them.
+            // Each section holding a record of a name joined, with those names: read again for them alone, its first reading less them. What a first reading
+            // said of the passages stands beside what this one says.
             const names = new Map(kept.pieces.map((piece) => [piece, new Set(piece.read.records.map((record) => record.memoryType).filter((name) => again.has(name)))] as const));
             const asked = kept.pieces.flatMap((piece) => (piece.of === null || names.get(piece)!.size === 0 ? [] : [{ ...piece.of, types: [...names.get(piece)!].map((name) => again.get(name)!) }]));
-            const reading = asked.length === 0 ? null : await readParts(asked, `:again:${restart}`);
-            const regenerated = (reading?.parts ?? []).map(({ read, ...of }) => onlyOf({ of, read }, new Set(of.types.map((type) => type.typeName))));
+            const reading = asked.length === 0 ? null : await readAll(asked, `:again:${restart}`);
+            const regenerated = (reading?.read ?? []).map(({ of, records: read }) => onlyOf({ of, read }, new Set(of.types.map((type) => type.typeName))));
             const vectors = new Map([...kept.vectors, ...await vectorsOf(regenerated)]);
             const keptPieces = kept.pieces.map((piece) => (names.get(piece)!.size === 0 ? refusing(piece, refused) : replacing(refusing(piece, refused), names.get(piece)!)));
             extracted = {
                 ...kept, created: kept.created.filter((type) => !changed.has(type.typeName)),
                 typesRefused: refusalsOf(kept.typesRefused, incompatible === 0 ? {} : { incompatible_contract: incompatible }),
-                // What the first reading gave of a part holds of its other types: a part whose names were not read again is read in part.
+                // What the first reading gave of a section holds of its other types: one whose names were not read again is read in part.
                 inPart: new Set([...kept.inPart, ...reading?.unread ?? [], ...reading?.inPart ?? []]), failure: reading?.failure ?? kept.failure,
                 pieces: [...keptPieces, ...regenerated], vectors, refusedSince: kept.refusedSince + records.filter((record) => refused.has(record.memoryType)).length,
             };
@@ -439,10 +450,10 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 await stage.recordsVocabulary(rows.map((row, index) => ({ memoryId: row.memory.memoryId, ...records[index]!.vocabulary, tags: row.memory.tags })),
                     inserted.filter((type) => ofCreated.has(`${type.typeName}:${type.version}`))
                         .map((type) => ({ typeName: type.typeName, version: type.version, ...(extracted.vocabularyOfCreated.get(type.typeName) ?? { entries: [], uncounted: [] }) })));
-                // A passage's values by the first part whose stretch of it holds each, and those of a stretch no call read as its persons alone give them.
-                const subjects = new Map<number, ValueSubjects>();
-                for (const piece of extracted.pieces) for (const [ordinal, values] of piece.read.passageSubjects) subjects.set(ordinal, { ...values, ...subjects.get(ordinal) });
-                await stage.attributePassages(new Map([...subjects].map(([ordinal, values]) => [ordinal, withEveryValue(source.passages.find((passage) => passage.ordinal === ordinal)!, values)])));
+                // Whose the values of each passage are, by all that the attempt's readings said of it, together.
+                const heard = new Map<number, PassageSaid[]>();
+                for (const piece of extracted.pieces) for (const [ordinal, said] of piece.read.passages) heard.set(ordinal, [...heard.get(ordinal) ?? [], said]);
+                await stage.attributePassages(new Map(source.passages.flatMap((passage) => (heard.has(passage.ordinal) ? [[passage.ordinal, subjectsOf(passage, heard.get(passage.ordinal)!)] as const] : []))));
                 // A typed write left with no record in flight, each taken by an erasure (storeErasure.ts, leftInPlace), says so.
                 return { written: records.length, recordsDropped, ...(typedRecords?.records.length === 0 ? { taken: true as const } : {}) };
             });

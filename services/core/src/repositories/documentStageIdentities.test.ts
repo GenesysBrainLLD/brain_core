@@ -19,7 +19,6 @@ import { RECORDS_CALLER } from '../ingest/document/records.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
 import { runStageThree } from '../ingest/document/stageThree.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
-import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import { readTypeMap } from './ingestJobs.ts';
 import { erasePerson, type ClearFormsRewrite } from './storeErasure.ts';
 import { blobUnder, commitmentOf } from './testing/maskedJob.ts';
@@ -219,13 +218,12 @@ test('@lesson stage 3: two sections that read one name apart, held in part, one 
             return reads[sections.indexOf(request.family) % 2]!.derivedMask(request);
         } };
         const paid = answering({ schema: { use: ['event'], create: [] }, records: null });
-        // Each section's one record, on its first passage: the second's is the page's last paragraph. Of the first's other parts, none.
-        const completeJson = async (call: ModelCall) => await paid.model.completeJson(call) ?? { records: passagesAsked(call.prompt).filter(({ ordinal }) => ordinal === 1 || ordinal === 19)
-            .map(({ ordinal }) => ({ ...meeting(`TEST ${NAME} was paid.`), passage: ordinal })), passages: [] };
+        // Each section's one record, on its first passage: the second's is the page's last paragraph.
+        const completeJson = async (call: ModelCall) => await paid.model.completeJson(call) ?? { records: [{ ...meeting(`TEST ${NAME} was paid.`), passage: call.prompt.includes('Paragraph 19') ? 19 : 1 }], passages: [] };
         assert.deepEqual(await settled(runStageThree({ ...laterPorts(w, s.db, laterDoubles([])), model: { completeJson }, masker }, three)), { kind: 'committed', written: 2 });
         const written = await s.sql<Array<{ content: string }>>`SELECT content FROM core.memories WHERE project_id = ${w.projectId} ORDER BY content`;
         assert.deepEqual([written.map((row) => row.content), await registryOf(w, id), paid.callsOf(RECORDS_CALLER)],
-            [[`TEST [ORGANIZATION_${id}] was paid.`, `TEST [PERSON_${id}] was paid.`], { type: 'ORGANIZATION', values: 1 }, 7], `the second read in part: ${second.inPart}`);
+            [[`TEST [ORGANIZATION_${id}] was paid.`, `TEST [PERSON_${id}] was paid.`], { type: 'ORGANIZATION', values: 1 }, 2], `the second read in part: ${second.inPart}`);
     }
 });
 
