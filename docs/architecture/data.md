@@ -653,7 +653,7 @@ row's version and stage.
 | --- | --- | --- |
 | 1 | `services/core/src/ingest/document/stageOne.ts` | the version's passages and their vectors, its tables' census and its forms, replacing the version before whole: the commit that makes the version readable before its brief and records |
 | 2 | `stageTwo.ts` | the brief a model writes from the passages, masked like its source, saved with its derived write |
-| 3 | `stageThree.ts` | the types its records are written under, chosen by one schema step from the catalogue and the brief, then the records, its sections read in parts (`sectionParts.ts`), each masked and with a vector |
+| 3 | `stageThree.ts` | the types its records are written under, chosen by one schema step from the catalogue and the brief, then the records, section by section (`sectionParts.ts`), each masked and with a vector |
 
 A first stage gives every passage cut from a page the page's lists of erasure and piece keys (`fromCut`): a page's masking hands back the
 erasure keys of the names it leaves in clear for the whole page, each once and with no position. So a passage may carry the key of a name
@@ -677,41 +677,50 @@ under the key that sent the page, as every later stage is: where that key has en
 other write it is due at the first stage's commit. A job queued for later wakes a pass of the queue alone, without the recovery and its
 sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 
-A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections, and
-of each a part at a time: a call is shown the section whole and asked for the records that one part of it states, in their order, at most
-`PART_RECORDS` (25) of them; a part is consecutive passages, or some lines of a long one, up to `PART_CHARS` (3,000) characters and
-`PART_ROWS` (20) lines of a table (`partsOf` in `records.ts`). `sectionParts.ts` says which parts are asked for, and when:
-- every part once, `PARTS_AT_ONCE` (24) calls in flight at the most, before what is left of any. Where the address takes the provider's
-  cache, a section's first part goes `PART_LEAD_MS` (5 s) before its others, whose prompts then begin with what the provider holds;
-- what is left of a part whose answer stopped at as many records as it was asked for, from where the last of them begins, or its row in a
-  table: the words one record rests on may state another, so they are read again, and the later answer's records there take the place of the
-  earlier one's. Where more than half of an answer's records begin there, as on a line that states more than an answer holds, what is left
-  is asked for from where their words end, and the section is counted read in part;
-- each part first for as many records as leave room for every other's within `MAX_VERSION_RECORDS` (480); near that bound what is left of the
-  parts waits for the calls under way, then shares the room there is;
-- a part whose call was cut, or whose connection was dropped again when the call had lasted `PART_LONGEST_PAUSE_MS` (30 s), or whose answer
-  no JSON reads, in two halves, each for half as many records, and so on down to one line;
-- a part the provider could not take -- a rate, an overload, a connection refused or dropped --, whole, after the wait its answer said or a
-  pause that doubles, from 1 s to 30 s, for as long as the calls' time lasts. A wait past that time leaves the part unread, for another
+A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections, each
+asked for whole, in one call, for its first `PART_RECORDS` (25) records: most sections state no more, and are read in that call. An answer of
+as many stops there, and what it leaves is asked for in parts, at once, each shown the section whole. `sectionParts.ts` says what is asked
+for, and when:
+- **what an answer leaves** (`leftBy` in `records.ts`): each line of a table and each sentence of prose that no record of it rests on, past
+  its last record or passed over on the way, and what that last one rests on, which may state more: its statement is told, not to be given
+  again. In as many parts as the records to come are likely to fill, seven tenths of an answer each (`PART_LIKELY`), by what each line and
+  each sentence gave so far. Words that an answer stops on twice, giving nothing new, are given up, and told;
+- **the version's bound** (`MAX_VERSION_RECORDS`, 480): each section has its share of it, and past that what the others turn out not to want;
+- `PARTS_AT_ONCE` (24) calls in flight at the most, and `MOST_CALLS` (144) in all. Where the address takes the provider's cache, the first
+  of several parts asked at once goes `PART_LEAD_MS` (5 s) before the others, whose prompts then begin with what the provider holds. A
+  section's first call writes no cache, since most sections are read in it;
+- **a call that was cut**, or whose connection was dropped again after as long as `PART_LONGEST_PAUSE_MS` (30 s), or whose answer no JSON
+  reads: its part again in smaller ones, of `CUT_CHARS` (3,000) characters or `CUT_ROWS` (20) lines of a table, two at the least, each for
+  half as many records, and so on down to one line or sentence;
+- **a part the provider could not take** -- a rate, an overload, a connection refused or dropped --: whole, after the wait its answer said or
+  a pause that doubles, from 1 s to 30 s, for as long as the calls' time lasts. A wait past that time leaves the part unread, for another
   attempt would meet the same rate; but one longer than the stage has been reading ends the attempt, where the job has another, and the
   queue waits it;
 - a part refused for good, no more.
 
-A section's answers are masked together, once they are half of what one write of the masker's holds or once none of its calls may answer
-more, so that a section of few records is one derived write, as if it had been read whole: a later masking names 64 at the most. A records'
-write holds two thirds of that at the most (`RECORDS_WRITE_UNITS`), and one the masker has no time for is sent again in halves, the writes
-after it no larger. The calls have the attempt's time but its last `AFTER_CALLS` (15%), and the maskings, which go one at a time, all but
-`AFTER_MASKINGS` (5%): an attempt writes what it read. A section none of whose text a call read is counted in the version's residue as
-`unread`, and one some of whose text none did as `saturated`; the worker's line says both, and the records tool that the records are short.
-What is no part's own failure ends the attempt, and nothing more is masked: a quota spent, a key refused, a tenant's stop, the masker's
-failure, the job's end. So does a failure met by every part before any answered: the one that another attempt may get past, where any part
+A section's answers are one reading (`gather`). A record's words are found in its passage whatever white space stands between them, and its
+evidence is the passage's own text. A record goes only for another of the same type on words that meet its own, which states all that it
+does; of the one kept, whose each value is counts by what either answer said. So too of a passage's values: what every answer says of them is
+joined (`saidTogether`), in a reading made again as well, before anything is decided (`subjectsOf`). The answers are masked together once none
+of the section's calls is left, so that a section is one derived write as if it had been read in one call: a later masking names 64 at the
+most. A records' write holds two thirds of what the masker takes at the most (`RECORDS_WRITE_UNITS`), and one the masker has no time for is
+sent again in halves, the writes after it no larger.
+
+The calls have the attempt's time but its last `AFTER_CALLS` (15%), looked at where each begins, and the maskings, which go one at a time,
+all but `AFTER_MASKINGS` (5%): an attempt writes what it read. A section none of whose text a call read is counted in the version's residue
+as `unread`, and one some of whose text none did as `saturated`; the worker's line says both, and the records tool that the records are
+short. What is no part's own failure ends the attempt, and nothing more is masked: a quota spent, a key refused, a tenant's stop, the
+masker's failure, the job's end. So does a failure where no section gave anything: the one that another attempt may get past, where a part
 met one. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again. Within one attempt no answer
 that came is paid for twice: a stage whose catalogue alone moved keeps what it extracted, and asks again only for the records of a type
-whose name another stage took, or of a base type a declared type took (`CatalogMoved`), of the parts that held some. A commit refused by
+whose name another stage took, or of a base type a declared type took (`CatalogMoved`), of the sections that held some. A commit refused by
 `memories_type_fk` or `memories_type_id_fk` (23503) reads the catalogue again ([Types, records and versions](#types-records-and-versions)).
 
-A value of a record's key that a model read in a text is written by its thing's name alone, before it is masked: without the pair of brackets
-or of quotation marks about the whole of it, and without the mark that closes its sentence (`keyName.ts`). A tag stays to the character.
+A value of a record's key that a model read in a text is written as the text writes it. Where a pair of brackets or of quotation marks stands
+about the whole of a reference, or the mark that closes its sentence after it (`keyName.ts`: an identity's tag, or letters and a number), the
+record takes the writing without them if the project holds a unit of its type under that one and none under its own: looked for once every
+section has answered, in one statement, a probe of `memories_unit_words_idx` a key (`keysHeld` in `writtenKeys.ts`), and in none where no
+key has such marks.
 
 ### The masked registry and the codes of raise_gb
 

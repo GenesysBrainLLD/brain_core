@@ -1128,9 +1128,9 @@ next attempt, the first answer paid and lost, except where its caller goes on pa
 would be cut again, and the caller asks for a shorter answer. The budget such a caller gives is the whole call's, its attempts and the waits
 between them, where any other call's is each attempt's. The worker gives a brief's and a schema step's call what is left of its job's 10
 minutes where that is longer than their own budgets, 120 s and 180 s (`BRIEF_TIMEOUT_MS`, `SCHEMA_TIMEOUT_MS` in
-`services/core/src/ingest/document/`): their answers are short. A document's records are the long answers. They are asked for in parts of a
-section, each call for 25 records at the most (`PART_RECORDS`), which at 90 tokens a second come in one to two minutes, so that at half that
-speed each still comes within the 300 s ([The stages](data.md#the-stages)).
+`services/core/src/ingest/document/`): their answers are short. A document's records are the long answers. They are asked for 25 a call at
+the most (`PART_RECORDS`), which at 90 tokens a second come in one to two minutes, so that at half that speed each still comes within the
+300 s ([The stages](data.md#the-stages)).
 
 The client keys the provider's prompt cache with an HMAC of the project's id and incarnation, under 32 random bytes each process draws
 at its first key (`cacheKeyOf`). The key is opaque and ends with its process: each process writes its own copy of a project's repeated

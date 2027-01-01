@@ -281,17 +281,19 @@ cache's mode, but no parts and no project key.
 holds, and the model client sends the call again as its next attempt. The bound is Node's default for an answer's headers (undici's
 `headersTimeout`), which the model client leaves as it is. A brief's or a schema step's call can hold a longer budget, up to what is left of
 its job's 10 minutes: a provider or a gateway that takes more than 300 s to begin an answer may be paid for answers the product never reads.
-A document's records, whose answers are the longest, are asked for in parts, 25 records a call at the most: at 90 tokens a second such an
-answer takes one to two minutes, and at half that speed it still begins in time. A part cut all the same is not sent again: its halves are,
-each for half as many.
+A document's records, whose answers are the longest, are asked for 25 a call at the most: at 90 tokens a second such an answer takes one to
+two minutes, and at half that speed it still begins in time. The calls of a document's records are made in the first eight and a half of its
+job's 10 minutes, and each may take two thirds of what is left of them as it begins, within the 300 s. One cut all the same is not sent
+again: its text is, in smaller parts, each for half as many, for as long as there is time. One line, or one sentence, is not cut further.
 
-**The calls of a document's records.** The worker has up to 24 in flight for each document whose records it reads, each of 25 records at the
-most and showing the model the whole of the section they stand in. A provider's limit on the tokens of a minute may refuse some, a `429`:
-each is asked again after the wait its answer says, or after a pause that doubles up to 30 seconds, for as long as the job's 10 minutes
-last, and the records of the others are written whatever becomes of it. A document of eight sections is asked for in some 50 calls: an
-account of ten a minute takes some five minutes over it, and with one of six or fewer some parts are left unread, which the records tool
-says. Where the provider keeps what calls share, most of what these show the model is read from there
-(`GENESYSBRAIN_MODEL_CACHE_BREAKPOINTS`).
+**The calls of a document's records.** A document is asked for a section a call, up to eight, and most need no more. What a section states
+past its first 25 records is asked for in parts, at once, up to 24 calls in flight for a document, each showing the model the whole of the
+section again: a document of eight sections of some fifty facts is 24 calls in the place of 8, and three times the input. Where the provider
+keeps what calls share, the parts of a section that go together read it from there (`GENESYSBRAIN_MODEL_CACHE_BREAKPOINTS`), which costs
+less and still counts in an account's tokens of a minute. A limit of the account's on the requests or the tokens of a minute may refuse
+some, a `429`: each is asked again after the wait its answer says, or after a pause that doubles up to 30 seconds, for as long as those
+minutes last, and the records of the others are written whatever becomes of it. An account of ten requests a minute reads such a document in
+some four minutes, and one of four in seven; with three or fewer some parts are left unread, which the records tool says.
 
 **An empty database.** An installation starts from an empty database: no row of a development database is carried into it. From then
 on, the schema's step evolves the schema of its database at each upgrade, its rows kept (section 6).

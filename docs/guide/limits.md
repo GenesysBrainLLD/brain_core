@@ -739,23 +739,22 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A section is read without the brief where its pages, the brief and the pages the brief names pass what one call to the masker
   carries**, 63 writes, a page a write. Its records then come from its own pages, without the brief's parties, terms and sections. In a
   document of many short pages, every section after the first may be read so.
-- **A document gives at most 480 records.** Each part of its text is asked first for as many as leave the others room, so that the whole of
-  it is read before any part is read further; of a document that states more, the facts past them are in no record. Its sections are then
-  counted read in part, and the records tool says so.
+- **A document gives at most 480 records**, shared by its sections: each has its share, sixty where they are eight, and what the others leave.
+  Of a document that states more, the facts past them are in no record; its sections are counted read in part, and the records tool says so.
 - **A part of a document may give no record**: where the model's provider refuses its text, where it gives no answer for it however little
-  of it is asked, or where the job's 10 minutes end first. The records of the rest are written and the job succeeds; the records tool says
-  how many documents were not read whole, and the worker's line what the provider said. Sent again, the document is read again whole. At 90
-  tokens a second, and at half that speed, a dense document of eight sections is read within those minutes; at a quarter of it, some parts
-  of one may be left. So they may for an account of six calls a minute or fewer; one of ten takes some five minutes over such a document.
-- **A line that states many facts may give only some of them**: what an answer stopped on is read again with what follows it, but not where
-  most of the answer's records rest there, more than half of 25, or of the 10 that the parts of a long document are first asked for. The
-  section is then counted read in part.
-- **A key read in a text loses the brackets and the quotation marks about it, and one written by an app does not** ([What holds
-  now](what-holds-now.md#a-records-unit)): an app whose own references stand in brackets, `[LB-1042]`, writes them in its typed records
-  without, or what the documents say of them is another unit's, and a filter on such a value is written without them too. Records that a 1.0
-  release took of a text that writes `[LB-1042]` may hold the brackets in their key, and are then another unit than those read since: send
-  the document again to have it read anew. And a reference written otherwise than the app's -- `#LB-1042`, `lb-1042`, `LB 1042` -- is
-  another key.
+  of it is asked, or where the time of the job's calls, eight and a half of its 10 minutes, ends first. The records of the rest are written
+  and the job succeeds; the records tool says how many documents were not read whole, and the worker's line what the provider said. Sent
+  again, the document is read again whole. Of a dense document of eight sections, some fifty facts in each, all is read at 90 tokens a second
+  and at half that speed; at a quarter of it, half may be left. An account of ten calls a minute reads it in some four minutes, one of four
+  in seven, and one of three or fewer may leave parts of it.
+- **What a model leaves out of an answer that ended is told by nobody.** What an answer passed over on its way to a full one is asked for
+  again; but of a section whose answer was not full, a fact it missed is in no record, and nothing says so.
+- **One line, or one sentence, is not cut**: where its facts are more than an answer holds it is asked for again, what was written of it told,
+  for as long as an answer brings something new; where the call for it alone is cut, it is left. The section is then counted read in part.
+- **A reference that a text writes with marks around it is joined to an app's only where the app's was there first** ([What holds
+  now](what-holds-now.md#a-records-unit)). A text read before the app's first record of `LB-1042` keeps its `[LB-1042]`, a unit of its own, and
+  what later texts write so goes on under it. A number, a letter or a word alone, `(2)` or `"Atlas"`, is never joined. And a reference
+  written otherwise than the app's -- `#LB-1042`, `lb-1042`, `LB 1042` -- is another key.
 - **The text that no record was taken from is told by count, not by place**: the records tool says how many documents in a read's reach were
   read only in part, or not at all since a type proposed for them was refused, with their sections, and names five, or of more than a thousand
   none ([What holds now](what-holds-now.md#what-a-reader-is-shown)); not which of a document's pages were left, nor whether they state a fact

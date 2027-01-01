@@ -71,10 +71,11 @@ where its read's `fields` names `laterStages`:
    written under, and may propose new ones; then a model extracts the records section by section, each masked. A section is a run of
    whole passages of at most 18,000 characters, a longer passage a section of its own; the stage reads a document's first eight sections
    at the most, none where the schema step chose no type, and no section whose own pages are past the masker's budget, and it keeps 480
-   records of a document at the most. The model is shown a section whole and asked for its records a part at a time, many parts at once, so
-   that each answer is short: a dense section gives all it states, and where one part gets no answer the records of the others are written.
-   A section it read nothing of is counted unread and one read in part so, and the records tool says of a set how many documents in its reach
-   were not read whole.
+   records of a document at the most. The model is asked for a section whole, for its first 25 records, and most sections state no more; what
+   a fuller one states past them is asked for in parts, at once, the section still in view. So each answer is short, and where a call gets
+   none the records of the others are written. A section nothing was read of is counted unread and one read in part so, and the records tool
+   says of a set how many documents in its reach were not read whole. A section that was read to its end may still have a fact that the model
+   left out: a total that matters is checked against the text.
    A record carries its type and version, its fields, the passage it rests on and the exact words of it the record cites where the
    passage holds them, the period of what it states where it states one, its participants -- the identities taking part, each with its
    role -- and the key of its unit where it states one ([What holds now](what-holds-now.md)); each record also gets a vector.
