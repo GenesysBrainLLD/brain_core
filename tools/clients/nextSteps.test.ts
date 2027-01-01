@@ -507,9 +507,9 @@ test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments of
             assert.equal(await lost('unauthorized', `${PROBLEMS.unauthorized!.nextStep} ${perhaps}`), `${PROBLEMS.unauthorized!.nextStep} ${may}`);
             assert.equal(await lost('ingress_key_rotated', `${PROBLEMS.ingress_key_rotated!.nextStep} ${perhaps}`), `${rotated} ${may}`);
             // One that no try sent, its certificates' read unanswered or answered by a front's page: called again, and nothing of a write perhaps made.
-            const unmade = async (code: string, step: string) => (await localRefusal(tool, args, new GenesysBrainError({ ...refusalOf(code), nextStep: step }))).nextStep;
-            assert.equal(await unmade('transport_failed', `Ask a read again once the core is reachable. ${CLIENT_STEPS.not_written}`), said.get('transport_failed')!.split(' The write may have been made')[0]);
-            assert.equal(await unmade('unavailable', 'Ask a read again later; the write was not made: make it again.'), `Nothing was written: call ${tool} again in a minute.`);
+            const unmade = async (error: GenesysBrainError, step: string) => (await localRefusal(tool, args, new GenesysBrainError({ ...error, nextStep: step }))).nextStep;
+            assert.equal(await unmade(refusalOf('transport_failed'), `Ask a read again once the core is reachable. ${CLIENT_STEPS.not_written}`), `${again('transport_failed')}.`);
+            assert.equal(await unmade(page, 'Ask a read again later; the write was not made: make it again.'), `Call ${tool} again in a minute.`);
         }
         // A code of the client's own in a problem a peer answered: none of the client's words.
         const peer = new GenesysBrainError({ code: 'reply_malformed', action: 'none', retryable: false, status: 400, title: 'TEST', problem: { code: 'reply_malformed' } });

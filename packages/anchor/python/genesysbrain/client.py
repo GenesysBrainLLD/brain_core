@@ -1347,7 +1347,6 @@ class GenesysBrain:
         refreshed = False
         while True:
             attempt += 1
-            tries["own"] = False
             prepared = self._prepare(operation, values, credential, header)
             tries["own"] = True
             try:

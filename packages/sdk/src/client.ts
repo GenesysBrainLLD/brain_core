@@ -629,7 +629,6 @@ export class GenesysBrain {
         let refreshed = false;
         for (;;) {
             attempt += 1;
-            tries.own = false;
             const prepared = await this.#prepare(operation, values, credential, header);
             tries.own = true;
             let answer: Answer;
