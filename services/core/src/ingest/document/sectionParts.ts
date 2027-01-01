@@ -141,12 +141,11 @@ export function readSections(toRead: readonly ToRead[], ports: ReadingPorts, bou
         /** The calls that may be made are made, in the order they were asked; the sections none is left of are masked; and the reading ends once nothing is under way. */
         const next = (): void => {
             for (const ask of over === null ? [...waiting] : []) {
-                // A section has its share whoever comes first, and past it waits for what the others turn out not to want. Room for fewer than a tenth of what an
-                // answer holds is not worth its section read again.
-                const room = Math.floor(roomFor(ask.in));
-                if (underWay.size >= PARTS_AT_ONCE || room < Math.max(1, Math.min(ask.likely, PART_RECORDS / 10))) continue;
+                // A section has its share whoever comes first, and past it waits for what the others turn out not to want.
+                const room = roomFor(ask.in);
+                if (underWay.size >= PARTS_AT_ONCE || room < 1) continue;
                 waiting.splice(waiting.indexOf(ask), 1);
-                void run({ ...ask, likely: Math.min(ask.likely, room) }, room < ask.likely ? room : ask.most);
+                void run({ ...ask, likely: Math.min(ask.likely, room) }, room < ask.likely ? Math.ceil(room) : ask.most);
             }
             if (over === null && underWay.size === 0) for (const ask of waiting.splice(0)) ask.in.left = true;
             for (const one of sections) if (over === null && !one.over && callsOf(one).length === 0) void mask(one);
@@ -235,8 +234,6 @@ export function readSections(toRead: readonly ToRead[], ports: ReadingPorts, bou
                     calls += 1;
                     const answer = await ports.ask({ of: ask.in.of, ...(ask.part === null ? {} : { part: ask.part }), most, written: ask.part === null ? [] : writtenOf(ask.in.answered, ask.part), shared: ask.among !== null },
                         Math.max(1, Math.floor(ask.last ? began : began * FIRST_SHARE)));
-                    // Its records are its section's now, and no more likely to come.
-                    underWay.delete(ask);
                     take(ask, most, answer, began - ports.leftMs());
                 }
             } catch (error) {

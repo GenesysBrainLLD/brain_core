@@ -130,7 +130,7 @@ test('@lesson a part refused for good is left unread and told, asked for once, a
     const { read, value, calls } = await reading(sections, { of: (call) => (call.section === 1 || (call.section === 2 && call.facts.some((fact) => fact.startsWith('c.0.59 '))  && !call.whole) ? { fails: refused } : null) });
     const last = calls.filter((call) => call.section === 2).at(-1)!.facts.filter((fact) => !calls.at(-1)!.written.includes(fact));
     assert.deepEqual(read, everyFact(sections).filter((fact) => !fact.startsWith('b') && !last.includes(fact)));
-    assert.deepEqual([value!.unread, value!.inPart, value!.failure, calls.length], [[1], [2], refused, 6]);
+    assert.deepEqual([value!.unread, value!.inPart, value!.failure, calls.length], [[1], [2], refused, 5]);
     // Of every section, the reading fails as its call did: the job is refused, as one of a single section is.
     const all = await reading(sections, { of: () => ({ fails: refused }) });
     assert.deepEqual([all.error, all.calls.length], [refused, 3]);
@@ -282,14 +282,18 @@ test('@lesson no call begins past the time: it is looked at once whatever the ca
 });
 
 // @lesson -- red with the version's bound taken by whoever comes first (roomFor): the sections that answer last find no room, and a part of the text that every
-// reading should reach is not read; red with each held to its share whatever the others want: a document of one dense section and a short one is read in half.
+// reading should reach is not read; red with each held to its share whatever the others want: a document of one dense section and a short one is read in half; red
+// with the words an answer stops on weighed as what is to come (leftBy, `likely`): of eight sections of sixty facts, each is left one short of them.
 test('@lesson a version\'s bound is shared by its sections: each has its share whoever comes first, what one does not want is the others\', none is asked for much past it, and what is not read is told', async () => {
     const dense = Array.from({ length: 8 }, (_, k) => section(String(k), [150]));
     const { calls, records, value } = await reading(dense);
     const per = dense.map((_, k) => records.filter(({ at }) => at === k).length);
-    assert.ok(per.every((n) => n >= 58 && n <= 62), `${per.join(', ')} of the 480, each section's first`);
+    assert.ok(per.every((n) => n >= 60) && records.length <= 490, `${per.join(', ')} of the 480`);
     assert.deepEqual([value!.inPart, value!.unread], [[0, 1, 2, 3, 4, 5, 6, 7], []]);
-    assert.ok(calls.length <= 8 + 8 * 3 && calls.every((call) => call.most > 2), `${calls.length} calls, none for a record or two`);
+    assert.ok(calls.length <= 8 * 5, `${calls.length} calls`);
+    const full = Array.from({ length: 8 }, (_, k) => section(String(k), [60]));
+    const filled = await reading(full);
+    assert.deepEqual([filled.read, filled.value!.inPart, filled.calls.length], [everyFact(full), [], 24], 'four hundred and eighty fit');
     for (const [one, other] of [[section('a', [400]), section('b', [30])], [section('a', [30]), section('b', [400])]] as const) {
         const uneven = await reading([one, other]);
         assert.deepEqual([uneven.read, uneven.value!.inPart], [everyFact([one, other]), []], 'four hundred and thirty facts fit');

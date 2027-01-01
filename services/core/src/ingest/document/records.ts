@@ -257,8 +257,8 @@ const restsOn = ({ passage, words }: Read, stretch: Stretch): boolean => words !
 /**
  * What an answer that stopped at the records it was asked for leaves of its part: each piece that none of its records rests on, past its end or passed over on
  * the way, and what the last of them rests on, which may state more, unless `again` says that it has no more to give. In as many parts as the records to come are likely to fill, by what each
- * line of its tables and each sentence of its prose gave so far; a line of a table, where none was read yet, is likely one, and what was passed over none. With
- * each part, how many it is likely to give. None where no record of it rests on words of the part: what it left is not known.
+ * line of its tables and each sentence of its prose gave so far; a line of a table, where none was read yet, is likely one, and what was passed over or stopped on
+ * none. With each part, how many it is likely to give. None where no record of it rests on words of the part: what it left is not known.
  */
 export function leftBy(part: Part, read: readonly Read[], again = true): ReadonlyArray<{ readonly part: Part; readonly likely: number }> {
     const pieces = piecesOf(part);
@@ -271,7 +271,7 @@ export function leftBy(part: Part, read: readonly Read[], again = true): Readonl
         return of === 0 ? (isTable ? 1 : 0) : read.filter((record) => record.words !== null && record.passage.isTable === isTable).length / of;
     };
     const each = { table: given(true), prose: given(false) };
-    const past = new Set(pieces.slice(end));
+    const past = new Set(pieces.slice(end).filter((piece) => !restsOn(last, piece)));
     const likely = (piece: Stretch): number => (!past.has(piece) ? 0 : piece.passage.isTable ? each.table : each.prose);
     const left = pieces.filter((piece) => (again && restsOn(last, piece)) || !read.some((record) => restsOn(record, piece)));
     if (left.length === 0) return [];

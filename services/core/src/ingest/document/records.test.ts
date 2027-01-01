@@ -137,20 +137,20 @@ test('@lesson what a full answer leaves is every line of a table and every sente
 test('@lesson what is left is asked in as many parts as the records to come are likely to fill, by what the lines and the sentences read so far gave, as even as they allow, and holds all of it, once, in its order', async () => {
     const [long, letter] = [rowsOf(1, 124), passage(2, 1, Array.from({ length: 40 }, (_, k) => `Sentence ${k} of it.`).join(' '))];
     const first = Array.from({ length: 25 }, (_, k): [number, string] => [1, `item ${k} | ${k}`]);
-    // 25 records on 27 lines: the 99 rows left and the one it stops on are likely 92.6, in six parts.
+    // 25 records on 27 lines: the 99 rows left are likely 91.7, in six parts, the one it stops on beside them.
     const left = leftBy(wholeOf([long]), (await answering([long], first)).read);
-    assert.deepEqual([left.length, left.length === Math.ceil(100 * 25 / 27 / PART_LIKELY)], [6, true]);
+    assert.deepEqual([left.length, Math.ceil(99 * 25 / 27 / PART_LIKELY)], [6, 6]);
     for (const { part, likely } of left) assert.ok(likely <= PART_LIKELY && Math.abs(textIn(part).split('\n').length - 100 / 6) < 3, `${likely} likely, ${textIn(part).split('\n').length} lines`);
     assert.equal(left.map(({ part }) => textIn(part)).join('\n'), ['Prices', 'Item | Price', ...Array.from({ length: 100 }, (_, k) => `item ${24 + k} | ${24 + k}`)].join('\n'));
     // Prose that gave a record every second sentence; then a table of which no line was read, a line of it likely a record.
     const half = Array.from({ length: 10 }, (_, k): [number, string] => [2, `Sentence ${2 * k} of it.`]);
     const mixed = leftBy(wholeOf([letter, rowsOf(3, 34)]), (await answering([letter, rowsOf(3, 34)], half)).read);
     const likely = mixed.reduce((sum, one) => sum + one.likely, 0);
-    assert.ok(Math.abs(likely - (22 * 10 / 19 + 36)) < 0.01, `${likely}: twenty-two sentences at ten in nineteen, and thirty-six lines`);
+    assert.ok(Math.abs(likely - (21 * 10 / 19 + 36)) < 0.01, `${likely}: twenty-one sentences at ten in nineteen, and thirty-six lines`);
     assert.equal(mixed.length, 3);
-    // Passed over, they weigh nothing: what the last record rests on is all that is likely to come.
+    // What was passed over or stopped on weighs nothing: with nothing past it, all of it is one part, likely a record's.
     const over = leftBy(wholeOf([letter]), (await answering([letter], [[2, 'Sentence 39 of it.']])).read);
-    assert.deepEqual([over.length, over[0]!.likely], [1, 1 / 40]);
+    assert.deepEqual([over.length, over[0]!.likely], [1, 1]);
 });
 
 // @lesson -- red with a part cut in two whatever its length (smallerThan): the half of a section is cut as it was, and its facts come after the job's end.
