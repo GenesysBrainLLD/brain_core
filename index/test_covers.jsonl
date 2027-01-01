@@ -149,6 +149,8 @@
 {"test_file":"packages/seal/src/proofs.test.ts","module":"packages/seal/src/index.ts","kind":"spec"}
 {"test_file":"packages/seal/src/proofs.test.ts","module":"packages/seal/src/signedProof.ts","kind":"spec"}
 {"test_file":"packages/seal/src/proofs.test.ts","module":"packages/seal/src/testing/signers.ts","kind":"spec"}
+{"test_file":"packages/surface/src/heldWords.test.ts","module":"packages/masker-wire/src/typeReadings.ts","kind":"lesson"}
+{"test_file":"packages/surface/src/heldWords.test.ts","module":"packages/surface/src/heldWords.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/mcp.test.ts","module":"packages/surface/src/mcp.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/anchor/src/index.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/anchor/src/testing/testAnchor.ts","kind":"lesson"}

@@ -20,10 +20,10 @@
 {"path":"apps/cli/src/gb.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":75,"is_test":false}
 {"path":"apps/cli/src/help.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":426,"is_test":false}
 {"path":"apps/cli/src/keysHere.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":68,"is_test":false}
-{"path":"apps/cli/src/main.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":516,"is_test":false}
+{"path":"apps/cli/src/main.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":530,"is_test":false}
 {"path":"apps/cli/src/mcp/server.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":397,"is_test":false}
 {"path":"apps/cli/src/nextLine.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":21,"is_test":false}
-{"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":452,"is_test":false}
+{"path":"apps/cli/src/output.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":460,"is_test":false}
 {"path":"apps/cli/src/profile.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":445,"is_test":false}
 {"path":"apps/cli/src/store.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":823,"is_test":false}
 {"path":"apps/cli/src/text.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":76,"is_test":false}
@@ -136,7 +136,7 @@
 {"path":"packages/masker-wire/src/fields.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":54,"is_test":true}
 {"path":"packages/masker-wire/src/formFault.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":68,"is_test":false}
 {"path":"packages/masker-wire/src/identity.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":301,"is_test":false}
-{"path":"packages/masker-wire/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1689,"is_test":false}
+{"path":"packages/masker-wire/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1697,"is_test":false}
 {"path":"packages/masker-wire/src/ledger.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":312,"is_test":true}
 {"path":"packages/masker-wire/src/ledger.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":444,"is_test":false}
 {"path":"packages/masker-wire/src/maskedBody.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":128,"is_test":true}
@@ -151,6 +151,7 @@
 {"path":"packages/masker-wire/src/testing/certificates.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":202,"is_test":false}
 {"path":"packages/masker-wire/src/testing/steps.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":33,"is_test":false}
 {"path":"packages/masker-wire/src/tools.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":305,"is_test":false}
+{"path":"packages/masker-wire/src/typeReadings.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":28,"is_test":false}
 {"path":"packages/masker-wire/src/typed.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":258,"is_test":false}
 {"path":"packages/masker-wire/src/wordKeys.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":14,"is_test":false}
 {"path":"packages/masker-wire/src/wrap.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":14,"is_test":false}
@@ -209,7 +210,9 @@
 {"path":"packages/surface/src/declaration.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":410,"is_test":false}
 {"path":"packages/surface/src/describe.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":197,"is_test":false}
 {"path":"packages/surface/src/emission.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":474,"is_test":false}
-{"path":"packages/surface/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":35,"is_test":false}
+{"path":"packages/surface/src/heldWords.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":24,"is_test":true}
+{"path":"packages/surface/src/heldWords.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":33,"is_test":false}
+{"path":"packages/surface/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":36,"is_test":false}
 {"path":"packages/surface/src/jsonSchema.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":433,"is_test":false}
 {"path":"packages/surface/src/mcp.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":79,"is_test":true}
 {"path":"packages/surface/src/mcp.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":109,"is_test":false}
@@ -227,13 +230,13 @@
 {"path":"packages/surface/src/operations/sessions.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":214,"is_test":false}
 {"path":"packages/surface/src/operations/shared.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":87,"is_test":false}
 {"path":"packages/surface/src/operations/tools.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":108,"is_test":false}
-{"path":"packages/surface/src/operations/types.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":133,"is_test":false}
+{"path":"packages/surface/src/operations/types.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":134,"is_test":false}
 {"path":"packages/surface/src/parameters.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":137,"is_test":false}
 {"path":"packages/surface/src/payloadForms.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":221,"is_test":false}
 {"path":"packages/surface/src/problems.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":587,"is_test":false}
 {"path":"packages/surface/src/release.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":17,"is_test":false}
 {"path":"packages/surface/src/schemas/changes.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":63,"is_test":false}
-{"path":"packages/surface/src/schemas/common.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":304,"is_test":false}
+{"path":"packages/surface/src/schemas/common.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":307,"is_test":false}
 {"path":"packages/surface/src/schemas/content.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":671,"is_test":false}
 {"path":"packages/surface/src/schemas/endUsers.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":10,"is_test":false}
 {"path":"packages/surface/src/schemas/erasures.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":143,"is_test":false}
@@ -410,8 +413,8 @@
 {"path":"services/core/src/http/toolRoute.ts","service":"core","layer":"service","owner":"core/service","loc":166,"is_test":false}
 {"path":"services/core/src/http/turnRoute.ts","service":"core","layer":"service","owner":"core/service","loc":976,"is_test":false}
 {"path":"services/core/src/http/turnThread.test.ts","service":"core","layer":"service","owner":"core/service","loc":202,"is_test":true}
-{"path":"services/core/src/http/typeRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":478,"is_test":true}
-{"path":"services/core/src/http/typeRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":293,"is_test":false}
+{"path":"services/core/src/http/typeRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":520,"is_test":true}
+{"path":"services/core/src/http/typeRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":320,"is_test":false}
 {"path":"services/core/src/ingest/contract.test.ts","service":"core","layer":"service","owner":"core/service","loc":967,"is_test":true}
 {"path":"services/core/src/ingest/contract.ts","service":"core","layer":"service","owner":"core/service","loc":797,"is_test":false}
 {"path":"services/core/src/ingest/document/brief.test.ts","service":"core","layer":"service","owner":"core/service","loc":510,"is_test":true}
@@ -428,7 +431,7 @@
 {"path":"services/core/src/ingest/document/records.test.ts","service":"core","layer":"service","owner":"core/service","loc":1116,"is_test":true}
 {"path":"services/core/src/ingest/document/records.ts","service":"core","layer":"service","owner":"core/service","loc":1023,"is_test":false}
 {"path":"services/core/src/ingest/document/schemaStep.test.ts","service":"core","layer":"service","owner":"core/service","loc":444,"is_test":true}
-{"path":"services/core/src/ingest/document/schemaStep.ts","service":"core","layer":"service","owner":"core/service","loc":494,"is_test":false}
+{"path":"services/core/src/ingest/document/schemaStep.ts","service":"core","layer":"service","owner":"core/service","loc":500,"is_test":false}
 {"path":"services/core/src/ingest/document/stageOne.ts","service":"core","layer":"service","owner":"core/service","loc":499,"is_test":false}
 {"path":"services/core/src/ingest/document/stageThree.ts","service":"core","layer":"service","owner":"core/service","loc":443,"is_test":false}
 {"path":"services/core/src/ingest/document/stageTwo.ts","service":"core","layer":"service","owner":"core/service","loc":88,"is_test":false}
@@ -871,8 +874,8 @@
 {"path":"services/masker/src/calls/turnMask.ts","service":"masker","layer":"service","owner":"masker/service","loc":137,"is_test":false}
 {"path":"services/masker/src/calls/turns.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":404,"is_test":true}
 {"path":"services/masker/src/calls/turns.ts","service":"masker","layer":"service","owner":"masker/service","loc":304,"is_test":false}
-{"path":"services/masker/src/calls/typeMask.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":60,"is_test":true}
-{"path":"services/masker/src/calls/typeMask.ts","service":"masker","layer":"service","owner":"masker/service","loc":75,"is_test":false}
+{"path":"services/masker/src/calls/typeMask.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":111,"is_test":true}
+{"path":"services/masker/src/calls/typeMask.ts","service":"masker","layer":"service","owner":"masker/service","loc":76,"is_test":false}
 {"path":"services/masker/src/calls/wraps.ts","service":"masker","layer":"service","owner":"masker/service","loc":55,"is_test":false}
 {"path":"services/masker/src/canonicalJson.ts","service":"masker","layer":"service","owner":"masker/service","loc":23,"is_test":false}
 {"path":"services/masker/src/categories.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":115,"is_test":true}
@@ -1044,7 +1047,7 @@
 {"path":"services/masker/src/pipeline/decision.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":728,"is_test":true}
 {"path":"services/masker/src/pipeline/decision.ts","service":"masker","layer":"service","owner":"masker/service","loc":132,"is_test":false}
 {"path":"services/masker/src/pipeline/derived.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":1363,"is_test":true}
-{"path":"services/masker/src/pipeline/derived.ts","service":"masker","layer":"service","owner":"masker/service","loc":2098,"is_test":false}
+{"path":"services/masker/src/pipeline/derived.ts","service":"masker","layer":"service","owner":"masker/service","loc":2164,"is_test":false}
 {"path":"services/masker/src/pipeline/derivedContracts.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":202,"is_test":true}
 {"path":"services/masker/src/pipeline/derivedWork.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":285,"is_test":true}
 {"path":"services/masker/src/pipeline/dictionary.ts","service":"masker","layer":"service","owner":"masker/service","loc":136,"is_test":false}
@@ -1241,7 +1244,7 @@
 {"path":"tools/clients/people.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":108,"is_test":true}
 {"path":"tools/clients/pipe.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":28,"is_test":true}
 {"path":"tools/clients/policy.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":109,"is_test":true}
-{"path":"tools/clients/printed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":565,"is_test":true}
+{"path":"tools/clients/printed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":581,"is_test":true}
 {"path":"tools/clients/problems.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":443,"is_test":true}
 {"path":"tools/clients/providerRefused.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":237,"is_test":true}
 {"path":"tools/clients/pythonSdk.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":865,"is_test":true}
@@ -1274,7 +1277,7 @@
 {"path":"tools/clients/testing/world.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":410,"is_test":false}
 {"path":"tools/clients/testing/wrongPayloads.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":137,"is_test":false}
 {"path":"tools/clients/twoTags.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":169,"is_test":true}
-{"path":"tools/clients/typedWrites.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":377,"is_test":true}
+{"path":"tools/clients/typedWrites.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":403,"is_test":true}
 {"path":"tools/clients/vectors.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":2494,"is_test":false}
 {"path":"tools/clients/waitAll.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":289,"is_test":true}
 {"path":"tools/compare/answers.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":276,"is_test":false}
@@ -1845,7 +1848,7 @@
 {"path":"tools/sealed/turnWorlds.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":147,"is_test":true}
 {"path":"tools/sealed/twoWorlds.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":488,"is_test":true}
 {"path":"tools/sealed/typeClasses.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":91,"is_test":true}
-{"path":"tools/sealed/typedWrites.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":530,"is_test":true}
+{"path":"tools/sealed/typedWrites.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":538,"is_test":true}
 {"path":"tools/sealed/typesQuestion.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":662,"is_test":true}
 {"path":"tools/sealed/vetoedJoin.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":128,"is_test":true}
 {"path":"tools/sealed/vocabularyCut.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":59,"is_test":true}

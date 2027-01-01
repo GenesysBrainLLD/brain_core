@@ -16285,7 +16285,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
          "type": "string"
         },
         "position": {
-         "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name.",
+         "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name; beside another code of a payload, that of a member under a name of the request's own. Of type_holds_data, whose path is a text: the place, from 0, of the first code point of the words the message says, which says the one after their last too: never the words.",
          "minimum": 0,
          "type": "integer"
         }
@@ -23466,7 +23466,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "type_holds_data": {
   "action": "fix_request",
-  "nextStep": "Write the type's texts at the paths it names in general words, with no person's name and no value.",
+  "nextStep": "Write the words its issues point to otherwise, in general ones: no name and no value, nor a word that is read as one.",
   "retryable": false,
   "status": 422
  },
