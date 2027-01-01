@@ -170,6 +170,7 @@ test('@lesson a passage naming her whose text his prose record\'s statement hold
 /** Her name as a card's words had it read, a place's: the one id a name has whatever its type. And a company, which owns figures of its own. */
 const HER_AS_PLACE = HER.replace('PERSON', 'LOCATION');
 const COMPANY = `[ORGANIZATION_${'c1'.repeat(8)}]`;
+const MAIL = `[EMAIL_${'e1'.repeat(8)}]`;
 const ERASED = [HER, HER_AS_PLACE, HER.replace('PERSON', 'ORGANIZATION')];
 
 /** A document's passage, its brief's summary and its record's statement, null where it has none. */
@@ -183,9 +184,9 @@ async function rowsOf(written: Received) {
 const without = (text: string, tags: readonly string[]): string => tags.reduce((left, tag) => left.replaceAll(tag, REDACTED), text);
 
 // @lesson -- red with the values written as nobody's left as they are (storeErasure.ts, standingWithHer): what she owes stays beside [REDACTED] in the passage, the brief and the
-// record, and in a passage no record cites; with every one of the row taken: the turnover that she told and the marquee's cost, which its line gives to nobody, go too; with one taken
-// where the row names a company, whose order it may be and she its contact, or a place, which may be one's name; with a value taken where the row names her by a person's tag as well,
-// which the model saw; and with one taken where the row holds another's name in clear, which its text shows to nobody.
+// record, and in a passage no record cites; with every one of the row taken: what she passed on to him, the turnover that she told and the marquee's cost, which its line gives to nobody,
+// go too; with one taken where the row names a company, whose order it may be and she its contact, or a place, which may be one's name, and with an address read as such a name; with a
+// value taken where the row names her by a person's tag as well, which the model saw; and with one taken where the row holds another's name in clear, which its text shows to nobody.
 test('@lesson a value the model called nobody\'s, after her name read as a place\'s: her erasure takes it where it stands with her alone, in the passage, the brief and the record, and leaves his, a figure of nobody\'s, and every one where a company or a place is named', async () => {
     for (const [say, hers, other, clear, recorded, goes] of [
         ['her name a place\'s', HER_AS_PLACE, 'The day', false, true, true], ['no record of the passage', HER_AS_PLACE, 'The day', false, false, true],
@@ -194,9 +195,9 @@ test('@lesson a value the model called nobody\'s, after her name read as a place
     ] as const) {
         const w = await stageWorld(s);
         const namespace = 'e9'.repeat(8);
-        const values = Object.fromEntries(['due', 'his', 'turnover', 'marquee'].map((name, i) => [name, `[AMOUNT_${namespace}_${i + 1}]`])) as Record<'due' | 'his' | 'turnover' | 'marquee', string>;
-        const text = `TEST CARD ${hers} owes ${values.due} at the gate. ${BO} owes ${values.his}. ${other} brought ${values.turnover}, ${hers} said.\nThe marquee cost ${values.marquee}.`;
-        const attribution = [{ value: values.due, subjects: ['nobody'] }, { value: values.his, subjects: [BO] }, { value: values.turnover, subjects: ['nobody'] }, { value: values.marquee, subjects: ['nobody'] }];
+        const values = Object.fromEntries(['due', 'his', 'lent', 'turnover', 'marquee'].map((name, i) => [name, `[AMOUNT_${namespace}_${i + 1}]`])) as Record<'due' | 'his' | 'lent' | 'turnover' | 'marquee', string>;
+        const text = `TEST CARD ${hers} ${MAIL} owes ${values.due} at the gate. ${BO} owes ${values.his}. ${hers} passed ${values.lent} on to ${BO}. ${other} brought ${values.turnover}, ${hers} said.\nThe marquee cost ${values.marquee}.`;
+        const attribution = Object.entries(values).map(([name, value]) => ({ value, subjects: [name === 'his' ? BO : 'nobody'] }));
         const record = {
             type: 'event', fields: { name: 'TEST dues', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null }, participants: [{ tag: BO, role: 'debtor' }],
             statement: text, evidence: '', passage: 1, event: { from: null, to: null, label: null }, attribution,

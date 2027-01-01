@@ -82,13 +82,13 @@ test('the names a value stands with: those of its clause, where one comes before
         ['{M} opened the hall. {C} lives at {V} and keeps the key.', 'C'], ['{C} says: "I owe {V}." {M} laughed.', 'C'], ['{C} lent {V} to {M}, who still owes {W} of it.', 'CM'],
         ['{O} turned over {V}, says {C}.', 'CO'], ['{P} and {C} owe {V}.', 'CP'], ['{C}\u8CA0\u8CAC\u3002{M}\u6B20{V}\u3002', 'M'],
         // A clause that names nobody, whatever its sentence and its line name.
-        ['{C} came late. She owes {V} for the lamps.', ''], ['{C}; stall 34; owes {V}', ''], ['Net {V}; VAT {W}; signed by {C}', ''], ['{C}\n{E}\nBalance: {V}\n{M}', ''], ['Total: {V}', ''], ['', ''],
+        ['{C} came late. She owes {V} for the lamps.', ''], ['{C}; stall 34; owes {V}', ''], ['Net {V}; VAT {W}; signed by {C}', ''], ['{C}\n{E}\nBalance: {V}\n{M}', ''], ['{C}\n{V}\n{M}', ''], ['Total: {V}', ''], ['', ''],
         // A figure that comes before the name: a price list's, a budget's, a table of costs'.
         ['Booth 3x3: {V}, ask {C}', ''], ['The budget is {V}, said {C}.', ''], ['Hall rent | {V} | {C}', ''], ['{V} from {C}. {M} signed.', ''],
         // A point that ends no sentence: an abbreviation's, a number's, an ordinal's, a date's.
         ['{M} owes ca. {V} to {C}.', 'CM'], ['{M} owes, as of no. 5, {V} to {C}.', 'CM'], ['{M} schuldet seit dem 3. Mai {V} an {C}.', 'CM'], ['{M} zahlt bis zum 3. 5. 2026 {V} an {C}. Danach nichts.', 'CM'],
-        // One after a number ends a sentence where a name follows; and a value that stands twice stands with both, or with neither.
-        ['{C} paid at stall 34. {M} owes {V}.', 'M'], ['{C} owes {V}. {M} owes {V}.', 'CM'], ['Fee for everybody: {V}\n{C} paid {V} at the gate.', ''],
+        // One after a number ends a sentence where a name follows, as the line's end does before any word; and a value that stands twice stands with both, or with neither.
+        ['{C} paid at stall 34. {M} owes {V}.', 'M'], ['{C} paid at stall 34\nThen {M} owes {V}.', 'M'], ['{C} owes {V}. {M} owes {V}.', 'CM'], ['Fee for everybody: {V}\n{C} paid {V} at the gate.', ''],
     ];
     for (const [line, names] of lines) assert.deepEqual([...namesBeside(V[0], [signed(line)])].sort(), [...names].map((sign) => SIGNS[sign]!).sort(), line);
     assert.deepEqual([...namesBeside(V[0], ['no value', signed('{C} owes {V}.'), V[0], signed('{M} owes {V}.')])], [SIGNS.C, A], 'of several texts, those of each, and none of a field that holds the value alone');
