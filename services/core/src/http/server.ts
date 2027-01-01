@@ -23,7 +23,7 @@ import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { requestLines, type CoreLogger, type RequestLines } from '../log/coreLogger.ts';
 import { OUTCOME_IDS } from '../log/events.ts';
 import { answerOutcome, poolFields } from '../log/fields.ts';
-import { mintTraceId } from '../../../../packages/line-writer/src/index.ts';
+import { REQUEST_ID_HEADER, answerUnread, mintTraceId, requestIdOf, type UnreadConnection } from '../../../../packages/line-writer/src/index.ts';
 import { structureOver, type StructureBudget } from './bodyStructure.ts';
 import { invalidRequest, problem, type ParameterIssue } from './problem.ts';
 import { servedDeclaration } from './surface.ts';
@@ -919,10 +919,10 @@ function problemMembers(surface: DeclarationDocument): ReadonlySet<string> {
 type Written = 'json' | 'problem' | 'page';
 
 /**
- * Writes an answer -- JSON, a problem for a refusal, a page, or its bytes --, no-store and nosniff, a page with PAGE_POLICY and
- * X-Frame-Options DENY; nothing once the client has gone, or once an answer was. True when it wrote this one.
+ * Writes an answer -- JSON, a problem for a refusal, a page, or its bytes --, its request's id, no-store and nosniff, a page with PAGE_POLICY
+ * and X-Frame-Options DENY; nothing once the client has gone, or once an answer was. True when it wrote this one.
  */
-function write(res: ServerResponse, reply: RouteAnswer, as: Written): boolean {
+function write(res: ServerResponse, reply: RouteAnswer, as: Written, requestId: string): boolean {
     if (res.headersSent || res.destroyed) return false;
     const body = reply.status === 204 ? null
         : reply.bytes !== undefined ? (Buffer.isBuffer(reply.bytes) ? reply.bytes : Buffer.from(reply.bytes))
@@ -931,6 +931,7 @@ function write(res: ServerResponse, reply: RouteAnswer, as: Written): boolean {
     res.setHeader('cache-control', 'no-store');
     res.setHeader('x-content-type-options', 'nosniff');
     for (const [name, value] of Object.entries(reply.headers ?? {})) res.setHeader(name, value);
+    res.setHeader(REQUEST_ID_HEADER, requestId);
     if (body === null) {
         res.end();
         return true;
@@ -946,8 +947,11 @@ function write(res: ServerResponse, reply: RouteAnswer, as: Written): boolean {
     return true;
 }
 
+/** The listener Node's server calls, and what answers a request that Node's parser refused before any listener had it (answerUnread). */
+export type RequestListener = ((req: IncomingMessage, res: ServerResponse) => void) & { readonly unread: (error: Error, connection: UnreadConnection) => void };
+
 /** The listener Node's server calls: the plane's routes, each request's deadline, the boundary's own answers. */
-export function createRequestListener(options: BoundaryOptions): (req: IncomingMessage, res: ServerResponse) => void {
+export function createRequestListener(options: BoundaryOptions): RequestListener {
     const deadlineMs = options.deadlineMs ?? REQUEST_DEADLINE_MS;
     const graceMs = options.graceMs ?? DEADLINE_GRACE_MS;
     const timer = options.timer ?? SYSTEM_TIMER;
@@ -971,9 +975,17 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
         }
     };
 
-    return (req, res) => {
-        // The request's own, at its arrival: its trace id and the instant its duration runs from, when a logger is given.
-        const traceId = log === undefined ? '' : mintTraceId();
+    // Each request's trace by its answer, for as long as Node holds it: what an answer of Node's own to it is named by.
+    const traces = new WeakMap<ServerResponse, string>();
+    // A request Node's own server refused: its id and its line, as any answer's, though no route and no method were read.
+    const unread: RequestListener['unread'] = (error, connection) => answerUnread(error, connection, (res) => traces.get(res), (traceId, status) => {
+        log?.logger.request(traceId, answerSeverity(status), 'http_answered', { plane, operation: 'no_route', status, written: true });
+    });
+
+    return Object.assign((req: IncomingMessage, res: ServerResponse) => {
+        // The request's own, at its arrival: its trace id, which its answer names it by, and the instant its line's duration runs from.
+        const traceId = mintTraceId();
+        traces.set(res, traceId);
         const arrived = log === undefined ? 0 : clock();
         let operation = 'no_route';
         // The key it calls with, once its route told it: beside the client its User-Agent names, who called (log/events.ts, CALLER).
@@ -1027,7 +1039,7 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
                 as = routed?.pages.has(written.status) === true ? 'page' : 'problem';
                 if (as === 'problem') written = { ...problem('internal'), outcome: { failure: 'undeclared_answer', status: written.status } };
             }
-            const wrote = write(res, written, as);
+            const wrote = write(res, written, as, requestIdOf(traceId));
             if (wrote) out = answerOut(req, res);
             told(req, path, written);
             logged(written, refusal === null ? null : refusal.code, wrote);
@@ -1123,7 +1135,7 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
                 res.off('close', abandoned);
             }
         })().catch(() => reply(problem('internal'))).then(() => out).finally(done);
-    };
+    }, { unread });
 }
 
 /** The names a process's zone has when it is UTC, as Intl reports them. */
@@ -1210,7 +1222,7 @@ export type StartedServer = {
 };
 
 /** Starts the server on `listener`, in a process whose zone is UTC, or refuses with ProcessZoneRefused. */
-export async function startHttpServer(listener: (req: IncomingMessage, res: ServerResponse) => void, options: StartOptions): Promise<StartedServer> {
+export async function startHttpServer(listener: RequestListener | ((req: IncomingMessage, res: ServerResponse) => void), options: StartOptions): Promise<StartedServer> {
     if (!inUtc()) throw new ProcessZoneRefused(processZone());
     const bounds = { ...SERVER_BOUNDS, ...options.bounds };
     const nodeOptions = {
@@ -1236,6 +1248,8 @@ export async function startHttpServer(listener: (req: IncomingMessage, res: Serv
         if (!hostless(req)) res.writeContinue();
         listener(req, res);
     });
+    // What Node's parser refuses, which no listener of a request is told of: answered as Node answers it, with its id and its line.
+    if ('unread' in listener) server.on('clientError', listener.unread);
     server.setTimeout(bounds.socketIdleTimeoutMs);
     server.maxConnections = bounds.maxConnections;
     const host = options.host ?? '127.0.0.1';

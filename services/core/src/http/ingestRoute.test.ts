@@ -152,7 +152,9 @@ const DECLARED_202 = (() => {
     // Its members, every form's: a 202 names the document and the version both or neither.
     const forms = (body as unknown as { readonly options?: ReadonlyArray<{ readonly shape?: Readonly<Record<string, unknown>> }> }).options ?? [];
     assert.ok(forms.length > 0 && forms.every((form) => form.shape !== undefined), 'JobAccepted declares its members');
-    return { body, members: [...new Set(forms.flatMap((form) => Object.keys(form.shape!)))], headers: response.headers ?? {} };
+    // Its headers, each written there or the components' it points to.
+    const headers = Object.fromEntries(Object.entries(response.headers ?? {}).map(([name, header]) => [name, '$ref' in header ? SURFACE.components.headers[header.$ref.split('/').at(-1)!]! : header]));
+    return { body, members: [...new Set(forms.flatMap((form) => Object.keys(form.shape!)))], headers };
 })();
 
 /**

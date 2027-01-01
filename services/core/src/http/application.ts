@@ -61,7 +61,7 @@ import { createTypeRoutes } from './typeRoutes.ts';
 import { createSearchRoute } from './searchRoute.ts';
 import { createMaskedHistoryRoute } from './historyRoutes.ts';
 import { createHistoryRoute, createTurnRoute } from './turnRoute.ts';
-import { REQUEST_DEADLINE_MS, createRequestListener, type Answered, type DeadlineTimer } from './server.ts';
+import { REQUEST_DEADLINE_MS, createRequestListener, type Answered, type DeadlineTimer, type RequestListener } from './server.ts';
 import { createSurfaceRoute } from './surfaceRoute.ts';
 import { createToolRoutes } from './toolRoute.ts';
 
@@ -123,9 +123,6 @@ export type CoreApplicationOptions = {
      */
     readonly authorizationServer: Omit<AuthorizationServerOptions, 'database' | 'now' | 'stateKey'>;
 };
-
-/** A request listener, as Node's server calls it. */
-export type RequestListener = ReturnType<typeof createRequestListener>;
 
 /** The core's two listeners: the public plane's, and the internal one's. */
 export type CoreListeners = { readonly public: RequestListener; readonly internal: RequestListener };

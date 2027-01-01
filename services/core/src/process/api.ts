@@ -10,9 +10,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 import { createProviderSignIn, createSessionTerminator, createTokenVerifier, createUserStateReader } from '../../../../packages/auth-server/src/index.ts';
 import { ModelClient } from '../../../../packages/model-client/src/index.ts';
-import { createCoreListeners, type RequestListener } from '../http/application.ts';
+import { createCoreListeners } from '../http/application.ts';
 import { CertificatesRefused } from '../http/certificatesRoute.ts';
-import { DEADLINE_GRACE_MS, REQUEST_DEADLINE_MS, SYSTEM_TIMER, startHttpServer, type DeadlineTimer, type StartOptions, type StartedServer } from '../http/server.ts';
+import { DEADLINE_GRACE_MS, REQUEST_DEADLINE_MS, SYSTEM_TIMER, startHttpServer, type DeadlineTimer, type RequestListener, type StartOptions, type StartedServer } from '../http/server.ts';
 import type { CoreLogger } from '../log/coreLogger.ts';
 import { createMaskerChannel } from '../masker/channel.ts';
 import { CORE_SETTINGS, StartRefused } from './names.ts';
@@ -63,7 +63,7 @@ function inFlight(): { readonly of: (listener: RequestListener) => RequestListen
     let stopping = false;
     const closing = (res: ServerResponse) => { if (!res.headersSent) res.setHeader('connection', 'close'); };
     return {
-        of: (listener) => (req: IncomingMessage, res: ServerResponse) => {
+        of: (listener) => Object.assign((req: IncomingMessage, res: ServerResponse) => {
             const { socket } = req;
             const before = last.get(socket);
             answers += 1;
@@ -78,7 +78,7 @@ function inFlight(): { readonly of: (listener: RequestListener) => RequestListen
                 closing(res);
             }
             listener(req, res);
-        },
+        }, { unread: listener.unread }),
         stop() {
             stopping = true;
             for (const res of last.values()) closing(res);
