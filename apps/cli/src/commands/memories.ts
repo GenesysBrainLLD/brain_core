@@ -279,12 +279,21 @@ type IngestPrepared = {
 };
 
 /**
- * A run with `--whole` whose page `page` the core took into no version: the one its file had begun is over, and the run ends there, since each page
- * after it would be masked, and paid for, for nobody. Nothing in the answer tells a newer edition from a week gone by, and what to do is one.
+ * A run with `--whole` that ends at a page no reader will see, `page` of `pages`: the version its file had begun is over, for `why`, and each page
+ * after it would be masked, and paid for, for nobody. What to do is one, whichever way it ended.
  */
-const versionOver = (sourceDoc: string, page: number, pages: number): GenesysBrainError => refusedHere('document_incomplete', 'none', 'The version of the document that this file had begun is over',
-    `a newer edition of ${sourceDoc} came, or a week went by before the last page of this one: nobody reads what was sent of it, up to page ${page} of ${pages}, and no page after that was sent`,
+const versionOver = (why: string, page: number, pages: number): GenesysBrainError => refusedHere('document_incomplete', 'none', 'The version of the document that this file had begun is over',
+    `${why}: nobody reads this file whole, and no page after page ${page} of ${pages} was sent`,
     { nextStep: 'Where this file is the edition to be read, run the same line again: it sends every page of the file, as a newer edition of the document.' });
+
+/**
+ * Why a page of a file sent whole is read by nobody, or null where it may be read. The core took it into no version, and its answer does not tell which
+ * way its own had ended; or into another document than `before`, which took the pages before the stop: a document keeps its id until it is deleted.
+ */
+const pageForNobody = (sourceDoc: string, page: { readonly documentId?: string; readonly version?: number }, before: string | undefined): string | null => {
+    if (page.version === 0) return `a newer edition of ${sourceDoc} came, or this one was ended by a week without its last page, by an erasure or by a page sent alone`;
+    return before === undefined || page.documentId === undefined || page.documentId === before ? null : `${sourceDoc} was deleted, and the pages that had gone with it`;
+};
 
 /**
  * What to run where a version of the document sent whole is open, which takes no page sent alone. The core's own step is to name that version
@@ -406,6 +415,7 @@ export const ingest: Handler<IngestPrepared> = {
                 // The plan forgotten once the document is whole, or where a run again is not to resume it: the run's own alone (forgotten).
                 let forget = false;
                 let over: GenesysBrainError | null = null;
+                const before = plan.stop?.ingested.at(-1)?.documentId;
                 try {
                     done = await ingestDocumentTold(run.client, {
                         projectId, spaceId, sourceDoc: plan.sourceDoc, ...(publish ? { publishToSpace: true } : {}), ...declared,
@@ -415,8 +425,9 @@ export const ingest: Handler<IngestPrepared> = {
                         // No retry asked for: one send a page, as one request a call.
                         ...(ctx.globals.has('no-retry') ? { maxAttempts: 1 } : {}),
                     }, run.options, (page) => {
-                        // Of pages sent alone each is a version of its own: one that a newer page overtook says nothing of the others.
-                        if (whole && page.version === 0) throw (over = versionOver(plan.sourceDoc, page.number, pages.length));
+                        // Of pages sent alone each is a version of its own: what becomes of one says nothing of the others.
+                        const why = whole ? pageForNobody(plan.sourceDoc, page, before) : null;
+                        if (why !== null) throw (over = versionOver(why, page.number, pages.length));
                     });
                     forget = true;
                 } catch (error) {

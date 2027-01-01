@@ -14,7 +14,9 @@ import { eraseDocument } from '../../services/core/src/repositories/storeErasure
 import { HELD_PAGE_HORIZON_MS } from '../../services/core/src/worker/ingestWorker.ts';
 import { generateClientKey } from '../../packages/client/src/index.ts';
 import type { Credential } from '../../packages/sdk/src/index.ts';
+import { problemOf as problemOfCode } from '../../packages/surface/src/problems.ts';
 import { PAGES, atMasking, documentsKept, ingestsAnswered, jobsOf, maskerGoneAt, problemOf, versionsOf, type KeptPlan } from './testing/documents.ts';
+import { relayOf } from './testing/lyingCore.ts';
 import { ok, personMakesAgent, signedInAgain } from './testing/person.ts';
 import { DOCUMENT, LINE, fileOf, linesOf, numbers, pagesConfirmed, planKept, postsFrom, read, received, setting, type WholeDone } from './testing/wholeDocuments.ts';
 import { PERSON, clientsWorld, type CliRun } from './testing/world.ts';
@@ -146,12 +148,14 @@ test('@lesson a version opened, under its id, on a document whose file names non
 /** What the same line does next where its version is over. */
 const SENT_ANEW = 'Where this file is the edition to be read, run the same line again: it sends every page of the file, as a newer edition of the document.';
 
-/** A run of a file of three pages whose version is over, ended at its page `page`: refused, exit 1, in the words that say so. */
-function assertOver(run: CliRun, sourceDoc: string, page: number): void {
+/** Why a version is over, where the core took a page of it into none. */
+const ended = (sourceDoc: string) => `a newer edition of ${sourceDoc} came, or this one was ended by a week without its last page, by an erasure or by a page sent alone`;
+
+/** A run of a file of three pages whose version is over, ended at its page `page`: refused, exit 1, in the words that say so, and why. */
+function assertOver(run: CliRun, page: number, why: string): void {
     const said = JSON.parse(run.stdout) as { readonly code: string; readonly title: string; readonly detail: string; readonly nextStep: string };
     assert.deepEqual([run.status, said.code, said.title, said.detail, said.nextStep], [1, 'document_incomplete', 'The version of the document that this file had begun is over',
-        `a newer edition of ${sourceDoc} came, or a week went by before the last page of this one: nobody reads what was sent of it, up to page ${page} of 3, and no page after that was sent`, SENT_ANEW],
-    run.stdout + run.stderr);
+        `${why}: nobody reads this file whole, and no page after page ${page} of 3 was sent`, SENT_ANEW], run.stdout + run.stderr);
     assert.ok(linesOf(run).includes(`gb: next step: ${SENT_ANEW}`) && !run.stderr.includes('pages confirmed'), run.stderr);
 }
 
@@ -196,7 +200,7 @@ test('@lesson a version that is over -- a week went by, its jobs kept or no long
         await end(plan);
         world.h.clock.advance(30_000);
         const from = world.h.answered.length;
-        assertOver(await world.gb([...LINE, file, '--whole'], as), plan.sourceDoc, 2);
+        assertOver(await world.gb([...LINE, file, '--whole'], as), 2, ended(plan.sourceDoc));
         assert.equal(postsFrom(world, from), 1, `${what}: page three not sent`);
         if (sourceDoc !== undefined) {
             assert.deepEqual(documentsKept(world), [], `${what}: the plan forgotten, the file naming its document`);
@@ -228,6 +232,54 @@ test('@lesson a version that is over -- a week went by, its jobs kept or no long
     assert.deepEqual(await read(world, projectId), { version: 1, pages: [1, 2, 3] });
 });
 
+// @lesson -- red with a page taken into another document read as any other (apps/cli/src/commands/memories.ts, pageForNobody): a version was whole, its last
+// answer lost, and its document deleted since; the same line sent the last page alone, exit 0, of a document short of its others for good. And red with an answer
+// that names no document, which the 202 may be, read as another's.
+test('@lesson a document deleted once it was whole, while its file\'s plan waits for its last answer, ends the run that goes on at the page that the core takes into a new document, and the same line sends the file whole; an answer that names no document ends nothing', async (t) => {
+    const s = await setting(t);
+    const { world, projectId } = s;
+    let { as } = s;
+    const worker = await world.worker(t);
+    // Before the core, what comes back of a page: as it was given, lost on its way, or naming neither document nor version.
+    let back: 'whole' | 'lost' | 'unnamed' = 'whole';
+    const relay = await relayOf(t, world.connect, (answer) => {
+        if (back === 'whole' || answer.method !== 'POST' || !answer.path.endsWith('/memories')) return answer;
+        if (back === 'lost') return { ...answer, status: 503, headers: { ...answer.headers, 'content-type': 'application/problem+json' }, body: JSON.stringify(problemOfCode('masker_unavailable')) };
+        const { documentId: _, version: __, ...unnamed } = JSON.parse(answer.body) as Readonly<Record<string, unknown>>;
+        return { ...answer, body: JSON.stringify(unnamed) };
+    });
+    ok(await world.gb([...world.profileArgs().map((arg) => (arg === world.connect ? relay.url : arg)), '--force']), 'gb profile add, through the relay');
+    /** A file stopped before its last page, and then run again with that page's answer as `then` leaves it. */
+    const lastPage = async (then: 'lost' | 'unnamed'): Promise<{ readonly file: string; readonly run: CliRun }> => {
+        const file = fileOf(s, PAGES, DOCUMENT);
+        const here = maskerGoneAt(world, world.calls.mask + 3);
+        assert.equal((await world.gb([...LINE, file, '--whole'], as)).status, 7);
+        here();
+        back = then;
+        const run = await world.gb([...LINE, file, '--whole'], as);
+        back = 'whole';
+        await worker.settled();
+        assert.deepEqual((await read(world, projectId)).pages, [1, 2, 3], `${then}: read whole`);
+        return { file, run };
+    };
+    const { file, run } = await lastPage('lost');
+    assert.deepEqual([run.status, planKept(world).plan.stop?.ingested.length], [7, 2], run.stdout + run.stderr);
+    const [row] = await world.h.scratch.sql<Array<{ id: string }>>`SELECT document_id AS id FROM core.documents WHERE project_id = ${projectId} AND source_doc = ${DOCUMENT}`;
+    assert.deepEqual(await eraseDocument(world.h.database.db, { projectId, documentId: row!.id }), { erased: true });
+    world.h.clock.advance(2 * 86_400_000);
+    assert.ok(await sweepIngestJobs(world.h.database.db, new Date(world.h.clock.now() - 86_400_000), 100) > 0, 'the jobs of its pages swept, a day past their end');
+    as = await signedInAgain(world);
+    const from = world.h.answered.length;
+    assertOver(await world.gb([...LINE, file, '--whole'], as), 3, `${DOCUMENT} was deleted, and the pages that had gone with it`);
+    assert.deepEqual([postsFrom(world, from), documentsKept(world)], [1, []], 'its last page alone, and the plan forgotten, the file naming its document');
+    assert.deepEqual(numbers(await world.gb([...LINE, file, '--whole'], as)), [1, 2, 3], 'the same line');
+    await worker.settled();
+    assert.deepEqual((await read(world, projectId)).pages, [1, 2, 3], 'read whole');
+
+    const unnamed = (await lastPage('unnamed')).run;
+    assert.deepEqual(ok<{ pages: Array<{ documentId?: string }> }>(unnamed, 'an answer that names neither').pages.map((page) => page.documentId === undefined), [false, false, true], unnamed.stdout);
+});
+
 // @lesson -- red with the same of a run killed before it wrote a stop (apps/cli/src/commands/memories.ts, versionOver): its first page, asked again, is answered as it was
 // received, and the line printed the version whole, exit 0. And red with any page of no version ending a run: of pages sent alone the ones after it were left unsent.
 test('@lesson what a page is answered tells its run where its version is over, whenever that came: after a kill, no stop written, past the pages the core has; at the first page of a first run, overtaken while it was masked; and a page sent alone that was overtaken so ends nothing, the others being versions of their own', async (t) => {
@@ -250,7 +302,7 @@ test('@lesson what a page is answered tells its run where its version is over, w
     await worker.settled();
     world.h.clock.advance(30_000);
     const from = world.h.answered.length;
-    assertOver(await world.gb([...LINE, lost, '--whole'], as), DOCUMENT, held + 1);
+    assertOver(await world.gb([...LINE, lost, '--whole'], as), held + 1, ended(DOCUMENT));
     assert.equal(postsFrom(world, from), held + 1, 'the pages the core has, asked again, and the first it had not');
 
     /** A line whose first page is overtaken: held at its masking until a newer edition has come. */
@@ -274,7 +326,7 @@ test('@lesson what a page is answered tells its run where its version is over, w
         return run.done;
     };
     const before = world.h.answered.length;
-    assertOver(await overtaken(['--whole']), DOCUMENT, 1);
+    assertOver(await overtaken(['--whole']), 1, ended(DOCUMENT));
     assert.deepEqual([postsFrom(world, before), documentsKept(world)], [3, []], 'its first page, and the two of the newer edition');
     const alone = await overtaken([]);
     assert.deepEqual(ok<{ pages: Array<{ version: number }> }>(alone, 'pages sent alone').pages.map((page) => page.version > 0), [false, true, true], alone.stdout);
