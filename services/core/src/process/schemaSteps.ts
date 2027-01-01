@@ -87,4 +87,12 @@ BEGIN
 END
 $step$;`,
     },
+    {
+        // The documents whose records are short of their text, by Space, which every set of records is told short by: their index, no row changed. It reads
+        // the documents once, in less than a tenth of a second for 200,000, and a write of one waits for it meanwhile, never a read.
+        from: 'genesysbrain schema 11a655cf234ed0b288c40e4dab45fad99f1677bba6a3b376eb587ba105096ed4',
+        to: 'genesysbrain schema 88b66fecaeb7838c5851605650fa801aff95c9a06b6e3409c5e2202e96489724',
+        at: 'ba63899f4e7228ddf2d028ae22d4f4c393be346d',
+        sql: `CREATE INDEX "documents_not_read_whole_idx" ON "core"."documents" ("project_id", "cluster_id") WHERE CASE WHEN "records_residue" @> '{"unread": 0, "saturated": 0}'::pg_catalog.jsonb THEN 'whole' WHEN "records_residue" -> 'unread' <> "records_residue" -> 'sections' OR "records_residue" -> 'typesRefused' <> '{}'::pg_catalog.jsonb THEN 'short' END = 'short';`,
+    },
 ]);

@@ -26,7 +26,8 @@ import { InvalidCandidateQuery, ReadRuleDisagreement } from './statementFailures
 import { blobEpochOf } from '../ingest/contract.ts';
 import { EMBEDDING_DIMENSIONS, IDENTITY_TAG, IDENTITY_TAG_ANYWHERE, NAME_TYPES, PGVECTOR_SCHEMA, TIER3_TAG, TRIMMED } from '../schema/columns.ts';
 import {
-    closingGrants, documents, enclaveWraps, familyTier3Dictionaries, memories, passages, recordParticipants, recordTypes, tableLines, tier3Namespaces, vocabularyUnits, writtenAsOne,
+    closingGrants, documents, enclaveWraps, familyTier3Dictionaries, memories, passages, recordParticipants, recordTypes, recordsShort, tableLines, tier3Namespaces, vocabularyUnits,
+    writtenAsOne,
 } from '../schema/index.ts';
 import {
     clearMaterialOf, levelsRead, releaseColumn, releaseLineOf, releaseOf, releasedTags, renderingColumn, servedCounts, servedInClear, writingsRead, type ClearMaterial, type ClearRead,
@@ -3034,14 +3035,11 @@ export const FRONT_READ_US = 4;
 export const WALK_US_MOST = 5_000_000;
 
 /**
- * The documents not read whole that a statement counts, at the most -- past them they are said to be that many at the least --, and those of them it names. In a
- * Space of 200,000 documents it takes some 100 ms to find that each was read whole; one that counts is then held to the rule, 7.5 us each: where all of them do,
- * 0.6 s to count them, and 8 ms to count a thousand.
+ * The documents not read whole that a statement counts, at the most -- past them they are said to be that many at the least --, and those of them it names. Each
+ * that it meets is held to the rule, some 6 us: 5 ms for a thousand, and 1.2 s for the 200,000 of a Space where every one is so.
  */
 export const NOT_WHOLE_COUNTED = 1_000;
 export const NOT_WHOLE_NAMED = 5;
-/** What a third stage's residue says of its sections where it read each of them whole (core.documents.records_residue). */
-const READ_WHOLE = sql.raw(`'{"unread": 0, "saturated": 0}'::pg_catalog.jsonb`);
 /**
  * The documents within a read's reach whose records are short of their text (stageThree.ts, RecordsResidue) -- read only in part, or not at all since a type
  * proposed for them was refused --: how many, the sections they have, those nothing was read of, those read in part, and the first NOT_WHOLE_NAMED of them, those
@@ -3057,9 +3055,9 @@ export type NotReadWholeStored = (Omit<Extract<NotReadWhole, { first: unknown }>
 
 /**
  * NotReadWhole as one value of a statement, NULL where there is no such document: of each that the rule, the read's filters, the documents it names
- * and the days it asks of a document leave, whatever records came of it, since what was not read may state any. It reads every such document's row, no
- * index holding its residue: a statement evaluates it where it says it, and nowhere else. The server asks the cheapest of its conditions first: that not every
- * section was read whole, which ends a document read whole there.
+ * and the days it asks of a document leave, whatever records came of it, since what was not read may state any. It finds them by
+ * documents_not_read_whole_idx, which holds no other, so that it costs nothing where there is none, whatever the Spaces hold. A statement evaluates it
+ * where it says it, and nowhere else.
  */
 function notReadWhole(db: Executor, read: StoreRead & Pick<RecordFilter, 'documentIds' | 'documentIn'>) {
     const short = db.select({
@@ -3070,8 +3068,7 @@ function notReadWhole(db: Executor, read: StoreRead & Pick<RecordFilter, 'docume
     }).from(documents).where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
         read.documentIds === undefined ? undefined : anyOf(documents.documentId, read.documentIds),
         read.documentIn === undefined ? undefined : not(statedOutside(documents.statedDay, documents.dayStated, read.documentIn)),
-        sql`NOT ${documents.recordsResidue} OPERATOR(pg_catalog.@>) ${READ_WHOLE}`,
-        sql`(${documents.recordsResidue} -> 'unread' <> ${documents.recordsResidue} -> 'sections' OR ${documents.recordsResidue} -> 'typesRefused' <> '{}'::pg_catalog.jsonb)`,
+        recordsShort(documents.recordsResidue),
     )).limit(NOT_WHOLE_COUNTED + 1);
     const mostLeft = sql`s.unread + s.in_part DESC, s.document_id`;
     return sql<NotReadWholeStored | null>`(WITH short AS MATERIALIZED (${short})

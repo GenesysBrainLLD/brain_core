@@ -190,11 +190,17 @@ holds no unique constraint of it.
 An index enters with the query of this repository it serves, named in its note beside the declaration, and with a suite that pins its plan.
 No gate ties an index to a query: the person reading the change does, and `emitDdl` writes the rule as a comment above the indexes. A plan
 suite (`services/core/src/repositories/oauthCodesPlan.test.ts`, `ingestJobsPlan.test.ts` and the other `*Plan.test.ts` of that folder) plans
-the very statement the repository sends, its text and parameters taken from the driver as it sends them. Five of them (`oauthCodesPlan`,
-`keptChecksPlan`, `replacementsPlan`, `spaceReadFactsPlan`, `writerRowsPlan`) analyze each table whose index they pin, which holds fewer
-rows than the 30,000 `ANALYZE` samples, so that the statistics are the whole table's and the plan is the same from run to run. They then
-plan the statement with the index dropped, in a transaction rolled back, and see the table read: their positive control. The others drop
-no index: they count the rows or the loops of the plan's scans, and `ingestJobsPlan`'s control is that the claim reads the queue at all.
+the very statement the repository sends, its text and parameters taken from the driver as it sends them. Six of them (`oauthCodesPlan`,
+`keptChecksPlan`, `notReadWholePlan`, `replacementsPlan`, `spaceReadFactsPlan`, `writerRowsPlan`) analyze each table whose index they pin,
+which holds fewer rows than the 30,000 `ANALYZE` samples, so that the statistics are the whole table's and the plan is the same from run to
+run. They then plan the statement with the index dropped, in a transaction rolled back, and see the table read: their positive control. The
+others drop no index: they count the rows or the loops of the plan's scans, and `ingestJobsPlan`'s control is that the claim reads the queue
+at all.
+
+The server reads a partial index only where the statement's condition proves the index's predicate, so the statement says the predicate too.
+That of `documents_not_read_whole_idx`, an expression of its own, is one text, which the schema exports and the statement calls
+(`recordsShort` in `core-hierarchy.ts`). It is an equality, since no statistic says how many rows such an expression keeps: the server takes
+an equality for one row in two hundred, and reads the index; a `NOT` or a `<>` it takes for nearly every row, and reads the table.
 
 ## Columns
 
@@ -335,9 +341,10 @@ A change of the schema is a change of its Drizzle modules and of what they bring
 | the index's invariants | a table declared twice, or outside the core |
 
 `schema.test.ts` needs a server and the repository's history; it brings a database at the first step's commit, and one at the last
-step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last one's, whose
-lessons run on it, and skips those of the steps before. A DDL of those commits puts pg_textsearch in `pg_catalog`, where a server of this
-tree makes it under `allow_system_table_mods` alone, which the lessons set for the session that installs it.
+step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last two's, the
+commits of 1.0.2 and of 1.0.3, whose lessons run on it, and skips those of the steps before. A DDL up to 1.0.2's puts pg_textsearch in
+`pg_catalog`, where a server of this tree makes it under `allow_system_table_mods` alone, which the lessons set for the session that installs
+it.
 
 ## What gate 13 compares
 
@@ -940,5 +947,5 @@ Each of these reads more rows than it returns, a cost the code accepts:
 | a step of a Space's purge (`spaceStep` in `deletions.ts`) | the project's other Spaces' documents, while it finds the Space's first by id | no index orders one Space's documents by id (`documents_pk` is by project and id, `documents_cluster_idx` by project and Space); it costs more as the project grows |
 | the check of `memories_type_fk` and `memories_type_id_fk` at a type's withdrawal | the project's records | no full index of `core.memories` leads with the type's id; only a withdrawal pays it |
 | `core.unit_front` (`services/core/db/unit_front.sql`) | pairs of one field's statements | a correction naming no wrong value, the later word's closings, the covered periods and the rounds of corrections compare pairs, so the cost grows with the square of one field's statements; a correction naming a wrong value reads that value's statements alone |
-| the documents read only in part for their records, or not at all since a type was refused, which the records tool says on a set's first page and on its last (`notReadWhole` in `storeReads.ts`) | every document in the read's reach, one row each | `core.documents.records_residue` is in no index; in the page's own statement, with no round trip more, and by no page between the two: some 100 ms at 200,000 documents, whose rows are 392 MB, and 3 ms at 4,000. It stops past `NOT_WHOLE_COUNTED` (1,000) of them |
+| the documents read only in part for their records, or not at all since a type was refused, which the records tool says on a set's first page and on its last (`notReadWhole` in `storeReads.ts`) | those of the read's Spaces that the reader may not read, or that the read's writers, source or days leave out | `documents_not_read_whole_idx` holds them by Space and no other document, so that the read costs nothing where there is none; but it knows no reader. Each found is held to the rule, some 6 us, up to the first that it allows past `NOT_WHOLE_COUNTED` (1,000) |
 | a front of the records tool (`readUnitPage`, `frontOfUnit` in `storeReads.ts`) | the records of every Space its identities' tags find, dropping those the read rule refuses | the walk weighs each unit by the records the reader may read, so no count, bound or page size tells of a record the reader may not read; a type whose identities' records are mostly another writer's costs its pages more than they weigh |

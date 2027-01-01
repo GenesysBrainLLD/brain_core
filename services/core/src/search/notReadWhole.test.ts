@@ -124,7 +124,7 @@ test('@lesson records: where every section was read whole, a reply says nothing 
     assert.deepEqual(await replies(), written);
 });
 
-// @lesson -- red with more left out than a document that nothing was read of with no type refused (storeReads.ts, notReadWhole): with one whose proposed type was
+// @lesson -- red with more left out than a document that nothing was read of with no type refused (schema/core-hierarchy.ts, recordsShort): with one whose proposed type was
 // refused, though its text states a fact of a kind the catalog lacks; or with one that left a section alone of nine, or all of them but one.
 test('@lesson records: a document none of whose sections was read since a type proposed for it was refused is told of, and so is one that left any of its sections, one of nine or all but one', async () => {
     const here = await space();
@@ -136,7 +136,7 @@ test('@lesson records: a document none of whose sections was read since a type p
     assert.deepEqual((await read(reach([here]))).documents_not_read_whole, { documents: 4, sections: 21, unread: 10, in_part: 2, first: [most, part, ...[refused, one].sort()] });
 });
 
-// @lesson -- red with the sections read in part left out of what is not read whole (storeReads.ts, READ_WHOLE), which is all that a row of 1.0.x says of one
+// @lesson -- red with the sections read in part left out of what is not read whole (schema/core-hierarchy.ts, recordsShort), which is all that a row of 1.0.x says of one
 // whose answer reached its bound of records; with the unread left out; or with a count of one document's given for two.
 test('@lesson records: a document a 1.0 release read is told of by the sections whose answer reached their bound alone, and each document adds its own', async () => {
     const here = await space();
@@ -230,11 +230,11 @@ async function pages(store: StoreRead, call: ToolCall = {}, options: ToolOptions
     return out;
 }
 
-// @lesson -- red with the count read beside every page (storeReads.ts, readUnitPage), each then reading the Space's every document again; with it beside the first alone,
-// which a reader of many pages has left behind by the time it counts them; with a filter's walk said to end at a page that it goes on from; or with a statement of its own.
+// @lesson -- red with the count read beside every page (storeReads.ts, readUnitPage), each then reading every such document of the Space again; with it beside the first
+// alone, which a reader of many pages has left behind by the time it counts them; with a filter's walk said to end at a page that it goes on from; or with a statement of its own.
 test('@lesson records: a set of several pages says what was not read whole on its first page and on its last, and a page between them reads no document for it', async () => {
     const here = await space();
-    await many(here, 300, { sections: 1 });
+    await many(here, 300, { sections: 2, unread: 1 });
     await write(here, 'a long season', { left: { sections: 9, unread: 1 }, gates: 2 * RECORDS_PAGE + 1 });
     const set = await pages(reach([here]));
     assert.deepEqual(set.map((page) => [page.returned, page.complete, page.documents_not_read_whole !== undefined, page.unread_note !== undefined]),
