@@ -429,6 +429,13 @@
     {
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
+            "components.schemas.SucceededOutcome.properties.recordsDropped: description: '...passage of its section, of a type not given, with no statement, past the bound of a section...' -> \"...words of the part of the text it was asked for, of a type not given, with no statement, past an answer's bound or the document's...\""
+        ],
+        "changelog": "A section is now read a part at a time, many parts at once, 25 records an answer at the most"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
             "components.parameters: + PagesFollow: …",
             "paths./v1/projects/{projectId}/spaces/{spaceId}/memories.post.parameters: + { '$ref': '#/components/parameters/PagesFollow' }"
         ],
@@ -731,6 +738,13 @@
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
         "says": [
+            "[2].outputSchema.$defs.SucceededOutcome.properties.recordsDropped: description: '...passage of its section, of a type not given, with no statement, past the bound of a section...' -> \"...words of the part of the text it was asked for, of a type not given, with no statement, past an answer's bound or the document's...\""
+        ],
+        "changelog": "A section is now read a part at a time, many parts at once, 25 records an answer at the most"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
             "[2].outputSchema.$defs.Job.properties.version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'",
             "[3].outputSchema.$defs.JobAccepted.…version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'"
         ],
@@ -801,6 +815,13 @@
             "[2].outputSchema.$defs: + LaterStage: …"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
+        "says": [
+            "[2].outputSchema.$defs.SucceededOutcome.properties.recordsDropped: description: '...passage of its section, of a type not given, with no statement, past the bound of a section...' -> \"...words of the part of the text it was asked for, of a type not given, with no statement, past an answer's bound or the document's...\""
+        ],
+        "changelog": "A section is now read a part at a time, many parts at once, 25 records an answer at the most"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
@@ -1029,6 +1050,13 @@
             "x-gb-conventions: fields: '...without fields, all of them...' -> '...x-gb-fields-asked only where fields names them, never by an answer nobody asked them of; without fields, all the others...'"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.SucceededOutcome.properties.recordsDropped: description: '...passage of its section, of a type not given, with no statement, past the bound of a section...' -> \"...words of the part of the text it was asked for, of a type not given, with no statement, past an answer's bound or the document's...\""
+        ],
+        "changelog": "A section is now read a part at a time, many parts at once, 25 records an answer at the most"
     },
     {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
@@ -1319,6 +1347,13 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
         "says": [
+            "[2].outputSchema.$defs.SucceededOutcome.properties.recordsDropped: description: '...passage of its section, of a type not given, with no statement, past the bound of a section...' -> \"...words of the part of the text it was asked for, of a type not given, with no statement, past an answer's bound or the document's...\""
+        ],
+        "changelog": "A section is now read a part at a time, many parts at once, 25 records an answer at the most"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
             "[2].outputSchema.$defs.Job.properties.version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'"
         ],
         "changelog": "The pages of a version that is over are now taken into none, and each answer says `version` 0"
@@ -1388,6 +1423,13 @@
             "[2].outputSchema.$defs: + LaterStage: …"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[2].outputSchema.$defs.SucceededOutcome.properties.recordsDropped: description: '...passage of its section, of a type not given, with no statement, past the bound of a section...' -> \"...words of the part of the text it was asked for, of a type not given, with no statement, past an answer's bound or the document's...\""
+        ],
+        "changelog": "A section is now read a part at a time, many parts at once, 25 records an answer at the most"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
