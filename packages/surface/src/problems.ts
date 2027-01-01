@@ -237,6 +237,20 @@ export const PROBLEMS = Object.freeze({
 
 export type ProblemCode = keyof typeof PROBLEMS;
 
+/**
+ * THE REFUSALS OF AN OPENED TOOL: a call it cannot read, or that names what the memory does not hold, is answered 200, `{ error }`, in words
+ * written for a model; beside them, for a program, `code`, the problem table's where one says it, and `nextStep`, the step a call's caller
+ * takes, which has no issue to read and names a type by its name. No status and no action: the request was answered.
+ */
+export const TOOL_REFUSALS = Object.freeze({
+    invalid_request: "Change the call as the refusal's words say, and make it again.",
+    document_not_found: PROBLEMS.document_not_found.nextStep,
+    type_not_found: "Name a type of the project's catalog by its name, as the refusal's words and listTypes give it, or table_line for the lines of its tables.",
+    record_not_found: 'Name a record by the id a reply gives, [its Space, its id]; one a reply gave before may have been deleted or written again since.',
+} satisfies Record<string, string>);
+
+export type ToolRefusalCode = keyof typeof TOOL_REFUSALS;
+
 /** What a person or an agent does where an answer's model did not answer, a 503 with its wait: its refusal's detail. */
 export const ANSWER_MODEL_WAIT = 'The model that writes the answer did not answer now: ask again once the retry-after passes, or ask for the rows alone '
     + '("want": "rows"), which no model writes.';

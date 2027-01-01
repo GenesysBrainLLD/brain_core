@@ -30,8 +30,8 @@ const description = (name: OpenedToolName): string => 'Safe and repeatable withi
     + 'and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found '
     + 'for the project\'s owner or an administrator, who read every Space the project holds, and for a key\'s own Space that is gone --, naming '
     + 'its position in the payload\'s spaces (spacePositions), never the Space. The reply is the '
-    + `tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); ${inClear(name)}. A call the tool cannot read is refused by the tool by name, { error } in `
-    + "the reply's data. Under a key, the key's "
+    + `tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); ${inClear(name)}. A call the tool cannot read, or that names what the memory does not hold, is refused by `
+    + "the tool, 200, { error, code, nextStep } in the reply's data: words for a model, and for a program its code. Under a key, the key's "
     + "search operation; the search's limit.";
 
 function toolOperation(name: OpenedToolName): Operation {

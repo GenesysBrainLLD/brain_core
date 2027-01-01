@@ -1,6 +1,7 @@
 // The opened tools' schemas (packages/masker-wire/src/tools.ts): each tool's sealed payload, its Spaces and its call's members as
 // its entry writes them, and the one reply every tool answers, the tool's data beside the presentation. The payload's members are read by
-// the masker for what it masks and by the tool, in the core, for what they mean: a call the tool cannot read is refused by name in its reply.
+// the masker for what it masks and by the tool, in the core, for what they mean: a call the tool cannot read is refused by name in its reply,
+// with its code and its next step (problems.ts, TOOL_REFUSALS).
 
 import {
     AMOUNT_OPERAND, COMPARATORS, COMPUTE_MOST_VALUES, CURSOR_MOST, CURSOR_TEXT, DAY, DOCUMENT_ID, FIELD_NAME, MEMORY_ID, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAIN_NUMBER, PLAN_MOST_STEPS,
@@ -8,6 +9,7 @@ import {
 } from '../../../masker-wire/src/index.ts';
 import { MINTED_SPACE_ID } from '../../../seal/src/formats.ts';
 import { z, annotate, component, exclusive } from '../zod.ts';
+import { TOOL_REFUSALS } from '../problems.ts';
 import { Presentation } from './common.ts';
 import { writtenMembers } from './content.ts';
 
@@ -113,10 +115,13 @@ export const ToolResult = component('ToolResult', annotate(z.looseObject({
     data: annotate(z.looseObject({
         ...writingMembers(),
         rows: z.array(RowWriting).optional(), tables: z.array(RowWriting).optional(), passages: z.array(RowWriting).optional(), records: z.array(RowWriting).optional(),
+        error: annotate(z.string(), { description: 'The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.' }).optional(),
+        code: annotate(z.string().regex(/^[a-z][a-z0-9_]*$/), { description: `Beside error alone, for a program: ${Object.keys(TOOL_REFUSALS).join(', ')}.` }).optional(),
+        nextStep: annotate(z.string(), { description: 'Beside error alone: what its caller does next, one sentence.' }).optional(),
     }), {
         description: "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read "
-            + 'with its page\'s, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what '
-            + 'it cannot read.',
+            + 'with its page\'s, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by '
+            + 'the name of what it cannot read.',
     }),
     presentation: Presentation,
 }), { description: "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation." }));

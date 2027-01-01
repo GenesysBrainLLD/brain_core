@@ -14,7 +14,7 @@ import { BOUNDARY_CODES, canonical, describe, EDGE_CODES, EMISSIONS, EMISSIONS_D
 import { emissionBuilders } from '../../packages/surface/src/emission.ts';
 import { checkTree } from './check.ts';
 import { writeEmissions } from './emission.ts';
-import { CLIENT_PROBLEMS, CLIENT_STEPS, MCP_REFUSALS, PROBLEMS } from '../../packages/surface/src/problems.ts';
+import { CLIENT_PROBLEMS, CLIENT_STEPS, MCP_REFUSALS, PROBLEMS, TOOL_REFUSALS } from '../../packages/surface/src/problems.ts';
 import { checkSurface, REFUSALS, type Refusals } from './gate.ts';
 import { isObject, pyRepr, type JsonObject } from './jsonSchema.ts';
 import { before4bis1, beforeH3 } from './variants/helpers.ts';
@@ -418,16 +418,17 @@ function withMember<T extends object>(entry: T, member: string, said: unknown): 
 // @lesson -- red with a refusal's code that said no next step, which no gate read (tools/surface/gate.ts, checkRefusalSteps): the problem
 // table's codes and the clients' own, as the doors print them, held by nothing but their type; and with a step of white space alone, which
 // every reading of the gate took for one, and an SDK's cause's or MCP's protocol's, which it did not read.
-test('@lesson every refusal says its next step, in each table the gate reads -- a code\'s of the problem table and of the clients\' own, an SDK\'s cause\'s, a refusal of MCP\'s protocol\'s beside its message --: none, empty, blank or no text, red in each; a client\'s own code on the wire red; the honest tables, given, green', () => {
+test('@lesson every refusal says its next step, in each table the gate reads -- a code\'s of the problem table and of the clients\' own, an SDK\'s cause\'s, an opened tool\'s, a refusal of MCP\'s protocol\'s beside its message --: none, empty, blank or no text, red in each; a client\'s own code on the wire red; the honest tables, given, green', () => {
     const committed = emissionsOf(HONEST);
-    const honest: Refusals = { problems: PROBLEMS, clientProblems: CLIENT_PROBLEMS, causes: CLIENT_STEPS, mcp: MCP_REFUSALS };
-    assert.deepEqual(REFUSALS, honest, 'the tables the gate reads unless given: the surface\'s four');
+    const honest: Refusals = { problems: PROBLEMS, clientProblems: CLIENT_PROBLEMS, causes: CLIENT_STEPS, mcp: MCP_REFUSALS, tools: TOOL_REFUSALS };
+    assert.deepEqual(REFUSALS, honest, 'the tables the gate reads unless given: the surface\'s five');
     const gate = (refusals: Partial<Refusals>) => checkSurface({ declaration: HONEST, committed, outcomes: WORKER_OUTCOMES, refusals: { ...honest, ...refusals } });
     assert.deepEqual(gate({}), [], 'the control');
     for (const [what, said] of SILENT) {
         assert.deepEqual(gate({ problems: { ...PROBLEMS, not_found: withMember(PROBLEMS.not_found, 'nextStep', said) } }), ['declaration: problems: not_found says no next step'], what);
         assert.deepEqual(gate({ clientProblems: { ...CLIENT_PROBLEMS, usage: withMember(CLIENT_PROBLEMS.usage, 'nextStep', said) } }), ['declaration: clientProblems: usage says no next step'], what);
         assert.deepEqual(gate({ causes: { ...CLIENT_STEPS, no_operation: said } }), ['declaration: clientSteps: no_operation says no next step'], what);
+        assert.deepEqual(gate({ tools: { ...TOOL_REFUSALS, type_not_found: said } }), ['declaration: toolRefusals: type_not_found says no next step'], what);
         assert.deepEqual(gate({ mcp: { ...MCP_REFUSALS, tool: withMember(MCP_REFUSALS.tool, 'nextStep', said) } }), ['declaration: mcpRefusals: tool says no next step'], what);
         assert.deepEqual(gate({ mcp: { ...MCP_REFUSALS, tool: withMember(MCP_REFUSALS.tool, 'message', said) } }), ['declaration: mcpRefusals: tool says no message'], what);
     }
@@ -459,7 +460,7 @@ test('@lesson every operation says its next step and its round trips, and every 
 test('@lesson every code of the problem table is answered by a route: a code no operation declares and no common response names is red, whether the table holds one more or an operation stops declaring its own; one a common response alone names green', () => {
     const committed = emissionsOf(HONEST);
     const gate = (problems: Refusals['problems']) => checkSurface({
-        declaration: HONEST, committed, outcomes: WORKER_OUTCOMES, refusals: { problems, clientProblems: CLIENT_PROBLEMS, causes: CLIENT_STEPS, mcp: MCP_REFUSALS },
+        declaration: HONEST, committed, outcomes: WORKER_OUTCOMES, refusals: { problems, clientProblems: CLIENT_PROBLEMS, causes: CLIENT_STEPS, mcp: MCP_REFUSALS, tools: TOOL_REFUSALS },
     });
     const unanswered = (code: string) => `declaration: problems: ${code} is answered by no route: no operation declares it, no common response names it`;
     assert.deepEqual(gate(PROBLEMS), [], 'the control: the boundary\'s own codes, which its common response alone names, answered');
