@@ -208,7 +208,8 @@ test('@lesson a call asked for a part is shown the section whole and the part af
 // second cell; red with a record read again kept beside the later answer's (lessThoseIn), or counted as dropped.
 test('@lesson where the last record of an answer begins is told, its row\'s start in a table and its own words\' in prose; and the records from there on are those a later answer takes the place of', async () => {
     const table = tablePassage(4, 2, 1, [['Year', 'Note'], ['2021', 'kept'], ['2022', 'lost']], 'Notes');
-    const said = passage(5, 2, 'The roof was mended in May. The gate was painted in June and in July.');
+    // A letter of two UTF-16 units and one code point before the words: a record's span is told in the second, a part's stretch in the first.
+    const said = passage(5, 2, `${String.fromCodePoint(0x1d4b3)} The roof was mended in May. The gate was painted in June and in July.`);
     const section = [...LEASE, table, said];
     const note = (text: string, ordinal: number) => record('finding', { topic: 'notes', finding: text }, { evidence: text, passage: ordinal });
     const part: Part = [table, said].map((one) => ({ passage: one, start: 0, end: one.text.length }));

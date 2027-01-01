@@ -1101,8 +1101,9 @@ call is as long as its answer.
 
 A call that was cut -- its budget spent, the transport's 300 s, a 408 or a 504 (`wasCut` in `outcomes.ts`) -- is sent again as the client's
 next attempt, the first answer paid and lost, except where its caller goes on past its failure (`callerGoesOn` in `json.ts`): the same call
-would be cut again, and the caller asks for a shorter answer. The worker gives a brief's and a schema step's call what is left of its job's
-10 minutes where that is longer than their own budgets, 120 s and 180 s (`BRIEF_TIMEOUT_MS`, `SCHEMA_TIMEOUT_MS` in
+would be cut again, and the caller asks for a shorter answer. The budget such a caller gives is the whole call's, its attempts and the waits
+between them, where any other call's is each attempt's. The worker gives a brief's and a schema step's call what is left of its job's 10
+minutes where that is longer than their own budgets, 120 s and 180 s (`BRIEF_TIMEOUT_MS`, `SCHEMA_TIMEOUT_MS` in
 `services/core/src/ingest/document/`): their answers are short. A document's records are the long answers. They are asked for in parts of a
 section, each call for 25 records at the most (`PART_RECORDS`), which at 90 tokens a second come in one to two minutes, so that at half that
 speed each still comes within the 300 s ([The stages](data.md#the-stages)).
