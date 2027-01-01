@@ -3965,6 +3965,11 @@
 {"test_file":"tools/clients/keysStore.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/keysStore.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/keysStore.test.ts","module":"tools/tests/testing/within.ts","kind":"lesson"}
+{"test_file":"tools/clients/lastSaid.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
+{"test_file":"tools/clients/lastSaid.test.ts","module":"tools/clients/testing/front.ts","kind":"lesson"}
+{"test_file":"tools/clients/lastSaid.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
+{"test_file":"tools/clients/lastSaid.test.ts","module":"tools/clients/testing/secretTool.ts","kind":"lesson"}
+{"test_file":"tools/clients/lastSaid.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"apps/cli/src/commands/jobs.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
@@ -3989,6 +3994,7 @@
 {"test_file":"tools/clients/lostWrites.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/cuttingFront.ts","kind":"lesson"}
+{"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/keptSession.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/mcp.test.ts","module":"apps/cli/src/mcp/server.ts","kind":"lesson"}
@@ -4094,12 +4100,14 @@
 {"test_file":"tools/clients/parity.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/payloadPlaces.test.ts","module":"packages/seal/src/formats.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"packages/surface/src/jsonSchema.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"packages/surface/src/payloadForms.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"services/masker/src/calls/refusal.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"services/masker/src/edge/request.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"services/masker/src/envelope/payload.ts","kind":"lesson"}
+{"test_file":"tools/clients/payloadPlaces.test.ts","module":"tools/clients/testing/readerConditions.ts","kind":"lesson"}
 {"test_file":"tools/clients/payloadPlaces.test.ts","module":"tools/clients/testing/wrongPayloads.ts","kind":"lesson"}
 {"test_file":"tools/clients/people.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/people.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
@@ -6015,6 +6023,8 @@
 {"test_file":"tools/sealed/typedWrites.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/typedWrites.test.ts","module":"services/core/src/http/server.ts","kind":"lesson"}
 {"test_file":"tools/sealed/typedWrites.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
+{"test_file":"tools/sealed/typedWrites.test.ts","module":"services/core/src/ingest/document/records.ts","kind":"lesson"}
+{"test_file":"tools/sealed/typedWrites.test.ts","module":"services/core/src/ingest/document/subjects.ts","kind":"lesson"}
 {"test_file":"tools/sealed/typedWrites.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
 {"test_file":"tools/sealed/typedWrites.test.ts","module":"tools/sealed/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/sealed/typesQuestion.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
