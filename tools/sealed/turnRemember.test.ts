@@ -1083,7 +1083,7 @@ test('@lesson a gesture before its fact\'s stages ran answers 503 and writes not
     await worker.settled();
     await world.h.scratch.sql`UPDATE core.clusters SET state = 'rekeying' WHERE project_id = ${PROJECT} AND cluster_id = ${SPACE}`;
     const rekeying = await world.chatted(session, conversationId, { text: 'Share it.' }, { want: 'rows', publish: fact });
-    assert.deepEqual([rekeying.answer.status, rekeying.answer.body.code], [409, 'space_rekeying'], JSON.stringify(rekeying.answer.body));
+    assert.deepEqual([rekeying.answer.status, rekeying.answer.body.code, rekeying.answer.headers.get('retry-after')], [409, 'space_rekeying', '5'], JSON.stringify(rekeying.answer.body));
     await world.h.scratch.sql`UPDATE core.clusters SET state = 'active' WHERE project_id = ${PROJECT} AND cluster_id = ${SPACE}`;
     const later = await world.chatted(session, conversationId, { text: 'Share it.' }, { want: 'rows', publish: fact });
     assert.equal(later.answer.status, 200, JSON.stringify(later.answer.body));

@@ -12,7 +12,7 @@ import { Buffer } from 'node:buffer';
 import { canonical, emissionBuilders, EMISSIONS } from '../../packages/surface/src/emission.ts';
 import type { DeclarationDocument } from '../../packages/surface/src/describe.ts';
 import { UNITS } from '../../packages/surface/src/model.ts';
-import { BOUNDARY_CODES, CLIENT_PROBLEMS, CLIENT_STEPS, EDGE_CODES, MCP_REFUSALS, PROBLEMS } from '../../packages/surface/src/problems.ts';
+import { BOUNDARY_CODES, CLIENT_PROBLEMS, CLIENT_STEPS, EDGE_CODES, MCP_REFUSALS, PROBLEMS, TOOL_REFUSALS } from '../../packages/surface/src/problems.ts';
 import { projectDocument } from '../../packages/surface/src/served.ts';
 import { has, isNone, isObject, jeq, own, pyRepr, pyStr, saysSomething, type Json, type JsonObject, type Report } from './jsonSchema.ts';
 import { PLANE_DOCUMENTS, PLANE_HOSTS, PLANE_SCHEMES, PLANES, PROOF_HEADERS, ROLE_TABLE } from './roles.ts';
@@ -37,17 +37,19 @@ type Stepped = { readonly nextStep?: unknown; readonly [member: string]: unknown
 
 /**
  * The tables of what a refusal says, as the gate reads them: the codes a refusal answers with (PROBLEMS, CLIENT_PROBLEMS), the causes an
- * SDK's own refusal names (CLIENT_STEPS, each its step) and the refusals of the MCP protocol both servers make (MCP_REFUSALS).
+ * SDK's own refusal names (CLIENT_STEPS, each its step), the refusals of the MCP protocol both servers make (MCP_REFUSALS) and the codes an
+ * opened tool refuses a call with (TOOL_REFUSALS, each its step).
  */
 export type Refusals = {
     readonly problems: Readonly<Record<string, Stepped>>;
     readonly clientProblems: Readonly<Record<string, Stepped>>;
     readonly causes: Readonly<Record<string, unknown>>;
     readonly mcp: Readonly<Record<string, Stepped>>;
+    readonly tools: Readonly<Record<string, unknown>>;
 };
 
 /** The tables the gate reads what a refusal says from, where it is given none: the surface's. */
-export const REFUSALS: Refusals = Object.freeze({ problems: PROBLEMS, clientProblems: CLIENT_PROBLEMS, causes: CLIENT_STEPS, mcp: MCP_REFUSALS });
+export const REFUSALS: Refusals = Object.freeze({ problems: PROBLEMS, clientProblems: CLIENT_PROBLEMS, causes: CLIENT_STEPS, mcp: MCP_REFUSALS, tools: TOOL_REFUSALS });
 
 const DECLARATION = 'declaration';
 const SERVED = 'openapi-served.json';
@@ -311,14 +313,16 @@ function checkBoundary(src: Source, problem: Report): void {
 
 /**
  * Every refusal says its next step, a text that says something (saysSomething): each code's of the problem table, on the wire, and of the
- * clients' own, which no wire carries -- so a code that travels on the wire is never a client's own too --, each SDK's cause's, and each
- * refusal of the MCP protocol's beside its message.
+ * clients' own, which no wire carries -- so a code that travels on the wire is never a client's own too --, each SDK's cause's, each of a
+ * tool's refusals', and each refusal of the MCP protocol's beside its message.
  */
 function checkRefusalSteps(refusals: Refusals, problem: Report): void {
     for (const [where, table] of [['problems', refusals.problems], ['clientProblems', refusals.clientProblems], ['mcpRefusals', refusals.mcp]] as const) {
         for (const [code, spec] of Object.entries(table)) if (!saysSomething(spec.nextStep)) problem(DECLARATION, where, `${code} says no next step`);
     }
-    for (const [cause, step] of Object.entries(refusals.causes)) if (!saysSomething(step)) problem(DECLARATION, 'clientSteps', `${cause} says no next step`);
+    for (const [where, steps] of [['clientSteps', refusals.causes], ['toolRefusals', refusals.tools]] as const) {
+        for (const [cause, step] of Object.entries(steps)) if (!saysSomething(step)) problem(DECLARATION, where, `${cause} says no next step`);
+    }
     for (const [name, refusal] of Object.entries(refusals.mcp)) if (!saysSomething(refusal.message)) problem(DECLARATION, 'mcpRefusals', `${name} says no message`);
     for (const code of Object.keys(refusals.clientProblems)) if (has(refusals.problems, code)) problem(DECLARATION, 'clientProblems', `${code} is a client's own and travels on the wire`);
 }

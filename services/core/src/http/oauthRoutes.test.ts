@@ -15,7 +15,8 @@ import { PostgresSessionStore } from '../repositories/authenticationSessions.ts'
 import { liveEdgeCredential } from '../repositories/edgeCredential.ts';
 import { createSubjectSessions } from '../session/subjectSessions.ts';
 import { CONSENT_COOKIE } from './oauthRoutes.ts';
-import { DEADLINE_GRACE_MS, PAGE_POLICY, REQUEST_DEADLINE_MS, REQUEST_LIFE_MS, RETRY_AFTER_SECONDS } from './server.ts';
+import { RETRY_AFTER_SECONDS } from './problem.ts';
+import { DEADLINE_GRACE_MS, PAGE_POLICY, REQUEST_DEADLINE_MS, REQUEST_LIFE_MS } from './server.ts';
 import { ORIGIN } from './testing/harness.ts';
 
 process.env.TZ = 'UTC';

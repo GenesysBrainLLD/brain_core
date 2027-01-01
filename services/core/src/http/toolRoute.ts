@@ -1,11 +1,13 @@
 // POST /v1/projects/{projectId}/tools/{tool}, one route an opened tool (packages/masker-wire/src/tools.ts): the agent's tool
 // (services/core/src/search/tools.ts) called by an outside agent, sealed as a search is and entered as one (sealedRead.ts), the envelope's
 // operation the tool's own. The masker's one call opens the call, holds its names to the catalog the first statement read and masks its clear
-// words as a question's; it answers the Spaces the payload names, which the read gate decides, in memory, on the candidates the same
-// statement read (readGate.ts): one the reader may not read refuses the call, by its position. A call naming what the catalog does not hold
-// is answered the tool's refusal, from that statement; else the tool runs under the request's read, its caps and cursors its own. The reply
-// goes back masked, encrypted for the reply key (gbcrep/1), a tool's refusal inside it, and says each family's exit as the masker answered
-// it: asked in clear, a plan's handles rendered and sealed for that key in the call that computes them, another tool's masked all the same.
+// words, a filter's as its rows write them and any other as a question's; it answers the Spaces the payload names, which the read gate
+// decides, in memory, on the candidates the same statement read (readGate.ts): one the reader may not read refuses the call, by its
+// position. A call naming what the catalog does not hold is answered the tool's refusal, from that statement; else the tool runs under the
+// request's read, its caps and cursors its own. The reply goes back masked, encrypted for the reply key (gbcrep/1), a tool's refusal inside
+// it, with its code and its next step beside the words the agent's own reads (search/tools.ts, toolRefusal), and says each family's exit as
+// the masker answered it: asked in clear, a plan's handles rendered and sealed for that key in the call that computes them, another tool's
+// masked all the same.
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {
@@ -20,7 +22,7 @@ import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { filtersOf } from '../repositories/readRule.ts';
-import { TOOLS, recordSearch, unknownNames } from '../search/tools.ts';
+import { TOOLS, recordSearch, toolRefusal, unknownNames, type ToolOptions } from '../search/tools.ts';
 import type { ClassRead, StoreRead } from '../repositories/storeReads.ts';
 import { noVector, statementFailure, thrown, withdrawn } from './answers.ts';
 import { CredentialWithdrawn } from '../repositories/clearMaterial.ts';
@@ -68,24 +70,25 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
      * Each opened tool as its route runs it on a masked call under the request's read -- its reply, data or its refusal by name, or the
      * route's own answer --: `record_search` on the vector of the masked words. A tool the table does not open has none.
      */
+    const door: ToolOptions = { now, opened: true };
     const runs: { readonly [K in OpenedToolName]: Run } = {
-        records: async (call, read, db) => ({ reply: await TOOLS.records(db, read, call, { now }) }),
-        unit_history: async (call, read, db) => ({ reply: await TOOLS.unit_history(db, read, call, { now }) }),
-        entity: async (call, read, db) => ({ reply: await TOOLS.entity(db, read, call, { now }) }),
-        read: async (call, read, db) => ({ reply: await TOOLS.read(db, read, call) }),
+        records: async (call, read, db) => ({ reply: await TOOLS.records(db, read, call, door) }),
+        unit_history: async (call, read, db) => ({ reply: await TOOLS.unit_history(db, read, call, door) }),
+        entity: async (call, read, db) => ({ reply: await TOOLS.entity(db, read, call, door) }),
+        read: async (call, read, db) => ({ reply: await TOOLS.read(db, read, call, door) }),
         record_search: async (call, read, db, project, signal, beside) => {
             const query = call.query;
-            if (typeof query !== 'string' || query.trim() === '') return { reply: { error: 'record_search takes "query", the words to search for' } };
+            if (typeof query !== 'string' || query.trim() === '') return { reply: toolRefusal('record_search takes "query", the words to search for', 'invalid_request', true) };
             // The masked words no row could hold, a NUL or a lone surrogate, refused as a search's question is.
             if (holdsUnstorableCharacter(query)) return { answer: refused('unstorable_text') };
             const vector = await options.embed(query, project, signal, beside.lines);
             if (!isVector(vector)) return { answer: noVector(vector) };
-            return { reply: await recordSearch(db, read, { vector, embeddingModel: options.embeddingModel }, { now }) };
+            return { reply: await recordSearch(db, read, { vector, embeddingModel: options.embeddingModel }, door) };
         },
         // A plan, its steps that depend on a value computed in one call under the continuation its opening minted, none of its results kept.
         private: async (call, read, db, project, signal, beside) => {
             const computation = beside.masked.computation;
-            if (computation === undefined) return { answer: readFailure(new MaskerUnavailable(), now) };
+            if (computation === undefined) return { answer: readFailure(new MaskerUnavailable(), now, tool) };
             const ran = await planTool({
                 db, read, workspace: project.id, computation, currentEpoch: beside.currentEpoch, masker, signal, ...(beside.traceId === undefined ? {} : { traceId: beside.traceId }),
                 budgetMs: () => beside.timeLeft() - AFTER_THE_PLAN_MS, now, ...(beside.clear === undefined ? {} : { clear: beside.clear }),
@@ -108,7 +111,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             try {
                 masked = await masker.toolMask({ ...call, vocabulary: read.vocabulary, catalog: names ? read.catalog ?? [] : null }, signal, traceId, read.budgetMs);
             } catch (error) {
-                return readFailure(error, now);
+                return readFailure(error, now, tool);
             }
             const decided = read.spacesOf(masked.spaces);
             if (!decided.admitted) return decided.answer;
@@ -124,7 +127,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             // The call's filters narrow its read, conditions more in the tool's statements, and the tool reads the rest of its call. Off the
             // grammars the masker held them to, the masker failed.
             const { writers, source, ...asked } = masked.call;
-            if ((writers !== undefined && !isWriters(writers)) || (source !== undefined && !isSource(source))) return readFailure(new MaskerUnavailable(), now);
+            if ((writers !== undefined && !isWriters(writers)) || (source !== undefined && !isSource(source))) return readFailure(new MaskerUnavailable(), now, tool);
             const filters = filtersOf({ writers: writers ?? null, source: source ?? null });
             let ran: Ran;
             // The audit line a plan in clear wrote, which names it where its computation fails after it.
@@ -132,7 +135,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             if (masked.unknown.length > 0) {
                 // A name the catalog does not hold, marked by its member: the tool's refusal from the catalog the first statement read, and
                 // no statement more. A mark of no member this tool names the catalog by is the masker's failure, never a refusal.
-                if (masked.unknown.some((member) => !toolNameMembers(tool).includes(member))) return readFailure(new MaskerUnavailable(), now);
+                if (masked.unknown.some((member) => !toolNameMembers(tool).includes(member))) return readFailure(new MaskerUnavailable(), now, tool);
                 ran = { reply: await unknownNames(masked.unknown, masked.call.type, read.catalog ?? []) };
             } else {
                 try {
@@ -142,7 +145,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
                     });
                 } catch (error) {
                     if (error instanceof CredentialWithdrawn) return withdrawn(error);
-                    return error instanceof MaskerRefused || error instanceof MaskerUnavailable ? withReleased(readFailure(error, now), released) : toolFailure(error);
+                    return error instanceof MaskerRefused || error instanceof MaskerUnavailable ? withReleased(readFailure(error, now, tool), released) : toolFailure(error);
                 }
             }
             if ('answer' in ran) return ran.answer;

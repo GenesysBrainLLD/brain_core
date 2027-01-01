@@ -19,7 +19,7 @@ from typing import NamedTuple
 from genesysbrain_anchor.gbkey import canonical_json
 
 from .envelope import seal_envelope
-from .formats import CLIENT_MEMORY_ID, IDEMPOTENCY_KEY, at_place, htu_of
+from .formats import CLIENT_MEMORY_ID, IDEMPOTENCY_KEY, at_place, htu_of, whole_number
 from .proofs import envelope_proof
 
 MAX_CONTENT_UNITS = 20000
@@ -67,7 +67,6 @@ _RUN = re.compile(r"([1-9][0-9]{0,9})(?:-([1-9][0-9]{0,9}))?")
 _DELAY_SECONDS = re.compile(r"[0-9]+")
 _UNSTORABLE = re.compile("[%s%s-%s]" % (chr(0), chr(0xD800), chr(0xDFFF)))
 _SPACES_AND_TABS = " " + chr(9)
-_MAX_SAFE_INTEGER = 2**53 - 1
 _WHITE = frozenset(WHITE_SPACE)
 
 
@@ -174,10 +173,12 @@ _END_USER_NAMES = ("end_user", "endUser")
 
 
 def _held(value):
-    """A page's member as the client holds it: a str as the characters it holds, an int as its number, whatever a subclass prints."""
+    """A page's member as the client holds it: a str as the characters it holds, a whole number as its int (whole_number), whatever a
+    subclass prints."""
     if isinstance(value, str):
         return str.__str__(value)
-    return int.__int__(value) if isinstance(value, int) and not isinstance(value, bool) else value
+    number = whole_number(value)
+    return value if number is None else number
 
 
 def _end_user_named(value):
@@ -361,10 +362,6 @@ class _Next(NamedTuple):
     version: int | None = None
 
 
-def _whole(value):
-    return isinstance(value, int) and not isinstance(value, bool) and -_MAX_SAFE_INTEGER <= value <= _MAX_SAFE_INTEGER
-
-
 def _planned(pages):
     """The pages with their numbers, memory ids and keys, each held to its grammar, a memory id to a client's form: a request of another
     shape is a ValueError, before anything is sealed."""
@@ -376,7 +373,7 @@ def _planned(pages):
         if not isinstance(page.content, str):
             raise ValueError(f"the page after page {previous} is no text, nor a DocumentPage with its text in content")
         number = previous + 1 if page.number is None else page.number
-        if not _whole(number) or number <= previous or number > MAX_PAGE_NUMBER:
+        if whole_number(number) is None or number <= previous or number > MAX_PAGE_NUMBER:
             raise ValueError(f"the page after page {previous} is numbered off its form: a page's number is whole, past the one before, at most {MAX_PAGE_NUMBER}")
         memory_id = new_memory_id() if page.memory_id is None else page.memory_id
         if not isinstance(memory_id, str) or CLIENT_MEMORY_ID.fullmatch(memory_id) is None:
@@ -525,7 +522,7 @@ def _next(status, headers, body, fallback_ms):
     # The document and the version received, both or neither, as the 202's contract binds them: one alone, or one the client cannot read,
     # makes no acceptance, as a job it cannot read does not.
     named = "documentId" in body or "version" in body
-    received = isinstance(body.get("documentId"), str) and _whole(body.get("version")) and body["version"] >= 0
+    received = isinstance(body.get("documentId"), str) and whole_number(body.get("version")) is not None and body["version"] >= 0
     if status == 202 and isinstance(body.get("jobId"), str) and received == named:
         return _Next("accepted", job_id=body["jobId"], repeated=body.get("repeated") is True,
                      document_id=body["documentId"] if received else None, version=body["version"] if received else None)
@@ -560,11 +557,11 @@ def ingest_document(*, origin, project_id, space_id, bearer, client_key, ingress
     htu_of(origin, target)
     if not isinstance(source_doc, str) or PDF_DOCUMENT_ID.fullmatch(source_doc) is None:
         raise ValueError("a document id is pdf_ and 16 lowercase hex")
-    max_attempts = DEFAULT_MAX_ATTEMPTS if max_attempts is None else max_attempts
-    if not _whole(max_attempts) or max_attempts < 1:
+    max_attempts = DEFAULT_MAX_ATTEMPTS if max_attempts is None else whole_number(max_attempts)
+    if max_attempts is None or max_attempts < 1:
         raise ValueError("the budget of attempts is a whole number from 1")
-    retry_delay_ms = DEFAULT_RETRY_DELAY_MS if retry_delay_ms is None else retry_delay_ms
-    if not _whole(retry_delay_ms) or retry_delay_ms < 0:
+    retry_delay_ms = DEFAULT_RETRY_DELAY_MS if retry_delay_ms is None else whole_number(retry_delay_ms)
+    if retry_delay_ms is None or retry_delay_ms < 0:
         raise ValueError("the default wait is a whole number of milliseconds")
     whole = False if whole is None else whole
     if not isinstance(whole, bool):

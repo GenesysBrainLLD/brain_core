@@ -1,14 +1,15 @@
 // What the edge answers: a value of an operation's, or a problem of the one table (packages/surface/src/problems.ts, which reaches no
 // schema library), application/problem+json with its type, title, status, code, action and retryable and the extras its code carries,
-// as the core's boundary writes one (services/core/src/http/problem.ts). Every answer carries cache-control: no-store and nosniff, and no
-// Access-Control-* header: CORS comes with the console. Never the core's body: what the core refused passes as its code when the edge's
+// as the core's boundary writes one (services/core/src/http/problem.ts). Every answer carries its request's id, cache-control: no-store and
+// nosniff, and no Access-Control-* header: CORS comes with the console. Never the core's body: what the core refused passes as its code when the edge's
 // operation declares it, rebuilt here from the table (core.ts says what else becomes).
 
 import type { ServerResponse } from 'node:http';
 import type { MarkRefusal } from '../../../../packages/masker-wire/src/index.ts';
-import { PROBLEMS, problemOf, type ProblemCode } from '../../../../packages/surface/src/problems.ts';
+import { markIssue } from '../../../../packages/surface/src/payloadForms.ts';
+import { PROBLEMS, problemOf, waits, type ProblemCode } from '../../../../packages/surface/src/problems.ts';
 
-/** The seconds a client waits before asking again, with a 503 of the edge's: its model busy, its table full, its core unavailable. Provisional. */
+/** The seconds a client waits before asking again, where a refusal's step has it wait and nothing says how long: a model busy, a core unavailable, a deadline, a rekeying. Provisional. */
 export const EDGE_RETRY_AFTER_SECONDS = 5;
 
 /**
@@ -29,6 +30,8 @@ export type EdgeAnswer = {
     readonly bytes?: Uint8Array;
     readonly problem?: ProblemCode;
     readonly refusal?: string;
+    /** Of a payload off its form, the place of it that the line names, one of the table's (packages/surface/src/payloadForms.ts). */
+    readonly place?: string;
     /** A JSON-RPC message of the hosted MCP's, application/json whatever its status. */
     readonly rpc?: true;
     /** The audit line the core wrote for a request released to be rendered in clear: what the line of a rendering or a delivery that fails names. */
@@ -43,25 +46,26 @@ export type EdgeAnswer = {
 /** Whether a text is a code of the table. */
 export const isProblemCode = (code: unknown): code is ProblemCode => typeof code === 'string' && Object.hasOwn(PROBLEMS, code);
 
-/** The problem of `code`, with its extras and headers. */
+/** The problem of `code`, with its extras and headers: one whose step has its caller wait for a Retry-After carries one, by the table (waits). */
 export function problem(code: ProblemCode, extras: EdgeExtras = {}, headers?: Readonly<Record<string, string>>): EdgeAnswer {
     const body = { ...problemOf(code), ...extras };
-    return { status: body.status, body, problem: code, ...(headers === undefined ? {} : { headers }) };
+    const sent = waits(code) ? { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS), ...headers } : headers;
+    return { status: body.status, body, problem: code, ...(sent === undefined ? {} : { headers: sent }) };
 }
 
 /** A 503 a retry may answer, with the seconds to wait. */
-export const unavailable = (refusal?: string, extras: EdgeExtras = {}): EdgeAnswer => ({ ...problem('unavailable', extras, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) }), ...(refusal === undefined ? {} : { refusal }) });
+export const unavailable = (refusal?: string, extras: EdgeExtras = {}): EdgeAnswer => ({ ...problem('unavailable', extras), ...(refusal === undefined ? {} : { refusal }) });
 
 /** The 503 of a request whose deadline passed, with the seconds to wait. */
-export const DEADLINE_PASSED: EdgeAnswer = Object.freeze(problem('deadline_exceeded', {}, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) }));
+export const DEADLINE_PASSED: EdgeAnswer = Object.freeze(problem('deadline_exceeded'));
 
 /** The 400 of a request wrong in the issues given. */
 export const invalidRequest = (issues: readonly EdgeIssue[]): EdgeAnswer => problem('invalid_request', { issues });
 
 /** A search's mark refused (calls/mark.ts): `clear_refused`, its issue the reason, as the core answers it on the sealed door. */
-export const markRefused = (refusal: MarkRefusal): EdgeAnswer => ({ ...problem('clear_refused', { issues: [{ path: '/clear', code: refusal.slice('clear_'.length) }] }), refusal });
+export const markRefused = (refusal: MarkRefusal): EdgeAnswer => ({ ...problem('clear_refused', { issues: [markIssue(refusal.slice('clear_'.length))] }), refusal });
 
-/** Writes an answer, HEAD's without its body; nothing once an answer is out or the connection gone. */
+/** Writes an answer, HEAD's without its body, its request's id on it since the request arrived (server.ts); nothing once an answer is out or the connection gone. */
 export function write(res: ServerResponse, answer: EdgeAnswer, head = false): void {
     if (res.headersSent || res.destroyed) return;
     res.statusCode = answer.status;

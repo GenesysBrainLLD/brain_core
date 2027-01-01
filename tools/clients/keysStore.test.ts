@@ -260,7 +260,8 @@ test('a plain issue and an adoption whose store fails after the core\'s commit a
     assert.deepEqual(adoption.credential, { kind: 'apiKey', keyId: heir.key_id, projectId, appId });
     assert.deepEqual(adoption.replaced, { keyId: adopted.keyId, replaceKind: 'adoption', state: 'revoked', at: adoption.replaced?.at });
     assert.equal(Date.parse(String(adoption.replaced?.at)), oldRow.revoked_at!.getTime(), 'the instant the old key was revoked');
-    assert.equal(adoption.recovery, `gb --profile front --admin keys create --project ${projectId} --replaces ${heir.key_id} --overlap 0 --app ${appId} --spaces ${spaceId} --operations ingest --clear on_request --out ${heirFile}`);
+    assert.equal(adoption.recovery, `gb --profile front --admin keys create --project ${projectId} --replaces ${heir.key_id} --overlap 0 --app ${appId} --spaces ${spaceId} --operations ingest --clear on_request --expires-at ${heir.expires_at.toISOString()} --out ${heirFile}`,
+        'with the end the heir took of the old key, which no rotation takes by itself');
 
     if (!KEYCHAIN_HERE) return;
     // On macOS, the keychain's store: the profile's keychain removed once the core answered, the store refused there, said alike.
@@ -608,13 +609,13 @@ test('credential_not_stored names the credential by what the command sent, and o
     Object.assign(streams, { 'login stdout': loginRun.stdout, 'login stderr': loginRun.stderr });
     said.login = { credential: login.credential, recovery: fresh(world, login.recovery) };
 
-    const rotationOf = (key: string, out: string) => `gb --profile front --admin keys create --project ${projectId} --replaces ${key} --overlap 0 --app ${appId} --spaces ${spaceId} --operations ingest --clear on_request --out ${out}`;
+    const rotationOf = (key: string, out: string, ends = '') => `gb --profile front --admin keys create --project ${projectId} --replaces ${key} --overlap 0 --app ${appId} --spaces ${spaceId} --operations ingest --clear on_request${ends} --out ${out}`;
     assert.deepEqual(said, {
         issue: { credential: { kind: 'apiKey', keyId: null, projectId, appId }, replaced: null, recovery: null, line: false, why: true },
         rotation: { credential: { kind: 'apiKey', keyId: heir.key_id, projectId, appId }, replaced: { keyId: old.keyId, replaceKind: 'rotation', state: 'expired', at: null }, recovery: rotationOf(heir.key_id, rotated) },
         adoption: {
             credential: { kind: 'apiKey', keyId: adoptionHeir.key_id, projectId, appId }, replaced: { keyId: adopted.keyId, replaceKind: 'adoption', state: 'revoked', at: null },
-            recovery: rotationOf(adoptionHeir.key_id, heirFile),
+            recovery: rotationOf(adoptionHeir.key_id, heirFile, ` --expires-at ${adoptionHeir.expires_at.toISOString()}`),
         },
         login: { credential: { kind: 'session', use: 'data', expiresAt: null }, recovery: 'gb --profile front auth login --out <state>/credentials-front-<hex>' },
     }, 'the outcome\'s members: what the command sent, and of the answer what holds its grammar');

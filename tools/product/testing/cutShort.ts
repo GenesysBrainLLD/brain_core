@@ -1,9 +1,10 @@
-// TEST MATERIAL ONLY. Preloaded by the lessons of the certificates' renewal (tools/product/renew.test.ts) and of a start's database
-// (tools/product/database.test.ts) into the program of each: each change that program makes to a file is noted, in its order, and at the one
-// the lesson names it is cut short -- KILLED, by a signal nothing answers, a text half written, any other change not made; the disk FULL from
-// there on, where a text is half written and nothing new is made, linked, moved or brought to the disk, while what is there may still be taken
-// away; or a text LOST in part, half of it held, and nothing said. What a call refuses of itself is no change: a file or a link to be made
-// where there is one, or taken away where there is none.
+// TEST MATERIAL ONLY. Preloaded by the lessons of the certificates' renewal (tools/product/renew.test.ts), of a start's database
+// (tools/product/database.test.ts) and of what a start writes itself (tools/product/up.refused.test.ts) into the program of each: each
+// change that program makes to a file is noted, in its order, and at the one the lesson names it is cut short -- KILLED, by a signal nothing
+// answers, a text half written, any other change not made; the disk FULL from there on, where a text is half written and nothing new is made,
+// linked, moved or brought to the disk, while what is there may still be taken away; or a text LOST in part, half of it held, and nothing
+// said. What a call refuses of itself is no change, nor is a file opened to be read: a file or a link to be made where there is one, or taken
+// away where there is none.
 
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
@@ -40,8 +41,9 @@ if (given !== undefined) {
         if (how === 'killed') process.kill(process.pid, 'SIGKILL');
         throw Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' });
     };
-    fs.openSync = ((path: string, flags: string, mode?: number) => {
-        if (flags !== 'r' && !writing && !(flags === 'wx' && isThere(path))) change('make', path, true);
+    const reads = (flags: string | number) => (typeof flags === 'number' ? (flags & (fs.constants.O_WRONLY | fs.constants.O_RDWR | fs.constants.O_CREAT)) === 0 : flags === 'r');
+    fs.openSync = ((path: string, flags: string | number, mode?: number) => {
+        if (!reads(flags) && !writing && !(flags === 'wx' && isThere(path))) change('make', path, true);
         const file = openSync(path, flags, mode);
         opened.set(file, path);
         return file;

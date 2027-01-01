@@ -721,6 +721,11 @@ detail what that whole part requires (`partRequires`). The detail's words are ma
 (`services/core/src/catalog/contractWords.ts`), so that a form of the rule with no words there fails the core's start, never a
 refusal; `contractWords.test.ts` holds them to the rule.
 
+Then the masker reads the type's names and texts, in one call (`services/masker/src/calls/typeMask.ts`). Beside each text masked it answers
+what it read in them as a name or a value, `read`: which text, as what, and from where to where in the text as it was sent, or which name
+of a list (`packages/masker-wire/src/typeReadings.ts`). A type that holds any is `422 type_holds_data`, an issue for each, said in code
+points and never by the words (`packages/surface/src/heldWords.ts`; `heldIssues`, `services/core/src/http/typeRoutes.ts`).
+
 A record is a row of `core.memories`, its id of the core's reserved form (`recordMemoryId`, [the formats](formats.md)). It names its type by
 name and version (`memories_type_fk`) and by id and version (`memories_type_id_fk`), both deferred to COMMIT, so that a project's deletion
 takes the catalogue and the records in one statement whichever cascade runs first. The stage writes the id by a sub-select of the type's

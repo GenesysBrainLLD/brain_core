@@ -14,7 +14,7 @@ import {
 import { isVector, type QuestionVector } from '../embedding/queryEmbedder.ts';
 import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
-import { refusalAnswer } from '../masker/refusals.ts';
+import { refusalAnswer, refusalKind } from '../masker/refusals.ts';
 import { CredentialWithdrawn, type ClearMaterial } from '../repositories/clearMaterial.ts';
 import { ANSWER_K, searchPassages, searchPassagesAnswering, searchPassagesInClear, type FoundInClear, type FoundSource } from '../repositories/passageSearch.ts';
 import { dayAt } from '../repositories/storeReads.ts';
@@ -29,8 +29,9 @@ import { problem, refused } from './problem.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
 import { createSealedRead, type SealedReadOptions } from './sealedRead.ts';
-import { RETRY_AFTER_SECONDS, type Handler, type RouteAnswer } from './server.ts';
+import type { Handler, RouteAnswer } from './server.ts';
 import { ANSWER_DOWN, ANSWER_MODEL_WAIT } from '../../../../packages/surface/src/index.ts';
+import type { PayloadName } from '../../../../packages/surface/src/payloadForms.ts';
 
 /** What a sealed search keeps of its request's time after a rendering: the reply's encryption. */
 export const AFTER_THE_RENDERING_MS = 500;
@@ -44,18 +45,18 @@ export type SearchRouteOptions = SealedReadOptions & {
     readonly embeddingModel: string;
 };
 
-/** A refusal of the masker's, or its absence, which `away` answers, as the route answers it, as the ingest's does (sealedIngestRoute.ts). */
-function maskerFailure(error: unknown, now: () => number, away: (refusal: string) => RouteAnswer = maskerUnavailable): RouteAnswer {
+/** A refusal of the masker's, or its absence, which `away` answers, as the route of a payload `of` answers it, as the ingest's does (sealedIngestRoute.ts). */
+function maskerFailure(error: unknown, now: () => number, of: PayloadName, away: (refusal: string) => RouteAnswer = maskerUnavailable): RouteAnswer {
     if (error instanceof MaskerUnavailable) return away('masker_unavailable');
     if (error instanceof MaskerRefused) {
-        const answer = refusalAnswer(error.refusal, '/question');
+        const answer = refusalAnswer(error, of);
         if (answer.kind === 'unavailable') return away(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'defect') return internal({ maskerRefusal: error.refusal });
         if (answer.code === 'envelope_not_yet_valid' || answer.code === 'envelope_expired') {
             return { ...problem(answer.code, {}, { date: new Date(now()).toUTCString() }), outcome: { refusal: error.refusal } };
         }
-        return refused(answer.code, answer.issues === undefined ? {} : { issues: answer.issues }, { refusal: error.refusal });
+        return refused(answer.code, answer.issues === undefined ? {} : { issues: answer.issues }, { refusal: error.refusal, ...(answer.place === undefined ? {} : { place: answer.place }) });
     }
     return thrown(error);
 }
@@ -65,12 +66,13 @@ export const withReleased = (answer: RouteAnswer, released: string | undefined):
     (released === undefined ? answer : { ...answer, outcome: { ...answer.outcome, released } });
 
 /**
- * A failure of a path that reads, a search's answer or an opened tool's, as the route answers it: the masker's as the question's are; a
- * statement's by its code; anything else by its name. `away`, how the masker's absence is answered where a write came before it.
+ * A failure of a path that reads, a search's answer or an opened tool's, as the route of a payload `of` answers it: the masker's as the
+ * question's are; a statement's by its code; anything else by its name. `away`, how the masker's absence is answered where a write came
+ * before it.
  */
-export function readFailure(error: unknown, now: () => number, away?: (refusal: string) => RouteAnswer): RouteAnswer {
+export function readFailure(error: unknown, now: () => number, of: PayloadName, away?: (refusal: string) => RouteAnswer): RouteAnswer {
     if (error instanceof CredentialWithdrawn) return withdrawn(error);
-    if (error instanceof MaskerUnavailable || error instanceof MaskerRefused) return maskerFailure(error, now, away);
+    if (error instanceof MaskerUnavailable || error instanceof MaskerRefused) return maskerFailure(error, now, of, away);
     if (error instanceof PassageSearchFailure) return statementFailure(error.name, error.code);
     const code = failureCode(error);
     return code !== null && /^[0-9A-Z]{5}$|^[A-Z_]+$/.test(code) ? statementFailure('AnswerReadFailure', code) : thrown(error);
@@ -81,14 +83,14 @@ export function readFailure(error: unknown, now: () => number, away?: (refusal: 
  * model not configured or stopped, or a check of the masker's between it and the core refused -- the continuation's among them, its reason
  * on the line alone --, answer_unavailable, the rows alone the next step; any other as readFailure. The edge's search answers its own so.
  */
-export function answerFailure(error: unknown, now: () => number): RouteAnswer {
+export function answerFailure(error: unknown, now: () => number, of: PayloadName = 'search'): RouteAnswer {
     if (error instanceof MaskerRefused && (error.refusal === 'model_unavailable' || error.refusal === 'model_deferred')) {
-        return { ...problem('unavailable', { detail: ANSWER_MODEL_WAIT }, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal: error.refusal } };
+        return { ...problem('unavailable', { detail: ANSWER_MODEL_WAIT }), outcome: { refusal: error.refusal } };
     }
-    if (error instanceof MaskerRefused && ((MODEL_REFUSALS as readonly string[]).includes(error.refusal) || refusalAnswer(error.refusal).kind === 'defect')) {
+    if (error instanceof MaskerRefused && ((MODEL_REFUSALS as readonly string[]).includes(error.refusal) || refusalKind(error.refusal).kind === 'defect')) {
         return { ...problem('answer_unavailable', { detail: ANSWER_DOWN }), outcome: { maskerRefusal: error.refusal } };
     }
-    return readFailure(error, now);
+    return readFailure(error, now, of);
 }
 
 /**
@@ -125,7 +127,7 @@ export function createSearchRoute(options: SearchRouteOptions): Handler {
             try {
                 asked = await masker.questionMask({ ...call, vocabulary: read.vocabulary as VocabularySummary }, signal, traceId, read.budgetMs);
             } catch (error) {
-                return maskerFailure(error, now);
+                return maskerFailure(error, now, 'search');
             }
             // Its fields of the search's closed list, as the masker read them before it answered and the channel's reader holds them.
             const { options: asks } = asked;
@@ -229,7 +231,7 @@ export function createSearchRoute(options: SearchRouteOptions): Handler {
                         ...(second === undefined ? {} : { handles: second.handles }),
                     }, signal, traceId, budget);
                 } catch (error) {
-                    return withReleased(maskerFailure(error, now), released);
+                    return withReleased(maskerFailure(error, now, 'search'), released);
                 }
             }
             const reply = read.reply(plaintext);

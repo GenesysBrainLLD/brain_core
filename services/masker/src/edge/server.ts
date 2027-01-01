@@ -7,28 +7,28 @@
 // limits per address and in total, failing closed; the route, the MCP's Origin and the query; the credential's form, then GB-End-User, a key's
 // alone, 400 (request.ts); the media; the operation's key. Then the body, bounded, its structure counted, and the work (work.ts), where the core
 // decides whether the credential is live; a client that sends Expect: 100-continue is invited there and no sooner. A deadline on the injected
-// timer, a search for an answer the answer's, 503 past it; a 401 its challenge; at /mcp a refusal JSON-RPC's; one line, no bearer, address or content.
+// timer, a search for an answer the answer's, 503 past it; a 401 its challenge; at /mcp a refusal JSON-RPC's; the request's id on every answer,
+// and in a refusal at /mcp, whose host shows nobody a header; one line, which that id leads to, no bearer, address or content.
 
 import { createHash } from 'node:crypto';
 import https from 'node:https';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ANSWER_REQUEST_MS, JOB_FIELDS_MAX_CHARACTERS, JOB_ID } from '../../../../packages/masker-wire/src/index.ts';
+import { ANSWER_REQUEST_MS, JOB_FIELDS_MAX_CHARACTERS, JOB_ID, PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH } from '../../../../packages/masker-wire/src/index.ts';
 import { MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../../packages/seal/src/index.ts';
 import { readMessage } from '../../../../packages/surface/src/mcp.ts';
 import { EDGE_CODES, unknownParameter } from '../../../../packages/surface/src/problems.ts';
-import { mintTraceId } from '../../../../packages/line-writer/src/index.ts';
+import { REQUEST_ID_HEADER, answerUnread, mintTraceId, requestIdOf, type UnreadConnection } from '../../../../packages/line-writer/src/index.ts';
 import type { IngestCallDeps } from '../calls/ingestMask.ts';
 import type { QuestionCallDeps } from '../calls/questionMask.ts';
 import { structureWithin } from '../calls/structure.ts';
-import { PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH } from '../envelope/payload.ts';
 import type { EdgeRoute } from '../log/events.ts';
 import type { MaskerLogger } from '../log/maskerLogger.ts';
 import type { DeadlineTimer } from '../server/scheduler.ts';
-import { DEADLINE_PASSED, EDGE_RETRY_AFTER_SECONDS, invalidRequest, problem, unavailable, write, type EdgeAnswer } from './answers.ts';
+import { DEADLINE_PASSED, invalidRequest, problem, unavailable, write, type EdgeAnswer } from './answers.ts';
 import type { EdgeCore } from './core.ts';
 import { createEdgeLimits, EDGE_LIMITS, type EdgeLimitValues } from './limits.ts';
 import { idempotencyKeyOf, namesEndUser, pageOf, presentedCredential, readEdgeIdentityList, readEdgeIngest, readEdgeSearch, refusedMedia, repeatedField } from './request.ts';
-import { createHostedMcp, rpcRefusal } from './mcp/server.ts';
+import { createHostedMcp, rpcNamed, rpcRefusal } from './mcp/server.ts';
 import { edgeIdentities, edgeIngest, edgeJob, edgeSearch, edgeSpaces, type EdgeClock, type EdgeWork } from './work.ts';
 
 /** A request's deadline at the edge: its admission, its masking's turn and work, its enqueue. Provisional, to the final benchmark. */
@@ -274,7 +274,7 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
     async function answer(req: IncomingMessage, signal: AbortSignal, invite: () => void, lengthen: () => void, at: Target): Promise<{ readonly answer: EdgeAnswer; readonly route: EdgeRoute; readonly coreCalls: number }> {
         const { path, query, own } = at;
         const none = (answered: EdgeAnswer, route: EdgeRoute = 'no_route') => ({ answer: own(answered), route, coreCalls: 0 });
-        if (stopping) return none({ ...unavailable(), headers: { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS), connection: 'close' } });
+        if (stopping) return none(problem('unavailable', {}, { connection: 'close' }));
         const repeated = repeatedField(req);
         if (repeated !== null) return none(repeated);
         const limited = limits.beforeAdmission(req.socket.remoteAddress ?? '');
@@ -365,6 +365,10 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
 
     /** A request answered: `waits`, a client that sent Expect: 100-continue and waits to be invited to send its body. */
     const handle = (req: IncomingMessage, res: ServerResponse, waits: boolean): void => {
+        // The request's trace, which its lines are written under and its answer's id leads to, on the answer from here on, whoever writes it.
+        const traceId = mintTraceId();
+        const requestId = requestIdOf(traceId);
+        res.setHeader(REQUEST_ID_HEADER, requestId);
         const arrived = since();
         const connection = held.get(connectionOf(req.socket));
         if (connection !== undefined && !connection.served) {
@@ -389,20 +393,21 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
             const head = req.method === 'HEAD';
             if (!req.complete) req.resume();
             const { status, released, refusal } = outcome.answer;
-            write(res, outcome.answer, head);
+            write(res, rpcNamed(outcome.answer, requestId), head);
             // A request released to be rendered in clear whose answer never reached its client, its connection gone before or after the
             // answer was written: its audit line, which stays, named.
             if (released !== undefined) {
                 const undelivered = () => {
-                    if (!res.writableFinished) logger.request(mintTraceId(), 'ERROR', 'masker_edge_undelivered', { route: outcome.route, released, durationMs: since() - arrived } as never);
+                    if (!res.writableFinished) logger.request(traceId, 'ERROR', 'masker_edge_undelivered', { route: outcome.route, released, durationMs: since() - arrived } as never);
                 };
                 if (res.closed) undelivered();
                 else res.once('close', undelivered);
             }
             const failed = status >= 500 || refusal !== undefined;
-            logger.request(mintTraceId(), status >= 500 ? 'ERROR' : status >= 400 ? 'WARNING' : 'INFO', 'masker_edge_answered', {
+            logger.request(traceId, status >= 500 ? 'ERROR' : status >= 400 ? 'WARNING' : 'INFO', 'masker_edge_answered', {
                 route: outcome.route, status, coreCalls: outcome.coreCalls, durationMs: since() - arrived,
                 ...(outcome.answer.problem === undefined ? {} : { problem: outcome.answer.problem }),
+                ...(outcome.answer.place === undefined ? {} : { place: outcome.answer.place }),
                 ...(refusal === undefined ? {} : { refusal }),
                 ...(released === undefined || !failed ? {} : { released }),
             } as never);
@@ -462,11 +467,19 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
             else perAddress.delete(address);
         });
     });
-    // An Expect this server does not meet: the table's 417, where Node would answer one of its own.
+    // An Expect this server does not meet: the table's 417, where Node would answer one of its own. And what Node's parser refuses, answered as
+    // Node answers it. Neither is a request the edge handles: an id and a line of its own all the same.
+    const turnedAway = (traceId: string, status: number, refused?: EdgeAnswer): void => {
+        logger.request(traceId, 'WARNING', 'masker_edge_answered', { route: 'no_route', status, coreCalls: 0, ...(refused?.problem === undefined ? {} : { problem: refused.problem }) } as never);
+    };
     server.on('checkExpectation', (req: IncomingMessage, res: ServerResponse) => {
+        const traceId = mintTraceId();
         const refused = problem('expectation_failed');
-        write(res, underMcp((req.url ?? '').split('?', 1)[0] ?? '') ? rpcRefusal(refused) : refused);
+        res.setHeader(REQUEST_ID_HEADER, requestIdOf(traceId));
+        write(res, rpcNamed(underMcp((req.url ?? '').split('?', 1)[0] ?? '') ? rpcRefusal(refused) : refused, requestIdOf(traceId)));
+        turnedAway(traceId, refused.status, refused);
     });
+    server.on('clientError', (error: Error, connection: UnreadConnection) => answerUnread(error, connection, turnedAway));
     const host = options.host ?? '127.0.0.1';
     await new Promise<void>((resolve, reject) => {
         server.once('error', reject);

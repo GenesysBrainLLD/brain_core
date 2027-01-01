@@ -7,17 +7,17 @@
 // state is one statement; the list is one, no masker.
 
 import { randomBytes } from 'node:crypto';
-import { TYPE_DECLARATION_MOST_BYTES, TypeDeclaration, TypeStateChange } from '../../../../packages/surface/src/index.ts';
+import { TYPE_DECLARATION_MOST_BYTES, TypeDeclaration, TypeStateChange, heldWords } from '../../../../packages/surface/src/index.ts';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
-import { numberDigits, type WireWrap } from '../../../../packages/masker-wire/src/index.ts';
+import { numberDigits, type TypeMaskAnswer, type WireWrap } from '../../../../packages/masker-wire/src/index.ts';
 import { KEY_OPERATION_OF, type SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
 import { contractFault } from '../catalog/contractFault.ts';
 import { PART_MEMBERS, partRequires } from '../catalog/contractWords.ts';
 import { BASE_VOCABULARY, type TypeContract } from '../catalog/typeContract.ts';
-import { typeHeld } from '../ingest/document/schemaStep.ts';
+import { keyIn, typeHeld } from '../ingest/document/schemaStep.ts';
 import { isApiKeyBearer, proveApiKey } from '../keys/apiKeys.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
-import { refusalAnswer } from '../masker/refusals.ts';
+import { refusalKind } from '../masker/refusals.ts';
 import { AdministrationReadFailure } from '../repositories/administration.ts';
 import type { ListedVersion } from '../repositories/catalogNames.ts';
 import type { CarriedWrap } from '../repositories/sealedIngestFacts.ts';
@@ -31,7 +31,7 @@ import { callerRefused, provenRequest, refusedUnread, type AdministrationRouteOp
 import { internal, maskerDeadline, maskerUnavailable, pastAppRate, rateLimited, refusedSessionOrKey, statementFailure, thrown, unauthorized } from './answers.ts';
 import { twice } from './bodyStructure.ts';
 import { limitedAs, type CredentialLimiter } from './credentialLimits.ts';
-import { invalidRequest, refused, schemaIssues } from './problem.ts';
+import { boundedIssues, invalidRequest, refused, schemaIssues, type BodyIssue } from './problem.ts';
 import type { RequestProofVerifier } from './requestProof.ts';
 import { presentedBearer } from './requestHeaders.ts';
 import type { Handler, RouteAnswer } from './server.ts';
@@ -81,11 +81,38 @@ export function versionStanding(newest: TypeContract, next: Omit<TypeContract, '
     return added.length === 0 && newest.origin === 'declared' ? 'same' : 'compatible';
 }
 
+/** What a declaration asks the masker to read, by where the request gives it: a list of names, or a text; `digits`, a number's, which is none of the request's. */
+type DeclaredText = ReadonlyArray<{ readonly path: string; readonly name: string }> | { readonly path: string; readonly text: string; readonly digits?: true };
+
+/**
+ * A text of a declaration that holds what no type may (typeHeld), as its issues say it: one for each of the words read as a name or a value, by
+ * where they stand in it and as what they were read, and of a list each name read so. Never the words, which its writer has.
+ */
+function heldIssues(asked: DeclaredText, { derived, read }: TypeMaskAnswer, { at, why }: ReturnType<typeof typeHeld>[number]): BodyIssue[] {
+    const answer = derived[at]!;
+    if (!('text' in asked)) {
+        const held = asked.flatMap(({ path }, item): BodyIssue[] => {
+            const verdict = 'identifiers' in answer ? answer.identifiers[item] : undefined;
+            if (verdict === undefined || !(verdict.holdsMasked || verdict.holdsClear)) return [];
+            const reading = read.find((one) => one.at === at && 'item' in one && one.item === item);
+            return [{ path, code: why, ...(reading === undefined ? {} : { message: heldWords(reading.as) }) }];
+        });
+        return held.length > 0 ? held : [{ path: asked[0]!.path, code: why }];
+    }
+    const { path, text } = asked;
+    const key = why === 'holds_key' ? keyIn(text) : null;
+    const stretches = key !== null ? [{ ...key, as: 'KEY' as const }] : read.flatMap((one) => (one.at === at && 'start' in one ? [one] : []));
+    if (stretches.length === 0) return [{ path, code: why }];
+    if (asked.digits === true) return [{ path, code: why, message: heldWords(stretches[0]!.as) }];
+    const pointsTo = (unit: number): number => Array.from(text.slice(0, unit)).length;
+    return stretches.map(({ start, end, as }) => ({ path, code: why, position: pointsTo(start), message: heldWords(as, { from: pointsTo(start), to: pointsTo(end) }) }));
+}
+
 /** A failure of the masker's call, as a declaration answers it: absent, 503; its budget run out, 503 deadline_exceeded; its bound, 413 content_too_long. */
 function maskerFailed(error: unknown): RouteAnswer {
     if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
     if (error instanceof MaskerRefused) {
-        const answer = refusalAnswer(error.refusal);
+        const answer = refusalKind(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
         if (answer.kind === 'problem' && answer.code === 'content_too_long') return refused('content_too_long', {}, { refusal: error.refusal });
@@ -165,13 +192,16 @@ export function createTypeRoutes(options: TypeRouteOptions): Readonly<Record<'de
                 if (body.typeId === undefined && newest !== null && newest.origin !== 'declared') return refused('type_name_taken');
                 // The type's names, its texts and its defaults' texts, masked by the rule a proposed type is held to: a number's default as its
                 // digits, its sign aside, which a card's, a phone's or an account's number is a value as.
-                const defaults = contract.fields.flatMap((field, i) => (typeof field.default === 'string' ? [{ path: `/fields/${i}/default`, text: field.default }]
-                    : typeof field.default === 'number' ? [{ path: `/fields/${i}/default`, text: numberDigits(field.default) ?? String(field.default) }]
+                const defaults = contract.fields.flatMap((field, i): Array<Extract<DeclaredText, { readonly text: string }>> => (typeof field.default === 'string' ? [{ path: `/fields/${i}/default`, text: field.default }]
+                    : typeof field.default === 'number' ? [{ path: `/fields/${i}/default`, text: numberDigits(field.default) ?? String(field.default), digits: true }]
                     : Array.isArray(field.default) ? field.default.map((text, j) => ({ path: `/fields/${i}/default/${j}`, text })) : []));
                 const prose = [{ path: '/description', text: contract.description }, ...contract.fields.map((field, i) => ({ path: `/fields/${i}/description`, text: field.description })),
                     ...defaults];
-                // Its standard an identifier of its own, read as the names are, so that a name it holds refuses the type by its path.
-                const aligned = contract.standard === null ? [] : [{ path: '/standard', identifiers: [contract.standard] }];
+                // The type's name, the catalog's of a version by its type's id, with its fields' names. Its standard an identifier of its own, read as
+                // they are, so that a name it holds refuses the type by its path.
+                const names = [{ path: body.typeId === undefined ? '/name' : '/typeId', name: typeName }, ...contract.fields.map((field, i) => ({ path: `/fields/${i}/name`, name: field.name }))];
+                const aligned = contract.standard === null ? [] : [{ path: '/standard', name: contract.standard }];
+                const asked: readonly DeclaredText[] = [names, ...aligned.map((one) => [one]), ...prose];
                 // The masker's call given the request's time left, in whole milliseconds, less what its statement and answer keep; none, no call.
                 const budgetMs = Math.floor(request.timeLeft() - AFTER_THE_MASKING_MS);
                 if (budgetMs < 1) return maskerDeadline('deadline_passed');
@@ -179,17 +209,14 @@ export function createTypeRoutes(options: TypeRouteOptions): Readonly<Record<'de
                 try {
                     masked = await options.masker.typeMask({
                         workspace: projectId, roots: read.carried.roots.map(wireOf), knownIdentities: read.carried.known, vetoes: read.carried.vetoes,
-                        registryGeneration: read.carried.registryGeneration, profile: read.carried.maskingProfile, derived: [{ identifiers: [typeName, ...contract.fields.map((f) => f.name)] },
-                            ...aligned.map((a) => ({ identifiers: a.identifiers })), ...prose.map((p) => ({ text: p.text }))],
+                        registryGeneration: read.carried.registryGeneration, profile: read.carried.maskingProfile,
+                        derived: asked.map((one) => ('text' in one ? { text: one.text } : { identifiers: one.map(({ name }) => name) })),
                     }, request.signal, request.traceId, budgetMs);
                 } catch (error) {
                     return maskerFailed(error);
                 }
                 const held = typeHeld(masked.derived);
-                if (held.length > 0) {
-                    const paths = ['/name', ...aligned.map((a) => a.path), ...prose.map((p) => p.path)];
-                    return refused('type_holds_data', { issues: held.map((h) => ({ path: h.at === 0 ? (body.typeId === undefined ? '/name' : '/fields') : paths[h.at]!, code: h.why })) });
-                }
+                if (held.length > 0) return refused('type_holds_data', { issues: boundedIssues(held.flatMap((one) => heldIssues(asked[one.at]!, masked, one))) });
                 const texts = masked.derived.slice(1 + aligned.length).map((d) => ('masked' in d ? d.masked : ''));
                 const maskedDefaults = new Map(defaults.map((d, i) => [d.path, texts[1 + contract.fields.length + i]!]));
                 const declared = {

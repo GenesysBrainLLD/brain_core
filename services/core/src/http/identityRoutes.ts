@@ -12,7 +12,7 @@ import { ClassesRefused, classesFailure, writeClasses, type ClassesAnswer, type 
 import { idempotencyKeyDigest, operationFingerprint, readIdempotencyKey, type FingerprintMember } from './administrationOperation.ts';
 import { admittedWriter, callerRefused, provenRequest, refusedUnread, type AdministrationRouteOptions } from './administrationRoute.ts';
 import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
-import { refusalAnswer } from '../masker/refusals.ts';
+import { refusalKind } from '../masker/refusals.ts';
 import { internal, maskerDeadline, maskerUnavailable, statementFailure } from './answers.ts';
 import { twice } from './bodyStructure.ts';
 import { invalidRequest, refused, schemaIssues, type BodyIssue } from './problem.ts';
@@ -105,7 +105,7 @@ function failed(error: unknown): RouteAnswer {
     // The masker computes the classes: absent, 503; its budget run out, 503; any refusal of what the core sent, the core's own defect.
     if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
     if (error instanceof MaskerRefused) {
-        const answer = refusalAnswer(error.refusal);
+        const answer = refusalKind(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
         return internal({ maskerRefusal: error.refusal });

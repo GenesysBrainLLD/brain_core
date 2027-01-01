@@ -48,11 +48,15 @@ test('every member the header may carry passes at each operation: its consent ma
     }
 });
 
-test('each member the header may not carry is malformed at each operation: a consent\'s member beside its mode, another mode, another phase, a member no format names', () => {
+test('each member the header may not carry is refused at each operation: another phase and a member no format names malformed; a consent that is no mode alone by its own code, where nothing else of the header is off', () => {
     for (const op of ENVELOPE_OPERATIONS) {
+        for (const [why, consent] of [
+            ['a model beside the mode', { mode: 'clear', model: 'tessa-coppervale' }], ['a model beside masked', { mode: 'masked', model: 'm' }], ['another mode', { mode: 'open' }], ['no mode', {}], ['a consent of no object', 'clear'], ['a list', ['clear']],
+        ] as const) {
+            assert.equal(codeOf(compact({ ...honest(op), consent })), 'consent_invalid', `${op}: ${why}`);
+            assert.equal(codeOf(compact({ ...honest(op), consent, ws: 'prj acme' })), 'envelope_malformed', `${op}: ${why}, and its project of no form`);
+        }
         for (const [why, over] of [
-            ['a model beside the mode', { consent: { mode: 'clear', model: 'tessa-coppervale' } }], ['a model beside masked', { consent: { mode: 'masked', model: 'm' } }],
-            ['another mode', { consent: { mode: 'open' } }], ['no mode', { consent: {} }], ['a consent of no object', { consent: 'clear' }], ['a list', { consent: ['clear'] }],
             ['another phase', { ph: 'rehydrate' }], ['a phase in capitals', { ph: 'CREATE' }], ['no phase', { ph: undefined }],
             ['a member no format names', { name: 'Tessa Coppervale' }],
         ] as const) assert.equal(codeOf(compact({ ...honest(op), ...over })), 'envelope_malformed', `${op}: ${why}`);

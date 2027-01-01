@@ -1,13 +1,14 @@
 // The call tool.mask: an opened tool's envelope admitted (envelope/admission.ts, admitTool), its call read by its entry
 // (packages/masker-wire/src/tools.ts) -- every member held to its kind and grammar by the payload's reader -- and handed back masked, so
 // that the core runs the tool on no text an outside agent wrote in clear. An identity, a tag as a reply writes it as written and any other
-// text masked as question.mask masks a question, handed on as no text where its masking is no whole tag; words, a column's name, a field's
-// or a filter's text and a plan's texts masked the same way -- the reader's view's vocabulary, the registry read and never written --;
-// every other member as written, its grammar holding no text, and the Spaces as the payload names them, the core's to decide. A name where
-// the call names the catalog is held to the catalog the core read: one it does not hold marks its member, and the call goes back as its type
-// alone, nothing masked. A plan's call goes back with its continuation, for its computation alone, which renders its handles where it
-// let a family out in clear; no other's does, nothing rehydrated. Every call goes back with the reply's presentation of its consent, each
-// family's exit by the call's policy (calls/exit.ts): a plan's rendered in clear, another tool's masked all the same.
+// text masked as question.mask masks a question, handed on as no text where its masking is no whole tag; words, a column's name and a plan's
+// texts masked the same way, and what a filter asks of a field or of a column as its rows write it -- the reader's view's vocabulary, the
+// registry read and never written --; every other member as written, its grammar holding no text, and the Spaces as the payload names them,
+// the core's to decide. A name where the call names the catalog is held to the catalog the core read: one it does not hold marks its member,
+// and the call goes back as its type alone, nothing masked. A plan's call goes back with its continuation, for its computation alone, which
+// renders its handles where it let a family out in clear; no other's does, nothing rehydrated. Every call goes back with the reply's
+// presentation of its consent, each family's exit by the call's policy (calls/exit.ts): a plan's rendered in clear, another tool's masked all
+// the same.
 
 import {
     OPENED_TOOLS, SEALED_CLEAR, TOOL_MOST_TEXTS, toolComputes, toolNameMembers, toolReadsCatalog, type OpenedTool, type OpenedToolName,
@@ -17,6 +18,7 @@ import { thumbprint } from '../../../../packages/anchor/src/index.ts';
 import { MAX_EPOCH } from '../codec/gbc1.ts';
 import { planDigest, sealContinuation } from '../custody/gbcap.ts';
 import { admitTool, type AdmittedTool } from '../envelope/admission.ts';
+import { maskedOf } from '../envelope/payload.ts';
 import { boundConsent, exitsOf, type Exits } from './exit.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import type { QuestionVocabulary } from '../tags/vocabulary.ts';
@@ -89,10 +91,10 @@ export async function toolMask(call: ToolMaskCall, deps: QuestionCallDeps, signa
     if (texts.length > 0) {
         // A tool whose entry masks nothing is sent no vocabulary: one that came with a text to mask and none is the core's defect.
         if (call.vocabulary === null) throw new Error('a tool\'s call holds a text to mask and its masking was handed no vocabulary');
-        const done = await maskQuestionTexts(texts, {
+        const done = await maskedOf(admitted.tool, admitted.payload.call, maskQuestionTexts(texts, {
             workspace: admitted.workspace, roots: call.roots, knownIdentities: call.knownIdentities, vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile,
             vocabulary: call.vocabulary,
-        }, deps, signal);
+        }, deps, signal));
         masked = done.masked;
         counts = { texts: texts.length, readings: done.readings, masked: done.tagged };
     }

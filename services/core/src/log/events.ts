@@ -15,6 +15,7 @@ import { ENDED_STATEMENTS } from '../../../../packages/db/src/index.ts';
 import { COUNT, DURATION, FLAG, code, id, record } from '../../../../packages/kernel-contract/src/index.ts';
 import { SPACE_READ_REFUSALS } from '../../../../packages/kernel-authorization/src/index.ts';
 import { ABANDON_REASONS, JOB_STATES, PROBLEMS, SURFACE, type ProblemCode } from '../../../../packages/surface/src/index.ts';
+import { PAYLOAD_PLACES } from '../../../../packages/surface/src/payloadForms.ts';
 import { JOB_ID, KEY_ID } from '../../../../packages/surface/src/schemas/common.ts';
 import { CLIENT_NAMES } from '../../../../packages/surface/src/userAgent.ts';
 import { DEGRADED_REASONS, MASKER_REFUSALS, QUESTION_WANTS } from '../../../../packages/masker-wire/src/index.ts';
@@ -180,6 +181,8 @@ const POOL = record({ held: COUNT, idle: COUNT, waiting: COUNT, letGo: COUNT });
  */
 const OUTCOME = record({
     refusal: code(REFUSALS),
+    // Of a payload the core cannot open, off its form: which place of it, as the masker named it, one of the surface's; never a name the client wrote.
+    place: code(PAYLOAD_PLACES),
     reason: code(UNAUTHORIZED_REASONS),
     ...FAILURE_FIELDS,
     thrown: code(ERROR_NAMES),

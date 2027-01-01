@@ -551,12 +551,13 @@ export const deleteMessage: Operation = {
     path: '/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}',
     operationId: 'deleteMessage',
     tags: ['conversations'],
-    summary: "A turn deleted with its answer, the facts it remembered, and every answer derived from them, its thread's later answers among them: "
-        + "its conversation's author's, or an administrator's of the project.",
+    summary: 'A turn deleted with its answer and the facts it remembered, every later answer of its thread retired with every answer derived from them in '
+        + "any thread: its conversation's author's, or an administrator's of the project.",
     description: "The turn its id names, the client's memory id its envelope named, as deleteConversation takes a conversation, in one "
         + "transaction, the Space's deletion counter moved first: its answer, its released answer and its sealed values go with its write; the "
-        + 'facts it remembered with every row of theirs; every later answer of its thread, which read it among its last messages, and every answer '
-        + "of another thread resting on what it took, each retired, a note in its place. A tombstone stays at its place: its id, its key's "
+        + 'facts it remembered with every row of theirs; retired, every later answer of its thread, whether it read the turn or not, and every '
+        + 'answer of another thread resting on what it took, or on a version of the catalog that goes with it or loses its texts, with every later '
+        + "answer of that thread, a note in the place of each. A tombstone stays at its place: its id, its key's "
         + 'digest and its place alone, so that the turn asked again late under its key is answered gone, 410 message_deleted, and nothing is '
         + "written back. An id no turn of the conversation holds is 404 message_not_found.",
     security: [{ session: [] }, { apiKey: [] }],

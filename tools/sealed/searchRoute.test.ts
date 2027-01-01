@@ -137,7 +137,7 @@ test('@lesson a search naming `self` is refused before any masking, whoever asks
     for (const asker of [session, agent]) {
         const read = world.ner.calls.length;
         const { answer } = await asked(world, asker, { question: 'Where is my lease?', spaces: [SPACE], self: 'Orsolya Thrennick' });
-        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], JSON.stringify(answer.body));
+        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '' }], JSON.stringify(answer.body));
         assert.equal(world.ner.calls.length, read, 'the model never read the question');
         assert.equal((await asked(world, asker, { question: 'Where is my lease?', spaces: [SPACE] })).answer.status, 200, 'the control: the same search, no `self`');
     }

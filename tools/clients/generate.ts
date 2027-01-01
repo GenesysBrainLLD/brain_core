@@ -18,6 +18,7 @@ import { CLIENT_MEMORY_ID, PAGE_MOST, PAGE_UNSAID, QUESTION_WANTS, RESERVED_MEMO
 import { CONVERSATION_HEADERS, CONVERSATION_OPTIONS, type ConversationMember } from '../../packages/seal/src/conversation.ts';
 import { ENVELOPE_OPERATIONS } from '../../packages/seal/src/gbenv.ts';
 import { BOUNDARY_CODES, CLIENT_PROBLEMS, CLIENT_STEPS, PROBLEMS } from '../../packages/surface/src/index.ts';
+import { PAYLOAD_FORMS, PLACE_CODES } from '../../packages/surface/src/payloadForms.ts';
 import { VALIDATE_DEPTH, resolverOf, saysSomething, type Json as JsonSchemaJson, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { opened } from '../../packages/surface/src/opened.ts';
 import { WIDER_FORMS } from '../../packages/surface/src/widerForms.ts';
@@ -88,6 +89,8 @@ export type GeneratorSources = {
     readonly served: JsonObject; readonly cli: JsonObject; readonly mcp: JsonObject; readonly problems: Readonly<Record<string, ProblemEntry>>;
     readonly clientProblems: Readonly<Record<string, ClientProblemEntry>>;
     readonly clientSteps: Readonly<Record<string, string>>;
+    readonly payloadForms: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    readonly placeCodes: Readonly<Record<string, string>>;
     readonly keyOperations: Readonly<Record<string, string | null>>;
 };
 
@@ -96,7 +99,7 @@ export function readSources(repo: string = REPO): GeneratorSources {
     const read = (path: string) => JSON.parse(readFileSync(join(repo, path), 'utf8')) as JsonObject;
     const problems = Object.fromEntries(Object.entries(PROBLEMS).map(([code, spec]) => [code, { status: spec.status, action: spec.action, retryable: spec.retryable, nextStep: spec.nextStep }]));
     const clientProblems = Object.fromEntries(Object.entries(CLIENT_PROBLEMS).map(([code, spec]) => [code, { nextStep: spec.nextStep }]));
-    return { served: read(SOURCES.served), cli: read(SOURCES.cli), mcp: read(SOURCES.mcp), problems, clientProblems, clientSteps: { ...CLIENT_STEPS }, keyOperations: KEY_OPERATION_OF };
+    return { served: read(SOURCES.served), cli: read(SOURCES.cli), mcp: read(SOURCES.mcp), problems, clientProblems, clientSteps: { ...CLIENT_STEPS }, payloadForms: PAYLOAD_FORMS, placeCodes: PLACE_CODES, keyOperations: KEY_OPERATION_OF };
 }
 
 /** A name in Python's spelling: `idempotencyKey` is `idempotency_key`. */
@@ -449,6 +452,9 @@ export type ClientTable = {
     readonly clientProblems: Readonly<Record<string, ClientProblemEntry>>;
     /** The SDKs' own causes whose code's step reads what their refusal does not carry: each one's step. */
     readonly clientSteps: Readonly<Record<string, string>>;
+    /** The forms of each payload the SDKs seal, by place. */
+    readonly payloadForms: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    readonly placeCodes: Readonly<Record<string, string>>;
     readonly cli: readonly CliCommandView[];
     readonly localCommands: readonly LocalCommandView[];
     readonly mcpProtocolVersion: string;
@@ -521,7 +527,10 @@ export function clientTable(sources: GeneratorSources): ClientTable {
     if (typeof keeps !== 'number' || !Number.isSafeInteger(keeps) || keeps <= 0) throw new GenerationRefused('the local MCP server keeps no minted call for a time its view says');
     const clientSteps = Object.fromEntries(Object.keys(sources.clientSteps).sort().map((cause) => [cause, sources.clientSteps[cause]!]));
     const release = String((served.info as JsonObject).version);
-    return { release, operations, schemas, reads, problems, clientProblems, clientSteps, cli, localCommands, mcpProtocolVersion: String((sources.mcp.protocolVersion as readonly Json[])[0]), mcpKeepsSeconds: keeps, mcpTools };
+    // The payloads the SDKs seal, and no other: the edge's own no SDK sends.
+    const sealed = new Set(operations.map((operation) => operation.envelopeOp));
+    const payloadForms = Object.fromEntries(Object.entries(sources.payloadForms).filter(([of]) => sealed.has(of)).sort(([a], [b]) => (a < b ? -1 : 1)));
+    return { release, operations, schemas, reads, problems, clientProblems, clientSteps, payloadForms, placeCodes: sources.placeCodes, cli, localCommands, mcpProtocolVersion: String((sources.mcp.protocolVersion as readonly Json[])[0]), mcpKeepsSeconds: keeps, mcpTools };
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------
@@ -824,6 +833,12 @@ export function pythonOf(table: ClientTable): string {
     out.push('');
     out.push("# The SDKs' own causes whose code's step reads what their refusal does not carry, an issue: each one's next step.");
     out.push(`CLIENT_STEPS: dict[str, str] = ${pythonLiteral(table.clientSteps as unknown as Json)}`);
+    out.push('');
+    out.push("# The forms of each sealed payload by place, what a refusal of a member off its own says (packages/surface/src/payloadForms.ts): a JSON Pointer of");
+    out.push("# the names declared, * any place of a list, {} any member whose name is the caller's. The TypeScript SDK reads the module itself.");
+    out.push(`PAYLOAD_FORMS: dict[str, dict[str, str]] = ${pythonLiteral(table.payloadForms as unknown as Json)}`);
+    out.push('# The places a refusal of a member has a code of its own for; of any other it is payload_invalid.');
+    out.push(`PLACE_CODES: dict[str, str] = ${pythonLiteral(table.placeCodes as unknown as Json)}`);
     out.push('');
     const aliases: string[] = [];
     for (const name of Object.keys(table.schemas).sort()) {

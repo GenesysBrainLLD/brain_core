@@ -14,7 +14,7 @@ import { encryptReply, readReplyKey } from '../../../../packages/seal/src/index.
 import { CONFIRMED_MOST, ERASURE_ID, ErasureConfirmationRequest, ErasureProposalBodyRead } from '../../../../packages/surface/src/index.ts';
 import { PAGE_UNSAID } from '../../../../packages/masker-wire/src/index.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
-import { refusalAnswer } from '../masker/refusals.ts';
+import { refusalKind } from '../masker/refusals.ts';
 import { ERASURE_STEPS } from '../repositories/erasureInventory.ts';
 import {
     PersonErasureFailure, byCandidate, confirmErasure, listPersonErasures, readErasureOperation, readErasureProposal, readPersonErasure, unlinkedTypes,
@@ -160,7 +160,7 @@ function failed(error: unknown): RouteAnswer {
     if (error instanceof PersonErasureFailure) return statementFailure(error.name, error.code);
     if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
     if (error instanceof MaskerRefused) {
-        const answer = refusalAnswer(error.refusal);
+        const answer = refusalKind(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
         return internal({ maskerRefusal: error.refusal });

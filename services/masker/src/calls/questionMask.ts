@@ -20,6 +20,7 @@ import type { Custody } from '../custody/custody.ts';
 import { heldToCaps, questionDigest, sealContinuation, type BoundConsent, type ContinuationBody, type ContinuationPhase } from '../custody/gbcap.ts';
 import type { SelfWrap } from '../custody/types.ts';
 import { admitQuestion, type AdmissionContext } from '../envelope/admission.ts';
+import { maskedOf } from '../envelope/payload.ts';
 import { boundConsent, exitsOf } from './exit.ts';
 import { markRefusal } from './mark.ts';
 import { stampText } from '../maskedBy.ts';
@@ -103,9 +104,9 @@ async function maskedQuestion(input: QuestionMasking, deps: QuestionCallDeps, si
         const { keys, generation } = openRootHeld(deps.custody, input.workspace, input.roots);
         try {
             const knownTypes = new Map(input.knownIdentities.map((k) => [k.id, k.type]));
-            const result = await maskQuestion(input.question, questionDeps(productMaskDeps({
+            const result = await maskedOf('search', { question: input.question }, maskQuestion(input.question, questionDeps(productMaskDeps({
                 keys, ner: deps.ner, random: deps.random, rootGeneration: generation, knownTypes, vetoes: input.vetoes, registryGeneration: input.registryGeneration, profile: input.profile,
-            }), input.knownIdentities, input.vocabulary), { vocabulary: input.vocabulary }, signal).catch((error: unknown) => maskRefusal(error, signal));
+            }), input.knownIdentities, input.vocabulary), { vocabulary: input.vocabulary }, signal).catch((error: unknown) => maskRefusal(error, signal)));
             if (result.anchors.length > MAX_ENTITY_ANCHORS || result.nameKeys.length > NAME_KEYS_MOST) refused('too_many_identities');
             return { result, counts: { ...result.counts, known: knownTypes.size } };
         } finally {

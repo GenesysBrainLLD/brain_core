@@ -108,7 +108,7 @@ async function tool(world: SealedWorld, asker: Asker, name: OpenedToolName, payl
     return (JSON.parse(new TextDecoder().decode(reply.plaintext)) as { readonly data: Record<string, unknown> }).data;
 }
 
-// @lesson -- red with a tool's filters dropped on their way (the masker's hold, payload.ts, toolMemberHolds; the core's route, toolRoute.ts,
+// @lesson -- red with a tool's filters dropped on their way (the masker's hold, payload.ts, toolMemberFault; the core's route, toolRoute.ts,
 // which takes them into the read): a tool narrowed to a writer's rows reads every writer's.
 test('@lesson each tool narrows to the writers and the source its call names, alone and together, in the statements it makes: entity, records, read, record_search, private; through its read cone a key\'s app\'s rows are never its own', WAITS, async (t: TestContext) => {
     const world = await sealedWorld(t, { ner: ner() });

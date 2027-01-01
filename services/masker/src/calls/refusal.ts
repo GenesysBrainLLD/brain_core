@@ -4,15 +4,18 @@
 // -- the custody's WrapRefused, the codec's CodecRefused, the NER's three, the chat model's outcomes (model/chat.ts) -- is read into
 // this one at the call that met it, so that a code of the wrong family never reaches the wire.
 
-import type { MaskerRefusal, RecordRefusal } from '../../../../packages/masker-wire/src/index.ts';
+import type { MaskerRefusal, PayloadRefusal, RecordRefusal } from '../../../../packages/masker-wire/src/index.ts';
 
 export class MaskerRefused extends Error {
     readonly code: MaskerRefusal;
     /** Of a completion refused by its model's outcome, the requests the model was sent first; none of any other refusal. */
     readonly asks: number | null;
-    /** Of a typed write's records refused, each refused value's path and why (RecordRefusal), never the value; none of any other refusal. */
-    readonly issues: ReadonlyArray<RecordRefusal> | null;
-    constructor(code: MaskerRefusal, asks: number | null = null, issues: ReadonlyArray<RecordRefusal> | null = null) {
+    /**
+     * What it is about, where it says: of a typed write's records, each refused value's path and why (RecordRefusal); of a payload off its
+     * form, the place of it (PayloadRefusal). Never a value, and none of any other refusal.
+     */
+    readonly issues: ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null;
+    constructor(code: MaskerRefusal, asks: number | null = null, issues: ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null = null) {
         super(code);
         this.name = 'MaskerRefused';
         this.code = code;

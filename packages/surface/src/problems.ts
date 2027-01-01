@@ -12,7 +12,7 @@
 import { COPIES_MOST } from '../../masker-wire/src/copies.ts';
 import type { ExitLevel } from '../../masker-wire/src/index.ts';
 import type { ACTIONS } from './actions.ts';
-import { atPlace } from './jsonSchema.ts';
+import { atPlace, unknownMember } from './jsonSchema.ts';
 import { MCP_OLDER_REVISIONS, MCP_REVISION, MCP_REVISIONS } from './mcp.ts';
 
 export type Action = typeof ACTIONS[number];
@@ -50,7 +50,7 @@ export const PROBLEMS = Object.freeze({
         'Ask again after Retry-After, a write under the same Idempotency-Key, which makes it the same write.'),
     internal: spec(500, 'none', false, 'Internal error',
         'Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its '
-            + 'requestId, where the refusal names one.'),
+            + "requestId, the id its answer's GB-Request-Id names."),
     // The credential.
     unauthorized: spec(401, 'reauthenticate', false, 'Unauthorized',
         'Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown.'),
@@ -112,7 +112,8 @@ export const PROBLEMS = Object.freeze({
     envelope_not_yet_valid: spec(400, 'reseal', false, "The envelope is not valid yet: the client's clock is ahead",
         "Set the client's clock right, then seal the request again."),
     envelope_invalid: spec(400, 'fix_request', false, 'The envelope is invalid',
-        "Seal the request again as the clients seal it, its header and its payload the operation's."),
+        'Where its issues name a place, give what stands there in the form they say, and seal the request again; where they name none, seal it as the '
+            + "clients seal it, its header and its payload the operation's."),
     envelope_header_mismatch: spec(400, 'fix_request', false, "The envelope's header does not match the request",
         "Seal the envelope for this request's method, path and Space."),
     session_mismatch: spec(400, 'fix_request', false, "The envelope names another session", 'Seal the envelope under the session that sends it.'),
@@ -185,15 +186,16 @@ export const PROBLEMS = Object.freeze({
     type_moved: spec(409, 'fix_request', false, 'The type changed since the declaration read it: read the catalog and declare again',
         'Read the catalog again (listTypes), and declare the version against the type as it now stands.'),
     type_holds_data: spec(422, 'fix_request', false, "The type's text names a person or holds a value: write it in general words",
-        "Write the type's texts at the paths it names in general words, with no person's name and no value."),
+        'Write the words its issues point to otherwise, in general ones: no name and no value, nor a word that is read as one.'),
     type_closed: spec(409, 'fix_request', false, "The type's version is closed: it takes no new record",
         'Write the records under an open version of the type (listTypes), or ask an administrator to open this one again (closeType).'),
     type_not_declared: spec(409, 'fix_request', false, "The type's version is no administrator's declaration: a typed write names a declared version",
         'Name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare it (declareType).'),
     selector_mismatch: spec(400, 'fix_request', false, "A typed write's payload names another type or version than its envelope's selector",
         "Seal the write again with its payload naming the type and version its envelope's selector names, as the clients seal a typed write."),
-    records_invalid: spec(400, 'fix_request', false, "A typed write's records do not hold to its type's contract: its issues name each value's path, a member the type does not hold by its place, never a value",
-        "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes), and write them again."),
+    records_invalid: spec(400, 'fix_request', false, "A typed write's records do not hold to its type's contract, pass a bound of the product's, or hold a datum that runs on from one value into the next: its issues name each value's path, a member the type does not hold by its place, never a value",
+        "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes); where one is crossed, write the datum that runs on from one value into the next whole in one of them; "
+            + "where one is key_too_long, shorten the values of the type's unit key, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most as whose that value is; then write them again."),
     copies_mismatch: spec(400, 'fix_request', false, "A write's payload holds other tags than its envelope declares it copies",
         'Seal the write again with its envelope naming each tag its payload copies, once, and no other, as the clients seal it.'),
     tag_not_readable: spec(400, 'fix_request', false, 'A write holds a tag its writer reads in clear nowhere: write the value',
@@ -228,13 +230,31 @@ export const PROBLEMS = Object.freeze({
     account_not_found: spec(404, 'none', false, 'No person of the project, and no writer of it, under this subject',
         'Name a person or a writer of the project by her subject.'),
     person_request_not_found: spec(404, 'none', false, "No request of the person's under this id",
-        "Name a request by the requestId its asking gave: its asker's own, or one the project's open requests list (listPersonRequests)."),
+        "Name a person's request by the requestId the answer to its asking holds (askErasure, askVeto), never an answer's GB-Request-Id: its asker's own, or one the "
+            + "project's open requests list (listPersonRequests)."),
     person_request_closed: spec(409, 'fix_request', false, 'The request is closed already',
         'Read its state (getPersonRequest): a new request asks again (askErasure, askVeto).'),
     unavailable: spec(503, 'retry', true, 'Unavailable', 'Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.'),
 } satisfies Record<string, ProblemSpec>);
 
 export type ProblemCode = keyof typeof PROBLEMS;
+
+/** Whether a code's step has its caller wait for the answer's Retry-After: each refusal of it then carries one, at the core's door and at the edge's. */
+export const waits = (code: ProblemCode): boolean => PROBLEMS[code].nextStep.includes('Retry-After');
+
+/**
+ * THE REFUSALS OF AN OPENED TOOL: a call it cannot read, or that names what the memory does not hold, is answered 200, `{ error }`, in words
+ * written for a model; beside them, for a program, `code`, the problem table's where one says it, and `nextStep`, the step a call's caller
+ * takes, which has no issue to read and names a type by its name. No status and no action: the request was answered.
+ */
+export const TOOL_REFUSALS = Object.freeze({
+    invalid_request: "Change the call as the refusal's words say, and make it again.",
+    document_not_found: PROBLEMS.document_not_found.nextStep,
+    type_not_found: "Name a type of the project's catalog by its name, as the refusal's words and listTypes give it, or table_line for the lines of its tables.",
+    record_not_found: 'Name a record by the id a reply gives, [its Space, its id]; one a reply gave before may have been deleted or written again since.',
+} satisfies Record<string, string>);
+
+export type ToolRefusalCode = keyof typeof TOOL_REFUSALS;
 
 /** What a person or an agent does where an answer's model did not answer, a 503 with its wait: its refusal's detail. */
 export const ANSWER_MODEL_WAIT = 'The model that writes the answer did not answer now: ask again once the retry-after passes, or ask for the rows alone '
@@ -375,8 +395,10 @@ export type ClientProblemCode = keyof typeof CLIENT_PROBLEMS;
 /**
  * THE SDKs' OWN CAUSES whose code's step reads what their refusal does not carry -- an issue, which a refusal made before any request holds
  * none of, or the core's word, which a front's page is not --: each cause's next step, which both SDKs give their refusal of it
- * (GenesysBrainErrorInit.nextStep); and `perhaps_written`, what they say of a write that one of its tries may have made, whatever
- * refused the last. A door that knows more says its own: the CLI a command line's help, the local MCP a tool's input schema.
+ * (GenesysBrainErrorInit.nextStep); and what they say of a write that one of its tries may have made, whatever refused the last:
+ * `written_under` where the refusal holds what it was sent under, its `write`, and `perhaps_written` of one that takes no key; and of one that
+ * none sent, `not_written`. A door that knows more says its own: the CLI a command line's help and the flags that make the same write again, the
+ * local MCP a tool's input schema.
  */
 export const CLIENT_STEPS = Object.freeze({
     no_operation: "Call an operation the client's table holds (OPERATIONS), by its operationId.",
@@ -402,6 +424,8 @@ export const CLIENT_STEPS = Object.freeze({
     stop_declared_otherwise: 'Give the speaker and the source the stop names, or none.',
     front_unavailable: `Ask a read again later; a ${PERHAPS_WRITTEN}`,
     perhaps_written: `A ${PERHAPS_WRITTEN}`,
+    written_under: "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    not_written: 'The write was not made: make it again.',
     document_unsendable: "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
 } satisfies Record<string, string>);
 
@@ -432,8 +456,13 @@ export const againWhen = (code: string, wait: string): string => (code === 'spac
 export const LOOK_FOR_A_WRITE = 'look for what it says with genesysbrain_search in its Space: found, it need not be written again; not found, it may still be '
     + 'waiting to be indexed, so look again later, or stop and tell your person before any other call of genesysbrain_ingest';
 
-/** What `internal` has a host do at both MCP servers: the table's step names an Idempotency-Key, which no tool of theirs takes. */
-export const INTERNAL_AT_A_TOOL = 'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.';
+/** What `internal` has a host do at both MCP servers: the table's step names an Idempotency-Key, which no tool of theirs takes, and a header, which no host shows. */
+export const INTERNAL_AT_A_TOOL = 'Ask again later; if it persists, report it to the operator with its requestId.';
+
+/** What a failure of the command line's own has its caller do, and one of its MCP server's: no answer came with an id to report it by. */
+export const FAILED_HERE = 'Run it again, a write under the same Idempotency-Key, which makes it the same write; if it fails again, report it with the line it printed, '
+    + "since the failure is the command line's own and no request's id names it.";
+export const FAILED_AT_A_TOOL = "Call it again; if it fails again, report it with its message, since the failure is this server's own and no request's id names it.";
 
 /**
  * A refusal of the MCP protocol: its message, which names nothing the host wrote, and the host's next step, the protocol's own, which an
@@ -546,9 +575,6 @@ export type NamedSchemaIssue = { readonly path: string; readonly code: string; r
 
 /** An issue's message where a query's pair names no parameter the operation declares: the pair by its place, never its name. */
 export const unknownParameter = (position: number): string => `the query's pair ${atPlace(position)}, names no parameter of the operation`;
-
-/** An issue's message where an object holds a member it does not declare: the member by its place among the object's, never its name. */
-export const unknownMember = (position: number): string => `the member ${atPlace(position)}, is none the object declares`;
 
 /** The value at `path` in a parsed body, an object's own member at each step; undefined where it holds none. */
 function valueAt(body: unknown, path: readonly PropertyKey[]): unknown {

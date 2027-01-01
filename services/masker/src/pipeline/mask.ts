@@ -152,6 +152,8 @@ Object.freeze(MaskInputRefused.prototype);
 Object.freeze(MaskInputRefused);
 
 const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+/** Whether a text is well-formed UTF-16, which alone the masking takes. */
+export const wellFormed = (text: string): boolean => !LONE_SURROGATE.test(text);
 
 /** The names of a text as the model reads it, windows and all: the NER's detectWindowed with its plan. */
 export type FindNames = (port: NerPort, text: string, signal: AbortSignal) => Promise<readonly NerSpan[]>;
@@ -863,7 +865,7 @@ function keysWritten(escaped: string, first: ResolvedSpans, keys: KeysToWrite, a
  */
 async function plan(clear: string, deps: MaskDeps, signal: AbortSignal, copies: readonly CopiedValue[] = [], words: readonly ContractStretch[] = [], keys?: KeysToWrite) {
     signal.throwIfAborted();
-    if (LONE_SURROGATE.test(clear)) throw new MaskInputRefused('ill_formed_utf16');
+    if (!wellFormed(clear)) throw new MaskInputRefused('ill_formed_utf16');
     const now = deps.clock ?? (() => 0);
     const timings = { escape: 0, detectors: 0, ner: 0, stages: 0, canonicals: 0, coreference: 0, types: 0, tags: 0, lookup: 0 };
     let mark = now();

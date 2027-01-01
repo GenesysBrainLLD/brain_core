@@ -76,7 +76,7 @@ from genesysbrain import (  # noqa: E402
     TransportRequest, connect_problem, merged_anchor_state, python_name, refused_here, render, urllib_transport,
 )
 from genesysbrain.client import whole_problem  # noqa: E402
-from genesysbrain.generated import READ_SCHEMAS  # noqa: E402
+from genesysbrain.generated import PAYLOAD_FORMS, READ_SCHEMAS  # noqa: E402
 from genesysbrain.validate import resolver_of, validate  # noqa: E402
 
 with open(os.path.join(HERE, "..", "..", "sdk", "vectors.json"), encoding="utf-8") as file:
@@ -550,6 +550,16 @@ class Behaviour(unittest.TestCase):
             self.assertNotIn(None, keys)
         if expected.get("sameMemoryId"):
             self.assertEqual(len({opened(request.body.decode("ascii"))[1]["memoryId"] for request in script.sent}), 1, "one memory id")
+        write = None if raised is None or raised.write is None else raised.to_problem()["write"]
+        self.assertEqual(None if write is None else sorted(write), sorted(expected["write"]) if "write" in expected else None, "what its refusal says the write was sent under")
+        if write is None:
+            return
+        request = script.sent[-1]
+        header, payload = opened(request.body.decode("ascii")) if "gb-envelope-proof" in request.headers else ({}, {})
+        under = {"idempotencyKey": request.headers["idempotency-key"], "memoryId": payload.get("memoryId"), "message": header.get("msg"), "zone": payload.get("zone", header.get("zone"))}
+        self.assertEqual(write, {name: value for name, value in under.items() if value is not None}, "each what the requests carried")
+        operation = OPERATIONS[case["operationId"]]
+        self.assertEqual(raised.write, python_inputs(case["operationId"], write), "by the operation's own keywords, which take it again")
 
 
 class Pages(unittest.TestCase):
@@ -697,6 +707,8 @@ class Refusals(unittest.TestCase):
             self.assertEqual({"code": raised.code, "action": raised.action, "status": raised.status}, {**case["expected"], "status": None})
             if "detail" in case:
                 self.assertEqual(raised.detail, case["detail"], "the detail, as the other language says it")
+            if "issues" in case:
+                self.assertEqual(raised.problem, {"issues": case["issues"]}, "the issue, as the other language and the masker say it")
             self.assertEqual(raised.next_step, step_of(raised, case.get("cause")), "its cause's step, or its code's where that one holds")
             says_its_step(self, raised)
             self.assertEqual(len(script.sent) + script.certificate_reads, 0, "refused before any request")
@@ -894,6 +906,29 @@ class Documents(unittest.TestCase):
             json.dumps(raised.to_problem())
 
 
+def with_points(value):
+    """A value whose every integer is the double of its value, as a program's JSON reader may hand it: 2 as 2.0, a truth value as it is."""
+    if isinstance(value, dict):
+        return {name: with_points(held) for name, held in value.items()}
+    if isinstance(value, list):
+        return [with_points(held) for held in value]
+    return float(value) if isinstance(value, int) and not isinstance(value, bool) else value
+
+
+class NumbersWithTheirPoint(unittest.TestCase):
+    def test_a_documents_pages_and_its_stop_are_the_same_with_each_whole_number_a_double(self):
+        """@lesson -- red with a page 2.0 held as a double, or a stop handed back with one refused (genesysbrain_client/document.py, _held;
+        genesysbrain/client.py, _held_stop, _whole_members): in JSON the two are one number, and the TypeScript SDK reads both as one. Each
+        document of the file that resumes from a stop or names its pages' numbers, sent as it is with its integers."""
+        numbered = [case for case in VECTORS["documents"] if "input" in case and case["input"].get("resume") is not None or any(isinstance(page, dict) for page in case.get("input", {}).get("pages", []))]
+        self.assertGreater(len([case for case in numbered if "pages" in case["expected"]["outcome"]]), 3, "documents that end whole among them")
+        for case in numbered:
+            # One whose number is off its form is refused by its own words, whatever it is written as.
+            given = {name: with_points(value) if name in ("pages", "resume") else value for name, value in case["input"].items()}
+            with self.subTest(case["name"]):
+                Documents("check").check({**case, "input": given})
+
+
 class StopOfAnyMapping(unittest.TestCase):
     def test_a_stop_of_any_mapping_holds_its_keys_to_their_form(self):
         """a stop given back as a mapping that is no dict, a read-only view of one: its keys held to their form as a dict's are, a quoted one
@@ -1065,14 +1100,15 @@ class FileCases(unittest.TestCase):
         """a search's mark sealed beside the zeros the TypeScript SDK writes: its JSON and theirs CLEAR_WIDTH bytes, whatever its names"""
         self.assertEqual(VECTORS["clearWidth"], CLEAR_WIDTH)
         for case in VECTORS["marks"]:
-            payload = genesysbrain.client._padded({"operationId": "search"}, {"question": "q", "clear": case["clear"]})
+            payload = genesysbrain.client._padded(OPERATIONS["search"], {"question": "q", "clear": case["clear"]})
             self.assertEqual(len(payload["pad"]), case["pad"], case["clear"])
             self.assertEqual(len(genesysbrain.client._json_text(case["clear"]).encode("utf-8")) + len(payload["pad"]), CLEAR_WIDTH)
         for name in ["\u00e9" * 64 + "e", "Orsolya\u0007Thrennick", "Orsolya \ud800"]:
             with self.assertRaises(genesysbrain.GenesysBrainError, msg=repr(name)) as refused:
-                genesysbrain.client._padded({"operationId": "search"}, {"question": "q", "clear": [name]})
+                genesysbrain.client._padded(OPERATIONS["search"], {"question": "q", "clear": [name]})
             self.assertEqual(refused.exception.code, "clear_refused", "by the code the core refuses a mark with")
-            self.assertEqual(refused.exception.next_step, CLIENT_STEPS["mark_past_width"], "the mark's own step, never an issue it carries none of")
+            self.assertEqual(refused.exception.next_step, CLIENT_STEPS["mark_past_width"], "the mark's own step")
+            self.assertEqual(refused.exception.problem, {"issues": [{"path": "/clear", "code": "invalid", "message": PAYLOAD_FORMS["search"]["/clear"]}]}, "the issue the core answers")
 
     def test_a_search_sends_its_mark_padded(self):
         """a search's mark sent as the client seals it: opened as the masker opens it, its names and the zeros to CLEAR_WIDTH; two marks of
@@ -1395,7 +1431,7 @@ class SealedInputs(unittest.TestCase):
                     with self.assertRaises(GenesysBrainError, msg=case["name"]) as raised:
                         call()
                     self.assertEqual(raised.exception.code, "invalid_request", case["name"])
-                    self.assertRegex(raised.exception.detail, r"^tool(?:Records|Entity)'s cursor: \$\.cursor\[0\]: matches 0 branches of oneOf, not one: does not match \^\(\?:space_", case["name"])
+                    self.assertRegex(raised.exception.detail, r"^tool(?:Records|Entity)'s cursor: /cursor/0: A whole number or a key as the next_cursor gave it, ", case["name"])
                     self.assertNotIn(case["id"], raised.exception.detail, case["name"])
         self.assertEqual(recorder.sent, [], "no request sent")
 
@@ -1410,7 +1446,7 @@ class SealedInputs(unittest.TestCase):
             with self.assertRaises(GenesysBrainError, msg=repr(value)) as raised:
                 client.tool_unit_history(project_id=PROJECT_ID, spaces=[SPACE_ID], record=value)
             self.assertEqual(raised.exception.code, "invalid_request", repr(value))
-            self.assertRegex(raised.exception.detail, r"^toolUnitHistory's record: \$\.record\[[01]\]: does not match ", repr(value))
+            self.assertRegex(raised.exception.detail, r"^toolUnitHistory's record: A record's id as a reply gives it, a list of two: its Space, one the call names, and its id, 32 lowercase hex$", repr(value))
         self.assertEqual(recorder.sent, [], "no request sent")
         for value in ([SPACE_ID, record], (SPACE_ID, record)):
             with self.assertRaises(GenesysBrainError, msg=repr(value)) as raised:
@@ -1495,11 +1531,11 @@ class BodiesNamingSpaces(unittest.TestCase):
 
 
 class IntegersAlone(unittest.TestCase):
-    def test_a_member_declared_an_integer_takes_no_float_however_whole(self):
-        """@lesson -- red with a client's float read as an integer by its value (genesysbrain/validate.py, validate): a write's zone of
-        540.0 sealed as 540.0, which the masker reads as 540, and so each whole float where an integer is declared. Each refused
-        before any request, invalid_request naming its member by its place, never its value: a held member's, a search's size, a body's
-        naming a Space and one's naming none; the integers sent as integers, and a fault the core refuses anyway left to it, the controls."""
+    def test_a_whole_number_is_taken_however_it_is_written_and_sent_as_the_integer_it_is(self):
+        """@lesson -- red with a whole float refused where the declaration wants an integer, or sent with its point (genesysbrain/client.py,
+        _as_json): in JSON 540.0 and 540 are one number, and the TypeScript SDK takes both. A write's zone, a replacement's version, a
+        search's size, a tool's page, a body's naming a Space and one's naming none, each sent as the integer; a fraction, whole nowhere,
+        refused by its member where the SDK holds it, and left to the core where it does not, as the TypeScript SDK leaves it."""
         recorder = Recorder(answer(200, QUEUED))
         reader, _ = client_of(recorder, API_KEY)
         admin, _ = client_of(recorder, ADMIN)
@@ -1516,10 +1552,18 @@ class IntegersAlone(unittest.TestCase):
         ):
             with self.assertRaises(GenesysBrainError, msg=member) as raised:
                 call(written)
-            self.assertEqual([raised.exception.code, raised.exception.action], ["invalid_request", "fix_request"], member)
-            self.assertRegex(raised.exception.detail, rf"'s {member}: \$\.\w+(\.version)?: a number, not 'integer'$", member)
-            self.assertNotIn(repr(written), raised.exception.detail, member)
-        self.assertEqual(recorder.sent, [], "refused before any request")
+            # Past every check of the input: a sealed call at its anchor, which this client has none of; a plain one at its answer.
+            self.assertIn(raised.exception.code, ("anchor_missing", "response_invalid"), member)
+            if member in ("generation",):
+                continue
+            with self.assertRaises(GenesysBrainError, msg=member) as refused:
+                call(written + 0.5)
+            self.assertEqual([refused.exception.code, refused.exception.action], ["invalid_request", "fix_request"], member)
+            self.assertNotIn(repr(written + 0.5), refused.exception.detail, member)
+        bodies = [json.loads(request.body) for request in recorder.sent]
+        self.assertEqual(sorted((body.get("overlapSeconds") or 0, body.get("generation") or 0) for body in bodies), [(0, 7), (60, 0)])
+        self.assertEqual([type(number) for body in bodies for number in (body.get("overlapSeconds"), body.get("generation")) if number is not None], [int, int], "sent as the integers they are")
+        recorder.sent.clear()
         for generation in (7, -1, 2.5):
             with contextlib.suppress(GenesysBrainError):
                 admin.veto_identities(**pair, generation=generation)
@@ -1527,19 +1571,19 @@ class IntegersAlone(unittest.TestCase):
         self.assertEqual([(value, type(value)) for value in sent], [(7, int), (-1, int), (2.5, float)],
                          "an integer sent as one, the control; a fault the core refuses anyway sent as given, the TypeScript SDK's way")
 
-    def test_a_sealed_integer_is_sealed_as_one_and_a_conversations_float_refused_alike(self):
-        """A write's zone of 540 sealed as the integer 540, the control; a turn's zone and a history's size of a whole float refused by
-        their own names before any request, invalid_request off their schemas, never the value nor the header's member."""
+    def test_a_sealed_whole_number_is_sealed_as_an_integer_and_a_conversations_fraction_refused_alike(self):
+        """A write's zone of 540.0 sealed as the integer 540, as the TypeScript SDK seals it; a turn's zone and a history's size of a fraction
+        refused by their own names before any request, invalid_request off their schemas, never the value nor the header's member."""
         client, script, _ = behaving_client({"kind": "apiKey", "bearer": API_KEY.bearer, "key": "client"}, [{"status": 202, "headers": {"content-type": "application/json"}, "body": QUEUED}])
         with contextlib.suppress(GenesysBrainError):
-            client.ingest_memory(project_id=PROJECT_ID, space_id=SPACE_ID, content="TEST", zone=540)
+            client.ingest_memory(project_id=PROJECT_ID, space_id=SPACE_ID, content="TEST", zone=540.0)
         _, payload = opened(script.sent[0].body.decode("ascii"))
         self.assertEqual((payload["zone"], type(payload["zone"])), (540, int))
         conversation = "conv_" + "0" * 24
         reads = script.certificate_reads
         for name, written, call in (
-            ("zone", 540.0, lambda value: client.send_message(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id=conversation, text="TEST", want="rows", zone=value)),
-            ("limit", 5.0, lambda value: client.read_history(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id=conversation, limit=value)),
+            ("zone", 540.5, lambda value: client.send_message(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id=conversation, text="TEST", want="rows", zone=value)),
+            ("limit", 5.5, lambda value: client.read_history(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id=conversation, limit=value)),
         ):
             with self.assertRaises(GenesysBrainError, msg=name) as raised:
                 call(written)
@@ -1805,7 +1849,8 @@ def _texts(node):
 
 def _codes_made(path):
     """The codes a module's refusals are made with: each maker's first argument where it gives a text, or a name a text is assigned to in
-    its function; and the code of each problem written as a dict. What a caller's name holds is walked where it is made."""
+    its function; and the code of each problem written as a dict, an issue's, which has a path, aside. What a caller's name holds is walked
+    where it is made."""
     made = []
     for scope in [node for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]:
         assigned = collections.defaultdict(list)
@@ -1817,7 +1862,7 @@ def _codes_made(path):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _MAKERS and node.args:
                 first = node.args[0]
                 made += _texts(first) or (assigned.get(first.id, []) if isinstance(first, ast.Name) else [])
-            if isinstance(node, ast.Dict):
+            if isinstance(node, ast.Dict) and not any(isinstance(key, ast.Constant) and key.value == "path" for key in node.keys):
                 made += [text for key, value in zip(node.keys, node.values) if isinstance(key, ast.Constant) and key.value == "code" for text in _texts(value)]
     return made
 
@@ -1846,7 +1891,7 @@ class NextSteps(unittest.TestCase):
         """@lesson -- red with the SDK's own refusals saying their code's step, which reads an issue none of them carries (genesysbrain/client.py):
         each refused_here of such a code gives its cause's step (CLIENT_STEPS), each GenesysBrainError of one carries its issues"""
         reading = sorted(code for code, entry in PROBLEMS.items() if re.search(r"\bissues?\b", entry["nextStep"]))
-        self.assertEqual(reading, ["clear_refused", "invalid_request", "records_invalid"])
+        self.assertEqual(reading, ["clear_refused", "envelope_invalid", "invalid_request", "records_invalid", "type_holds_data"])
         tree = ast.parse(pathlib.Path(HERE, "genesysbrain", "client.py").read_text(encoding="utf-8"))
         made, missing = set(), set()
         for scope in [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]:
@@ -1939,15 +1984,15 @@ class SearchAnswers(unittest.TestCase):
                 client.search(project_id=PROJECT_ID, question="What did I pay?", spaces=[SPACE_ID], consent={"mode": "clear", "model": model})
             error = raised.exception
             self.assertEqual((error.code, error.action, error.status), ("invalid_request", "fix_request", None), model)
-            self.assertEqual(error.detail, "search's consent: $.consent: the member at place 1, from 0, is not allowed", model)
+            self.assertEqual(error.detail, "search's consent: {mode: masked} or {mode: clear}, and no other member", model)
             self.assertEqual(error.next_step, CLIENT_STEPS["input_off_schema"], model)
             self.assertNotRegex(f"{error} {error.detail} {error.title}", "(?i)coppervale|500\\.00|model", model)
         self.assertEqual(reads, [], "no request, the certificates' read among them")
 
     def test_a_searchs_fields_off_their_closed_list_are_this_sdks_error_naming_fields_never_the_name(self):
-        """@lesson -- red with a search's fields sealed as given: a name off the closed list, or one twice, reached the masker, whose
-        refusal is the envelope's, naming no member. Held to the published schema, this SDK's invalid_request names fields, never the
-        name; the core is sent nothing."""
+        """@lesson -- red with a search's fields sealed as given: a name off the closed list, or one twice, is refused by the masker alone,
+        once the question is sealed and sent. Held to the published schema, this SDK's invalid_request names fields, never the name; the
+        core is sent nothing."""
         sent = []
 
         def transport(request):
@@ -1970,9 +2015,9 @@ class SearchAnswers(unittest.TestCase):
         self.assertEqual(sent, [], "nothing sent to the core")
 
     def test_a_writing_or_a_filter_off_its_form_is_this_sdks_error_naming_its_member_never_its_value(self):
-        """@lesson -- red with an ingest's speaker, source or publication, or a search's writers or source, sealed as given: the masker's
-        refusal is the envelope's, naming no member. Held to the published schema, this SDK's invalid_request names the member and its
-        form, never the value; the core is sent nothing."""
+        """@lesson -- red with an ingest's speaker, source or publication, or a search's writers or source, sealed as given: the masker alone
+        refuses it, once it is sealed and sent. Held to the published schema, this SDK's invalid_request names the member and its form,
+        never the value; the core is sent nothing."""
         sent = []
 
         def transport(request):
@@ -1998,7 +2043,7 @@ class SearchAnswers(unittest.TestCase):
                 call()
             error = raised.exception
             self.assertEqual((error.code, error.action, error.status), ("invalid_request", "fix_request", None), member)
-            self.assertIn(f": $.{member}", error.detail, member)
+            self.assertTrue(error.problem["issues"][0]["path"].startswith(f"/{member}"), error.problem)
             self.assertNotRegex(f"{error} {error.detail} {error.title}", "Coppervale", member)
         self.assertEqual(sent, [], "nothing sent to the core")
 
@@ -3059,7 +3104,7 @@ class Problems(unittest.TestCase):
                 self.assertNotIn(bearer, text, f"{held}: {form}")
             self.assertEqual(error.detail, "TEST: the credential [redacted] is not valid here", "the peer's text kept around the redaction")
             self.assertEqual(sorted(error.problem), ["action", "code", "detail", "instance", "issues", "retryable", "status", "title", "type"], "the declared members alone")
-            self.assertIsNone(error.request_id, "the request's id quoting the bearer, of no person request's form, carried by no refusal")
+            self.assertIsNone(error.request_id, "a request's id quoting the bearer, of another form than an id's, carried by no refusal")
 
     def test_the_providers_token_is_redacted(self):
         """the identity provider's token a sign-in exchanges is a credential the client knows: a refusal quoting it prints none of it"""
@@ -3475,13 +3520,14 @@ class Rereads(unittest.TestCase):
         self.failing = True
         asked = (
             (lambda: client.send_message(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id="conv_" + "0a" * 12, want="rows", text="TEST who?", consent={"mode": "clear"}),
-             CLIENT_STEPS["perhaps_written"]),
-            (lambda: client.search(project_id=PROJECT_ID, spaces=[SPACE_ID], question="TEST who?", consent={"mode": "clear"}), PROBLEMS["unavailable"]["nextStep"]),
+             CLIENT_STEPS["written_under"], ["idempotency_key", "message", "zone"]),
+            (lambda: client.search(project_id=PROJECT_ID, spaces=[SPACE_ID], question="TEST who?", consent={"mode": "clear"}), PROBLEMS["unavailable"]["nextStep"], None),
         )
-        for ask, step in asked:
+        for ask, step, under in asked:
             with self.assertRaises(GenesysBrainError) as raised:
                 ask()
             self.assertEqual((raised.exception.code, raised.exception.status, raised.exception.next_step), ("unavailable", 503, step))
+            self.assertEqual(None if raised.exception.write is None else sorted(raised.exception.write), under, "a turn's key and ids, and a search's none")
         self.assertEqual(self.reads, 3, "the control: the certificates read for the seal, then for each reply")
 
     def test_the_clients_of_one_process_built_with_no_option_share_one_reread(self):

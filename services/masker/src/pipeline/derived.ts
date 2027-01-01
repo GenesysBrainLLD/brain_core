@@ -10,6 +10,7 @@
 
 import { REDACTED, TIER12_TYPES, escapeAt, escapeLiterals, tagAt, tagFormEnd, tier12Tag, type ParsedTag, type Tier12Type, type Tier3Type } from '../../../../packages/gbtag/src/index.ts';
 import { RESULT_TAG } from '../../../../packages/masker-wire/src/answer.ts';
+import { TYPE_READINGS_MOST, type ReadAs, type TypeReading } from '../../../../packages/masker-wire/src/typeReadings.ts';
 import { NAME_TYPES, TIER3_TYPES, type DisplayForm, type EntityType, type FamilyDictionary, type NameType } from '../entities.ts';
 import { maskedBy, type MaskedBy } from '../maskedBy.ts';
 import { nameWordKeys, nameWords } from '../tags/mentionLookup.ts';
@@ -570,7 +571,15 @@ type Segment = {
     readonly kept: Kept[];
     /** An identifier's segment: its index in its list. */
     readonly identifier: boolean;
+    /** Where `read` departs from the text as it was sent: after each escape and each tag, an offset of `read` and the same one in the text (sentAt). */
+    readonly shifts: ReadonlyArray<readonly [read: number, sent: number]>;
 };
+
+/** Where an offset of what the model reads of a text stands in the text as it was sent. */
+function sentAt({ shifts }: Segment, at: number): number {
+    const last = shifts.findLast(([read]) => read <= at);
+    return last === undefined ? at : last[1] + at - last[0];
+}
 
 const READING_OF_REDACTED = REDACTED;
 
@@ -611,11 +620,13 @@ function segmentOf(masked: string, source: Source, knownTypes: ReadonlyMap<strin
     work.steps += masked.length;
     let read = '';
     const kept: Kept[] = [];
+    const shifts: Array<readonly [number, number]> = [];
     for (let i = 0; i < masked.length;) {
         const escape = escapeAt(masked, i);
         if (escape !== null) {
             read += escape.clear;
             i += escape.length;
+            shifts.push([read.length, i]);
             continue;
         }
         if (masked[i] === '[') {
@@ -628,12 +639,14 @@ function segmentOf(masked: string, source: Source, knownTypes: ReadonlyMap<strin
                     ...(keep && tag.kind === 'tier12' ? { tag: text, person: tag.type === 'PERSON' } : {}), ...(keep ? {} : { fault: { kind: 'tag', text } as const }) });
                 read += reading;
                 i = tag.end;
+                shifts.push([read.length, i]);
                 continue;
             }
             if (masked.startsWith(REDACTED, i)) {
                 kept.push({ start: read.length, end: read.length + READING_OF_REDACTED.length, output: REDACTED, kind: 'redacted' });
                 read += READING_OF_REDACTED;
                 i += REDACTED.length;
+                shifts.push([read.length, i]);
                 continue;
             }
             // A computation's handle, read as REDACTED is: the request's results' kept as written, which a value's tag is not.
@@ -644,6 +657,7 @@ function segmentOf(masked: string, source: Source, knownTypes: ReadonlyMap<strin
                     ...(keep ? {} : { fault: { kind: 'handle', text: handle.text } as const }) });
                 read += READING_OF_REDACTED;
                 i += handle.text.length;
+                shifts.push([read.length, i]);
                 continue;
             }
         }
@@ -655,12 +669,13 @@ function segmentOf(masked: string, source: Source, knownTypes: ReadonlyMap<strin
             kept.push({ start: read.length, end: read.length + READING_OF_REDACTED.length, output: REDACTED, kind: 'invented', fault: { kind: 'form' } });
             read += READING_OF_REDACTED;
             i = form;
+            shifts.push([read.length, i]);
             continue;
         }
         read += masked[i];
         i += 1;
     }
-    return { read, from: 0, kept, identifier };
+    return { read, from: 0, kept, identifier, shifts };
 }
 
 /**
@@ -1490,8 +1505,34 @@ function bySegment(decided: readonly Decided[], segments: number, work: DerivedW
 
 // ---------------------------------------------------------------- the derived write
 
+/** What is written in place of a stretch of a segment, and what the stretch was read as where a reading of this text's own says it (readAs). */
+type Replacement = { readonly start: number; readonly end: number; readonly text: string; readonly as?: ReadAs };
+
+/**
+ * What a stretch was read as: as this text's own reading says; of one read by none, by the tag written in its place. Never by that tag where a
+ * reading says it: its type is the one that the project holds the name under, in whichever of its Spaces, and whoever is told what their text was
+ * read as is not to learn that (calls/typeMask.ts).
+ */
+function readAs({ text, as }: Pick<Replacement, 'text' | 'as'>): ReadAs {
+    const tag = as === undefined ? tagAt(text, 0) : null;
+    return as ?? (tag === null || tag.kind === 'pending' ? 'TAG' : tag.kind === 'card' ? 'CARD' : tag.type);
+}
+
+/** What an identifier that holds masked material was read as: the first of its stretches matched, masked or taken as a piece; null where none is. */
+function identifierReadAs(segment: Segment, decided: readonly Decided[]): ReadAs | null {
+    const matched = segment.kept[0];
+    if (matched !== undefined) return readAs({ text: matched.output });
+    for (const { reading, decision } of decided) {
+        if (decision.rule === 'masked' || decision.rule === 'sharedPiece') return reading.planned.span.type;
+        if (decision.rule === 'piece') return readAs({ text: decision.tag });
+        const part = decision.rule === 'parts' ? decision.parts.find((one) => one.rule === 'masked' || one.rule === 'piece') : undefined;
+        if (part !== undefined) return part.planned?.span.type ?? readAs({ text: part.tag as string });
+    }
+    return null;
+}
+
 /** A segment written back: its escaped text, each stretch kept and each reading decided in its place (pipeline/mask.ts, writeMasked). */
-function writeSegment(segment: Segment, replacements: ReadonlyArray<{ readonly start: number; readonly end: number; readonly text: string }>): string {
+function writeSegment(segment: Segment, replacements: readonly Replacement[]): string {
     const escaped = escapeLiterals(segment.read);
     const clearAt = toClearOffsets(escaped);
     // The first escaped offset of each clear offset: an escape of two units stands for one clear character.
@@ -1652,7 +1693,19 @@ export async function maskDerivedDetailed(source: DerivedSource, derived: readon
     return { result, details: details ?? [], work };
 }
 
-async function masking(source: DerivedSource, derived: readonly DerivedText[], deps: MaskDeps, signal: AbortSignal, detailed: boolean, request?: RequestMasking): Promise<{ readonly result: DerivedResult; readonly details: readonly DerivedDetail[] | null; readonly work: DerivedWork }> {
+/**
+ * maskDerived() of texts of no source whose writer is told what was read in them, a declared type's (calls/typeMask.ts): beside its result,
+ * each stretch it wrote a tag in place of, by where it stands in the text as it was sent, and each identifier that holds one, by its place in
+ * its list; in the order they stand, the first TYPE_READINGS_MOST.
+ */
+export async function maskDeclared(derived: readonly DerivedText[], deps: MaskDeps, signal: AbortSignal): Promise<{ readonly result: DerivedResult; readonly read: readonly TypeReading[] }> {
+    const { result, read } = await masking({ texts: [], forms: [] }, derived, deps, signal, false);
+    return { result, read: read() };
+}
+
+async function masking(source: DerivedSource, derived: readonly DerivedText[], deps: MaskDeps, signal: AbortSignal, detailed: boolean, request?: RequestMasking): Promise<{
+    readonly result: DerivedResult; readonly details: readonly DerivedDetail[] | null; readonly work: DerivedWork; readonly read: () => readonly TypeReading[];
+}> {
     signal.throwIfAborted();
     const work: DerivedWork = { steps: 0 };
     const knownTypes = deps.knownTypes ?? new Map<string, NameType>();
@@ -1691,7 +1744,7 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
             heldTag.set(`${index}:${item}`, holds);
             // Read after NFKC, as the forms it is compared with are (identifierPatternsOf): a full-width low line or a small full stop parts its
             // words. An identifier is never rewritten: nothing of it is read back.
-            if (!holds) names.push({ index, item, segment: { read: wordsOfIdentifier(name.normalize('NFKC')), from: 0, kept: [], identifier: true } });
+            if (!holds) names.push({ index, item, segment: { read: wordsOfIdentifier(name.normalize('NFKC')), from: 0, kept: [], identifier: true, shifts: [] } });
         });
     });
     for (const { segment } of [...prose, ...names]) counts.matched += matchNames(segment, src, work);
@@ -1900,8 +1953,10 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
     // The keys of the names each derived text keeps in clear, by its index: a prose text's, and an identifiers' list's, each once.
     const keysOf = new Map<number, ClearKeys>();
     const sourcedOf = new Map<number, readonly string[]>();
+    const replacedOf = new Map<number, { readonly segment: Segment; readonly replacements: readonly Replacement[] }>();
     prose.forEach(({ index, segment }, i) => {
-        const replacements: Array<{ readonly start: number; readonly end: number; readonly text: string }> = [];
+        const replacements: Replacement[] = [];
+        replacedOf.set(index, { segment, replacements });
         const sourced = new Set<string>(ofSources.get(i));
         // What rule 2 keeps on the source's word, a reading or a part: no vocabulary entry of its own.
         const shownBySource: Array<{ readonly start: number; readonly end: number; readonly text: string }> = [];
@@ -1922,7 +1977,7 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
             const tag = part.rule === 'masked' ? tagOf.get(part) : undefined;
             if (tag === undefined) return;
             counts.masked += 1;
-            replacements.push({ start: part.start, end: part.end, text: tag });
+            replacements.push({ start: part.start, end: part.end, text: tag, ...(part.planned === undefined ? {} : { as: part.planned.span.type }) });
             if (TIER12_TAG.test(tag)) tagsInOrder.push({ at: part.start, tag });
         };
         for (const k of segment.kept) {
@@ -1934,7 +1989,7 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
             }
             const output = k.shared === true ? tagOf.get(k) as string : k.output;
             if (k.shared === true) counts.sharedForms += 1;
-            replacements.push({ start: k.start, end: k.end, text: output });
+            replacements.push({ start: k.start, end: k.end, text: output, ...(k.kind === 'matched' ? {} : { as: 'TAG' }) });
             if (k.kind === 'kept' || k.kind === 'matched') tagsInOrder.push({ at: k.start, tag: output });
             if (k.kind === 'matched') {
                 writings.push({ at: segment.from + k.start, tag: output, form: segment.read.slice(k.start, k.end) });
@@ -1969,7 +2024,7 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
                     if (tag === undefined) break;
                     if (decision.rule === 'masked') counts.masked += 1;
                     else counts.sharedPieces += 1;
-                    replacements.push({ start, end, text: tag });
+                    replacements.push({ start, end, text: tag, as: reading.planned.span.type });
                     if (TIER12_TAG.test(tag)) tagsInOrder.push({ at: start, tag });
                     break;
                 }
@@ -2076,7 +2131,22 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
     const faultOfText = new Map<number, DerivedFaults>();
     for (const { index, segment } of prose) faultOfText.set(index, faultsOf(segment));
     const tier3Tags = tier3Marks(minted.tagged, (i) => (mint[i] as Minted).personal);
-    return { details, work, result: {
+    const read = (): readonly TypeReading[] => {
+        const nameAt = new Map(names.map(({ index, item }, i) => [`${index}:${item}`, i] as const));
+        const readings = derived.flatMap((d, at): Array<() => TypeReading> => {
+            if ('text' in d) {
+                const { segment, replacements } = replacedOf.get(at)!;
+                return [...replacements].sort((a, b) => a.start - b.start).map((r) => () => ({ at, as: readAs(r), start: sentAt(segment, r.start), end: sentAt(segment, r.end) }));
+            }
+            return d.identifiers.flatMap((_, item) => {
+                const i = nameAt.get(`${at}:${item}`);
+                const as = i === undefined ? 'TAG' : identifierReadAs(nameSegments[i]!, nameDecided[i] as Decided[]);
+                return as === null ? [] : [() => ({ at, as, item })];
+            });
+        });
+        return readings.slice(0, TYPE_READINGS_MOST).map((reading) => reading());
+    };
+    return { details, work, read, result: {
         derived: result,
         vocabularyOf: derived.map((d, index) => ('text' in d ? vocabularyTexts.get(index) ?? outputs.get(index) as string
             : d.identifiers.map((_, item) => heldTag.get(`${index}:${item}`) !== true && heldOf.get(`${index}:${item}`) !== true

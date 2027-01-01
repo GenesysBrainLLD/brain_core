@@ -172,8 +172,8 @@ CJK locales, draws it wider and wraps it.
 ## How it fails
 
 A refusal prints the problem on the standard output -- its `code`, its `action`, whether it is `retryable`, and its `nextStep` -- and on
-the standard error a line `gb: <code>: <detail>`, each issue of a request it refused by where it stands, and `gb: next step:`. The exit
-status says what to do:
+the standard error a line `gb: <code>: <detail>`, each issue of a request it refused by where it stands, the id to report the request by,
+and `gb: next step:`. The exit status says what to do:
 
 | Exit | When |
 |---|---|

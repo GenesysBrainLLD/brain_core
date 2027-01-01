@@ -27,8 +27,10 @@ opens with a `GET`, which is answered HTTP `405`, and does not connect. Neither 
 
 A JSON-RPC answer names its request by the id the host wrote, a number's digits as they were sent, however many. A refusal the hosted server
 makes before it reads the request's body names none, nor does one of a message whose id does not read; and its `401`, which tells a host to
-be authorized again, is an HTTP answer and no message of JSON-RPC's. A refusal of the protocol is a JSON-RPC error, its next step in its
-`data.nextStep`:
+be authorized again, is an HTTP answer and no message of JSON-RPC's. A host shows nobody an answer's headers: so a refusal of the hosted
+server's holds the HTTP request's id too, `requestId`, in an error's `data` or in the text of a tool's result, and one of the local
+server's the id of the answer the core refused its call with. Whoever runs the installation finds the request's line in the log by it
+([Refusals](promises.md#refusals)). A refusal of the protocol is a JSON-RPC error, its next step in its `data.nextStep`:
 
 | The request | The error |
 |---|---|

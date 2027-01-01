@@ -20,6 +20,7 @@ import { openRootHeld } from '../calls/wraps.ts';
 import { nameKey, ownText } from '../identity/names.ts';
 import { identify } from '../tags/identity.ts';
 import { UNSET_PROFILE } from '../../../../packages/masker-wire/src/index.ts';
+import { PAYLOAD_FORMS, payloadIssue } from '../../../../packages/surface/src/payloadForms.ts';
 
 // @lesson -- red with the masking's refusals answered from one map (work.ts, MASKING): a search's question refused as input is then named
 // /content, a member of the ingest's body.
@@ -46,7 +47,7 @@ test('@lesson a question the masking refuses as input is named as the search\'s 
     assert.equal((await ask('Did Alice sign the lease?')).status, 200, 'the control: a question masked and searched');
     const refused = await ask('Did Alice \ud800 sign the lease?');
     assert.equal(refused.status, 400);
-    assert.deepEqual((refused.body as { issues: unknown }).issues, [{ path: '/question', code: 'mask_input_refused' }]);
+    assert.deepEqual((refused.body as { issues: unknown }).issues, [payloadIssue('search', { path: '/question', code: 'mask_input_refused' })]);
 });
 
 // @lesson -- red with `self` admitted by both readers (envelope/payload.ts, edge/request.ts): a name the asker wrote went to the masking
@@ -227,7 +228,7 @@ test('@lesson a mark at the edge: read on TLS with no pad, sealed in the answer\
     assert.deepEqual(issueOf(await ask({ consent: { mode: 'clear' }, clear: ['Halden Trust'] })), [400, 'clear_refused', [{ path: '/clear', code: 'rows' }]], 'rows');
     assert.deepEqual(issueOf(await ask({ want: 'answer', consent: { mode: 'clear' }, clear: ['Halden Trust'], pad: '' })),
         [400, 'invalid_request', [{ path: '', code: 'unrecognized_keys', position: 5, message: 'the member at place 5, from 0, is none the object declares' }]], 'no pad on TLS');
-    assert.deepEqual(issueOf(await ask({ want: 'answer', consent: { mode: 'clear' }, clear: ['Halden Trust', 'Halden Trust'] })), [400, 'clear_refused', [{ path: '/clear', code: 'invalid' }]], 'twice one');
+    assert.deepEqual(issueOf(await ask({ want: 'answer', consent: { mode: 'clear' }, clear: ['Halden Trust', 'Halden Trust'] })), [400, 'clear_refused', [{ path: '/clear', code: 'invalid', message: PAYLOAD_FORMS.search['/clear'] }]], 'twice one');
     assert.deepEqual(issueOf(await ask({ want: 'answer', consent: { mode: 'clear' }, clear: ['Halden Trust'] }, { ...work, question: { ...deps, releasing: false } })), [400, 'clear_refused', [{ path: '/clear', code: 'unconfigured' }]], 'no destination configured');
     assert.equal(admissions, before, 'each refused before the core is called');
     // A project whose switches release no name's family: refused once its admission read them, nothing masked, nothing searched.

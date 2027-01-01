@@ -11,8 +11,9 @@ import { randomUUID } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mintTestAnchor } from '../../packages/anchor/src/testing/testAnchor.ts';
+import { GenesysBrainError, MCP_PROTOCOL_VERSION } from '../../packages/sdk/src/index.ts';
 import { ok, personMakesAgent } from './testing/person.ts';
-import { GB_ENTRY, clientsWorld, type CliRun, type ClientsWorld } from './testing/world.ts';
+import { GB_ENTRY, PERSON, clientsWorld, type CliRun, type ClientsWorld } from './testing/world.ts';
 
 const SECRET_FORMS = /gb[ske]_[A-Za-z0-9_-]{20,}/;
 /** The CLI as a person types it: a shell's line, each word in its quotes, which the shell takes away before the CLI reads it. */
@@ -159,4 +160,42 @@ test('every command that takes --idempotency-key holds it to a lowercase UUIDv4,
             if (words === 'keys adopt') adoptable.shift();
         }
     }
+});
+
+// @lesson -- red with the id an answer names read and not said (apps/cli/src/output.ts, printRefusal), or said of a refusal no answer came with:
+// eight next steps ask to report a refusal with its requestId, and nobody has one.
+test('@lesson a refusal the core answered is said with its request\'s id by `gb` on both streams, by the SDK and in the local MCP\'s result, each leading to the one line of that request at the core; one made before any request has none', async (t) => {
+    const world = await clientsWorld(t, { double: { names: [] } });
+    const { agent, projectId } = await personMakesAgent(world, { operations: ['ingest', 'search'] });
+    const job = `job_${'0'.repeat(32)}`;
+    const lineOf = (id: unknown) => {
+        assert.match(String(id), /^req_[0-9a-f]{24}$/u);
+        const lines = world.h.lines.filter((line) => String(line['logging.googleapis.com/trace']).startsWith(String(id).slice(4)));
+        assert.equal(lines.length, 1, `one line under ${String(id)}`);
+        return [lines[0]!.message, lines[0]!.operation, lines[0]!.status, lines[0]!.problem];
+    };
+    const said = ['http_answered', 'getJob', 404, 'job_not_found'];
+    for (const format of ['json', 'text'] as const) {
+        const run = await world.gb(['--format', format, 'jobs', 'get', job], agent);
+        assert.equal(run.status, 5, run.stdout + run.stderr);
+        const onTheErr = /^gb: to report it, this request's id: (req_[0-9a-f]{24})$/mu.exec(run.stderr)?.[1];
+        assert.deepEqual(lineOf(onTheErr), said, run.stderr);
+        assert.equal(format === 'json' ? (JSON.parse(run.stdout) as { requestId?: string }).requestId : /req_[0-9a-f]{24}/u.exec(run.stdout)?.[0], onTheErr, run.stdout);
+    }
+    const { bearer, key } = await world.h.signIn(PERSON);
+    const thrown = await world.sdk({ kind: 'session', bearer, clientKey: key }).getJob({ projectId, jobId: job }).then(() => null, (error: unknown) => error);
+    assert.ok(thrown instanceof GenesysBrainError && thrown.code === 'job_not_found', String(thrown));
+    assert.deepEqual(lineOf(thrown.requestId), said);
+    const _meta = { 'io.modelcontextprotocol/protocolVersion': MCP_PROTOCOL_VERSION, 'io.modelcontextprotocol/clientCapabilities': {} };
+    const { child, done } = world.start(['mcp', 'serve'], agent);
+    const answered = new Promise((resolve) => { child.stdout!.once('data', resolve); });
+    child.stdin!.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { _meta, name: 'genesysbrain_get_job', arguments: { projectId, jobId: job } } })}\n`);
+    await answered;
+    child.stdin!.end();
+    const served = await done;
+    const { result } = JSON.parse(served.stdout) as { readonly result: { readonly isError?: boolean; readonly content: ReadonlyArray<{ readonly text: string }> } };
+    assert.equal(result.isError, true, served.stdout + served.stderr);
+    assert.deepEqual(lineOf((JSON.parse(result.content[0]!.text) as { requestId?: string }).requestId), said);
+    const before = await world.gb(['jobs', 'get', 'not-a-job'], agent);
+    assert.ok(before.status === 2 && !/req_|to report it/u.test(before.stdout + before.stderr), before.stdout + before.stderr);
 });

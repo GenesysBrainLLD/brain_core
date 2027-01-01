@@ -23,7 +23,7 @@ import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { requestLines, type CoreLogger, type RequestLines } from '../log/coreLogger.ts';
 import { OUTCOME_IDS } from '../log/events.ts';
 import { answerOutcome, poolFields } from '../log/fields.ts';
-import { mintTraceId } from '../../../../packages/line-writer/src/index.ts';
+import { REQUEST_ID_HEADER, answerUnread, mintTraceId, requestIdOf, type UnreadConnection } from '../../../../packages/line-writer/src/index.ts';
 import { structureOver, type StructureBudget } from './bodyStructure.ts';
 import { invalidRequest, problem, type ParameterIssue } from './problem.ts';
 import { servedDeclaration } from './surface.ts';
@@ -183,9 +183,6 @@ export const TICKET_LIFETIME_SECONDS = 300;
 /** The longest deadline a route may give a request of its own (Handler.extendedDeadlineMs): a search's or a chat turn's that asks for an answer or its reason. */
 export const LONGEST_DEADLINE_MS = ANSWER_REQUEST_MS;
 
-/** The seconds a 503 asks a client to wait before it asks again. Provisional, as the deadline is. */
-export const RETRY_AFTER_SECONDS = 5;
-
 /** The longest query a request may carry, in bytes as it came: a route declares a few short parameters. Provisional. */
 export const MAX_QUERY_BYTES = 2_048;
 
@@ -238,7 +235,7 @@ export function answerSeverity(status: number): LogSeverity {
 }
 
 /** The answer for a request whose deadline passed before its route answered. */
-export const DEADLINE_ANSWER: RouteAnswer = Object.freeze(problem('deadline_exceeded', {}, { 'retry-after': String(RETRY_AFTER_SECONDS) }));
+export const DEADLINE_ANSWER: RouteAnswer = Object.freeze(problem('deadline_exceeded'));
 
 /** The answer for a request whose deadline passed before its body had arrived: its client's slowness, its connection closed. */
 export const RECEIPT_TIMEOUT_ANSWER: RouteAnswer = Object.freeze(problem('request_timeout', {}, { connection: 'close' }));
@@ -946,8 +943,11 @@ function write(res: ServerResponse, reply: RouteAnswer, as: Written): boolean {
     return true;
 }
 
+/** The listener Node's server calls, and what answers a request that Node's parser refused before any listener had it (answerUnread). */
+export type RequestListener = ((req: IncomingMessage, res: ServerResponse) => void) & { readonly unread: (error: Error, connection: UnreadConnection) => void };
+
 /** The listener Node's server calls: the plane's routes, each request's deadline, the boundary's own answers. */
-export function createRequestListener(options: BoundaryOptions): (req: IncomingMessage, res: ServerResponse) => void {
+export function createRequestListener(options: BoundaryOptions): RequestListener {
     const deadlineMs = options.deadlineMs ?? REQUEST_DEADLINE_MS;
     const graceMs = options.graceMs ?? DEADLINE_GRACE_MS;
     const timer = options.timer ?? SYSTEM_TIMER;
@@ -971,9 +971,16 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
         }
     };
 
-    return (req, res) => {
-        // The request's own, at its arrival: its trace id and the instant its duration runs from, when a logger is given.
-        const traceId = log === undefined ? '' : mintTraceId();
+    // A request Node's own server refused: its id and its line, as any answer's, though no route and no method were read.
+    const unread: RequestListener['unread'] = (error, connection) => answerUnread(error, connection, (traceId, status) => {
+        log?.logger.request(traceId, answerSeverity(status), 'http_answered', { plane, operation: 'no_route', status, written: true });
+    });
+
+    return Object.assign((req: IncomingMessage, res: ServerResponse) => {
+        // The request's own, at its arrival: its trace id, which its answer names it by from here on, whoever writes it, and the instant its
+        // line's duration runs from.
+        const traceId = mintTraceId();
+        res.setHeader(REQUEST_ID_HEADER, requestIdOf(traceId));
         const arrived = log === undefined ? 0 : clock();
         let operation = 'no_route';
         // The key it calls with, once its route told it: beside the client its User-Agent names, who called (log/events.ts, CALLER).
@@ -1123,7 +1130,7 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
                 res.off('close', abandoned);
             }
         })().catch(() => reply(problem('internal'))).then(() => out).finally(done);
-    };
+    }, { unread });
 }
 
 /** The names a process's zone has when it is UTC, as Intl reports them. */
@@ -1210,7 +1217,7 @@ export type StartedServer = {
 };
 
 /** Starts the server on `listener`, in a process whose zone is UTC, or refuses with ProcessZoneRefused. */
-export async function startHttpServer(listener: (req: IncomingMessage, res: ServerResponse) => void, options: StartOptions): Promise<StartedServer> {
+export async function startHttpServer(listener: RequestListener | ((req: IncomingMessage, res: ServerResponse) => void), options: StartOptions): Promise<StartedServer> {
     if (!inUtc()) throw new ProcessZoneRefused(processZone());
     const bounds = { ...SERVER_BOUNDS, ...options.bounds };
     const nodeOptions = {
@@ -1236,6 +1243,8 @@ export async function startHttpServer(listener: (req: IncomingMessage, res: Serv
         if (!hostless(req)) res.writeContinue();
         listener(req, res);
     });
+    // What Node's parser refuses, which no listener of a request is told of: answered as Node answers it, with its id and its line.
+    if ('unread' in listener) server.on('clientError', listener.unread);
     server.setTimeout(bounds.socketIdleTimeoutMs);
     server.maxConnections = bounds.maxConnections;
     const host = options.host ?? '127.0.0.1';

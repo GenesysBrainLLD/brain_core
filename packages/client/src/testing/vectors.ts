@@ -605,7 +605,7 @@ const acceptance = (name: string, index: number, repeated: boolean, kept: unknow
     return { status: 202, headers: { 'content-type': 'application/json', location: `/v1/projects/${DOC.projectId}/jobs/${jobId}` }, body: { status: 'Accepted', jobId, state: 'queued', repeated } };
 };
 
-/** The core's Retry-After on its 503s (services/core/src/http/server.ts, RETRY_AFTER_SECONDS). */
+/** The core's Retry-After on a refusal whose step has its caller wait (services/core/src/http/problem.ts, RETRY_AFTER_SECONDS). */
 const RETRY_5 = { 'retry-after': '5' };
 const resolved = (answer: DocAnswer | string): DocAnswer => (typeof answer === 'string' ? NAMED[answer] as DocAnswer : answer);
 

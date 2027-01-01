@@ -3,14 +3,15 @@
 // arguments, which `ps` shows every user of the machine (docs/guide/cli-from-a-program.md): no member of the call is a flag. Its Spaces
 // are --spaces or the manifest's. The reply is printed as the SDK opened it: JSON whole, a plan asked in clear its handles' values beside
 // them; NDJSON the items of the reply's list a line each, then its other members beside the presentation on a last line, of two of one name
-// the one its data holds; text its members a line each, each value in its handle's place (output.ts, inPlace).
+// the one its data holds; text its members a line each, each value in its handle's place (output.ts, inPlace). A call the tool refused was
+// answered, so the command exits 0 whatever the format; the stderr says the refusal too, as any command's is said there (printToolRefusal).
 
 import { OPENED_TOOL_NAMES, toolOperationId } from '../../../../packages/masker-wire/src/tools.ts';
 import { CLI_COMMANDS, OPERATIONS, type ClientOperation, type OperationId } from '../../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../../packages/surface/src/jsonSchema.ts';
 import { kebab, usage } from '../args.ts';
 import { fileText, inputsOf, type CommandLine, type CommandRun, type Context, type Handler } from '../context.ts';
-import { EXIT, inPlace, printMaskedStep, printResult } from '../output.ts';
+import { EXIT, inPlace, printMaskedStep, printResult, printToolRefusal } from '../output.ts';
 
 /** The lists a tool's reply holds its rows in, the first it holds read as its list: a type's rows, records, passages, candidates. */
 const LISTS = ['rows', 'records', 'passages', 'candidates'] as const;
@@ -48,6 +49,7 @@ export function toolHandler(operation: ClientOperation): Handler<Record<string, 
             if (ctx.format !== 'ndjson') {
                 printResult(ctx.io.streams, ctx.format, ctx.format === 'text' ? inPlace(reply) : reply);
                 printMaskedStep(ctx.io.streams, ctx.format, reply);
+                printToolRefusal(ctx.io.streams, reply.data);
                 return EXIT.ok;
             }
             const { data: held, ...beside } = reply;
@@ -59,6 +61,7 @@ export function toolHandler(operation: ClientOperation): Handler<Record<string, 
             // A member beside `data` under a name `data` holds is left to JSON and text, which print both: the cursor a program asks the next page by is the data's.
             const others = Object.fromEntries(Object.entries(beside).filter(([name]) => !Object.hasOwn(data, name)));
             printResult(ctx.io.streams, 'json', { ...rest, ...others });
+            printToolRefusal(ctx.io.streams, data);
             return EXIT.ok;
         },
     };

@@ -2358,7 +2358,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
       "data": {
-       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what it cannot read.",
+       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by the name of what it cannot read.",
        "properties": {
         "app": {
          "description": "An agent's row: the app whose key, or whose end user's agent, wrote it. null for a person's row, and on an end user's record whose document the reader does not read.",
@@ -2367,6 +2367,15 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "string",
           "null"
          ]
+        },
+        "code": {
+         "description": "Beside error alone, for a program: invalid_request, document_not_found, type_not_found, record_not_found.",
+         "pattern": "^[a-z][a-z0-9_]*$",
+         "type": "string"
+        },
+        "error": {
+         "description": "The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.",
+         "type": "string"
         },
         "host": {
          "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
@@ -2379,6 +2388,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "mine": {
          "description": "Whether the read admitted it as the reader's own: its namespace, in a Space where the reader reads its own rows.",
          "type": "boolean"
+        },
+        "nextStep": {
+         "description": "Beside error alone: what its caller does next, one sentence.",
+         "type": "string"
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
@@ -5090,7 +5103,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
       "data": {
-       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what it cannot read.",
+       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by the name of what it cannot read.",
        "properties": {
         "app": {
          "description": "An agent's row: the app whose key, or whose end user's agent, wrote it. null for a person's row, and on an end user's record whose document the reader does not read.",
@@ -5099,6 +5112,15 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "string",
           "null"
          ]
+        },
+        "code": {
+         "description": "Beside error alone, for a program: invalid_request, document_not_found, type_not_found, record_not_found.",
+         "pattern": "^[a-z][a-z0-9_]*$",
+         "type": "string"
+        },
+        "error": {
+         "description": "The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.",
+         "type": "string"
         },
         "host": {
          "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
@@ -5111,6 +5133,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "mine": {
          "description": "Whether the read admitted it as the reader's own: its namespace, in a Space where the reader reads its own rows.",
          "type": "boolean"
+        },
+        "nextStep": {
+         "description": "Beside error alone: what its caller does next, one sentence.",
+         "type": "string"
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
@@ -5889,7 +5915,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
       "data": {
-       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what it cannot read.",
+       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by the name of what it cannot read.",
        "properties": {
         "app": {
          "description": "An agent's row: the app whose key, or whose end user's agent, wrote it. null for a person's row, and on an end user's record whose document the reader does not read.",
@@ -5898,6 +5924,15 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "string",
           "null"
          ]
+        },
+        "code": {
+         "description": "Beside error alone, for a program: invalid_request, document_not_found, type_not_found, record_not_found.",
+         "pattern": "^[a-z][a-z0-9_]*$",
+         "type": "string"
+        },
+        "error": {
+         "description": "The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.",
+         "type": "string"
         },
         "host": {
          "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
@@ -5910,6 +5945,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "mine": {
          "description": "Whether the read admitted it as the reader's own: its namespace, in a Space where the reader reads its own rows.",
          "type": "boolean"
+        },
+        "nextStep": {
+         "description": "Beside error alone: what its caller does next, one sentence.",
+         "type": "string"
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
@@ -6657,7 +6696,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
       "data": {
-       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what it cannot read.",
+       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by the name of what it cannot read.",
        "properties": {
         "app": {
          "description": "An agent's row: the app whose key, or whose end user's agent, wrote it. null for a person's row, and on an end user's record whose document the reader does not read.",
@@ -6666,6 +6705,15 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "string",
           "null"
          ]
+        },
+        "code": {
+         "description": "Beside error alone, for a program: invalid_request, document_not_found, type_not_found, record_not_found.",
+         "pattern": "^[a-z][a-z0-9_]*$",
+         "type": "string"
+        },
+        "error": {
+         "description": "The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.",
+         "type": "string"
         },
         "host": {
          "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
@@ -6678,6 +6726,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "mine": {
          "description": "Whether the read admitted it as the reader's own: its namespace, in a Space where the reader reads its own rows.",
          "type": "boolean"
+        },
+        "nextStep": {
+         "description": "Beside error alone: what its caller does next, one sentence.",
+         "type": "string"
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
@@ -7696,7 +7748,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
       "data": {
-       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what it cannot read.",
+       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by the name of what it cannot read.",
        "properties": {
         "app": {
          "description": "An agent's row: the app whose key, or whose end user's agent, wrote it. null for a person's row, and on an end user's record whose document the reader does not read.",
@@ -7705,6 +7757,15 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "string",
           "null"
          ]
+        },
+        "code": {
+         "description": "Beside error alone, for a program: invalid_request, document_not_found, type_not_found, record_not_found.",
+         "pattern": "^[a-z][a-z0-9_]*$",
+         "type": "string"
+        },
+        "error": {
+         "description": "The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.",
+         "type": "string"
         },
         "host": {
          "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
@@ -7717,6 +7778,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "mine": {
          "description": "Whether the read admitted it as the reader's own: its namespace, in a Space where the reader reads its own rows.",
          "type": "boolean"
+        },
+        "nextStep": {
+         "description": "Beside error alone: what its caller does next, one sentence.",
+         "type": "string"
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
@@ -10915,7 +10980,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
       "data": {
-       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what it cannot read.",
+       "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by the name of what it cannot read.",
        "properties": {
         "app": {
          "description": "An agent's row: the app whose key, or whose end user's agent, wrote it. null for a person's row, and on an end user's record whose document the reader does not read.",
@@ -10924,6 +10989,15 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "string",
           "null"
          ]
+        },
+        "code": {
+         "description": "Beside error alone, for a program: invalid_request, document_not_found, type_not_found, record_not_found.",
+         "pattern": "^[a-z][a-z0-9_]*$",
+         "type": "string"
+        },
+        "error": {
+         "description": "The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.",
+         "type": "string"
         },
         "host": {
          "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
@@ -10936,6 +11010,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "mine": {
          "description": "Whether the read admitted it as the reader's own: its namespace, in a Space where the reader reads its own rows.",
          "type": "boolean"
+        },
+        "nextStep": {
+         "description": "Beside error alone: what its caller does next, one sentence.",
+         "type": "string"
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",

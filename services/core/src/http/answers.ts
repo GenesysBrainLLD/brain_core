@@ -20,9 +20,8 @@ import type { CredentialWithdrawn } from '../repositories/clearMaterial.ts';
 import { isTransientStatementFailure } from '../repositories/statementFailures.ts';
 import { isSessionBearer } from '../session/sessions.ts';
 import type { CredentialLimiter } from './credentialLimits.ts';
-import { problem, refused, type ProblemAnswer } from './problem.ts';
+import { RETRY_AFTER_SECONDS, problem, refused, type ProblemAnswer } from './problem.ts';
 import { EDGE_CREDENTIAL_PREFIX, presentedBearer } from './requestHeaders.ts';
-import { RETRY_AFTER_SECONDS } from './server.ts';
 
 const CHALLENGE = { 'www-authenticate': 'Bearer' };
 
@@ -111,7 +110,7 @@ export function unavailable(outcome: Readonly<Record<string, unknown>>, retryAft
 
 /** The masker cannot be asked, or its model: the ingest of a clear text stops, a retry may answer. */
 export function maskerUnavailable(refusal: string): ProblemAnswer {
-    return { ...problem('masker_unavailable', {}, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal } };
+    return { ...problem('masker_unavailable'), outcome: { refusal } };
 }
 
 /**
@@ -119,7 +118,7 @@ export function maskerUnavailable(refusal: string): ProblemAnswer {
  * never the masker's absence. The outcome names the refusal; the boundary's own deadline names `deadline`.
  */
 export function maskerDeadline(refusal: string): ProblemAnswer {
-    return { ...problem('deadline_exceeded', {}, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal } };
+    return { ...problem('deadline_exceeded'), outcome: { refusal } };
 }
 
 /** The answer for any other failure: 500, and nothing of it on the wire. */

@@ -19,7 +19,7 @@ import {
     type IngestMaskAnswer, type NamedPage, type MaskingProfile, type TypedContract, type TypedSelector, type Vetoes, type WireWrap,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { configuredOrigins, envelopeBytesOf, readEnvelope, type EnvelopeHeader } from '../../../../packages/seal/src/index.ts';
-import { READ_CONE_WRITE, unknownMember } from '../../../../packages/surface/src/index.ts';
+import { READ_CONE_WRITE } from '../../../../packages/surface/src/index.ts';
 import type { IngestRejection } from '../ingest/contract.ts';
 import { typedFieldsOf, typedRecordRead } from '../ingest/document/records.ts';
 import { isApiKeyBearer, proveApiKey, type ApiKey, type ApiKeyProof } from '../keys/apiKeys.ts';
@@ -94,15 +94,13 @@ const ENVELOPE_CLOCK_CODES: ReadonlySet<string> = new Set(['envelope_not_yet_val
 function maskerFailure(error: unknown, now: () => number): RouteAnswer {
     if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
     if (error instanceof MaskerRefused) {
-        const answer = refusalAnswer(error.refusal);
+        const answer = refusalAnswer(error, 'ingest');
         if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         // A defect of the core's: the detectors of an exchange by mistake, 500 and the alarm its outcome is, and they join no table.
         if (answer.kind === 'defect') return internal({ maskerRefusal: error.refusal });
         if (ENVELOPE_CLOCK_CODES.has(answer.code)) return { ...problem(answer.code, {}, { date: new Date(now()).toUTCString() }), outcome: { refusal: error.refusal } };
-        // A record's member its contract does not hold comes by its place alone, said as every unknown member is (unknownMember).
-        const issues = error.issues?.map((issue) => (issue.position === undefined ? issue : { ...issue, message: unknownMember(issue.position) })) ?? answer.issues;
-        return refused(answer.code, issues === undefined || issues === null ? {} : { issues }, { refusal: error.refusal });
+        return refused(answer.code, answer.issues === undefined ? {} : { issues: answer.issues }, { refusal: error.refusal, ...(answer.place === undefined ? {} : { place: answer.place }) });
     }
     return thrown(error);
 }
@@ -291,7 +289,7 @@ export function createSealedIngestRoute(options: SealedIngestRouteOptions): Hand
             if ('refusal' in held) return held.refusal === 'end_user_mismatch' ? refused('end_user_mismatch') : refusedProof(held.refusal, now());
             const compact = bytes === undefined ? '' : Buffer.from(bytes).toString('latin1');
             const envelope = readEnvelope(compact, options.ingress);
-            if (!envelope.ok) return refusedEnvelope(envelope.code);
+            if (!envelope.ok) return refusedEnvelope(envelope.code, 'ingest');
             const { header } = envelope;
             // The header against the request, the credential and the key: a quick refusal, the comparison that holds being the masker's,
             // on what the core authenticated, never the header's own word.

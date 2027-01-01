@@ -138,19 +138,22 @@ output it reads to no secret's form.
   its Spaces `--spaces` or the manifest's. Names and words go in clear where the memory holds them masked: an identity as one name or the
   tag a reply wrote, a role, a filter's values, a question. An identity's name the masker takes for no one whole tag reaches the tool as no
   text, which it refuses.
-- A document's id, a type's or a field's name, a number, a day and a cursor are held to their forms (`docs/architecture/formats/client.md`): a name
-  written in one is refused before the call is sealed, `invalid_request` naming the member, and what the published forms cannot say -- a
-  cursor's Space the call does not name -- by the masker, `envelope_invalid`, exit 2 either way. A type's, a field's or a filter's name of
-  its form the catalog does not hold goes no further than the masker: the reply's `{ error }` names the member it stands in and lists the
-  catalog, never the name.
+- A document's id, a type's or a field's name, a number, a day and a cursor are held to their forms (`docs/architecture/formats/client.md`):
+  a name written in one is refused before the call is sealed, `invalid_request` naming the member, and what the published forms cannot say
+  -- a cursor's Space the call does not name -- by the masker, `envelope_invalid`, naming it in the same words, exit 2 either way. A type's,
+  a field's or a filter's name of its form the catalog does not hold goes no further than the masker: the reply's `{ error }` names the
+  member it stands in and lists the catalog, never the name.
 - A Space of the call that the reader may not read refuses it: `not_a_member` (exit 4), or `space_not_found` (exit 5) for the project's
   owner or an administrator, and for a Space of one of a key's cones that is gone; the problem's `spacePositions` names its position in the
   call's Spaces, from 0, never the Space.
-- The reply is `{ data, presentation }`, `data` the tool's reply masked as stored, or `{ error }`, the call refused by the tool by the name
-  of what it cannot read, with exit 0: the call was answered. In JSON the reply whole; in NDJSON the items of the reply's list -- its rows,
-  records, passages or candidates -- a line each, then its other members beside the presentation on a last line, where `data`'s keep their
-  names: one a later release puts beside `data` under a name `data` holds is not on that line, but in JSON and in text; in text its members
-  a line each. A page's `next_cursor` goes back as the call's `cursor`.
+- The reply is `{ data, presentation }`, `data` the tool's reply masked as stored, or `{ error, code, nextStep }`, the call refused by the
+  tool, with exit 0: the call was answered. `error` names what it cannot read, in a sentence for a model; `code` is a program's:
+  `document_not_found`, `type_not_found` and `record_not_found` for what is not there or the key may not read, `invalid_request` for a call
+  to be written otherwise. The standard error says the refusal too, `gb: the tool refused the call: <code>: <error>`, and its next step. A
+  core of 1.0.x answers `{ error }` alone. In JSON the reply whole; in NDJSON the items of the reply's list -- its rows, records, passages or
+  candidates -- a line each, then its other members beside the presentation on a last line, where `data`'s keep their names: one a later
+  release puts beside `data` under a name `data` holds is not on that line, but in JSON and in text; in text its members a line each. A
+  page's `next_cursor` goes back as the call's `cursor`.
 - `gb tools private` takes one plan, `{ "steps": [...] }`, its steps the agent's computation, an earlier step's result named
   `{"step": n}`; its reply a step each, a handle with its kind and size where the step depends on a value, a value or rows in clear where
   it is public; no handle names a result of another call. Asked in clear, each handle's value or why it stays a handle stands beside it.
@@ -190,10 +193,25 @@ output it reads to no secret's form.
 - A refusal is the command's structured result. On the standard output, the problem as one JSON value with `code`, `action`, `retryable`,
   `status` (the core's; null for a refusal of the CLI's own, made before any request or after one, as `transport_failed`, `response_invalid`
   and `credential_not_stored` are), `title`, and `detail`, `requestId` and `exhausted` (the CLI spent its retries on it) when it has them,
-  and `nextStep`, its cause's. On the standard error, a line `gb: <code>: <detail>` first; then, for a 400 or the CLI's own refusal of one,
-  a line `gb: issue: <in> <name>: <code>` for each of its issues; `gb: to recover: <command>` where a store did not take or did not confirm
-  a credential, or `gb: to recover, <path> a new file of yours: <template>` where only a template can be given; and last `gb: next step:
+  and `nextStep`, its cause's. On the standard error, a line `gb: <code>: <detail>` first; then, whatever the status, a line for each of its
+  issues, `gb: issue: body <path>: <code>: <message>` or `gb: issue: <in> <name>: <code>: <message>`, a message where the issue has one, and
+  after it, of a type refused for the words of its texts ([Agents working together](agents-together.md#the-types-they-share)), the very
+  words, `"…"`, which the command sent and the problem does not hold; `gb: to report it, this request's id: <requestId>` where an answer
+  named it, as every answer of a core of 1.1 or later does; `gb: to recover: <command>` where a store did not take or did not confirm a
+  credential, or `gb: to recover, <path> a new file of yours: <template>` where only a template can be given; and last `gb: next step:
   <step>`. And the exit status of its class.
+- **A write whose answer was lost**, or refused by the client, may have been made. Its refusal then holds in `write` what it was sent under
+  -- `idempotencyKey`, a memory's `memoryId` or a turn's `message`, the speaker's `zone` --, and its next step says the flags that the line
+  lacks: `give the same line again soon with --idempotency-key … --memory-id … --zone …, and it is the same write; much later, look first
+  at what is there`. A memory's key is forgotten a day after its job ended, and the line then writes its next version ([A request sent
+  twice](promises.md#a-request-sent-twice)). Four have no `write`:
+  - a deletion, which takes no key: look first at what is there;
+  - the making of an API key, `gb keys create` and `gb keys adopt`: each run makes the client's key anew, so that the same line is another
+    request, and the secret went with the answer. Its next step is one: wait, list the keys, and look for the `clientKeyThumbprint` it says.
+    Where a key has it, the line it gives ends that key and stores another in its place, with all that the command asked for; where none
+    has, the key was not made, and the line may be given again; where the list does not tell, stop;
+  - a write that a signal cuts, told as a failure of the CLI's own, `internal`, which may have been made too: look first at what is there;
+  - a write refused before it was sent, as where the masker's certificates could not be read: its next step says that it was not made.
 - The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
   another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
   release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5

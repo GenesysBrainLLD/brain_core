@@ -16,7 +16,7 @@ import { encryptReply, readReplyKey } from '../../../../packages/seal/src/index.
 import { IdentityListBodyRead } from '../../../../packages/surface/src/index.ts';
 import { presentedDigest } from '../bearer/bearerSecret.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
-import { refusalAnswer } from '../masker/refusals.ts';
+import { refusalKind } from '../masker/refusals.ts';
 import { AdministrationReadFailure, factsRefusal, readAdministrationCaller } from '../repositories/administration.ts';
 import { CredentialWithdrawn, materialFor, type ClearRead } from '../repositories/clearMaterial.ts';
 import { IdentityListFailure, readEdgeListCaller, readIdentityList, type IdentityListRead } from '../repositories/identityList.ts';
@@ -64,7 +64,7 @@ function failed(error: unknown, now: () => number): RouteAnswer {
     if (error instanceof CredentialWithdrawn) return withdrawn(error);
     if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
     if (error instanceof MaskerRefused) {
-        const answer = refusalAnswer(error.refusal);
+        const answer = refusalKind(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
         // The proof's window, past by the time the masker read it: as the boundary answers it, with the Date its client signs again by.

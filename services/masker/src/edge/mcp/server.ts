@@ -144,6 +144,21 @@ export function rpcRefusal(answer: EdgeAnswer, id?: unknown): EdgeAnswer {
     return { ...answer, ...rpcError(answer.status, id, rpc, { message: problemOf(code).title, nextStep: sentAgain(answer, code) }, { code, ...(issues === undefined ? {} : { issues }) }) };
 }
 
+/**
+ * An answer of the hosted MCP's that refuses -- JSON-RPC's error, or a tool's result -- with the request's id in it, `requestId`, beside what it
+ * says: an MCP's host shows neither its person nor its model the header every answer names it by. Any other answer as it is.
+ */
+export function rpcNamed(answer: EdgeAnswer, requestId: string): EdgeAnswer {
+    if (answer.rpc !== true) return answer;
+    const body = answer.body as Readonly<Record<string, unknown>>;
+    const error = body.error as { readonly data?: object } | undefined;
+    if (error !== undefined) return { ...answer, body: { ...body, error: { ...error, data: { ...error.data, requestId } } } };
+    const result = body.result as { readonly isError?: unknown; readonly content?: ReadonlyArray<{ readonly text: string }> } | undefined;
+    if (result?.isError !== true) return answer;
+    const content = result.content!.map(({ text, ...part }) => ({ ...part, text: JSON.stringify({ ...JSON.parse(text) as object, requestId }) }));
+    return { ...answer, body: { ...body, result: { ...result, content } } };
+}
+
 /** A header's value as sent: MCP-Protocol-Version's and Mcp-Method's, which the transport takes in no other form. */
 const headerValue = (headers: IncomingHttpHeaders, name: string): string | undefined => (typeof headers[name] === 'string' ? headers[name] : undefined);
 
@@ -199,15 +214,20 @@ export function createHostedMcp(options: HostedMcpOptions) {
     };
     /** The 401 of a credential the core refused -- another audience's, ended, revoked, minted by no one --, with the challenge. */
     const reauthorize = (answer: EdgeAnswer): EdgeAnswer => ({ ...answer, headers: { ...answer.headers, 'www-authenticate': refusedChallenge } });
+    /** What a tool's answer tells the edge's line, as the REST edge's names it: its refusal, the place of a payload off its form, the audit line released behind it. */
+    const toldLine = ({ refusal, place, released }: Pick<EdgeAnswer, 'refusal' | 'place' | 'released'>) => ({
+        ...(refusal === undefined ? {} : { refusal }), ...(place === undefined ? {} : { place }), ...(released === undefined ? {} : { released }),
+    });
     /**
-     * A tool's work answered: its result, and the refusal and the audit line released behind it for the line, as the REST edge's line names
-     * them; or, where the core refused the credential, the 401 with the challenge, which tells the host to be authorized again (the
-     * specification's authorization), never a result it would read as the tool's.
+     * A tool's work answered: its result, and what the line tells of it; or, where the core refused the credential, the 401 with the
+     * challenge, which tells the host to be authorized again (the specification's authorization), never a result it would read as the tool's.
      */
     const worked = (tool: HostedTool, answer: EdgeAnswer, coreCalls: number) => (answer.status === 401 ? { error: reauthorize(answer), coreCalls }
-        : { result: answeredResult(answer, calledAgain(tool, answer)), coreCalls, ...(answer.refusal === undefined ? {} : { refusal: answer.refusal }), ...(answer.released === undefined ? {} : { released: answer.released }) });
+        : { result: answeredResult(answer, calledAgain(tool, answer)), coreCalls, ...toldLine(answer) });
+    /** Arguments the edge's reader refused, before any call of the core's: the tool's to give again, and what the line tells of them. */
+    const unread = (tool: HostedTool, answer: EdgeAnswer) => ({ result: answeredResult(answer, toolArgumentsStep(String(tool.definition.name))), coreCalls: 0, ...toldLine(answer) });
 
-    async function callTool(params: Readonly<Record<string, unknown>>, digest: string, lengthen: () => void, signal: AbortSignal, clock?: EdgeClock): Promise<{ readonly result: Readonly<Record<string, unknown>>; readonly coreCalls: number; readonly refusal?: string; readonly released?: string } | { readonly error: EdgeAnswer; readonly coreCalls: number }> {
+    async function callTool(params: Readonly<Record<string, unknown>>, digest: string, lengthen: () => void, signal: AbortSignal, clock?: EdgeClock): Promise<{ readonly result: Readonly<Record<string, unknown>>; readonly coreCalls: number; readonly refusal?: string; readonly place?: string; readonly released?: string } | { readonly error: EdgeAnswer; readonly coreCalls: number }> {
         const tool = tools.find((t) => t.definition.name === params.name);
         // A tool this server does not hold named by its place, params.name, never as written: the host's text, a model's among it.
         if (tool === undefined) return { error: rpcError(200, undefined, RPC.invalidParams, MCP_REFUSALS.tool), coreCalls: 0 };
@@ -232,7 +252,7 @@ export function createHostedMcp(options: HostedMcpOptions) {
         if (tool.operationId === 'edgeSearch') {
             const { projectId, ...body } = args;
             const read = readEdgeSearch(body);
-            if (!read.ok) return { result: answeredResult(read.answer, toolArgumentsStep(String(tool.definition.name))), coreCalls: 0 };
+            if (!read.ok) return unread(tool, read.answer);
             const searched = await edgeSearch(options.work, { digest, audience: 'edge-mcp', projectId: String(projectId), consent: read.consent, payload: read.payload, lengthen }, signal);
             return worked(tool, searched.answer, searched.coreCalls);
         }
@@ -241,7 +261,7 @@ export function createHostedMcp(options: HostedMcpOptions) {
         const { projectId, spaceId, ...body } = args;
         const minted = mintedPair();
         const read = readEdgeIngest({ ...MCP_WRITING, ...body, memoryId: minted.memoryId });
-        if (!read.ok) return { result: answeredResult(read.answer, toolArgumentsStep(String(tool.definition.name))), coreCalls: 0 };
+        if (!read.ok) return unread(tool, read.answer);
         const ingested = await edgeIngest(options.work, {
             digest, audience: 'edge-mcp', projectId: String(projectId), spaceId: String(spaceId), idempotencyKey: minted.idempotencyKey, payload: read.payload as IngestPayload,
             ...(clock === undefined ? {} : { clock }),
@@ -319,10 +339,7 @@ export function createHostedMcp(options: HostedMcpOptions) {
             if (method === 'tools/call') {
                 const called = await callTool(params, credential.digest, request.lengthen, signal, request.clock);
                 if ('error' in called) return done(called.error.rpc === true ? { ...called.error, body: { ...(called.error.body as object), id } } : called.error, called.coreCalls);
-                return done({
-                    ...answered(called.result), ...(called.refusal === undefined ? {} : { refusal: called.refusal }),
-                    ...(called.released === undefined ? {} : { released: called.released }),
-                }, called.coreCalls);
+                return done({ ...answered(called.result), ...toldLine(called) }, called.coreCalls);
             }
             // A status of its own in today's revision; an older host reads a 404 as its session's end, and a request's error under 200 alone.
             return done(today ? rpcError(404, id, RPC.methodNotFound, MCP_REFUSALS.method) : rpcError(200, id, RPC.methodNotFound, MCP_REFUSALS.olderMethod));

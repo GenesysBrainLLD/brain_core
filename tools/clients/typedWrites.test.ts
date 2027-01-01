@@ -15,6 +15,8 @@ import { serveMcp } from '../../apps/cli/src/mcp/server.ts';
 import { describeCommand } from '../../apps/cli/src/commands/describe.ts';
 import { PATTERNS } from '../../apps/cli/src/context.ts';
 import { ownFlags } from '../../apps/cli/src/main.ts';
+import { Refusal, printRefusal } from '../../apps/cli/src/output.ts';
+import { heldWords } from '../../packages/surface/src/heldWords.ts';
 import { extractedVersion } from './testing/catalog.ts';
 import { ok, personMakesAgent, personMakesWorkspace } from './testing/person.ts';
 import { PERSON, clientsWorld, type ClientsWorld } from './testing/world.ts';
@@ -134,6 +136,44 @@ async function catalogOf(world: ClientsWorld, projectId: string): Promise<Record
         pg_catalog.to_jsonb(t) - ARRAY['type_id', 'type_name', 'created_at'] AS row FROM core.record_types t WHERE project_id = ${projectId} AND origin = 'declared' ORDER BY 1`;
     return Object.fromEntries(rows.map(({ at, row }) => [at, row]));
 }
+
+// @lesson -- red with the CLI printing an issue as the core wrote it, no word beside it (apps/cli/src/output.ts, printRefusal), or with the
+// words on its stdout: who wrote "helpdesk" is told its text names a person, and finds none in it; or a program's log keeps the word.
+test('@lesson through the CLI: a type refused for a common word read as a name shows who wrote it the very words, beside where they stand and as what they were read, on the stderr alone, in JSON and in text; the core\'s answer, its lines and the masker\'s never hold them', async (t) => {
+    const world = await clientsWorld(t, { double: { names: [{ surface: 'Quarrowdesk', category: 'organization' }] } });
+    await personMakesWorkspace(world);
+    const contract = {
+        name: 'support_ticket', description: '\u{1F9FE} A ticket of the Quarrowdesk, and its state.',
+        fields: [{ name: 'ticket', type: 'string', description: 'Its number.', required: true }, { name: 'note', type: 'string', description: 'What the Quarrowdesk wrote.', required: false },
+            { name: 'paid_by', type: 'number', description: 'The card it was paid by.', required: false, default: 4111111111111111 }],
+        unitKey: ['ticket'], subject: [['ticket']], succession: 'state',
+    };
+    const lines = [
+        `gb: issue: body /description: holds_tag: from code point 18 up to 29, counted from 0: read as an organization's name: "Quarrowdesk"`,
+        `gb: issue: body /fields/1/description: holds_tag: from code point 9 up to 20, counted from 0: read as an organization's name: "Quarrowdesk"`,
+        'gb: issue: body /fields/2/default: holds_tag: read as a card\'s number: "4111111111111111"',
+    ];
+    for (const format of [[], ['--format', 'text']]) {
+        const run = await world.gb(['--admin', ...format, ...declaring(contract)]);
+        assert.equal(run.status, 2, `${run.stdout}${run.stderr}`);
+        assert.deepEqual(run.stderr.split('\n').filter((line) => line.startsWith('gb: issue: ')), lines, run.stderr);
+        assert.ok(run.stdout.includes('type_holds_data') && !/Quarrowdesk|4111111111111111/u.test(run.stdout), run.stdout);
+    }
+    assert.ok(!/Quarrowdesk|4111111111111111/u.test(JSON.stringify(world.h.lines)), 'no line of the core\'s');
+    assert.equal(Object.keys(await catalogOf(world, (await world.h.scratch.sql<Array<{ id: string }>>`SELECT project_id AS id FROM core.projects`)[0]!.id)).length, 0, 'nothing written');
+});
+
+// @lesson -- red with a type's id printed as the words read in it (apps/cli/src/output.ts, printRefusal): of a next version, named by its type's id,
+// the name read is the catalog's, and who declares it would look for an organization in `typ_...`.
+test('@lesson of a next version refused for the name the catalog gives its type, the id its line names it by is none of the words; a field\'s name is', () => {
+    const issue = (path: string) => ({ path, code: 'identifier_masked', message: heldWords('ORGANIZATION') });
+    const refused = new GenesysBrainError({ code: 'type_holds_data', action: 'fix_request', retryable: false, status: 422, title: 'TEST', problem: { issues: [issue('/typeId'), issue('/fields/0/name')] } });
+    let said = '';
+    printRefusal({ out: () => {}, err: (text) => { said += text; } }, 'json', new Refusal(refused, { typeId: `typ_${'0a'.repeat(12)}`, fields: [{ name: 'quarrowdesk' }] }));
+    assert.deepEqual(said.split('\n').filter((line) => line.startsWith('gb: issue: ')), [
+        "gb: issue: body /typeId: identifier_masked: read as an organization's name", 'gb: issue: body /fields/0/name: identifier_masked: read as an organization\'s name: "quarrowdesk"',
+    ], said);
+});
 
 // @lesson -- red with a list of objects or of lists parted at its commas (apps/cli/src/args.ts): every declaration by the CLI refused 400, each
 // field a text; and with a type's version under --version, the CLI's own (main.ts, RENAMED): nothing sent, exit 0, the type left open.

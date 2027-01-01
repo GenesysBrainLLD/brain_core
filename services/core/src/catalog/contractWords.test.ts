@@ -182,9 +182,9 @@ test("@lesson a form of the rule the words hold none of throws where they are ma
 });
 
 // @lesson -- red with the walk joining what the rule holds apart, or parting what it holds together (contractWords.ts, required): a check of
-// another value's member said as the object's, the members out of the object's order, a run of cases on past its value or cut within it,
-// a name said as the field of another value's type.
-test('@lesson the walk on other rules: an object holds the checks right after it of its own members alone, in its order; a run of cases holds one value; a name pairs with its own type', () => {
+// another value's member said as the object's, or as this part's own (subject), the members out of the object's order, a run of cases on past
+// its value or cut within it, a name said as the field of another value's type.
+test('@lesson the walk on other rules: an object holds the checks right after it of its own members alone, in its order; another part\'s member is said with that part; a run of cases holds one value; a name pairs with its own type', () => {
     const words = (steps: readonly RuleStep[]): string => {
         try {
             return wording().contractWords(ruled('reference', steps)).reference;
@@ -197,7 +197,8 @@ test('@lesson the walk on other rules: an object holds the checks right after it
     const withB: RuleStep = { when: { hasKey: 'b', of: OWN }, then: [{ require: { json: 'array', of: member(OWN, 'b') } }] };
     assert.equal(words([object, a, withB]), 'reference: {a: true or false; b?: a list}', "the control: each member with its own checks");
     assert.equal(words([object, withB, a]), 'reference: {a: true or false; b?: a list}', "in the object's order");
-    assert.equal(words([object, { require: { json: 'boolean', of: member(OTHER, 'a') } }]), 'reference: {a, b?}; a true or false', "another value's member");
+    assert.equal(words([object, { require: { json: 'boolean', of: member(OTHER, 'a') } }]), "reference: {a, b?}; succession's a true or false", "another value's member");
+    assert.equal(words([{ require: { not: { same: [member(OWN, 'a'), member({ arg: 'personal_values' }, 'a')] } } }]), "reference: a and personalValues's a apart", 'its own by its name alone, and another part\'s with that part');
     assert.equal(words([object, { when: { hasKey: 'b', of: OTHER }, then: [{ require: { json: 'array', of: OWN } }] }]), 'reference: {a, b?}; succession with b: a list',
         "a with of another value");
     const when = (of: RuleValue, among: string, kind: 'array' | 'boolean'): RuleStep => ({ when: { among: [among], of }, then: [{ require: { json: kind, of: OWN } }] });

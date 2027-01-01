@@ -15,7 +15,7 @@ import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { PROJECT_ID, type KeyMintAnswer, type KeyMintRequest } from '../../../../packages/masker-wire/src/index.ts';
 import { ProjectCreate, SpaceCreate } from '../../../../packages/surface/src/schemas/projects.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
-import { refusalAnswer } from '../masker/refusals.ts';
+import { refusalKind } from '../masker/refusals.ts';
 import { AdministrationReadFailure, readAdministrationCaller } from '../repositories/administration.ts';
 import { PostgresSessionStore, SessionStoreFailure } from '../repositories/authenticationSessions.ts';
 import { EnclaveWrapStoreFailure, WrapAlreadyMinted } from '../repositories/enclaveWraps.ts';
@@ -81,7 +81,7 @@ export type CreationRouteOptions = {
 function mintFailure(error: unknown): RouteAnswer {
     if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
     if (error instanceof MaskerRefused) {
-        const answer = refusalAnswer(error.refusal);
+        const answer = refusalKind(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
         // The core named the scope: a refusal of it is the core's defect, 500 and the alarm its outcome is.

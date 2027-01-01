@@ -1,11 +1,15 @@
 // How the core answers a refusal of the masker's: a refusal that names a defect of the core stays off the wire. What the client can
-// correct is its own code; what says the core mixed requests, scopes or epochs up is 500, its reason in the outcome, the alarm: those
-// are the detectors of an exchange by mistake, and they join no table (`wrap_unopenable`, `scope_mismatch`). A content the masker
-// cannot seal is past its bound, its cause named by the member it read. No refusal carries a word of content.
+// correct is its own code, and of a payload off its form the place the masker named, said in the surface's words for it
+// (packages/surface/src/payloadForms.ts): all that the core learns of what it cannot open. What says the core mixed requests, scopes or
+// epochs up is 500, its reason in the outcome, the alarm: those are the detectors of an exchange by mistake, and they join no table
+// (`wrap_unopenable`, `scope_mismatch`). A content the masker cannot seal is past its bound, its cause named by the member it read. No
+// refusal carries a word of content.
 
-import type { MaskerRefusal } from '../../../../packages/masker-wire/src/index.ts';
-import type { ProblemCode } from '../../../../packages/surface/src/index.ts';
+import { placesOf, type MaskerRefusal, type RecordRefusal } from '../../../../packages/masker-wire/src/index.ts';
+import { unknownMember, type ProblemCode } from '../../../../packages/surface/src/index.ts';
+import { markIssue, payloadIssue, placeLogged, type PayloadName } from '../../../../packages/surface/src/payloadForms.ts';
 import type { BodyIssue } from '../http/problem.ts';
+import type { MaskerRefused } from './channel.ts';
 
 /**
  * What the route does with a refusal: the problem it answers with; a defect of the core's, 500 and an alarm; the masker unavailable, a 503 that
@@ -18,8 +22,8 @@ export type RefusalAnswer =
     | { readonly kind: 'unavailable' }
     | { readonly kind: 'deadline' };
 
-/** A search's mark refused, its reason the issue of `clear_refused`: the client's to correct, the same as the edge answers it. */
-const markRefused = (reason: string): RefusalAnswer => ({ kind: 'problem', code: 'clear_refused', issues: [{ path: '/clear', code: reason }] });
+/** A search's mark refused, its reason the issue of `clear_refused`: the client's to correct, the same as the edge answers it. Its pad's, which the sealed door alone takes, is said at its own place. */
+const markRefused = (reason: string): RefusalAnswer => ({ kind: 'problem', code: 'clear_refused', issues: [markIssue(reason)] });
 
 const ANSWER: Readonly<Record<MaskerRefusal, RefusalAnswer>> = {
     clear_invalid: markRefused('invalid'),
@@ -52,8 +56,7 @@ const ANSWER: Readonly<Record<MaskerRefusal, RefusalAnswer>> = {
     idempotency_key_missing: { kind: 'problem', code: 'envelope_invalid' },
     scope_malformed: { kind: 'problem', code: 'envelope_invalid' },
     payload_invalid: { kind: 'problem', code: 'envelope_invalid' },
-    // A search's fields off their closed list, the client's to correct: the sealed payload's member named by its place, never what it holds.
-    fields_invalid: { kind: 'problem', code: 'envelope_invalid', issues: [{ path: '/fields', code: 'fields_invalid' }] },
+    fields_invalid: { kind: 'problem', code: 'envelope_invalid' },
     // A memory id of the reserved form, the core's own: the client's to correct, by its own code, as the masked form answers it.
     memory_id_reserved: { kind: 'problem', code: 'memory_id_reserved' },
     // A speaker's zone off its bounds, a write's payload's or a turn's header's: the client's to correct, by its own code, as the masked form answers it.
@@ -121,9 +124,26 @@ const ANSWER: Readonly<Record<MaskerRefusal, RefusalAnswer>> = {
     model_stopped: { kind: 'defect' },
 };
 
-/** A refusal's answer, an issue of the client's content named by the member it sent it in: a page's `/content`, a question's `/question`. */
-export function refusalAnswer(refusal: MaskerRefusal, member: '/content' | '/question' = '/content'): RefusalAnswer {
+/** The member a payload's content is, where its masking is past a bound: a write's, a turn's, a search's; a tool's, whose texts are many, the payload whole. */
+const CONTENT_OF: Readonly<Partial<Record<PayloadName, string>>> = { ingest: '/content', chat: '/text', search: '/question' };
+
+/** What a route does with a refusal by its code alone: the problem, with no place, a defect, a wait. */
+export const refusalKind = (refusal: MaskerRefusal): RefusalAnswer => ANSWER[refusal];
+
+/**
+ * A refusal's answer, of a payload of `of`: its issues the places the masker named in it, in the surface's words -- a record's member its
+ * contract does not hold by its place alone, as every unknown member is said --; else its code's, of the member its content is. And the place
+ * its line names.
+ */
+export function refusalAnswer({ refusal, issues }: Pick<MaskerRefused, 'refusal' | 'issues'>, of: PayloadName): RefusalAnswer & { readonly place?: string } {
     const answer = ANSWER[refusal];
-    if (answer.kind !== 'problem' || answer.issues === undefined || member === '/content') return answer;
-    return { ...answer, issues: answer.issues.map((issue) => (issue.path === '/content' ? { ...issue, path: member } : issue)) };
+    if (answer.kind !== 'problem') return answer;
+    const places = placesOf(issues);
+    if (places !== null) {
+        return { ...answer, issues: places.flatMap((one) => (answer.code === 'clear_refused' ? markIssue('invalid', '/pad') : payloadIssue(of, one)) ?? []), ...(places[0] === undefined ? {} : { place: placeLogged(places[0]) }) };
+    }
+    if (issues !== null) {
+        return { ...answer, issues: (issues as readonly RecordRefusal[]).map((issue) => (issue.position === undefined ? issue : { ...issue, message: unknownMember(issue.position) })) };
+    }
+    return answer.issues === undefined ? answer : { ...answer, issues: answer.issues.map((issue) => (issue.path === '/content' ? { ...issue, path: CONTENT_OF[of] ?? '' } : issue)) };
 }

@@ -1,5 +1,14 @@
 {
  "components": {
+  "headers": {
+   "RequestId": {
+    "description": "The id of this HTTP request, on every answer: what its caller reports a refusal by, and whoever runs the installation finds its line in the log by (deploy/README.md, section 7). Of the form of the id a person's request has (askErasure, askVeto: requestId in their answers), and never one.",
+    "schema": {
+     "pattern": "^req_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   }
+  },
   "responses": {
    "BoundaryProblem": {
     "content": {
@@ -16,6 +25,9 @@
       "schema": {
        "type": "string"
       }
+     },
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
      },
      "Retry-After": {
       "description": "With 503 deadline_exceeded: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
@@ -48,7 +60,19 @@
       }
      }
     },
-    "description": "A refusal: application/problem+json (RFC 9457)."
+    "description": "A refusal: application/problem+json (RFC 9457).",
+    "headers": {
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
+     },
+     "Retry-After": {
+      "description": "With a refusal whose nextStep names it, as 429 rate_limited, 409 space_rekeying and a 503 to be asked again: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
+      "schema": {
+       "minimum": 0,
+       "type": "integer"
+      }
+     }
+    }
    }
   },
   "schemas": {
@@ -223,7 +247,7 @@
            "type": "string"
           },
           "position": {
-           "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name.",
+           "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name; beside another code of a payload, that of a member under a name of the request's own. Of type_holds_data, whose path is a text: the place, from 0, of the first code point of the words the message says, which says the one after their last too: never the words.",
            "minimum": 0,
            "type": "integer"
           }
@@ -391,7 +415,12 @@
         }
        }
       },
-      "description": "Admitted: the ticket and what the masking carries."
+      "description": "Admitted: the ticket and what the masking carries.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -482,7 +511,12 @@
         }
        }
       },
-      "description": "The credential live."
+      "description": "The credential live.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -556,7 +590,12 @@
         }
        }
       },
-      "description": "The page."
+      "description": "The page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -639,7 +678,12 @@
         }
        }
       },
-      "description": "The job."
+      "description": "The job.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -728,7 +772,12 @@
         }
        }
       },
-      "description": "The rows."
+      "description": "The rows.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -810,7 +859,12 @@
         }
        }
       },
-      "description": "Admitted: the ticket and what the masking carries."
+      "description": "Admitted: the ticket and what the masking carries.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -894,7 +948,12 @@
         }
        }
       },
-      "description": "The Spaces."
+      "description": "The Spaces.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -1002,6 +1061,9 @@
       },
       "description": "Enqueued, or the same operation asked again.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "description": "The job's state on the core's public plane, /v1/projects/{projectId}/jobs/{jobId}: a reference resolved against the core's public origin, not the internal listener's, which serves no job's state.",
         "schema": {

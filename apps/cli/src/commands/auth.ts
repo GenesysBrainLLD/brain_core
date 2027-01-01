@@ -27,7 +27,7 @@ import {
     type Handler, type Io,
 } from '../context.ts';
 import { credentialLines, sayEmptyCredentials } from '../emptyKeys.ts';
-import { EXIT, failureOf, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
+import { EXIT, failedHere, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
 import {
     CREDENTIALS_FILE, KEYCHAIN_SERVICE, edgeTokenAccount, readFromKeychain, sessionAccount, storeInKeychain, type Stored, type StoredCredential,
 } from '../store.ts';
@@ -298,7 +298,7 @@ function endingSaid(ctx: Context, { ended, left }: Ending, whose = ''): GenesysB
 
 /** A failure that is none of the client's refusals, as the refusal of a command that ends sessions: the signal that stopped it, or the CLI's own. */
 const interrupted = (ctx: Context, error: unknown): GenesysBrainError => (ctx.io.signal.aborted ? refusedHere('interrupted', 'none', 'The command was interrupted', 'a signal stopped it')
-    : refusedHere('internal', 'none', 'The CLI failed', failureOf(error) ?? undefined));
+    : failedHere(error));
 
 /** What may be left of the administrator's sessions said on the stderr, by a command that did what it is for: its exit status is not theirs. */
 function sayLeft(ctx: Context, left: GenesysBrainError | null): void {

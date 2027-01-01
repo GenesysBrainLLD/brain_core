@@ -61,6 +61,27 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   for the next page, `--cursor`.
 - `gb auth rotate-key` rotates a session kept in a file too, the one `GB_CREDENTIALS` names, into a new file, `--out <path>`. No file is
   written over: the one that kept the session is left to you to delete, and its key proves the session no more.
+- **A sealed request that is off its form says where.** The core answered `envelope_invalid`, seal it again, whichever member was wrong. Its
+  `issues` name that member now, and the form that stands there, as the edge says it of a request in clear; a name of the request's own, such
+  as a field's under `where`, by its place, `position`. Nothing of what was sent is in the answer or in the log. The SDKs refuse in the same
+  words what they hold before they seal. Their error's `problem` holds those issues then, and its `status`, null as before, says that the core
+  answered nothing.
+- **A type refused for a word says which.** A common word may be read as a name, such as `helpdesk` as an organization's, and
+  `type_holds_data` gave the path of the whole text. Each issue says now where in it the words stand and what they were read as, and of the
+  names which one. `gb types declare` prints the words beside it, from what it sent: the answer and the log never hold them.
+- **A program can read why a tool refused its call.** Beside `error`, its words for a model, the reply's `data` holds a `code` --
+  `document_not_found`, `type_not_found`, `record_not_found`, or `invalid_request` for a call to be written otherwise -- and a `nextStep`.
+  It is still an answer, 200, and `gb tools` exits 0: it says the refusal on the standard error too.
+- **Every answer names its request.** The core and the edge write `GB-Request-Id` on each, a success too, and by it whoever runs the
+  installation [finds the request's line in the
+  log](https://github.com/GenesysBrainLLD/brain_core/blob/main/deploy/README.md#7-what-the-processes-ask-of-the-deployment). Both SDKs give it
+  as `requestId`, `gb` prints it with a refusal, and a refusal at an MCP server holds it. A failure of `gb`'s own, or of its MCP server's,
+  which no request's id names, has you report what it says.
+- **A write whose answer never came can be made again as the same write.** The SDKs' refusal holds in `write` what it was sent under, given by
+  the call or made by the client: its Idempotency-Key, the memory's or the message's id, the zone. Made again soon with them it is the same
+  write; much later, look first at what is there: an ingest's key is forgotten a day after its job ends. `gb` says the flags to add to the
+  line. Of an API key, whose secret went with the answer, it says how to know it in the list, and the line that ends it and stores another in
+  its place. A write refused before it was sent says that it was not made.
 
 ### Changed
 
@@ -129,6 +150,23 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   version that is over are now taken into none, and each answer says `version` 0: look at it after a resumption.
 - `gb memories ingest --document`, refused for a version that is open, names a line that it takes, and how many pages it sends again.
 - `--wait`, ended by a page that another key sent, says that the document was sent, and which key follows it.
+- A refusal whose step says to wait for its `Retry-After` carries one, at the core and at the edge: `space_rekeying` had none, and the edge's
+  `deadline_exceeded` neither. The clients wait the five seconds it says before they ask again.
+- `gb` says on the standard error where each issue of a refusal stands, whatever its status: of a `413` or a `422` it told none.
+- **A type of which more than 16 texts name somebody or hold a value is refused as one of fewer**, `422 type_holds_data`, by the first of
+  them, and `gb types declare` exits 2. It was answered `500 internal`, exit 1.
+- The Python SDK takes a whole number written with its point, `2.0`, wherever it takes one, as the TypeScript SDK does: it refused a
+  document's stop handed back so.
+- `./tools/up` ends in one line that says what to do where it may not read a file of its folder, or the disk fills as it writes one: it
+  ended in a trace. Ports it cannot read are not drawn anew, which left `gb`'s profile on the old ones. Where another run holds the folder, it
+  says how to tell whose that run is; and of the processes that a killed one left, it does so by their numbers alone: the command it gave
+  printed the whole environment of each.
+- The command that recovers an API key its store did not take, `credential_not_stored`, or an adoption's answered once already, keeps the name
+  the key was asked with and its end, an adopted key's the old one's: the key it put in its place had no name, and ended 90 days later.
+- The API's description says what is so. Of `deleteMessage`, that every later answer of the thread is retired, whether it read the turn or
+  not, and of other threads those that rest on a version of the catalog that goes with it. Of the `records` tool, that a filter's value is
+  masked as its rows write it, and not as a question. Of `records_invalid`, what to do where an issue is `crossed`, the datum that runs over
+  two values written whole in one, and the bounds of a record past one, `key_too_long` and `subjects_past_bound`.
 
 ## [1.0.3] - 2026-12-30
 

@@ -9208,7 +9208,11 @@
      "action": "none",
      "status": null,
      "exhausted": false
-    }
+    },
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -9245,7 +9249,11 @@
      "action": "none",
      "status": null,
      "exhausted": false
-    }
+    },
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -9331,7 +9339,11 @@
      "action": "none",
      "status": 409,
      "exhausted": false
-    }
+    },
+    "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -9402,7 +9414,11 @@
      "action": "none",
      "status": null,
      "exhausted": false
-    }
+    },
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -9792,7 +9808,11 @@
      "action": "none",
      "status": 409,
      "exhausted": false
-    }
+    },
+    "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -14054,7 +14074,7 @@
    }
   },
   {
-   "name": "a 404 whose GB-Request-Id is of no person request's form, the one request id the core mints: its problem read, no request's id carried",
+   "name": "a 404 whose GB-Request-Id is of another form than a request's id: its problem read, no request's id carried",
    "operationId": "getJob",
    "credential": {
     "kind": "apiKey",
@@ -14100,7 +14120,7 @@
    }
   },
   {
-   "name": "a 404 whose GB-Request-Id is of a person request's form: carried",
+   "name": "a 404 whose GB-Request-Id is a request's id: carried",
    "operationId": "getJob",
    "credential": {
     "kind": "apiKey",
@@ -14268,9 +14288,9 @@
      "status": 502,
      "exhausted": false
     },
-    "cause": "front_unavailable",
     "canary": "Bad Gateway",
-    "detail": "status 502"
+    "detail": "status 502",
+    "cause": "front_unavailable"
    }
   },
   {
@@ -14310,9 +14330,14 @@
      "status": 502,
      "exhausted": false
     },
-    "cause": "front_unavailable",
     "canary": "Bad Gateway",
-    "detail": "status 502"
+    "detail": "status 502",
+    "nextStep": "Ask a read again later; the write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14412,7 +14437,12 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14472,7 +14502,12 @@
      "status": 429,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14526,7 +14561,12 @@
      "status": 422,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14580,7 +14620,12 @@
      "status": 409,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14635,7 +14680,12 @@
      "status": 503,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "message",
+     "zone"
+    ]
    }
   },
   {
@@ -14686,7 +14736,10 @@
      "status": 401,
      "exhausted": false
     },
-    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -14742,7 +14795,10 @@
      "status": 500,
      "exhausted": false
     },
-    "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, the id its answer's GB-Request-Id names. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -14848,7 +14904,12 @@
      "status": 409,
      "exhausted": true
     },
-    "nextStep": "Seal the request again to the Space's current epoch, which this answer names (currentEpoch). A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Seal the request again to the Space's current epoch, which this answer names (currentEpoch). The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14916,7 +14977,12 @@
      "status": 400,
      "exhausted": true
     },
-    "nextStep": "Read the masker's certificates again (getMaskerCertificates), and seal to its current ingress key. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Read the masker's certificates again (getMaskerCertificates), and seal to its current ingress key. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14988,7 +15054,12 @@
      "status": 429,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15055,7 +15126,12 @@
      "status": null,
      "exhausted": false
     },
-    "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15107,7 +15183,10 @@
      "status": 403,
      "exhausted": false
     },
-    "nextStep": "TEST: the step the core carries. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "TEST: the step the core carries. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -15158,7 +15237,10 @@
      "status": 403,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -15199,7 +15281,54 @@
      "status": null,
      "exhausted": true
     },
-    "nextStep": "Ask a read again once the core is reachable. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Ask a read again once the core is reachable. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
+   }
+  },
+  {
+   "name": "a dry run none of whose tries had an answer: that nothing was made, and no key to make it again under",
+   "operationId": "createApp",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "name": "TEST-app",
+    "kind": "agent",
+    "dryRun": true
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "transport_failed",
+     "action": "retry",
+     "status": null,
+     "exhausted": true
+    },
+    "nextStep": "Ask a read again once the core is reachable. The write was not made: make it again."
    }
   },
   {
@@ -15245,7 +15374,10 @@
      "status": 502,
      "exhausted": true
     },
-    "cause": "front_unavailable"
+    "nextStep": "Ask a read again later; the write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -15291,7 +15423,536 @@
      "status": null,
      "exhausted": false
     },
-    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
+   }
+  },
+  {
+   "name": "a write a front answered 302, a page: that it may have been made, and under what",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 302,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "code": "unexpected_answer",
+     "action": "none",
+     "status": 302,
+     "exhausted": false
+    },
+    "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
+   }
+  },
+  {
+   "name": "a write a front answered 403, a page: that it may have been made, and under what",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "code": "unexpected_answer",
+     "action": "none",
+     "status": 403,
+     "exhausted": false
+    },
+    "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
+   }
+  },
+  {
+   "name": "a write a front answered 404, a page: that it may have been made, and under what",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "code": "unexpected_answer",
+     "action": "none",
+     "status": 404,
+     "exhausted": false
+    },
+    "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
+   }
+  },
+  {
+   "name": "a write a front answered 408, a page: that it may have been made, and under what",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 408,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "code": "unexpected_answer",
+     "action": "none",
+     "status": 408,
+     "exhausted": false
+    },
+    "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
+   }
+  },
+  {
+   "name": "a write a front answered 429, a page: that it may have been made, and under what",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "code": "unexpected_answer",
+     "action": "none",
+     "status": 429,
+     "exhausted": false
+    },
+    "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
+   }
+  },
+  {
+   "name": "a write a gateway answered 504 in a JSON of its own: that it may have been made, and under what",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 504,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "message": "TEST: Endpoint request timed out"
+     }
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "response_invalid",
+     "action": "none",
+     "status": null,
+     "exhausted": false
+    },
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
+   }
+  },
+  {
+   "name": "a turn refused answer_unavailable, 503, before it was written: its code's step, and nothing of a write",
+   "operationId": "sendMessage",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "conversationId": "conv_0a1b2c3d4e5f0a1b2c3d4e5f",
+    "text": "TEST: what did Ada sign?",
+    "want": "answer"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/answer_unavailable",
+      "title": "answer_unavailable",
+      "status": 503,
+      "code": "answer_unavailable",
+      "action": "ask_rows",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "answer_unavailable",
+     "action": "ask_rows",
+     "status": 503,
+     "exhausted": false
+    }
+   }
+  },
+  {
+   "name": "a turn refused model_provider_refused, 503, before it was written: its code's step, and nothing of a write",
+   "operationId": "sendMessage",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "conversationId": "conv_0a1b2c3d4e5f0a1b2c3d4e5f",
+    "text": "TEST: what did Ada sign?",
+    "want": "answer"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/model_provider_refused",
+      "title": "model_provider_refused",
+      "status": 503,
+      "code": "model_provider_refused",
+      "action": "ask_admin",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "model_provider_refused",
+     "action": "ask_admin",
+     "status": 503,
+     "exhausted": false
+    }
+   }
+  },
+  {
+   "name": "an ingest whose certificates' read had no answer: the write was not made",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 0
+   },
+   "answers": [],
+   "certificates": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    }
+   ],
+   "expected": {
+    "requests": 0,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "certificateReads": 1,
+    "outcome": {
+     "code": "transport_failed",
+     "action": "retry",
+     "status": null,
+     "exhausted": true
+    },
+    "nextStep": "Ask a read again once the core is reachable. The write was not made: make it again."
+   }
+  },
+  {
+   "name": "an ingest whose certificates' read a front answered, a page: the write was not made",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 0
+   },
+   "answers": [],
+   "certificates": [
+    {
+     "status": 502,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    }
+   ],
+   "expected": {
+    "requests": 0,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "unavailable",
+     "action": "retry",
+     "status": 502,
+     "exhausted": false
+    },
+    "nextStep": "Ask a read again later; the write was not made: make it again."
+   }
+  },
+  {
+   "name": "an ingest whose certificates' read the core failed in: its code's step, and nothing of a write",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 0
+   },
+   "answers": [],
+   "certificates": [
+    {
+     "status": 500,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/internal",
+      "title": "internal",
+      "status": 500,
+      "code": "internal",
+      "action": "none",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 0,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "internal",
+     "action": "none",
+     "status": 500,
+     "exhausted": false
+    }
+   }
+  },
+  {
+   "name": "an ingest sealed to a key rotated meanwhile, then the certificates' read with no answer: the write was not made",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 0
+   },
+   "answers": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/ingress_key_rotated",
+      "title": "ingress_key_rotated",
+      "status": 400,
+      "code": "ingress_key_rotated",
+      "action": "refresh_certificates",
+      "retryable": false
+     }
+    }
+   ],
+   "certificates": [
+    null,
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "certificateReads": 2,
+    "outcome": {
+     "code": "transport_failed",
+     "action": "retry",
+     "status": null,
+     "exhausted": true
+    },
+    "nextStep": "Ask a read again once the core is reachable. The write was not made: make it again."
    }
   },
   {
@@ -15358,7 +16019,12 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15425,7 +16091,12 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15492,7 +16163,12 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15554,11 +16230,14 @@
      "status": 401,
      "exhausted": false
     },
-    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
-   "name": "a write each of whose tries the core's way to its database failed: that it may have been made, whoever holds no key of it told to look first",
+   "name": "a write each of whose tries the core's way to its database failed: that it may have been made, and under what",
    "operationId": "createProject",
    "credential": {
     "kind": "session",
@@ -15618,7 +16297,10 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -16064,7 +16746,10 @@
      "action": "retry",
      "status": 503,
      "exhausted": true
-    }
+    },
+    "write": [
+     "idempotencyKey"
+    ]
    }
   }
  ],
@@ -18265,7 +18950,15 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 2, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 2, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 2, from 0, is none the object declares",
+     "position": 2
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18291,7 +18984,15 @@
     "action": "fix_request"
    },
    "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 2, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 2, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 2, from 0, is none the object declares",
+     "position": 2
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18317,7 +19018,15 @@
     "action": "fix_request"
    },
    "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 2, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 2, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 2, from 0, is none the object declares",
+     "position": 2
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18343,7 +19052,368 @@
     "action": "fix_request"
    },
    "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 2, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 2, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 2, from 0, is none the object declares",
+     "position": 2
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a search's Space of no form, the second: refused at its place and in the masker's words",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb",
+     "velmorande"
+    ],
+    "question": "TEST"
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "search's spaces: /spaces/1: A Space's id, space_ and 24 lowercase hex, as the server mints it",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/spaces/1",
+     "message": "A Space's id, space_ and 24 lowercase hex, as the server mints it"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a search's size past its bound: refused at its place and in the masker's words",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "question": "TEST",
+    "limit": 11
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "search's limit: A whole number from 1 to 10",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/limit",
+     "message": "A whole number from 1 to 10"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a search's field none names: refused at its place and in the masker's words",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "question": "TEST",
+    "fields": [
+     "text",
+     "velmorande"
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "search's fields: A list of 1 to 20, each once, of spaceId, documentId, ordinal, page, score, text, isTable, brief, writtenAt, order, source, speaker, mine, app, host, version, day, dayIs, displaced, alsoSaid",
+   "issues": [
+    {
+     "code": "fields_invalid",
+     "path": "/fields",
+     "message": "A list of 1 to 20, each once, of spaceId, documentId, ordinal, page, score, text, isTable, brief, writtenAt, order, source, speaker, mine, app, host, version, day, dayIs, displaced, alsoSaid"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a tool's document of no form, the second of a filter's list: refused at its place and in the masker's words",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "agreement",
+    "where": {
+     "doc": [
+      "doc_abababababababababababababababab",
+      "velmorande"
+     ]
+    }
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolRecords's where: /where/doc/1: A document's id, doc_ and 32 lowercase hex, as a reply names it",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/where/doc/1",
+     "message": "A document's id, doc_ and 32 lowercase hex, as a reply names it"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a filter's value under a name of the caller's own: refused at its place and in the masker's words",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "agreement",
+    "where": {
+     "role": "TEST",
+     "velmorande": [
+      "TEST"
+     ]
+    }
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolRecords's where: /where: the member at place 1, from 0: a field's name, 1 to 63 lowercase letters, digits and _, a letter first; its value a text or a number a double holds",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/where",
+     "position": 1,
+     "message": "the member at place 1, from 0: a field's name, 1 to 63 lowercase letters, digits and _, a letter first; its value a text or a number a double holds"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a cell's text under a column's name of the caller's own: refused at its place and in the masker's words",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "table_line",
+    "where": {
+     "cell": {
+      "velmorande": null
+     }
+    }
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolRecords's where: /where/cell: the member at place 0, from 0: a column's name; its value a text, a list of texts, one at least, or a number a double holds",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/where/cell",
+     "position": 0,
+     "message": "the member at place 0, from 0: a column's name; its value a text, a list of texts, one at least, or a number a double holds"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a plan's operand of no form: refused at its place and in the masker's words",
+   "operationId": "toolPrivate",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "steps": [
+     {
+      "op": "sum",
+      "values": [
+       "1",
+       "velmorande"
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolPrivate's steps: /steps/0/values/1: An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, one nearer 0 than 0.000001 or from 1e21 as a text of digits; or {step: n}, a step before this one, the first 1",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/steps/0/values/1",
+     "message": "An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, one nearer 0 than 0.000001 or from 1e21 as a text of digits; or {step: n}, a step before this one, the first 1"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a listed row with no label: refused at its place and in the masker's words",
+   "operationId": "toolPrivate",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "steps": [
+     {
+      "op": "count",
+      "rows": [
+       {
+        "id": "velmorande",
+        "value": "1"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolPrivate's steps: /steps/0/rows/0/label: A text of at most 400 UTF-16 units, an emoji two or more of them",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/steps/0/rows/0/label",
+     "message": "A text of at most 400 UTF-16 units, an emoji two or more of them"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a name of the caller's own among the lines of a plan's step, which are one of its rows' forms: refused at its place and in the masker's words",
+   "operationId": "toolPrivate",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "steps": [
+     {
+      "op": "count",
+      "rows": {
+       "value": "TEST",
+       "velmorande": "TEST"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolPrivate's steps: /steps/0/rows: the member at place 1, from 0, is none the object declares",
+   "issues": [
+    {
+     "code": "unrecognized_keys",
+     "path": "/steps/0/rows",
+     "position": 1,
+     "message": "the member at place 1, from 0, is none the object declares"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a turn's speaker of no name: refused at its place and in the masker's words",
+   "operationId": "sendMessage",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "conversationId": "conv_0a1b2c3d4e5f0a1b2c3d4e5f",
+    "want": "rows",
+    "text": "TEST",
+    "speaker": "velmorande"
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "sendMessage's speaker: One of person, agent",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/speaker",
+     "message": "One of person, agent"
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18424,7 +19494,148 @@
     "code": "invalid_request",
     "action": "fix_request"
    },
+   "detail": "search's spaces: A list of 1 to 50 Spaces' ids, each once, each space_ and 24 lowercase hex, as the server mints it",
+   "issues": [
+    {
+     "path": "/spaces",
+     "code": "payload_invalid",
+     "message": "A list of 1 to 50 Spaces' ids, each once, each space_ and 24 lowercase hex, as the server mints it"
+    }
+   ],
    "cause": "spaces_missing"
+  },
+  {
+   "name": "a tool's Spaces given as a text",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": "space_00112233aabb00112233aabb",
+    "type": "agreement"
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "detail": "toolRecords's spaces: A list of 1 to 50 Spaces' ids, each once, each space_ and 24 lowercase hex, as the server mints it",
+   "issues": [
+    {
+     "path": "/spaces",
+     "code": "payload_invalid",
+     "message": "A list of 1 to 50 Spaces' ids, each once, each space_ and 24 lowercase hex, as the server mints it"
+    }
+   ],
+   "cause": "spaces_missing"
+  },
+  {
+   "name": "a plan's step whose operation stands under another name",
+   "operationId": "toolPrivate",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "steps": [
+     {
+      "velmorande": "sum",
+      "values": [
+       "1"
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolPrivate's steps: /steps/0: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/steps/0",
+     "position": 0,
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a filter by a field named in capitals, which no field is: told by its place, and by the form of a name, before any request",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "agreement",
+    "where": {
+     "Velmorande": "TEST"
+    }
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "Velmorande",
+   "detail": "toolRecords's where: /where: the member at place 0, from 0, is none the object declares: a field's name, 1 to 63 lowercase letters, digits and _, a letter first; its value a text or a number a double holds",
+   "issues": [
+    {
+     "path": "/where",
+     "position": 0,
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares: a field's name, 1 to 63 lowercase letters, digits and _, a letter first; its value a text or a number a double holds"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a mark that names one name twice",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "question": "TEST",
+    "clear": [
+     "velmorande",
+     "velmorande"
+    ]
+   },
+   "canary": "velmorande",
+   "expected": {
+    "code": "clear_refused",
+    "action": "fix_request"
+   },
+   "detail": "search's clear: A list of 1 to 8 names, each once and none blank, each of at most 128 bytes of UTF-8, with no control character and no half of a surrogate pair",
+   "issues": [
+    {
+     "path": "/clear",
+     "code": "invalid",
+     "message": "A list of 1 to 8 names, each once and none blank, each of at most 128 bytes of UTF-8, with no control character and no half of a surrogate pair"
+    }
+   ],
+   "cause": "input_off_schema"
   },
   {
    "name": "no credential, where the operation takes one",
@@ -18810,7 +20021,14 @@
     "code": "invalid_request",
     "action": "fix_request"
    },
-   "detail": "ingestMemory's type: $.type.id: does not match ^typ_[a-f0-9]{24}$",
+   "detail": "ingestMemory's type: {id: typ_ and 24 lowercase hex, version: a whole number from 1 to 999,999}, a typed write's: its records beside it, and neither content nor provenance",
+   "issues": [
+    {
+     "path": "/type",
+     "code": "payload_invalid",
+     "message": "{id: typ_ and 24 lowercase hex, version: a whole number from 1 to 999,999}, a typed write's: its records beside it, and neither content nor provenance"
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18947,13 +20165,52 @@
    "cause": "input_off_schema"
   },
   {
-   "name": "a conversation's consent off its schema: refused by its name before any request, never the header's member",
+   "name": "a search's consent with a member beside its mode: refused by the form it takes, before any request",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "question": "TEST",
+    "consent": {
+     "mode": "clear",
+     "velmorande": "TEST"
+    }
+   },
+   "detail": "search's consent: {mode: masked} or {mode: clear}, and no other member",
+   "issues": [
+    {
+     "path": "/consent",
+     "code": "consent_invalid",
+     "message": "{mode: masked} or {mode: clear}, and no other member"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a history's consent with a member beside its mode: refused by the form it takes, before any request",
    "operationId": "readHistory",
    "credential": {
     "kind": "apiKey",
     "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
     "key": "client"
    },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
    "input": {
     "projectId": "prj_64656d6f0000000000000000",
     "spaceId": "space_00112233aabb00112233aabb",
@@ -18963,13 +20220,49 @@
      "velmorande": "TEST"
     }
    },
+   "detail": "readHistory's consent: {mode: masked} or {mode: clear}, and no other member",
+   "issues": [
+    {
+     "path": "/consent",
+     "code": "consent_invalid",
+     "message": "{mode: masked} or {mode: clear}, and no other member"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a tool's consent with a member beside its mode: refused by the form it takes, before any request",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
    "expected": {
     "code": "invalid_request",
     "action": "fix_request"
    },
-   "detail": "readHistory's consent: $.consent: the member at place 1, from 0, is not allowed",
-   "cause": "input_off_schema",
-   "canary": "velmorande"
+   "canary": "velmorande",
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "agreement",
+    "consent": {
+     "mode": "clear",
+     "velmorande": "TEST"
+    }
+   },
+   "detail": "toolRecords's consent: {mode: masked} or {mode: clear}, and no other member",
+   "issues": [
+    {
+     "path": "/consent",
+     "code": "consent_invalid",
+     "message": "{mode: masked} or {mode: clear}, and no other member"
+    }
+   ],
+   "cause": "input_off_schema"
   },
   {
    "name": "a history's cursor its schema holds and its header does not, past THREAD_POSITION_MOST: refused by its name before any request",
@@ -19040,7 +20333,15 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares",
+     "position": 0
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -19091,7 +20392,15 @@
     "action": "fix_request"
    },
    "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares",
+     "position": 0
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -19142,7 +20451,15 @@
     "action": "fix_request"
    },
    "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares",
+     "position": 0
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -19193,7 +20510,15 @@
     "action": "fix_request"
    },
    "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares",
+     "position": 0
+    }
+   ],
    "cause": "input_off_schema"
   },
   {

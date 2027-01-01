@@ -19,6 +19,7 @@ import { pathToFileURL } from 'node:url';
 import { STATEMENT_POLICY } from '../../../../packages/db/src/index.ts';
 import { TRACE_ID } from '../../../../packages/kernel-contract/src/index.ts';
 import type { Json } from '../../../../packages/surface/src/index.ts';
+import { requestIdOf } from '../../../../packages/line-writer/src/index.ts';
 import { createCoreLogger } from '../log/coreLogger.ts';
 import { OUTCOME_IDS } from '../log/events.ts';
 import { refusedBearer } from './answers.ts';
@@ -1102,7 +1103,7 @@ const fieldsOf = (line: Record<string, unknown>) => {
     return rest;
 };
 
-test('each request the listener is handed has one line, its trace id minted at its arrival and its own: never read from a header, never on the wire', WAITS, async (t: TestContext) => {
+test('each request the listener is handed has one line, its trace id minted at its arrival and its own: never read from a header, and on the wire as the answer\'s request\'s id alone', WAITS, async (t: TestContext) => {
     const { url, lines, next } = await loggedServer(t);
     const sent = 'f'.repeat(32);
     const headers = { 'x-trace-id': sent, traceparent: `00-${sent}-${'1'.repeat(16)}-01`, 'x-cloud-trace-context': `${sent}/1;o=1` };
@@ -1117,8 +1118,49 @@ test('each request the listener is handed has one line, its trace id minted at i
     assert.ok(traces.every((trace) => TRACE_ID.test(trace)), traces.join(' '));
     assert.ok(!traces.includes(sent), 'none read from a header');
     assert.equal(new Set(traces).size, 3, 'each its own');
-    for (const reply of replies) for (const trace of traces) assert.ok(!reply.headers.includes(trace) && !reply.body.includes(trace), 'none on the wire');
+    for (const [at, reply] of replies.entries()) {
+        assert.ok(reply.headers.split('\n').includes(`gb-request-id: ${requestIdOf(traces[at]!)}`), `the id of its own line: ${reply.headers}`);
+        for (const trace of traces) assert.ok(!reply.headers.includes(trace) && !reply.body.includes(trace.slice(0, 24)), 'the trace whole nowhere, and nothing of it in the body');
+    }
     assert.ok(replies.every((reply) => !/trace/i.test(reply.headers)), 'no header of a trace');
+});
+
+// @lesson -- red with an answer written with no id (server.ts, write), a refusal of Node's own left to Node (startHttpServer, clientError), or
+// its line left out: a client reports a refusal, and nobody finds which request it was.
+test('@lesson every answer of the door carries its request\'s id, a success, a refusal and what Node\'s parser refuses alike, each leading to one line of its own status; a request a route has whose connection breaks is answered under its own id, and given no second line', WAITS, async (t: TestContext) => {
+    const { url, lines, next, waitsCall } = await loggedServer(t);
+    const line = (id: string | undefined) => lines.filter((one) => id !== undefined && /^req_[0-9a-f]{24}$/.test(id) && String(one['logging.googleapis.com/trace']).startsWith(id.slice(4)));
+    const post = (fields: readonly string[], body = '') => `POST /lines/body HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Type: application/json\r\n${fields.map((field) => `${field}\r\n`).join('')}\r\n${body}`;
+    const get = (path: string, method = 'GET', fields = '') => `${method} ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n${fields}\r\n`;
+    let count = 0;
+    for (const [what, bytes, status] of [
+        ['a success', get('/lines/ok'), 200], ['its HEAD', get('/lines/ok', 'HEAD'), 200], ['OPTIONS', get('/lines/ok', 'OPTIONS'), 204], ['no route', get('/lines/nowhere'), 404],
+        ['another method', get('/lines/ok', 'PUT'), 405], ['a query no route declares', get('/lines/ok?x=1'), 400], ['an expectation unmet', get('/lines/ok', 'GET', 'Expect: 200-ok\r\n'), 417],
+        ['no Host', 'GET /lines/ok HTTP/1.1\r\nConnection: close\r\n\r\n', 400], ['a body too long', post(['Content-Length: 65'], 'x'.repeat(65)), 413], ['a body of no form', post(['Content-Length: 5'], '{"a":'), 400],
+        ['a route that throws', get('/lines/throws'), 500],
+        ['a head of no form', 'NO HTTP AT ALL\r\n\r\n', 400], ['a header of no form', get('/lines/ok', 'GET', 'X-A: \u0007\r\n'), 400], ['a head past its bound', get('/lines/ok', 'GET', `X-A: ${'a'.repeat(SERVER_BOUNDS.maxHeaderBytes)}\r\n`), 431],
+    ] as const) {
+        const out = await bounded(t, rawExchange(url, bytes).closed, what);
+        assert.deepEqual(statusLines(out), [String(status)], `${what}: ${out}`);
+        const ids = [...out.matchAll(/^gb-request-id: (.*)\r$/gimu)].map((found) => found[1]);
+        await next(++count);
+        assert.deepEqual([ids.length, line(ids[0]).map((one) => one.status)], [1, [status]], `${what}: one id, and one line by it: ${out}`);
+    }
+    assert.equal(lines.length, count, 'a line a request, and no more');
+    // A body that breaks off with its client still reading, and a request of no form behind one whose route works: each written under the id of the request that a route has.
+    const broken = rawExchange(url, post(['Content-Length: 40'], '{"a":'));
+    broken.socket.once('connect', () => broken.socket.end());
+    const behind = waitsCall().then(() => pipelined.socket.write('NO HTTP AT ALL\r\n\r\n'));
+    const pipelined = rawExchange(url, 'POST /lines/waits HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n');
+    const outs = [await bounded(t, broken.closed, 'the broken body'), await bounded(t, pipelined.closed, 'the request behind')];
+    await behind;
+    await next(count + 2);
+    for (const out of outs) {
+        const id = /^gb-request-id: (.*)\r$/imu.exec(out)?.[1];
+        assert.deepEqual([statusLines(out), line(id).length], [['400'], 1], out);
+        assert.notEqual(line(id)[0]!.operation, 'no_route', 'the line of the request its route has');
+    }
+    assert.equal(lines.length, count + 2);
 });
 
 test('an answer\'s line: its status, its duration from its arrival to its reply\'s write on the clock it is given, its operation or no_route, its plane, its method, that a socket took it, the problem a refusal is and the outcome reduced, at the severity of its status', WAITS, async (t: TestContext) => {
@@ -1146,10 +1188,10 @@ test('an answer\'s line: its status, its duration from its arrival to its reply\
 test('@lesson the client a request\'s User-Agent names is on its line by its code and its release\'s numbers, beside the key its route told; of a header of any other form -- none, two, 8 KB of one, a control character, a person\'s name, another product, a client\'s name with what is no release -- nothing is, not a part of it, and the answer is the same', WAITS, async (t: TestContext) => {
     const { url, lines, logger, told } = await loggedServer(t);
     const PERSON = 'Zorabel Nuvvik';
-    /** A request to `path` with those User-Agent fields, byte for byte: what it was answered, its Date aside. */
+    /** A request to `path` with those User-Agent fields, byte for byte: what it was answered, its Date and its id aside. */
     const asked = async (path: string, sent: readonly string[]) => {
         const fields = sent.map((value) => `User-Agent: ${value}\r\n`).join('');
-        return (await bounded(t, rawExchange(url, `GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n${fields}\r\n`).closed, 'the answer')).replace(/^Date: .*\r\n/mu, '');
+        return (await bounded(t, rawExchange(url, `GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n${fields}\r\n`).closed, 'the answer')).replace(/^(?:Date|gb-request-id): .*\r\n/gimu, '');
     };
     const line = { severity: 'INFO', message: 'http_answered', plane: 'core', operation: 'listSpaces', method: 'GET', status: 200, durationMs: 0, written: true, outcome: { rows: 2 } };
     told.outcome = line.outcome;
@@ -1187,11 +1229,11 @@ test('@lesson the client a request\'s User-Agent names is on its line by its cod
         assert.equal(lines.length, before + 1, what);
         assert.deepEqual(fieldsOf(lines.at(-1)!), line, `${what}: the line`);
     }
-    // A control character no header may hold: refused by Node before the listener, as any header's, and no line.
+    // A control character no header may hold: refused by Node before the listener, as any header's, and its line says nothing of it.
     for (const character of ['\u0000', '\u0007', '\u001b', '\u007f']) {
         const before = lines.length;
-        assert.match(await asked('/lines/told', [`${own}${character}${PERSON}`]), /^HTTP\/1\.1 400 /u, JSON.stringify(character));
-        assert.equal(lines.length, before, JSON.stringify(character));
+        assert.equal(await asked('/lines/told', [`${own}${character}${PERSON}`]), 'HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n', JSON.stringify(character));
+        assert.deepEqual(lines.slice(before).map(fieldsOf), [{ severity: 'WARNING', message: 'http_answered', plane: 'core', operation: 'no_route', status: 400, written: true }], JSON.stringify(character));
     }
     assert.ok(![PERSON, 'Zorabel', 'curl', 'Mozilla', 'node', '31m', 'rc1'].some((word) => JSON.stringify(lines).includes(word)), 'no word of a header on any line');
     assert.equal(logger.refusals().total, 0, 'nothing handed to the line that it refuses');

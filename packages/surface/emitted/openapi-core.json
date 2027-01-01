@@ -1,5 +1,14 @@
 {
  "components": {
+  "headers": {
+   "RequestId": {
+    "description": "The id of this HTTP request, on every answer: what its caller reports a refusal by, and whoever runs the installation finds its line in the log by (deploy/README.md, section 7). Of the form of the id a person's request has (askErasure, askVeto: requestId in their answers), and never one.",
+    "schema": {
+     "pattern": "^req_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   }
+  },
   "parameters": {
    "AppId": {
     "in": "path",
@@ -246,6 +255,9 @@
        "type": "string"
       }
      },
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
+     },
      "Retry-After": {
       "description": "With 503 deadline_exceeded: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
       "schema": {
@@ -277,7 +289,19 @@
       }
      }
     },
-    "description": "A refusal: application/problem+json (RFC 9457)."
+    "description": "A refusal: application/problem+json (RFC 9457).",
+    "headers": {
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
+     },
+     "Retry-After": {
+      "description": "With a refusal whose nextStep names it, as 429 rate_limited, 409 space_rekeying and a 503 to be asked again: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
+      "schema": {
+       "minimum": 0,
+       "type": "integer"
+      }
+     }
+    }
    }
   },
   "schemas": {
@@ -4101,7 +4125,7 @@
       ]
      },
      "requestId": {
-      "description": "Its id, the server's: req_ and 24 lowercase hex.",
+      "description": "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these.",
       "pattern": "^req_[a-f0-9]{24}$",
       "type": "string"
      },
@@ -4217,7 +4241,7 @@
       ]
      },
      "requestId": {
-      "description": "Its id, the server's: req_ and 24 lowercase hex.",
+      "description": "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these.",
       "pattern": "^req_[a-f0-9]{24}$",
       "type": "string"
      },
@@ -5801,7 +5825,7 @@
            "type": "string"
           },
           "position": {
-           "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name.",
+           "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name; beside another code of a payload, that of a member under a name of the request's own. Of type_holds_data, whose path is a text: the place, from 0, of the first code point of the words the message says, which says the one after their last too: never the words.",
            "minimum": 0,
            "type": "integer"
           }
@@ -6279,7 +6303,7 @@
    },
    "RecordsPayload": {
     "additionalProperties": false,
-    "description": "The payload in clear inside the envelope of records, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's.",
+    "description": "The payload in clear inside the envelope of records, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's, a filter's value, of a field or of a column, as its rows write it.",
     "properties": {
      "cursor": {
       "description": "The \"next_cursor\" a reply gave, as it gave it: where the next page starts.",
@@ -8314,7 +8338,7 @@
     "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
     "properties": {
      "data": {
-      "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what it cannot read.",
+      "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by the name of what it cannot read.",
       "properties": {
        "app": {
         "description": "An agent's row: the app whose key, or whose end user's agent, wrote it. null for a person's row, and on an end user's record whose document the reader does not read.",
@@ -8323,6 +8347,15 @@
          "string",
          "null"
         ]
+       },
+       "code": {
+        "description": "Beside error alone, for a program: invalid_request, document_not_found, type_not_found, record_not_found.",
+        "pattern": "^[a-z][a-z0-9_]*$",
+        "type": "string"
+       },
+       "error": {
+        "description": "The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.",
+        "type": "string"
        },
        "host": {
         "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
@@ -8335,6 +8368,10 @@
        "mine": {
         "description": "Whether the read admitted it as the reader's own: its namespace, in a Space where the reader reads its own rows.",
         "type": "boolean"
+       },
+       "nextStep": {
+        "description": "Beside error alone: what its caller does next, one sentence.",
+        "type": "string"
        },
        "order": {
         "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
@@ -9255,7 +9292,12 @@
         }
        }
       },
-      "description": "The metadata."
+      "description": "The metadata.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "default": {
       "$ref": "#/components/responses/BoundaryProblem"
@@ -9388,6 +9430,9 @@
      "302": {
       "description": "To the identity provider to sign in.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "schema": {
          "type": "string"
@@ -9403,7 +9448,12 @@
         }
        }
       },
-      "description": "A refusal before the person signs in -- the client_id, the redirect_uri, the response type, PKCE, the resource, the scope --: answered to the user agent, never redirected."
+      "description": "A refusal before the person signs in -- the client_id, the redirect_uri, the response type, PKCE, the resource, the scope --: answered to the user agent, never redirected.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "429": {
       "$ref": "#/components/responses/Problem"
@@ -9519,6 +9569,9 @@
       },
       "description": "The consent page.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Set-Cookie": {
         "schema": {
          "type": "string"
@@ -9534,7 +9587,12 @@
         }
        }
       },
-      "description": "A state of no flow in flight, or one used already; a sign-in the provider refused: answered to the user agent, never redirected."
+      "description": "A state of no flow in flight, or one used already; a sign-in the provider refused: answered to the user agent, never redirected.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "503": {
       "$ref": "#/components/responses/Problem"
@@ -9592,6 +9650,9 @@
      "302": {
       "description": "To the client's redirect, with the code or access_denied, state and iss.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "schema": {
          "type": "string"
@@ -9607,7 +9668,12 @@
         }
        }
       },
-      "description": "No flow of this page: its token, or its cookie, of none, or a flow decided already or past its life."
+      "description": "No flow of this page: its token, or its cookie, of none, or a flow decided already or past its life.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "503": {
       "$ref": "#/components/responses/Problem"
@@ -9676,6 +9742,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -9694,6 +9763,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -9712,6 +9784,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        },
        "WWW-Authenticate": {
         "schema": {
@@ -9775,7 +9850,12 @@
         }
        }
       },
-      "description": "The credential."
+      "description": "The credential.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -9870,6 +9950,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -9977,6 +10060,9 @@
         "schema": {
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -10032,6 +10118,9 @@
         "schema": {
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -10092,7 +10181,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10178,7 +10272,12 @@
         }
        }
       },
-      "description": "The project, its caller its owner."
+      "description": "The project, its caller its owner.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10268,7 +10367,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -10360,7 +10464,12 @@
         }
        }
       },
-      "description": "The project's settings."
+      "description": "The project's settings.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10458,7 +10567,12 @@
         }
        }
       },
-      "description": "Whether it ended a grant."
+      "description": "Whether it ended a grant.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10556,7 +10670,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10651,7 +10770,12 @@
         }
        }
       },
-      "description": "The person's entry."
+      "description": "The person's entry.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10744,7 +10868,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10845,7 +10974,12 @@
         }
        }
       },
-      "description": "dryRun=true: validated, authenticated and authorized, nothing written."
+      "description": "dryRun=true: validated, authenticated and authorized, nothing written.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "201": {
       "content": {
@@ -10855,7 +10989,12 @@
         }
        }
       },
-      "description": "The app."
+      "description": "The app.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10949,7 +11088,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Removed, or removed already: the same answer."
+      "description": "Removed, or removed already: the same answer.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -11035,7 +11179,12 @@
         }
        }
       },
-      "description": "The app."
+      "description": "The app.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -11139,7 +11288,12 @@
         }
        }
       },
-      "description": "The app."
+      "description": "The app.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -11256,6 +11410,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -11362,7 +11519,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -11460,7 +11622,12 @@
         }
        }
       },
-      "description": "The grant."
+      "description": "The grant.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -11558,7 +11725,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -11646,7 +11818,12 @@
         }
        }
       },
-      "description": "The end user."
+      "description": "The end user.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -11733,7 +11910,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -11837,6 +12019,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -11953,7 +12138,12 @@
         }
        }
       },
-      "description": "The request."
+      "description": "The request.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12064,7 +12254,12 @@
         }
        }
       },
-      "description": "A page of the erasures."
+      "description": "A page of the erasures.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12164,6 +12359,9 @@
       },
       "description": "Confirmed, or the same operation asked again.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "description": "The erasure's state: /v1/projects/{projectId}/erasures/{erasureId}.",
         "schema": {
@@ -12280,7 +12478,12 @@
         }
        }
       },
-      "description": "The erasure."
+      "description": "The erasure.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -12367,7 +12570,12 @@
         }
        }
       },
-      "description": "Its recipients."
+      "description": "Its recipients.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -12464,7 +12672,12 @@
         }
        }
       },
-      "description": "The classes it leaves, at the generation it published."
+      "description": "The classes it leaves, at the generation it published.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12595,6 +12808,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -12711,7 +12927,12 @@
         }
        }
       },
-      "description": "The classes it leaves, at the generation it published."
+      "description": "The classes it leaves, at the generation it published.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12829,7 +13050,12 @@
         }
        }
       },
-      "description": "The classes it leaves, at the generation it published."
+      "description": "The classes it leaves, at the generation it published.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12948,7 +13174,12 @@
         }
        }
       },
-      "description": "The classes it leaves, at the generation it published."
+      "description": "The classes it leaves, at the generation it published.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -13061,6 +13292,9 @@
       },
       "description": "The job.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Retry-After": {
         "description": "While the job is queued or running: the seconds before asking again.",
         "schema": {
@@ -13197,7 +13431,12 @@
         }
        }
       },
-      "description": "How many keys it revoked."
+      "description": "How many keys it revoked.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -13290,7 +13529,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -13391,7 +13635,12 @@
         }
        }
       },
-      "description": "dryRun=true: validated, authenticated and authorized, nothing written."
+      "description": "dryRun=true: validated, authenticated and authorized, nothing written.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "201": {
       "content": {
@@ -13408,6 +13657,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -13527,7 +13779,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Revoked with its lineage, or revoked already: the same answer."
+      "description": "Revoked with its lineage, or revoked already: the same answer.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -13613,7 +13870,12 @@
         }
        }
       },
-      "description": "The key."
+      "description": "The key.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -13720,6 +13982,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -13851,7 +14116,12 @@
         }
        }
       },
-      "description": "The request, closed."
+      "description": "The request, closed.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -13950,7 +14220,12 @@
         }
        }
       },
-      "description": "A page of the open requests."
+      "description": "A page of the open requests.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14043,7 +14318,12 @@
         }
        }
       },
-      "description": "The request."
+      "description": "The request.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14138,7 +14418,12 @@
         }
        }
       },
-      "description": "The policy."
+      "description": "The policy.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -14229,7 +14514,12 @@
         }
        }
       },
-      "description": "The policy: each level named as the change set it, the others as the change's statement found them."
+      "description": "The policy: each level named as the change set it, the others as the change's statement found them.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14337,6 +14627,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -14505,7 +14798,12 @@
         }
        }
       },
-      "description": "The Spaces the caller may read."
+      "description": "The Spaces the caller may read.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14609,7 +14907,12 @@
         }
        }
       },
-      "description": "The Space."
+      "description": "The Space.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14708,7 +15011,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -14812,7 +15120,12 @@
         }
        }
       },
-      "description": "The conversation: the first time, and asked again with its key."
+      "description": "The conversation: the first time, and asked again with its key.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14922,7 +15235,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -15047,6 +15365,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -15203,6 +15524,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -15344,6 +15668,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -15484,7 +15811,7 @@
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}": {
    "delete": {
-    "description": "The turn its id names, the client's memory id its envelope named, as deleteConversation takes a conversation, in one transaction, the Space's deletion counter moved first: its answer, its released answer and its sealed values go with its write; the facts it remembered with every row of theirs; every later answer of its thread, which read it among its last messages, and every answer of another thread resting on what it took, each retired, a note in its place. A tombstone stays at its place: its id, its key's digest and its place alone, so that the turn asked again late under its key is answered gone, 410 message_deleted, and nothing is written back. An id no turn of the conversation holds is 404 message_not_found.",
+    "description": "The turn its id names, the client's memory id its envelope named, as deleteConversation takes a conversation, in one transaction, the Space's deletion counter moved first: its answer, its released answer and its sealed values go with its write; the facts it remembered with every row of theirs; retired, every later answer of its thread, whether it read the turn or not, and every answer of another thread resting on what it took, or on a version of the catalog that goes with it or loses its texts, with every later answer of that thread, a note in the place of each. A tombstone stays at its place: its id, its key's digest and its place alone, so that the turn asked again late under its key is answered gone, 410 message_deleted, and nothing is written back. An id no turn of the conversation holds is 404 message_not_found.",
     "operationId": "deleteMessage",
     "parameters": [
      {
@@ -15508,7 +15835,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -15551,7 +15883,7 @@
       }
      }
     ],
-    "summary": "A turn deleted with its answer, the facts it remembered, and every answer derived from them, its thread's later answers among them: its conversation's author's, or an administrator's of the project.",
+    "summary": "A turn deleted with its answer and the facts it remembered, every later answer of its thread retired with every answer derived from them in any thread: its conversation's author's, or an administrator's of the project.",
     "tags": [
      "conversations"
     ],
@@ -15630,7 +15962,12 @@
         }
        }
       },
-      "description": "What it forgot, and what it did not."
+      "description": "What it forgot, and what it did not.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -15733,7 +16070,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -15831,7 +16173,12 @@
         }
        }
       },
-      "description": "Whether it ended a membership."
+      "description": "Whether it ended a membership.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -15929,7 +16276,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -16028,7 +16380,12 @@
         }
        }
       },
-      "description": "The person's entry."
+      "description": "The person's entry.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -16147,6 +16504,9 @@
       },
       "description": "Enqueued, or the same operation asked again.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "description": "The job's state: /v1/projects/{projectId}/jobs/{jobId}.",
         "schema": {
@@ -16284,7 +16644,7 @@
   },
   "/v1/projects/{projectId}/tools/entity": {
    "post": {
-    "description": "Or, with \"list\", every one of its records, passages or, for a person, candidates, a page at a time: 25 records, 10 passages or 25 candidates. The identity is written in clear, a name the masker masks as it masks a question, or as a tag a reply writes; a name the masker takes for no one identity reaches the tool as no text, which it refuses. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "Or, with \"list\", every one of its records, passages or, for a person, candidates, a page at a time: 25 records, 10 passages or 25 candidates. The identity is written in clear, a name the masker masks as it masks a question, or as a tag a reply writes; a name the masker takes for no one identity reaches the tool as no text, which it refuses. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read, or that names what the memory does not hold, is refused by the tool, 200, { error, code, nextStep } in the reply's data: words for a model, and for a program its code. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolEntity",
     "parameters": [
      {
@@ -16323,6 +16683,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -16431,7 +16794,7 @@
   },
   "/v1/projects/{projectId}/tools/private": {
    "post": {
-    "description": "Each step is an operation by its form: \"op\" and the keys it reads -- operands, an amount's tag as a reply writes it, a plain number, or {\"step\": n}, the result of an earlier step; rows listed {\"id\", \"label\", \"value\"}, an earlier step's, or a table's lines {\"doc\", \"page\", \"table\", \"contains\", \"contains_any\", \"cell\", \"value\": the value's column, \"label\", \"distinct\", \"lines\", \"from\", \"to\", \"skip\"}. 16 steps at most, 2,000 rows or operands a step, the amounts' tags of 64 writes at most a call (a tag's 16 hex digits after its type name its write), every refusal before any value is read. A table's lines come in the order their versions were received, as each first stage committed it -- a later version received and not committed moves no document --, and \"distinct\" keeps of a unit the one value its lines hold today by their sources' proof -- two documents' values stand beside each other until the period one of them covers, after the other's, has passed --, by its latest line: by the day its document states -- the day it says it was issued, else the one day it covers, else its receipt --, then its receipt; a unit whose lines give values no proof orders gives none, and is named in the step's \"lines\" (\"units_stated_twice\"), each value by its line, as written, and its document's day; a unit whose lines give its one value under other labels is named there too (\"units_labelled_twice\"), each line with its labels. A step whose result depends on a value answers a handle, its kind and the size of its public input: a citation, which a call asked in clear reads beside its value where every family the step read may leave, else beside why it stays a handle, rendered and sealed for the reply key by the masker; a step on public numbers alone answers its value or its rows in clear. The results live for the call alone: no handle names a result of another call, and none is kept. The ids, labels, columns' names and words written in clear are masked as a question's: 256 texts at most a call, a listed row's id and label one each, all within one question's length. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the first statement and again in the writes', with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile refused, 401 unauthorized or 403 not_a_member, nothing in clear --: each handle of its steps beside its value or why it stays a handle, the masker's rendering sealed for rpk in the call that computes them (rendered, gbreply/1), which the core relays and cannot open, the request's release in the project's audit; none let out, the reply is masked and says why (degradedReason). A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "Each step is an operation by its form: \"op\" and the keys it reads -- operands, an amount's tag as a reply writes it, a plain number, or {\"step\": n}, the result of an earlier step; rows listed {\"id\", \"label\", \"value\"}, an earlier step's, or a table's lines {\"doc\", \"page\", \"table\", \"contains\", \"contains_any\", \"cell\", \"value\": the value's column, \"label\", \"distinct\", \"lines\", \"from\", \"to\", \"skip\"}. 16 steps at most, 2,000 rows or operands a step, the amounts' tags of 64 writes at most a call (a tag's 16 hex digits after its type name its write), every refusal before any value is read. A table's lines come in the order their versions were received, as each first stage committed it -- a later version received and not committed moves no document --, and \"distinct\" keeps of a unit the one value its lines hold today by their sources' proof -- two documents' values stand beside each other until the period one of them covers, after the other's, has passed --, by its latest line: by the day its document states -- the day it says it was issued, else the one day it covers, else its receipt --, then its receipt; a unit whose lines give values no proof orders gives none, and is named in the step's \"lines\" (\"units_stated_twice\"), each value by its line, as written, and its document's day; a unit whose lines give its one value under other labels is named there too (\"units_labelled_twice\"), each line with its labels. A step whose result depends on a value answers a handle, its kind and the size of its public input: a citation, which a call asked in clear reads beside its value where every family the step read may leave, else beside why it stays a handle, rendered and sealed for the reply key by the masker; a step on public numbers alone answers its value or its rows in clear. The results live for the call alone: no handle names a result of another call, and none is kept. The ids, labels, columns' names and words written in clear are masked as a question's: 256 texts at most a call, a listed row's id and label one each, all within one question's length. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the first statement and again in the writes', with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile refused, 401 unauthorized or 403 not_a_member, nothing in clear --: each handle of its steps beside its value or why it stays a handle, the masker's rendering sealed for rpk in the call that computes them (rendered, gbreply/1), which the core relays and cannot open, the request's release in the project's audit; none let out, the reply is masked and says why (degradedReason). A call the tool cannot read, or that names what the memory does not hold, is refused by the tool, 200, { error, code, nextStep } in the reply's data: words for a model, and for a program its code. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolPrivate",
     "parameters": [
      {
@@ -16470,6 +16833,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -16579,7 +16945,7 @@
   },
   "/v1/projects/{projectId}/tools/read": {
    "post": {
-    "description": "A page longer than a reply comes in parts, the cursor naming where the next resumes. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "A page longer than a reply comes in parts, the cursor naming where the next resumes. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read, or that names what the memory does not hold, is refused by the tool, 200, { error, code, nextStep } in the reply's data: words for a model, and for a program its code. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolRead",
     "parameters": [
      {
@@ -16618,6 +16984,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -16726,7 +17095,7 @@
   },
   "/v1/projects/{projectId}/tools/record-search": {
    "post": {
-    "description": "The question is written in clear; the masker masks it as it masks a search's question, and the core finds the records nearest the masked words' vector. \"records\" reads a type whole. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "The question is written in clear; the masker masks it as it masks a search's question, and the core finds the records nearest the masked words' vector. \"records\" reads a type whole. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read, or that names what the memory does not hold, is refused by the tool, 200, { error, code, nextStep } in the reply's data: words for a model, and for a program its code. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolRecordSearch",
     "parameters": [
      {
@@ -16765,6 +17134,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -16874,7 +17246,7 @@
   },
   "/v1/projects/{projectId}/tools/records": {
    "post": {
-    "description": "A row is a unit, what its records are about: its front field by field at the caller's today -- one value, or several no source proved over the others, each with who said it and its day, the latest stated first --, what ended (\"undecided\" where no source orders the end against the front, an end each statement in front it may close carries beside it in a search's row and a record's mark, \"undecided\" with no value), how many earlier, corrected, proposed and planned statements stand behind it with the newest three of each, and \"next_change\", the day its front next changes by the sources known; of an occurrence, its status and the range of its count. \"field\" and \"contains\" read a value in front, or a key's field; \"held_in\" what held over a period, and with it \"field\" and \"contains\" the values that held then, together on one of its days, a row saying in \"held_in\" each value that held then with its days there, the last inclusive. A reply says whether it is \"complete\" and \"next_cursor\", where the next page starts: 25 units or 60 lines a page at most, a reply 12,000 characters at most, a row longer than a reply in parts; a filter of what holds (\"field\" and \"contains\" on a value in front, \"held_in\") reads the units a page may examine in one statement's time, so that its page may hold fewer than 25 units, or none, and still continue, until a reply says \"complete\"; how many units match (\"total\") where a participant, a mention, a role, a document, a period or a key's field bounds them and no filter of what holds is asked, none where nothing does or one is. A cursor holds the type's id, the last unit's key and the classes' generation: a renamed type keeps its place, and a reply says \"reread\" where the classes moved since. Names and words are written in clear where the memory holds them masked: \"participant\" and \"mentions\" a name, or a tag as a reply writes it; a role; the values of \"field\", \"contains\", \"contains_any\" and \"cell\", and a column's name. The masker masks them as it masks a question, the value of a field or of a column as its rows write it, and the core reads the call masked. A filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it. A type's name, a field's as \"field\" and \"contains\" key it, and any other name of \"where\" pass where the catalog holds them -- a type of it or \"table_line\", the type's own fields --, and a call naming any other is refused by the tool naming the member it stands in and listing the catalog, never the name; a document's id, a number, a day and a cursor pass as written, each held to its form first. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "A row is a unit, what its records are about: its front field by field at the caller's today -- one value, or several no source proved over the others, each with who said it and its day, the latest stated first --, what ended (\"undecided\" where no source orders the end against the front, an end each statement in front it may close carries beside it in a search's row and a record's mark, \"undecided\" with no value), how many earlier, corrected, proposed and planned statements stand behind it with the newest three of each, and \"next_change\", the day its front next changes by the sources known; of an occurrence, its status and the range of its count. \"field\" and \"contains\" read a value in front, or a key's field; \"held_in\" what held over a period, and with it \"field\" and \"contains\" the values that held then, together on one of its days, a row saying in \"held_in\" each value that held then with its days there, the last inclusive. A reply says whether it is \"complete\" and \"next_cursor\", where the next page starts: 25 units or 60 lines a page at most, a reply 12,000 characters at most, a row longer than a reply in parts; a filter of what holds (\"field\" and \"contains\" on a value in front, \"held_in\") reads the units a page may examine in one statement's time, so that its page may hold fewer than 25 units, or none, and still continue, until a reply says \"complete\"; how many units match (\"total\") where a participant, a mention, a role, a document, a period or a key's field bounds them and no filter of what holds is asked, none where nothing does or one is. A cursor holds the type's id, the last unit's key and the classes' generation: a renamed type keeps its place, and a reply says \"reread\" where the classes moved since. Names and words are written in clear where the memory holds them masked: \"participant\" and \"mentions\" a name, or a tag as a reply writes it; a role; the values of \"field\", \"contains\", \"contains_any\" and \"cell\", and a column's name. The masker masks them as it masks a question, the value of a field or of a column as its rows write it, and the core reads the call masked. A filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it. A type's name, a field's as \"field\" and \"contains\" key it, and any other name of \"where\" pass where the catalog holds them -- a type of it or \"table_line\", the type's own fields --, and a call naming any other is refused by the tool naming the member it stands in and listing the catalog, never the name; a document's id, a number, a day and a cursor pass as written, each held to its form first. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, a filter's value, of a field or of a column, as its rows write it, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read, or that names what the memory does not hold, is refused by the tool, 200, { error, code, nextStep } in the reply's data: words for a model, and for a program its code. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolRecords",
     "parameters": [
      {
@@ -16913,6 +17285,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -17021,7 +17396,7 @@
   },
   "/v1/projects/{projectId}/tools/unit-history": {
    "post": {
-    "description": "The unit is named by one of its records, by its id as a reply gives it, [its Space, its id]. A reply says how many statements the unit holds (\"total\"), whether it is \"complete\", and \"next_cursor\", where the next page starts: 25 statements a page at most, a reply 12,000 characters at most, a statement longer than a reply in parts. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "The unit is named by one of its records, by its id as a reply gives it, [its Space, its id]. A reply says how many statements the unit holds (\"total\"), whether it is \"complete\", and \"next_cursor\", where the next page starts: 25 statements a page at most, a reply 12,000 characters at most, a statement longer than a reply in parts. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read, or that names what the memory does not hold, is refused by the tool, 200, { error, code, nextStep } in the reply's data: words for a model, and for a program its code. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolUnitHistory",
     "parameters": [
      {
@@ -17060,6 +17435,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -17193,7 +17571,12 @@
         }
        }
       },
-      "description": "A page of the catalog."
+      "description": "A page of the catalog.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -17266,7 +17649,7 @@
     "x-gb-stability": "stable"
    },
    "post": {
-    "description": "Its owner or an administrator alone, with the administrator's session and its request proof: a member of a Space who administers nothing is 403 operation_not_permitted, another person 403 not_a_member; a key never. A version is compatible or it is a new type: the newest version's contract with optional fields added, each with its default, and nothing else changed, else 409 incompatible_version; a type a write created is adopted by its next version, its common order given then; a later version keeps the common order. A type of the base vocabulary, or one stored under a base type's name, takes no declared version, 409 type_not_declarable; a new name a type holds, or a base type's whether or not the catalog holds it yet, 409 type_name_taken. The contract is held to the catalog's rule before any statement, 400 invalid_request. The caller read first, with the type it names; then the masker reads the type's names and texts, and a type that names a person or holds a value is 422 type_holds_data, its paths named, never a value; then one statement writes the version, open, behind the caller's own lock, with its audit line, where the type stands as the first statement read it, else 409 type_moved. Asked again with the newest version's own declaration, 200 and that version, nothing written. Its body is 256 KiB at the most, a transport's choice a contract within its own bounds may pass, 413 body_too_large, which every client refuses before it sends it.",
+    "description": "Its owner or an administrator alone, with the administrator's session and its request proof: a member of a Space who administers nothing is 403 operation_not_permitted, another person 403 not_a_member; a key never. A version is compatible or it is a new type: the newest version's contract with optional fields added, each with its default, and nothing else changed, else 409 incompatible_version; a type a write created is adopted by its next version, its common order given then; a later version keeps the common order. A type of the base vocabulary, or one stored under a base type's name, takes no declared version, 409 type_not_declarable; a new name a type holds, or a base type's whether or not the catalog holds it yet, 409 type_name_taken. The contract is held to the catalog's rule before any statement, 400 invalid_request. The caller read first, with the type it names; then the masker reads the type's names and texts, and a type that names a person or holds a value is 422 type_holds_data, an issue for each of the words read so, by its text's path, where in it they stand and as what they were read, never the words; then one statement writes the version, open, behind the caller's own lock, with its audit line, where the type stands as the first statement read it, else 409 type_moved. Asked again with the newest version's own declaration, 200 and that version, nothing written. Its body is 256 KiB at the most, a transport's choice a contract within its own bounds may pass, 413 body_too_large, which every client refuses before it sends it.",
     "operationId": "declareType",
     "parameters": [
      {
@@ -17295,7 +17678,12 @@
         }
        }
       },
-      "description": "The newest version is this declaration already: nothing written."
+      "description": "The newest version is this declaration already: nothing written.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "201": {
       "content": {
@@ -17305,7 +17693,12 @@
         }
        }
       },
-      "description": "The version declared."
+      "description": "The version declared.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -17425,7 +17818,12 @@
         }
        }
       },
-      "description": "The version, in its state."
+      "description": "The version, in its state.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -17527,7 +17925,12 @@
         }
        }
       },
-      "description": "The request."
+      "description": "The request.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -17631,6 +18034,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -17711,7 +18117,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Revoked, or ended already: the same answer."
+      "description": "Revoked, or ended already: the same answer.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -17781,7 +18192,12 @@
     },
     "responses": {
      "204": {
-      "description": "The session moved to the new key; the old one still holds 65 s, for the envelopes sealed before."
+      "description": "The session moved to the new key; the old one still holds 65 s, for the envelopes sealed before.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"

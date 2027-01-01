@@ -1,13 +1,14 @@
 // The call type.mask: a type a project's administrator declares, its names and texts masked as derived texts of no source
 // (pipeline/derived.ts), so that one rule says of every writer of a type -- the schema step's proposals and the administrators'
 // declarations -- that a type names no one and holds no value. Its answer is each text's, as derived.mask answers it; the core refuses a
-// type where any holds masked material or a name in clear (services/core/src/ingest/document/schemaStep.ts, typeHeld). No Space, no
-// epoch key, no dictionary: nothing is sealed, nothing written. Its bound refuses before any key: content_too_long. It logs nothing.
+// type where any holds masked material or a name in clear (services/core/src/ingest/document/schemaStep.ts, typeHeld), and tells its writer
+// where by the second part of the answer: the stretches read so, by where they stand in the text as it came and as what, never a word. No
+// Space, no epoch key, no dictionary: nothing is sealed, nothing written. Its bound refuses before any key: content_too_long. It logs nothing.
 
 import type { TypeMaskAnswer, TypeMaskRequest } from '../../../../packages/masker-wire/src/index.ts';
 import type { SelfWrap } from '../custody/types.ts';
 import type { NameType } from '../entities.ts';
-import { maskDerived } from '../pipeline/derived.ts';
+import { maskDeclared } from '../pipeline/derived.ts';
 import type { MaskDeps } from '../pipeline/mask.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
 import { forgetTagKeys } from '../tags/keys.ts';
@@ -52,14 +53,14 @@ export async function typeMask(call: TypeMaskCall, deps: IngestCallDeps, signal:
                     return spans.filter((span) => !unread.has(span));
                 },
             };
-            const result = await maskDerived({ texts: [], forms: [] }, call.derived, maskDeps, signal).catch((error: unknown) => maskRefusal(error, signal));
+            const { result, read } = await maskDeclared(call.derived, maskDeps, signal).catch((error: unknown) => maskRefusal(error, signal));
             const derived = result.derived.map((d, i) => {
-                const read = derivedVocabulary(keys, d, call.derived[i]!, result.vocabularyOf[i]!);
-                return { ...d, vocabulary: read.vocabulary, keptEntries: keptEntries(keys, d, result.vocabularyOf[i]!, read) };
+                const entries = derivedVocabulary(keys, d, call.derived[i]!, result.vocabularyOf[i]!);
+                return { ...d, vocabulary: entries.vocabulary, keptEntries: keptEntries(keys, d, result.vocabularyOf[i]!, entries) };
             });
             const c = result.counts;
             return {
-                answer: { derived },
+                answer: { derived, read },
                 counts: {
                     texts: c.texts, identifierNames: c.identifiers, maskedIdentifiers: c.holdsMasked, clearIdentifiers: c.holdsClear,
                     newTags: c.masked + c.sharedPieces + c.sharedForms,

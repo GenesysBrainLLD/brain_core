@@ -16,6 +16,7 @@ import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { dictionariesOf, otherValues, useDictionaries } from './testing/otherValues.ts';
 import { documentOf } from './testing/toolRows.ts';
 import { PROJECT, SPACE, SUBJECT, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
+import { payloadIssue, placeLogged } from '../../packages/surface/src/payloadForms.ts';
 
 const WAITS = { timeout: 180_000 };
 const NAME = 'Ilvana Torsk';
@@ -96,22 +97,23 @@ test('@lesson a plan of chained steps in one call: each step that depends on a v
     assert.equal(world.answers.at(-1)?.outcome?.maskerCalls, 2);
 });
 
-// @lesson -- red with a step's earlier step read as written (packages/masker-wire/src/plan.ts, planHolds): it holds that a step names an
+// @lesson -- red with a step's earlier step read as written (packages/masker-wire/src/plan.ts, planFault): it holds that a step names an
 // earlier step by its number alone -- never a handle, never itself or a later step --, refused by the masker before the core reads a row.
 test('@lesson a step names only steps before it: a handle, a step\'s own number or a later one refused by the masker before any statement past the gate and any computation; a handle another call gave, refused too', WAITS, async (t) => {
     const { world, session } = await withTheRegister(t);
     const handle = (await stepsOf(world, session, [{ op: 'sum', rows: VALUES }]))[0]!.result as string;
     const before = { ...world.calls };
-    for (const [what, steps] of [
-        ['a handle another call gave', [{ op: 'sum', values: [handle, '1'] }]],
-        ['a handle as rows', [{ op: 'count', rows: handle }]],
-        ['its own number', [{ op: 'sum', values: [{ step: 1 }, '1'] }]],
-        ['a later step', [{ op: 'sum', values: [{ step: 2 }, '1'] }, { op: 'sum', values: ['1', '2'] }]],
-        ['a choice on a later step', [{ op: 'compare', a: '1', cmp: 'gt', b: '2' }, { op: 'choose', condition: { step: 1 }, when_true: { step: 3 }, when_false: { step: 1 } }, { op: 'sum', values: ['1'] }]],
+    for (const [what, steps, path] of [
+        ['a handle another call gave', [{ op: 'sum', values: [handle, '1'] }], '/steps/0/values/0'],
+        ['a handle as rows', [{ op: 'count', rows: handle }], '/steps/0/rows'],
+        ['its own number', [{ op: 'sum', values: [{ step: 1 }, '1'] }], '/steps/0/values/0'],
+        ['a later step', [{ op: 'sum', values: [{ step: 2 }, '1'] }, { op: 'sum', values: ['1', '2'] }], '/steps/0/values/0'],
+        ['a choice on a later step', [{ op: 'compare', a: '1', cmp: 'gt', b: '2' }, { op: 'choose', condition: { step: 1 }, when_true: { step: 3 }, when_false: { step: 1 } }, { op: 'sum', values: ['1'] }], '/steps/1/when_true'],
     ] as const) {
         world.h.log.clear();
         const { answer } = await planned(world, session, { spaces: [SPACE], steps });
-        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], what);
+        const issue = payloadIssue('private', { path, code: 'payload_invalid' })!;
+        assert.deepEqual([answer.status, answer.body.code, answer.body.issues, answer.outcome], [400, 'envelope_invalid', [issue], { refusal: 'payload_invalid', place: placeLogged(issue) }], what);
         assert.ok(statements(world).length <= 2, `${what}: ${statements(world).length} statements, the gate's and the view's summary at most`);
     }
     assert.deepEqual([world.calls.plan, world.calls.compute], [before.plan, before.compute], 'no computation');
@@ -149,7 +151,7 @@ test('@lesson public steps answered in clear, no call of the masker past the ope
     assert.equal(world.answers.at(-1)?.outcome?.maskerCalls, 1);
 });
 
-// @lesson -- red with the documents' check skipped for a step's lines, or a plan's cap raised (plan.ts, private.ts; planHolds): it holds that
+// @lesson -- red with the documents' check skipped for a step's lines, or a plan's cap raised (plan.ts, private.ts; planFault): it holds that
 // a document the reader may not read, a tag no write it may read holds, too many steps, rows or lines are refused before any computation.
 test('@lesson the read rule and the caps before any value: a document of a Space the reader may not read, a tag no readable write holds, a 2,001st line, a 17th step, a 2,001st listed row, a text in clear past the most', WAITS, async (t) => {
     const { world, session } = await withTheRegister(t);
@@ -171,12 +173,12 @@ test('@lesson the read rule and the caps before any value: a document of a Space
         assert.match((reply as { error: string }).error, said, what);
         assert.ok(!(reply as { error: string }).error.includes('AMOUNT_'), `${what}: no tag as written`);
     }
-    for (const [what, steps] of [
-        ['a 17th step', Array.from({ length: 17 }, () => ({ op: 'sum', values: ['1', '2'] }))],
-        ['a 2,001st listed row', [{ op: 'sum', rows: Array.from({ length: 2_001 }, (_, i) => ({ id: `r${i}`, label: '', value: '1' })) }]],
+    for (const [what, steps, place] of [
+        ['a 17th step', Array.from({ length: 17 }, () => ({ op: 'sum', values: ['1', '2'] })), '/steps'],
+        ['a 2,001st listed row', [{ op: 'sum', rows: Array.from({ length: 2_001 }, (_, i) => ({ id: `r${i}`, label: '', value: '1' })) }], '/steps/*/rows'],
     ] as const) {
         const { answer } = await planned(world, session, { spaces: [SPACE], steps });
-        assert.deepEqual([answer.status, answer.outcome], [400, { refusal: 'payload_invalid' }], what);
+        assert.deepEqual([answer.status, answer.outcome], [400, { refusal: 'payload_invalid', place }], what);
     }
     assert.deepEqual([world.calls.plan, world.calls.compute], [before.plan, before.compute], 'no computation');
     // The texts in clear a plan holds at most, each a row's id or label: past them the masker refuses the call, before the core reads a row.
@@ -211,7 +213,7 @@ test('@lesson a plan naming a Space the reader may not read is refused from the 
     assert.ok(!JSON.stringify([answer, world.h.log.statements(), world.h.log.details()]).includes(absent), 'no word of the Space in a statement, its parameters or the answer');
     // A person's name where a Space's id goes: the masker's reader refuses it, and nothing of it is said or kept.
     const named = await planned(world, session, { spaces: [SPACE, snake], steps: CHAIN });
-    assert.deepEqual([named.answer.status, named.answer.body.code, named.answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], JSON.stringify(named.answer.body));
+    assert.deepEqual([named.answer.status, named.answer.body.code, named.answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/spaces/*' }], JSON.stringify(named.answer.body));
     assert.ok(!JSON.stringify([named.answer, world.h.log.statements(), world.h.log.details()]).includes(snake), 'no word of the name in a statement, its parameters or the answer');
     assert.deepEqual(await world.holding(snake), []);
     assert.deepEqual([world.calls.plan - before.plan, world.calls.compute - before.compute], [0, 0], 'no computation');

@@ -20,7 +20,7 @@ import { GenesysBrainError, MCP_KEEPS_SECONDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, 
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
 import { MCP_OLDER_REVISIONS, MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
-import { MCP_REFUSALS } from '../../packages/surface/src/problems.ts';
+import { MCP_REFUSALS, TOOL_REFUSALS } from '../../packages/surface/src/problems.ts';
 import { NerTimedOut, type NerPort } from '../../services/masker/src/ner/port.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { ENVELOPE_LENGTH_BYTES, envelopeClass } from '../../packages/seal/src/envelopePlaintext.ts';
@@ -844,9 +844,10 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
         assert.deepEqual(validate(page as Json, tool.outputSchema as Json, resolverOf(tool.outputSchema as Json)), [], 'it holds the tool\'s output schema');
         const records = await mcp.request('records', 'tools/call', call('genesysbrain_records', { projectId, spaces: [spaceId], type: 'no_such_type', where: { doc: passage!.document_id } }));
         assert.notEqual(records.result?.isError, true, JSON.stringify(records));
-        const refused = String((records.result?.structuredContent as { data: { error?: string } }).data.error);
+        const { error: refused, ...told } = (records.result?.structuredContent as { data: { error: string } }).data;
         assert.match(refused, /^"type" names no type of the catalog: its types are /u);
         assert.ok(!refused.includes('no_such_type'), 'the name written is no word of the refusal');
+        assert.deepEqual(told, { code: 'type_not_found', nextStep: TOOL_REFUSALS.type_not_found }, 'what a program reads beside the words');
         assert.equal(world.calls.tool, opened + 2, 'each call opened by the masker');
     });
 

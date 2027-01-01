@@ -296,11 +296,19 @@ it comes up: the API, the two runtimes, which load their weights, the masker wit
 CLI's profile for this installation, the file that holds the subject and the password of the person who signs in, the edge's address, and
 until when the masker's certificates hold, with the command that renews them.
 
+Each process's lines go out on that terminal, behind its name. Every answer names its request, and `gb` prints the id of one that is
+refused, `req_` and 24 digits: the line of that request holds those digits, behind `api` where the core answered and behind `masker` where
+the edge did ([What the processes ask of the deployment](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+
 **Ctrl-C** in its terminal stops it all: the API and the worker first, then the masker, then the runtimes, each given its time to end, and
 what is left 90 seconds after is killed (`tools/product/up.ts`); wait for the command to end before you stop the server. So does the
 terminal's end, however it comes. A run killed outright can leave its processes: the next start refuses until they are gone, `a run of the
-folder was killed, and processes it named are there still: …`, and says how to tell which are this folder's. The same command starts it
-again, on the same folder and the same database.
+folder was killed, and processes it named are there still: …`, and says how to tell which are this folder's, as it does of a run that is
+still on, `the folder is another run's, process …`. The same command starts it again, on the same folder and the same database.
+
+A start that cannot go on ends with one last line, `up: …`, which says why and what to do: of a file of the folder it may not read, as after
+a start under `sudo`, the file and the command that opens it; of a disk with no room, to make some. The folder is left as it was, and the
+same command starts it once that is done.
 
 The server itself stops with `pg_ctl -D "$GB/postgres-data" stop`, and starts again with `pg_ctl -D "$GB/postgres-data" -l
 "$GB/postgres.log" -w start` before the next start of the product.
@@ -339,8 +347,8 @@ After a renewal, once the product is on, by who reads the anchor:
 **Where a reply was refused, `reply_signing_key_unknown`, the core has done what the call asked**: a `sendMessage` so refused may have
 written its turn, and asked anew would write it a second time. So read the anchor's file again, make the client anew, and look at what is
 there, as the conversation's messages for a turn; then send again only the same request, under the Idempotency-Key and the message's id it
-had, which answers its first outcome and writes nothing more. A call that gave neither cannot be sent again so, since the client mints new
-ones for each ([The two SDKs](sdks.md#what-a-call-does)): what is there says whether anything is left to ask.
+had, which answers its first outcome and writes nothing more. A call that gave neither had those its client minted, which the refusal holds
+in `write` ([The two SDKs](sdks.md#what-a-call-does)): made again without them, it is another request.
 
 ## 9. Signing in
 

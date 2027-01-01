@@ -13,10 +13,10 @@
 import { closeSync, fstatSync, openSync, readFileSync, type BigIntStats } from 'node:fs';
 import { isatty } from 'node:tty';
 import {
-    CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
+    CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId, type WriteSent,
 } from '../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
-import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type FlagSpec, type Split } from './args.ts';
+import { GLOBAL_FLAGS, kebab, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type FlagSpec, type Split } from './args.ts';
 import { adminKeychainOf } from './adminSession.ts';
 import { bannerOf, unicodeOf } from './banner.ts';
 import { closeAdminSession, edgeToken, login, logout, openAdminSession, rotateKey, signsInAgain, status } from './commands/auth.ts';
@@ -37,7 +37,7 @@ import { sayChosen, sayGone, sayNextPage } from './done.ts';
 import { noEmptyKey } from './emptyKeys.ts';
 import { columnsOf, listForPerson } from './help.ts';
 import { nextLine } from './nextLine.ts';
-import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
+import { EXIT, Refusal, failedHere, isRefusal, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format, type Written } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
 import { systemKeychain } from './store.ts';
 import { textOf } from './text.ts';
@@ -124,7 +124,8 @@ async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
 /**
  * A command over an operation, run on what it prepared: refused before any request where it must be, its handler's, or its operation's call and
  * output. Under `gb --admin` a command whose call takes the administrator's session has it opened once it is prepared, so that a line refused
- * asks nothing of anyone; one whose call takes none -- an app's key alone, the data plane's -- opens none, and runs as without --admin.
+ * asks nothing of anyone; one whose call takes none -- an app's key alone, the data plane's -- opens none, and runs as without --admin. What
+ * refuses the call goes out with what the line sent and what is said of its write (Refusal), for whoever runs the command to print at its end.
  */
 async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
     const { pattern, operation, parsed } = line;
@@ -144,6 +145,31 @@ async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
         pattern, operation, parsed, client, status: () => status,
         options: { signal: ctx.io.signal, answered: (s) => { status = s; } },
     };
+    try {
+        return await answerOf(ctx, line, run, prepared);
+    } catch (error) {
+        throw error instanceof GenesysBrainError ? new Refusal(error, prepared, writtenBy(line, error.write)) : error;
+    }
+}
+
+/**
+ * What is said of a write a line may have made, by what it was sent under (WriteSent): the flags that make the line the same write again, of each
+ * thing the one that gives it, with its value, but for what the line gives already; and that much later it may be another, its key's receipt
+ * gone (docs/guide/promises.md). Null for no such write.
+ */
+function writtenBy({ parsed }: CommandLine, write: WriteSent | null): Written | null {
+    if (write === null) return null;
+    const flags = Object.entries(write).flatMap(([name, value]) => {
+        const giving = [...parsed.spec].filter(([, spec]) => spec.input === name).map(([flag]) => flag);
+        return giving.some((flag) => parsed.flags.has(flag)) ? [] : [`--${giving[0] ?? kebab(name)} ${value}`];
+    }).join(' ');
+    return { said: `The write may have been made: give the same line again soon${flags === '' ? '' : ` with ${flags}`}, and it is the same write; much later, look first at what is there.`, again: true };
+}
+
+/** A command's call and its output, its credential and its client made: its handler's, or its operation's. */
+async function answerOf(ctx: Context, line: CommandLine, run: CommandRun, prepared: unknown): Promise<number> {
+    const { pattern, parsed, client } = run;
+    const view = pattern.view;
     const handler = handlerOf(pattern);
     if (parsed.flags.get('all') === true) return allPages(ctx, run, prepared, handler?.line);
     if (handler !== undefined) return handler.run(ctx, run, prepared);
@@ -155,7 +181,7 @@ async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
         return EXIT.ok;
     }
     const answer = await client.call(view.operationId as OperationId, prepared as never, run.options);
-    const output = outputFor(view, status);
+    const output = outputFor(view, run.status());
     if (output.kind === 'projection') throw refusedHere('projection_invalid', 'none', 'A projection the CLI has no store for', view.command);
     // A decrypted answer is printed as the SDK opened and held it to its plaintext's schema.
     if (output.kind === 'response' || output.kind === 'decrypted') printResult(ctx.io.streams, ctx.format, answer);
@@ -340,7 +366,7 @@ async function runShell(ctx: Context): Promise<number> {
             if (split.globals.size > 0) usage(`${[...split.globals.keys()].map((g) => `--${g}`).join(' ')}: the shell's commands take no global flag`);
             status = await runCommand(shell, split);
         } catch (error) {
-            if (!(error instanceof GenesysBrainError)) throw error;
+            if (!isRefusal(error)) throw error;
             status = printRefusal(ctx.io.streams, ctx.format, error, command);
         }
     }
@@ -416,7 +442,7 @@ export async function main(io: Io): Promise<number> {
     // reading alone, `mcp serve` the first two words the CLI reads and no word or flag after them (`serving`).
     const mcpLine = namesMcpServe(io.argv);
     const serving = read.words[0] === 'mcp' && read.words[1] === 'serve';
-    const refused = (error: GenesysBrainError): number => printRefusal(mcpLine ? { out: io.streams.err, err: io.streams.err } : io.streams, format, error,
+    const refused = (error: GenesysBrainError | Refusal): number => printRefusal(mcpLine ? { out: io.streams.err, err: io.streams.err } : io.streams, format, error,
         commandNamed(read.words, read.rest));
     try {
         if (read.problem !== null) usage(read.problem);
@@ -509,8 +535,8 @@ export async function main(io: Io): Promise<number> {
         if (words.length === 0) usage(`a command: ${CLI_COMMANDS.map((c) => c.command).concat(LOCAL_COMMANDS.map((c) => c.command)).join(', ')}`);
         return await runCommand(ctx, read);
     } catch (error) {
-        if (error instanceof GenesysBrainError) return refused(error);
-        // A failure of the CLI's own by what it admits alone, a system call's by the call and its code, any other by none of its words (failureOf).
-        return refused(refusedHere('internal', 'none', 'The CLI failed', failureOf(error) ?? undefined));
+        if (isRefusal(error)) return refused(error);
+        // A failure of the CLI's own, by what it admits of one alone.
+        return refused(failedHere(error));
     }
 }
