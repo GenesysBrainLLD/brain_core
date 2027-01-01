@@ -2067,10 +2067,9 @@ async function herRows(tx: Transaction, erasure: PersonErasure, handles: readonl
                 .from(recordParticipants).where(and(eq(recordParticipants.projectId, erasure.projectId), anyOf(recordParticipants.participant, handles)))),
             ...(followed.length > 0 ? [ofFollowed(followed)] : []))))
         .orderBy(memories.clusterId, memories.memoryId));
-    const records = recordsRead.map(({ personalValues, ...record }) => {
-        const fields = record.extractedFields as Readonly<Record<string, unknown>> | null ?? {};
-        return { ...record, valueSubjects: standingWithHer(record, recordTexts(record), erasure, namedByType(personalValues, fields)) };
-    });
+    const records = recordsRead.map(({ personalValues, ...record }) => ({
+        ...record, valueSubjects: standingWithHer(record, recordTexts(record), erasure, namedByType(personalValues, record.extractedFields as Readonly<Record<string, unknown>> | null)),
+    }));
     const participants = await held(tx.select({
         clusterId: recordParticipants.clusterId, memoryId: recordParticipants.memoryId, ordinal: recordParticipants.ordinal,
         participant: recordParticipants.participant, role: recordParticipants.role, rolePeriodLabel: recordParticipants.rolePeriodLabel,

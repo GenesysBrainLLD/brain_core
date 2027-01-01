@@ -47,9 +47,9 @@ export function byTypeOf(personalValues: ReadonlyArray<{ readonly field: string;
 }
 
 /** The names of any type that the person fields of a record's personal values hold, by each Tier 3 tag of theirs: whose it is by the type, where byTypeOf says nobody's. */
-export function namedByType(personalValues: unknown, fields: Readonly<Record<string, unknown>>): Map<string, readonly string[]> {
+export function namedByType(personalValues: unknown, fields: Readonly<Record<string, unknown>> | null): Map<string, readonly string[]> {
     const out = new Map<string, readonly string[]>();
-    for (const { field, person } of rulesOf(personalValues)) {
+    if (fields !== null) for (const { field, person } of rulesOf(personalValues)) {
         const named = handlesOf(stringsIn(fields[person])).tags.filter(isNameTag);
         if (named.length > 0) for (const { tag } of handlesOf(stringsIn(fields[field])).tier3) out.set(tag, [...new Set([...out.get(tag) ?? [], ...named])]);
     }

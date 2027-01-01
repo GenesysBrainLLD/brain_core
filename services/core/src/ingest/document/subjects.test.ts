@@ -97,7 +97,7 @@ test('the names a type gives a value to, whatever their tags: those its person f
     const rules = [{ field: 'due', person: 'debtor' }, { field: 'due', person: 'guarantor' }, { field: 'paid', person: 'payer' }];
     const named = namedByType(rules, { due: V[0], debtor: `${SIGNS.C} ${SIGNS.E}`, guarantor: [B, `TEST ${ORG}`], paid: [V[1], `TEST ${V[2]}`], payer: `TEST a name in clear, ${SIGNS.E}`, note: A });
     assert.deepEqual([...named], [[V[0], [SIGNS.C, ORG, B]]]);
-    assert.deepEqual([...namedByType(null, { due: V[0], debtor: SIGNS.C })], []);
+    assert.deepEqual([...namedByType(null, { due: V[0], debtor: SIGNS.C }), ...namedByType(rules, null)], [], 'of no type, or of no fields');
 });
 
 // @lesson -- red with the row's one person given every value no rule gave an owner (subjects.ts, attribute, mayBeOf): a value the model gives to the name of a place, which
