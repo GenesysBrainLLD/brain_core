@@ -277,6 +277,11 @@ export type DocumentInput = {
     readonly whole?: boolean;
     readonly version?: DocumentVersion | null;
     readonly closes?: string | null;
+    /**
+     * Whether other pages of the document follow the last one given, sent by a later call: the document's brief is then asked for after the
+     * pages of the call that gives none of it. Each page before a call's last says so by itself. Only for pages sent alone; false unless given.
+     */
+    readonly pagesFollow?: boolean;
     readonly maxAttempts?: number;
     /** The writer's option to publish the document to its Space, every page alike, its resumption's too: false unless given. */
     readonly publishToSpace?: boolean;
@@ -296,8 +301,8 @@ export type DocumentInput = {
 
 /** The members a document takes, every one of its type's: another is refused, as a call refuses an input its operation does not take. */
 const DOCUMENT_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
-    projectId: true, spaceId: true, pages: true, sourceDoc: true, whole: true, version: true, closes: true, maxAttempts: true, publishToSpace: true, speaker: true, source: true,
-    resume: true,
+    projectId: true, spaceId: true, pages: true, sourceDoc: true, whole: true, version: true, closes: true, pagesFollow: true, maxAttempts: true, publishToSpace: true, speaker: true,
+    source: true, resume: true,
 } satisfies Record<keyof DocumentInput, true>));
 
 /** What a sealed request's header takes of its inputs beyond the envelope's own: an ingest's selector and copies, a conversation's members. */
@@ -760,6 +765,7 @@ export class GenesysBrain {
                     ...(stop === null
                         ? { ...(input.whole === undefined ? {} : { whole: input.whole }), ...(input.version === undefined ? {} : { version: input.version }), ...(input.closes === undefined ? {} : { closes: input.closes }) }
                         : { whole: (stop.version ?? null) !== null, version: stop.version ?? null, closes: stop.closes ?? null }),
+                    ...(input.pagesFollow === undefined ? {} : { pagesFollow: input.pagesFollow }),
                     ...(input.maxAttempts === undefined ? {} : { maxAttempts: input.maxAttempts }),
                     ...(input.publishToSpace === undefined ? {} : { publishToSpace: input.publishToSpace }),
                     ...writing,

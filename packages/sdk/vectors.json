@@ -20947,6 +20947,14 @@
      "pdf_0123456789abcdef/2",
      "pdf_0123456789abcdef/2",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     false,
+     false,
+     false,
+     false,
+     false
     ]
    }
   },
@@ -21004,6 +21012,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true
     ]
    }
   },
@@ -21088,6 +21099,11 @@
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     true,
+     false
     ]
    }
   },
@@ -21161,6 +21177,10 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true,
+     true
     ]
    }
   },
@@ -21240,6 +21260,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     false
     ]
    }
   },
@@ -21325,6 +21348,11 @@
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     true,
+     false
     ]
    }
   },
@@ -21411,6 +21439,11 @@
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     true,
+     false
     ]
    }
   },
@@ -21444,7 +21477,8 @@
      "document": null,
      "cause": "document_unsendable"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -21501,6 +21535,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true
     ]
    }
   },
@@ -21696,6 +21733,10 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     false
     ]
    }
   },
@@ -21880,6 +21921,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true
     ]
    }
   },
@@ -22066,6 +22110,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true
     ]
    }
   },
@@ -22278,6 +22325,11 @@
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     true,
+     false
     ]
    }
   },
@@ -22489,6 +22541,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true
     ]
    }
   },
@@ -22673,6 +22728,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true
     ]
    }
   },
@@ -22724,6 +22782,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true
     ]
    }
   },
@@ -22807,6 +22868,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/1"
+    ],
+    "pagesFollowed": [
+     true
     ]
    }
   },
@@ -22871,6 +22935,10 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     false
     ]
    }
   },
@@ -22939,7 +23007,203 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     false
     ]
+   }
+  },
+  {
+   "name": "two pages of a call that others follow: each says that others follow it, the last too",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "pages": [
+     "TEST page one: Ada met Charles.",
+     "TEST page two: in London."
+    ],
+    "sourceDoc": "pdf_0123456789abcdef",
+    "pagesFollow": true
+   },
+   "answers": [
+    {
+     "status": 202,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "status": "Accepted",
+      "jobId": "job_11111111111111111111111111111111",
+      "state": "queued",
+      "repeated": false
+     }
+    },
+    {
+     "status": 202,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "status": "Accepted",
+      "jobId": "job_22222222222222222222222222222222",
+      "state": "queued",
+      "repeated": false
+     }
+    }
+   ],
+   "expected": {
+    "sent": [
+     1,
+     2
+    ],
+    "certificateReads": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "pages": [
+      {
+       "number": 1,
+       "jobId": "job_11111111111111111111111111111111"
+      },
+      {
+       "number": 2,
+       "jobId": "job_22222222222222222222222222222222"
+      }
+     ]
+    },
+    "pagesNamed": [
+     "pdf_0123456789abcdef/1",
+     "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "name": "a call that others follow resumed from its stop: the stopped page, the last given, says that others follow it",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "pages": [
+     "TEST page one: Ada met Charles.",
+     "TEST page two: in London."
+    ],
+    "sourceDoc": "pdf_0123456789abcdef",
+    "pagesFollow": true,
+    "resume": {
+     "sourceDoc": "pdf_0123456789abcdef",
+     "version": null,
+     "closes": null,
+     "page": 2,
+     "memoryId": "0123456789abcdef0123456789ab0002",
+     "idempotencyKey": "00000000-0000-4000-8000-0000000002ee",
+     "ingested": [
+      {
+       "number": 1,
+       "memoryId": "0123456789abcdef0123456789ab0001",
+       "idempotencyKey": "00000000-0000-4000-8000-0000000001ad",
+       "jobId": "job_11111111111111111111111111111111",
+       "repeated": false,
+       "attempts": 1
+      }
+     ]
+    }
+   },
+   "answers": [
+    {
+     "status": 202,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "status": "Accepted",
+      "jobId": "job_22222222222222222222222222222222",
+      "state": "queued",
+      "repeated": false
+     }
+    }
+   ],
+   "expected": {
+    "sent": [
+     2
+    ],
+    "certificateReads": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "pagesSent": [
+     {
+      "page": 2,
+      "memoryId": "0123456789abcdef0123456789ab0002",
+      "idempotencyKey": "00000000-0000-4000-8000-0000000002ee"
+     }
+    ],
+    "outcome": {
+     "pages": [
+      {
+       "number": 1,
+       "jobId": "job_11111111111111111111111111111111"
+      },
+      {
+       "number": 2,
+       "jobId": "job_22222222222222222222222222222222"
+      }
+     ]
+    },
+    "pagesNamed": [
+     "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true
+    ]
+   }
+  },
+  {
+   "name": "a document sent whole by a call that says others follow it: refused before any page is sent, fix_request",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "pages": [
+     "TEST page one: Ada met Charles.",
+     "TEST page two: in London."
+    ],
+    "sourceDoc": "pdf_0123456789abcdef",
+    "whole": true,
+    "pagesFollow": true
+   },
+   "answers": [],
+   "expected": {
+    "sent": [],
+    "certificateReads": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "code": "invalid_request",
+     "action": "fix_request",
+     "status": null,
+     "exhausted": false,
+     "document": null,
+     "cause": "document_unsendable"
+    },
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23028,6 +23292,10 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     false
     ]
    }
   },
@@ -23124,6 +23392,9 @@
     },
     "pagesNamed": [
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     false
     ]
    }
   },
@@ -23189,7 +23460,8 @@
      "document": null,
      "cause": "stop_declared_otherwise"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23254,7 +23526,8 @@
      "document": null,
      "cause": "stop_declared_otherwise"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23298,7 +23571,8 @@
      "document": null,
      "cause": "document_unsendable"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23334,7 +23608,8 @@
      "document": null,
      "detail": "the page at place 1, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23370,7 +23645,8 @@
      "document": null,
      "detail": "the page at place 1, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23406,7 +23682,8 @@
      "document": null,
      "detail": "the page at place 1, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23442,7 +23719,8 @@
      "document": null,
      "detail": "the page at place 1, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23478,7 +23756,8 @@
      "document": null,
      "detail": "the page at place 1, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23514,7 +23793,8 @@
      "document": null,
      "detail": "the page at place 1, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23567,7 +23847,8 @@
      "document": null,
      "detail": "the stop: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23620,7 +23901,8 @@
      "document": null,
      "detail": "the stop's page admitted at place 0, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23688,7 +23970,8 @@
      "document": null,
      "detail": "the page at place 0, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23756,7 +24039,8 @@
      "document": null,
      "detail": "the page at place 2, from 0: its key is a lowercase UUIDv4, bare"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23846,6 +24130,10 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/1",
      "pdf_0123456789abcdef/2"
+    ],
+    "pagesFollowed": [
+     true,
+     false
     ]
    }
   },
@@ -23891,7 +24179,8 @@
      "cause": "stop_off",
      "detail": "the pages the stop names admitted are not the pages given before its page"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -23945,7 +24234,8 @@
      "cause": "stop_off",
      "detail": "the pages the stop names admitted are not the pages given before its page"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24007,7 +24297,8 @@
      "cause": "stop_off",
      "detail": "the pages the stop names admitted are not the pages given before its page"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24076,7 +24367,8 @@
      "cause": "stop_off",
      "detail": "the page at place 0, from 0, was given a memory id or a key the stop does not name for it"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24145,7 +24437,8 @@
      "cause": "stop_off",
      "detail": "the page at place 1, from 0, was given a memory id or a key the stop does not name for it"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24199,7 +24492,8 @@
      "cause": "stop_off",
      "detail": "one memory id held by two pages: the stop's page admitted at place 0, from 0, and the stop"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24268,7 +24562,8 @@
      "cause": "stop_off",
      "detail": "one key held by two pages: the stop's page admitted at place 0, from 0, and the page at place 2, from 0"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24322,7 +24617,8 @@
      "cause": "stop_off",
      "detail": "the stop's page admitted at place 0, from 0: its job is no job's id"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24376,7 +24672,8 @@
      "cause": "stop_off",
      "detail": "the stop's page admitted at place 0, from 0: its memory id is not of its form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24429,7 +24726,8 @@
      "cause": "stop_off",
      "detail": "the stop names no document id"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24481,7 +24779,8 @@
      "document": null,
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24533,7 +24832,8 @@
      "document": null,
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24590,7 +24890,8 @@
      "cause": "stop_off",
      "detail": "the page at place 0, from 0, is not among the pages of the stop's version: the core would retire it"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24647,7 +24948,8 @@
      "cause": "stop_off",
      "detail": "the stop's version is no version: its id 32 lowercase hex, its pages a list of runs"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24703,7 +25005,8 @@
      "document": null,
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24757,7 +25060,8 @@
      "cause": "stop_off",
      "detail": "the stop closes no version of its grammar: 32 lowercase hex"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24819,7 +25123,8 @@
      "cause": "stop_off",
      "detail": "the stop's pages admitted at places 0 and 1, from 0, hold one job"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24873,7 +25178,8 @@
      "cause": "stop_off",
      "detail": "the stop's page is no whole number"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -24927,7 +25233,8 @@
      "cause": "stop_off",
      "detail": "the stop's page is no whole number"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25049,6 +25356,10 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/2/0123456789abcdef0123456789abcdef",
      "pdf_0123456789abcdef/3/0123456789abcdef0123456789abcdef"
+    ],
+    "pagesFollowed": [
+     false,
+     false
     ]
    }
   },
@@ -25165,6 +25476,10 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/2",
      "pdf_0123456789abcdef/3"
+    ],
+    "pagesFollowed": [
+     true,
+     false
     ]
    }
   },
@@ -25284,6 +25599,10 @@
     "pagesNamed": [
      "pdf_0123456789abcdef/2",
      "pdf_0123456789abcdef/3"
+    ],
+    "pagesFollowed": [
+     true,
+     false
     ]
    }
   },
@@ -25340,7 +25659,8 @@
      "detail": "ingestDocument's stop: its member at place 0, from 0, is none a stop takes",
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25396,7 +25716,8 @@
      "detail": "ingestDocument's stop, its page admitted at place 0, from 0: its member at place 0, from 0, is none such a page takes",
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25433,7 +25754,8 @@
      "canary": "velmorande",
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25470,7 +25792,8 @@
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25507,7 +25830,8 @@
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25544,7 +25868,8 @@
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25581,7 +25906,8 @@
      "detail": "ingestDocument's member at place 0, from 0, is none it takes",
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25614,7 +25940,8 @@
      "document": null,
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25647,7 +25974,8 @@
      "document": null,
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25680,7 +26008,8 @@
      "document": null,
      "cause": "document_off_form"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25735,7 +26064,8 @@
      "canary": "velmorande",
      "cause": "stop_of_another_document"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25790,7 +26120,8 @@
      "canary": "velmorande",
      "cause": "stop_of_another_document"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25828,7 +26159,8 @@
      "canary": "velmorande",
      "cause": "document_unsendable"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25883,7 +26215,8 @@
      "canary": "velmorande",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25942,7 +26275,8 @@
      "canary": "velmorande",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -25997,7 +26331,8 @@
      "canary": "velmorande",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26056,7 +26391,8 @@
      "canary": "velmorande",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26110,7 +26446,8 @@
      "detail": "the stop: its key is a lowercase UUIDv4, bare",
      "canary": "velmorande"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26165,7 +26502,8 @@
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
      "cause": "stop_of_another_document"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26220,7 +26558,8 @@
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
      "cause": "stop_of_another_document"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26258,7 +26597,8 @@
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
      "cause": "document_unsendable"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26313,7 +26653,8 @@
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26372,7 +26713,8 @@
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26427,7 +26769,8 @@
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26486,7 +26829,8 @@
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26540,7 +26884,8 @@
      "detail": "the stop: its key is a lowercase UUIDv4, bare",
      "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26595,7 +26940,8 @@
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
      "cause": "stop_of_another_document"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26650,7 +26996,8 @@
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
      "cause": "stop_of_another_document"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26688,7 +27035,8 @@
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
      "cause": "document_unsendable"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26743,7 +27091,8 @@
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26802,7 +27151,8 @@
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26857,7 +27207,8 @@
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26916,7 +27267,8 @@
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -26970,7 +27322,8 @@
      "detail": "the stop: its key is a lowercase UUIDv4, bare",
      "canary": "\u6cfd\u74e6\u6d1b\u5c9a"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27025,7 +27378,8 @@
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
      "cause": "stop_of_another_document"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27080,7 +27434,8 @@
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
      "cause": "stop_of_another_document"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27118,7 +27473,8 @@
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
      "cause": "document_unsendable"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27173,7 +27529,8 @@
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27232,7 +27589,8 @@
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27287,7 +27645,8 @@
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27346,7 +27705,8 @@
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
      "cause": "stop_off"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27400,7 +27760,8 @@
      "detail": "the stop: its key is a lowercase UUIDv4, bare",
      "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27433,7 +27794,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27466,7 +27828,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27499,7 +27862,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27532,7 +27896,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27565,7 +27930,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27598,7 +27964,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27631,7 +27998,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27664,7 +28032,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27697,7 +28066,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27730,7 +28100,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27763,7 +28134,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27796,7 +28168,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27829,7 +28202,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27862,7 +28236,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27895,7 +28270,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   },
   {
@@ -27928,7 +28304,8 @@
      "document": null,
      "cause": "path_off_grammar"
     },
-    "pagesNamed": []
+    "pagesNamed": [],
+    "pagesFollowed": []
    }
   }
  ],

@@ -13728,7 +13728,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "type": "string"
    },
    "laterStages": {
-    "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once the one before it has ended, queued until it begins. The brief of a page sent alone stays queued for some seconds, as a rule: the document's next page would replace it. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+    "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once the one before it has ended, queued until it begins: the brief, of a page that says others follow it (GB-Pages-Follow), for five minutes, unless the next page's version takes its place before. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
     "items": {
      "$ref": "#/components/schemas/LaterStage"
     },

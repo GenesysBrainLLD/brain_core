@@ -350,7 +350,7 @@ type Behaviour = {
         readonly expected: {
             readonly sent: readonly number[]; readonly certificateReads: number; readonly waits: readonly number[]; readonly clockOffsetMs: number;
             readonly pagesSent?: ReadonlyArray<{ readonly page: number; readonly memoryId: string; readonly idempotencyKey: string }>;
-            readonly pagesNamed: readonly string[];
+            readonly pagesNamed: readonly string[]; readonly pagesFollowed: readonly boolean[];
             readonly declared?: { readonly speaker: string | null; readonly source: string | null };
             readonly outcome: { readonly pages: ReadonlyArray<{ readonly number: number; readonly jobId: string }> }
                 | (Exclude<Outcome, { readonly ok: true }> & {
@@ -809,6 +809,7 @@ for (const c of behaviour.documents) {
         const pages = sent.map((request) => ({ request, payload: opened(request.body as string).payload }));
         assert.deepEqual(pages.map((p) => Number((p.payload.provenance as { pageNumber: string }).pageNumber)), [...e.sent], 'the pages sent, one a request');
         assert.deepEqual(pages.map((p) => p.request.headers['gb-document-page']), [...e.pagesNamed], 'each request names its page in its header');
+        assert.deepEqual(pages.map((p) => p.request.headers['gb-pages-follow'] ?? null), e.pagesFollowed.map((follows) => (follows ? 'true' : null)), 'each request says whether others follow its page');
         for (const page of new Set(e.sent)) {
             const of = pages.filter((p) => Number((p.payload.provenance as { pageNumber: string }).pageNumber) === page);
             assert.equal(new Set(of.map((p) => p.payload.memoryId)).size, 1, `page ${page}: one memory id`);

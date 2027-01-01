@@ -468,7 +468,8 @@ function pkcs8Vectors(client: VectorKey, next: VectorKey): Record<string, unknow
 // packages/client/src/document.ts and its Python twin on a fake transport: the answers handed out in their order, one a send, which
 // moves the clock by `clock.sendMs`, a wait by its milliseconds. A case gives the request's members as the client takes them, where
 // given, and says for each send its page and what follows -- next, retry after waitMs, reseal, or a stop, refused, spent or failed --
-// and how the document ends, by hand; computed are the clock, a payload's canonical JSON, a version's list, a length by code points.
+// and how the document ends, by hand; computed are the clock, a payload's canonical JSON, a version's list, a length by code points, and
+// which pages sent alone say that others follow them.
 
 type DocAnswer = { readonly status: number; readonly headers: Readonly<Record<string, string>>; readonly body: unknown } | { readonly throws: string };
 type Then = 'next' | 'retry' | 'reseal' | 'stop' | 'spent' | 'fail';
@@ -488,6 +489,8 @@ type DocSpec = {
     readonly version?: unknown;
     /** The id of the version open on the document that pages sent alone close, or a value the client reads as none or refuses. */
     readonly closes?: unknown;
+    /** Whether other pages follow the last one given, sent by a later call, or a value the client reads as false or refuses. */
+    readonly pagesFollow?: unknown;
     /** The writer's option to publish the document to its Space, or a value the client reads as none or refuses. */
     readonly publishToSpace?: unknown;
     /** Who the pages say spoke and what they are, as the client takes them: `person` or `agent`, `document` or `said`, or a value it reads as none or refuses. */
@@ -646,7 +649,9 @@ function documentCase(spec: DocSpec, kept: Readonly<Record<string, unknown>> | u
             : undefined;
         // The page's header, as its provenance names it: its document, its number and its version's id, MINTED where the client mints it.
         const documentPage = `${DOC.sourceDoc}/${page}${version === null ? '' : `/${version.id}`}`;
-        return { page, iat, then, ...(then === 'retry' ? { waitMs } : {}), ...(payload === undefined ? {} : { payload }), documentPage };
+        // A page sent alone says that others follow it, every page of a call but its last, and the last too where the case says so.
+        const follows = version === null && (spec.pagesFollow === true || page !== numbers.at(-1));
+        return { page, iat, then, ...(then === 'retry' ? { waitMs } : {}), ...(payload === undefined ? {} : { payload }), documentPage, ...(follows ? { pagesFollow: true } : {}) };
     });
     const attemptsOf = (page: number) => steps.filter(([p]) => p === page).length;
     type Accepted = { readonly jobId: string; readonly repeated: boolean; readonly documentId?: string; readonly version?: number };
@@ -681,7 +686,8 @@ function documentCase(spec: DocSpec, kept: Readonly<Record<string, unknown>> | u
     return {
         name: spec.name,
         ...(spec.whole === undefined ? {} : { whole: spec.whole }), ...(spec.version === undefined ? {} : { version: spec.version }),
-        ...(spec.closes === undefined ? {} : { closes: spec.closes }), ...(spec.publishToSpace === undefined ? {} : { publishToSpace: spec.publishToSpace }),
+        ...(spec.closes === undefined ? {} : { closes: spec.closes }), ...(spec.pagesFollow === undefined ? {} : { pagesFollow: spec.pagesFollow }),
+        ...(spec.publishToSpace === undefined ? {} : { publishToSpace: spec.publishToSpace }),
         ...(spec.speaker === undefined ? {} : { speaker: spec.speaker }), ...(spec.source === undefined ? {} : { source: spec.source }),
         pages,
         ...(spec.maxAttempts === undefined ? {} : { maxAttempts: spec.maxAttempts }), ...(spec.retryDelayMs === undefined ? {} : { retryDelayMs: spec.retryDelayMs }),
@@ -1223,6 +1229,24 @@ function documentVectors(bearer: string, previous: unknown): Record<string, unkn
         { name: 'closes in uppercase hex', closes: VID(8).toUpperCase(), pages: ['TEST'], invalid: true },
         { name: 'closes one digit short', closes: VID(8).slice(1), pages: ['TEST'], invalid: true },
         { name: 'closes that is no text, a number', closes: 8, pages: ['TEST'], invalid: true },
+
+        // Pages sent alone by a call that others follow: with pagesFollow the last page says it too, as every page before it does by itself, on
+        // each attempt; false, or not given, the last says nothing, and so does a page sent by itself; a version sent whole says it of no page,
+        // and is refused with it before anything is sent, as a value of another type is.
+        {
+            name: 'pagesFollow, pages sent alone that a later call\'s follow: every page says that others follow it, the last too, and on each attempt of it',
+            pagesFollow: true, pages: ['TEST: the first page.', 'TEST: the last page of this call.'],
+            steps: [[1, 'accepted', 'next'], [2, problemAnswer('503 masker_unavailable, Retry-After 5', 'masker_unavailable', RETRY_5), 'retry', 5000], [2, 'accepted', 'next']],
+        },
+        { name: 'pagesFollow, one page by itself that a later call\'s follow: it says so', pagesFollow: true, pages: ['TEST: a page of a call of its own.'], steps: [[1, 'accepted', 'next']] },
+        {
+            name: 'pagesFollow false is none, as when it is not given: the last page says nothing, the one before it that others follow',
+            pagesFollow: false, pages: ['TEST: the first page.', 'TEST: the last page.'], steps: [[1, 'accepted', 'next'], [2, 'accepted', 'next']],
+        },
+        { name: 'pagesFollow null is none, as when it is not given: a page by itself says nothing', pagesFollow: null, pages: ['TEST: the one page.'], steps: [[1, 'accepted', 'next']] },
+        { name: 'pagesFollow false with whole: true: no page of the version says that others follow', whole: true, pagesFollow: false, pages: ['TEST: page one.', 'TEST: page two.'], steps: [[1, 'accepted', 'next'], [2, 'accepted', 'next']] },
+        { name: 'pagesFollow with whole: true, whose pages name their list', whole: true, pagesFollow: true, pages: ['TEST'], invalid: true },
+        { name: 'pagesFollow that is no boolean, a text', pagesFollow: 'true', pages: ['TEST'], invalid: true },
 
         // A document published to its Space: every page's payload carries publishToSpace, true, beside its provenance, as one memory's ingest
         // asks it; false, or not given, no page carries it; a value of another type is refused before anything is sent.

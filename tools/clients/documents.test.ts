@@ -277,6 +277,24 @@ test('one send a page (--no-retry) and a clock 10 s ahead of the core\'s: the do
     assert.deepEqual(posts(single), [400, 202]);
 });
 
+// @lesson -- red with a page that says nothing of those after it, or with a last one that says others follow (packages/client/src/document.ts): each page's
+// brief was begun and thrown away as the next one came, or the last one's came five minutes late.
+test('@lesson every page of a file but its last says that others follow it, in the run that stops and in the one that goes on, and the last says nothing', async (t) => {
+    const world = await clientsWorld(t);
+    const { agent, projectId } = await personMakesAgent(world);
+    const document = join(world.workdir, 'doc.json');
+    writeFileSync(document, JSON.stringify({ pages: PAGES }));
+    /** Whether the job of each page, in their order, keeps that others follow it. */
+    const said = async () => (await world.h.scratch.sql<Array<{ follows: boolean }>>`SELECT waiting_since IS NOT NULL AS follows FROM core.ingest_jobs
+        WHERE project_id = ${projectId} AND kind = 'page' ORDER BY document_version`).map(({ follows }) => follows);
+    const back = maskerGoneAt(world, world.calls.mask + 2);
+    const stopped = await world.gb(['--no-retry', 'memories', 'ingest', '--document', document], agent);
+    back();
+    assert.deepEqual([stopped.status, await said()], [7, [true]], stopped.stdout + stopped.stderr);
+    ok(await world.gb(['memories', 'ingest', '--document', document], agent), 'run again');
+    assert.deepEqual(await said(), [true, true, false]);
+});
+
 // @lesson -- red with the document sent without its publication (apps/cli/src/commands/memories.ts, its call of ingestDocument): --publish
 // asked it, and no page carried it, the document private; and red with a run that asks another publication than its plan's let through:
 // its page went published after a private one, refused at the core once admitted. Its control: a document without --publish, private.

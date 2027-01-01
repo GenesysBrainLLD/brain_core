@@ -164,6 +164,15 @@
      "type": "string"
     }
    },
+   "PagesFollow": {
+    "description": "On a document's page sent alone, the sealed ingest's: true, where whoever sends it goes on with other pages of the document. The brief of the page's version is then begun five minutes after its first stage, in place of at once, and ends unwritten where the next page's version takes its place before: pages sent one after another have one brief, asked for after the last, which says nothing. A hint about when, and no more: any other value is as none, and nothing is refused for it. The SDKs' ingestDocument and the CLI send it with each page but the last.",
+    "in": "header",
+    "name": "GB-Pages-Follow",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
    "PersonRequestId": {
     "in": "path",
     "name": "requestId",
@@ -3235,7 +3244,7 @@
       "type": "string"
      },
      "laterStages": {
-      "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once the one before it has ended, queued until it begins. The brief of a page sent alone stays queued for some seconds, as a rule: the document's next page would replace it. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
+      "description": "Where ?fields= names it, the stages of that version after the first, the job's own, in their order, each once the one before it has ended, queued until it begins: the brief, of a page that says others follow it (GB-Pages-Follow), for five minutes, unless the next page's version takes its place before. The version is whole once the third has succeeded; none follows one that has ended otherwise, or that a newer version overtook. None where the write is not in the version, refused, failed or unchanged, or where the version after it took it in.",
       "items": {
        "$ref": "#/components/schemas/LaterStage"
       },
@@ -16109,6 +16118,9 @@
      },
      {
       "$ref": "#/components/parameters/DocumentPage"
+     },
+     {
+      "$ref": "#/components/parameters/PagesFollow"
      },
      {
       "$ref": "#/components/parameters/Replaces"

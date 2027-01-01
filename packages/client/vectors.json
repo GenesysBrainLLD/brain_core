@@ -14119,14 +14119,16 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: met Ada Lovelace at Café Central, page one.\",\"memoryId\":\"0123456789abcdef0123456789abcd01\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "next",
       "payload": "{\"content\":\"TEST: a \\\"quoted\\\" word, a back\\\\slash, a line\\nbreak, a\\ttab, a control \\u0001, a line separator  .\",\"memoryId\":\"0123456789abcdef0123456789abcd02\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 3,
@@ -14214,7 +14216,8 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page seven.\",\"memoryId\":\"0123456789abcdef0123456789abcd07\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"7\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/7"
+      "documentPage": "pdf_0123456789abcdef/7",
+      "pagesFollow": true
      },
      {
       "page": 8,
@@ -14290,7 +14293,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 3,
@@ -14396,13 +14400,15 @@
       "iat": 1800000000,
       "then": "retry",
       "waitMs": 5000,
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 1,
       "iat": 1800000006,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
@@ -14470,13 +14476,15 @@
       "iat": 1800000000,
       "then": "retry",
       "waitMs": 5000,
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 1,
       "iat": 1800000006,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
@@ -14691,7 +14699,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
@@ -14804,13 +14813,15 @@
       "page": 1,
       "iat": 1800000000,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "stop",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -14853,13 +14864,15 @@
       "page": 1,
       "iat": 1800000000,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "stop",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -14888,7 +14901,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "stop",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -14928,7 +14942,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
@@ -14963,7 +14978,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "stop",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -15239,7 +15255,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "stop",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -15304,7 +15321,8 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one, received.\",\"memoryId\":\"0123456789abcdef0123456789ab0461\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
@@ -15366,7 +15384,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "stop",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -15406,7 +15425,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "stop",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -15450,27 +15470,31 @@
       "page": 1,
       "iat": 1800000000,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "retry",
       "waitMs": 5000,
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000007,
       "then": "retry",
       "waitMs": 5000,
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000013,
       "then": "spent",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -15773,32 +15797,37 @@
       "page": 1,
       "iat": 1800000000,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "retry",
       "waitMs": 5000,
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000007,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 3,
       "iat": 1800000008,
       "then": "reseal",
-      "documentPage": "pdf_0123456789abcdef/3"
+      "documentPage": "pdf_0123456789abcdef/3",
+      "pagesFollow": true
      },
      {
       "page": 3,
       "iat": 1800000010,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/3"
+      "documentPage": "pdf_0123456789abcdef/3",
+      "pagesFollow": true
      },
      {
       "page": 4,
@@ -15854,7 +15883,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "next",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
@@ -16292,56 +16322,64 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"\",\"memoryId\":\"0123456789abcdef0123456789ab0051\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "next",
       "payload": "{\"content\":\"\",\"memoryId\":\"0123456789abcdef0123456789ab0052\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 3,
       "iat": 1800000002,
       "then": "next",
       "payload": "{\"content\":\"\",\"memoryId\":\"0123456789abcdef0123456789ab0053\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"3\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/3"
+      "documentPage": "pdf_0123456789abcdef/3",
+      "pagesFollow": true
      },
      {
       "page": 4,
       "iat": 1800000003,
       "then": "next",
       "payload": "{\"content\":\"\",\"memoryId\":\"0123456789abcdef0123456789ab0054\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"4\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/4"
+      "documentPage": "pdf_0123456789abcdef/4",
+      "pagesFollow": true
      },
      {
       "page": 5,
       "iat": 1800000005,
       "then": "next",
       "payload": "{\"content\":\"\",\"memoryId\":\"0123456789abcdef0123456789ab0055\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"5\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/5"
+      "documentPage": "pdf_0123456789abcdef/5",
+      "pagesFollow": true
      },
      {
       "page": 6,
       "iat": 1800000006,
       "then": "next",
       "payload": "{\"content\":\"​\",\"memoryId\":\"0123456789abcdef0123456789ab0056\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"6\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/6"
+      "documentPage": "pdf_0123456789abcdef/6",
+      "pagesFollow": true
      },
      {
       "page": 7,
       "iat": 1800000007,
       "then": "next",
       "payload": "{\"content\":\" ﻿ \",\"memoryId\":\"0123456789abcdef0123456789ab0057\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"7\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/7"
+      "documentPage": "pdf_0123456789abcdef/7",
+      "pagesFollow": true
      },
      {
       "page": 8,
       "iat": 1800000008,
       "then": "next",
       "payload": "{\"content\":\"\\u001c\\u001d\\u001e\\u001f\",\"memoryId\":\"0123456789abcdef0123456789ab0058\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"8\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/8"
+      "documentPage": "pdf_0123456789abcdef/8",
+      "pagesFollow": true
      },
      {
       "page": 9,
@@ -18650,14 +18688,16 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one, sent alone.\",\"memoryId\":\"0123456789abcdef0123456789ab0181\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "stop",
       "payload": "{\"content\":\"TEST: page two, sent alone.\",\"memoryId\":\"0123456789abcdef0123456789ab0182\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -18725,7 +18765,8 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page two, sent alone.\",\"memoryId\":\"0123456789abcdef0123456789ab0182\",\"provenance\":{\"closes\":\"fedcba9876543210fedcba9876540008\",\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 3,
@@ -18823,14 +18864,16 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one, closing the version.\",\"memoryId\":\"0123456789abcdef0123456789ab0191\",\"provenance\":{\"closes\":\"fedcba9876543210fedcba9876540009\",\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "next",
       "payload": "{\"content\":\"TEST: page two, after it.\",\"memoryId\":\"0123456789abcdef0123456789ab0192\",\"provenance\":{\"closes\":\"fedcba9876543210fedcba9876540009\",\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 3,
@@ -18911,14 +18954,16 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one, closing the version.\",\"memoryId\":\"0123456789abcdef0123456789ab0211\",\"provenance\":{\"closes\":\"fedcba9876543210fedcba9876540008\",\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "stop",
       "payload": "{\"content\":\"TEST: page two, a newer version open.\",\"memoryId\":\"0123456789abcdef0123456789ab0212\",\"provenance\":{\"closes\":\"fedcba9876543210fedcba9876540008\",\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -18950,7 +18995,8 @@
       "page": 1,
       "iat": 1800000000,
       "then": "stop",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -19121,6 +19167,327 @@
     }
    },
    {
+    "name": "pagesFollow, pages sent alone that a later call's follow: every page says that others follow it, the last too, and on each attempt of it",
+    "pagesFollow": true,
+    "pages": [
+     "TEST: the first page.",
+     "TEST: the last page of this call."
+    ],
+    "answers": [
+     {
+      "status": 202,
+      "headers": {
+       "content-type": "application/json",
+       "location": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_a7a2f657272c497d624083d094d18712"
+      },
+      "body": {
+       "status": "Accepted",
+       "jobId": "job_a7a2f657272c497d624083d094d18712",
+       "state": "queued",
+       "repeated": false
+      }
+     },
+     "503 masker_unavailable, Retry-After 5",
+     {
+      "status": 202,
+      "headers": {
+       "content-type": "application/json",
+       "location": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_c138ad785e8fbea6aa4e843e4978e8c5"
+      },
+      "body": {
+       "status": "Accepted",
+       "jobId": "job_c138ad785e8fbea6aa4e843e4978e8c5",
+       "state": "queued",
+       "repeated": false
+      }
+     }
+    ],
+    "sends": [
+     {
+      "page": 1,
+      "iat": 1800000000,
+      "then": "next",
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
+     },
+     {
+      "page": 2,
+      "iat": 1800000001,
+      "then": "retry",
+      "waitMs": 5000,
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
+     },
+     {
+      "page": 2,
+      "iat": 1800000007,
+      "then": "next",
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
+     }
+    ],
+    "outcome": {
+     "ingested": [
+      {
+       "number": 1,
+       "jobId": "job_a7a2f657272c497d624083d094d18712",
+       "repeated": false,
+       "attempts": 1
+      },
+      {
+       "number": 2,
+       "jobId": "job_c138ad785e8fbea6aa4e843e4978e8c5",
+       "repeated": false,
+       "attempts": 2
+      }
+     ]
+    }
+   },
+   {
+    "name": "pagesFollow, one page by itself that a later call's follow: it says so",
+    "pagesFollow": true,
+    "pages": [
+     "TEST: a page of a call of its own."
+    ],
+    "answers": [
+     {
+      "status": 202,
+      "headers": {
+       "content-type": "application/json",
+       "location": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_38fa6a09635f7db2ce65bb6466e7e2a0"
+      },
+      "body": {
+       "status": "Accepted",
+       "jobId": "job_38fa6a09635f7db2ce65bb6466e7e2a0",
+       "state": "queued",
+       "repeated": false
+      }
+     }
+    ],
+    "sends": [
+     {
+      "page": 1,
+      "iat": 1800000000,
+      "then": "next",
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
+     }
+    ],
+    "outcome": {
+     "ingested": [
+      {
+       "number": 1,
+       "jobId": "job_38fa6a09635f7db2ce65bb6466e7e2a0",
+       "repeated": false,
+       "attempts": 1
+      }
+     ]
+    }
+   },
+   {
+    "name": "pagesFollow false is none, as when it is not given: the last page says nothing, the one before it that others follow",
+    "pagesFollow": false,
+    "pages": [
+     "TEST: the first page.",
+     "TEST: the last page."
+    ],
+    "answers": [
+     {
+      "status": 202,
+      "headers": {
+       "content-type": "application/json",
+       "location": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_051782600ab24cbff882c42bb632df12"
+      },
+      "body": {
+       "status": "Accepted",
+       "jobId": "job_051782600ab24cbff882c42bb632df12",
+       "state": "queued",
+       "repeated": false
+      }
+     },
+     {
+      "status": 202,
+      "headers": {
+       "content-type": "application/json",
+       "location": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_efbecc35d1fc8da8bdbd8efb2d1d2089"
+      },
+      "body": {
+       "status": "Accepted",
+       "jobId": "job_efbecc35d1fc8da8bdbd8efb2d1d2089",
+       "state": "queued",
+       "repeated": false
+      }
+     }
+    ],
+    "sends": [
+     {
+      "page": 1,
+      "iat": 1800000000,
+      "then": "next",
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
+     },
+     {
+      "page": 2,
+      "iat": 1800000001,
+      "then": "next",
+      "documentPage": "pdf_0123456789abcdef/2"
+     }
+    ],
+    "outcome": {
+     "ingested": [
+      {
+       "number": 1,
+       "jobId": "job_051782600ab24cbff882c42bb632df12",
+       "repeated": false,
+       "attempts": 1
+      },
+      {
+       "number": 2,
+       "jobId": "job_efbecc35d1fc8da8bdbd8efb2d1d2089",
+       "repeated": false,
+       "attempts": 1
+      }
+     ]
+    }
+   },
+   {
+    "name": "pagesFollow null is none, as when it is not given: a page by itself says nothing",
+    "pagesFollow": null,
+    "pages": [
+     "TEST: the one page."
+    ],
+    "answers": [
+     {
+      "status": 202,
+      "headers": {
+       "content-type": "application/json",
+       "location": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_9caa3b7c65992f1a4fb5f02c86ebcea5"
+      },
+      "body": {
+       "status": "Accepted",
+       "jobId": "job_9caa3b7c65992f1a4fb5f02c86ebcea5",
+       "state": "queued",
+       "repeated": false
+      }
+     }
+    ],
+    "sends": [
+     {
+      "page": 1,
+      "iat": 1800000000,
+      "then": "next",
+      "documentPage": "pdf_0123456789abcdef/1"
+     }
+    ],
+    "outcome": {
+     "ingested": [
+      {
+       "number": 1,
+       "jobId": "job_9caa3b7c65992f1a4fb5f02c86ebcea5",
+       "repeated": false,
+       "attempts": 1
+      }
+     ]
+    }
+   },
+   {
+    "name": "pagesFollow false with whole: true: no page of the version says that others follow",
+    "whole": true,
+    "pagesFollow": false,
+    "pages": [
+     "TEST: page one.",
+     "TEST: page two."
+    ],
+    "answers": [
+     {
+      "status": 202,
+      "headers": {
+       "content-type": "application/json",
+       "location": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_33735f64159fc61f7f55747ea85d8963"
+      },
+      "body": {
+       "status": "Accepted",
+       "jobId": "job_33735f64159fc61f7f55747ea85d8963",
+       "state": "queued",
+       "repeated": false
+      }
+     },
+     {
+      "status": 202,
+      "headers": {
+       "content-type": "application/json",
+       "location": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_81b0950dfe970af831cb34492d676c0b"
+      },
+      "body": {
+       "status": "Accepted",
+       "jobId": "job_81b0950dfe970af831cb34492d676c0b",
+       "state": "queued",
+       "repeated": false
+      }
+     }
+    ],
+    "sends": [
+     {
+      "page": 1,
+      "iat": 1800000000,
+      "then": "next",
+      "documentPage": "pdf_0123456789abcdef/1/<minted>"
+     },
+     {
+      "page": 2,
+      "iat": 1800000001,
+      "then": "next",
+      "documentPage": "pdf_0123456789abcdef/2/<minted>"
+     }
+    ],
+    "outcome": {
+     "ingested": [
+      {
+       "number": 1,
+       "jobId": "job_33735f64159fc61f7f55747ea85d8963",
+       "repeated": false,
+       "attempts": 1
+      },
+      {
+       "number": 2,
+       "jobId": "job_81b0950dfe970af831cb34492d676c0b",
+       "repeated": false,
+       "attempts": 1
+      }
+     ],
+     "version": {
+      "id": "<minted>",
+      "pages": "1-2"
+     }
+    }
+   },
+   {
+    "name": "pagesFollow with whole: true, whose pages name their list",
+    "whole": true,
+    "pagesFollow": true,
+    "pages": [
+     "TEST"
+    ],
+    "answers": [],
+    "sends": [],
+    "outcome": {
+     "invalid": true
+    }
+   },
+   {
+    "name": "pagesFollow that is no boolean, a text",
+    "pagesFollow": "true",
+    "pages": [
+     "TEST"
+    ],
+    "answers": [],
+    "sends": [],
+    "outcome": {
+     "invalid": true
+    }
+   },
+   {
     "name": "a document published to its Space: every page carries publishToSpace, true, its payload byte for byte, each accepted",
     "publishToSpace": true,
     "pages": [
@@ -19169,7 +19536,8 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one, published.\",\"memoryId\":\"0123456789abcdef0123456789ab0251\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"},\"publishToSpace\":true}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
@@ -19309,7 +19677,8 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one, said by an agent.\",\"memoryId\":\"0123456789abcdef0123456789ab0451\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"},\"source\":\"said\",\"speaker\":\"agent\"}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
@@ -19539,14 +19908,16 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one, accepted.\",\"memoryId\":\"0123456789abcdef0123456789ab0456\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"},\"source\":\"said\",\"speaker\":\"person\"}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "stop",
       "payload": "{\"content\":\"TEST: page two, refused.\",\"memoryId\":\"0123456789abcdef0123456789ab0457\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"},\"source\":\"said\",\"speaker\":\"person\"}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -19616,7 +19987,8 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page two, refused.\",\"memoryId\":\"0123456789abcdef0123456789ab0457\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"},\"source\":\"said\",\"speaker\":\"person\"}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 3,
@@ -19784,14 +20156,16 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one.\",\"memoryId\":\"0123456789abcdef0123456789ab0221\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "stop",
       "payload": "{\"content\":\"TEST: page two.\",\"memoryId\":\"0123456789abcdef0123456789ab0222\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      }
     ],
     "outcome": {
@@ -19857,7 +20231,8 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page two.\",\"memoryId\":\"0123456789abcdef0123456789ab0224\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      },
      {
       "page": 3,
@@ -20004,14 +20379,16 @@
       "iat": 1800000000,
       "then": "next",
       "payload": "{\"content\":\"TEST: page one.\",\"memoryId\":\"0123456789abcdef0123456789ab0241\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"1\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/1"
+      "documentPage": "pdf_0123456789abcdef/1",
+      "pagesFollow": true
      },
      {
       "page": 2,
       "iat": 1800000001,
       "then": "stop",
       "payload": "{\"content\":\"TEST: page two.\",\"memoryId\":\"0123456789abcdef0123456789ab0242\",\"provenance\":{\"docType\":\"pdf\",\"pageNumber\":\"2\",\"sourceDoc\":\"pdf_0123456789abcdef\"}}",
-      "documentPage": "pdf_0123456789abcdef/2"
+      "documentPage": "pdf_0123456789abcdef/2",
+      "pagesFollow": true
      }
     ],
     "outcome": {

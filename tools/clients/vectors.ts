@@ -1681,6 +1681,8 @@ type DocumentCase = {
         readonly pagesSent?: ReadonlyArray<{ readonly page: number; readonly memoryId: string; readonly idempotencyKey: string }>;
         /** Each request's GB-Document-Page, in the order of `sent`: its document, its page and its version's id where it carries one. */
         readonly pagesNamed?: readonly string[];
+        /** Whether each request says that others follow its page, in the order of `sent`: of a page sent alone, all but the last given, and it too where the input says so. */
+        readonly pagesFollowed?: readonly boolean[];
         /** What every request's payload declares, its speaker and its source: none where the case gives none. */
         readonly declared?: Declared;
         readonly outcome: DocumentOutcome;
@@ -1689,10 +1691,21 @@ type DocumentCase = {
 
 const NONE_DECLARED: Declared = { speaker: null, source: null };
 
-/** A case with the page each of its requests names in its header: the document's, the page sent, and the version a resumption gives back. */
-function pagesNamed(c: DocumentCase): DocumentCase {
+/**
+ * A case with what each of its requests says of its page in its headers: the document's, the page sent, and the version a resumption gives
+ * back; and whether others follow it, which no page of a version says.
+ */
+function pagesSaid(c: DocumentCase): DocumentCase {
     const version = ((c.input.resume ?? null) as { readonly version?: { readonly id: string } | null } | null)?.version?.id;
-    return { ...c, expected: { ...c.expected, pagesNamed: c.expected.sent.map((page) => `${SOURCE_DOC}/${page}${version === undefined ? '' : `/${version}`}`) } };
+    const given = Array.isArray(c.input.pages) ? c.input.pages as ReadonlyArray<string | { readonly number?: number } | null> : [];
+    const last = given.reduce<number>((before, page) => (typeof page === 'object' ? page?.number : undefined) ?? before + 1, 0);
+    const { sent } = c.expected;
+    return {
+        ...c, expected: {
+            ...c.expected, pagesNamed: sent.map((page) => `${SOURCE_DOC}/${page}${version === undefined ? '' : `/${version}`}`),
+            pagesFollowed: sent.map((page) => version === undefined && (page !== last || c.input.pagesFollow === true)),
+        },
+    };
 }
 
 /** A document's pages through the SDK's ingestDocument over the client's flow: its stop as the SDK's refusal, its resumption, its refresh. */
@@ -1825,6 +1838,36 @@ function documentCases(): DocumentCase[] {
             credential: apiKey, input, answers: [answerOf(202, jobAccepted(1)), answerOf(202, { status: 'Accepted' })],
             expected: { sent: [1, 2], certificateReads: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'response_invalid', action: 'none', status: null, exhausted: false, document: stoppedAt(2, [1]) } },
         },
+        // A call that later pages follow: pagesFollow, and its last page says it too, in the first sending and in the resumption from its stop;
+        // beside whole, whose pages name their list, it is refused before any page is sent.
+        {
+            name: 'two pages of a call that others follow: each says that others follow it, the last too',
+            credential: apiKey, input: { ...input, pagesFollow: true }, answers: [answerOf(202, jobAccepted(1)), answerOf(202, jobAccepted(2))],
+            expected: { sent: [1, 2], certificateReads: 1, waits: [], clockOffsetMs: 0, outcome: { pages: [{ number: 1, jobId: `job_${'1'.repeat(32)}` }, { number: 2, jobId: `job_${'2'.repeat(32)}` }] } },
+        },
+        {
+            name: 'a call that others follow resumed from its stop: the stopped page, the last given, says that others follow it',
+            credential: apiKey,
+            input: {
+                ...input, pagesFollow: true, resume: {
+                    sourceDoc: SOURCE_DOC, version: null, closes: null, page: 2, memoryId: resumeMemory, idempotencyKey: resumeKey,
+                    ingested: [{ number: 1, memoryId: '0123456789abcdef0123456789ab0001', idempotencyKey: '00000000-0000-4000-8000-0000000001ad', jobId: `job_${'1'.repeat(32)}`, repeated: false, attempts: 1 }],
+                },
+            },
+            answers: [answerOf(202, jobAccepted(2))],
+            expected: {
+                sent: [2], certificateReads: 1, waits: [], clockOffsetMs: 0, pagesSent: [{ page: 2, memoryId: resumeMemory, idempotencyKey: resumeKey }],
+                outcome: { pages: [{ number: 1, jobId: `job_${'1'.repeat(32)}` }, { number: 2, jobId: `job_${'2'.repeat(32)}` }] },
+            },
+        },
+        {
+            name: 'a document sent whole by a call that says others follow it: refused before any page is sent, fix_request',
+            credential: apiKey, input: { ...input, whole: true, pagesFollow: true }, answers: [],
+            expected: {
+                sent: [], certificateReads: 1, waits: [], clockOffsetMs: 0,
+                outcome: { code: 'invalid_request', action: 'fix_request', status: null, exhausted: false, document: null, cause: 'document_unsendable' },
+            },
+        },
         ...declaredCases(apiKey, input, resumed),
         ...malformedKeyCases(apiKey, input.pages, resumed),
         ...resumptionCases(apiKey, input.pages, resumed),
@@ -1838,7 +1881,7 @@ function documentCases(): DocumentCase[] {
                     outcome: { code: 'invalid_request', action: 'fix_request', status: null, exhausted: false, document: null, cause: 'path_off_grammar' },
                 },
             })),
-    ].map(pagesNamed);
+    ].map(pagesSaid);
 }
 
 /**

@@ -33,7 +33,11 @@ type VectorPage = string | {
 };
 type VectorAnswer = { readonly status: number; readonly headers: Readonly<Record<string, string>>; readonly body: unknown } | { readonly throws: string };
 type Then = 'next' | 'retry' | 'reseal' | 'stop' | 'spent' | 'fail';
-type VectorSend = { readonly page: number; readonly iat: number; readonly then: Then; readonly waitMs?: number; readonly payload?: string; readonly documentPage: string };
+type VectorSend = {
+    readonly page: number; readonly iat: number; readonly then: Then; readonly waitMs?: number; readonly payload?: string; readonly documentPage: string;
+    /** Whether the page says that others follow it: on a page sent alone alone, absent on one that says nothing. */
+    readonly pagesFollow?: true;
+};
 type IngestedPage = {
     readonly number: number; readonly memoryId?: string; readonly idempotencyKey?: string; readonly jobId: string; readonly repeated: boolean; readonly attempts: number;
     readonly documentId?: string; readonly version?: number;
@@ -58,7 +62,7 @@ type Outcome =
     | { readonly invalid: true };
 type VectorCase = {
     readonly name: string; readonly pages: readonly VectorPage[]; readonly maxAttempts?: number; readonly retryDelayMs?: number; readonly over?: Readonly<Record<string, string>>; readonly whole?: unknown;
-    readonly version?: unknown; readonly closes?: unknown; readonly publishToSpace?: unknown; readonly speaker?: unknown; readonly source?: unknown;
+    readonly version?: unknown; readonly closes?: unknown; readonly pagesFollow?: unknown; readonly publishToSpace?: unknown; readonly speaker?: unknown; readonly source?: unknown;
     readonly answers: ReadonlyArray<VectorAnswer | string>; readonly sends: readonly VectorSend[]; readonly outcome: Outcome;
 };
 type PageLists = {
@@ -189,7 +193,8 @@ async function run(c: VectorCase, over: Partial<DocumentIngest> = {}, client: Cl
         ingressKey: { kid: ingress.thumbprint, jwk: publicOf(ingress) }, sourceDoc: R.sourceDoc, pages: c.pages.map(pageInput), send, wait, now: () => clock,
         ...(c.maxAttempts === undefined ? {} : { maxAttempts: c.maxAttempts }), ...(c.retryDelayMs === undefined ? {} : { retryDelayMs: c.retryDelayMs }),
         ...(c.whole === undefined ? {} : { whole: c.whole as boolean }), ...(c.version === undefined ? {} : { version: c.version as DocumentVersion | null }),
-        ...(c.closes === undefined ? {} : { closes: c.closes as string | null }), ...(c.publishToSpace === undefined ? {} : { publishToSpace: c.publishToSpace as boolean }),
+        ...(c.closes === undefined ? {} : { closes: c.closes as string | null }), ...(c.pagesFollow === undefined ? {} : { pagesFollow: c.pagesFollow as boolean | null }),
+        ...(c.publishToSpace === undefined ? {} : { publishToSpace: c.publishToSpace as boolean }),
         ...(c.speaker === undefined ? {} : { speaker: c.speaker as DocumentIngest['speaker'] }), ...(c.source === undefined ? {} : { source: c.source as DocumentIngest['source'] }),
         ...c.over,
     };
@@ -229,13 +234,17 @@ type Sent = {
     readonly closes: string | null;
     /** The page its GB-Document-Page names. */
     readonly documentPage: string;
+    /** What its GB-Pages-Follow says, null on a page that carries none. */
+    readonly follows: string | null;
 };
 
 /** A request as the core and the masker read it: its headers, its proof verified over the envelope, the envelope opened, its payload's members. */
 function readSent(c: VectorCase, at: number, request: DocumentRequest): Sent {
     assert.equal(request.method, 'POST', c.name);
     assert.equal(request.target, TARGET, c.name);
-    assert.deepEqual(Object.keys(request.headers).sort(), ['authorization', 'content-type', 'gb-document-page', 'gb-envelope-proof', 'idempotency-key'], c.name);
+    const follows = request.headers['gb-pages-follow'];
+    const names = ['authorization', 'content-type', 'gb-document-page', 'gb-envelope-proof', ...(follows === undefined ? [] : ['gb-pages-follow']), 'idempotency-key'];
+    assert.deepEqual(Object.keys(request.headers).sort(), names.sort(), c.name);
     assert.equal(request.headers['content-type'], 'application/jose', c.name);
     assert.equal(request.headers.authorization, `Bearer ${R.bearer}`, c.name);
     const key = request.headers['idempotency-key'] as string;
@@ -288,6 +297,7 @@ function readSent(c: VectorCase, at: number, request: DocumentRequest): Sent {
     return {
         at, page: Number(read.provenance.pageNumber), content: read.content, memoryId: read.memoryId, key, header, payload, body: request.body,
         list: read.provenance.pages ?? null, version: read.provenance.version ?? null, closes: read.provenance.closes ?? null, documentPage,
+        follows: follows ?? null,
     };
 }
 
@@ -363,6 +373,7 @@ function check(c: VectorCase, ran: Ran): Array<Sent & { readonly waits: readonly
     }
     // Each send's page header, the vectors': the client's minted version's id in the place of the part's mintedVersionId.
     assert.deepEqual(sends.map((s) => s.documentPage), c.sends.map((s) => (minted === null ? s.documentPage : s.documentPage.replace(D.mintedVersionId, minted))), `${c.name}: each page's header`);
+    assert.deepEqual(sends.map((s) => s.follows), c.sends.map((s) => (s.pagesFollow === true ? 'true' : null)), `${c.name}: which pages say that others follow them`);
     c.sends.forEach((expected, i) => {
         if (expected.payload === undefined) return;
         const text = minted === null ? expected.payload : expected.payload.replace(`"version":"${D.mintedVersionId}"`, `"version":"${minted}"`);
@@ -759,7 +770,7 @@ test('a 409 version_open stops the document at its page, naming the open version
     const resumed: VectorCase = {
         ...again, name: `${c.name}, sent again closing the version the error named`, closes: openVersion,
         answers: jobs.map((jobId) => ({ status: 202, headers: {}, body: { status: 'Accepted', jobId, state: 'queued', repeated: false } })),
-        sends: [0, 1].map((i) => ({ page: page + i, iat: Math.floor((D.clock.startMs + i * D.clock.sendMs) / 1000), then: 'next' as const, documentPage: `${R.sourceDoc}/${page + i}` })),
+        sends: [0, 1].map((i) => ({ page: page + i, iat: Math.floor((D.clock.startMs + i * D.clock.sendMs) / 1000), then: 'next' as const, documentPage: `${R.sourceDoc}/${page + i}`, ...(i === 0 ? { pagesFollow: true as const } : {}) })),
         outcome: { ingested: [{ number: 2, memoryId, idempotencyKey, jobId: jobs[0] as string, repeated: false, attempts: 1 }, { number: 3, jobId: jobs[1] as string, repeated: false, attempts: 1 }] },
     };
     const resent = check(resumed, await run(resumed));
@@ -777,6 +788,19 @@ test('closes refused names what is wrong: given with whole or beside a version, 
         ['closes that is no text', /^closes is a version's id, 32 lowercase hex$/],
     ];
     for (const [prefix, message] of said) {
+        const c = caseNamed(prefix);
+        const ran = await run(c);
+        check(c, ran);
+        assert.ok(ran.error instanceof TypeError, prefix);
+        assert.match(ran.error.message, message, prefix);
+        assert.equal(ran.events.length, 0, `${prefix}: nothing sealed, nothing sent`);
+    }
+});
+
+test('pagesFollow refused names what is wrong: given with whole, or of another type than a boolean', async () => {
+    for (const [prefix, message] of [
+        ['pagesFollow with whole: true', /^pagesFollow is given only with pages sent alone, never with whole: true$/], ['pagesFollow that is no boolean', /^pagesFollow is true or false$/],
+    ] as const) {
         const c = caseNamed(prefix);
         const ran = await run(c);
         check(c, ran);
