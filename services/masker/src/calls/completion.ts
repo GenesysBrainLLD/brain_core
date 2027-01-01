@@ -24,7 +24,7 @@ import { openWritten, sealWritten } from '../custody/requestSealed.ts';
 import type { SelfWrap } from '../custody/types.ts';
 import { NAME_TYPES, type DisplayForm, type NameType } from '../entities.ts';
 import type { ChatPort, ReleasePort } from '../model/port.ts';
-import { toolMemberHolds } from '../envelope/payload.ts';
+import { toolMemberFault } from '../envelope/payload.ts';
 import { askedText, nameKey, ownText } from '../identity/names.ts';
 import { maskDerived, nameCanonical, type DerivedFaults, type DerivedResult, type RequestMasking } from '../pipeline/derived.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
@@ -280,7 +280,7 @@ function callShape(tool: AgentToolName, call: Readonly<Record<string, unknown>>,
     }
     const entry = AGENT_TOOL_MEMBERS[tool];
     const strays = Object.keys(call).filter((name) => !Object.hasOwn(entry, name));
-    const malformed = Object.entries(entry).filter(([name, member]) => (call[name] === undefined ? member.required === true : !toolMemberHolds(call[name], member, spaces))).map(([name]) => name);
+    const malformed = Object.entries(entry).filter(([name, member]) => (call[name] === undefined ? member.required === true : toolMemberFault(call[name], member, spaces) !== null)).map(([name]) => name);
     if (strays.length + malformed.length > 0) return heldShape(tool, strays, malformed, []);
     const typed = catalog === null ? null : fieldsOf(call, entry, catalog);
     const names: Names = { fields: typed?.fields ?? new Set(), unknown: new Set(typed !== null && typed.fields === null ? [typed.member] : []) };

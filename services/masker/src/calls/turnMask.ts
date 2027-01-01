@@ -15,6 +15,7 @@ import { MAX_EPOCH } from '../codec/gbc1.ts';
 import type { SelfWrap } from '../custody/types.ts';
 import { admitTurn, type AdmissionContext } from '../envelope/admission.ts';
 import { idempotencyFingerprint, turnFingerprintInput } from '../envelope/fingerprint.ts';
+import { maskedOf } from '../envelope/payload.ts';
 import { stampText } from '../maskedBy.ts';
 import { planWhole, writeOfPlan, type MaskDeps } from '../pipeline/mask.ts';
 import { productMaskDeps } from '../pipeline/product.ts';
@@ -67,8 +68,8 @@ export async function turnMask(call: TurnMaskCall, deps: QuestionCallDeps, signa
                     profile: call.profile, anchors: call.anchors,
                 }), call.knownIdentities, call.vocabulary);
                 // One plan, as the question asks it, for the write too: a word that takes the tag the stores hold is that tag in both.
-                const asked = await planWhole(payload.text, maskDeps, signal).then((plan) => askedPlan(plan, maskDeps, { vocabulary: call.vocabulary }, signal))
-                    .catch((error: unknown) => maskRefusal(error, signal));
+                const asked = await maskedOf('chat', payload, planWhole(payload.text, maskDeps, signal).then((plan) => askedPlan(plan, maskDeps, { vocabulary: call.vocabulary }, signal))
+                    .catch((error: unknown) => maskRefusal(error, signal)));
                 const { result, tagged, tier3 } = writeOfPlan(asked.plan, maskDeps);
                 if (pastWriteBounds(result)) refused('too_many_identities');
                 const pieces = sealDictionary(result, key, epoch, { workspace, space, family: header.msg }, deps.random);

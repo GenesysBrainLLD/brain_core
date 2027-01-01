@@ -17,6 +17,7 @@ import { thumbprint } from '../../../../packages/anchor/src/index.ts';
 import { MAX_EPOCH } from '../codec/gbc1.ts';
 import { planDigest, sealContinuation } from '../custody/gbcap.ts';
 import { admitTool, type AdmittedTool } from '../envelope/admission.ts';
+import { maskedOf } from '../envelope/payload.ts';
 import { boundConsent, exitsOf, type Exits } from './exit.ts';
 import { mintNamespace } from '../tags/namespace.ts';
 import type { QuestionVocabulary } from '../tags/vocabulary.ts';
@@ -89,10 +90,10 @@ export async function toolMask(call: ToolMaskCall, deps: QuestionCallDeps, signa
     if (texts.length > 0) {
         // A tool whose entry masks nothing is sent no vocabulary: one that came with a text to mask and none is the core's defect.
         if (call.vocabulary === null) throw new Error('a tool\'s call holds a text to mask and its masking was handed no vocabulary');
-        const done = await maskQuestionTexts(texts, {
+        const done = await maskedOf(admitted.tool, admitted.payload.call, maskQuestionTexts(texts, {
             workspace: admitted.workspace, roots: call.roots, knownIdentities: call.knownIdentities, vetoes: call.vetoes, registryGeneration: call.registryGeneration, profile: call.profile,
             vocabulary: call.vocabulary,
-        }, deps, signal);
+        }, deps, signal));
         masked = done.masked;
         counts = { texts: texts.length, readings: done.readings, masked: done.tagged };
     }

@@ -11,7 +11,7 @@ import https from 'node:https';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { TLSSocket } from 'node:tls';
 import type { AnchorSpec } from '../../../../packages/anchor/src/index.ts';
-import { AGENT_STEP_MS, BUDGET_HEADER, BUDGET_MS, FULL_BUDGET_HEADER, MASKER_CALL_MAX_BYTES, MASKER_PATHS, MASKER_REFUSAL_STATUS, PLACES_HEADER, SERVICE_IDENTITY, TRACE_HEADER, type IdentityStepCounts, type MaskerRefusal, type ToolMaskCounts } from '../../../../packages/masker-wire/src/index.ts';
+import { AGENT_STEP_MS, BUDGET_HEADER, BUDGET_MS, FULL_BUDGET_HEADER, MASKER_CALL_MAX_BYTES, MASKER_PATHS, MASKER_REFUSAL_STATUS, PLACES_HEADER, SERVICE_IDENTITY, TRACE_HEADER, placesOf, type IdentityStepCounts, type MaskerRefusal, type ToolMaskCounts } from '../../../../packages/masker-wire/src/index.ts';
 import { ReleaseLedger } from '../calls/release.ts';
 import type { ReleasePort } from '../model/port.ts';
 import { completion, type CompletionCounts } from '../calls/completion.ts';
@@ -33,6 +33,7 @@ import { questionMask, type QuestionMaskCounts } from '../calls/questionMask.ts'
 import { turnMask, type TurnMaskCounts } from '../calls/turnMask.ts';
 import { turnFingerprint } from '../calls/turnFingerprint.ts';
 import { toolMask } from '../calls/toolMask.ts';
+import { placeLogged } from '../../../../packages/surface/src/payloadForms.ts';
 import { MalformedCall, MaskerRefused, refused } from '../calls/refusal.ts';
 import { structureWithin } from '../calls/structure.ts';
 import { SESSION_SWEEP_EVERY_MS, createSessions } from '../calls/sessions.ts';
@@ -428,13 +429,14 @@ export async function startMaskerServer(options: MaskerServerOptions): Promise<S
      * an empty answer of the channel's own status, which the core reads as the channel failing -- 400 a body or a budget no call reads, 404,
      * 405, 413, 415, 500 a throw whose error is never written out, 503 once the server has stopped.
      */
-    const answered = (req: IncomingMessage, res: ServerResponse, call: CallName, arrived: number, status: number, outcome: { readonly refusal?: string; readonly failure?: CallFailure; readonly counts?: CallCounts; readonly budgetMs?: number }, body?: Buffer, close = false) => {
+    const answered = (req: IncomingMessage, res: ServerResponse, call: CallName, arrived: number, status: number, outcome: { readonly refusal?: string; readonly place?: string; readonly failure?: CallFailure; readonly counts?: CallCounts; readonly budgetMs?: number }, body?: Buffer, close = false) => {
         if (!res.headersSent) res.setHeader(PLACES_HEADER, String(turns.places));
         write(res, status, body, close);
         line(req, status >= 500 ? 'ERROR' : status >= 400 ? 'WARNING' : 'INFO', 'masker_call_answered', {
             call, status, durationMs: since() - arrived,
             ...(outcome.budgetMs === undefined ? {} : { budgetMs: outcome.budgetMs }),
             ...(outcome.refusal === undefined ? {} : { refusal: outcome.refusal }),
+            ...(outcome.place === undefined ? {} : { place: outcome.place }),
             ...(outcome.failure === undefined ? {} : { failure: outcome.failure }),
             ...outcome.counts,
         });
@@ -538,7 +540,11 @@ export async function startMaskerServer(options: MaskerServerOptions): Promise<S
         } catch (error) {
             if (clientGone) return unanswered();
             if (error instanceof MaskerRefused) {
-                return answered(req, res, call, arrived, MASKER_REFUSAL_STATUS, { refusal: error.code, budgetMs, ...(error.asks === null ? {} : { counts: { asks: error.asks } }) },
+                // The place of a payload off its form; a record's is a field of its type's, which the core's answer says and no line.
+                const place = placesOf(error.code, error.issues)?.[0];
+                return answered(req, res, call, arrived, MASKER_REFUSAL_STATUS, {
+                    refusal: error.code, budgetMs, ...(place === undefined ? {} : { place: placeLogged(place) }), ...(error.asks === null ? {} : { counts: { asks: error.asks } }),
+                },
                     jsonBytes({ refusal: error.code, ...(error.asks === null ? {} : { asks: error.asks }), ...(error.issues === null ? {} : { issues: error.issues }) }));
             }
             if (error instanceof MalformedCall) return fail(400, 'malformed_call');

@@ -37,6 +37,7 @@ import { resolverOf, validate, type Json } from '../../packages/surface/src/json
 import { MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { RELEASE } from '../../packages/surface/src/release.ts';
 import { standsWhole } from '../sealed/testing/needles.ts';
+import { payloadIssue } from '../../packages/surface/src/payloadForms.ts';
 
 /** What a reply asked in clear says under `policy`, as the masker answers it where no family is let out: masked, why, and each family's exit. */
 const clearAsked = (degradedReason: string, policy: Parameters<typeof familyExits>[0]) => ({ requested: 'tls_clear', effective: 'masked', degradedReason, families: familyExits(policy) });
@@ -181,10 +182,11 @@ test('@lesson tools/call of genesysbrain_get_job names its fields of the job\'s 
 test('@lesson an argument the masking refuses is named by its place in the hosted MCP\'s result, $.question and $.content, never by what it holds', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
+    const ILL_FORMED = payloadIssue('search', { path: '/question', code: 'mask_input_refused' })!.message;
     const asked = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_search', arguments: { projectId: PROJECT, question: 'Where is TEST \ud800 the lease?', spaces: [SPACE] } });
-    assert.deepEqual([toolSaid(asked), toolDetail(asked)], ['invalid_request', "the tool's arguments: $.question: mask_input_refused"], JSON.stringify(asked.body));
+    assert.deepEqual([toolSaid(asked), toolDetail(asked)], ['invalid_request', `the tool's arguments: $.question: mask_input_refused (${ILL_FORMED})`], JSON.stringify(asked.body));
     const wrote = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: 'A TEST note \udc00 of a lease.' } });
-    assert.deepEqual([toolSaid(wrote), toolDetail(wrote)], ['invalid_request', "the tool's arguments: $.content: mask_input_refused"], JSON.stringify(wrote.body));
+    assert.deepEqual([toolSaid(wrote), toolDetail(wrote)], ['invalid_request', `the tool's arguments: $.content: mask_input_refused (${ILL_FORMED})`], JSON.stringify(wrote.body));
     assert.ok(!JSON.stringify([asked.body, wrote.body]).includes('lease'), 'never what the arguments hold');
 });
 

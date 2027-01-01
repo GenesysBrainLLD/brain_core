@@ -10,9 +10,10 @@
 // refused at the enqueue or the search, the channel's failure, 503 unavailable; else 503 or 500.
 
 import {
-    COPIES_MOST, MARK_REFUSALS, TLS_CLEAR, copiedTags, maskedIngestBody, payloadTexts, namesPage, narrowedPolicy, type EdgeAudience, type EdgeCaller, type ExitFamily, type MarkRefusal,
+    COPIES_MOST, MARK_REFUSALS, TLS_CLEAR, copiedTags, maskedIngestBody, payloadTexts, namesPage, narrowedPolicy, placesOf, type EdgeAudience, type EdgeCaller, type ExitFamily, type MarkRefusal,
     type MaskerRefusal, type ReleasedAnswerMember, type SearchAnswerMember,
 } from '../../../../packages/masker-wire/src/index.ts';
+import { payloadIssue, placeLogged } from '../../../../packages/surface/src/payloadForms.ts';
 import { COPIES_PAST_MOST } from '../../../../packages/surface/src/problems.ts';
 import { boundConsent, exitsOf } from '../calls/exit.ts';
 import { identityForms, listedFamilies, namedPairs, sideForm, type NamedPairs } from '../calls/identityList.ts';
@@ -50,10 +51,16 @@ const MASKING: Partial<Readonly<Record<MaskerRefusal, EdgeAnswer>>> = {
 
 /**
  * A masking's refusal as the edge answers it, the refusal on its line; one of no answer here -- a wrap the core carried that does not open --
- * the core's defect, 500. An input the masking refuses is the member it read: an ingest's /content, a search's /question.
+ * the core's defect, 500. An input the masking refuses is the member it read, as the masking says it (envelope/payload.ts, maskedOf).
  */
+function maskingFailed({ code, issues }: MaskerRefused, of: 'ingest' | 'search'): EdgeAnswer {
+    if (code !== 'mask_input_refused') return maskingRefused(code, of === 'ingest' ? '/content' : '/question');
+    const places = placesOf(code, issues) ?? [];
+    return { ...problem('invalid_request', { issues: places.flatMap((place) => payloadIssue(of, place) ?? []) }), refusal: code, ...(places[0] === undefined ? {} : { place: placeLogged(places[0]) }) };
+}
+
+/** A refusal of the masking's by its code alone, of the member it read. */
 export function maskingRefused(code: MaskerRefusal, member: '/content' | '/question'): EdgeAnswer {
-    if (code === 'mask_input_refused') return { ...problem('invalid_request', { issues: [{ path: member, code }] }), refusal: code };
     // A content whose tags its dictionary or its identities cannot hold, or that its masker cannot read in its call's time: past the masker's
     // bound, a page sent smaller, the cause by its member.
     if (code === 'dictionary_too_large' || code === 'too_many_identities' || code === 'content_too_slow') return { ...problem('content_too_long', { issues: [{ path: member, code }] }), refusal: code };
@@ -222,7 +229,7 @@ export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, sig
             if (attempt >= 1) return done(unavailable('epoch_not_current'));
         }
     } catch (error) {
-        if (error instanceof MaskerRefused) return done(maskingRefused(error.code, '/content'));
+        if (error instanceof MaskerRefused) return done(maskingFailed(error, 'ingest'));
         if (error instanceof CoreUnavailable && enqueuing && error.sent) return done({ ...unavailable(), unconfirmed: true });
         if (error instanceof CoreUnavailable || error instanceof MalformedCall) return done(unavailable());
         throw error;
@@ -471,7 +478,7 @@ export async function edgeSearch(work: EdgeWork, request: EdgeSearchQuery, signa
         const beside = kept === null || kept.text === '' ? {} : { releasedPart: { ...kept, values: shownAtTheEdge(renderAnswer(out, { text: kept.text }, rendering, question)) } };
         return reply(data, rendered.presentation, { ...answered, values, ...beside });
     } catch (error) {
-        if (error instanceof MaskerRefused) return done(maskingRefused(error.code, '/question'));
+        if (error instanceof MaskerRefused) return done(maskingFailed(error, 'search'));
         if (error instanceof CoreUnavailable || error instanceof MalformedCall) return done(unavailable());
         throw error;
     }

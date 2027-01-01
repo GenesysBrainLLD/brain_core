@@ -403,6 +403,7 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
             logger.request(mintTraceId(), status >= 500 ? 'ERROR' : status >= 400 ? 'WARNING' : 'INFO', 'masker_edge_answered', {
                 route: outcome.route, status, coreCalls: outcome.coreCalls, durationMs: since() - arrived,
                 ...(outcome.answer.problem === undefined ? {} : { problem: outcome.answer.problem }),
+                ...(outcome.answer.place === undefined ? {} : { place: outcome.answer.place }),
                 ...(refusal === undefined ? {} : { refusal }),
                 ...(released === undefined || !failed ? {} : { released }),
             } as never);

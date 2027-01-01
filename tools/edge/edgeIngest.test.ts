@@ -26,6 +26,7 @@ import { contentTokens, MAX_MODEL_TOKENS } from '../../services/masker/src/ner/t
 import { EDGE_HOST, OTHER, PROJECT, SPACE, SUBJECT, edgeWorld, newMemoryId, type EdgeWorld } from './testing/world.ts';
 import { spaceOf } from '../sealed/testing/world.ts';
 import { standsWhole } from '../sealed/testing/needles.ts';
+import { PAYLOAD_FORMS } from '../../packages/surface/src/payloadForms.ts';
 
 const WAITS = { timeout: 60_000 };
 const CANARY = 'Zorabel Nuvvik';
@@ -435,7 +436,7 @@ test('what the edge refuses from the request alone, before any call: application
         assert.deepEqual([reply.status, (reply.body as { code: string }).code], [status, code], `${what}: ${JSON.stringify(reply.body)}`);
     }
     const consentClear = await ingest(world, bearer, { ...body(), consent: { mode: 'clear' } });
-    assert.deepEqual((consentClear.body as { issues: unknown }).issues, [{ path: '/consent', code: 'consent_invalid' }]);
+    assert.deepEqual((consentClear.body as { issues: unknown }).issues, [{ path: '/consent', code: 'consent_invalid', message: PAYLOAD_FORMS.ingest['/consent'] }]);
     const notBoolean = await ingest(world, bearer, { ...body(), publishToSpace: 'yes' });
     const [issue] = (notBoolean.body as { issues: Array<{ path: string; message?: string }> }).issues;
     assert.ok(issue!.path === '/publishToSpace' && typeof issue!.message === 'string' && !notBoolean.text.includes('yes'), notBoolean.text);

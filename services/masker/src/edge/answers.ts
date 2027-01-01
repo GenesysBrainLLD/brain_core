@@ -6,6 +6,7 @@
 
 import type { ServerResponse } from 'node:http';
 import type { MarkRefusal } from '../../../../packages/masker-wire/src/index.ts';
+import { markIssue } from '../../../../packages/surface/src/payloadForms.ts';
 import { PROBLEMS, problemOf, type ProblemCode } from '../../../../packages/surface/src/problems.ts';
 
 /** The seconds a client waits before asking again, with a 503 of the edge's: its model busy, its table full, its core unavailable. Provisional. */
@@ -29,6 +30,8 @@ export type EdgeAnswer = {
     readonly bytes?: Uint8Array;
     readonly problem?: ProblemCode;
     readonly refusal?: string;
+    /** Of a payload off its form, the place of it that the line names, one of the table's (packages/surface/src/payloadForms.ts). */
+    readonly place?: string;
     /** A JSON-RPC message of the hosted MCP's, application/json whatever its status. */
     readonly rpc?: true;
     /** The audit line the core wrote for a request released to be rendered in clear: what the line of a rendering or a delivery that fails names. */
@@ -59,7 +62,7 @@ export const DEADLINE_PASSED: EdgeAnswer = Object.freeze(problem('deadline_excee
 export const invalidRequest = (issues: readonly EdgeIssue[]): EdgeAnswer => problem('invalid_request', { issues });
 
 /** A search's mark refused (calls/mark.ts): `clear_refused`, its issue the reason, as the core answers it on the sealed door. */
-export const markRefused = (refusal: MarkRefusal): EdgeAnswer => ({ ...problem('clear_refused', { issues: [{ path: '/clear', code: refusal.slice('clear_'.length) }] }), refusal });
+export const markRefused = (refusal: MarkRefusal): EdgeAnswer => ({ ...problem('clear_refused', { issues: [markIssue(refusal.slice('clear_'.length))] }), refusal });
 
 /** Writes an answer, HEAD's without its body; nothing once an answer is out or the connection gone. */
 export function write(res: ServerResponse, answer: EdgeAnswer, head = false): void {

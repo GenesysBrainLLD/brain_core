@@ -11,12 +11,13 @@ import { copiedTags, payloadTexts } from '../../../../packages/masker-wire/src/c
 import { ecPublicKey, thumbprint, type EcPublicJwk } from '../../../../packages/anchor/src/index.ts';
 import type { MaskerRefusal, OpenedToolName, QuestionSearchOptions, QuestionWant } from '../../../../packages/masker-wire/src/index.ts';
 import { ENVELOPE_MAX_TTL_SECONDS, ENVELOPE_SKEW_SECONDS, envelopeProofVerifies, readEnvelope, readEnvelopeProof, type EnvelopeConsent, type EnvelopeHeader } from '../../../../packages/seal/src/index.ts';
+import type { PayloadName } from '../../../../packages/surface/src/payloadForms.ts';
 import { refused } from '../calls/refusal.ts';
 import type { Clock } from '../custody/cache.ts';
 import type { Custody } from '../custody/custody.ts';
 import { openEnvelopeContent } from './open.ts';
 import {
-    readChatPayload, readHistoryPayload, readIngestPayload, readQuestionPayload, readToolPayload, type ChatPayload, type IngestPayload, type QuestionPayload, type ToolPayload,
+    offForm, readChatPayload, readHistoryPayload, readIngestPayload, readQuestionPayload, readToolPayload, type ChatPayload, type IngestPayload, type QuestionPayload, type ToolPayload,
 } from './payload.ts';
 
 /** What the admission reads of the core's context: each compared with the envelope's protected header. */
@@ -49,6 +50,9 @@ function consentRefusal(consent: EnvelopeConsent | undefined): MaskerRefusal | n
     if (consent === undefined) return 'consent_missing';
     return consent.mode === 'masked' ? null : 'consent_not_given';
 }
+
+/** A consent the operation does not take, refused at its place among what the client gives, as the edge refuses one. */
+const offConsent = (of: PayloadName, refusal: MaskerRefusal): never => offForm(of, {}, { at: ['consent'] }, refusal, 'consent_invalid');
 
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && new Set([...a, ...b]).size === a.length;
 
@@ -101,7 +105,7 @@ export function admitIngest(input: AdmissionInput, deps: AdmissionDeps): Admitte
     const { header, content } = admitSealed(input, deps, 'ingest');
     try {
         const consent = consentRefusal(header.consent);
-        if (consent !== null) refused(consent);
+        if (consent !== null) offConsent('ingest', consent);
 
         if (header.idk === undefined) refused('idempotency_key_missing');
 
@@ -123,11 +127,12 @@ export function admitIngest(input: AdmissionInput, deps: AdmissionDeps): Admitte
  * first call taking either (the rehydration reads the one its continuation binds). The reply key in either mode, else consent_invalid: the
  * core encrypts a masked answer to it (gbcrep/1) as the masker seals a clear one; the core's own refusal (reply_key_required) is not relied on.
  */
-function searchConsent(header: EnvelopeHeader): { readonly consent: EnvelopeConsent } | { readonly refusal: MaskerRefusal } {
+function searchConsent(header: EnvelopeHeader, of: PayloadName): EnvelopeConsent {
     const consent = header.consent;
-    if (consent === undefined) return { refusal: 'consent_missing' };
-    if (header.rpk === undefined) return { refusal: 'consent_invalid' };
-    return { consent };
+    if (consent === undefined) return offConsent(of, 'consent_missing');
+    // No member of the client's own: the reply key is its SDK's to mint.
+    if (header.rpk === undefined) refused('consent_invalid');
+    return consent;
 }
 
 /** An envelope admitted for a question's call: its header, its one Space, the consent it gives and its payload. Clear text: never a line's nor an answer's. */
@@ -149,16 +154,15 @@ export type AdmittedQuestion = {
 export function admitQuestion(input: AdmissionInput, deps: AdmissionDeps): AdmittedQuestion {
     const { header, content } = admitSealed(input, deps, 'search');
     try {
-        const consent = searchConsent(header);
-        if ('refusal' in consent) refused(consent.refusal);
+        const consent = searchConsent(header, 'search');
         const payload = readQuestionPayload(content);
         // The Spaces it reads, the envelope's own first: the one whose epoch and consent the envelope binds.
         const { spaces } = payload;
-        if (spaces[0] !== header.sp[0]) refused('payload_invalid');
+        if (spaces[0] !== header.sp[0]) offForm('search', payload, { at: ['spaces', 0] }, 'payload_invalid', 'space_mismatch');
         const options: QuestionSearchOptions = {
             spaces, want: payload.want ?? 'rows', limit: payload.limit ?? null, fields: payload.fields ?? null, writers: payload.writers ?? null, source: payload.source ?? null,
         };
-        return Object.freeze({ header, workspace: header.ws, space: header.sp[0]!, consent: consent.consent, payload, options: Object.freeze(options) });
+        return Object.freeze({ header, workspace: header.ws, space: header.sp[0]!, consent, payload, options: Object.freeze(options) });
     } finally {
         content.fill(0);
     }
@@ -182,13 +186,12 @@ export type AdmittedTurn = {
 export function admitTurn(input: AdmissionInput, deps: AdmissionDeps): AdmittedTurn {
     const { header, content } = admitSealed(input, deps, 'chat');
     try {
-        const consent = searchConsent(header);
-        if ('refusal' in consent) refused(consent.refusal);
+        const consent = searchConsent(header, 'chat');
         if (header.idk === undefined) refused('idempotency_key_missing');
         if (header.csp !== header.sp[0] || header.want === undefined || header.msg === undefined || header.conv === undefined) refused('scope_mismatch');
         const payload = readChatPayload(content);
         return Object.freeze({
-            header: header as AdmittedTurn['header'], workspace: header.ws, space: header.sp[0]!, idempotencyKey: header.idk, consent: consent.consent, payload,
+            header: header as AdmittedTurn['header'], workspace: header.ws, space: header.sp[0]!, idempotencyKey: header.idk, consent, payload,
         });
     } finally {
         content.fill(0);
@@ -206,11 +209,10 @@ export type AdmittedHistory = { readonly header: EnvelopeHeader; readonly worksp
 export function admitHistory(input: AdmissionInput, deps: AdmissionDeps): AdmittedHistory {
     const { header, content } = admitSealed(input, deps, 'history');
     try {
-        const consent = searchConsent(header);
-        if ('refusal' in consent) refused(consent.refusal);
+        const consent = searchConsent(header, 'history');
         if (header.csp !== header.sp[0] || header.conv === undefined) refused('scope_mismatch');
         readHistoryPayload(content);
-        return Object.freeze({ header, workspace: header.ws, space: header.sp[0]!, consent: consent.consent });
+        return Object.freeze({ header, workspace: header.ws, space: header.sp[0]!, consent });
     } finally {
         content.fill(0);
     }
@@ -232,11 +234,10 @@ export type AdmittedTool = {
 export function admitTool(input: AdmissionInput, deps: AdmissionDeps, tool: OpenedToolName): AdmittedTool {
     const { header, content } = admitSealed(input, deps, tool);
     try {
-        const consent = searchConsent(header);
-        if ('refusal' in consent) refused(consent.refusal);
+        const consent = searchConsent(header, tool);
         const payload = readToolPayload(tool, content);
-        if (payload.spaces[0] !== header.sp[0]) refused('payload_invalid');
-        return Object.freeze({ header, workspace: header.ws, tool, consent: consent.consent, payload });
+        if (payload.spaces[0] !== header.sp[0]) offForm(tool, payload, { at: ['spaces', 0] }, 'payload_invalid', 'space_mismatch');
+        return Object.freeze({ header, workspace: header.ws, tool, consent, payload });
     } finally {
         content.fill(0);
     }

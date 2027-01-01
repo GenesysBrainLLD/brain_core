@@ -81,7 +81,7 @@ const list = (items: readonly Built[]): Built => () => items.map((item) => item(
 const columnOf = (value: unknown, take: Take): Built => (Array.isArray(value) ? list(value.map((item) => columnOf(item, take))) : words(value, take));
 
 /**
- * A plan's step's member, its shape the payload reader's to hold (packages/masker-wire/src/plan.ts, planHolds): rows listed, their ids and
+ * A plan's step's member, its shape the payload reader's to hold (packages/masker-wire/src/plan.ts, planFault): rows listed, their ids and
  * labels masked as words; a table's lines, their words, columns' names and cells' texts masked as a question's; an earlier step's result,
  * an operand, an operation and a number as written.
  */

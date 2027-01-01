@@ -20,7 +20,7 @@ import type { Clock } from '../custody/cache.ts';
 import type { Custody } from '../custody/custody.ts';
 import type { SelfWrap } from '../custody/types.ts';
 import { admitIngest, type AdmissionContext } from '../envelope/admission.ts';
-import type { IngestPayload } from '../envelope/payload.ts';
+import { maskedOf, type IngestPayload } from '../envelope/payload.ts';
 import { idempotencyFingerprint, idempotencyKeyDigest } from '../envelope/fingerprint.ts';
 import { stampText } from '../maskedBy.ts';
 import { NerRefused, NerTimedOut, NerUnavailable, type NerPort } from '../ner/port.ts';
@@ -290,10 +290,14 @@ function maskedRecords(held: ReadonlyArray<Readonly<Record<string, unknown>>>, c
 export const withinModelBounds = (text: string): boolean => text.length <= MAX_CONTENT_UNITS && contentTokens(text) <= MAX_MODEL_TOKENS;
 
 /**
- * The masking itself, with no envelope: the content's bound, the model's turn, and the work in it. The envelope's call admits its
- * envelope first; the edge (services/masker/src/edge/) reads its clear body on TLS under the request's scope.
+ * The masking itself, with no envelope: the content's bound, the model's turn, and the work in it, a text it cannot take refused by its
+ * member. The envelope's call admits its envelope first; the edge (services/masker/src/edge/) reads its clear body on TLS under the
+ * request's scope.
  */
-export async function maskWithoutEnvelope(input: MaskingInput, deps: IngestCallDeps, signal: AbortSignal): Promise<{ readonly answer: IngestMaskAnswer; readonly counts: IngestMaskCounts }> {
+export const maskWithoutEnvelope = (input: MaskingInput, deps: IngestCallDeps, signal: AbortSignal): Promise<{ readonly answer: IngestMaskAnswer; readonly counts: IngestMaskCounts }> =>
+    maskedOf('ingest', input.payload.typed === undefined ? { content: input.payload.content } : { records: input.payload.typed.records }, maskedWrite(input, deps, signal));
+
+async function maskedWrite(input: MaskingInput, deps: IngestCallDeps, signal: AbortSignal): Promise<{ readonly answer: IngestMaskAnswer; readonly counts: IngestMaskCounts }> {
     const { typed } = input.payload;
     // A typed write: its contract the one its header's selector named, its records held to it, its content the text they render.
     if (typed !== undefined && (input.contract === undefined || input.contract.typeId !== typed.type.id || input.contract.version !== typed.type.version)) refused('selector_mismatch');

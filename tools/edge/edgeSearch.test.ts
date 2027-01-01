@@ -23,6 +23,7 @@ import { ANSWER_DOWN, ANSWER_MODEL_WAIT } from '../../packages/surface/src/index
 import { PROJECT, SPACE, SUBJECT, edgeWorld, newMemoryId, type EdgeWorld } from './testing/world.ts';
 import { answerWritten, callWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 import { standsWhole } from '../sealed/testing/needles.ts';
+import { PAYLOAD_FORMS } from '../../packages/surface/src/payloadForms.ts';
 
 /** What a reply asked in clear at the edge says where no level forbids a family: rendered in the masker's TLS, each family on request. */
 const RENDERED = Object.freeze({ requested: 'tls_clear', effective: 'tls_clear', families: familyExits({ forbidden: [], key: null, app: null, host: null }) });
@@ -368,7 +369,7 @@ test('@lesson a search\'s field at the edge that is a name, an amount or a padde
         const read = world.ner.calls.length;
         world.calls.length = 0;
         const named = await search(world, bearer, { question: 'Where is my lease?', spaces: [SPACE], fields: ['text', text] });
-        assert.deepEqual([named.status, (named.body as { issues?: unknown }).issues, world.calls.length, world.ner.calls.length - read], [400, [{ path: '/fields', code: 'payload_invalid' }], 0, 0], text);
+        assert.deepEqual([named.status, (named.body as { issues?: unknown }).issues, world.calls.length, world.ner.calls.length - read], [400, [{ path: '/fields', code: 'payload_invalid', message: PAYLOAD_FORMS.search['/fields'] }], 0, 0], text);
         assert.ok(!named.text.includes(text) && !world.maskerLines.join('\n').includes('Coppervale') && !standsWhole(world.maskerLines.join('\n'), '500.00'), `${text}: in no answer nor line`);
     }
 });
