@@ -4,8 +4,9 @@
 // words as a question's; it answers the Spaces the payload names, which the read gate decides, in memory, on the candidates the same
 // statement read (readGate.ts): one the reader may not read refuses the call, by its position. A call naming what the catalog does not hold
 // is answered the tool's refusal, from that statement; else the tool runs under the request's read, its caps and cursors its own. The reply
-// goes back masked, encrypted for the reply key (gbcrep/1), a tool's refusal inside it, and says each family's exit as the masker answered
-// it: asked in clear, a plan's handles rendered and sealed for that key in the call that computes them, another tool's masked all the same.
+// goes back masked, encrypted for the reply key (gbcrep/1), a tool's refusal inside it, with its code and its next step beside the words the
+// agent's own reads (search/tools.ts, toolRefusal), and says each family's exit as the masker answered it: asked in clear, a plan's handles
+// rendered and sealed for that key in the call that computes them, another tool's masked all the same.
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {
@@ -20,7 +21,7 @@ import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { filtersOf } from '../repositories/readRule.ts';
-import { TOOLS, recordSearch, unknownNames } from '../search/tools.ts';
+import { TOOLS, recordSearch, toolRefusal, unknownNames, type ToolOptions } from '../search/tools.ts';
 import type { ClassRead, StoreRead } from '../repositories/storeReads.ts';
 import { noVector, statementFailure, thrown, withdrawn } from './answers.ts';
 import { CredentialWithdrawn } from '../repositories/clearMaterial.ts';
@@ -68,19 +69,20 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
      * Each opened tool as its route runs it on a masked call under the request's read -- its reply, data or its refusal by name, or the
      * route's own answer --: `record_search` on the vector of the masked words. A tool the table does not open has none.
      */
+    const door: ToolOptions = { now, opened: true };
     const runs: { readonly [K in OpenedToolName]: Run } = {
-        records: async (call, read, db) => ({ reply: await TOOLS.records(db, read, call, { now }) }),
-        unit_history: async (call, read, db) => ({ reply: await TOOLS.unit_history(db, read, call, { now }) }),
-        entity: async (call, read, db) => ({ reply: await TOOLS.entity(db, read, call, { now }) }),
-        read: async (call, read, db) => ({ reply: await TOOLS.read(db, read, call) }),
+        records: async (call, read, db) => ({ reply: await TOOLS.records(db, read, call, door) }),
+        unit_history: async (call, read, db) => ({ reply: await TOOLS.unit_history(db, read, call, door) }),
+        entity: async (call, read, db) => ({ reply: await TOOLS.entity(db, read, call, door) }),
+        read: async (call, read, db) => ({ reply: await TOOLS.read(db, read, call, door) }),
         record_search: async (call, read, db, project, signal, beside) => {
             const query = call.query;
-            if (typeof query !== 'string' || query.trim() === '') return { reply: { error: 'record_search takes "query", the words to search for' } };
+            if (typeof query !== 'string' || query.trim() === '') return { reply: toolRefusal('record_search takes "query", the words to search for', 'invalid_request', true) };
             // The masked words no row could hold, a NUL or a lone surrogate, refused as a search's question is.
             if (holdsUnstorableCharacter(query)) return { answer: refused('unstorable_text') };
             const vector = await options.embed(query, project, signal, beside.lines);
             if (!isVector(vector)) return { answer: noVector(vector) };
-            return { reply: await recordSearch(db, read, { vector, embeddingModel: options.embeddingModel }, { now }) };
+            return { reply: await recordSearch(db, read, { vector, embeddingModel: options.embeddingModel }, door) };
         },
         // A plan, its steps that depend on a value computed in one call under the continuation its opening minted, none of its results kept.
         private: async (call, read, db, project, signal, beside) => {

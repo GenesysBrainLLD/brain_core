@@ -19,6 +19,7 @@ import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { catalogOf, documentOf, idIn, publishedOver } from './testing/toolRows.ts';
 import { PROJECT, SPACE, SUBJECT, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
 import { payloadIssue } from '../../packages/surface/src/payloadForms.ts';
+import { TOOL_REFUSALS } from '../../packages/surface/src/problems.ts';
 
 /** What a reply asked in clear says where no level forbids a family: each family on request, masked until the clear is rendered. */
 const CLEAR_ASKED = Object.freeze({ requested: 'app_encrypted.v1', effective: 'masked', degradedReason: 'MODE_UNSUPPORTED', families: familyExits({ forbidden: [], key: null, app: null, host: null }) });
@@ -251,7 +252,7 @@ test('@lesson a page is the tool\'s page and the next starts at its cursor: 25 r
 test('@lesson a cursor of the replies\' form no key holds is refused by the tool by name, in its reply as the agent reads it, and one of no such form by the masker; asked in clear, the reply stays masked and says each family\'s exit, by the project\'s switch and a key\'s level', WAITS, async (t) => {
     const { world, session, person } = await withTheRows(t);
     const refused = await data(world, session, 'records', { spaces: [SPACE], type: 'agreement', cursor: [SPACE] });
-    assert.deepEqual(refused, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it' });
+    assert.deepEqual(refused, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it', code: 'invalid_request', nextStep: TOOL_REFUSALS.invalid_request });
     assert.equal(world.answers.at(-1)?.outcome?.toolRefused, true);
     // A Space's id a client writes in a cursor is compared with the read's own, and reaches no statement: a form the masker takes for a record's id among them.
     const [elsewhere, record] = ['f'.repeat(32), '1'.repeat(32)];
@@ -286,6 +287,34 @@ test('@lesson a cursor of the replies\' form no key holds is refused by the tool
     const keyed = told(await called(world, key, 'entity', { spaces: [SPACE], tag: NAME }, { consent: { mode: 'clear' } }));
     assert.deepEqual([keyed?.degradedReason, keyed?.families.PERSON], ['POLICY_REQUIRES_MASKED', { exit: 'forbidden', by: ['project', 'key'] }]);
     assert.deepEqual((await called(world, key, 'entity', { spaces: [SPACE], tag: NAME })).result?.presentation, { requested: 'masked', effective: 'masked' }, 'asked masked');
+});
+
+// @lesson -- red with a tool's refusal answered its words alone at the opened door, or a plan's step's code lost on its way (toolRoute.ts;
+// answer/private.ts, planTool): a document that is gone, a cursor cut short and a field the type has not come back alike, a sentence.
+test('@lesson an opened tool refuses a call in its reply, 200, with its words, its code and its next step: a document, a type and a record the memory does not hold each its own code, a plan\'s step\'s among them; asked in clear the same, and no name written in clear in it', WAITS, async (t) => {
+    const { world, session } = await withTheRows(t);
+    const [gone, unheld] = [`doc_${'e'.repeat(32)}`, 'e'.repeat(32)];
+    const cases: ReadonlyArray<readonly [keyof typeof TOOL_REFUSALS, OpenedToolName, Record<string, unknown>, RegExp]> = [
+        ['document_not_found', 'read', { doc: gone, page: 1 }, /^"doc" names no document/],
+        ['document_not_found', 'records', { type: 'agreement', where: { doc: gone, participant: NAME } }, /^"doc" names no document/],
+        ['document_not_found', 'private', { steps: [{ op: 'sum', values: ['1', '2'] }, { op: 'count', rows: { doc: gone, value: 'Role' } }] }, /^step 2: "doc" names no document/],
+        ['type_not_found', 'records', { type: 'no_type_of_the_catalog' }, /^"type" names no type of the catalog: its types are /],
+        ['record_not_found', 'unit_history', { record: [SPACE, unheld] }, /^"record" names no record/],
+        ['invalid_request', 'records', { type: 'agreement', where: { field: { no_such_field: NAME } } }, /^"field" names a field the type/],
+        ['invalid_request', 'entity', { tag: 'Odile Brecknell' }, /^"tag" takes one tag of an identity/],
+        ['invalid_request', 'record_search', { query: '' }, /^record_search takes "query"/],
+        ['invalid_request', 'private', { steps: [{ op: 'sum', values: ['1'] }, { op: 'sum', values: [`[AMOUNT_${'0a'.repeat(8)}_1]`] }] }, /^step 2: .* holds a tag that stands in nothing this reader may read$/],
+    ];
+    for (const [code, tool, call, words] of cases) {
+        for (const mode of ['masked', 'clear'] as const) {
+            const { answer, result } = await called(world, session, tool, { spaces: [SPACE], ...call }, { consent: { mode } });
+            const at = `${tool}, ${code}, ${mode}`;
+            assert.deepEqual([answer.status, (answer.outcome as { readonly toolRefused?: unknown }).toolRefused], [200, true], `${at}: ${JSON.stringify(result ?? answer.body)}`);
+            assert.deepEqual(result!.data, { error: result!.data.error, code, nextStep: TOOL_REFUSALS[code] }, at);
+            assert.match(String(result!.data.error), words, at);
+            assert.deepEqual(clearOf(result), [], `${at}: no name`);
+        }
+    }
 });
 
 test('@lesson a payload a tool does not read is refused by the masker, envelope_invalid, and a call of more texts in clear than it masks 413, none masked', WAITS, async (t) => {
