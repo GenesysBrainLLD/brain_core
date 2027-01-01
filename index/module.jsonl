@@ -11,7 +11,7 @@
 {"path":"apps/cli/src/commands/jobs.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":258,"is_test":false}
 {"path":"apps/cli/src/commands/keys.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":278,"is_test":false}
 {"path":"apps/cli/src/commands/local.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":91,"is_test":false}
-{"path":"apps/cli/src/commands/memories.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":536,"is_test":false}
+{"path":"apps/cli/src/commands/memories.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":540,"is_test":false}
 {"path":"apps/cli/src/commands/search.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":115,"is_test":false}
 {"path":"apps/cli/src/commands/tools.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":72,"is_test":false}
 {"path":"apps/cli/src/context.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":719,"is_test":false}
@@ -169,7 +169,7 @@
 {"path":"packages/model-client/src/testing/server.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":105,"is_test":false}
 {"path":"packages/model-client/src/testing/transport.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":127,"is_test":false}
 {"path":"packages/model-client/src/usage.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":51,"is_test":false}
-{"path":"packages/sdk/src/client.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1724,"is_test":false}
+{"path":"packages/sdk/src/client.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1719,"is_test":false}
 {"path":"packages/sdk/src/commandTable.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":44,"is_test":false}
 {"path":"packages/sdk/src/errors.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":141,"is_test":false}
 {"path":"packages/sdk/src/generated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":26439,"is_test":false}
