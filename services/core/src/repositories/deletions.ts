@@ -22,7 +22,7 @@ import { boundOf, deleteDocuments, documentsWalked, heldWithBinders } from './st
 import { NOTHING_TAKEN, caughtUp, retireDerived, walkCounting, walkOf, type Behind } from './derivedAnswers.ts';
 import { tagEntity } from './clearMaterial.ts';
 import { instant } from './administration.ts';
-import { upkeepAsk } from './upkeep.ts';
+import { upkeepAsk, WRITER_TAKEN } from './upkeep.ts';
 import { mintedOwner } from './changeOwners.ts';
 import { readWriterLeft, WRITER_PARTS, WRITER_ROOTS } from './writerRows.ts';
 
@@ -612,12 +612,15 @@ SELECT (SELECT pg_catalog.count(*) FROM gone)::pg_catalog.int4 AS "purged", ${up
 
 /**
  * What a project's deletion writes, the upkeep's roots, asked at its last step: its row, whose delete reaches every table its steps and its
- * Spaces' emptied; and the vocabulary's counts and parts, which its units' trigger counts down at each step's commit.
+ * Spaces' emptied; the vocabulary's counts and parts, which its units' trigger counts down at each step's commit; and its apps' end users, who go with it.
  */
-const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts'];
+const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts', WRITER_TAKEN.endUser];
 
-/** What an end user's deletion writes, the upkeep's roots, asked at its last step, newer than every step before it, or where one is put off: her row and what she wrote (writerRows.ts). */
-const END_USER_ROOTS = ['end_users', ...WRITER_ROOTS];
+/**
+ * What an end user's deletion writes, the upkeep's roots, asked at its last step, newer than every step before it, or where one is put off: her row and what she
+ * wrote (writerRows.ts), and herself, whom the indexes of it keep.
+ */
+const END_USER_ROOTS = ['end_users', ...WRITER_ROOTS, WRITER_TAKEN.endUser];
 
 /**
  * A step of the end user deleted longest ago, `keptMs` after her mark, so that no request begun before it is in flight, not put off, no other runner's: her row taken

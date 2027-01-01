@@ -85,6 +85,18 @@ export async function itemsHolding(s: ScratchDatabase, tables: readonly string[]
 }
 
 /**
+ * `n` rows more of core.`table`, each like the one `where` finds but for the columns `fresh` names, an expression each of `g`, the row's number: so many of one writer's that the
+ * pages of its indexes part at them, whose bounds are copies no VACUUM takes. No trigger runs, and no key of another table is asked.
+ */
+export async function moreLike(s: ScratchDatabase, table: string, where: string, fresh: Readonly<Record<string, string>>, n: number): Promise<void> {
+    await s.sql.begin(async (q) => {
+        await q`SET LOCAL session_replication_role = replica`;
+        await q.unsafe(`INSERT INTO core."${table}" SELECT (pg_catalog.jsonb_populate_record(x, pg_catalog.jsonb_build_object(${Object.entries(fresh).map(([column, made]) => `'${column}', ${made}`).join(', ')}))).*
+            FROM core."${table}" x CROSS JOIN pg_catalog.generate_series(1, ${n}) AS g WHERE x.ctid = (SELECT o.ctid FROM core."${table}" o WHERE ${where} LIMIT 1)`);
+    });
+}
+
+/**
  * What a VACUUM found of a table and of its TOAST table: the dead row versions it removed, those dead but not yet removable, which a snapshot
  * older than them keeps, and the dead item identifiers its heap held.
  */

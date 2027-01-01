@@ -4,26 +4,39 @@
 // indexes where few rows died and passes a pinned page's dead versions: every one cleans them and waits for the pin (UPKEEP_VACUUM); none
 // under a snapshot older than the asks, which keeps them (snapshotsBefore). An ask names its roots, the tables it wrote, and the worker
 // reads off the catalog the tables their deletes reach by the keys' cascades and asks them, off the request, whose cost a catalog of many
-// Spaces' partitions would grow; a Space's partitions are left to its own ask. One row a target, every ask counted on it, its making drawn
-// once; a run serves the asks its first claim read, their count and newest transaction kept on the row while it is put off, so that no ask
-// made since holds it; a target asked during its run due again behind every target due at its end; a Space's row gone once every ask of it
-// is served, the upkeep of this table asked with it, so that none of its dead versions, index entries or statistics keeps the Space's key.
+// Spaces' partitions would grow; a Space's partitions are left to its own ask. A deletion that takes whoever wrote the rows names them too
+// (WRITER_TAKEN), and the worker asks each index whose key says who wrote, rebuilt as no VACUUM clears it (writerIndexes.ts). One row a
+// target, every ask counted on it, its making drawn once; a run serves the asks its first claim read, their count and newest transaction
+// kept on the row while it is put off, so that no ask made since holds it; a target asked during its run due again behind every target due
+// at its end; a Space's row gone once every ask of it is served, the upkeep of this table asked with it, so that none of its dead versions,
+// index entries or statistics keeps the Space's key.
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database, Executor } from '../../../../packages/db/src/index.ts';
 import { spaceKeyOf } from '../search/lexical.ts';
 import type { UPKEEP_FAILURES, UPKEEP_KINDS } from '../schema/upkeep.ts';
+import { rebuildIndex } from './indexRebuild.ts';
 import { postgresError, putOffBy } from './postgresError.ts';
 import { cleanPartitions, rebuildLexicons, snapshotsBefore, UPKEEP_VACUUM } from './spaceLexicons.ts';
 
 /** The channel the upkeep's runner listens on: an ask's statement notifies it at its deletion's commit. */
 export const UPKEEP_CHANNEL = 'core_upkeep';
 
-/** What a deletion asks: the tables it wrote, each with every table a delete of its rows reaches by cascade, and the Spaces whose partitions it touched. */
+/**
+ * The root a deletion asks beside its tables where it took, for good, whoever wrote their rows: an account, by an erasure, or an app's end user. No table is
+ * named so (writerIndexes.test.ts); its reach is the indexes that keep them (writerIndexes.ts). Past its tables' names in the order the roots are served in, so
+ * that each of those is vacuumed first.
+ */
+export const WRITER_TAKEN = { account: 'writer_account', endUser: 'writer_end_user' } as const;
+
+/**
+ * What a deletion asks: the tables it wrote, each with every table a delete of its rows reaches by cascade, and the writer it took (WRITER_TAKEN); and the
+ * Spaces whose partitions it touched.
+ */
 export type UpkeepAsked = { readonly roots: readonly string[]; readonly spaces: ReadonlyArray<{ readonly projectId: string; readonly clusterId: string }> };
 
 /** A target asked again: one more ask, the newer horizon, its making and its run's asks kept; a target all served due at once again, any other keeping its instant. */
-const ASKED_AGAIN = sql`ON CONFLICT (kind, target) DO UPDATE SET asked = a.asked + 1, horizon = greatest(a.horizon, excluded.horizon),
+export const ASKED_AGAIN = sql`ON CONFLICT (kind, target) DO UPDATE SET asked = a.asked + 1, horizon = greatest(a.horizon, excluded.horizon),
         available_at = CASE WHEN a.served >= a.asked THEN excluded.available_at ELSE a.available_at END`;
 
 /**
@@ -71,29 +84,45 @@ SELECT (SELECT pg_catalog.count(*) FROM upkeep_asked)::pg_catalog.int4 AS "asked
 }
 
 /**
- * An upkeep a runner holds: its target, the asks its run serves and their newest transaction, no snapshot older than which may be left --
- * both as the run's first claim read them --, its attempts so far, and the instant it was claimed at, which a root's reach is due at.
+ * An upkeep a runner holds: its target, and whether it is an index, to be rebuilt; the asks its run serves and their newest transaction, no snapshot
+ * older than which may be left -- both as the run's first claim read them --, its attempts so far, and the instant it was claimed at, which a root's
+ * reach is due at.
  */
 export type UpkeepClaim = {
-    readonly kind: typeof UPKEEP_KINDS[number]; readonly at: number; readonly target: string; readonly asked: number; readonly horizon: string; readonly attempts: number; readonly leaseId: string;
+    readonly kind: typeof UPKEEP_KINDS[number]; readonly at: number; readonly target: string; readonly index: boolean; readonly asked: number; readonly horizon: string;
+    readonly attempts: number; readonly leaseId: string;
 };
 
 const iso = (at: number): string => new Date(at).toISOString();
 
+/** An instant, epoch milliseconds, as a statement writes one. */
+export const dueAt = (at: number): SQL => sql`${iso(at)}::pg_catalog.timestamptz`;
+
+/** Whether the ask `ask`, a row of the asks by its name in the statement, names an index of core, by the catalog: a table and an index have no name in common. */
+const anIndex = (ask: string): SQL => sql.raw(`(${ask}.kind = 'table' AND EXISTS (SELECT 1 FROM pg_catalog.pg_class x
+        WHERE x.relnamespace = 'core'::pg_catalog.regnamespace AND x.relname = ${ask}.target AND x.relkind = 'i'))`);
+
 /**
  * The due upkeep asked longest ago that no runner holds, taken under the lease `leaseId` to `at + leaseMs`, with the asks its run serves: the
- * count and the newest asking transaction its first claim read, kept by a claim after a put-off or a lease taken over; none where none is due.
+ * count and the newest asking transaction its first claim read, kept by a claim after a put-off or a lease taken over; of an index, every ask made so
+ * far, its rebuild waiting for none of their snapshots. No index while a runner holds another: of two rebuilds of one table at once Postgres ends the
+ * one it finds waiting, as a deadlock, and leaves its index beside. The indexes' rows are locked to read that, so that of two runners that claim at once
+ * the second reads what the first has taken. None where none is due.
  */
 export async function claimUpkeep(db: Executor, at: number, leaseId: string, leaseMs: number): Promise<UpkeepClaim | null> {
-    const [row] = await db.execute<{ kind: UpkeepClaim['kind']; target: string; asked: string; horizon: string; attempts: number }>(sql`UPDATE core.upkeep_asks a
+    const [row] = await db.execute<{ kind: UpkeepClaim['kind']; target: string; index: boolean; asked: string; horizon: string; attempts: number }>(sql`UPDATE core.upkeep_asks a
     SET lease_id = ${leaseId}::pg_catalog.uuid, lease_expires_at = ${iso(at + leaseMs)}::pg_catalog.timestamptz,
-        run_asked = COALESCE(a.run_asked, a.asked), run_horizon = COALESCE(a.run_horizon, a.horizon)
+        run_asked = CASE WHEN a.run_asked IS NULL OR ${anIndex('a')} THEN a.asked ELSE a.run_asked END,
+        run_horizon = CASE WHEN a.run_horizon IS NULL OR ${anIndex('a')} THEN a.horizon ELSE a.run_horizon END
     WHERE (a.kind, a.target) = (SELECT d.kind, d.target FROM core.upkeep_asks d
         WHERE d.asked > d.served AND d.available_at <= ${iso(at)}::pg_catalog.timestamptz
             AND (d.lease_expires_at IS NULL OR d.lease_expires_at <= ${iso(at)}::pg_catalog.timestamptz)
+            AND NOT (${anIndex('d')} AND EXISTS (
+                WITH indexes AS (SELECT r.lease_expires_at FROM core.upkeep_asks r WHERE ${anIndex('r')} ORDER BY r.target FOR UPDATE)
+                SELECT 1 FROM indexes WHERE indexes.lease_expires_at > ${iso(at)}::pg_catalog.timestamptz))
         ORDER BY d.available_at, d.kind, d.target LIMIT 1 FOR UPDATE SKIP LOCKED)
-    RETURNING a.kind, a.target, a.run_asked::pg_catalog.text AS asked, a.run_horizon::pg_catalog.text AS horizon, a.attempts`);
-    return row === undefined ? null : { kind: row.kind, at, target: row.target, asked: Number(row.asked), horizon: row.horizon, attempts: row.attempts, leaseId };
+    RETURNING a.kind, a.target, ${anIndex('a')} AS index, a.run_asked::pg_catalog.text AS asked, a.run_horizon::pg_catalog.text AS horizon, a.attempts`);
+    return row === undefined ? null : { kind: row.kind, at, target: row.target, index: row.index, asked: Number(row.asked), horizon: row.horizon, attempts: row.attempts, leaseId };
 }
 
 /** The lease of `claim` held to `until`, renewed while its run lasts: whether it still held the target; nothing where another runner took it. */
@@ -133,32 +162,37 @@ export async function releaseUpkeep(db: Executor, claim: UpkeepClaim, failure: t
     WHERE kind = ${claim.kind} AND target = ${claim.target} AND lease_id = ${claim.leaseId}::pg_catalog.uuid`);
 }
 
-/** The earliest instant an upkeep is due, its lease's end where one holds it; none where every ask is served. */
+/** The earliest instant an upkeep is due, its lease's end where one holds it, and an index's the end of any index's; none where every ask is served. */
 export async function nextUpkeepDue(db: Executor): Promise<number | null> {
-    const [row] = await db.execute<{ due: string | null }>(sql`SELECT pg_catalog.min(greatest(a.available_at, coalesce(a.lease_expires_at, a.available_at)))::pg_catalog.text AS due
+    const [row] = await db.execute<{ due: string | null }>(sql`SELECT pg_catalog.min(greatest(a.available_at, coalesce(a.lease_expires_at, a.available_at),
+        CASE WHEN ${anIndex('a')} THEN (SELECT pg_catalog.max(r.lease_expires_at) FROM core.upkeep_asks r WHERE ${anIndex('r')}) END))::pg_catalog.text AS due
     FROM core.upkeep_asks a WHERE a.asked > a.served`);
     return row?.due == null ? null : new Date(row.due).getTime();
 }
 
 /**
- * What an upkeep's run came to: served, or put off by a snapshot older than its asks -- or, for a Space, than the leftover index of a rebuild
- * cut short its tidy kept --, a statement past its bound, or a lock held.
+ * What an upkeep's run came to: served, or put off by a snapshot older than its asks -- for a Space, than the leftover index of a rebuild cut short
+ * its tidy kept; for an index, than its rebuild, or a transaction that holds its table --, a statement past its bound, a lock held, or, for an index,
+ * what a rebuild cut short left beside it, which the schema's step drops at the next start.
  */
-export type UpkeepRun = 'served' | 'snapshot_held' | 'statement_bound' | 'lock_held';
+export type UpkeepRun = 'served' | 'snapshot_held' | 'statement_bound' | 'lock_held' | 'statement';
+
+/** The tables of core a delete of a row of the roots `named`, a predicate on pg_class `k`, reaches by the keys' cascades, the roots' own among them: a CTE, recursive. */
+export const REACHED = (named: SQL): SQL => sql`reached(rel) AS (
+    SELECT k.oid FROM pg_catalog.pg_class k WHERE k.relnamespace = 'core'::pg_catalog.regnamespace AND ${named}
+    UNION
+    SELECT c.conrelid FROM pg_catalog.pg_constraint c JOIN reached r ON c.confrelid = r.rel
+    WHERE c.contype = 'f' AND c.confdeltype IN ('c', 'n') AND c.conparentid = 0
+)`;
 
 /**
  * A root's reach asked at its horizon, due at its claim: every table of core its deletes reach by the keys' cascades, read off the catalog --
  * the root's own among them, never a partition, whose Space's ask is its own --, each a target of its own, one ask more where one is.
  */
 async function askReach(db: Executor, claim: UpkeepClaim): Promise<void> {
-    await db.execute(sql`WITH RECURSIVE reached(rel) AS (
-    SELECT k.oid FROM pg_catalog.pg_class k WHERE k.relnamespace = 'core'::pg_catalog.regnamespace AND k.relname = ${claim.target}::pg_catalog.text
-    UNION
-    SELECT c.conrelid FROM pg_catalog.pg_constraint c JOIN reached r ON c.confrelid = r.rel
-    WHERE c.contype = 'f' AND c.confdeltype IN ('c', 'n') AND c.conparentid = 0
-)
+    await db.execute(sql`WITH RECURSIVE ${REACHED(sql`k.relname = ${claim.target}::pg_catalog.text`)}
 INSERT INTO core.upkeep_asks AS a (kind, target, horizon, available_at)
-SELECT 'table', k.relname::pg_catalog.text, ${claim.horizon}::pg_catalog.int8, ${iso(claim.at)}::pg_catalog.timestamptz FROM reached r
+SELECT 'table', k.relname::pg_catalog.text, ${claim.horizon}::pg_catalog.int8, ${dueAt(claim.at)} FROM reached r
 JOIN pg_catalog.pg_class k ON k.oid = r.rel WHERE k.relkind = 'r' AND NOT k.relispartition ORDER BY 2
 ${ASKED_AGAIN}`);
 }
@@ -174,18 +208,23 @@ export async function boundMaintenance(maintenance: Database, bounds: { readonly
 }
 
 /**
- * The upkeep `claim` holds, on the maintenance's client `maintenance`: a root's reach asked; once no snapshot older than its asks is there, a
- * table vacuumed by the upkeep's vacuum (UPKEEP_VACUUM), or a Space's words' index rebuilt and its two partitions so vacuumed; a table or a
- * Space gone since served; a lock held (55P03), a statement past its bound, or a transaction older than a Space's kept leftover put off.
+ * The upkeep `claim` holds, on the maintenance's client `maintenance`: a root's reach asked; an index rebuilt (indexRebuild.ts); once no snapshot older
+ * than its asks is there, a table vacuumed by the upkeep's vacuum (UPKEEP_VACUUM), or a Space's words' index rebuilt and its two partitions so vacuumed;
+ * a table, an index or a Space gone since served; a lock held (55P03), a statement past its bound, or a transaction older than a Space's kept leftover
+ * put off.
  */
 export async function runUpkeep(maintenance: Database, claim: UpkeepClaim): Promise<UpkeepRun> {
     if (claim.kind === 'root') {
         await askReach(maintenance, claim);
         return 'served';
     }
-    if (await snapshotsBefore(maintenance, claim.horizon)) return 'snapshot_held';
+    if (!claim.index && await snapshotsBefore(maintenance, claim.horizon)) return 'snapshot_held';
     try {
-        if (claim.kind === 'space') {
+        if (claim.index) {
+            const rebuild = await rebuildIndex(maintenance, claim.target);
+            if (rebuild === 'others_held') return 'snapshot_held';
+            if (rebuild === 'leftover') return 'statement';
+        } else if (claim.kind === 'space') {
             const rebuild = await rebuildLexicons(maintenance, [claim.target]);
             if (rebuild.putOff.length > 0) return 'snapshot_held';
             if (rebuild.held.length > 0) return 'statement_bound';

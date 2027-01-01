@@ -1,7 +1,9 @@
 // The runner of the upkeep a deletion or a person's erasure asks (repositories/upkeep.ts), in the worker's process: each target due taken
 // under a lease, one at a time, served on the upkeep's own connection -- its statements bounded by UPKEEP_STATEMENTS rather than a
-// request's, a run's bound and a lock's apart -- and its asks counted served, a root's reach asked before the tables it reaches are taken;
-// one a snapshot older than its asks holds, a statement past its bound or a lock held puts off, let go and taken again after its pause.
+// request's, a run's bound and a lock's apart, an index's rebuild by UPKEEP_REBUILD -- and its asks counted served, a root's reach asked
+// before the tables it reaches are taken, a writer's taken before the indexes that keep them (repositories/writerIndexes.ts); one a snapshot
+// older than its asks holds, a statement past its bound or a lock held puts off, let go and taken again after its pause. At its start, once a
+// database, the indexes that keep a writer a release before took are asked too.
 // The lease is short and renewed on the pool while a run lasts, so that a runner gone leaves its target to another soon after. Woken by
 // its channel at an ask's commit and at its start, and by its one timer.
 
@@ -10,6 +12,7 @@ import { STATEMENT_POLICY, type DatabaseHandle } from '../../../../packages/db/s
 import {
     boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep, UPKEEP_CHANNEL, type UpkeepClaim,
 } from '../repositories/upkeep.ts';
+import { askWriterIndexes, askWritersTakenBefore, ofAWriter } from '../repositories/writerIndexes.ts';
 import { ERASURE_PAUSE_MS } from './erasureRunner.ts';
 import { INGEST_JOB_LEASE_MARGIN_MS, WORKER_SYSTEM_TIMER, type WorkerTimer } from './ingestWorker.ts';
 import { createSchedule, pauseAfter } from './schedule.ts';
@@ -33,6 +36,12 @@ export const UPKEEP_LOCK_MS = UPKEEP_PAUSE_MS.first;
 /** The upkeep's own bounds, set on its connection before each run (repositories/upkeep.ts, boundMaintenance): a statement's run, and its wait for a lock apart. */
 export const UPKEEP_STATEMENTS = Object.freeze({ statementTimeoutMs: UPKEEP_RUN_MS, lockTimeoutMs: UPKEEP_LOCK_MS });
 
+/**
+ * The bounds of an index's rebuild (repositories/indexRebuild.ts): none on its run, whose length is its table's, a cut costing an index left beside; on each
+ * wait, for a transaction begun after it that holds its table or a snapshot, a run's, the writes going on meanwhile.
+ */
+export const UPKEEP_REBUILD = Object.freeze({ statementTimeoutMs: 0, lockTimeoutMs: UPKEEP_RUN_MS });
+
 /** The pool's bound on a statement (packages/db, STATEMENT_POLICY), a renewal's: the longest one waits on the server before it ends. */
 const POOL_STATEMENT_MS = STATEMENT_POLICY.statementTimeoutMs!;
 
@@ -49,7 +58,7 @@ export const UPKEEP_LEASE_MS = UPKEEP_RENEWAL_MS + POOL_STATEMENT_MS + INGEST_JO
 export type UpkeepRunnerOptions = {
     /** The worker's own client: its claims, its renewals, its listening; closed by its caller, after the runner. */
     readonly database: DatabaseHandle;
-    /** The upkeep's own connection, which the vacuums and the rebuilds run on, bounded by UPKEEP_STATEMENTS; `database` where none is given. */
+    /** The upkeep's own connection, which the vacuums and the rebuilds run on, bounded by UPKEEP_STATEMENTS and UPKEEP_REBUILD; `database` where none is given. */
     readonly maintenance?: DatabaseHandle;
     /** Epoch milliseconds: the leases' instants. `Date.now` unless given. */
     readonly now?: () => number;
@@ -60,9 +69,9 @@ export type UpkeepRunnerOptions = {
 };
 
 export type UpkeepRunner = {
-    /** Listens on the upkeep's channel, and serves what is due. */
+    /** Asks, once a database, the indexes that keep a writer taken before; listens on the upkeep's channel, and serves what is due. */
     start(): Promise<void>;
-    /** Every target due served or put off, one at a time, a root's reach asked first: how many tables and Spaces it served. */
+    /** Every target due served or put off, one at a time, a root's reach asked first: how many tables, indexes and Spaces it served. */
     pass(): Promise<number>;
     /** Stops listening and its timer, and ends the pass in flight. */
     close(): Promise<void>;
@@ -103,8 +112,11 @@ export function createUpkeepRunner(options: UpkeepRunnerOptions): UpkeepRunner {
             let thrown: unknown;
             try {
                 // On a connection of its own, its own bounds first; on the pool's, the pool's.
-                if (options.maintenance !== undefined) await boundMaintenance(maintenance, UPKEEP_STATEMENTS);
-                run = await runUpkeep(maintenance, claim);
+                if (options.maintenance !== undefined) await boundMaintenance(maintenance, claim.index ? UPKEEP_REBUILD : UPKEEP_STATEMENTS);
+                if (ofAWriter(claim)) {
+                    await askWriterIndexes(maintenance, claim);
+                    run = 'served' as const;
+                } else run = await runUpkeep(maintenance, claim);
             } catch (error) {
                 run = 'statement' as const;
                 thrown = error;
@@ -125,8 +137,15 @@ export function createUpkeepRunner(options: UpkeepRunnerOptions): UpkeepRunner {
         return served;
     }
 
-    return createSchedule({
+    const schedule = createSchedule({
         database, channel: UPKEEP_CHANNEL, now, timer: options.timer, pause: UPKEEP_PAUSE_MS, passOnce, nextDue: () => nextUpkeepDue(db),
         failed: (error, failedPasses, pauseMs) => options.logger?.process('WARNING', 'work_pass_failed', { work: 'upkeep', ...failureFields(errorNameOf(error), failureCode(error)), failedPasses, pauseMs }),
+    });
+    return Object.freeze({
+        ...schedule,
+        async start(): Promise<void> {
+            await askWritersTakenBefore(db);
+            await schedule.start();
+        },
     });
 }

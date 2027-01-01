@@ -6,6 +6,8 @@
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { is } from 'drizzle-orm';
+import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { connectDatabase, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { REDACTED } from '../../../../packages/gbtag/src/index.ts';
 import { DEADLINE_GRACE_MS, LONGEST_DEADLINE_MS, REQUEST_LIFE_MS } from '../http/server.ts';
@@ -17,12 +19,14 @@ import { askUnderKey } from '../repositories/personRequests.ts';
 import { apiKeyWorld } from '../repositories/testing/apiKeyWorld.ts';
 import { everyRow, standingIn } from '../repositories/testing/columnScan.ts';
 import { wakes } from '../repositories/testing/held.ts';
-import { deadLeft, itemsHolding, statisticsHolding } from '../repositories/testing/residue.ts';
+import { deadLeft, itemsHolding, moreLike, statisticsHolding } from '../repositories/testing/residue.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import {
     AT, laterDoubles, laterPorts, receive, stageKey, stageWorld, threadOf, throughStages, upkeepServed, type Received, type StageKey, type StageWorld, type StageWrite,
 } from '../repositories/testing/stageWorld.ts';
 import { UNTOLD } from '../masker/testing/untold.ts';
+import { kindOf, WRITER_KINDS } from '../schema/columns.ts';
+import * as schema from '../schema/index.ts';
 import { statementLog } from '../repositories/testing/statementLog.ts';
 import { createDeletionRunner, END_USER_KEPT_MS, TOLD_AGAIN_MS } from './deletionRunner.ts';
 import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from './ingestWorker.ts';
@@ -118,7 +122,9 @@ async function deleted(w: StageWorld, key: StageKey, id: string, asked = AT.getT
 const DERIVED = new Set(['vocabulary_counts', 'vocabulary_parts', 'identity_steps', 'upkeep_asks', 'deletion_counters']);
 
 // @lesson -- red with her rows found by her app's id alone, or her own (deletions.ts, purgeEndUserStep, writer): another end user's went, or none of hers did; red with
-// her row deleted before what she wrote: the rest left with no row that names her.
+// her row deleted before what she wrote: the rest left with no row that names her. Red with her deletion asking no index that keeps her (deletions.ts, purgeEndUserStep,
+// WRITER_TAKEN): the bounds of the pages that parted at her rows kept her id, past every vacuum; and red with a column that holds her id declared of another kind
+// (schema/columns.ts, WRITER_KINDS): no index of it would be asked.
 test('an end user deleted: after the life of any request begun before, the worker takes all she wrote and then her row, with no trace of her in a row, an index or a statistic; another end user\'s, the app\'s and a member\'s rows as they were', WAITS, async (t) => {
     const { w, key, her, other } = await appWorld();
     await remembered(w, { content: `TEST The member's ${THEIR_WORD} ledger.` });
@@ -146,6 +152,16 @@ test('an end user deleted: after the life of any request begun before, the worke
         UNION ALL SELECT m.tier3_ns FROM core.memories m WHERE m.owner_id = ${her.as.owner.id}
         UNION ALL SELECT document_id FROM core.documents WHERE owner_id = ${her.as.owner.id}`).map((row) => row.id)];
     assert.ok(hers.length >= 9, 'the control: her conversation and its turns\' writes, her records, her writes\' namespaces and her documents');
+    const digest = (of: string) => `pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to('TEST ${w.projectId} ${of} ' || g, 'UTF8')), 'hex')`;
+    await moreLike(s, 'ingest_jobs', `job_id = '${diary.jobId}'`, { job_id: `'job_' || pg_catalog.left(${digest('job')}, 32)`, idempotency_key_digest: digest('key') }, 400);
+    await moreLike(s, 'memory_ids', `memory_id = '${diary.memoryId}'`, { memory_id: `pg_catalog.left(${digest('memory')}, 32)` }, 400);
+    const declared = new Set(Object.values(schema).filter((value) => is(value, PgTable)).flatMap((value) => {
+        const { name, columns } = getTableConfig(value);
+        return columns.filter((column) => (WRITER_KINDS.endUser as readonly unknown[]).includes(kindOf(column))).map((column) => `${name}.${column.name}`);
+    }));
+    const stands = await standingIn(s, [her.id], w.projectId);
+    assert.ok(['end_users.end_user_id', 'ingest_jobs.owner_id', 'memories.owner_id'].every((column) => stands.includes(column)), `the control: her id stands in ${stands.join(', ')}`);
+    assert.deepEqual(stands.filter((column) => !declared.has(column)), [], 'every column her id stands in is declared to hold a writer');
     const before = await everyRow(s, w.projectId);
     const at = await deleted(w, key, her.id);
     const clock = { at: at + END_USER_KEPT_MS - 1 };
