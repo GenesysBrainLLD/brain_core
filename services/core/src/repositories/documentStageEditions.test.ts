@@ -299,10 +299,10 @@ test('@lesson an edition closed short by a page sent alone is written with what 
     }
 });
 
-// @lesson -- red with the version's set read off the edition's list and the pages held since (compose, `fell`): a page refused at its receipt is held by nothing, and
-// what a reader has of it goes with the pages past the list.
+// @lesson -- red with the version's set read off the edition's list and the pages held since (compose, `fell`), always or where an edition older than that one fell, whole or closed
+// short: a page refused at its receipt is held by nothing, and what a reader has of it goes with the pages past the list.
 test('@lesson a page sent alone and refused at its receipt, after an edition it closes short: the page stays as a reader has it, as where its stage refuses it', WAITS, async () => {
-    for (const refused of ['at its receipt', 'by its stage']) {
+    for (const [refused, older] of [['at its receipt', null], ['by its stage', null], ['at its receipt', 'refused whole'], ['at its receipt', 'closed short, none of it standing']] as const) {
         const w = await stageWorld(s);
         const key = await stageKey(s, w), faulty = await anotherKey(w, key);
         const document = sends(w, key);
@@ -310,12 +310,42 @@ test('@lesson a page sent alone and refused at its receipt, after an edition it 
         const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
         assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
         await erase(w, NOBODY);
+        await profileSet(w, ['person']);
+        // What its stage reads by itself, as no key's end is: the commit asks of the writers that it takes alone.
+        const weaker = { maskedOff: ['person'] };
+        const fallen = older === null ? null : await document.edition(4, 'The edition fallen', { 1: weaker }, {}, older === 'refused whole' ? 4 : 1);
+        const closer = older === 'closed short, none of it standing' ? await document.alone(1, 'The page that closes it', weaker, fallen!.id) : fallen?.[0];
         const short = await document.edition(3, 'The edition short', {}, {}, 2);
         const closing = await document.alone(5, 'The page alone', refused === 'at its receipt' ? { mark: 0 } : { key: faulty }, short.id);
-        if (refused === 'by its stage') await keyRevoked(s, faulty);
-        const [job] = await claimed(s, [stageJob(closing, 1), stageJob(before[0]!, 2)]);
-        assert.deepEqual(await stageOf(w, job!), { kind: 'committed', written: 4, ...(refused === 'at its receipt' ? {} : { pagesRefused: 1 }) }, refused);
-        assert.deepEqual((await readOf(closing)).pages, [...of('The edition short', 1, 2), ...of('The edition before', 3, 5)], `page five as it was, four and six past the list: refused ${refused}`);
+        await keyRevoked(s, faulty);
+        await profileSet(w, []);
+        const [job] = await claimed(s, [stageJob(closing, 1), ...(closer === undefined ? [] : [stageJob(closer, 1)]), stageJob(before[0]!, 2)]);
+        const gone = older === 'refused whole' ? 4 : refused === 'by its stage' ? 1 : 0, say = `refused ${refused}, an older edition ${older ?? 'never sent'}`;
+        assert.deepEqual(await stageOf(w, job!), { kind: 'committed', written: 4, ...(gone === 0 ? {} : { pagesRefused: gone }) }, say);
+        assert.deepEqual((await readOf(closing)).pages, [...of('The edition short', 1, 2), ...of('The edition before', 3, 5)], `page five as it was, four and six past the list: ${say}`);
+    }
+});
+
+// @lesson -- red with the list of an edition that fell still read, as the receipts after it hold it (compose, `fell`, `set`): pages four to six go by a list of three; and with a page
+// sent alone past both lists left out of the version (`since`).
+test('@lesson an edition of fewer pages that does not stand, sent after one closed short that does: its list takes no page away, of that one or of the one before, and each page sent alone is there', WAITS, async () => {
+    for (const fallen of ['refused whole', 'closed short, none of it standing']) {
+        const w = await stageWorld(s);
+        const key = await stageKey(s, w), faulty = await anotherKey(w, key);
+        const document = sends(w, key), whole = fallen === 'refused whole';
+        const before = await document.edition(6, 'The edition before');
+        const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+        assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+        const short = await document.edition(6, 'The edition short', {}, {}, 4);
+        const second = await document.alone(2, 'A page alone', {}, short.id);
+        const fewer = await document.edition(3, 'The edition fallen', { 1: { key: faulty } }, {}, whole ? 3 : 1);
+        const last = await document.alone(8, 'The last page alone', {}, whole ? undefined : fewer.id);
+        await keyRevoked(s, faulty);
+        const [job] = await claimed(s, [stageJob(last, 1), stageJob(second, 1), ...(whole ? [stageJob(fewer[0]!, 1)] : []), stageJob(before[0]!, 2)]);
+        assert.deepEqual(await stageOf(w, job!), { kind: 'committed', written: 7, pagesRefused: whole ? 3 : 1 }, fallen);
+        // A page refused by itself leaves the one a reader has, and not an older write of it held, as among pages sent alone.
+        assert.deepEqual((await readOf(last)).pages, [...of(whole ? 'The edition short' : 'The edition before', 1), ...of('A page alone', 2), ...of('The edition short', 3, 4), ...of('The edition before', 5, 6),
+            ...of('The last page alone', 8)], fallen);
     }
 });
 
