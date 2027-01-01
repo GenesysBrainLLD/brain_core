@@ -393,7 +393,7 @@ test('@lesson `gb search --writers --source` narrows the rows to what the flags 
     assert.deepEqual(markers(ok<Found>(await world.gb(['search', '--file', '-', '--writers', 'mine', '--source', 'said'], asking), 'its own statements')), ['MARKSAID']);
     assert.deepEqual(markers(ok<Found>(await world.gb(['search', '--file', '-', '--source', 'document'], asking), 'its documents')), ['MARKDOC']);
     const asked = world.calls.question;
-    for (const [flags, place] of [[['--writers', 'Thrennick'], "search's writers: /writers/0"], [['--source', 'Thrennick'], "search's source: /source"]] as const) {
+    for (const [flags, place] of [[['--writers', 'Thrennick'], "search's writers: /writers/0"], [['--source', 'Thrennick'], "search's source: One of document, said"]] as const) {
         const refused = await world.gb(['search', '--file', '-', ...flags], asking);
         const problem = JSON.parse(refused.stdout) as { code: string; detail: string };
         assert.ok(refused.status !== 0 && problem.code === 'invalid_request' && problem.detail.includes(place), `${place}: ${refused.stdout}`);
