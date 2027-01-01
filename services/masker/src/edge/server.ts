@@ -17,7 +17,7 @@ import { ANSWER_REQUEST_MS, JOB_FIELDS_MAX_CHARACTERS, JOB_ID, PAYLOAD_MAX_CONTA
 import { MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../../packages/seal/src/index.ts';
 import { readMessage } from '../../../../packages/surface/src/mcp.ts';
 import { EDGE_CODES, unknownParameter } from '../../../../packages/surface/src/problems.ts';
-import { answerUnread, mintTraceId, requestIdOf, type UnreadConnection } from '../../../../packages/line-writer/src/index.ts';
+import { REQUEST_ID_HEADER, answerUnread, mintTraceId, requestIdOf, type UnreadConnection } from '../../../../packages/line-writer/src/index.ts';
 import type { IngestCallDeps } from '../calls/ingestMask.ts';
 import type { QuestionCallDeps } from '../calls/questionMask.ts';
 import { structureWithin } from '../calls/structure.ts';
@@ -363,15 +363,12 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
         return spent(worked.answer, worked.coreCalls);
     }
 
-    /** Each request's trace by its answer, for as long as Node holds it: what an answer of Node's own to it is named by. */
-    const traces = new WeakMap<ServerResponse, string>();
-
     /** A request answered: `waits`, a client that sent Expect: 100-continue and waits to be invited to send its body. */
     const handle = (req: IncomingMessage, res: ServerResponse, waits: boolean): void => {
-        // The request's trace, which its lines are written under and its answer's id leads to.
+        // The request's trace, which its lines are written under and its answer's id leads to, on the answer from here on, whoever writes it.
         const traceId = mintTraceId();
         const requestId = requestIdOf(traceId);
-        traces.set(res, traceId);
+        res.setHeader(REQUEST_ID_HEADER, requestId);
         const arrived = since();
         const connection = held.get(connectionOf(req.socket));
         if (connection !== undefined && !connection.served) {
@@ -396,7 +393,7 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
             const head = req.method === 'HEAD';
             if (!req.complete) req.resume();
             const { status, released, refusal } = outcome.answer;
-            write(res, rpcNamed(outcome.answer, requestId), requestId, head);
+            write(res, rpcNamed(outcome.answer, requestId), head);
             // A request released to be rendered in clear whose answer never reached its client, its connection gone before or after the
             // answer was written: its audit line, which stays, named.
             if (released !== undefined) {
@@ -478,10 +475,11 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
     server.on('checkExpectation', (req: IncomingMessage, res: ServerResponse) => {
         const traceId = mintTraceId();
         const refused = problem('expectation_failed');
-        write(res, rpcNamed(underMcp((req.url ?? '').split('?', 1)[0] ?? '') ? rpcRefusal(refused) : refused, requestIdOf(traceId)), requestIdOf(traceId));
+        res.setHeader(REQUEST_ID_HEADER, requestIdOf(traceId));
+        write(res, rpcNamed(underMcp((req.url ?? '').split('?', 1)[0] ?? '') ? rpcRefusal(refused) : refused, requestIdOf(traceId)));
         turnedAway(traceId, refused.status, refused);
     });
-    server.on('clientError', (error: Error, connection: UnreadConnection) => answerUnread(error, connection, (res) => traces.get(res), turnedAway));
+    server.on('clientError', (error: Error, connection: UnreadConnection) => answerUnread(error, connection, turnedAway));
     const host = options.host ?? '127.0.0.1';
     await new Promise<void>((resolve, reject) => {
         server.once('error', reject);

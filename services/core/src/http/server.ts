@@ -916,10 +916,10 @@ function problemMembers(surface: DeclarationDocument): ReadonlySet<string> {
 type Written = 'json' | 'problem' | 'page';
 
 /**
- * Writes an answer -- JSON, a problem for a refusal, a page, or its bytes --, its request's id, no-store and nosniff, a page with PAGE_POLICY
- * and X-Frame-Options DENY; nothing once the client has gone, or once an answer was. True when it wrote this one.
+ * Writes an answer -- JSON, a problem for a refusal, a page, or its bytes --, no-store and nosniff, a page with PAGE_POLICY and
+ * X-Frame-Options DENY; nothing once the client has gone, or once an answer was. True when it wrote this one.
  */
-function write(res: ServerResponse, reply: RouteAnswer, as: Written, requestId: string): boolean {
+function write(res: ServerResponse, reply: RouteAnswer, as: Written): boolean {
     if (res.headersSent || res.destroyed) return false;
     const body = reply.status === 204 ? null
         : reply.bytes !== undefined ? (Buffer.isBuffer(reply.bytes) ? reply.bytes : Buffer.from(reply.bytes))
@@ -928,7 +928,6 @@ function write(res: ServerResponse, reply: RouteAnswer, as: Written, requestId: 
     res.setHeader('cache-control', 'no-store');
     res.setHeader('x-content-type-options', 'nosniff');
     for (const [name, value] of Object.entries(reply.headers ?? {})) res.setHeader(name, value);
-    res.setHeader(REQUEST_ID_HEADER, requestId);
     if (body === null) {
         res.end();
         return true;
@@ -972,17 +971,16 @@ export function createRequestListener(options: BoundaryOptions): RequestListener
         }
     };
 
-    // Each request's trace by its answer, for as long as Node holds it: what an answer of Node's own to it is named by.
-    const traces = new WeakMap<ServerResponse, string>();
     // A request Node's own server refused: its id and its line, as any answer's, though no route and no method were read.
-    const unread: RequestListener['unread'] = (error, connection) => answerUnread(error, connection, (res) => traces.get(res), (traceId, status) => {
+    const unread: RequestListener['unread'] = (error, connection) => answerUnread(error, connection, (traceId, status) => {
         log?.logger.request(traceId, answerSeverity(status), 'http_answered', { plane, operation: 'no_route', status, written: true });
     });
 
     return Object.assign((req: IncomingMessage, res: ServerResponse) => {
-        // The request's own, at its arrival: its trace id, which its answer names it by, and the instant its line's duration runs from.
+        // The request's own, at its arrival: its trace id, which its answer names it by from here on, whoever writes it, and the instant its
+        // line's duration runs from.
         const traceId = mintTraceId();
-        traces.set(res, traceId);
+        res.setHeader(REQUEST_ID_HEADER, requestIdOf(traceId));
         const arrived = log === undefined ? 0 : clock();
         let operation = 'no_route';
         // The key it calls with, once its route told it: beside the client its User-Agent names, who called (log/events.ts, CALLER).
@@ -1036,7 +1034,7 @@ export function createRequestListener(options: BoundaryOptions): RequestListener
                 as = routed?.pages.has(written.status) === true ? 'page' : 'problem';
                 if (as === 'problem') written = { ...problem('internal'), outcome: { failure: 'undeclared_answer', status: written.status } };
             }
-            const wrote = write(res, written, as, requestIdOf(traceId));
+            const wrote = write(res, written, as);
             if (wrote) out = answerOut(req, res);
             told(req, path, written);
             logged(written, refusal === null ? null : refusal.code, wrote);

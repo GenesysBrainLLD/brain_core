@@ -442,7 +442,7 @@ test('what the edge refuses from the request alone, before any call: application
     assert.ok(issue!.path === '/publishToSpace' && typeof issue!.message === 'string' && !notBoolean.text.includes('yes'), notBoolean.text);
     // The payload's own members by their place and their form, never their value: a memory id, a provenance, an empty content of no page,
     // a speaker and a source off their lists, a replacement of no form.
-    for (const [place, over] of [['/memoryId', { memoryId: CANARY }], ['/provenance', { provenance: { sourceDoc: CANARY } }], ['/content', { content: '' }],
+    for (const [place, over] of [['/memoryId', { memoryId: CANARY }], ['/provenance/sourceDoc', { provenance: { sourceDoc: CANARY } }], ['/content', { content: '' }],
         ['/speaker', { speaker: CANARY }], ['/source', { source: CANARY }], ['/replaces', { replaces: { document: CANARY, because: 'changed' } }]] as const) {
         const refused = await ingest(world, bearer, { ...body(), ...over });
         const issues = (refused.body as { issues: Array<{ path: string; message?: string }> }).issues;
@@ -513,6 +513,14 @@ test('@lesson a request the edge never handles -- a head of no form, one past it
             [String(status), 1, 'masker_edge_answered', 'no_route', status, problem, 0], `${what}: ${answered}`);
     }
     assert.equal(world.calls.length, 0);
+    // One of no form behind a request the edge works on: what Node has written answers the first, under the id it has had since it arrived.
+    const { bearer } = await world.child();
+    const before = world.maskerLines.length;
+    const { statusLine, head: answered } = await world.raw(Buffer.from(`GET /v1/projects/${PROJECT}/spaces HTTP/1.1\r\nhost: ${EDGE_HOST}\r\nauthorization: Bearer ${bearer}\r\n\r\nNO HTTP AT ALL\r\n\r\n`, 'latin1'));
+    const id = /^gb-request-id: (req_[0-9a-f]{24})$/imu.exec(answered)?.[1] ?? 'none';
+    while (!world.maskerLines.slice(before).some((line) => line.includes('masker_edge_answered'))) await new Promise((resolve) => { setTimeout(resolve, 5); });
+    const own = world.maskerLines.slice(before).map((line) => JSON.parse(line) as Record<string, unknown>).filter((line) => line.message === 'masker_edge_answered');
+    assert.deepEqual([statusLine.split(' ')[1], own.length, own[0]?.route, String(own[0]?.['logging.googleapis.com/trace']).slice(0, 24)], ['400', 1, 'edge_spaces', id.slice(4)], answered);
 });
 
 test('@lesson GB-End-User names an end user of an API key\'s app, and no edge credential is a key: at the REST edge, whatever its value -- an end user\'s id, empty, of no grammar, sent twice --, the core\'s own 400 invalid_request, its issue end_user_of_a_key, on the ingest and the search by curl, a job\'s state and the Spaces, before any byte of the body, any call and any statement, nothing written, the line naming it as the edge\'s other refusals; the same requests without it the control', WAITS, async (t) => {

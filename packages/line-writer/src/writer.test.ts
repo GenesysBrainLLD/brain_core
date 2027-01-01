@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COUNT, DURATION, FLAG, TRACE_ID, code, held, id, record } from '../../kernel-contract/src/index.ts';
-import { answerUnread, requestIdOf, type UnreadConnection } from './requestId.ts';
+import { REQUEST_ID_HEADER, answerUnread, requestIdOf, type UnreadConnection } from './requestId.ts';
 import { createLineWriter, mintTraceId } from './writer.ts';
 
 /** One word of a query, in lower case: a check of a code's shape alone takes it. */
@@ -174,12 +174,13 @@ test('an id is the form a client of the first release takes, req_ and 24 lowerca
 // @lesson -- red with a connection that failed taken for a request, or an answer written behind another (requestId.ts, answerUnread): a line for
 // nobody, or bytes that garble what a client is reading.
 test('@lesson what Node\'s parser refuses is answered with its status and its id, and its line asked once; a connection that failed is none, and behind an answer on its way nothing is written; the connection ends whichever it is', () => {
-    const asked = (code: string, over: { readonly writable?: boolean; readonly answering?: { readonly headersSent: boolean } | null; readonly heard?: string } = {}) => {
+    const asked = (code: string, over: { readonly writable?: boolean; readonly answering?: { readonly headersSent: boolean; readonly id?: string } } = {}) => {
         const written: string[] = [];
         const lines: Array<readonly [string, number]> = [];
         let ended = 0;
-        const connection = { writable: over.writable ?? true, _httpMessage: over.answering ?? null, write: (bytes: string) => { written.push(bytes); }, destroy: () => { ended += 1; } };
-        answerUnread(Object.assign(new Error('TEST'), { code }), connection as unknown as UnreadConnection, () => over.heard, (traceId, status) => { lines.push([requestIdOf(traceId), status]); });
+        const answering = over.answering === undefined ? null : { headersSent: over.answering.headersSent, getHeader: (name: string) => (name === REQUEST_ID_HEADER ? over.answering?.id : undefined) };
+        const connection = { writable: over.writable ?? true, _httpMessage: answering, write: (bytes: string) => { written.push(bytes); }, destroy: () => { ended += 1; } };
+        answerUnread(Object.assign(new Error('TEST'), { code }), connection as unknown as UnreadConnection, (traceId, status) => { lines.push([requestIdOf(traceId), status]); });
         assert.equal(ended, 1, code);
         return { status: written.map((bytes) => bytes.split(' ')[1]), id: /^GB-Request-Id: (.*)\r$/mu.exec(written[0] ?? '')?.[1], lines };
     };
@@ -192,6 +193,6 @@ test('@lesson what Node\'s parser refuses is answered with its status and its id
     for (const over of [{ code: 'ECONNRESET' }, { code: 'ERR_SSL_HTTP_REQUEST' }, { code: 'HPE_INVALID_METHOD', writable: false }, { code: 'HPE_INVALID_METHOD', answering: { headersSent: true } }]) {
         assert.deepEqual(asked(over.code, over), { status: [], id: undefined, lines: [] }, JSON.stringify(over));
     }
-    // A request its route has, not answered yet: under its own id, its line the route's.
-    assert.deepEqual(asked('HPE_INVALID_CHUNK_SIZE', { answering: { headersSent: false }, heard: REQUEST }), { status: ['400'], id: requestIdOf(REQUEST), lines: [] });
+    // A request its route has, not answered yet: under the id its answer names since it arrived, its line the route's.
+    assert.deepEqual(asked('HPE_INVALID_CHUNK_SIZE', { answering: { headersSent: false, id: requestIdOf(REQUEST) } }), { status: ['400'], id: requestIdOf(REQUEST), lines: [] });
 });

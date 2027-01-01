@@ -5,7 +5,6 @@
 // operation declares it, rebuilt here from the table (core.ts says what else becomes).
 
 import type { ServerResponse } from 'node:http';
-import { REQUEST_ID_HEADER } from '../../../../packages/line-writer/src/index.ts';
 import type { MarkRefusal } from '../../../../packages/masker-wire/src/index.ts';
 import { markIssue } from '../../../../packages/surface/src/payloadForms.ts';
 import { PROBLEMS, problemOf, waits, type ProblemCode } from '../../../../packages/surface/src/problems.ts';
@@ -66,12 +65,11 @@ export const invalidRequest = (issues: readonly EdgeIssue[]): EdgeAnswer => prob
 /** A search's mark refused (calls/mark.ts): `clear_refused`, its issue the reason, as the core answers it on the sealed door. */
 export const markRefused = (refusal: MarkRefusal): EdgeAnswer => ({ ...problem('clear_refused', { issues: [markIssue(refusal.slice('clear_'.length))] }), refusal });
 
-/** Writes an answer with its request's id, HEAD's without its body; nothing once an answer is out or the connection gone. */
-export function write(res: ServerResponse, answer: EdgeAnswer, requestId: string, head = false): void {
+/** Writes an answer, HEAD's without its body, its request's id on it since the request arrived (server.ts); nothing once an answer is out or the connection gone. */
+export function write(res: ServerResponse, answer: EdgeAnswer, head = false): void {
     if (res.headersSent || res.destroyed) return;
     res.statusCode = answer.status;
     for (const [name, value] of Object.entries(answer.headers ?? {})) res.setHeader(name, value);
-    res.setHeader(REQUEST_ID_HEADER, requestId);
     res.setHeader('cache-control', 'no-store');
     res.setHeader('x-content-type-options', 'nosniff');
     const bytes = answer.bytes !== undefined ? Buffer.from(answer.bytes) : answer.body === undefined ? undefined : Buffer.from(JSON.stringify(answer.body), 'utf8');
