@@ -28,6 +28,13 @@ function sealedOf(of: string, payload: unknown): readonly PayloadRefusal[] | nul
     }
 }
 
+/** A body refused at the edge with this issue and no other, its place the one the edge's line names. */
+function edgeSays(of: 'ingest' | 'search', value: unknown, issue: Readonly<Record<string, unknown>>, place: string, at: string): void {
+    const read = of === 'ingest' ? readEdgeIngest(value) : readEdgeSearch(value);
+    assert.ok(!read.ok, `${at}: refused at the edge`);
+    const { code, issues } = read.answer.body as { readonly code: string; readonly issues: ReadonlyArray<Record<string, unknown>> };
+    assert.deepEqual([code, issues, read.answer.place], ['invalid_request', [issue], place], `${at}: as the sealed door says it`);
+}
 
 test('@lesson each member of each payload off its form is refused at its place, with the form that stands there, the same by the envelope\'s reader and the edge\'s; a right one is taken; no word of what was written', () => {
     let read = 0;
@@ -44,16 +51,19 @@ test('@lesson each member of each payload off its form is refused at its place, 
             for (const name of OWN_NAMES) assert.ok(!JSON.stringify([places, issue, placeLogged(places[0]!)]).includes(name), `${at}: ${name} said`);
             read += 1;
             // The edge takes no typed write, and counts the consent beside the payload's members: none is given here.
-            const edge = of === 'ingest' && !('records' in right) ? readEdgeIngest(wrong.payload) : of === 'search' ? readEdgeSearch(wrong.payload) : null;
-            if (edge === null) continue;
-            assert.ok(!edge.ok, `${at}: refused at the edge`);
-            const body = edge.answer.body as { readonly code: string; readonly issues: ReadonlyArray<Record<string, unknown>> };
-            assert.equal(body.code, 'invalid_request', at);
-            // One code of the edge's own, a search's fields', which it has always said so.
-            assert.deepEqual(body.issues, [{ ...issue, code: issue.code === 'fields_invalid' ? 'payload_invalid' : issue.code }], `${at}: as the sealed door says it`);
+            if (!['ingest', 'search'].includes(of) || 'records' in right) continue;
+            // Under the edge's own codes: one for whatever is wrong with a member, whichever it is.
+            edgeSays(of as 'ingest' | 'search', wrong.payload, { ...issue, code: wrong.path === '' ? issue.code : 'payload_invalid' }, placeLogged(places[0]!), at);
         }
     }
     assert.ok(read > 500, `${read} wrong payloads read`);
+    for (const whole of [5, OWN_NAMES[0], [OWN_NAMES[1]], null]) {
+        for (const body of ['ingest', 'search'] as const) {
+            const places = sealedOf(body, whole);
+            assert.deepEqual(places, [{ path: '', code: 'payload_invalid' }], JSON.stringify(whole));
+            edgeSays(body, whole, { ...payloadIssue(body, places[0]!)!, code: 'invalid_type' }, '', JSON.stringify(whole));
+        }
+    }
 });
 
 test('@lesson what the SDK meets before it seals it refuses at the place and in the words the masker does, its issue in the error and its words in the detail', async () => {
