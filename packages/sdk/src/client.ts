@@ -1230,8 +1230,8 @@ function numbered(pages: ReadonlyArray<string | DocumentPage>): Array<DocumentPa
 const JOB_ID = new RegExp((SCHEMAS.Job as unknown as { readonly properties: { readonly jobId: { readonly pattern: string } } }).properties.jobId.pattern, 'u');
 
 /**
- * The form of the one request id the core mints, a person request's (the declaration's PersonRequest requestId): req_ and 24 lowercase
- * hex. No answer's GB-Request-Id carries one today: no component writes that header.
+ * The form of a request's id, req_ and 24 lowercase hex: an HTTP request's, which the core and the edge name in every answer's
+ * GB-Request-Id, and a person's request's, whose form the declaration writes (PersonRequest requestId).
  */
 const REQUEST_ID = new RegExp((SCHEMAS.PersonRequest as unknown as { readonly properties: { readonly requestId: { readonly pattern: string } } }).properties.requestId.pattern, 'u');
 

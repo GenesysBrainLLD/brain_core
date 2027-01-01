@@ -19,7 +19,7 @@ import {
     MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, readMessage, revisionCarried, todaysResult, type McpRead,
 } from '../../../../packages/surface/src/mcp.ts';
 import {
-    INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, doorSteps, toolArgumentsStep, versionRequested, type McpRefusal,
+    FAILED_AT_A_TOOL, INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, doorSteps, toolArgumentsStep, versionRequested, type McpRefusal,
 } from '../../../../packages/surface/src/problems.ts';
 import {
     CLIENT_STEPS, GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
@@ -352,7 +352,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
         } catch (error) {
             // A failure of the server's own is internal's, its next step that code's: a system call's by the call and its code, any other
             // by the code's title, none of its words (failureOf).
-            const failed = { code: RPC.internalError, refusal: { message: failureOf(error) ?? PROBLEMS.internal.title, nextStep: INTERNAL_AT_A_TOOL }, data: { code: 'internal' } };
+            const failed = { code: RPC.internalError, refusal: { message: failureOf(error) ?? PROBLEMS.internal.title, nextStep: FAILED_AT_A_TOOL }, data: { code: 'internal' } };
             if (!controller.signal.aborted) fail(own, error instanceof Refused ? error.answer : failed);
         } finally {
             inFlight.delete(key);

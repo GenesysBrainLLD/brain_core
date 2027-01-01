@@ -16,6 +16,7 @@ import {
     CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
 } from '../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
+import { FAILED_HERE } from '../../../packages/surface/src/problems.ts';
 import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type FlagSpec, type Split } from './args.ts';
 import { adminKeychainOf } from './adminSession.ts';
 import { bannerOf, unicodeOf } from './banner.ts';
@@ -525,6 +526,6 @@ export async function main(io: Io): Promise<number> {
     } catch (error) {
         if (error instanceof GenesysBrainError) return refused(error);
         // A failure of the CLI's own by what it admits alone, a system call's by the call and its code, any other by none of its words (failureOf).
-        return refused(refusedHere('internal', 'none', 'The CLI failed', failureOf(error) ?? undefined));
+        return refused(refusedHere('internal', 'none', 'The CLI failed', failureOf(error) ?? undefined, { nextStep: FAILED_HERE }));
     }
 }

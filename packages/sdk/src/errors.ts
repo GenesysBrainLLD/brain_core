@@ -65,7 +65,7 @@ export type GenesysBrainErrorInit = {
     /** The HTTP status, or null for a refusal the client made itself. */
     readonly status: number | null;
     readonly detail?: string | null;
-    /** The id its answer's GB-Request-Id named, where of the form of a person request's id, the one request id the core mints; none today. */
+    /** The id its answer's GB-Request-Id named, by which whoever runs the installation finds its line; none of a refusal no answer came with, or of a core of 1.0.x. */
     readonly requestId?: string | null;
     /** The problem as the core sent it, when it answered one: each member the declaration names, as it came. */
     readonly problem?: Readonly<Record<string, unknown>> | null;

@@ -388,6 +388,8 @@ export function printRefusal(streams: Streams, format: Format, error: GenesysBra
         const words = error.code === 'type_holds_data' && typeof issue.path === 'string' ? wordsHeld(issue.message, sentAt(sent, issue.path)) : null;
         say`gb: issue: ${place === '' ? '' : `${place}: `}${issue.code}${message}${words === null ? '' : `: "${words}"`}`;
     }
+    // The request it answers, whose line whoever runs the installation finds by this id: the SDK's reading of GB-Request-Id.
+    if (error.requestId !== null) say`gb: to report it, this request's id: ${error.requestId}`;
     if (typeof problem.recovery === 'string') say`gb: to recover: ${whole(problem.recovery)}`;
     else if (typeof problem.recoveryTemplate === 'string') say`gb: to recover, <path> a new file of yours: ${whole(problem.recoveryTemplate)}`;
     if (step !== null) say`gb: next step: ${whole(step)}`;

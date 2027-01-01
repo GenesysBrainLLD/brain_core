@@ -558,8 +558,8 @@ def _numbered(pages):
 
 # A job's id, as the declaration's answers name one.
 _JOB_ID = re.compile(SCHEMAS["Job"]["properties"]["jobId"]["pattern"])
-# The form of the one request id the core mints, a person request's (the declaration's PersonRequest requestId): req_ and 24 lowercase hex.
-# No answer's GB-Request-Id carries one today: no component writes that header.
+# The form of a request's id, req_ and 24 lowercase hex: an HTTP request's, which the core and the edge name in every answer's GB-Request-Id,
+# and a person's request's, whose form the declaration writes (PersonRequest requestId).
 _REQUEST_ID = SCHEMAS["PersonRequest"]["properties"]["requestId"]["pattern"]
 
 

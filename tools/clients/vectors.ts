@@ -78,7 +78,7 @@ const NONCE_SALT = 'AAECAwQFBgcICQoLDA0ODw';
 const CREATED_AT = '2027-01-15T08:00:00.000Z';
 /** An edge credential's end, its 15 minutes from the file's instant. */
 const EDGE_EXPIRES_AT = new Date(NOW_MS + 900_000).toISOString();
-/** A request's id an answer names in its GB-Request-Id, of a person request's form, the one request id the core mints: req_ and 24 lowercase hex. */
+/** A request's id as an answer names it in its GB-Request-Id, of a person's request's form: req_ and 24 lowercase hex. */
 const requestIdOf = (n: number): string => `req_${String(n).padStart(24, '0')}`;
 
 // ------------------------------------------------------------------ validation
@@ -2170,8 +2170,8 @@ function problemCases(): RetryCase[] {
             options: { random: 0 }, answers: [answerOf(200, { jobId: 'job_not-a-job', state: 'queued' }, { 'gb-request-id': requestIdOf(2) })],
             expected: { ...once, outcome: invalid, requestId: requestIdOf(2), detail: 'getJob 200: an answer off its declared schema, 1 error' },
         },
-        // An answer off its declared schema said by its errors' count, never a text a peer wrote; a GB-Request-Id of no person request's form,
-        // the one request id the core mints, carried by no refusal, never printed.
+        // An answer off its declared schema said by its errors' count, never a text a peer wrote; a GB-Request-Id of another form than a
+        // request's id, carried by no refusal, never printed.
         {
             name: 'a 200 of two texts of another form, its GB-Request-Id a request\'s id with a text after it: response_invalid, two errors counted, no request\'s id carried', ...job,
             options: { random: 0 }, answers: [answerOf(200, { jobId: 'velmorande', state: 'queued', documentId: FOUR_SCRIPTS[1][1] }, { 'gb-request-id': `${requestIdOf(6)} velmorande` })],
@@ -2200,12 +2200,12 @@ function problemCases(): RetryCase[] {
             expected: { requests: 2, waits: [backoffWait(1, 0)], clockOffsetMs: 0, outcome: { ok: true } },
         },
         {
-            name: 'a 404 whose GB-Request-Id is of no person request\'s form, the one request id the core mints: its problem read, no request\'s id carried', ...job, options: { random: 0 },
+            name: 'a 404 whose GB-Request-Id is of another form than a request\'s id: its problem read, no request\'s id carried', ...job, options: { random: 0 },
             answers: [{ ...problemAnswer(404, 'job_not_found', 'none', false), headers: { 'content-type': 'application/problem+json', 'gb-request-id': 'velmorande TEST request 42' } }],
             expected: { ...once, outcome: { code: 'job_not_found', action: 'none', status: 404, exhausted: false }, requestId: null, canary: 'velmorande' },
         },
         {
-            name: 'a 404 whose GB-Request-Id is of a person request\'s form: carried', ...job, options: { random: 0 },
+            name: 'a 404 whose GB-Request-Id is a request\'s id: carried', ...job, options: { random: 0 },
             answers: [{ ...problemAnswer(404, 'job_not_found', 'none', false), headers: { 'content-type': 'application/problem+json', 'gb-request-id': requestIdOf(5) } }],
             expected: { ...once, outcome: { code: 'job_not_found', action: 'none', status: 404, exhausted: false }, requestId: requestIdOf(5) },
         },

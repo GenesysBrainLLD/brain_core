@@ -3068,7 +3068,7 @@ class Problems(unittest.TestCase):
                 self.assertNotIn(bearer, text, f"{held}: {form}")
             self.assertEqual(error.detail, "TEST: the credential [redacted] is not valid here", "the peer's text kept around the redaction")
             self.assertEqual(sorted(error.problem), ["action", "code", "detail", "instance", "issues", "retryable", "status", "title", "type"], "the declared members alone")
-            self.assertIsNone(error.request_id, "the request's id quoting the bearer, of no person request's form, carried by no refusal")
+            self.assertIsNone(error.request_id, "a request's id quoting the bearer, of another form than an id's, carried by no refusal")
 
     def test_the_providers_token_is_redacted(self):
         """the identity provider's token a sign-in exchanges is a credential the client knows: a refusal quoting it prints none of it"""

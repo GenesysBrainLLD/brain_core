@@ -38,6 +38,7 @@ import {
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { NOTHING_WRITTEN } from '../../packages/surface/src/actions.ts';
 import { readMessage } from '../../packages/surface/src/mcp.ts';
+import { FAILED_AT_A_TOOL, FAILED_HERE } from '../../packages/surface/src/problems.ts';
 import { CLIENT_PROBLEMS as DECLARED_CLIENT_PROBLEMS, CLIENT_STEPS, EDGE_CODES, MCP_REFUSALS, PROBLEMS as DECLARED_PROBLEMS, SURFACE, toolArgumentsStep } from '../../packages/surface/src/index.ts';
 import { problem, type EdgeAnswer } from '../../services/masker/src/edge/answers.ts';
 import { createHostedMcp } from '../../services/masker/src/edge/mcp/server.ts';
@@ -400,7 +401,7 @@ async function localRefusal(name: string, args: Record<string, unknown>, thrown:
 }
 
 /** The step of a failure of a server's own, or the core's, at both MCP servers: the table's names a key, which no tool takes. */
-const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.';
+const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId.';
 
 /** The clients' codes of a call sent whose answer they refused, or that none answered: the core may have made what it asked. */
 const ANSWER_REFUSED = [...Object.keys(CLIENT_PROBLEMS).filter((code) => code.startsWith('reply_')), 'response_invalid', 'unexpected_answer', 'transport_failed', 'output_too_deep', 'projection_invalid'];
@@ -719,7 +720,7 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             ['no-version', -32600, MCP_REFUSALS.notJsonRpc.nextStep], ['no-method', -32600, MCP_REFUSALS.notJsonRpc.nextStep],
             ['opening', -32602, MCP_REFUSALS.opening.nextStep], ['initialize', -32022, MCP_REFUSALS.initialize.nextStep], ['meta', -32602, MCP_REFUSALS.meta.nextStep],
             ['version', -32022, MCP_REFUSALS.version.nextStep], ['older-method', -32601, MCP_REFUSALS.olderMethod.nextStep],
-            ['method', -32601, MCP_REFUSALS.method.nextStep], ['tool', -32602, MCP_REFUSALS.tool.nextStep], ['own', -32603, FAILED],
+            ['method', -32601, MCP_REFUSALS.method.nextStep], ['tool', -32602, MCP_REFUSALS.tool.nextStep], ['own', -32603, FAILED_AT_A_TOOL],
         ];
         for (const [id, code, said] of expected) assert.deepEqual([local.errors.get(id)?.code, step(local.errors.get(id))], [code, said], `${name}: local ${id}`);
         assert.equal(local.errors.get('own')?.message, 'open failed: ENOENT', `${name}: the server's own failure by the call that failed and its code`);
@@ -795,7 +796,7 @@ test('@lesson a failure of the CLI\'s own and of the local MCP\'s says what it a
             assert.equal(failureSaid(refusal), `${refusal.code}: ${refusal.detail}`, `${name}: ${what}: a refusal by its code and its words, the CLI's, its step said apart`);
             // The CLI's catch-all, a command whose stdin fails so: internal, its detail what failureOf admits, or none.
             const run = await gb(at, ['memories', 'ingest', '--project', project, '--space', spaceIdOf('TEST'), '--file', '-'], async () => { throw failure; });
-            assert.deepEqual([run.json?.code, run.status, run.json?.detail], ['internal', 1, said ?? undefined], `${name}: ${what}, at the CLI`);
+            assert.deepEqual([run.json?.code, run.status, run.json?.detail, run.json?.nextStep], ['internal', 1, said ?? undefined, FAILED_HERE], `${name}: ${what}, at the CLI`);
             assert.ok(!`${run.out}${run.err}`.includes(name), `${name}: ${what}: the CLI hands back none of it: ${run.out}${run.err}`);
             // A store that refused a credential the core made: its code of the platform's form, or internal's.
             const notStored = new CredentialNotStored({ credential: { kind: 'session' }, replaced: null, recovery: null }, { kind: 'keychain', location: 'TEST' }, failure);
@@ -803,7 +804,7 @@ test('@lesson a failure of the CLI\'s own and of the local MCP\'s says what it a
             // The local MCP: a call that fails so, answered internal; a message whose answer fails so, said on its stderr.
             const local = await localAnswers([call], 1, failure as Error);
             const answered = local.errors.get('own');
-            assert.deepEqual([answered?.code, answered?.message, answered?.data?.code, answered?.data?.nextStep], [-32603, said ?? title, 'internal', FAILED],
+            assert.deepEqual([answered?.code, answered?.message, answered?.data?.code, answered?.data?.nextStep], [-32603, said ?? title, 'internal', FAILED_AT_A_TOOL],
                 `${name}: ${what}, the local MCP's`);
             assert.ok(!local.written.includes(name), `${name}: ${what}: the local MCP hands back none of it: ${local.written}`);
             const err: string[] = [];
