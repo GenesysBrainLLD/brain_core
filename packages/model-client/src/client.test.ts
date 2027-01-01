@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
 import { ModelClient, EmbeddingModelSwapped, cacheKeyOf, surfaceUrl, type CallOptions, type ChatAnswer, type ChatTextPart, type ModelClientOptions, type ProjectRef } from './client.ts';
 import {
-    ModelCallDeferred, ModelCallFailure, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, ModelNotServed,
+    ModelCallDeferred, ModelCallFailure, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, ModelNotServed, wasCut,
 } from './outcomes.ts';
 import { CHAT_PURPOSES, MODEL_SETTINGS, readModelSettings } from './settings.ts';
 import { EVERY_MODEL } from './testing/models.ts';
@@ -426,6 +426,35 @@ test('a dropped connection and an attempt past its budget are failures another a
             await double.abandoned(0);
             assert.ok(took >= 950 && took < 5_000, `${at.name}: an embeddings request of a 1 s budget took ${Math.round(took)} ms`);
         });
+    }
+});
+
+/** Node's own fetch, its bound on the time an answer may take to begin `ms` in place of its 300 s. */
+async function fetchWaiting(ms: number): Promise<typeof fetch> {
+    await fetch('data:,');
+    const { constructor: Agent } = (globalThis as unknown as Record<symbol, { readonly constructor: new (options: object) => object }>)[Symbol.for('undici.globalDispatcher.1')]!;
+    const dispatcher = new Agent({ headersTimeout: ms });
+    return (url, init) => fetch(url, { ...init, dispatcher } as RequestInit);
+}
+
+// @lesson -- red with a cut tried again whoever calls (client.ts, callerGoesOn): an answer longer than its time is paid twice, and lost twice, where its caller
+// would ask for a shorter one; red with the transport's own bound read as a connection dropped (requestFailure).
+test('a call whose caller goes on past its failure is tried once where it was cut -- its budget spent, a 408, a 504, the transport\'s own bound --, and again, as any, where it was not; a caller that does not go on has every attempt', async () => {
+    const goesOn = { ...CALL, callerGoesOn: true };
+    for (const at of DOUBLES) {
+        const cut: ReadonlyArray<readonly [string, Script, number, typeof fetch | undefined]> = [
+            ['its budget', () => ({ hang: true }), 1_000, undefined], ['a 408', () => at.error(openaiError(408, 'server_error', null, 'TEST')), 20_000, undefined],
+            ['a 504', () => at.error(openaiError(504, 'server_error', null, 'TEST')), 20_000, undefined], ['the transport', () => ({ hang: true }), 20_000, await fetchWaiting(1_000)],
+        ];
+        await Promise.all(cut.flatMap(([why, script, timeoutMs, by]) => ([[goesOn, 1], [CALL, 2]] as const).map(([caller, attempts]) => withDouble(at.make, script, async (double) => {
+            const client = clientOf(double, { [MODEL_SETTINGS.attempts]: '2' }, by === undefined ? {} : { fetch: by });
+            const error = await chat(client, { ...caller, timeoutMs }).then(() => null, (e: unknown) => e);
+            assert.ok(error instanceof ModelCallRetryable && wasCut(error), `${at.name}, ${why}: ${String(error)}`);
+            assert.equal(double.requests.length, attempts, `${at.name}, ${why}: ${attempts === 1 ? 'asked once' : 'the control, asked twice'}`);
+        }))));
+        for (const [why, script] of [['a dropped connection', [{ drop: true }, at.success(chatAnswer('{}'))]], ['a 429', [at.busy(), at.success(chatAnswer('{}'))]]] as const) {
+            assert.deepEqual(await outcomeOf(at.make, script, (client) => chat(client, goesOn)), { error: null, requests: 2 }, `${at.name}, ${why}`);
+        }
     }
 });
 

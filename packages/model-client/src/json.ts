@@ -32,6 +32,8 @@ export type JsonCall = {
     readonly temperature: number | null;
     /** One attempt's budget; null for the settings'. */
     readonly timeoutMs: number | null;
+    /** Whether its caller goes on past its failure, asking for less where it was cut (client.ts, CallOptions): it ends no other call of its work then. */
+    readonly callerGoesOn?: boolean;
     /** The schema the answer is held to; absent, a JSON object is asked for. */
     readonly schema?: AnswerSchema;
     /** The project the call is for, its header's value; absent, none is sent. */
@@ -299,7 +301,7 @@ export class JsonCompletion {
         call.onAsk?.();
         try {
             const sent = this.#transport.chat(request, {
-                caller: call.caller, purpose, project: call.project ?? null, timeoutMs: call.timeoutMs, ...(signal === undefined ? {} : { signal }),
+                caller: call.caller, purpose, project: call.project ?? null, timeoutMs: call.timeoutMs, ...(call.callerGoesOn === undefined ? {} : { callerGoesOn: call.callerGoesOn }), ...(signal === undefined ? {} : { signal }),
                 ...(closed === undefined ? {} : { closed }),
             });
             return await untilAborted(sent.catch(asTransportFailure), signal);

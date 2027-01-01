@@ -134,7 +134,7 @@ export class ModelCallStopped extends ModelCallFailure {
     }
 }
 
-/** An attempt spent its budget before its whole answer arrived; the cause of a retry. */
+/** An attempt's time was over before its whole answer arrived, its budget's or the transport's own; the cause of a retry. */
 export class ModelCallTimedOut extends Error {
     readonly timeoutMs: number;
     constructor(timeoutMs: number) {
@@ -143,6 +143,13 @@ export class ModelCallTimedOut extends Error {
         this.timeoutMs = timeoutMs;
     }
 }
+
+/**
+ * Whether a call that did not answer was cut: its attempt's time over, or a 408 or a 504 in its answer's place, by what stands between that
+ * waits no longer. The same call again is cut again; one whose answer is shorter may come.
+ */
+export const wasCut = (failure: ModelCallFailure): boolean =>
+    failure instanceof ModelCallRetryable && (failure.status === 408 || failure.status === 504 || failure.cause instanceof ModelCallTimedOut);
 
 /** Codes that say more than the status: a quota spent, whatever status carries it. OpenAI's quota comes as a 429. */
 const DEFERRED_CODES: ReadonlySet<string> = new Set(['insufficient_quota', 'budget_exhausted']);
