@@ -17080,7 +17080,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "RefusalCredentialRevoked": {
   "additionalProperties": false,
-  "description": "credential_revoked: the key that enqueued the job no longer holds at its stage's commit, or its holder is no longer an administrator.",
+  "description": "credential_revoked: the key that enqueued the job no longer holds at its stage's commit, or its holder is no longer an administrator; or so it is of the key of another page of its version, sent whole and refused whole.",
   "properties": {
    "reason": {
     "const": "credential_revoked",
@@ -17094,7 +17094,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "RefusalInvalidRequest": {
   "additionalProperties": false,
-  "description": "invalid_request: the body the job was admitted with no longer passes the contract.",
+  "description": "invalid_request: the body the job was admitted with no longer passes the contract; or, by no path, that of another page of its version, sent whole and refused whole.",
   "properties": {
    "paths": {
     "description": "The contract's issues, each by its JSON Pointer (RFC 6901) into the body; never their messages.",
@@ -17116,7 +17116,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "RefusalMaskedBeforeAVeto": {
   "additionalProperties": false,
-  "description": "masked_before_a_veto: the page was masked before an administrator's veto of two identities, one of them the page's, committed in its project, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, its masking then honouring the veto. Its version, where another of its pages stands, commits with this page as the version before held it.",
+  "description": "masked_before_a_veto: the page was masked before an administrator's veto of two identities, one of them the page's, committed in its project, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, its masking then honouring the veto. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again.",
   "properties": {
    "reason": {
     "const": "masked_before_a_veto",
@@ -17130,7 +17130,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "RefusalMaskedBeforeAnErasure": {
   "additionalProperties": false,
-  "description": "masked_before_an_erasure: the page was masked before an erasure of a person in its project committed, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again. Its version, where another of its pages was masked after the erasure, commits with this page as the version before held it.",
+  "description": "masked_before_an_erasure: the page was masked before an erasure of a person in its project committed, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again.",
   "properties": {
    "reason": {
     "const": "masked_before_an_erasure",
@@ -17144,7 +17144,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "RefusalMaskedUnderAWeakerProfile": {
   "additionalProperties": false,
-  "description": "masked_under_a_weaker_profile: the page was masked under a masking profile that left in clear a category its project's profile masks now, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, masked under the profile then. Refused at its version's first stage, before any model reads it; its page in the version a reader sees stays as it was.",
+  "description": "masked_under_a_weaker_profile: the page was masked under a masking profile that left in clear a category its project's profile masks now, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, masked under the profile then. Refused at its version's first stage, before any model reads it: a page sent alone alone, its page in the version a reader sees as it was; of a version sent whole, this page or another of its pages was, the version is refused whole, and the whole file is the client's to send again.",
   "properties": {
    "reason": {
     "const": "masked_under_a_weaker_profile",
@@ -17172,7 +17172,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "RefusalSpaceWrite": {
   "additionalProperties": false,
-  "description": "The write gate at a stage's commit: the writer may no longer write into the Space, or the Space is not as the job found it.",
+  "description": "The write gate at a stage's commit: the writer may no longer write into the Space, or the Space is not as the job found it. A page of a version sent whole is refused with the version, by that of another page's writer.",
   "properties": {
    "reason": {
     "enum": [

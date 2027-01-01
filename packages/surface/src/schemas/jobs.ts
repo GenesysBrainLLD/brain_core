@@ -57,7 +57,7 @@ export const SucceededOutcome = component('SucceededOutcome', annotate(z.strictO
 export const RefusalInvalidRequest = component('RefusalInvalidRequest', annotate(z.strictObject({
     reason: z.literal('invalid_request'),
     paths: annotate(z.array(z.string()), { description: "The contract's issues, each by its JSON Pointer (RFC 6901) into the body; never their messages." }),
-}), { description: 'invalid_request: the body the job was admitted with no longer passes the contract.' }));
+}), { description: 'invalid_request: the body the job was admitted with no longer passes the contract; or, by no path, that of another page of its version, sent whole and refused whole.' }));
 
 export const RefusalUnsupportedField = component('RefusalUnsupportedField', annotate(z.strictObject({
     reason: z.literal('unsupported_field'),
@@ -70,22 +70,22 @@ export const RefusalZoneInvalid = component('RefusalZoneInvalid', annotate(z.str
 
 export const RefusalSpaceWrite = component('RefusalSpaceWrite', annotate(z.strictObject({
     reason: z.enum(SPACE_WRITE_REFUSALS),
-}), { description: "The write gate at a stage's commit: the writer may no longer write into the Space, or the Space is not as the job found it." }));
+}), { description: "The write gate at a stage's commit: the writer may no longer write into the Space, or the Space is not as the job found it. A page of a version sent whole is refused with the version, by that of another page's writer." }));
 
 export const RefusalCredentialRevoked = component('RefusalCredentialRevoked', annotate(z.strictObject({
     reason: z.literal('credential_revoked'),
-}), { description: "credential_revoked: the key that enqueued the job no longer holds at its stage's commit, or its holder is no longer an administrator." }));
+}), { description: "credential_revoked: the key that enqueued the job no longer holds at its stage's commit, or its holder is no longer an administrator; or so it is of the key of another page of its version, sent whole and refused whole." }));
 
 export const RefusalMaskedBeforeAnErasure = component('RefusalMaskedBeforeAnErasure', annotate(z.strictObject({
     reason: z.literal('masked_before_an_erasure'),
 }), {
-    description: "masked_before_an_erasure: the page was masked before an erasure of a person in its project committed, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again. Its version, where another of its pages was masked after the erasure, commits with this page as the version before held it.",
+    description: "masked_before_an_erasure: the page was masked before an erasure of a person in its project committed, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again.",
 }));
 
 export const RefusalMaskedBeforeAVeto = component('RefusalMaskedBeforeAVeto', annotate(z.strictObject({
     reason: z.literal('masked_before_a_veto'),
 }), {
-    description: "masked_before_a_veto: the page was masked before an administrator's veto of two identities, one of them the page's, committed in its project, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, its masking then honouring the veto. Its version, where another of its pages stands, commits with this page as the version before held it.",
+    description: "masked_before_a_veto: the page was masked before an administrator's veto of two identities, one of them the page's, committed in its project, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, its masking then honouring the veto. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again.",
 }));
 
 export const RefusalMaskedUnderAWeakerProfile = component('RefusalMaskedUnderAWeakerProfile', annotate(z.strictObject({
@@ -93,7 +93,8 @@ export const RefusalMaskedUnderAWeakerProfile = component('RefusalMaskedUnderAWe
 }), {
     description: "masked_under_a_weaker_profile: the page was masked under a masking profile that left in clear a category its project's profile "
         + 'masks now, and the core, which holds no clear text, cannot mask it again: the page is the client\'s to send again, masked under the '
-        + "profile then. Refused at its version's first stage, before any model reads it; its page in the version a reader sees stays as it was.",
+        + "profile then. Refused at its version's first stage, before any model reads it: a page sent alone alone, its page in the version a reader sees as it "
+        + 'was; of a version sent whole, this page or another of its pages was, the version is refused whole, and the whole file is the client\'s to send again.',
 }));
 
 export const RefusalPublicationChanged = component('RefusalPublicationChanged', annotate(z.strictObject({
