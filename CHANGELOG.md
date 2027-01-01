@@ -17,6 +17,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   there. Any other answer stays JSON at a terminal as well.
 - **Read `gb`'s exit status, never a line of its standard error, to know whether a command failed**: commands that succeed now say there
   what they did.
+- **Look at your model account's limits of a minute.** A document's records are asked for in up to 24 calls at once, where they were asked
+  for in up to 8, each showing the model the whole of a section: for a long document some 6 times the input, most of it read from the
+  provider's cache where it keeps one. An account of few requests a minute reads a long document more slowly than before, never less of it.
 
 ### Added
 
@@ -79,9 +82,25 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   write; much later, look first at what is there: an ingest's key is forgotten a day after its job ends. `gb` says the flags to add to the
   line. Of an API key, whose secret went with the answer, it says how to know it in the list, and the line that ends it and stores another in
   its place. A write refused before it was sent says that it was not made.
+- **A set of records says what was not read for it.** A long document's last sections may be left unread, and a section read in part: the
+  facts they state are in no record, and a count or a list came short with nobody told. The records tool, for an agent as for the one that
+  answers, now says it on a set's first page and on its last: under `documents_not_read_whole`, how many documents in the read's reach were
+  read only in part, or not at all since a type proposed for them was refused, with their sections and the first five by their ids, and under
+  `unread_note` what to do. Documents that a 1.0 release read are told of too. One that nothing was read of for another reason, as a short
+  memory for which no type was chosen, is not. Where there is none to tell of, a reply is as it was.
+
+- **The worker's line says why the provider refused.** `job_attempt_ended` holds `outcome.provider`, the outcome, the status and the
+  provider's code, one of a closed set, as a search's line does: of each attempt that an answer of the provider's ended, one put off
+  for a quota among them. It said `unlisted` of a key refused. Of a document whose text was not read whole for its records it says how many
+  sections were left, too. The command of the deploy guide that counts the causes counts the worker's.
 
 ### Changed
 
+- **The same call of the hosted MCP's ingest is the same write for five minutes.** A host that lost an answer and called
+  `genesysbrain_ingest` again wrote the memory twice. The same call, by the same host for the same person and with the same arguments, is now
+  answered with the first's job, `repeated` true, and writes nothing more; ten minutes on it is another write, and between the two either.
+  The refusal of a write that may have been made says to call again, and to look for it first past the five minutes. So two notes alike that
+  are meant as two are one within them. The tool's `idempotentHint` is true, as the local server's.
 - `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records may go on.
 - An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
   so, with which, and to unset it or have it name a file.
@@ -93,6 +112,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
+- **A dense document is not left without its records.** Each section was asked of the model whole, in one answer of up to 60 records that
+  took minutes to write: where it took more than 300 seconds it was cut and asked again, each time paid and lost, until the document's job
+  failed with no record at all. And what a section stated past the 60 was in no record, with nobody told. A section is now read a part at a
+  time, many parts at once, 25 records an answer at the most, so that an answer comes well within that time at half the speed too. A dense
+  section gives all it states, up to 480 records a document. A part whose call is cut is asked again in halves, and one the provider refuses
+  for good is left: the records of the others are written, where the whole document was lost. Documents written before keep the records they
+  have: send one again to have it read anew.
+- **One thing named in a text is one unit, whatever stands around its name.** A document that wrote `[LB-1042]`, or `"LB-1042"`, or ended a
+  sentence with it, gave a record of another unit than the one an app's typed records hold as `LB-1042`, with a value of its own in front. A
+  value of a key read in a text is now written without the pair of brackets or of quotation marks about it and without the mark that closes
+  its sentence, in every script; its tag, and the words the record cites, stay as they are. An app whose own keys stand in brackets writes
+  them without in its typed records from now on, so that they meet what its documents say.
 - **An empty `GB_API_KEY` or `GB_CLIENT_KEY` never makes a command act as somebody else.** Every command that asks the core for anything
   refuses it by its name, before any request, in the environment and in a credentials file. Until now a command that takes a session alone,
   as `gb keys list` or `gb auth logout`, went on with the session it found next, and one that takes a key refused it without naming it.
