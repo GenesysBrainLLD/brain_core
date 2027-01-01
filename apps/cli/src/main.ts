@@ -124,9 +124,10 @@ async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
 /**
  * A command over an operation, run on what it prepared: refused before any request where it must be, its handler's, or its operation's call and
  * output. Under `gb --admin` a command whose call takes the administrator's session has it opened once it is prepared, so that a line refused
- * asks nothing of anyone; one whose call takes none -- an app's key alone, the data plane's -- opens none, and runs as without --admin.
+ * asks nothing of anyone; one whose call takes none -- an app's key alone, the data plane's -- opens none, and runs as without --admin. What
+ * refuses the call is said here, `command` as the line named it, beside what the call sent.
  */
-async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
+async function runOperation(ctx: Context, line: CommandLine, command: string | null): Promise<number> {
     const { pattern, operation, parsed } = line;
     const view = pattern.view;
     const administers = ctx.globals.has('admin') && takesAdminSession(operation);
@@ -144,6 +145,19 @@ async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
         pattern, operation, parsed, client, status: () => status,
         options: { signal: ctx.io.signal, answered: (s) => { status = s; } },
     };
+    try {
+        return await answerOf(ctx, line, run, prepared);
+    } catch (error) {
+        // An issue that tells the place of words in what was sent shows them to the person who wrote them.
+        if (!(error instanceof GenesysBrainError)) throw error;
+        return printRefusal(ctx.io.streams, ctx.format, error, command, prepared);
+    }
+}
+
+/** A command's call and its output, its credential and its client made: its handler's, or its operation's. */
+async function answerOf(ctx: Context, line: CommandLine, run: CommandRun, prepared: unknown): Promise<number> {
+    const { pattern, parsed, client } = run;
+    const view = pattern.view;
     const handler = handlerOf(pattern);
     if (parsed.flags.get('all') === true) return allPages(ctx, run, prepared, handler?.line);
     if (handler !== undefined) return handler.run(ctx, run, prepared);
@@ -155,7 +169,7 @@ async function runOperation(ctx: Context, line: CommandLine): Promise<number> {
         return EXIT.ok;
     }
     const answer = await client.call(view.operationId as OperationId, prepared as never, run.options);
-    const output = outputFor(view, status);
+    const output = outputFor(view, run.status());
     if (output.kind === 'projection') throw refusedHere('projection_invalid', 'none', 'A projection the CLI has no store for', view.command);
     // A decrypted answer is printed as the SDK opened and held it to its plaintext's schema.
     if (output.kind === 'response' || output.kind === 'decrypted') printResult(ctx.io.streams, ctx.format, answer);
@@ -186,7 +200,7 @@ async function allPages(ctx: Context, run: CommandRun, input: unknown, line: ((i
 }
 
 async function runCommand(ctx: Context, line: Line): Promise<number> {
-    return runOperation(ctx, commandLineOf(ctx, line));
+    return runOperation(ctx, commandLineOf(ctx, line), commandNamed(line.words, line.rest));
 }
 
 /**

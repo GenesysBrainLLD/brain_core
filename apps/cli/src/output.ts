@@ -12,6 +12,7 @@
 
 import { deref, isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../../packages/surface/src/jsonSchema.ts';
 import { opened } from '../../../packages/surface/src/opened.ts';
+import { wordsHeld } from '../../../packages/surface/src/heldWords.ts';
 import { nesting } from '../../../packages/client/src/anchor.ts';
 import { SEARCH_BESIDE } from '../../../packages/masker-wire/src/edge.ts';
 import { EXIT_LEVELS } from '../../../packages/masker-wire/src/policy.ts';
@@ -357,28 +358,35 @@ export function printStepOf(streams: Pick<Streams, 'err'>, error: unknown): void
 const lineGiven = (command: string | null): string => (command === null ? 'gb --help lists every command, and gb <command> --help prints what each takes: give the line again by them.'
     : `${command} --help prints what the command takes: give the line again by it.`);
 
+/** What a JSON Pointer leads to in what was sent, or nothing. */
+function sentAt(sent: unknown, pointer: string): unknown {
+    return pointer.split('/').slice(1).reduce<unknown>((held, name) => (held !== null && typeof held === 'object' ? (held as Readonly<Record<string, unknown>>)[name.replaceAll('~1', '/').replaceAll('~0', '~')] : undefined), sent);
+}
+
 /**
  * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and in the JSON and on a line of its own,
  * past that bound where the client's own words are, the command that recovers, which no peer writes and a person runs, and the next step of
- * its cause (stepOf); `command` the one the refused line names, as its help is asked, or null.
+ * its cause (stepOf); `command` the one the refused line names, as its help is asked, or null; `sent` what it sent, of which the stderr alone
+ * says, to the person who wrote it, the words a declared type is refused for.
  */
-export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null): number {
+export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null, sent: unknown = undefined): number {
     const step = stepOf(error, lineGiven(command));
     const problem: Readonly<Record<string, unknown>> = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
     streams.out(format === 'text' ? `${textOf(problem, PRINTED_TEXT_MAX)}\n` : `${jsonText(problem)}\n`);
     const say = printDiagnostic(streams);
     say`gb: ${error.code}: ${error.detail ?? error.title}`;
-    // Each issue of a 400, or of the client's own refusal before the request, by where it stands -- a parameter's name, a body's pointer; a
-    // name the operation does not declare by its place, which its message says -- its code and its message, the schema's or the core's
-    // words, its next step where it says one: what a person fixes, whatever the command.
-    const issues = (error.status === 400 || error.status === null) && Array.isArray(problem.issues) ? problem.issues : [];
+    // Each issue, whatever the status, by where it stands -- a parameter's name, a body's pointer; a name the operation does not declare by
+    // its place, which its message says -- its code and its message, the schema's or the core's words, and the words of the person's own it is
+    // about where it tells their place in a text: what a person fixes, whatever the command.
+    const issues = Array.isArray(problem.issues) ? problem.issues : [];
     for (const issue of issues as ReadonlyArray<Readonly<Record<string, unknown>>>) {
         if (issue === null || typeof issue !== 'object' || typeof issue.code !== 'string') continue;
         const message = typeof issue.message === 'string' ? `: ${issue.message}` : '';
         // A later release's issue may say its place otherwise than by either: its code and its words, no place.
         const place = typeof issue.name === 'string' ? [issue.in, issue.name].filter((part) => typeof part === 'string' && part !== '').join(' ')
             : typeof issue.path === 'string' ? `body ${issue.path}` : '';
-        say`gb: issue: ${place === '' ? '' : `${place}: `}${issue.code}${message}`;
+        const words = error.code === 'type_holds_data' && typeof issue.path === 'string' ? wordsHeld(issue.message, sentAt(sent, issue.path)) : null;
+        say`gb: issue: ${place === '' ? '' : `${place}: `}${issue.code}${message}${words === null ? '' : `: "${words}"`}`;
     }
     if (typeof problem.recovery === 'string') say`gb: to recover: ${whole(problem.recovery)}`;
     else if (typeof problem.recoveryTemplate === 'string') say`gb: to recover, <path> a new file of yours: ${whole(problem.recoveryTemplate)}`;

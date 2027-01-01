@@ -135,6 +135,32 @@ async function catalogOf(world: ClientsWorld, projectId: string): Promise<Record
     return Object.fromEntries(rows.map(({ at, row }) => [at, row]));
 }
 
+// @lesson -- red with the CLI printing an issue as the core wrote it, no word beside it (apps/cli/src/output.ts, printRefusal), or with the
+// words on its stdout: who wrote "helpdesk" is told its text names a person, and finds none in it; or a program's log keeps the word.
+test('@lesson through the CLI: a type refused for a common word read as a name shows who wrote it the very words, beside where they stand and as what they were read, on the stderr alone, in JSON and in text; the core\'s answer, its lines and the masker\'s never hold them', async (t) => {
+    const world = await clientsWorld(t, { double: { names: [{ surface: 'Quarrowdesk', category: 'organization' }] } });
+    await personMakesWorkspace(world);
+    const contract = {
+        name: 'support_ticket', description: '\u{1F9FE} A ticket of the Quarrowdesk, and its state.',
+        fields: [{ name: 'ticket', type: 'string', description: 'Its number.', required: true }, { name: 'note', type: 'string', description: 'What the Quarrowdesk wrote.', required: false },
+            { name: 'paid_by', type: 'number', description: 'The card it was paid by.', required: false, default: 4111111111111111 }],
+        unitKey: ['ticket'], subject: [['ticket']], succession: 'state',
+    };
+    const lines = [
+        `gb: issue: body /description: holds_tag: from code point 18 up to 29, counted from 0: read as an organization's name: "Quarrowdesk"`,
+        `gb: issue: body /fields/1/description: holds_tag: from code point 9 up to 20, counted from 0: read as an organization's name: "Quarrowdesk"`,
+        'gb: issue: body /fields/2/default: holds_tag: read as a card\'s number: "4111111111111111"',
+    ];
+    for (const format of [[], ['--format', 'text']]) {
+        const run = await world.gb(['--admin', ...format, ...declaring(contract)]);
+        assert.equal(run.status, 2, `${run.stdout}${run.stderr}`);
+        assert.deepEqual(run.stderr.split('\n').filter((line) => line.startsWith('gb: issue: ')), lines, run.stderr);
+        assert.ok(run.stdout.includes('type_holds_data') && !/Quarrowdesk|4111111111111111/u.test(run.stdout), run.stdout);
+    }
+    assert.ok(!/Quarrowdesk|4111111111111111/u.test(JSON.stringify(world.h.lines)), 'no line of the core\'s');
+    assert.equal(Object.keys(await catalogOf(world, (await world.h.scratch.sql<Array<{ id: string }>>`SELECT project_id AS id FROM core.projects`)[0]!.id)).length, 0, 'nothing written');
+});
+
 // @lesson -- red with a list of objects or of lists parted at its commas (apps/cli/src/args.ts): every declaration by the CLI refused 400, each
 // field a text; and with a type's version under --version, the CLI's own (main.ts, RENAMED): nothing sent, exit 0, the type left open.
 test('@lesson through the CLI: a type declared with its whole contract is the one the SDK declares, row for row, its id and version the same when the SDK declares it again; closed and opened again by --type-version, each version its own; a list off its form refused before any session', async (t) => {
