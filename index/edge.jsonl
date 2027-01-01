@@ -7985,6 +7985,7 @@
 {"from_module":"tools/clients/localCommands.test.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/localCommands.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/clients/lostWrites.test.ts","to_module":"packages/client/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/lostWrites.test.ts","to_module":"packages/sdk/src/client.ts","kind":"import"}
 {"from_module":"tools/clients/lostWrites.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/lostWrites.test.ts","to_module":"packages/surface/src/problems.ts","kind":"import"}
 {"from_module":"tools/clients/lostWrites.test.ts","to_module":"tools/clients/testing/cuttingFront.ts","kind":"import"}
