@@ -260,8 +260,11 @@ payload schema (`RecordsPayload` and its siblings) publishes the forms -- a fiel
 texts --, and both SDKs and the local MCP host hold a call to it, refusing one off it by its member (`invalid_request`) before it is
 sealed; the masker holds a cursor's Space closer, to one the call names, and the tool refuses any other text in its place. At most 16 texts in clear, all together within one question's
 length, or 413 `content_too_long`. The reply is `ToolResult` (`gbcrep/1`, below): `data`, the tool's reply masked as stored -- or
-`{ error }`, the call refused by the tool by the name of what it cannot read --, and `presentation`; asked in clear, masked all the
-same (`MODE_UNSUPPORTED`), but a plan's.
+`{ error, code, nextStep }`, the call refused by the tool --, and `presentation`; asked in clear, masked all the same (`MODE_UNSUPPORTED`),
+but a plan's. `error` is the sentence the product's own agent reads, and reads alone: what the tool cannot read, by its name. `code` and
+`nextStep` are a program's (`TOOL_REFUSALS`, `packages/surface/src/problems.ts`; `toolRefusal`, `services/core/src/search/tools.ts`):
+`document_not_found`, `type_not_found` and `record_not_found` for what the memory does not hold or the reader may not read, and
+`invalid_request` for a call to be written otherwise, a plan's step's among them.
 
 `private`'s payload is `{ spaces, steps }`: 1 to 16 steps (`PLAN_MOST_STEPS`), each the agent's computation by its form
 (`packages/masker-wire/src/plan.ts`, `planFault`) -- an operation and the keys it reads, an operand an amount's tag, a plain number or

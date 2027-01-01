@@ -145,8 +145,11 @@ output it reads to no secret's form.
 - A Space of the call that the reader may not read refuses it: `not_a_member` (exit 4), or `space_not_found` (exit 5) for the project's
   owner or an administrator, and for a Space of one of a key's cones that is gone; the problem's `spacePositions` names its position in the
   call's Spaces, from 0, never the Space.
-- The reply is `{ data, presentation }`, `data` the tool's reply masked as stored, or `{ error }`, the call refused by the tool by the name
-  of what it cannot read, with exit 0: the call was answered. In JSON the reply whole; in NDJSON the items of the reply's list -- its rows,
+- The reply is `{ data, presentation }`, `data` the tool's reply masked as stored, or `{ error, code, nextStep }`, the call refused by the
+  tool, with exit 0: the call was answered. `error` names what it cannot read, in a sentence for a model; `code` is a program's:
+  `document_not_found`, `type_not_found` and `record_not_found` for what is not there or the key may not read, `invalid_request` for a call to
+  be written otherwise. The standard error says the refusal too, `gb: the tool refused the call: <code>: <error>`, and its next step. A core
+  of 1.0.x answers `{ error }` alone. In JSON the reply whole; in NDJSON the items of the reply's list -- its rows,
   records, passages or candidates -- a line each, then its other members beside the presentation on a last line, where `data`'s keep their
   names: one a later release puts beside `data` under a name `data` holds is not on that line, but in JSON and in text; in text its members
   a line each. A page's `next_cursor` goes back as the call's `cursor`.
