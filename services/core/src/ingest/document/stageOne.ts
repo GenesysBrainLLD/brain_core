@@ -143,7 +143,7 @@ type Plan = {
     readonly typed: { readonly page: number; readonly content: string; readonly request: NonNullable<IngestionRequest['typed']> } | null;
     /** Each write it takes, by its job: the writings inside its URLs that its registry's statement records (registryWrite.ts). */
     readonly urlWritings: ReadonlyMap<string, readonly UrlWriting[]>;
-    /** The writers its commit holds to their own credentials: of the writes it takes, and of those it ends a success. */
+    /** The writers its commit holds to their own credentials: of the writes it takes and of every page of an edition it holds to, `takes`, and of those it ends a success. */
     readonly writers: ReadonlyArray<{ readonly writer: PageWriter; readonly takes: boolean }>;
 };
 
@@ -320,7 +320,9 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     const superseded = source.held.filter((page) => !decided.has(page.jobId)).map((page) => page.jobId);
     const ending = new Set([...superseded, ...anotherList]);
     const writers = new Map<string, { readonly writer: PageWriter; readonly takes: boolean }>();
-    for (const held of taken) writers.set(writerKey(held.writer), { writer: held.writer, takes: true });
+    // An edition it holds to stands by each of its pages, one that a page sent alone since takes the place of among them: its writer refused refuses the edition.
+    const holding = writes.filter((page) => page.version === ground || page.version === shape?.version);
+    for (const held of [...taken, ...holding]) writers.set(writerKey(held.writer), { writer: held.writer, takes: true });
     for (const held of source.held) if (ending.has(held.jobId) && !writers.has(writerKey(held.writer))) writers.set(writerKey(held.writer), { writer: held.writer, takes: false });
     const publication: Plan['publication'] = asked.size === 0 ? { asks: 'none' } : asked.size === 1 ? { asks: 'one', published: asked.has(true) } : { asks: 'two' };
     const retired = [...outside, ...dropped].sort((a, b) => a - b);

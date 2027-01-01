@@ -215,6 +215,26 @@ test('@lesson a page sent alone that does not stand, over an edition that does, 
     assert.deepEqual(await stageOf(w, mine!), { kind: 'left' });
 });
 
+// @lesson -- red with the key of a page that another has taken the place of held to nothing at the commit (compose, `holding`): the edition it refuses is written all
+// the same, that page aside; or, closed short, holds its list where none of its pages stands, and page five of the edition before goes.
+test('@lesson an edition, one page of which was sent again alone and is of a key that has ended, its own stage not run: it is refused whole by the stage of the page alone, as any other', WAITS, async () => {
+    for (const short of [false, true]) {
+        const w = await stageWorld(s);
+        const key = await stageKey(s, w), faulty = await anotherKey(w, key);
+        const document = sends(w, key);
+        const before = await document.edition(5, 'The edition before');
+        const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+        assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+        const sent = await document.edition(3, 'The edition refused', { 1: { key: faulty } }, {}, short ? 1 : 3);
+        const alone = await document.alone(1, 'The page alone', {}, short ? sent.id : undefined);
+        await keyRevoked(s, faulty);
+        const [job] = await claimed(s, [stageJob(alone, 1), ...(short ? [] : [stageJob(sent[0]!, 1)]), stageJob(before[0]!, 2)]);
+        assert.deepEqual(await stageOf(w, job!), { kind: 'committed', written: 5, pagesRefused: short ? 1 : 3 });
+        assert.deepEqual((await readOf(alone)).pages, [...of('The page alone', 1), ...of('The edition before', 2, 3, 4, 5)], short ? 'closed short' : 'sent whole');
+        assert.deepEqual(await Promise.all(sent.map(async ({ jobId }) => (await jobOf(jobId)).outcome)), sent.map(() => ({ reason: 'credential_revoked' })));
+    }
+});
+
 // @lesson -- red with a page of an edition whose own first stage is still to come ended by a later version's refusal (stageOne.ts, withItsRefusal): the edition, which
 // stands, loses its pages to a page alone whose publication is refused, and its own stage has nothing to write.
 test('@lesson a page sent alone refused for its publication leaves the edition before it, still held, to its own first stage', WAITS, async () => {
