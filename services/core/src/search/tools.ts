@@ -607,8 +607,8 @@ const rolesFragments = (roles: Awaited<ReturnType<typeof readRoles>>['roles'], s
 
 /** The lists behind a unit's front, as its row names them. */
 const UNIT_LISTS = ['challenged', 'earlier', 'corrected', 'proposed', 'planned', 'unplaced'] as const;
-const UNREAD_NOTE = 'part of these documents\' text was not read for records: facts it states may be missing from this set and from its counts; "search" finds its '
-    + 'passages, and "read" gives the documents\' pages';
+const UNREAD_NOTE = 'some documents in reach were read only in part for their records, or not at all; nobody knows whether anything of this type is missing, and the '
+    + 'counts are of the records there are: look with "search" and "read" before saying that a total is whole';
 /** What a reply says of the documents not read whole. */
 type UnreadSaid = Pick<RecordsReply, 'documents_not_read_whole' | 'unread_note'>;
 /** The same in full -- their counts, the first of them, and what a reader does -- and, for a reply of no such room, by their counts alone. */

@@ -743,9 +743,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   the document again to have it read anew. And a reference written otherwise than the app's -- `#LB-1042`, `lb-1042`, `LB 1042` -- is
   another key.
 - **The text that no record was taken from is told by count, not by place**: the records tool says how many documents in a read's reach were
-  read only in part, or not at all since a type proposed for them was refused, with their sections, and names five ([What holds
-  now](what-holds-now.md#what-a-reader-is-shown)); not which of a document's pages were left, nor whether they state a fact of the type asked.
-  The other tools say nothing of it, nor does an answer's `complete`.
+  read only in part, or not at all since a type proposed for them was refused, with their sections, and names five, or of more than a thousand
+  none ([What holds now](what-holds-now.md#what-a-reader-is-shown)); not which of a document's pages were left, nor whether they state a fact
+  of the type asked, which nobody knows: so it says it of the sets of every type. The other tools say nothing of it, nor does an answer's
+  `complete`.
 - **A document that nothing was read of for another reason is not told of**, and no set of records says that it may lack its facts: one
   whose records are still to come, as where its pages are sent one after another and the last has not come, where a newer version of it has
   just been received or where a stage waits for a quota, which [its job's `laterStages`](memory.md#how-a-document-enters) say; one whose

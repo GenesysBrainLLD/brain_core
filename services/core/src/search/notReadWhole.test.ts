@@ -72,7 +72,7 @@ async function read(store: StoreRead, call: ToolCall = {}, options: ToolOptions 
 const named = ({ documents_not_read_whole: short }: RecordsReply) => (short === undefined ? undefined : (short as Extract<NotReadWholeShown, { sections: number }>).first);
 /** A reply less what it says of the documents not read whole. */
 const lessTold = ({ documents_not_read_whole: _short, unread_note: _note, ...rest }: RecordsReply) => rest;
-const NOTE = 'part of these documents\' text was not read for records: facts it states may be missing from this set and from its counts; "search" finds its passages, and "read" gives the documents\' pages';
+const NOTE = 'some documents in reach were read only in part for their records, or not at all; nobody knows whether anything of this type is missing, and the counts are of the records there are: look with "search" and "read" before saying that a total is whole';
 
 before(async () => {
     s = await createScratchDatabase();
