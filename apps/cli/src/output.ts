@@ -338,18 +338,40 @@ export function stepSaid({ nextStep, problem }: GenesysBrainError): string | nul
     return nextStep === null || typeof core !== 'string' || !nextStep.startsWith(core) ? nextStep : `${cut(core, PRINTED_TEXT_MAX)}${nextStep.slice(core.length)}`;
 }
 
-/** What a command line says of a write it may have made: what to do, and whether the line given again so is the same write. */
+/** What a command line says of a write it may have made: what to do, and whether the line given again so is the same write; where it is another, that alone is the step. */
 export type Written = { readonly said: string; readonly again: boolean };
+
+/**
+ * A refusal on its way to where it is printed, with what printing it takes (printRefusal): what its line sent, and what is said of a write it
+ * may have made. Thrown where the command knows both, and printed past the command's end, once all it opened is closed: a refusal is the last
+ * thing said, its next step the last line.
+ */
+export class Refusal extends Error {
+    readonly error: GenesysBrainError;
+    readonly sent: unknown;
+    readonly written: Written | null;
+
+    constructor(error: GenesysBrainError, sent: unknown = undefined, written: Written | null = null) {
+        super(error.message);
+        this.error = error;
+        this.sent = sent;
+        this.written = written;
+    }
+}
+
+/** Whether what was thrown is a refusal, whether or not its command says more of it: anything else is a failure. */
+export const isRefusal = (thrown: unknown): thrown is GenesysBrainError | Refusal => thrown instanceof Refusal || thrown instanceof GenesysBrainError;
 
 /**
  * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, the one
  * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say. `written`, of a write that
- * may have been made: said where the SDK says what its error holds.
+ * may have been made: said where the SDK says what its error holds, or after the core's own step; of a line that is another write, in the
+ * place of that step, which has the same one asked again.
  */
 export function stepOf(error: GenesysBrainError, given: string, written: Written | null = null): string | null {
     const step = error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : stepSaid(error);
     if (written === null) return step;
-    return saidInstead(step, CLIENT_STEPS.written_under, written.said) ?? [step, written.said].filter((part) => part !== null).join(' ');
+    return saidInstead(step, CLIENT_STEPS.written_under, written.said) ?? (written.again && step !== null ? `${step} ${written.said}` : written.said);
 }
 
 /**
@@ -372,12 +394,13 @@ function sentAt(sent: unknown, pointer: string): unknown {
 
 /**
  * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and in the JSON and on a line of its own,
- * past that bound where the client's own words are, the command that recovers, which no peer writes and a person runs, and the next step of
- * its cause (stepOf); `command` the one the refused line names, as its help is asked, or null; `sent` what it sent, of which the stderr alone
- * says, to the person who wrote it, the words a declared type is refused for; `written` what is said of a write perhaps made, whose key and ids are
- * held only where they make the line the same write again.
+ * past that bound where the client's own words are, the command that recovers, which no peer writes and a person runs, and last the next step
+ * of its cause (stepOf); `command` the one the refused line names, as its help is asked, or null. Of what the line sent the stderr alone says,
+ * to the person who wrote it, the words a declared type is refused for; and the key and the ids of a write perhaps made are held only where
+ * they make the line the same write again.
  */
-export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null, sent: unknown = undefined, written: Written | null = null): number {
+export function printRefusal(streams: Streams, format: Format, refused: GenesysBrainError | Refusal, command: string | null = null): number {
+    const { error, sent, written } = refused instanceof Refusal ? refused : new Refusal(refused);
     const step = stepOf(error, lineGiven(command), written);
     const { write, ...said } = printedProblem(error);
     const problem: Readonly<Record<string, unknown>> = { ...said, ...(write === undefined || written?.again === false ? {} : { write }), ...(step === null ? {} : { nextStep: step }) };

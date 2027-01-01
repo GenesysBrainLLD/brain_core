@@ -713,6 +713,4 @@ export type Handler<P = unknown> = {
     prepare?(ctx: Context, line: CommandLine): P | Promise<P>;
     run(ctx: Context, run: CommandRun, prepared: P): Promise<number>;
     readonly line?: (item: unknown) => string;
-    /** Of a command that makes anew at each run a part of what it sends, so that the same line is another write: what to do where its write may have been made. */
-    readonly unrepeatable?: string;
 };
