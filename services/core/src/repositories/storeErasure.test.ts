@@ -1113,6 +1113,8 @@ test('her rows of every store and the catalog are read by the masker before the 
     await s.sql`INSERT INTO core.record_types (project_id, type_name, version, origin, description, fields, unit_key, period, succession, subject)
         SELECT ${AHEAD}, 'declared_' || i, 1, 'declared', rpad('TEST Type ' || i || ' of ' || CASE WHEN i = 7 THEN ${AVERY_CLEAR} ELSE 'the yard' END || '.', 1900, ' Its note.'),
             '[{"name": "label", "type": "string", "description": "TEST its label", "required": false}]', '[]', NULL, 'each', '[]' FROM generate_series(1, 30) AS i`;
+    // Her record beside a place stays, and is written again: the registry holds the place as a company.
+    await s.sql`INSERT INTO core.entity_identity ${s.sql({ project_id: AHEAD, entity_id: PLACE.slice(-17, -1), entity_class: 'name', entity_type: 'ORGANIZATION', commitment: 'c6'.repeat(32) })}`;
     const asked: Array<{ readonly units: number; readonly held: boolean }> = [];
     const inner = maskerOf([AVERY_CLEAR]);
     const masker: ClearFormsRewrite = async (texts, others, unkeyed) => {
@@ -1120,7 +1122,7 @@ test('her rows of every store and the catalog are read by the masker before the 
         return inner(texts, others, unkeyed);
     };
     const { rewritten } = await erasePerson(s.db, { projectId: AHEAD, tags: [], erasureKeys: [AVERY_KEY], pieceKeys: [...AVERY_PIECES] }, masker);
-    assert.deepEqual([rewritten.types, rewritten.documents, rewritten.passages, rewritten.tableLines, rewritten.records], [1, 1, 4, 1, 2], 'the control: her rows of each store');
+    assert.deepEqual([rewritten.types, rewritten.documents, rewritten.passages, rewritten.tableLines, rewritten.records], [1, 1, 4, 1, 3], 'the control: her rows of each store');
     assert.deepEqual(asked.filter(({ held }) => held), []);
     const most = Math.max(...asked.map(({ units }) => units));
     assert.ok(most <= MAX_CONTENT_UNITS && most > MAX_CONTENT_UNITS / 2, `a call of ${most} characters`);
@@ -1540,11 +1542,12 @@ test('every bound of a field the erasure rewrites holds for the rewritten value:
 // company that a card's line had first shown as a place went whole, the company's part with it.
 test('@lesson a record that writes a company or a person as a place stays where the registry holds them so, in its tags or as a participant alone; one whose place is a place\'s, or nobody\'s, goes', async () => {
     const placed = (c: string) => `[LOCATION_${c.repeat(8)}]`;
-    const [company, person, inPart, place, elsewhere] = ['d1', 'd2', 'd3', 'd4', 'd5'].map(placed) as [string, string, string, string, string];
+    const [company, person, inPart, place, elsewhere, unnamed] = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'].map(placed) as [string, string, string, string, string, string];
     const held = (project: string, tag: string, type: string, partsOnly = false) => s.sql`INSERT INTO core.entity_identity ${s.sql({
         project_id: project, entity_id: tag.slice(-17, -1), entity_class: 'name', entity_type: type, commitment: tag.slice(-17, -1).repeat(4), parts_only: partsOnly })}`;
     await held(PLACED, AVERY, 'PERSON');
     await held(PLACED, company, 'ORGANIZATION');
+    await held(PLACED, unnamed, 'ORGANIZATION');
     await held(PLACED, person, 'PERSON');
     await held(PLACED, inPart, 'ORGANIZATION', true);
     await held(PLACED, place, 'LOCATION');
@@ -1554,7 +1557,7 @@ test('@lesson a record that writes a company or a person as a place stays where 
     // Each record's other name, as its tags write it, and whether it is a participant of it.
     const records = {
         company: { tags: [company], roles: [company] }, person: { tags: [person], roles: [] }, inPart: { tags: [inPart], roles: [inPart] },
-        participant: { tags: [], roles: [company] }, organization: { tags: [ORG], roles: [ORG] },
+        participant: { tags: [], roles: [unnamed] }, organization: { tags: [ORG], roles: [ORG] },
         place: { tags: [place], roles: [place] }, elsewhere: { tags: [elsewhere], roles: [elsewhere] }, herself: { tags: [avery], roles: [avery] },
     };
     const ids = Object.fromEntries(Object.keys(records).map((name, i) => [name, memoryId(`c${i}`)]));

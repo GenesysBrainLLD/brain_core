@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import { startupParameters } from '../../../../packages/db/src/index.ts';
 import { connectInstaller, scramVerifier, type Installer } from '../../../../packages/db/src/installer.ts';
 import { LEFTOVER_INDEXES } from '../repositories/indexRebuild.ts';
-import { failureCode } from '../repositories/postgresError.ts';
 import { SERVICE_ROLE, StartRefused } from './names.ts';
 import { failureLine, readOwnedEnvironment, type Owned } from './own.ts';
 import { SCHEMA_STEPS, type SchemaStep } from './schemaSteps.ts';

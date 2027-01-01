@@ -383,6 +383,10 @@ test('a start drops what a rebuild cut short left beside an index, in whatever s
     };
     const [schema, bounds] = [await indexes(), await installer.rows('SHOW lock_timeout')];
     await database.sql.unsafe('CREATE INDEX somebodys_own_ccnew ON core.ingest_jobs (state)');
+    // What a rebuild of theirs left in a schema of their own, under the same name.
+    await database.sql.unsafe('CREATE SCHEMA somebodys_own CREATE TABLE jobs (state text)');
+    await database.sql.unsafe('CREATE INDEX somebodys_own_ccnew ON somebodys_own.jobs (state)');
+    await database.sql.unsafe("UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'somebodys_own.somebodys_own_ccnew'::regclass");
     for (const leftover of LEFTOVERS) await beside('ingest_jobs', 'ingest_jobs_writer_idx', leftover);
     await beside('memory_ids', 'memory_ids_writer_idx', LEFTOVERS[0]);
     assert.equal(await rebuildIndex(database.db, 'ingest_jobs_writer_idx'), 'leftover', 'the control: never rebuilt beside what one before it left');
