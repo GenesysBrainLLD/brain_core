@@ -316,9 +316,16 @@
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:565: @lesson a failure of the CLI's own and of the local MCP's says what it admits alone: a system call by the call and its code, its own or its cause's, a code of the platform's form alone, any other nothing -- the MCP its code's title --, never its message or a field of another form, written in four scripts",
         "says": [
             "velmorande: a library's failure, the local MCP's",
-            "[3]: '...: a write under the same Idempotency-Key is the same write...' -> '...'"
+            "[3]: …a write under the same Idempotency-Key is the same write… -> \"Call it again; if it fails again, report it with its message…"
         ],
         "changelog": "The local MCP server says its next steps in its own terms"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:565: @lesson a failure of the CLI's own and of the local MCP's says what it admits alone: a system call by the call and its code, its own or its cause's, a code of the platform's form alone, any other nothing -- the MCP its code's title --, never its message or a field of another form, written in four scripts",
+        "says": [
+            "[…]: … -> \"Call it again; if it fails again, report it with its message, since the failure is this server's own and no request's id names it...\""
+        ],
+        "changelog": "A failure of `gb`'s own, or of its MCP server's, which no request's id names, has you report what it says."
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
@@ -439,7 +446,7 @@
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
             "components.schemas.RecordsPayload.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'",
-            "paths./v1/projects/{projectId}/tools/records.post: description: '...' -> \"...filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it. A ...\""
+            "paths./v1/projects/{projectId}/tools/records.post: description: …asks its value one way, by the word or by its tag, and misses the rows that hold it the other way…"
         ],
         "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
@@ -449,6 +456,108 @@
             "components.schemas.TagValue.oneOf[1].properties.reason: description: '...' -> \"..., or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write...\""
         ],
         "changelog": "`not_output` is told as it is, in the API's description and in the guide"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "…: + GB-Request-Id: { '$ref': '#/components/headers/RequestId' }",
+            "components.responses.Problem: + headers: { 'GB-Request-Id': { '$ref': '#/components/headers/RequestId' }, 'Retry-After': …",
+            "components.schemas.PersonRequest…properties.requestId: description: …An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these…",
+            "components: + headers: { RequestId: …",
+            "paths…: + headers: { 'GB-Request-Id': { '$ref': '#/components/headers/RequestId' } }"
+        ],
+        "changelog": "The core and the edge write `GB-Request-Id` on each, a success too"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.Problem.properties.issues.items.oneOf[0].properties.position: description: …Of type_holds_data, whose path is a text: the place, from 0, of the first code point of the words the message says…",
+            "paths./v1/projects/{projectId}/types.post: description: …an issue for each of the words read so, by its text's path, where in it they stand and as what they were read, never the words…"
+        ],
+        "changelog": "Each issue says now where in it the words stand and what they were read as"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.RecordsPayload: description: …a filter's value, of a field or of a column, as its rows write it…"
+        ],
+        "changelog": "Of the `records` tool, that a filter's value is masked as its rows write it, and not as a question."
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "…ToolResult.properties.data: description: '...' -> '..., code, nextStep...'",
+            "…ToolResult.properties.data.properties: + code: …",
+            "…ToolResult.properties.data.properties: + error: …",
+            "…ToolResult.properties.data.properties: + nextStep: …",
+            "paths./v1/projects/{projectId}/tools/…post: description: …is refused by the tool, 200, { error, code, nextStep } in the reply's data…"
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}.delete: description: …every later answer of its thread, whether it read the turn or not…",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}.delete: summary: …every later answer of its thread retired with every answer derived from them in any thread…"
+        ],
+        "changelog": "Of `deleteMessage`, that every later answer of the thread is retired, whether it read the turn or not"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/nextSteps.test.ts:608: @lesson the hosted MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it, each code its four tools' operations declare its own, never the operation's; one the same call may be made again after, the tool called again, the seconds said or the rekeying's end, a write's that nothing was written; none names an Idempotency-Key or a Retry-After, which its host has not",
+        "says": [
+            "genesysbrain_get_job, internal",
+            "…where the refusal names one...' -> '...'"
+        ],
+        "changelog": "and a refusal at an MCP server holds it"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/nextSteps.test.ts:725: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
+        "says": [
+            "velmorande: hosted a body its client left"
+        ],
+        "changelog": "and a refusal at an MCP server holds it"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/pythonSdk.test.ts:288: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
+        "says": [
+            "records_invalid: {…",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/pythonSdk.test.ts:315: @lesson the Python SDK calls the opened tools sealed: an identity by a name in clear, the reply masked and opened under the call's reply key, a page read by the passage it names, a refusal of the tool by name in its data; printing no secret and no name",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "…+ code: 'invalid_request'",
+            "…+ nextStep: \"Change the call as the refusal's words say, and make it again.\""
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/sdk.test.ts:212: @lesson an opened tool through the SDK: entity from a name in clear, its passages, a page read by the passage they name; each sealed in the Space its payload names first, opened under the call's reply key, masked; a refusal of the tool by name in its data",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "…+ code: 'invalid_request'",
+            "…+ nextStep: \"Change the call as the refusal's words say, and make it again.\""
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/typedWrites.test.ts:343: through the SDK and the local MCP, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step",
+        "says": [
+            "records_invalid: the SDK's refusal",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/typedWrites.test.ts:363: through the CLI, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step: in JSON its nextStep, in text its line, and last on the stderr",
+        "says": [
+            "records_invalid, JSON: …",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/admin.test.ts:61: the administrator's session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request",
@@ -565,6 +674,13 @@
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/cliSearch.test.ts:399: @lesson `gb search --writers --source` narrows the rows to what the flags name, sealed in the payload: the agent's own statements, then its documents; a filter off its form refused before any request by its member's place and form, never its value, in JSON and in text",
+        "says": [
+            "search's writers: $.writers[0]: …"
+        ],
+        "changelog": "The SDKs refuse in the same words what they hold before they seal."
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/cost.test.ts:110: each step of the agent's scenario through the CLI makes its operation's requests and, besides them, only those it has a reason for",
         "says": [
             "gb --admin projects create: its operation inside the administrator's session's mint and close",
@@ -611,6 +727,17 @@
             "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...' -> \"..., or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write...\""
         ],
         "changelog": "`not_output` is told as it is, in the API's description and in the guide"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "…ToolResult.properties.data: description: '...' -> '..., code, nextStep...'",
+            "…ToolResult.properties.data.properties: + code: …",
+            "…ToolResult.properties.data.properties: + error: …",
+            "…ToolResult.properties.data.properties: + nextStep: …"
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
@@ -667,6 +794,17 @@
             "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...' -> \"..., or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write...\""
         ],
         "changelog": "`not_output` is told as it is, in the API's description and in the guide"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "…ToolResult.properties.data: description: '...' -> '..., code, nextStep...'",
+            "…ToolResult.properties.data.properties: + code: …",
+            "…ToolResult.properties.data.properties: + error: …",
+            "…ToolResult.properties.data.properties: + nextStep: …"
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
@@ -742,6 +880,98 @@
         "reason": "The lesson calls a function of the CLI's by the module it was in: followJob is in apps/cli/src/commands/jobs.ts now. No one who calls the product names either; with that path in its place the suite's five lessons pass."
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mintedIds.test.ts:154: @lesson a cursor whose Space's place holds another form than the server mints is refused by its member before anything is sent: the public schema of records' and an entity's records, and the SDK, invalid_request naming cursor; a cursor of the keys a reply writes taken",
+        "says": [
+            "toolRecords, the SDK, a name: …",
+            "[…]: true -> false"
+        ],
+        "changelog": "The SDKs refuse in the same words what they hold before they seal."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:332: @lesson every refusal an SDK makes with a code whose step reads an issue says its cause's step instead: each step a sentence, never an operation's, said by an SDK",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "+ 'envelope_invalid'"
+        ],
+        "changelog": "Its `issues` name that member now, and the form that stands there"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:332: @lesson every refusal an SDK makes with a code whose step reads an issue says its cause's step instead: each step a sentence, never an operation's, said by an SDK",
+        "says": [
+            "+ 'type_holds_data'"
+        ],
+        "changelog": "Each issue says now where in it the words stand and what they were read as"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:442: @lesson the local MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it; one the same call may be made again after, the tool called again, an ingest's that within 5 minutes, while the server goes on running, the same call is the same write, and that any other is looked for first, never written because no search finds it; every other code its own, the core's among them; never the operation's, none naming a key, an id, a client or certificates no tool takes or reads",
+        "says": [
+            "a failure of the core's own, which may have come after the write",
+            "…where the refusal names one...' -> '...'"
+        ],
+        "changelog": "and a refusal at an MCP server holds it"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:685: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
+        "says": [
+            "velmorande: local own",
+            "[…]: … -> \"Call it again; if it fails again, report it with its message, since the failure is this server's own and no request's id names it...\""
+        ],
+        "changelog": "A failure of `gb`'s own, or of its MCP server's, which no request's id names, has you report what it says."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:767: @lesson a failure of the CLI's own and of the local MCP's says what it admits alone: a system call by the call and its code, its own or its cause's, a code of the platform's form alone, any other nothing -- the MCP its code's title --, never its message or a field of another form, written in four scripts",
+        "says": [
+            "velmorande: a library's failure, the local MCP's",
+            "[…]: … -> \"Call it again; if it fails again, report it with its message, since the failure is this server's own and no request's id names it...\""
+        ],
+        "changelog": "A failure of `gb`'s own, or of its MCP server's, which no request's id names, has you report what it says."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/problems.test.ts:425: the CLI's process and its MCP server's, on a loopback peer: the bearer reflected on neither stream nor the tool's result; a problem off its schema exit 1, not its action's class",
+        "says": [
+            "json: the stderr line, the detail kept around the redaction"
+        ],
+        "changelog": "`gb` says on the standard error where each issue of a refusal stands, whatever its status"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/pythonSdk.test.ts:288: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
+        "says": [
+            "records_invalid: {…",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/sdk.test.ts:125: @lesson an envelope's member off its schema is refused by its name before any request, never the member's name nor the value; nothing reaches the core",
+        "says": [
+            "The validation function is expected to return \"true\". Received false…"
+        ],
+        "changelog": "The SDKs refuse in the same words what they hold before they seal."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/sdk.test.ts:185: @lesson an ingest's speaker, source, publication or replacement, or a search's writers or source, off its form is the SDK's invalid_request naming the member and its form, never the value; nothing sealed reaches the core",
+        "says": [
+            "speaker"
+        ],
+        "changelog": "The SDKs refuse in the same words what they hold before they seal."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/typedWrites.test.ts:343: through the SDK and the local MCP, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step",
+        "says": [
+            "records_invalid: the SDK's refusal",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/typedWrites.test.ts:363: through the CLI, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step: in JSON its nextStep, in text its line, and last on the stderr",
+        "says": [
+            "records_invalid, JSON: …",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
             "components.parameters.Fields.schema: maxLength: 74 -> 86",
@@ -778,7 +1008,7 @@
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
             "components.schemas.RecordsPayload.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'",
-            "paths./v1/projects/{projectId}/tools/records.post: description: '...and the core reads the call masked...' -> \"...the value of a field or of a column as its rows write it, and the core reads the call masked. A filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it...\""
+            "paths./v1/projects/{projectId}/tools/records.post: description: …asks its value one way, by the word or by its tag, and misses the rows that hold it the other way…"
         ],
         "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
@@ -788,6 +1018,93 @@
             "components.schemas.TagValue.oneOf[1].properties.reason: description: '...; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them...' -> \"..., or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write; not_held, not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
         ],
         "changelog": "`not_output` is told as it is, in the API's description and in the guide"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "…: + GB-Request-Id: { '$ref': '#/components/headers/RequestId' }",
+            "components.responses.Problem: + headers: { 'GB-Request-Id': { '$ref': '#/components/headers/RequestId' }, 'Retry-After': …",
+            "components.schemas.PersonRequest…properties.requestId: description: …An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these…",
+            "components: + headers: { RequestId: …",
+            "paths…: + headers: { 'GB-Request-Id': { '$ref': '#/components/headers/RequestId' } }"
+        ],
+        "changelog": "The core and the edge write `GB-Request-Id` on each, a success too"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.Problem.properties.issues.items.oneOf[0].properties.position: description: …Of type_holds_data, whose path is a text: the place, from 0, of the first code point of the words the message says…",
+            "paths./v1/projects/{projectId}/types.post: description: …an issue for each of the words read so, by its text's path, where in it they stand and as what they were read, never the words…"
+        ],
+        "changelog": "Each issue says now where in it the words stand and what they were read as"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.RecordsPayload: description: …a filter's value, of a field or of a column, as its rows write it…"
+        ],
+        "changelog": "Of the `records` tool, that a filter's value is masked as its rows write it, and not as a question."
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "…ToolResult.properties.data: description: '...' -> '..., code, nextStep...'",
+            "…ToolResult.properties.data.properties: + code: …",
+            "…ToolResult.properties.data.properties: + error: …",
+            "…ToolResult.properties.data.properties: + nextStep: …",
+            "paths./v1/projects/{projectId}/tools/…post: description: …is refused by the tool, 200, { error, code, nextStep } in the reply's data…"
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}.delete: description: …every later answer of its thread, whether it read the turn or not…",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}.delete: summary: …every later answer of its thread retired with every answer derived from them in any thread…"
+        ],
+        "changelog": "Of `deleteMessage`, that every later answer of the thread is retired, whether it read the turn or not"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/pythonSdk.test.ts:284: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
+        "says": [
+            "records_invalid: {…",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/pythonSdk.test.ts:311: @lesson the Python SDK calls the opened tools sealed: an identity by a name in clear, the reply masked and opened under the call's reply key, a page read by the passage it names, a refusal of the tool by name in its data; printing no secret and no name",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "…+ code: 'invalid_request'",
+            "…+ nextStep: \"Change the call as the refusal's words say, and make it again.\""
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/sdk.test.ts:212: @lesson an opened tool through the SDK: entity from a name in clear, its passages, a page read by the passage they name; each sealed in the Space its payload names first, opened under the call's reply key, masked; a refusal of the tool by name in its data",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "…+ code: 'invalid_request'",
+            "…+ nextStep: \"Change the call as the refusal's words say, and make it again.\""
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/typedWrites.test.ts:343: through the SDK and the local MCP, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step",
+        "says": [
+            "records_invalid: the SDK's refusal",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/typedWrites.test.ts:363: through the CLI, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step: in JSON its nextStep, in text its line, and last on the stderr",
+        "says": [
+            "records_invalid, JSON: …",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/admin.test.ts:61: the administrator's session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request",
@@ -895,6 +1212,13 @@
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cliSearch.test.ts:399: @lesson `gb search --writers --source` narrows the rows to what the flags name, sealed in the payload: the agent's own statements, then its documents; a filter off its form refused before any request by its member's place and form, never its value, in JSON and in text",
+        "says": [
+            "search's writers: $.writers[0]: …"
+        ],
+        "changelog": "The SDKs refuse in the same words what they hold before they seal."
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cost.test.ts:110: each step of the agent's scenario through the CLI makes its operation's requests and, besides them, only those it has a reason for",
         "says": [
             "gb --admin projects create: its operation inside the administrator's session's mint and close",
@@ -927,6 +1251,17 @@
             "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
         ],
         "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "…ToolResult.properties.data: description: '...' -> '..., code, nextStep...'",
+            "…ToolResult.properties.data.properties: + code: …",
+            "…ToolResult.properties.data.properties: + error: …",
+            "…ToolResult.properties.data.properties: + nextStep: …"
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:123: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
@@ -985,11 +1320,45 @@
         "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "…ToolResult.properties.data: description: '...' -> '..., code, nextStep...'",
+            "…ToolResult.properties.data.properties: + code: …",
+            "…ToolResult.properties.data.properties: + error: …",
+            "…ToolResult.properties.data.properties: + nextStep: …"
+        ],
+        "changelog": "Beside `error`, its words for a model, the reply's `data` holds a `code`"
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
         "says": [
             "…a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come…"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mintedIds.test.ts:154: @lesson a cursor whose Space's place holds another form than the server mints is refused by its member before anything is sent: the public schema of records' and an entity's records, and the SDK, invalid_request naming cursor; a cursor of the keys a reply writes taken",
+        "says": [
+            "toolRecords, the SDK, a name: …",
+            "[…]: true -> false"
+        ],
+        "changelog": "The SDKs refuse in the same words what they hold before they seal."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:329: @lesson every refusal an SDK makes with a code whose step reads an issue says its cause's step instead: each step a sentence, never an operation's, said by an SDK",
+        "says": [
+            "Expected values to be strictly deep-equal:",
+            "+ 'envelope_invalid'"
+        ],
+        "changelog": "Its `issues` name that member now, and the form that stands there"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:329: @lesson every refusal an SDK makes with a code whose step reads an issue says its cause's step instead: each step a sentence, never an operation's, said by an SDK",
+        "says": [
+            "+ 'type_holds_data'"
+        ],
+        "changelog": "Each issue says now where in it the words stand and what they were read as"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:102: @lesson an operation answers a page exactly where the emitted schema its success is read against -- an encrypted reply's plaintext, another's body -- has data and nextCursor, and a command takes --all exactly then",
@@ -1014,11 +1383,40 @@
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/problems.test.ts:398: the CLI's process and its MCP server's, on a loopback peer: the bearer reflected on neither stream nor the tool's result; a problem off its schema exit 1, not its action's class",
+        "says": [
+            "json: the stderr line, the detail kept around the redaction"
+        ],
+        "changelog": "`gb` says on the standard error where each issue of a refusal stands, whatever its status"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/pythonSdk.test.ts:284: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
+        "says": [
+            "records_invalid: {…",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/scenario.test.ts:70: a person signs in once and makes a project, an app and a key; the agent then ingests sealed and reads its job, with no browser and no secret in its output",
         "says": [
             "5 -> 2"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/sdk.test.ts:125: @lesson an envelope's member off its schema is refused by its name before any request, never the member's name nor the value; nothing reaches the core",
+        "says": [
+            "The validation function is expected to return \"true\". Received false…"
+        ],
+        "changelog": "The SDKs refuse in the same words what they hold before they seal."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/sdk.test.ts:185: @lesson an ingest's speaker, source, publication or replacement, or a search's writers or source, off its form is the SDK's invalid_request naming the member and its form, never the value; nothing sealed reaches the core",
+        "says": [
+            "speaker"
+        ],
+        "changelog": "The SDKs refuse in the same words what they hold before they seal."
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/typedWrites.test.ts:152: @lesson through the CLI: a type declared with its whole contract is the one the SDK declares, row for row, its id and version the same when the SDK declares it again; closed and opened again by --type-version, each version its own; a list off its form refused before any session",
@@ -1035,5 +1433,21 @@
             "1 -> 0"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/typedWrites.test.ts:343: through the SDK and the local MCP, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step",
+        "says": [
+            "records_invalid: the SDK's refusal",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/typedWrites.test.ts:363: through the CLI, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step: in JSON its nextStep, in text its line, and last on the stderr",
+        "says": [
+            "records_invalid, JSON: …",
+            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+        ],
+        "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     }
 ]

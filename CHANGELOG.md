@@ -74,7 +74,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   installation finds the request's line in the log, as [the server's
   guide](https://github.com/GenesysBrainLLD/brain_core/blob/main/deploy/README.md#7-what-the-processes-ask-of-the-deployment) says: one that
   could not be read as a request has its line too. Both SDKs give it as `requestId`, which no server of 1.0.x fills, `gb` prints it with a
-  refusal, and a refusal at an MCP server holds it.
+  refusal, and a refusal at an MCP server holds it. A failure of `gb`'s own, or of its MCP server's, which no request's id names, has you
+  report what it says.
 - **A write whose answer never came can be made again as the same write.** Where the step of an SDK's refusal says that the write may have
   been made, the refusal holds in `write` what it was sent under, given by the call or made by the client: its Idempotency-Key, the memory's
   or the message's id, the zone. Made again with them it is the first write, and no second. `gb` prints them, and the flags to add to the
