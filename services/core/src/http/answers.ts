@@ -16,6 +16,7 @@ import { QUESTION_REFUSED } from '../../../../packages/surface/src/index.ts';
 import type { Unread } from '../embedding/queryEmbedder.ts';
 import { isApiKeyBearer, type ApiKey } from '../keys/apiKeys.ts';
 import type { UnauthorizedReason } from '../log/events.ts';
+import { providerFields } from '../log/fields.ts';
 import type { CredentialWithdrawn } from '../repositories/clearMaterial.ts';
 import { isTransientStatementFailure } from '../repositories/statementFailures.ts';
 import { isSessionBearer } from '../session/sessions.ts';
@@ -143,8 +144,8 @@ export function statementFailure(name: string, code: string | null, retryAfterSe
  */
 export function noVector(unread: Unread | null, failure = 'no_vector'): ProblemAnswer {
     if (unread === null) return unavailable({ failure });
-    const { outcome, status, code } = unread;
-    const why = { failure, provider: { outcome, ...(status === null ? {} : { status }), ...(code === null ? {} : { code }) } };
+    const { outcome } = unread;
+    const why = { failure, provider: providerFields(unread) };
     if (outcome === 'configuration' || outcome === 'stop') return { ...problem('model_provider_refused'), outcome: why };
     const answer = unavailable(why);
     return outcome === 'refused' ? { ...answer, body: { ...answer.body, detail: QUESTION_REFUSED } } : answer;

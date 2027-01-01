@@ -23,7 +23,7 @@ import { runStageThree } from '../ingest/document/stageThree.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
 import type { CoreLogger } from '../log/coreLogger.ts';
 import { factEmbedderLines } from '../log/embedderLines.ts';
-import { errorNameOf, failureFields, jobOutcomeFields, poolFields } from '../log/fields.ts';
+import { errorNameOf, failureFields, jobOutcomeFields, poolFields, providerFields } from '../log/fields.ts';
 import { WorkCalls, WorkEnded } from '../model/workCalls.ts';
 import type { ChangeOwners } from '../repositories/changeOwners.ts';
 import { endHeldPastHorizon, finishFirstStage, recoverStages, stagedJob, waitFirstStage, type HeldPage, type HeldPagesAfter } from '../repositories/documentStages.ts';
@@ -184,6 +184,12 @@ export type JobEnded = {
     readonly state: 'succeeded' | 'refused' | 'failed' | 'abandoned' | 'retried' | 'deferred' | 'released' | 'lease_lost' | 'unrecorded';
     readonly outcome?: IngestJobOutcome;
 };
+
+/**
+ * What an attempt's line alone says, beside what the attempt came to: what the call of the models' provider that ended it came to, or that left a part
+ * of its version's records unread, where one did; and, of a third stage that left any so, the version's sections, those unread and those read in part.
+ */
+type LineAlone = { provider?: ReturnType<typeof providerFields>; sections?: number; unread?: number; inPart?: number };
 
 export type IngestWorkerOptions = {
     /** The worker's own client: its pool, its statements, its listening; closed by its caller, after the worker. */
@@ -411,7 +417,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     let firesAt: number | null = null;
     let disarm: () => void = () => {};
 
-    const told = (job: ClaimedStageJob, ended: JobEnded, started: number) => {
+    const told = (job: ClaimedStageJob, ended: JobEnded, started: number, alone: LineAlone) => {
         try {
             options.onEnded?.(Object.freeze(ended));
         } catch {
@@ -421,7 +427,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
             // The stage's document, version and stage, as its claim read them: what its version's pages' 202 lines name too.
             logger?.process(ATTEMPT_SEVERITY[ended.state], 'job_attempt_ended', {
                 jobId: ended.jobId, documentId: job.documentId, version: job.version, stage: job.stage, attempt: ended.attempt, state: ended.state, durationMs: timerNow() - started,
-                ...(ended.outcome === undefined ? {} : { outcome: jobOutcomeFields(ended.outcome) }), pool: poolFields(database.connections()),
+                ...(ended.outcome === undefined ? {} : { outcome: { ...jobOutcomeFields(ended.outcome), ...alone } }), pool: poolFields(database.connections()),
             });
         } catch {
             // a clock or a pool that threw: no line
@@ -635,11 +641,12 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     async function run(job: ClaimedStageJob, controller: AbortController): Promise<void> {
         const started = timerNow();
         const disarmDeadline = timer(deadlineMs, () => controller.abort(new JobDeadlineExceeded(deadlineMs)));
+        const alone: LineAlone = {};
         try {
-            told(job, await attempt(job, controller.signal, started + deadlineMs), started);
+            told(job, await attempt(job, controller.signal, started + deadlineMs, alone), started, alone);
         } catch (error) {
             // A write of the job's own failed: it stays held until its lease ends, and the recovery takes it back.
-            told(job, { jobId: job.jobId, attempt: job.attempt, state: 'unrecorded', outcome: failureOf(error) }, started);
+            told(job, { jobId: job.jobId, attempt: job.attempt, state: 'unrecorded', outcome: failureOf(error) }, started, alone);
         } finally {
             disarmDeadline();
             // The attempt ended: every call of it still in flight ends with it, and none starts (WorkCalls). Disarmed and not
@@ -680,9 +687,9 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     /**
      * A stage of a document's version: its project as the claim read it, then the stage's own attempt (services/core/src/ingest/document/),
      * and what it came to, under its lease: its success by its commit's fence, in the stage's own transaction under the write gate
-     * (documentStages.ts, runStage), a refusal that lasts, or a failure, tried again or ended.
+     * (documentStages.ts, runStage), a refusal that lasts, or a failure, tried again or ended. What its line alone says is put in `alone`.
      */
-    async function attempt(job: ClaimedStageJob, signal: AbortSignal, endsAt: number): Promise<JobEnded> {
+    async function attempt(job: ClaimedStageJob, signal: AbortSignal, endsAt: number, alone: LineAlone): Promise<JobEnded> {
         const gone = abandonedAtClaim(job);
         if (gone !== null) return finish(job, gone);
         // A Space marked deleted since the write: its stage refused before any call that would hand its text out, as its commit would refuse it.
@@ -730,8 +737,12 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
                     now: at,
                 }, staged)
                 : staged.stage === 2 ? await runStageTwo(later, staged)
-                    : await runStageThree({ ...later, embedRecords: embed('RecordEmbedding') }, staged);
+                    : await runStageThree(third, staged);
             if (outcome.kind === 'refused') return await finish(job, { state: 'refused', outcome: outcome.outcome } as IngestJobFinishUnhonoured);
+            if (outcome.kind === 'committed' && outcome.unread !== undefined) {
+                const { failure, ...left } = outcome.unread;
+                Object.assign(alone, left, failure === null ? {} : { provider: providerFields(failure) });
+            }
             // Ended in the stage's transaction, by its fence: what it wrote, or nothing and why.
             const written = outcome.kind === 'committed' ? { written: outcome.written, ...(outcome.redactedLarge === undefined ? {} : { redactedLarge: outcome.redactedLarge }),
                 ...(outcome.recordsDropped === undefined ? {} : { recordsDropped: outcome.recordsDropped }), ...(outcome.pagesRefused === undefined ? {} : { pagesRefused: outcome.pagesRefused }) }
@@ -739,8 +750,26 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
             return { jobId: job.jobId, attempt: job.attempt, state: 'succeeded', outcome: written };
         } catch (error) {
             // The attempt's most binding failure among its calls', whichever rejected first (WorkCalls).
-            return failed(job, calls.failure ?? error, signal, calls.deferralUnsaid);
+            const binding = calls.failure ?? error;
+            if (binding instanceof ModelCallFailure && !(signal.reason instanceof WorkerClosing)) alone.provider = providerFields(binding);
+            return failed(job, binding, signal, calls.deferralUnsaid);
         }
+    }
+
+    /** A wait on the worker's timer, cut by `signal`, whose reason it rejects with. */
+    function pausedFor(ms: number, signal: AbortSignal): Promise<void> {
+        return new Promise((resolve, reject) => {
+            if (signal.aborted) return reject(signal.reason);
+            const cut = () => {
+                disarm();
+                reject(signal.reason);
+            };
+            const disarm = timer(ms, () => {
+                signal.removeEventListener('abort', cut);
+                resolve();
+            });
+            signal.addEventListener('abort', cut, { once: true });
+        });
     }
 
     async function failed(job: ClaimedStageJob, error: unknown, signal: AbortSignal, unsaid = false): Promise<JobEnded> {

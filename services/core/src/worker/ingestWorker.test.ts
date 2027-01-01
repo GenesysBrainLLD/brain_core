@@ -47,8 +47,10 @@ import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { MaskerRefused } from '../masker/channel.ts';
 import { INGEST_JOB_ATTEMPTS, OAUTH_CODE_LIFETIME_SECONDS } from '../schema/index.ts';
 import { SESSION_KEY } from '../session/testing/boundClient.ts';
-import { CHAT_PURPOSES, MODEL_SETTINGS, ModelCallDeferred, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, readModelSettings, type EmbeddingsAnswer, type EmbeddingsRequest, requestsOf, type JsonRequests } from '../../../../packages/model-client/src/index.ts';
+import { CHAT_PURPOSES, MODEL_SETTINGS, ModelClient, lineupOf, ModelCallDeferred, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, readModelSettings, type EmbeddingsAnswer, type EmbeddingsRequest, requestsOf, type JsonRequests } from '../../../../packages/model-client/src/index.ts';
 import { EVERY_MODEL } from '../../../../packages/model-client/src/testing/models.ts';
+import { chatAnswer, openaiDouble, openaiError } from '../../../../packages/model-client/src/testing/openaiDouble.ts';
+import type { Answer } from '../../../../packages/model-client/src/testing/server.ts';
 import {
     ACCOUNT_SWEEP_LOTS, createIngestWorker, INGEST_JOB_DEADLINE_MS, INGEST_JOB_DEFERRAL_LEAST_MS, INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS, INGEST_JOB_DEFERRAL_PAUSE_MS, INGEST_JOB_LEASE_MARGIN_MS,
     INGEST_JOB_RETRY_PAUSES_MS, INGEST_JOB_WAIT_HORIZON_LONGEST_MS, INGEST_JOB_WAIT_HORIZON_MS, INGEST_QUEUE_BATCH, INGEST_QUEUE_RETRY_PAUSE_MS, INGEST_QUEUE_SWEEP_INTERVAL_MS, INGEST_WORKER_RELEASE_MS, lasting,
@@ -1128,7 +1130,7 @@ test('a refusal that lasts is never tried again: the provider refusing the brief
     const [, brief] = await stagesOf(j);
     assert.deepEqual(w.endings[1], { jobId: brief, attempt: 1, state: 'failed', outcome: { failure: 'ModelCallRefused' } });
     const line = w.lines.find((one) => one.message === 'job_attempt_ended' && one.jobId === brief);
-    assert.deepEqual([line?.severity, line?.state, line?.outcome], ['ERROR', 'failed', { failure: 'ModelCallRefused', codeClass: 'none', transient: false }]);
+    assert.deepEqual([line?.severity, line?.state, line?.outcome], ['ERROR', 'failed', { failure: 'ModelCallRefused', codeClass: 'none', transient: false, provider: { outcome: 'refused', status: 400 } }]);
     assert.ok(!JSON.stringify(w.lines).includes('credentials refused'), 'nothing of the provider\'s text');
     const row = await jobRow(brief!);
     assert.deepEqual([row.state, row.attempts, row.request], ['failed', 1, null]);
@@ -1137,6 +1139,80 @@ test('a refusal that lasts is never tried again: the provider refusing the brief
     w.timer.fireUpTo(Number.POSITIVE_INFINITY);
     await until(t, async () => (await claimIngestJobsCounting(s.db, new Date(T0 + 20 * 60_000), 10, new Date(T0 + 30 * 60_000))).jobs.length === 0, 'an empty claim');
     assert.equal(callsOf(transport, BRIEF_CALLER), 1, 'one call of the brief in all');
+});
+
+/** A worker whose models are the product's own client, on a double of the provider over the loopback that answers each call by its answer's schema, by `script`. */
+async function onAProvider(t: TestContext, script: (schema: string, prompt: string) => Answer) {
+    const double = await openaiDouble(({ body }) => {
+        const asked = body as { readonly response_format: { readonly json_schema: { readonly name: string } }; readonly messages: ReadonlyArray<{ readonly content: string | ReadonlyArray<{ readonly text: string }> }> };
+        const prompt = asked.messages.map(({ content }) => (typeof content === 'string' ? content : content.map((part) => part.text).join(''))).join('\n');
+        return script(asked.response_format.json_schema.name, prompt);
+    });
+    t.after(() => double.close());
+    const settings = readModelSettings({ ...EVERY_MODEL, [MODEL_SETTINGS.baseUrl]: double.url, [MODEL_SETTINGS.apiKey]: PROVIDER_KEY, [MODEL_SETTINGS.attempts]: '1' }, { purposes: CHAT_PURPOSES, dimensions: EMBEDDING_DIMENSIONS });
+    return { double, w: await worker(t, { models: { transport: new ModelClient({ settings }), lineup: lineupOf(settings), requests: requestsOf(settings) } }) };
+}
+const PROVIDER_KEY = 'sk-TEST-key-0123456789abcdefghijklmnopqrstuvwxyz';
+/** Words of the provider's own, in the message of each refusal a lesson has it give. */
+const ITS_WORDS = 'TEST quillfeather says no';
+/** What a version's later stages are answered with, by the schema of the answer asked for. */
+const stageAnswerTo = (schema: string): Answer => chatAnswer(stageAnswer(schema === 'document_brief' ? BRIEF_CALLER : schema === 'document_types' ? SCHEMA_CALLER : RECORDS_CALLER)!.text);
+
+// @lesson -- red with the line silent on it (ingestWorker.ts, `alone`; fields.ts, providerFields): whoever runs the installation reads `unlisted` where the
+// key was refused; red with the provider's code written as it came: a word of the provider's own choosing on the line.
+test('@lesson each refusal of the provider\'s ends its attempt as it did, and the attempt\'s line says it by its outcome, its status and its code, one of a closed set, and no word of the provider\'s is on any line or in the job', WAITS, async (t) => {
+    const refused = (status: number, code: string | null) => openaiError(status, 'invalid_request_error', code, ITS_WORDS);
+    const cases: ReadonlyArray<readonly [string, Answer, string, string, { readonly outcome: string; readonly status?: number; readonly code?: string }]> = [
+        ['a key', refused(401, 'invalid_api_key'), 'failed', 'ModelCallMisconfigured', { outcome: 'configuration', status: 401, code: 'invalid_api_key' }],
+        ['a scope', refused(403, 'missing_scope'), 'failed', 'ModelCallMisconfigured', { outcome: 'configuration', status: 403, code: 'missing_scope' }],
+        ['a quota', refused(429, 'insufficient_quota'), 'deferred', 'ModelCallDeferred', { outcome: 'deferred', status: 429, code: 'insufficient_quota' }],
+        ['a model not served', refused(404, 'model_not_found'), 'failed', 'ModelNotServed', { outcome: 'refused', status: 404, code: 'model_not_found' }],
+        ['a text refused', refused(400, 'content_filter'), 'failed', 'ModelCallRefused', { outcome: 'refused', status: 400, code: 'content_filter' }],
+        ['a code of its own', refused(400, 'its_own_code'), 'failed', 'ModelCallRefused', { outcome: 'refused', status: 400, code: 'unlisted' }],
+        ['a 500', refused(500, null), 'retried', 'ModelCallRetryable', { outcome: 'retry', status: 500 }],
+        ['a call cut', { drop: true }, 'retried', 'ModelCallRetryable', { outcome: 'retry' }],
+    ];
+    for (const [what, answer, state, failure, provider] of cases) {
+        await emptyQueue();
+        const { w } = await onAProvider(t, (schema) => (schema === 'document_brief' ? answer : stageAnswerTo(schema)));
+        const j = job(await project(), 300 + cases.findIndex(([name]) => name === what));
+        await w.worker.start();
+        await enqueueIngestJob(s.db, j, new Date(T0));
+        await w.ended(2);
+        const line = w.lines.find((one) => one.message === 'job_attempt_ended' && one.stage === 2) as { readonly outcome: Record<string, unknown> };
+        assert.deepEqual([w.endings[1]!.state, (w.endings[1]!.outcome as { failure?: string } | undefined)?.failure, line.outcome.provider], [state, failure, provider], what);
+        const [, brief] = await stagesOf(j);
+        const held = JSON.stringify([w.lines, w.endings, await jobRow(brief!)]);
+        assert.ok(!held.includes('quillfeather') && !held.includes(PROVIDER_KEY), `${what}: no word of the provider's, nor the key`);
+        assert.ok(!JSON.stringify(w.lines).includes('its_own_code'), `${what}: a code of its own on no line, only in the job its writer reads`);
+        assert.ok(!Object.hasOwn(w.endings[1]!.outcome ?? {}, 'provider'), `${what}: the line's alone, never the job's outcome`);
+        await w.worker.close({ drainMs: 0 });
+    }
+});
+
+// @lesson -- red with what was left unread kept to the document's row (ingestWorker.ts, `alone`): the line of a version short of a part says `succeeded` and no
+// more; red with a part's refusal told to the attempt (`generating`, callerGoesOn): the document has no record at all.
+test('@lesson a third stage one of whose parts the provider refuses for good writes the others\' records, and its line says how many sections it read in part and why; the job\'s outcome says what it said', WAITS, async (t) => {
+    await emptyQueue();
+    // Four paragraphs of a little more than a thousand characters: a section of two parts, two passages each.
+    const content = Array.from({ length: 4 }, (_, k) => `Paragraph ${k + 1} of ${PERSON} ${'p'.repeat(980)}.`).join('\n\n');
+    const { w, double } = await onAProvider(t, (schema, prompt) => {
+        const asked = passagesAsked(prompt);
+        if (schema !== 'document_records') return stageAnswerTo(schema);
+        return asked[0]!.ordinal === 3 ? openaiError(400, 'invalid_request_error', 'content_filter', ITS_WORDS) : stageAnswerTo(schema);
+    });
+    const p = await project();
+    await w.worker.start();
+    await enqueueIngestJob(s.db, job(p, 330, content), new Date(T0));
+    // The section's second part goes PART_LEAD_MS after its first, on the worker's timer.
+    await until(t, () => double.requests.length === 3 && w.timer.armed().includes(PART_LEAD_MS), 'the first part\'s call, and the wait of the second');
+    w.timer.fireUpTo(PART_LEAD_MS);
+    await w.ended(3);
+    const line = w.lines.find((one) => one.message === 'job_attempt_ended' && one.stage === 3) as { readonly state: string; readonly severity: string; readonly outcome: Record<string, unknown> };
+    assert.deepEqual([line.state, line.severity, line.outcome], ['succeeded', 'INFO', { written: 1, provider: { outcome: 'refused', status: 400, code: 'content_filter' }, sections: 1, unread: 0, inPart: 1 }]);
+    assert.deepEqual(w.endings[2]!.outcome, { written: 1 }, 'the job\'s, as at any stage');
+    assert.equal((await rowsOf(p.projectId)).length, 1);
+    assert.equal(double.requests.length, 4, 'the brief, the types, and each part once: a part refused for good is not asked again');
 });
 
 test('a body the contract refuses when its version\'s first stage runs ends the stage refused, by its issues\' paths alone, never tried again, no vector or model asked', WAITS, async (t) => {

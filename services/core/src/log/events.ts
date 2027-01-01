@@ -172,6 +172,13 @@ export const PUT_OFF_REASONS = Object.freeze(['lock_held', 'statement_bound', 's
 /** A failure, by its name, its code's class, and whether a retry may answer it. */
 const FAILURE_FIELDS = Object.freeze({ failure: code(FAILURES), codeClass: code(CODE_CLASSES), transient: FLAG });
 
+/**
+ * What a call of the models' provider that did not answer came to, where a question had no vector (http/answers.ts, noVector) or a job's attempt
+ * ended by it (worker/ingestWorker.ts): the client's outcome, the status of the provider's answer where one came, and the provider's own code, one
+ * of those its client lists, never a word of the answer.
+ */
+const PROVIDER = record({ outcome: code(OUTCOMES), status: COUNT, code: code(PROVIDER_CODES) });
+
 /** How the pool's connections stood (packages/db/src/index.ts, PoolState). */
 const POOL = record({ held: COUNT, idle: COUNT, waiting: COUNT, letGo: COUNT });
 
@@ -225,9 +232,7 @@ const OUTCOME = record({
     handles: COUNT,
     maskerCalls: COUNT,
     declined: code(['model_refused']),
-    // Where a question had no vector: what the call of its model came to, the status of the provider's answer where one came, and the provider's own
-    // code, one of those its client lists, never a word of the answer (http/answers.ts, noVector).
-    provider: record({ outcome: code(OUTCOMES), status: COUNT, code: code(PROVIDER_CODES) }),
+    provider: PROVIDER,
     rememberFailed: code([...MASKER_REFUSALS, 'masker_unavailable', 'model_unusable']),
     // The prompts it was asked under, the one digest this build's answers carry (answer/prompts.ts, PROMPT_DIGEST).
     prompt: code([PROMPT_DIGEST]),
@@ -276,6 +281,11 @@ const JOB_OUTCOME = record({
         'masked_under_a_weaker_profile', 'publication_changed'])]),
     paths: COUNT,
     ...FAILURE_FIELDS,
+    provider: PROVIDER,
+    // Of a third stage that left some of its version's text unread (stageThree.ts): its sections, those it read nothing of and those it read in part.
+    sections: COUNT,
+    unread: COUNT,
+    inPart: COUNT,
 });
 
 /** Which embedder: the queries', the API's; or the worker's, of the ingest by document's texts. */

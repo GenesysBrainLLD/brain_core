@@ -1125,7 +1125,8 @@ nothing of them changed (`schema_refused`).
   only what asks for an answer is refused, `503 answer_unavailable`, whose next step is to ask for the rows alone. A spent quota -- a 402,
   OpenAI's `insufficient_quota` or a gateway's `budget_exhausted` -- puts each job back without counting its attempt, for a week at most
   from the job's first wait, and each search answers `503 unavailable` meanwhile. Another 4xx is a refusal, never tried again: a job ends
-  failed, and a search answers `503 unavailable`, its `detail` saying that a wait may not end it. A timeout, a dropped connection, an answer
+  failed, and a search answers `503 unavailable`, its `detail` saying that a wait may not end it. Of a document's records, a part refused so
+  is left unread and the others' are written, the job succeeding. A timeout, a dropped connection, an answer
   the client cannot read, a 408, a 429 or a 5xx, 529 among them, is tried again within the call, `GENESYSBRAIN_MODEL_ATTEMPTS` times in all:
   the next attempt waits for the answer's `retry-after` where it says 30 s or less, else a random pause under a ceiling that starts at 100
   ms and doubles up to 2 s. A `retry-after` past 30 s ends the call, and the job comes back after that wait, its attempt counted, three
@@ -1137,14 +1138,15 @@ nothing of them changed (`schema_refused`).
   403 about what the key may do, the account, or the region the call leaves from; a 3xx about the address. `code` is the provider's own,
   such as `invalid_api_key`: absent where it gave none, or one that is not in lowercase snake case, and `unlisted` for one outside the set a
   line may hold, which `./tools/models first-call --settings <file>` (section 5) prints, saying after a change whether the provider answers.
-  The command below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api`. It is put right in the
-  installation's folder -- the key in `secrets/model-key`, the address, `OPENAI_BASE_URL`, in `core.env` and in `masker.env` --, then
-  `kubectl apply -k <installation>`, which starts again the pods that read what changed; on a Mac, in the key's file or the settings' file,
-  then the start again. A write's job says its own to whoever reads it, `outcome.failure` and the provider's `outcome.code`; the worker's
-  `job_attempt_ended` line says the failure's name alone. A write whose job failed so is sent again once the provider answers, under a new
-  idempotency key.
+  The worker's `job_attempt_ended` says the same of a write's stage, in its `outcome.provider`: of an attempt that a provider's answer
+  ended, one put off for a quota among them, and of one that wrote its records but for a part of the document the provider did not answer
+  for. The command below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api` and `worker`. It
+  is put right in the installation's folder -- the key in `secrets/model-key`, the address, `OPENAI_BASE_URL`, in `core.env` and in
+  `masker.env` --, then `kubectl apply -k <installation>`, which starts again the pods that read what changed; on a Mac, in the key's file
+  or the settings' file, then the start again. A write's job says its own to whoever reads it, `outcome.failure` and the provider's
+  `outcome.code`. A write whose job failed so is sent again once the provider answers, under a new idempotency key.
   ```sh
-  kubectl -n genesysbrain logs -l app.kubernetes.io/name=core-api --tail=-1 | grep -o '"provider":{[^}]*}' | sort | uniq -c
+  kubectl -n genesysbrain logs -l 'app.kubernetes.io/name in (core-api, core-worker)' --tail=-1 | grep -o '"provider":{[^}]*}' | sort | uniq -c
   ```
 - **The embeddings' requests.** Each process that embeds has twenty embedding requests in flight at most, each of 128 texts and 200,000
   bytes of UTF-8 at most. The worker embeds the documents' passages and records; each API process the questions of the searches, turns
