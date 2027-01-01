@@ -37,7 +37,7 @@ import { resolverOf, validate, type Json } from '../../packages/surface/src/json
 import { MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { RELEASE } from '../../packages/surface/src/release.ts';
 import { standsWhole } from '../sealed/testing/needles.ts';
-import { payloadIssue } from '../../packages/surface/src/payloadForms.ts';
+import { PAYLOAD_FORMS, payloadIssue } from '../../packages/surface/src/payloadForms.ts';
 
 /** What a reply asked in clear says under `policy`, as the masker answers it where no family is let out: masked, why, and each family's exit. */
 const clearAsked = (degradedReason: string, policy: Parameters<typeof familyExits>[0]) => ({ requested: 'tls_clear', effective: 'masked', degradedReason, families: familyExits(policy) });
@@ -178,15 +178,21 @@ test('@lesson tools/call of genesysbrain_get_job names its fields of the job\'s 
 });
 
 // @lesson -- red with the hosted MCP naming a refusal by its path as the whole arguments (services/masker/src/edge/mcp/server.ts, placesOf):
-// a host's model hears that its call was refused, and not which argument.
-test('@lesson an argument the masking refuses is named by its place in the hosted MCP\'s result, $.question and $.content, never by what it holds', WAITS, async (t) => {
+// a host's model hears that its call was refused, and not which argument. And with its line telling no place (toldLine): whoever runs the
+// installation finds the request by its id, and not what was wrong in it.
+test('@lesson an argument the masking or the edge\'s reader refuses is named by its place in the hosted MCP\'s result, $.question and $.content, and on the edge\'s line, never by what it holds', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const ILL_FORMED = payloadIssue('search', { path: '/question', code: 'mask_input_refused' })!.message;
     const asked = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_search', arguments: { projectId: PROJECT, question: 'Where is TEST \ud800 the lease?', spaces: [SPACE] } });
     assert.deepEqual([toolSaid(asked), toolDetail(asked)], ['invalid_request', `the tool's arguments: $.question: mask_input_refused (${ILL_FORMED})`], JSON.stringify(asked.body));
+    const told = () => { const { refusal, place } = lastLine(world); return [refusal, place]; };
+    assert.deepEqual(told(), ['mask_input_refused', '/question']);
     const wrote = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: 'A TEST note \udc00 of a lease.' } });
     assert.deepEqual([toolSaid(wrote), toolDetail(wrote)], ['invalid_request', `the tool's arguments: $.content: mask_input_refused (${ILL_FORMED})`], JSON.stringify(wrote.body));
+    assert.deepEqual(told(), ['mask_input_refused', '/content']);
+    const empty = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: '' } });
+    assert.deepEqual([toolSaid(empty), toolDetail(empty), told()], ['invalid_request', `the tool's arguments: $.content: payload_invalid (${PAYLOAD_FORMS.ingest['/content']})`, [undefined, '/content']], JSON.stringify(empty.body));
     assert.ok(!JSON.stringify([asked.body, wrote.body]).includes('lease'), 'never what the arguments hold');
 });
 
