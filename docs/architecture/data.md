@@ -609,7 +609,9 @@ it, or a week has passed with no page held for the document. Every page of it th
 and its receipt stays, incomplete, so that its id begins no other version. The week ends the pages held, `version_incomplete`, and closes
 the version that the document holds open, in one transaction (`endHeldOf` in `documentStages.ts`): the pages left would complete it without
 the first ones. A server of 1.0.x left such a version open, with nothing held for it: each page of the document that comes reads it as
-closed (`doc_seen` in `maskedIngest.ts`, `waitsForOthers` in `ingestJobs.ts`), and the recovery's pass over the document closes it.
+closed (`doc_seen` in `maskedIngest.ts`, `waitsForOthers` in `ingestJobs.ts`), and the recovery's pass over the document closes it. So is
+read a version whose every page so far a person's erasure ended, once the rows of their jobs are gone, a day after: nothing tells the two
+apart.
 
 A first stage takes each page's newest write, never one older than the write of that page it has committed, compared by version, then by
 ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). So neither how long a masking took nor the order in which jobs run or
