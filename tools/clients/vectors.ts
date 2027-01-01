@@ -2381,6 +2381,11 @@ function openCases(): RetryCase[] {
             expected: { ...twice, ...kept, outcome: ended('transport_failed', 'retry', null, true), nextStep: keyed(stepOf('transport_failed')), write: SENT_UNDER.createProject },
         },
         {
+            name: 'a dry run none of whose tries had an answer: that nothing was made, and no key to make it again under', operationId: 'createApp', credential: admin,
+            input: { projectId: PROJECT, name: 'TEST-app', kind: 'agent', dryRun: true }, options: { random: 0, retries: 1 }, answers: [lost, lost],
+            expected: { ...twice, ...kept, outcome: ended('transport_failed', 'retry', null, true), nextStep: unmade('transport_failed') },
+        },
+        {
             name: 'a write whose first try had no answer, then a front\'s page: unavailable, the client\'s own step', ...project,
             options: { random: 0, retries: 1 }, answers: [lost, page],
             expected: { ...twice, ...kept, outcome: ended('unavailable', 'retry', 502, true), nextStep: keyed(CLIENT_STEPS.front_unavailable), write: SENT_UNDER.createProject },

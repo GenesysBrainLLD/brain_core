@@ -462,6 +462,10 @@ def _said_instead(step, instead):
     return None if at < 0 else step[:at] + (instead if step[at] == said[0] else instead[0].lower() + instead[1:])
 
 
+# What no try tells of: a write none was sent of, or its dry run, which makes none whatever became of its answer.
+_UNSENT = {"open": False, "own": False}
+
+
 def _of_its_write(refusal, tries, write):
     """The refusal of a write, saying what became of it. Of one that may have been made, with what it was sent under, `write`: where a try was
     left open, or the client refused the answer, it says so once, and how the write is made again -- with what the refusal holds, or, of a
@@ -1330,10 +1334,11 @@ class GenesysBrain:
         try:
             return self._tried(operation, values, credential, header, reply_key, answered, tries)
         except GenesysBrainError as error:
-            # The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
+            # The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so. A dry run
+            # made none.
             if operation["safe"]:
                 raise
-            raise _of_its_write(error, tries, _sent_under(operation, values)) from None
+            raise _of_its_write(error, _UNSENT if values.get("dryRun") is True else tries, _sent_under(operation, values)) from None
 
     def _tried(self, operation, values, credential, header, reply_key, answered, tries):
         """A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries`

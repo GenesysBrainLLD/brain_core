@@ -15288,6 +15288,50 @@
    }
   },
   {
+   "name": "a dry run none of whose tries had an answer: that nothing was made, and no key to make it again under",
+   "operationId": "createApp",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "name": "TEST-app",
+    "kind": "agent",
+    "dryRun": true
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "transport_failed",
+     "action": "retry",
+     "status": null,
+     "exhausted": true
+    },
+    "nextStep": "Ask a read again once the core is reachable. The write was not made: make it again."
+   }
+  },
+  {
    "name": "a write whose first try had no answer, then a front's page: unavailable, the client's own step",
    "operationId": "createProject",
    "credential": {
@@ -19252,12 +19296,12 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "toolPrivate's steps: /steps/0/values/1: An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, a number nearer 0 than 0.000001 or from 1e21 as a text; or {step: n}, a step before this one, the first 1",
+   "detail": "toolPrivate's steps: /steps/0/values/1: An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, one nearer 0 than 0.000001 or from 1e21 as a text of digits; or {step: n}, a step before this one, the first 1",
    "issues": [
     {
      "code": "payload_invalid",
      "path": "/steps/0/values/1",
-     "message": "An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, a number nearer 0 than 0.000001 or from 1e21 as a text; or {step: n}, a step before this one, the first 1"
+     "message": "An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, one nearer 0 than 0.000001 or from 1e21 as a text of digits; or {step: n}, a step before this one, the first 1"
     }
    ],
    "cause": "input_off_schema"

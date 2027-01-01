@@ -610,8 +610,8 @@ export class GenesysBrain {
         try {
             return await this.#tried(operation, values, credential, header, options, tries) as Outputs[K];
         } catch (error) {
-            // The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
-            throw !operation.safe && error instanceof GenesysBrainError ? ofItsWrite(error, tries, sentUnder(operation, values)) : error;
+            // The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so. A dry run made none.
+            throw !operation.safe && error instanceof GenesysBrainError ? ofItsWrite(error, values.get('dryRun') === true ? UNSENT : tries, sentUnder(operation, values)) : error;
         }
     }
 
@@ -1206,6 +1206,9 @@ function sentUnder(operation: ClientOperation, values: ReadonlyMap<string, unkno
  */
 type Tries = { open: boolean; own: boolean };
 
+/** What no try tells of: a write none was sent of, or its dry run, which makes none whatever became of its answer. */
+const UNSENT: Tries = Object.freeze({ open: false, own: false });
+
 /**
  * Whether the core's last answer leaves its own write perhaps made: its deadline, what it needs down, a failure inside it, each of whose steps
  * has it asked again under the same key. A refusal that has the caller do anything else, whatever its status, was made before the write.
@@ -1233,6 +1236,12 @@ function ofItsWrite(refusal: GenesysBrainError, { open, own }: Tries, write: Wri
     const nextStep = already ?? (!open ? refusal.nextStep : step === '' || ASKED_ANEW.has(refusal.action) ? said : `${step} ${said}`);
     return write === null && nextStep === refusal.nextStep ? refusal : new GenesysBrainError({ ...refusal, nextStep: nextStep ?? undefined, write } as GenesysBrainErrorInit);
 }
+
+/**
+ * The refusal of a read that a command makes before its write (apps/cli/src/commands/keys.ts): the write was not sent, and it says so in the place
+ * of what a step that serves reads and writes says of one perhaps made.
+ */
+export const beforeWrite = (refusal: GenesysBrainError): GenesysBrainError => ofItsWrite(refusal, UNSENT, null);
 
 /** Whether a refusal says that its write may have been made, with what it was sent under or, of one that takes no key, without. */
 const saysPerhapsMade = ({ write, nextStep }: GenesysBrainError): boolean => write !== null || saidInstead(nextStep, CLIENT_STEPS.perhaps_written, '') !== null;
