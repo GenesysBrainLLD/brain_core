@@ -208,7 +208,7 @@
 {"path":"packages/seal/src/testing/signers.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":70,"is_test":false}
 {"path":"packages/seal/src/units.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":94,"is_test":false}
 {"path":"packages/surface/src/actions.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":17,"is_test":false}
-{"path":"packages/surface/src/declaration.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":427,"is_test":false}
+{"path":"packages/surface/src/declaration.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":438,"is_test":false}
 {"path":"packages/surface/src/describe.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":197,"is_test":false}
 {"path":"packages/surface/src/emission.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":474,"is_test":false}
 {"path":"packages/surface/src/heldWords.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":24,"is_test":true}
@@ -234,7 +234,7 @@
 {"path":"packages/surface/src/operations/types.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":134,"is_test":false}
 {"path":"packages/surface/src/parameters.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":137,"is_test":false}
 {"path":"packages/surface/src/payloadForms.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":221,"is_test":false}
-{"path":"packages/surface/src/problems.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":609,"is_test":false}
+{"path":"packages/surface/src/problems.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":612,"is_test":false}
 {"path":"packages/surface/src/release.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":17,"is_test":false}
 {"path":"packages/surface/src/schemas/changes.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":63,"is_test":false}
 {"path":"packages/surface/src/schemas/common.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":309,"is_test":false}
@@ -295,7 +295,7 @@
 {"path":"services/core/src/http/administrationOperation.ts","service":"core","layer":"service","owner":"core/service","loc":22,"is_test":false}
 {"path":"services/core/src/http/administrationRoute.ts","service":"core","layer":"service","owner":"core/service","loc":108,"is_test":false}
 {"path":"services/core/src/http/admissionTicket.ts","service":"core","layer":"service","owner":"core/service","loc":192,"is_test":false}
-{"path":"services/core/src/http/answers.ts","service":"core","layer":"service","owner":"core/service","loc":158,"is_test":false}
+{"path":"services/core/src/http/answers.ts","service":"core","layer":"service","owner":"core/service","loc":157,"is_test":false}
 {"path":"services/core/src/http/appLimits.test.ts","service":"core","layer":"service","owner":"core/service","loc":224,"is_test":true}
 {"path":"services/core/src/http/appRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":618,"is_test":true}
 {"path":"services/core/src/http/appRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":211,"is_test":false}
@@ -367,7 +367,7 @@
 {"path":"services/core/src/http/oauthBoundary.test.ts","service":"core","layer":"service","owner":"core/service","loc":130,"is_test":true}
 {"path":"services/core/src/http/oauthCosts.test.ts","service":"core","layer":"service","owner":"core/service","loc":75,"is_test":true}
 {"path":"services/core/src/http/oauthKillers.test.ts","service":"core","layer":"service","owner":"core/service","loc":412,"is_test":true}
-{"path":"services/core/src/http/oauthRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":630,"is_test":true}
+{"path":"services/core/src/http/oauthRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":631,"is_test":true}
 {"path":"services/core/src/http/oauthRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":290,"is_test":false}
 {"path":"services/core/src/http/oauthState.test.ts","service":"core","layer":"service","owner":"core/service","loc":208,"is_test":true}
 {"path":"services/core/src/http/peopleRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":941,"is_test":true}
@@ -376,7 +376,7 @@
 {"path":"services/core/src/http/personRequestRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":279,"is_test":false}
 {"path":"services/core/src/http/policyRoute.test.ts","service":"core","layer":"service","owner":"core/service","loc":580,"is_test":true}
 {"path":"services/core/src/http/policyRoute.ts","service":"core","layer":"service","owner":"core/service","loc":73,"is_test":false}
-{"path":"services/core/src/http/problem.ts","service":"core","layer":"service","owner":"core/service","loc":145,"is_test":false}
+{"path":"services/core/src/http/problem.ts","service":"core","layer":"service","owner":"core/service","loc":152,"is_test":false}
 {"path":"services/core/src/http/projectSettingsRoute.test.ts","service":"core","layer":"service","owner":"core/service","loc":294,"is_test":true}
 {"path":"services/core/src/http/projectSettingsRoute.ts","service":"core","layer":"service","owner":"core/service","loc":53,"is_test":false}
 {"path":"services/core/src/http/readGate.test.ts","service":"core","layer":"service","owner":"core/service","loc":147,"is_test":true}
@@ -398,7 +398,7 @@
 {"path":"services/core/src/http/servedBoundary.test.ts","service":"core","layer":"service","owner":"core/service","loc":187,"is_test":true}
 {"path":"services/core/src/http/servedQuery.test.ts","service":"core","layer":"service","owner":"core/service","loc":115,"is_test":true}
 {"path":"services/core/src/http/server.test.ts","service":"core","layer":"service","owner":"core/service","loc":1418,"is_test":true}
-{"path":"services/core/src/http/server.ts","service":"core","layer":"service","owner":"core/service","loc":1284,"is_test":false}
+{"path":"services/core/src/http/server.ts","service":"core","layer":"service","owner":"core/service","loc":1281,"is_test":false}
 {"path":"services/core/src/http/sessionUse.test.ts","service":"core","layer":"service","owner":"core/service","loc":280,"is_test":true}
 {"path":"services/core/src/http/spacesRoute.test.ts","service":"core","layer":"service","owner":"core/service","loc":190,"is_test":true}
 {"path":"services/core/src/http/spacesRoute.ts","service":"core","layer":"service","owner":"core/service","loc":90,"is_test":false}
@@ -957,7 +957,7 @@
 {"path":"services/masker/src/detectors/ukNumber.ts","service":"masker","layer":"service","owner":"masker/service","loc":120,"is_test":false}
 {"path":"services/masker/src/detectors/words.ts","service":"masker","layer":"service","owner":"masker/service","loc":108,"is_test":false}
 {"path":"services/masker/src/edge/answerBucket.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":75,"is_test":true}
-{"path":"services/masker/src/edge/answers.ts","service":"masker","layer":"service","owner":"masker/service","loc":85,"is_test":false}
+{"path":"services/masker/src/edge/answers.ts","service":"masker","layer":"service","owner":"masker/service","loc":86,"is_test":false}
 {"path":"services/masker/src/edge/core.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":78,"is_test":true}
 {"path":"services/masker/src/edge/core.ts","service":"masker","layer":"service","owner":"masker/service","loc":212,"is_test":false}
 {"path":"services/masker/src/edge/limits.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":131,"is_test":true}
@@ -1391,6 +1391,7 @@
 {"path":"tools/edge/mcpEras.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":201,"is_test":true}
 {"path":"tools/edge/mintedIds.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":116,"is_test":true}
 {"path":"tools/edge/readerViewEdge.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":202,"is_test":true}
+{"path":"tools/edge/retryAfter.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":35,"is_test":true}
 {"path":"tools/edge/testing/world.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":604,"is_test":false}
 {"path":"tools/english/check.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":99,"is_test":true}
 {"path":"tools/english/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":144,"is_test":false}

@@ -136,6 +136,13 @@
     "headers": {
      "GB-Request-Id": {
       "$ref": "#/components/headers/RequestId"
+     },
+     "Retry-After": {
+      "description": "With a refusal whose nextStep names it, as 429 rate_limited, 409 space_rekeying and a 503 to be asked again: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
+      "schema": {
+       "minimum": 0,
+       "type": "integer"
+      }
      }
     }
    }

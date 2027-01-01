@@ -627,6 +627,7 @@
 {"test_file":"services/core/src/http/oauthRoutes.test.ts","module":"packages/auth-server/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/oauthRoutes.test.ts","module":"services/core/src/bearer/bearerSecret.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/oauthRoutes.test.ts","module":"services/core/src/http/oauthRoutes.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/oauthRoutes.test.ts","module":"services/core/src/http/problem.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/oauthRoutes.test.ts","module":"services/core/src/http/server.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/oauthRoutes.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/oauthRoutes.test.ts","module":"services/core/src/oauth/addressLimits.ts","kind":"lesson"}
@@ -768,7 +769,7 @@
 {"test_file":"services/core/src/http/statementUnavailable.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/statementUnavailable.test.ts","module":"packages/seal/src/testing/signers.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/statementUnavailable.test.ts","module":"services/core/src/bearer/bearerSecret.ts","kind":"lesson"}
-{"test_file":"services/core/src/http/statementUnavailable.test.ts","module":"services/core/src/http/server.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/statementUnavailable.test.ts","module":"services/core/src/http/problem.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/statementUnavailable.test.ts","module":"services/core/src/http/surface.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/statementUnavailable.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/statementUnavailable.test.ts","module":"services/core/src/repositories/testing/apiKeyWorld.ts","kind":"lesson"}
@@ -4585,6 +4586,11 @@
 {"test_file":"tools/edge/readerViewEdge.test.ts","module":"services/masker/src/ner/port.ts","kind":"lesson"}
 {"test_file":"tools/edge/readerViewEdge.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
 {"test_file":"tools/edge/readerViewEdge.test.ts","module":"tools/edge/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/edge/retryAfter.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
+{"test_file":"tools/edge/retryAfter.test.ts","module":"services/core/src/http/ingestRoute.ts","kind":"lesson"}
+{"test_file":"tools/edge/retryAfter.test.ts","module":"services/core/src/http/problem.ts","kind":"lesson"}
+{"test_file":"tools/edge/retryAfter.test.ts","module":"services/masker/src/edge/answers.ts","kind":"lesson"}
+{"test_file":"tools/edge/retryAfter.test.ts","module":"services/masker/src/edge/work.ts","kind":"lesson"}
 {"test_file":"tools/english/check.test.ts","module":"tools/english/check.ts","kind":"lesson"}
 {"test_file":"tools/english/check.test.ts","module":"tools/files.ts","kind":"lesson"}
 {"test_file":"tools/erasure/callBound.test.ts","module":"services/core/src/worker/erasureRunner.ts","kind":"lesson"}
