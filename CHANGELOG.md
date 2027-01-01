@@ -150,7 +150,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   ended in a trace. Ports it cannot read are not drawn anew, which left `gb`'s profile on the old ones. Where another run holds the folder, or
   a killed one left its processes, it says how to tell whose they are without showing their environment: the command it gave printed the
   database's password.
-- The command that recovers an API key its store did not take, `credential_not_stored`, keeps the name and the end the key was asked with.
+- The command that recovers an API key its store did not take, `credential_not_stored`, or an adoption's answered once already, keeps the name
+  the key was asked with and its end, an adopted key's the old one's: the key it put in its place had no name, and ended 90 days later.
 - The API's description says what is so. Of `deleteMessage`, that every later answer of the thread is retired, whether it read the turn or
   not, and of other threads those that rest on a version of the catalog that goes with it. Of the `records` tool, that a filter's value is
   masked as its rows write it, and not as a question. Of `records_invalid`, what to do where an issue is `crossed`, the datum that runs over
