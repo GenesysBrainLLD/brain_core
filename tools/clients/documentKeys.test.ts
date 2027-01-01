@@ -108,7 +108,7 @@ test('another key of the same app, issued on its own, after a stop: it resumes t
 
 // @lesson -- red with the wait's refusal left as the core says it (apps/cli/src/commands/jobs.ts, notFollowed): the pages had all gone and the plan was
 // forgotten, and whoever ran the line again, as a run that fails is run again, made a second document.
-test('@lesson a run that sends the pages left after a stop under another key of the app cannot follow the page that the first key sent: its wait ends as before, 5 and job_not_found, and says that the whole document was sent, under which id, not to send it again, and by which key its jobs are followed; that line, under that key, follows them', async (t) => {
+test('@lesson a run that sends the pages left after a stop under another key of the app cannot follow the page that the first key sent: its wait ends 5, job_not_found, and says that the whole document was sent, under which id, not to send it again, and by which key its jobs are followed; that line, under that key, follows them', async (t) => {
     const world = await clientsWorld(t);
     const { projectId, agent } = await personMakesAgent(world);
     const worker = await world.worker(t);
