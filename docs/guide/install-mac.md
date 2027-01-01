@@ -248,7 +248,9 @@ attempts, 2 unless set, from 1 to 5. An empty or absent setting takes its defaul
 bounds, refuses the start and names the setting (`not_a_whole_number`, `out_of_range`). A call is tried again only after a timeout, a
 dropped connection, an answer it cannot read, or a `408`, a `429` or a `5xx`, once the answer's `retry-after` or a backoff under 2 seconds
 has passed; a `retry-after` past 30 seconds ends the call. A `401`, a `403` or a redirect is a fault of the configuration, a `402` or a
-spent quota puts the work off, and another `4xx` is a refusal: none of them is tried again. Node's fetch ends any call whose answer has not
+spent quota puts the work off, and another `4xx` is a refusal: none of them is tried again. Where the provider is away -- or your Mac off
+the network --, a document's brief and records wait for it as for a quota, and go on by themselves; a write sent meanwhile fails at its
+first stage, and is sent again ([Limits](limits.md#writes)). Node's fetch ends any call whose answer has not
 begun within 300 seconds, whatever its budget, and the call goes again as its next attempt: a provider or a gateway slower than that to
 begin an answer may be paid for answers the product never reads. A document's records, the longest answers, are asked for 25 at a time at
 the most, which takes one to two minutes at 90 tokens a second; such a call cut all the same is not sent again, its two halves are.

@@ -84,6 +84,10 @@ where its read's `fields` names `laterStages`:
    A typed write -- records of a declared type, which an agent or a person sends -- takes no schema step and no chat model; each record
    still gets its vector.
 
+Where the model provider is away, or its quota spent, the brief and the records wait for it, a week at the most, while the document is read
+and found by its passages. The first stage waits for a spent quota alone: whoever wrote is told within seconds that a write failed
+([Limits](limits.md#writes)).
+
 So the stages build two things a reader can use besides the text: the project's schema, its catalog of types, which starts from ten
 built-in types and grows by the types the schema steps create and the administrators declare ([Agents working together](agents-together.md)
 says when each enters it); and the typed records, whose participants link the entities each document names.

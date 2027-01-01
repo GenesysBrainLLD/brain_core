@@ -712,12 +712,25 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   why: send the edition whole again. Where another key goes on with a document, `gb` sends every page again by itself, and the SDKs do not.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
-  hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
-  it would have waited until, where a date-time can write that date: past the year 9999, the job gives no `until`. A refusal that lasts --
-  the provider refusing the text, its length, the model or the key -- fails the job at its first attempt, and the job is not tried again.
+  hour at a time, and comes to the hour sooner where it had waited for the provider before. A job whose wait would end more than a week
+  after its first wait ends failed, `wait_past_horizon`, with `until`, the date it would have waited until, where a date-time can write that
+  date: past the year 9999, the job gives no `until`. A refusal that lasts -- the provider refusing the text, its length, the model or the
+  key -- fails the job at its first attempt, and the job is not tried again.
+- **While the model provider is away, a document's brief and its records wait for it, and its passages do not.** A later stage none of whose
+  calls the provider took -- its address not reached, a connection dropped within a second, a rate (`429`), a `5xx` other than `504` -- goes
+  back to the queue without counting the attempt. It comes back after a pause that doubles from a second to an hour, or after the wait the
+  provider names where that is longer, within the same week: so what was written in an outage has its brief and its records within an hour or
+  so of the outage's end, with nothing to send again. But whoever wrote waits for the first stage: it has three attempts, some four seconds
+  in all where each is refused at once, and a write whose job has failed so is sent again, under a new Idempotency-Key.
+- **A stage is given up sooner where its own text may be why, or where the provider takes some of its calls.** A `500` does not say whether
+  the provider is failing or this text fails it, nor does a dropped connection, or a `5xx` other than `502`, `503` and `529`: a stage waits
+  for the end of one within its first thirty-six waits alone, from half a day to a day, and then has its three attempts, an hour apart at
+  the most. And an attempt whose provider answered a call, or cut it short, counts as one of the three, since the next pays for that call
+  again: where the provider takes the call for the types of a document's records and none for the records, three times in a row, the document
+  has no record until it is sent again.
 - **How far a write's brief and records have come is told for as long as its job is kept**, a day past the job's own end. Where a stage
-  waits longer than that, as for a quota, the job is answered `404 job_not_found`, and `gb jobs get --wait-all` ends there; the feed
-  (`readChanges`) still says when the document's stage comes.
+  waits longer than that, for a quota or for a provider that is away, the job is answered `404 job_not_found`, and `gb jobs get --wait-all`
+  ends there; the feed (`readChanges`) still says when the document's stage comes.
 - **A long document's brief and records come from its start**: its brief from the start of its masked passages, 24,000 characters at the
   most, and none where that start is past the masker's budget; its records from its first eight sections, each of whole passages of at
   most 18,000 characters but for a longer passage alone, and from none where the schema step chose no type; a section whose own pages are
@@ -749,8 +762,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   `complete`.
 - **A document that nothing was read of for another reason is not told of**, and no set of records says that it may lack its facts: one
   whose records are still to come, as where its pages are sent one after another and the last has not come, where a newer version of it has
-  just been received or where a stage waits for a quota, which [its job's `laterStages`](memory.md#how-a-document-enters) say; one whose
-  brief or records failed; one written while its project's records were off; one for which no type was chosen -- a short memory that states
+  just been received or where a stage waits for the model provider, which [its job's `laterStages`](memory.md#how-a-document-enters) say;
+  one whose brief or records failed; one written while its project's records were off; one for which no type was chosen -- a short memory that states
   no fact, or any that fits none of the catalog's types once its writer's documents have created [their 20](#types-and-agents) --; and one
   whose every section is past the masker's budget. The worker's line of its third stage counts its sections unread.
 - **An end user writes no document of pages**: a page that names its document beside an end user is refused, `400 invalid_request`, by the

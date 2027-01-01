@@ -824,8 +824,8 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         const outcome = deadline ? deadlineExceeded() : failureOf(error);
         // A later stage none of whose calls the provider took has paid for nothing, and its write was answered long since: it waits for the provider as it waits for a
         // quota, its attempt not counted, within its horizon; where its own text may be why, within INGEST_JOB_DOUBTFUL_DEFERRALS besides. An attempt that may have paid
-        // for a call counts whatever came after it, so that a provider that answers some calls and refuses others is paid for no more attempts than a job has. A first
-        // stage counts too: whoever writes waits for its end, and is told that it failed.
+        // for a call counts, so that a provider that answers some calls and refuses others is paid for no more attempts than a job has; and so does a first stage's,
+        // whose end whoever wrote waits for.
         const untaken = job.stage !== 1 && !calls.taken && error instanceof ModelCallRetryable;
         const waits = job.deferrals - job.busyDeferrals;
         const counted = !(untaken && (error.away || waits < INGEST_JOB_DOUBTFUL_DEFERRALS));

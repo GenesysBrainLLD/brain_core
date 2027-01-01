@@ -1100,7 +1100,10 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
 - It calls OpenAI's address with a key, or a gateway compatible with OpenAI's API. With `GENESYSBRAIN_MODEL_GATEWAY_HEADERS` on, a
   gateway receives the call's project, purpose, idempotency key and attempt's budget in headers; OpenAI receives none.
 - A call that does not answer comes to one of five outcomes, each a class of its own (`packages/model-client/src/outcomes.ts`): retry,
-  deferred, refused, configuration, stop. An answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB).
+  deferred, refused, configuration, stop. An answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB). Its failure says besides whether the
+  provider took a request of it, in any of its attempts, and may have it paid for (`taken`); and, where another try may get past the last,
+  whether the provider was away for any call alike (`away`). The ingest's queue waits by the two ([The queue and the
+  worker](data.md#the-queue-and-the-worker)).
 - A question whose vector does not come is refused by what its call came to (`noVector`, `services/core/src/http/answers.ts`), whichever
   route asked: a configuration or a stop is 503 `model_provider_refused`; every other outcome 503 `unavailable`, a refusal's with the detail
   `QUESTION_REFUSED` (`packages/surface/src/problems.ts`). A configuration or a stop that an answer's agent meets in a search of its own
@@ -1117,7 +1120,8 @@ The client calls through Node's global `fetch`, with no dispatcher of its own (`
 ends a call whose answer has not begun within 300 s (undici's default `headersTimeout`), whatever the call's budget, and the client reads
 that end as its budget's (`ModelCallTimedOut`). A call that names no budget takes `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60 s unless set; a
 call's budget is bounded only by Node's longest timer. No answer is streamed: it begins once the model has written the whole of it, so a
-call is as long as its answer.
+call is as long as its answer, and a connection dropped before it begins does not say how far the model had come. The client reads one
+dropped within `UNDER_WAY_MS` (1 s) of its request as a call the provider did not take, and one dropped later as a call it did.
 
 A call that was cut -- its budget spent, the transport's 300 s, a 408 or a 504 (`wasCut` in `outcomes.ts`) -- is sent again as the client's
 next attempt, the first answer paid and lost, except where its caller goes on past its failure (`callerGoesOn` in `json.ts`): the same call

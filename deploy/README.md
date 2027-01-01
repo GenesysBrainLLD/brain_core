@@ -1134,8 +1134,12 @@ nothing of them changed (`schema_refused`).
   is left unread and the others' are written, the job succeeding. A timeout, a dropped connection, an answer
   the client cannot read, a 408, a 429 or a 5xx, 529 among them, is tried again within the call, `GENESYSBRAIN_MODEL_ATTEMPTS` times in all:
   the next attempt waits for the answer's `retry-after` where it says 30 s or less, else a random pause under a ceiling that starts at 100
-  ms and doubles up to 2 s. A `retry-after` past 30 s ends the call, and the job comes back after that wait, its attempt counted, three
-  attempts in all (`packages/model-client/src/outcomes.ts`, `services/core/src/worker/ingestWorker.ts`).
+  ms and doubles up to 2 s. A `retry-after` past 30 s ends the call, and the job comes back after that wait, whole. A job has three attempts
+  in all; but a brief's or a records' stage that had no call taken by the provider -- its address not reached, a connection dropped within a
+  second, a 429, a 5xx other than 504 -- is put back without counting its attempt, as for a quota, after a pause that doubles from a second
+  to an hour. It waits so for a week where the provider was away for any call alike, and within its first thirty-six waits, from half a day
+  to a day, where its own text may be why: a 500, a connection dropped. So an outage of the provider's leaves one thing to send again, the
+  writes whose first stage failed in it (`packages/model-client/src/outcomes.ts`, `services/core/src/worker/ingestWorker.ts`).
 - **Why the provider refused** is on the core's line, never in an answer: a search's, a turn's and a record search's `http_answered` says it
   in `outcome.provider`. `outcome` is what the client took the provider's answer for: `configuration` or `stop`, yours to put right;
   `refused`, the call itself -- a model the provider does not serve, or, a 404, a path it does not have, which a wrong address gives --;
@@ -1143,9 +1147,9 @@ nothing of them changed (`schema_refused`).
   403 about what the key may do, the account, or the region the call leaves from; a 3xx about the address. `code` is the provider's own,
   such as `invalid_api_key`: absent where it gave none, or one that is not in lowercase snake case, and `unlisted` for one outside the set a
   line may hold, which `./tools/models first-call --settings <file>` (section 5) prints, saying after a change whether the provider answers.
-  The worker's `job_attempt_ended` says the same of a write's stage, in its `outcome.provider`: of an attempt that a provider's answer
-  ended, one put off for a quota among them, and of one that wrote its records but for a part of the document the provider did not answer
-  for. The command below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api` and `worker`. It
+  The worker's `job_attempt_ended` says the same of a write's stage, in its `outcome.provider`: of an attempt that a call of the provider's
+  ended, one put off among them, its `state` `deferred`, for a quota or for a provider that is away; and of one that wrote its records but
+  for a part of the document the provider did not answer for. The command below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api` and `worker`. It
   is put right in the installation's folder -- the key in `secrets/model-key`, the address, `OPENAI_BASE_URL`, in `core.env` and in
   `masker.env` --, then `kubectl apply -k <installation>`, which starts again the pods that read what changed; on a Mac, in the key's file
   or the settings' file, then the start again. A write's job says its own to whoever reads it, `outcome.failure` and the provider's

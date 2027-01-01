@@ -119,7 +119,8 @@ refuses the call for another reason, a model or a path it does not serve among t
 that a wait may not end it: where asking again meets it once more, stop, and tell whoever runs the installation. A refusal never says what
 the provider wrote, its address or a model's name; [the core's line](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment) does
 say the cause, under "Why the provider refused" there. A write's job waits while the provider's quota is spent, and fails where that wait
-passes a week ([Limits](limits.md#writes)).
+passes a week; its version's brief and records wait so for a provider that is away too, where the write's own job, its first stage's, fails
+after three attempts ([Limits](limits.md#writes)).
 
 ## Bounds, and the pages of a list
 

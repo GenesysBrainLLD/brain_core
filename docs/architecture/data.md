@@ -594,8 +594,21 @@ the places left take the due jobs, earliest first. A later stage masks what its 
 which refuses `masker_busy` past its places, so the worker claims no more later stages at once than the places the masker declared on its
 last answer (`gb-masker-places`, `PLACES_HEADER`), one before any answer, and keeps one place of its own for first stages, which take no
 turn of the masker. A stage still refused busy -- by the API's own maskings, a second worker, or a masker that hangs past its call -- is put
-off with its attempt not counted, after a pause that doubles from one second to an hour at most, counted apart from a quota's deferrals
-(`pauseMs`, `ingest_jobs.busy_deferrals`); its model's calls are paid again at its next try.
+off with its attempt not counted, after a pause that doubles from one second to an hour at most, counted apart from the deferrals that wait
+for the model provider (`pauseMs`, `ingest_jobs.busy_deferrals`); its model's calls are paid again at its next try.
+
+A later stage whose provider took none of its calls has paid for nothing, and is put off as by a spent quota, its attempt not counted
+(`failed` in `ingestWorker.ts`). What the provider took is the client's to say, in each call's failure (`FailureFacts` in
+`packages/model-client/src/outcomes.ts`), and the attempt's to keep: every call of it is made through its `WorkCalls` (`made`), and is taken
+from its start unless its failure says otherwise, so that one answered, one cut and one under way at the attempt's end all are. An attempt
+that had one taken before its provider went away counts, so that an outage that lets some calls through has a document pay for no more
+attempts than a job has. The pause doubles from a second to an hour on the provider's deferrals, a quota's among them, whose own pause, from
+five minutes, doubles on the same count; it is drawn in its upper half (`awayPauseMs`), for the stages that one outage or one rate put off
+together may be more than the provider takes at once, and would be refused together each time they came; and the wait that an answer says is
+waited whole where it is longer. Where the provider was away for any call alike (`away`: a rate, an overload, no connection made) the job's
+horizon alone bounds its waits. Where the stage's own text may be why -- a 500, a connection made and dropped --, the attempt counts once the
+job has had `INGEST_JOB_DOUBTFUL_DEFERRALS` (36), twelve and a half hours of them at the least. A first stage's attempt counts whatever its
+provider took, for whoever wrote waits for its end.
 
 The worker's `close()` waits for the claim pass in flight and its jobs, up to its drain, then hands every job it holds back in one
 statement. A pass still in flight past the drain can claim a job the close has just handed back, and hands it back itself after `close()`
