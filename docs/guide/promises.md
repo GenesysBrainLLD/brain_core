@@ -46,6 +46,10 @@ client reads; `action`, what to do, one of a closed set; `retryable`; and `nextS
 Some carry more by their code: a refused request its `issues`, each place and why; a Space refused, its place among the request's
 (`spacePositions`); a stale epoch, the current one. A refusal never holds the content, a secret or a process's own message.
 
+**Every answer names its request**, a success too: its header `GB-Request-Id`, `req_` and 24 hexadecimal digits, which the SDKs and `gb` give
+as a refusal's `requestId`. Whoever runs the installation finds the request's line in the log by it, so report a refusal with it. It names one
+HTTP request, and never a person's request, whose own `requestId` is in the answer to its asking.
+
 An issue says where, `path`, a JSON Pointer into what the request gives, and the form that stands there, in `message`. A sealed request's
 says it too, though the masker alone opens one: `envelope_invalid` names the member to correct, in the words the edge refuses the same
 request with, and only an envelope wrong in its sealing names none. A path holds the names the operation declares: a member whose name is

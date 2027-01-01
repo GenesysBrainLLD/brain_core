@@ -1237,13 +1237,25 @@ nothing of them changed (`schema_refused`).
   holding names no key -- a proof that does not verify, a key ended, a key past its own limit wherever that is counted before the key is
   read, on every route but a sealed body's --, nor does a poll of the feed answered from its cursor alone, which reads no key. The edge's
   lines name no caller: none of these clients calls the edge.
-- **A request's trace.** Each request the core's listener takes gets a trace id minted as it arrives, 32 lowercase hexadecimal digits,
-  under `logging.googleapis.com/trace` on that request's lines; the masker's lines for the same request carry it too, sent on the
-  channel as `gb-trace-id`. The core never reads it from a client's or a balancer's header -- `traceparent`, `X-Cloud-Trace-Context` --
-  and never sends it back, so a trace a proxy starts does not join the core's lines. An answer's line, `http_answered`, is ERROR for a
-  5xx, WARNING for a 4xx and INFO otherwise; a client gone before its answer gives `http_unanswered`, at NOTICE. A request that Node's
-  own HTTP server answers before the listener reads it -- a 400 of its parser, a 408, a 431 -- writes no line. The worker's lines carry
-  no trace id: a write's 202 line names its job's id, and each attempt's `job_attempt_ended` names the same.
+- **A request's trace, and the id its answer names.** Each request the core's listener takes gets a trace id minted as it arrives, 32
+  lowercase hexadecimal digits, under `logging.googleapis.com/trace` on that request's lines; the masker's lines for the same request
+  carry it too, sent on the channel as `gb-trace-id`. The edge gives each of its requests one of its own, and the core's lines of what the
+  edge asked for it have theirs. **Every answer of the core's and of the edge's names its request**, in the header `GB-Request-Id`: `req_`
+  and the first 24 digits of that trace id. So a refusal somebody reports with its id is found by the id's digits alone, `req_` left out,
+  here those of `req_4f1c09d2a7b85e6310fc92de`:
+
+  ```sh
+  kubectl -n genesysbrain logs -l app.kubernetes.io/name=core-api --tail=-1 | grep -F 4f1c09d2a7b85e6310fc92de
+  ```
+
+  For an answer of the edge's, the masker's lines: `-l app.kubernetes.io/name=masker -c masker`. The SDKs give the id in their refusal as `requestId` (`request_id` in
+  Python), `gb` prints it, and a refusal at an MCP server holds it. An answer that is the front's, as a 503 of its own, has none. A person's
+  request, as `gb requests list` shows it, has an id of the same form, and is in the database, not on a line. The trace is never read from a
+  client's or a balancer's header -- `traceparent`, `X-Cloud-Trace-Context` --, so a trace a proxy starts does not join these lines. An
+  answer's line, `http_answered`, is ERROR for a 5xx, WARNING for a 4xx and INFO otherwise; a client gone before its answer gives
+  `http_unanswered`, at NOTICE. A request that Node's own HTTP server answers before the listener reads it -- a 400 of its parser, a 408, a
+  431 -- has its line too, `http_answered` with the operation `no_route` and no method. The worker's lines carry no trace id: a write's 202
+  line names its job's id, and each attempt's `job_attempt_ended` names the same.
 - **What the lines count.** A search's line counts in `modelCalls` the model requests its answer asked for, a step asked again for JSON
   as two; it leaves out the model client's second attempt after a failure, so the provider may receive more requests than the line
   says. The masker's line for each call it answers, `masker_call_answered`, counts what the call read -- a write's identities, the

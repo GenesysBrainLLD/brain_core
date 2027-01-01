@@ -195,7 +195,8 @@ output it reads to no secret's form.
   and `nextStep`, its cause's. On the standard error, a line `gb: <code>: <detail>` first; then, whatever the status, a line for each of its
   issues, `gb: issue: body <path>: <code>: <message>` or `gb: issue: <in> <name>: <code>: <message>`, a message where the issue has one, and
   after it, of a type refused for the words of its texts ([Agents working together](agents-together.md#the-types-they-share)), the very words, `"…"`, which the
-  command sent and the problem does not hold; `gb: to recover: <command>` where a store did not take or did not confirm a credential, or
+  command sent and the problem does not hold; `gb: to report it, this request's id: <requestId>` where an answer named it, as every answer
+  of a core of 1.1 or later does; `gb: to recover: <command>` where a store did not take or did not confirm a credential, or
   `gb: to recover, <path> a new file of yours: <template>` where only a template can be given; and last `gb: next step: <step>`. And the exit
   status of its class.
 - The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or

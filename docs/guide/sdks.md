@@ -338,8 +338,11 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   status: any other JSON object is `response_invalid`, not retryable, none of its members kept. A body that is no JSON object -- a front's
   HTML page, an empty body -- is read by its status alone, and these two refusals carry the answer's status: `unavailable`, retryable, for
   a 5xx, and `unexpected_answer` for any other status.
-  `requestId` is read from an answer's `GB-Request-Id`, which no component of the product writes: it is none on every refusal, though some
-  next steps ask to report it.
+  `requestId` is what the answer's `GB-Request-Id` names, the id of that one HTTP request, by which whoever runs the installation finds its
+  line in the log ([the installation's guide](../../deploy/README.md), section 7): give it with what you report. Every answer of the core and
+  of the edge has one from 1.1 on, a success too. It is none on a refusal made before a request, where no answer came, and before a core of
+  1.0.x. A person's request (`askErasure`, `askVeto`) has an id of its own under the same name, `requestId`, in the answer's body: that one
+  names the person's request for as long as it lives, and is what `getPersonRequest` takes.
 - **After an answer the client refuses, or none**, the core may have done what the call asked, and the refusal's next step says how to go
   on: a write's says so whichever of its tries it was, whatever the last one was refused with, and so it does where a try before the last
   met the core's `deadline_exceeded` or `unavailable`, which do not say whether the write was made: `unavailable` is what a turn of the chat
