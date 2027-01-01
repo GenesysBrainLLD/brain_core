@@ -15,10 +15,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   stops every command that asks the core for anything, and the local MCP server: some went on with a session, as somebody else.
 - **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: with no format asked, help is now a person's text
   there. Any other answer stays JSON at a terminal as well.
-- **Where an account was erased or an app's end user deleted under 1.0.x, the worker rebuilds the indexes that may still hold their
-  identifiers**, once, after its first start. Nothing waits for it and no write is refused. Keep free as much disk as the largest of those
-  indexes, for as long as it lasts, some half a minute for each on ten million rows: [the installation's
-  guide](deploy/README.md#9-what-an-installation-holds-and-its-copies) prints their sizes. Going back to 1.0.3 needs no copy for it.
+- **Where a person was erased, or a project or an app's end user deleted, under 1.0.x, the worker rebuilds the indexes that may still hold
+  an account's or an end user's identifier**, once, after its first start. No write waits for it but the making of a Space (below). Keep free
+  as much disk as the largest of those indexes, for as long as it lasts, some half a minute for each on ten million rows: [the
+  installation's guide](deploy/README.md#9-what-an-installation-holds-and-its-copies) prints their sizes. Going back to 1.0.3 needs no copy
+  for it.
 - **Read `gb`'s exit status, never a line of its standard error, to know whether a command failed**: commands that succeed now say there
   what they did.
 
@@ -145,6 +146,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   row that names no other place or company; in what was written before too. Anywhere else it stays, for it may be another's. What an earlier
   erasure left is tied to no name any more, and stays as well.
 - Making a Space while the database clears up after a deletion no longer holds every other write of the installation until the clearing ends.
+  It alone waits, and where the clearing outlasts its request it is refused, `503`, as before: send it again.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
   contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.

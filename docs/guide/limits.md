@@ -739,6 +739,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   eleven minutes after its last use at the most.
 - **A stage that started before its Space was deleted may already have sent the Space's text to the masker or to its model**; its commit
   writes nothing of it.
+- **Making a Space waits while the database clears up after a deletion or an erasure**, and where that outlasts its request it is refused,
+  `503`: send it again. Every other write goes on.
 - **A deletion leaves what another row still names**: an identity or a value the project still holds elsewhere, and a type a record still
   names, with the id of the document it was made of.
 - **The identities only a deleted document's rows named stay sealed in the project's registry** until the worker's batch retires them:

@@ -1,15 +1,15 @@
-// The upkeep a deletion, or a person's erasure, asks of the worker once it has committed (core.upkeep_asks): each table of core whose
-// rows it took or rewrote vacuumed with its indexes cleaned and analyzed, and each Space whose partitions it touched with its words' index
-// rebuilt first, so that no index entry, no statistic and no word of the index keeps what it took. A VACUUM left to choose skips the
-// indexes where few rows died and passes a pinned page's dead versions: every one cleans them and waits for the pin (UPKEEP_VACUUM); none
-// under a snapshot older than the asks, which keeps them (snapshotsBefore). An ask names its roots, the tables it wrote, and the worker
-// reads off the catalog the tables their deletes reach by the keys' cascades and asks them, off the request, whose cost a catalog of many
-// Spaces' partitions would grow; a Space's partitions are left to its own ask. A deletion that takes whoever wrote the rows names them too
-// (WRITER_TAKEN), and the worker asks each index whose key says who wrote, rebuilt as no VACUUM clears it (writerIndexes.ts). One row a
-// target, every ask counted on it, its making drawn once; a run serves the asks its first claim read, their count and newest transaction
-// kept on the row while it is put off, so that no ask made since holds it; a target asked during its run due again behind every target due
-// at its end; a Space's row gone once every ask of it is served, the upkeep of this table asked with it, so that none of its dead versions,
-// index entries or statistics keeps the Space's key.
+// The upkeep a deletion, or a person's erasure, asks of the worker once it has committed (core.upkeep_asks): each table of core whose rows
+// it took or rewrote vacuumed with its indexes cleaned and analyzed, and each Space whose partitions it touched with its words' index
+// rebuilt first, so that no index entry and no word of the index keeps what it took, and no statistic but those of a table left with no
+// row, of which an ANALYZE writes none. A VACUUM left to choose skips the indexes where few rows died and passes a pinned page's dead
+// versions: every one cleans them and waits for the pin (UPKEEP_VACUUM); none under a snapshot older than the asks, which keeps them
+// (snapshotsBefore). An ask names its roots, the tables it wrote, and the worker reads off the catalog the tables their deletes reach by
+// the keys' cascades and asks them, off the request, whose cost a catalog of many Spaces' partitions would grow; a Space's partitions are
+// left to its own ask. A deletion that takes whoever wrote the rows names them too (WRITER_TAKEN), and the worker asks each index whose key
+// says who wrote, rebuilt as no VACUUM clears it (writerIndexes.ts). One row a target, every ask counted on it, its making drawn once; a
+// run serves the asks its first claim read, their count and newest transaction kept on the row while it is put off, so that no ask made
+// since holds it; a target asked during its run due again behind every target due at its end; a Space's row gone once every ask of it is
+// served, the upkeep of this table asked with it, so that none of its dead versions, index entries or statistics keeps the Space's key.
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database, Executor } from '../../../../packages/db/src/index.ts';

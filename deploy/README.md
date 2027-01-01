@@ -822,11 +822,13 @@ such a server it outlasts the block's wait: once `kubectl -n genesysbrain logs <
 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume, the older
 one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
 
-**The indexes that kept whoever was erased, from any 1.0.x**: where an account was erased or an app's end user deleted under that release,
-the worker rebuilds once, after its first start and by itself, each index that may still hold their identifiers. Nothing waits for it and
-no write is held: some half a minute an index on ten million rows, one at a time, each with as much free disk as the index it rebuilds and
+**The indexes that kept whoever was erased, from any 1.0.x**: where a person was erased, or a project or an app's end user deleted, under that
+release, the worker rebuilds once, after its first start and by itself, each index that may still hold an account's or an end user's
+identifier; what that release left does not say whether the person had an account, or the project an end user. No write waits for it but the
+making of a Space: some half a minute an index on ten million rows, one at a time, each with as much free disk as the index it rebuilds and
 about as much log (section 9, "What a deletion leaves in the database's pages", prints their sizes). The schema is as it was, and the older
-release starts on it as before.
+release starts on it as before. What that release deletes after such a way back is not asked at the next upgrade: the first erasure of an
+account, or deletion of an end user, that the new release makes then rebuilds the same indexes.
 
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
@@ -1640,8 +1642,9 @@ pages keep a deleted entry's bytes until they are written over, and so do the co
 A btree index's inner pages and the bounds of its leaves copy keys of its entries, and no VACUUM takes them: only a rebuild does. So where
 an erasure took an account, or a deletion an app's end user, the upkeep then rebuilds each index whose key may hold whoever wrote, of the
 tables that deletion took rows from, and after any deletion the index of the words of each Space it touched (`REINDEX INDEX CONCURRENTLY`):
-one at a time, no write held, one rebuild for every deletion asked before it began. A rebuild needs as much free disk as the index it
-rebuilds, for as long as it runs, and writes about as much WAL: keep free at least the size of the largest, which this prints first.
+one at a time, no write held, one rebuild for every deletion asked before it began. Only the making of a Space waits, and is refused, `503`,
+where a rebuild outlasts its request. A rebuild needs as much free disk as the index it rebuilds, for as long as it runs, and writes about
+as much WAL: keep free at least the size of the largest, which this prints first.
 
 ```sh
 kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -Atc "SELECT indexrelid::regclass, pg_size_pretty(pg_relation_size(indexrelid))

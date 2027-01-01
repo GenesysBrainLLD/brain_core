@@ -528,9 +528,9 @@ an index or a view of your own that uses pg_textsearch stops it, `cannot drop ex
 nothing changed: drop yours, start, and make it again once the product is up. And it waits for a transaction open elsewhere that has read the
 product's tables, as in a `psql` of yours.
 
-From any 1.0.x in which an account was erased or an end user deleted, the product then rebuilds, once and by itself, the indexes that may
-still hold their identifiers. Nothing waits for it: on ten million rows it takes some half a minute an index, and as much free disk, for
-as long as it lasts, as the largest of them.
+From any 1.0.x in which a person was erased, or a project or an end user deleted, the product then rebuilds, once and by itself, the indexes
+that may still hold an identifier of theirs. No write waits for it but the making of a Space: on ten million rows it takes some half a
+minute an index, and as much free disk, for as long as it lasts, as the largest of them.
 
 An upgrade leaves the masker's certificates as they are. Where they have ended, the start says so and nothing comes up: [renew
 them](#renewing-its-certificates), and the same block starts the product. A renewal is no part of an upgrade otherwise: make it once this
