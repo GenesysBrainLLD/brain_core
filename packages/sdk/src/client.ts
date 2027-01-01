@@ -21,11 +21,12 @@ import {
     type AnchorSpec, type AnchorState, type AnchorStateSnapshot, type CertificateDocument, type CompiledAnchor, type Env, type VerifiedKey,
 } from '../../client/src/anchor.ts';
 import { rendered } from '../../client/src/rendering.ts';
-import { CLIENT_MEMORY_ID, COPIES_MOST, DOCUMENT_VERSION, MAX_CONTENT_UNITS, PDF_DOCUMENT_ID, REPLACES_HEADER, copiedTags, inPageList, parsePageList, payloadTexts, selectorOf } from '../../masker-wire/src/index.ts';
+import { CLIENT_MEMORY_ID, COPIES_MOST, DOCUMENT_VERSION, MAX_CONTENT_UNITS, PDF_DOCUMENT_ID, REPLACES_HEADER, copiedTags, inPageList, inside, parsePageList, payloadTexts, selectorOf } from '../../masker-wire/src/index.ts';
 import { CONVERSATION_HEADERS, CONVERSATION_OPTIONS, conversationMemberHolds, type ConversationMember } from '../../seal/src/conversation.ts';
 import { ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, IDEMPOTENCY_KEY, MINTED_SPACE_ID } from '../../seal/src/formats.ts';
 import { ACTIONS, NOTHING_WRITTEN } from '../../surface/src/actions.ts';
-import { atPlace, resolverOf, validate, type Json } from '../../surface/src/jsonSchema.ts';
+import { atPlace, faultIn, resolverOf, validate, type Json } from '../../surface/src/jsonSchema.ts';
+import { markIssue, payloadIssue, payloadPlace, type PayloadName } from '../../surface/src/payloadForms.ts';
 import { USER_AGENT, userAgentOf } from '../../surface/src/userAgent.ts';
 import { GenesysBrainError, refusedHere, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode } from './errors.ts';
 import { CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS, type Certificates, type Inputs, type OperationId, type OperationMethodsOf, type Outputs } from './generated.ts';
@@ -1586,18 +1587,26 @@ function asJson(operation: ClientOperation, input: ClientInput, value: unknown, 
 }
 
 /**
- * A member held to its published schema before it is sealed or sent, and handed back as it will be (asJson). A sealed read's payload (the
- * masker refuses it as `envelope_invalid`, naming no member) and a body naming a Space; the refusal names it and its form, never a value: a
- * mark's by the code the core refuses it with, clear_refused.
+ * A member held to its published schema before it is sealed or sent, and handed back as it will be (asJson): a sealed payload's and a body's
+ * naming a Space. The refusal names where it is off and the form that stands there, never a value: of a sealed payload by the issue, and in
+ * the words, that the masker refuses the same with (packages/surface/src/payloadForms.ts), a mark's by the core's code, clear_refused.
  */
 function heldToSchema(operation: ClientOperation, input: ClientInput, value: unknown): Json {
     const code = input.name === 'clear' ? 'clear_refused' : 'invalid_request';
     const sent = asJson(operation, input, value, code);
     const errors = validate(sent, input.schema as Json, resolveSchema, `$.${input.name}`, 0, false);
-    if (errors.length > 0) {
-        throw refusedHere(code, 'fix_request', 'An input off its declared schema', `${operation.operationId}'s ${input.name}: ${errors.slice(0, 3).join('; ')}`, { nextStep: CLIENT_STEPS.input_off_schema });
-    }
-    return sent;
+    if (errors.length === 0) return sent;
+    const issue = operation.body === 'sealed' ? sealedIssue(operation.envelopeOp as PayloadName, input.name, sent, input.schema as Json) : null;
+    const words = issue === null ? errors.slice(0, 3).join('; ') : issue.path === `/${input.name}` && issue.position === undefined ? issue.message : `${issue.path}: ${issue.message}`;
+    throw refusedHere(code, 'fix_request', 'An input off its declared schema', `${operation.operationId}'s ${input.name}: ${words}`,
+        { nextStep: CLIENT_STEPS.input_off_schema, ...(issue === null ? {} : { problem: { issues: [issue] } }) });
+}
+
+/** Where a sealed payload's member is off its published schema, as the masker's reader says it; null for an input no payload holds, the header's own. */
+function sealedIssue(of: PayloadName, name: string, sent: Json, schema: Json): { readonly path: string; readonly code: string; readonly message: string; readonly position?: number } | null {
+    const place = payloadPlace(of, { [name]: sent }, inside(name, faultIn(sent, schema, resolveSchema)) ?? { at: [name] });
+    if (place.path === '') return null;
+    return name === 'clear' ? { message: '', ...markIssue('invalid') } : payloadIssue(of, place);
 }
 
 /**

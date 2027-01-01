@@ -18,6 +18,7 @@ import { OTHER_PROJECT_IDS, OTHER_SPACE_IDS, projectIdOf } from '../../packages/
 import { PROBLEMS, SCHEMAS } from '../../packages/sdk/src/generated.ts';
 import { CLIENT_PROBLEMS, CLIENT_STEPS } from '../../packages/surface/src/index.ts';
 import type { Json } from '../../packages/surface/src/jsonSchema.ts';
+import { PAYLOAD_FORMS } from '../../packages/surface/src/payloadForms.ts';
 import { invokedAsScript } from '../script.ts';
 import { WORKER_OUTCOMES } from '../surface/workerOutcomes.ts';
 
@@ -1301,11 +1302,20 @@ type RefusalCase = {
     readonly canary?: string;
     /** The refusal's detail, the same in both languages. */
     readonly detail?: string;
+    /** The issues its problem holds: a sealed payload's member off its form, as the masker refuses the same. */
+    readonly issues?: Json;
     /** The cause whose step the refusal says (the clients' CLIENT_STEPS), where its code's step reads what it does not carry; else its code's. */
     readonly cause?: string;
     /** The input as a JSON text, each language reading it with its own parser: its members in the order its text writes them. */
     readonly text?: string;
 };
+
+/** What an issue says of a member its object does not declare. */
+const notDeclared = (position: number): string => `the member at place ${position}, from 0, is none the object declares`;
+/** What a refusal of a sealed payload's member says: its issue, and its place and words in the detail, the member's own place left unsaid. */
+const memberOff = (operationId: string, member: string, issue: { readonly path: string; readonly code: string; readonly message: string; readonly position?: number }): Pick<RefusalCase, 'detail' | 'issues' | 'cause'> => ({
+    detail: `${operationId}'s ${member}: ${issue.path === `/${member}` && issue.position === undefined ? '' : `${issue.path}: `}${issue.message}`, issues: [{ ...issue }], cause: 'input_off_schema',
+});
 
 /** A name in each of four scripts, of no input and no operation of the surface: what a refusal names by its place, never as written. */
 const FOUR_SCRIPTS = [['Latin', 'velmorande'], ['Cyrillic', 'тевашорн'], ['Han', '泽瓦洛岚'], ['Arabic', 'زيفالورن']] as const;
@@ -1388,7 +1398,26 @@ function refusalCases(): RefusalCase[] {
         // A member a sealed input's schema does not declare, by its place among the object's members, as both SDKs' validators name it.
         ...FOUR_SCRIPTS.map(([script, name]): RefusalCase => ({
             name: `a replacement's member its schema does not declare, named in ${script}`, ...ingest({ replaces: { document: `doc_${'ab'.repeat(16)}`, because: 'changed', [name]: `${name}-TEST-value` } }),
-            expected: invalid, canary: name, detail: 'ingestMemory\'s replaces: $.replaces: the member at place 2, from 0, is not allowed', cause: 'input_off_schema',
+            expected: invalid, canary: name, ...memberOff('ingestMemory', 'replaces', { path: '/replaces', code: 'unrecognized_keys', message: notDeclared(2), position: 2 }),
+        })),
+        // A sealed payload's member off its form, by the place and in the words the masker refuses it with: an item of a list, one under a name
+        // of the caller's own, one of a union's forms, and the number a text stands for.
+        ...([
+            ['a search\'s Space of no form, the second', 'search', { spaces: [SPACE_ID, 'velmorande'], question: 'TEST' }, 'spaces', { path: '/spaces/1', message: PAYLOAD_FORMS.search['/spaces/*']! }],
+            ['a search\'s size past its bound', 'search', { spaces: [SPACE_ID], question: 'TEST', limit: 11 }, 'limit', { path: '/limit', message: PAYLOAD_FORMS.search['/limit']! }],
+            ['a search\'s field none names', 'search', { spaces: [SPACE_ID], question: 'TEST', fields: ['text', 'velmorande'] }, 'fields', { path: '/fields', message: PAYLOAD_FORMS.search['/fields']! }],
+            ['a tool\'s document of no form, the second of a filter\'s list', 'toolRecords', { spaces: [SPACE_ID], type: 'agreement', where: { doc: [`doc_${'ab'.repeat(16)}`, 'velmorande'] } }, 'where',
+                { path: '/where/doc/1', message: PAYLOAD_FORMS.records['/where/doc/*']! }],
+            ['a filter\'s value under a name of the caller\'s own', 'toolRecords', { spaces: [SPACE_ID], type: 'agreement', where: { role: 'TEST', velmorande: ['TEST'] } }, 'where',
+                { path: '/where', position: 1, message: `the member at place 1, from 0: ${PAYLOAD_FORMS.records['/where/{}']!}` }],
+            ['a cell\'s text under a column\'s name of the caller\'s own', 'toolRecords', { spaces: [SPACE_ID], type: 'table_line', where: { cell: { velmorande: null } } }, 'where',
+                { path: '/where/cell', position: 0, message: `the member at place 0, from 0: ${PAYLOAD_FORMS.records['/where/cell/{}']!}` }],
+            ['a plan\'s operand of no form', 'toolPrivate', { spaces: [SPACE_ID], steps: [{ op: 'sum', values: ['1', 'velmorande'] }] }, 'steps', { path: '/steps/0/values/1', message: PAYLOAD_FORMS.private['/steps/*/values/*']! }],
+            ['a listed row with no label', 'toolPrivate', { spaces: [SPACE_ID], steps: [{ op: 'count', rows: [{ id: 'velmorande', value: '1' }] }] }, 'steps', { path: '/steps/0/rows/0/label', message: PAYLOAD_FORMS.private['/steps/*/rows/*/label']! }],
+            ['a turn\'s speaker of no name', 'sendMessage', { spaceId: SPACE_ID, conversationId: CONVERSATION_ID, want: 'rows', text: 'TEST', speaker: 'velmorande' }, 'speaker', { path: '/speaker', message: PAYLOAD_FORMS.chat['/speaker']! }],
+        ] as const).map(([what, operationId, input, member, issue]): RefusalCase => ({
+            name: `${what}: refused at its place and in the masker's words`, operationId, credential: apiKey, input: { projectId: PROJECT, ...input } as Readonly<Record<string, Json>>, expected: invalid, canary: 'velmorande',
+            ...memberOff(operationId, member, { code: 'payload_invalid', ...issue }),
         })),
         // An input the operation requires, missing; one the client mints for the call, given; a key the client holds, given as a JWK alone; a
         // sealed read naming no Space: each refused by its cause's step.
@@ -1441,12 +1470,12 @@ function refusalCases(): RefusalCase[] {
             ...ingest({ content: unitsLong(MAX_CONTENT_UNITS + 1) }), expected: { code: 'content_too_long', action: 'fix_request' },
             detail: `ingestMemory's content is ${MAX_CONTENT_UNITS + 1} UTF-16 code units, past the bound of ${MAX_CONTENT_UNITS}` },
         { name: 'a typed write\'s type off its schema, which its selector restates: refused by its name before any request', ...ingest({ type: { id: 'TEST-type', version: 1 } }),
-            expected: invalid, detail: 'ingestMemory\'s type: $.type.id: does not match ^typ_[a-f0-9]{24}$', cause: 'input_off_schema' },
+            expected: invalid, ...memberOff('ingestMemory', 'type', { path: '/type', code: 'payload_invalid', message: PAYLOAD_FORMS.ingest['/type']! }) },
         ...([
             ['want', 'sendMessage', { want: 'TEST' }, '$.want: not one of [\'rows\', \'answer\', \'reason\']'], ['publish', 'sendMessage', { want: 'rows', publish: 'TEST' }, '$.publish: does not match ^[89a-f][0-9a-f]{31}$'],
             ['zone', 'sendMessage', { want: 'rows', zone: 841 }, '$.zone: above 840'], ['message', 'sendMessage', { want: 'rows', message: 'TEST' }, '$.message: does not match ^[0-7][a-f0-9]{31}$'],
             ['limit', 'readHistory', { limit: 0 }, '$.limit: below 1'], ['cursor', 'readHistory', { cursor: 'TEST' }, '$.cursor: does not match ^[1-9][0-9]{0,9}$'],
-            ['consent', 'readHistory', { consent: { mode: 'clear', velmorande: 'TEST' } }, '$.consent: the member at place 1, from 0, is not allowed'],
+            ['consent', 'readHistory', { consent: { mode: 'clear', velmorande: 'TEST' } }, `/consent: ${notDeclared(1)}`],
         ] as const).map(([member, operationId, over, said]): RefusalCase => ({
             name: `a conversation's ${member} off its schema: refused by its name before any request, never the header's member`, operationId, credential: apiKey,
             input: { projectId: PROJECT, spaceId: SPACE_ID, conversationId: CONVERSATION_ID, ...(operationId === 'sendMessage' ? { text: 'TEST' } : {}), ...over },
@@ -1468,8 +1497,7 @@ function refusalCases(): RefusalCase[] {
                     cause: 'input_unknown' },
                 { name: `a replacement's members its schema does not declare, one named in ${script} before one named by an array index, read from a JSON text`,
                     operationId: 'ingestMemory', credential: apiKey, input: JSON.parse(replacing) as Readonly<Record<string, Json>>, text: replacing, expected: invalid, canary: name,
-                    detail: 'ingestMemory\'s replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed',
-                    cause: 'input_off_schema' },
+                    ...memberOff('ingestMemory', 'replaces', { path: '/replaces', code: 'unrecognized_keys', message: notDeclared(0), position: 0 }) },
             ];
         }),
         // An object's own names, which no table of operations holds: refused as any name it does not hold, never thrown past the SDK.

@@ -134,8 +134,9 @@ export class GenesysBrainError extends Error {
 
 /**
  * A refusal of the client's own, made before any request or after an answer it cannot take: its code one the clients' tables hold, and
- * its next step its cause's where the code's reads what it does not carry (CLIENT_STEPS); the answer's request id where one came.
+ * its next step its cause's where the code's reads what it does not carry (CLIENT_STEPS); the answer's request id where one came; and the
+ * issues of an input off its form, in `problem`, as the core's refusal of it would name them.
  */
-export function refusedHere(code: RefusalCode, action: ProblemAction, title: string, detail?: string, more: Pick<GenesysBrainErrorInit, 'nextStep' | 'requestId'> = {}): GenesysBrainError {
+export function refusedHere(code: RefusalCode, action: ProblemAction, title: string, detail?: string, more: Pick<GenesysBrainErrorInit, 'nextStep' | 'requestId' | 'problem'> = {}): GenesysBrainError {
     return new GenesysBrainError({ code, action, retryable: false, title, status: null, ...(detail === undefined ? {} : { detail }), ...more });
 }

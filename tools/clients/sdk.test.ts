@@ -124,7 +124,7 @@ test('@lesson an envelope\'s member off its schema is refused by its name before
     const answered = world.h.answered.length;
     await assert.rejects(agent.search({ projectId, question: 'What did I sign?', spaces: [spaceId], consent: { mode: 'clear', model: 'tessa-coppervale' } } as never), (error: unknown) =>
         error instanceof GenesysBrainError && error.code === 'invalid_request' && error.action === 'fix_request' && error.nextStep === CLIENT_STEPS.input_off_schema
-        && error.detail === "search's consent: $.consent: the member at place 1, from 0, is not allowed" && !/coppervale|model/.test(`${error.message} ${JSON.stringify(error)}`));
+        && error.detail === "search's consent: /consent: the member at place 1, from 0, is none the object declares" && !/coppervale|model/.test(`${error.message} ${JSON.stringify(error)}`));
     assert.equal(world.h.answered.length, answered, 'no request reaches the core, the certificates\' read among them');
 });
 
@@ -183,7 +183,8 @@ test('@lesson an ingest\'s speaker, source, publication or replacement, or a sea
     ];
     for (const [member, call] of cases) {
         await assert.rejects(call(), (error: unknown) => error instanceof GenesysBrainError && error.code === 'invalid_request' && error.action === 'fix_request'
-            && error.message.includes(`'s ${member}: $.${member}`) && !/Coppervale/.test(`${error.message} ${JSON.stringify(error)}`), member);
+            && (error.problem?.issues as ReadonlyArray<{ readonly path: string }>)[0]!.path.startsWith(`/${member}`) && error.detail!.includes(`'s ${member}: `)
+            && !/Coppervale/.test(`${error.message} ${JSON.stringify(error)}`), member);
     }
     assert.deepEqual(world.h.answered.filter((a) => /\/(search|memories)$/u.test(a.path ?? '')), [], 'nothing sealed reaches the core');
 });

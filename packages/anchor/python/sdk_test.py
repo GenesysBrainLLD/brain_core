@@ -697,6 +697,8 @@ class Refusals(unittest.TestCase):
             self.assertEqual({"code": raised.code, "action": raised.action, "status": raised.status}, {**case["expected"], "status": None})
             if "detail" in case:
                 self.assertEqual(raised.detail, case["detail"], "the detail, as the other language says it")
+            if "issues" in case:
+                self.assertEqual(raised.problem, {"issues": case["issues"]}, "the issue, as the other language and the masker say it")
             self.assertEqual(raised.next_step, step_of(raised, case.get("cause")), "its cause's step, or its code's where that one holds")
             says_its_step(self, raised)
             self.assertEqual(len(script.sent) + script.certificate_reads, 0, "refused before any request")
@@ -1393,7 +1395,7 @@ class SealedInputs(unittest.TestCase):
                     with self.assertRaises(GenesysBrainError, msg=case["name"]) as raised:
                         call()
                     self.assertEqual(raised.exception.code, "invalid_request", case["name"])
-                    self.assertRegex(raised.exception.detail, r"^tool(?:Records|Entity)'s cursor: \$\.cursor\[0\]: matches 0 branches of oneOf, not one: does not match \^\(\?:space_", case["name"])
+                    self.assertRegex(raised.exception.detail, r"^tool(?:Records|Entity)'s cursor: /cursor/0: A whole number or a key as the next_cursor gave it, ", case["name"])
                     self.assertNotIn(case["id"], raised.exception.detail, case["name"])
         self.assertEqual(recorder.sent, [], "no request sent")
 
@@ -1408,7 +1410,7 @@ class SealedInputs(unittest.TestCase):
             with self.assertRaises(GenesysBrainError, msg=repr(value)) as raised:
                 client.tool_unit_history(project_id=PROJECT_ID, spaces=[SPACE_ID], record=value)
             self.assertEqual(raised.exception.code, "invalid_request", repr(value))
-            self.assertRegex(raised.exception.detail, r"^toolUnitHistory's record: \$\.record\[[01]\]: does not match ", repr(value))
+            self.assertRegex(raised.exception.detail, r"^toolUnitHistory's record: A record's id as a reply gives it, \[its Space, its id\]", repr(value))
         self.assertEqual(recorder.sent, [], "no request sent")
         for value in ([SPACE_ID, record], (SPACE_ID, record)):
             with self.assertRaises(GenesysBrainError, msg=repr(value)) as raised:
@@ -1803,7 +1805,8 @@ def _texts(node):
 
 def _codes_made(path):
     """The codes a module's refusals are made with: each maker's first argument where it gives a text, or a name a text is assigned to in
-    its function; and the code of each problem written as a dict. What a caller's name holds is walked where it is made."""
+    its function; and the code of each problem written as a dict, an issue's, which has a path, aside. What a caller's name holds is walked
+    where it is made."""
     made = []
     for scope in [node for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]:
         assigned = collections.defaultdict(list)
@@ -1815,7 +1818,7 @@ def _codes_made(path):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _MAKERS and node.args:
                 first = node.args[0]
                 made += _texts(first) or (assigned.get(first.id, []) if isinstance(first, ast.Name) else [])
-            if isinstance(node, ast.Dict):
+            if isinstance(node, ast.Dict) and not any(isinstance(key, ast.Constant) and key.value == "path" for key in node.keys):
                 made += [text for key, value in zip(node.keys, node.values) if isinstance(key, ast.Constant) and key.value == "code" for text in _texts(value)]
     return made
 
@@ -1844,7 +1847,7 @@ class NextSteps(unittest.TestCase):
         """@lesson -- red with the SDK's own refusals saying their code's step, which reads an issue none of them carries (genesysbrain/client.py):
         each refused_here of such a code gives its cause's step (CLIENT_STEPS), each GenesysBrainError of one carries its issues"""
         reading = sorted(code for code, entry in PROBLEMS.items() if re.search(r"\bissues?\b", entry["nextStep"]))
-        self.assertEqual(reading, ["clear_refused", "invalid_request", "records_invalid"])
+        self.assertEqual(reading, ["clear_refused", "envelope_invalid", "invalid_request", "records_invalid"])
         tree = ast.parse(pathlib.Path(HERE, "genesysbrain", "client.py").read_text(encoding="utf-8"))
         made, missing = set(), set()
         for scope in [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]:
@@ -1937,7 +1940,7 @@ class SearchAnswers(unittest.TestCase):
                 client.search(project_id=PROJECT_ID, question="What did I pay?", spaces=[SPACE_ID], consent={"mode": "clear", "model": model})
             error = raised.exception
             self.assertEqual((error.code, error.action, error.status), ("invalid_request", "fix_request", None), model)
-            self.assertEqual(error.detail, "search's consent: $.consent: the member at place 1, from 0, is not allowed", model)
+            self.assertEqual(error.detail, "search's consent: /consent: the member at place 1, from 0, is none the object declares", model)
             self.assertEqual(error.next_step, CLIENT_STEPS["input_off_schema"], model)
             self.assertNotRegex(f"{error} {error.detail} {error.title}", "(?i)coppervale|500\\.00|model", model)
         self.assertEqual(reads, [], "no request, the certificates' read among them")
@@ -1996,7 +1999,7 @@ class SearchAnswers(unittest.TestCase):
                 call()
             error = raised.exception
             self.assertEqual((error.code, error.action, error.status), ("invalid_request", "fix_request", None), member)
-            self.assertIn(f": $.{member}", error.detail, member)
+            self.assertTrue(error.problem["issues"][0]["path"].startswith(f"/{member}"), error.problem)
             self.assertNotRegex(f"{error} {error.detail} {error.title}", "Coppervale", member)
         self.assertEqual(sent, [], "nothing sent to the core")
 

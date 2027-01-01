@@ -23088,7 +23088,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "envelope_invalid": {
   "action": "fix_request",
-  "nextStep": "Seal the request again as the clients seal it, its header and its payload the operation's.",
+  "nextStep": "Where its issues name a place, give what stands there in the form they say, and seal the request again; where they name none, seal it as the clients seal it, its header and its payload the operation's.",
   "retryable": false,
   "status": 400
  },

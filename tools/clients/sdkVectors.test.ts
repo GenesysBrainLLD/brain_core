@@ -338,7 +338,7 @@ type Behaviour = {
     readonly refusals: ReadonlyArray<{
         readonly name: string; readonly operationId: string; readonly credential: CredentialVector | null; readonly input: Record<string, Json>; readonly paginate?: true;
         readonly options?: Json; readonly typescript?: true; readonly unanchored?: true; readonly certificates?: true;
-        readonly expected: { readonly code: string; readonly action: string }; readonly canary?: string; readonly detail?: string; readonly cause?: ClientCause;
+        readonly expected: { readonly code: string; readonly action: string }; readonly canary?: string; readonly detail?: string; readonly issues?: Json; readonly cause?: ClientCause;
         readonly text?: string;
     }>;
     readonly clients: ReadonlyArray<{
@@ -721,6 +721,7 @@ for (const c of behaviour.refusals) {
             assert.ok(error instanceof GenesysBrainError, `the SDK's own refusal: ${String(error)}`);
             assert.deepEqual({ code: error.code, action: error.action, status: error.status }, { ...c.expected, status: null });
             if (c.detail !== undefined) assert.equal(error.detail, c.detail, 'the detail, as the other language says it');
+            if (c.issues !== undefined) assert.deepEqual(error.problem, { issues: c.issues }, 'the issue, as the other language and the masker say it');
             assert.equal(error.nextStep, stepOf(error, c.cause), 'its cause\'s step, or its code\'s where that one holds');
             assertSaysItsStep(error);
             assert.equal(sent.length + certificateReads(), 0, 'refused before any request');

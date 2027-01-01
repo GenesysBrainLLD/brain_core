@@ -73,10 +73,11 @@ def step_of_code(code, answered):
     return CLIENT_PROBLEMS[code]["nextStep"] if code in CLIENT_PROBLEMS and not answered else None
 
 
-def refused_here(code, action, title, detail=None, next_step=None, request_id=None):
+def refused_here(code, action, title, detail=None, next_step=None, request_id=None, problem=None):
     """A refusal of the client's own, made before any request or after an answer it cannot take: its next step its cause's where the
-    code's reads what it does not carry (CLIENT_STEPS), and the answer's request id where one came."""
-    return GenesysBrainError(code, action, False, title, None, detail, request_id=request_id, next_step=next_step)
+    code's reads what it does not carry (CLIENT_STEPS), the answer's request id where one came, and the issues of an input off its form, in
+    `problem`, as the core's refusal of it would name them."""
+    return GenesysBrainError(code, action, False, title, None, detail, request_id=request_id, next_step=next_step, problem=problem)
 
 
 __all__ = ["ACTIONS", "GenesysBrainError", "refused_here", "step_of_code"]

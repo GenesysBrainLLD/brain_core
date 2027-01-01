@@ -18265,7 +18265,15 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 2, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 2, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 2, from 0, is none the object declares",
+     "position": 2
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18291,7 +18299,15 @@
     "action": "fix_request"
    },
    "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 2, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 2, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 2, from 0, is none the object declares",
+     "position": 2
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18317,7 +18333,15 @@
     "action": "fix_request"
    },
    "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 2, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 2, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 2, from 0, is none the object declares",
+     "position": 2
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18343,7 +18367,329 @@
     "action": "fix_request"
    },
    "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 2, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 2, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 2, from 0, is none the object declares",
+     "position": 2
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a search's Space of no form, the second: refused at its place and in the masker's words",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb",
+     "velmorande"
+    ],
+    "question": "TEST"
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "search's spaces: /spaces/1: A Space's id, space_ and 24 lowercase hex, as the server mints it",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/spaces/1",
+     "message": "A Space's id, space_ and 24 lowercase hex, as the server mints it"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a search's size past its bound: refused at its place and in the masker's words",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "question": "TEST",
+    "limit": 11
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "search's limit: A whole number from 1 to 10",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/limit",
+     "message": "A whole number from 1 to 10"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a search's field none names: refused at its place and in the masker's words",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "question": "TEST",
+    "fields": [
+     "text",
+     "velmorande"
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "search's fields: 1 to 20 of a row's fields, each once: spaceId, documentId, ordinal, page, score, text, isTable, brief, writtenAt, order, source, speaker, mine, app, host, version, day, dayIs, displaced, alsoSaid",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/fields",
+     "message": "1 to 20 of a row's fields, each once: spaceId, documentId, ordinal, page, score, text, isTable, brief, writtenAt, order, source, speaker, mine, app, host, version, day, dayIs, displaced, alsoSaid"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a tool's document of no form, the second of a filter's list: refused at its place and in the masker's words",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "agreement",
+    "where": {
+     "doc": [
+      "doc_abababababababababababababababab",
+      "velmorande"
+     ]
+    }
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolRecords's where: /where/doc/1: A document's id, doc_ and 32 lowercase hex, as a reply names it",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/where/doc/1",
+     "message": "A document's id, doc_ and 32 lowercase hex, as a reply names it"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a filter's value under a name of the caller's own: refused at its place and in the masker's words",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "agreement",
+    "where": {
+     "role": "TEST",
+     "velmorande": [
+      "TEST"
+     ]
+    }
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolRecords's where: /where: the member at place 1, from 0: A text or a number",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/where",
+     "position": 1,
+     "message": "the member at place 1, from 0: A text or a number"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a cell's text under a column's name of the caller's own: refused at its place and in the masker's words",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "table_line",
+    "where": {
+     "cell": {
+      "velmorande": null
+     }
+    }
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolRecords's where: /where/cell: the member at place 0, from 0: A text, a list of texts, one at least, or a number",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/where/cell",
+     "position": 0,
+     "message": "the member at place 0, from 0: A text, a list of texts, one at least, or a number"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a plan's operand of no form: refused at its place and in the masker's words",
+   "operationId": "toolPrivate",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "steps": [
+     {
+      "op": "sum",
+      "values": [
+       "1",
+       "velmorande"
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolPrivate's steps: /steps/0/values/1: An amount's tag as a reply writes it, - before it allowed; a plain number; or {step: n}, a step before this one",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/steps/0/values/1",
+     "message": "An amount's tag as a reply writes it, - before it allowed; a plain number; or {step: n}, a step before this one"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a listed row with no label: refused at its place and in the masker's words",
+   "operationId": "toolPrivate",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "steps": [
+     {
+      "op": "count",
+      "rows": [
+       {
+        "id": "velmorande",
+        "value": "1"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolPrivate's steps: /steps/0/rows/0/label: A text of at most 400 characters",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/steps/0/rows/0/label",
+     "message": "A text of at most 400 characters"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
+   "name": "a turn's speaker of no name: refused at its place and in the masker's words",
+   "operationId": "sendMessage",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "conversationId": "conv_0a1b2c3d4e5f0a1b2c3d4e5f",
+    "want": "rows",
+    "text": "TEST",
+    "speaker": "velmorande"
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "sendMessage's speaker: One of person, agent",
+   "issues": [
+    {
+     "code": "payload_invalid",
+     "path": "/speaker",
+     "message": "One of person, agent"
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18810,7 +19156,14 @@
     "code": "invalid_request",
     "action": "fix_request"
    },
-   "detail": "ingestMemory's type: $.type.id: does not match ^typ_[a-f0-9]{24}$",
+   "detail": "ingestMemory's type: {id: typ_ and 24 lowercase hex, version: a whole number from 1}, a typed write's: its records beside it, and neither content nor provenance",
+   "issues": [
+    {
+     "path": "/type",
+     "code": "payload_invalid",
+     "message": "{id: typ_ and 24 lowercase hex, version: a whole number from 1}, a typed write's: its records beside it, and neither content nor provenance"
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -18967,7 +19320,7 @@
     "code": "invalid_request",
     "action": "fix_request"
    },
-   "detail": "readHistory's consent: $.consent: the member at place 1, from 0, is not allowed",
+   "detail": "readHistory's consent: /consent: the member at place 1, from 0, is none the object declares",
    "cause": "input_off_schema",
    "canary": "velmorande"
   },
@@ -19040,7 +19393,15 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares",
+     "position": 0
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -19091,7 +19452,15 @@
     "action": "fix_request"
    },
    "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares",
+     "position": 0
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -19142,7 +19511,15 @@
     "action": "fix_request"
    },
    "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares",
+     "position": 0
+    }
+   ],
    "cause": "input_off_schema"
   },
   {
@@ -19193,7 +19570,15 @@
     "action": "fix_request"
    },
    "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
-   "detail": "ingestMemory's replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed",
+   "detail": "ingestMemory's replaces: /replaces: the member at place 0, from 0, is none the object declares",
+   "issues": [
+    {
+     "path": "/replaces",
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares",
+     "position": 0
+    }
+   ],
    "cause": "input_off_schema"
   },
   {

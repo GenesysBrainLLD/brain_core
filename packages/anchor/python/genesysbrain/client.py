@@ -42,14 +42,15 @@ from genesysbrain_client.document import CLIENT_MEMORY_ID, DOCUMENT_VERSION, MAX
 from genesysbrain_client.envelope import CONVERSATION_FORMS, CONVERSATION_HEADERS, CONVERSATION_OPTIONS
 from genesysbrain_anchor import within_depth
 from genesysbrain_client.formats import (
-    ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, COPIES_MOST, IDEMPOTENCY_KEY, MINTED_SPACE_ID, at_place, copied_tags, member_order, payload_texts,
+    ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, COPIES_MOST, IDEMPOTENCY_KEY, MINTED_SPACE_ID, at_place, copied_tags, member_order, payload_texts, whole_number,
 )
 from genesysbrain_client.reply import parse_json
 
 from .errors import ACTIONS, GenesysBrainError, refused_here
 from .generated import CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS
+from .payload_forms import payload_issue, payload_place
 from .secret import Secret, know_secret
-from .validate import pattern_finds, resolver_of, validate
+from .validate import fault_in, pattern_finds, resolver_of, validate
 
 # What a refusal of an encrypted reply says, by its code: a code of the client's, after the answer, which the core made.
 _REPLY_TITLES = {
@@ -962,32 +963,30 @@ def _as_json(operation, entry, value, code="invalid_request"):
 
 
 def _held_to_schema(operation, entry, value):
-    """A member held to its published schema before it is sealed or sent, and handed back as it will be (_as_json). A sealed read's
-    payload, which the masker refuses off its forms as the envelope's (envelope_invalid), naming no member, and a body naming a Space; here
-    the refusal names it and its form, never a name it was given: a search's mark by the code the core refuses it with, clear_refused."""
+    """A member held to its published schema before it is sealed or sent, and handed back as it will be (_as_json): a sealed payload's and a
+    body's naming a Space. The refusal names where it is off and the form that stands there, never a name it was given: of a sealed payload by
+    the issue, and in the words, that the masker refuses the same with (payload_forms.py), a mark's by the core's code, clear_refused."""
     code = "clear_refused" if entry["name"] == "clear" else "invalid_request"
     sent = _as_json(operation, entry, value, code)
     errors = validate(sent, entry["schema"], _RESOLVE, f"$.{entry['name']}", 0, client=True)
-    if errors:
-        raise refused_here(
-            code, "fix_request", "An input off its declared schema", f"{operation['operationId']}'s {entry['python']}: {'; '.join(errors[:3])}", next_step=CLIENT_STEPS["input_off_schema"],
-        )
-    return sent
+    if not errors:
+        return sent
+    issue = _sealed_issue(operation["envelopeOp"], entry["name"], sent, entry["schema"]) if operation["body"] == "sealed" else None
+    words = "; ".join(errors[:3]) if issue is None else issue["message"] if issue["path"] == f"/{entry['name']}" and "position" not in issue else f"{issue['path']}: {issue['message']}"
+    raise refused_here(
+        code, "fix_request", "An input off its declared schema", f"{operation['operationId']}'s {entry['python']}: {words}", next_step=CLIENT_STEPS["input_off_schema"],
+        problem=None if issue is None else {"issues": [issue]},
+    )
 
 
-def _held_integers(operation, entry, value):
-    """A member the core or the masker holds, sent as given but for its integers: a float where its schema declares an integer, a whole
-    one among them, which json writes with its point and the core would read as an integer, refused by its place, as a held member's is;
-    every other fault left to the core, as the TypeScript SDK leaves it. Handed back as it will be (_as_json)."""
-    sent = _as_json(operation, entry, value)
-    at = f"$.{entry['name']}"
-    errors = validate(sent, entry["schema"], _RESOLVE, at, 0, client=True)
-    if errors and not validate(sent, entry["schema"], _RESOLVE, at):
-        raise refused_here(
-            "invalid_request", "fix_request", "An input off its declared schema", f"{operation['operationId']}'s {entry['python']}: {'; '.join(errors[:3])}",
-            next_step=CLIENT_STEPS["input_off_schema"],
-        )
-    return sent
+def _sealed_issue(of, name, sent, schema):
+    """Where a sealed payload's member is off its published schema, as the masker's reader says it; None for an input no payload holds, the
+    header's own. The twin of the TypeScript SDK's sealedIssue."""
+    at, stray = fault_in(sent, schema, _RESOLVE)
+    place = payload_place(of, {name: sent}, ((name, *at), stray))
+    if place["path"] == "":
+        return None
+    return {"path": "/clear", "code": "invalid", "message": payload_issue(of, {"path": "/clear", "code": "invalid"})["message"]} if name == "clear" else payload_issue(of, place)
 
 
 def _target_of(operation, values):
