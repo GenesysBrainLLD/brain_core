@@ -111,9 +111,10 @@ test('another key of the same app, issued on its own, after a stop: it resumes t
 test('@lesson a run that sends the pages left after a stop under another key of the app cannot follow the page that the first key sent: its wait ends 5, job_not_found, and says that the whole document was sent, under which id, not to send it again, and by which key its jobs are followed; that line, under that key, follows them', async (t) => {
     const world = await clientsWorld(t);
     const { projectId, agent } = await personMakesAgent(world);
-    const worker = await world.worker(t);
     const document = documentFile(world);
     const stop = await stoppedAfterPageOne(world, document, agent);
+    // Once the masker is back: page one's stages ask it too, and one that met it gone would fail.
+    const worker = await world.worker(t);
     const file = join(world.home, 'second.env');
     ok(await world.gb(['--admin', 'keys', 'create', '--operations', 'ingest', '--out', file]), 'a second key of the app, in a file');
     const first = stop.ingested[0]!.jobId;
