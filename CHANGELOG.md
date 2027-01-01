@@ -33,8 +33,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   json`, help is JSON as before.
 - A command's help in JSON names the flags every command takes too, `globalFlags`.
 - **A document sent whole from the command line**, `gb memories ingest --document <path> --whole`: its pages are one version, which takes
-  the document's place once all of it is written; the pages that the file no longer has go. Keep the `sourceDoc` that it prints, for the
-  next edition. Cut short, the same line run again within a week completes it, unless a newer edition came.
+  the document's place once all of it is written; pages that the file no longer has go. Cut short, the same line completes it within a
+  week, with the same key.
 - **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is
   its first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
   ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. It is 0 too where a later version of the document
@@ -66,9 +66,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 - `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records may go on.
 - **Pages sent one after another have one brief, asked for after the last**, or five minutes after a page that no other follows. `gb
-  memories ingest --document` and the SDKs' `ingestDocument` say by themselves that others follow; a program of several calls says it with
-  `pagesFollow`, `pages_follow` in Python, or the header `GB-Pages-Follow: true`. Nothing changes for a page by itself, a document sent
-  whole or a client of 1.0.x.
+  memories ingest --document` and the SDKs' `ingestDocument` say that others follow; a program of several calls says it with `pagesFollow`,
+  `pages_follow` in Python, or the header `GB-Pages-Follow: true`. Nothing changes for a page by itself, a document sent whole or a client
+  of 1.0.x.
 - An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
   so, with which, and to unset it or have it name a file.
 - The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.
@@ -127,10 +127,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   records without it.
 - **A document sent whole by an SDK lost pages in silence where it was resumed after a week, or beside a newer edition.** The pages of a
   version that is over are now taken into none, and each answer says `version` 0: look at it after a resumption.
-- `gb memories ingest --document`, refused for a version of the document that is open, names a line that it takes, and how many pages that
-  line sends again.
-- Where another key of the app sent the pages before a stop, `--wait` says that the document was sent, not to send it again, and which key
-  follows its jobs.
+- `gb memories ingest --document`, refused for a version that is open, names a line that it takes, and how many pages it sends again.
+- `--wait`, ended by a page that another key sent, says that the document was sent, and which key follows it.
 
 ## [1.0.3] - 2026-12-30
 
