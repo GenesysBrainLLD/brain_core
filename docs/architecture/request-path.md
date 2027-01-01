@@ -64,9 +64,10 @@ declaration, and fails its generation the same way.
 
 ### Before a route runs
 
-Node's parser answers some requests before the listener sees them: 400 for a malformed request, 431 for headers past `maxHeaderBytes`,
-413 for chunk extensions past Node's bound, 408 for headers that never finish. Those answers carry no problem and no `no-store`: the
-core sets no `clientError` handler.
+Node's parser refuses some requests before the listener sees them: 400 for a malformed request, 431 for headers past `maxHeaderBytes`,
+413 for chunk extensions past Node's bound, 408 for headers that never finish. The core answers them, and so does the edge, as Node would
+(`clientError`; `answerUnread`, `packages/line-writer/src/requestId.ts`), with the request's id beside and its line in the log: they carry
+no problem and no `no-store`.
 
 Then the listener, in this order:
 1. A connection's requests reach their routes one at a time. No request read behind an answer that closes the connection reaches one.

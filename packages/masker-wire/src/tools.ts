@@ -12,8 +12,9 @@ import { DOCUMENT_ID } from './completion.ts';
 import { SOURCES, WRITERS_MOST } from './edge.ts';
 
 /**
- * What a member holds, which the masker holds it to before anything reaches the core, and how it reads it: MASKED_KINDS masked as a
- * question's (an identity one text, a tag as written whole; a column's name too), every other kind as written once held to its form.
+ * What a member holds, which the masker holds it to before anything reaches the core, and how it reads it: MASKED_KINDS masked, what a
+ * filter asks of a field or of a column as its rows write it and any other text as a question's (an identity one text, a tag as written
+ * whole; a column's name too), every other kind as written once held to its form.
  */
 export type MemberKind = 'identity' | 'words' | 'wordsOrList' | 'document' | 'documents' | 'type' | 'whole' | 'wholes' | 'period' | 'choice' | 'cursor'
     | 'record' | 'fieldValues' | 'contains' | 'cells' | 'filters' | 'plan' | 'writers';

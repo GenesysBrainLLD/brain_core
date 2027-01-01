@@ -60,9 +60,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   written over: the one that kept the session is left to you to delete, and its key proves the session no more.
 - **A sealed request that is off its form says where.** The masker alone opens one, and the core answered `envelope_invalid`, seal it again,
   whichever member was wrong. Its `issues` name that member now, and the form that stands there, in the words in which the edge refuses the
-  same request sent to it in clear: of a write, a page, a typed write, a search, a turn, a tool's call and the list of the identities, their
-  consent and a text the masking cannot take among them. A member whose name is the request's own, such as a field's under `where`, is said
-  by its place, `position`, and never by its name. Nothing of what was sent is in the answer, or in the log.
+  same request sent to it in clear: of a write, a page, a typed write, a search, a turn, a history's page and a tool's call, their consent
+  and a text the masking cannot take among them. A member whose name is the request's own, such as a field's under `where`, is said by its
+  place, `position`, and never by its name. Nothing of what was sent is in the answer, or in the log. The SDKs refuse in the same words what
+  they hold before they seal.
 - **A type refused for a word says which.** A common word may be read as a name, such as `helpdesk` as an organization's, and
   `type_holds_data` gave the path of the whole text. Each issue says now where in it the words stand and what they were read as, and of the
   names which one. `gb types declare` prints the words themselves beside it, from what it sent: the answer and the log never hold them.
@@ -77,7 +78,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A write whose answer never came can be made again as the same write.** Where the step of an SDK's refusal says that the write may have
   been made, the refusal holds in `write` what it was sent under, given by the call or made by the client: its Idempotency-Key, the memory's
   or the message's id, the zone. Made again with them it is the first write, and no second. `gb` prints them, and the flags to add to the
-  same line; of an API key made or adopted, whose secret was in the answer that never came, it says how to find the key and end it.
+  same line; of an API key made or adopted, whose secret was in the answer that never came, it says how to find the key and end it. A write
+  refused before it was sent, as where the masker's certificates could not be read, says that it was not made.
 
 ### Changed
 

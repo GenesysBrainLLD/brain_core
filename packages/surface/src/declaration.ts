@@ -214,8 +214,8 @@ export const SURFACE: Declaration = {
                     + 'internal planes names it by a $ref at its default, beside its own codes (its x-gb-errors) '
                     + "at its own statuses, whose responses hold a boundary's code of the same status as well. An edge "
                     + "operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
-                // The two headers a client reads of a refusal of the boundary's, Retry-After the one the SDKs read: their
-                // values, the deadline's seconds above all, the final benchmark's.
+                // The headers a client reads of a refusal of the boundary's, its request's id and Retry-After those the SDKs read: the
+                // seconds the deadline's has it wait, the final benchmark's.
                 headers: {
                     ...REQUEST_NAMED,
                     Allow: {

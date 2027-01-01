@@ -1,12 +1,13 @@
 // POST /v1/projects/{projectId}/tools/{tool}, one route an opened tool (packages/masker-wire/src/tools.ts): the agent's tool
 // (services/core/src/search/tools.ts) called by an outside agent, sealed as a search is and entered as one (sealedRead.ts), the envelope's
 // operation the tool's own. The masker's one call opens the call, holds its names to the catalog the first statement read and masks its clear
-// words as a question's; it answers the Spaces the payload names, which the read gate decides, in memory, on the candidates the same
-// statement read (readGate.ts): one the reader may not read refuses the call, by its position. A call naming what the catalog does not hold
-// is answered the tool's refusal, from that statement; else the tool runs under the request's read, its caps and cursors its own. The reply
-// goes back masked, encrypted for the reply key (gbcrep/1), a tool's refusal inside it, with its code and its next step beside the words the
-// agent's own reads (search/tools.ts, toolRefusal), and says each family's exit as the masker answered it: asked in clear, a plan's handles
-// rendered and sealed for that key in the call that computes them, another tool's masked all the same.
+// words, a filter's as its rows write them and any other as a question's; it answers the Spaces the payload names, which the read gate
+// decides, in memory, on the candidates the same statement read (readGate.ts): one the reader may not read refuses the call, by its
+// position. A call naming what the catalog does not hold is answered the tool's refusal, from that statement; else the tool runs under the
+// request's read, its caps and cursors its own. The reply goes back masked, encrypted for the reply key (gbcrep/1), a tool's refusal inside
+// it, with its code and its next step beside the words the agent's own reads (search/tools.ts, toolRefusal), and says each family's exit as
+// the masker answered it: asked in clear, a plan's handles rendered and sealed for that key in the call that computes them, another tool's
+// masked all the same.
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {

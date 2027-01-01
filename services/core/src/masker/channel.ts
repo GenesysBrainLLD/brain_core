@@ -83,7 +83,7 @@ export type MaskerChannel = {
     turnFingerprint(request: TurnFingerprintRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<TurnFingerprintAnswer>;
     /** An operation on Tier 3 values, by its form, under a request's continuation: its handle, kind and public size, and its result sealed. */
     compute(request: ComputeRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<ComputeAnswer>;
-    /** An opened tool's call, sealed by its client: opened and handed back with its clear texts masked as a question's, which the tool then reads. */
+    /** An opened tool's call, sealed by its client: opened and handed back with its clear texts masked, a filter's as its rows write it and any other as a question's, which the tool then reads. */
     toolMask(request: ToolMaskRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<ToolMaskAnswer>;
     /** An opened `private` call's steps that depend on a value, in one call under its continuation: each step's handle, kind and public size. */
     planCompute(request: PlanComputeRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<PlanComputeAnswer>;

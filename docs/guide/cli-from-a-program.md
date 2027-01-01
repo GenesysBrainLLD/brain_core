@@ -204,7 +204,8 @@ output it reads to no secret's form.
   lacks: `give the same line again with --idempotency-key … --memory-id … --zone …, and it is the same write`. So given, it is answered as
   the first, and writes nothing more. A deletion takes no key, and has no `write`: look first at what is there. Nor has the making of an API
   key, `gb keys create` and `gb keys adopt`: each run makes the client's key anew, and the secret went with the answer. Its next step says how
-  to find the key that may be there and to put another in its place.
+  to find the key that may be there and to put another in its place. Nor has a write refused before it was sent, as where the masker's
+  certificates could not be read: its next step says that it was not made.
 - The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
   another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
   release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5

@@ -354,7 +354,8 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   operation takes, with the speaker's zone, which is part of a write and a turn: `client.ingestMemory({ ...input, ...error.write })`, and in
   Python `client.ingest_memory(**{**given, **error.write})`. A document's are in its stop. Where the write takes no key, as a deletion, there
   is no `write`: look first at what is there. No search finds a memory that still waits to be indexed, so one that is not found may be there
-  all the same: look again later.
+  all the same: look again later. A write refused before it was sent, as where the masker's certificates could not be read, has no `write`
+  either, and its next step says that it was not made.
 
 - **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.3` or
   `genesysbrain-python/1.0.3`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns

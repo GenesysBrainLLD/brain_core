@@ -144,7 +144,7 @@ test('@lesson a search\'s fields off their closed list, or one twice, are the SD
 });
 
 // @lesson -- red with an ingest's writing or publication, or a search's writers or source, sealed as given (packages/sdk/src/client.ts,
-// SEALED_MEMBERS_HELD): a value off its form reaches the masker, whose refusal is the envelope's, naming no member.
+// SEALED_MEMBERS_HELD): a value off its form is refused by the masker alone, once it is sealed and sent.
 // @lesson -- red without the SDK's ingest taking replaces (packages/surface's IngestPayload, the SDK's generated table), naming its document in
 // GB-Replaces (packages/sdk/src/client.ts) or the masker reading it (services/masker/src/envelope/payload.ts): a memory that replaces another
 // refused, or written as though it replaced none.

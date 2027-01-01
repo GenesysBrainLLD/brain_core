@@ -1982,15 +1982,15 @@ class SearchAnswers(unittest.TestCase):
                 client.search(project_id=PROJECT_ID, question="What did I pay?", spaces=[SPACE_ID], consent={"mode": "clear", "model": model})
             error = raised.exception
             self.assertEqual((error.code, error.action, error.status), ("invalid_request", "fix_request", None), model)
-            self.assertEqual(error.detail, "search's consent: /consent: the member at place 1, from 0, is none the object declares", model)
+            self.assertEqual(error.detail, "search's consent: {mode: masked} or {mode: clear}", model)
             self.assertEqual(error.next_step, CLIENT_STEPS["input_off_schema"], model)
             self.assertNotRegex(f"{error} {error.detail} {error.title}", "(?i)coppervale|500\\.00|model", model)
         self.assertEqual(reads, [], "no request, the certificates' read among them")
 
     def test_a_searchs_fields_off_their_closed_list_are_this_sdks_error_naming_fields_never_the_name(self):
-        """@lesson -- red with a search's fields sealed as given: a name off the closed list, or one twice, reached the masker, whose
-        refusal is the envelope's, naming no member. Held to the published schema, this SDK's invalid_request names fields, never the
-        name; the core is sent nothing."""
+        """@lesson -- red with a search's fields sealed as given: a name off the closed list, or one twice, is refused by the masker alone,
+        once the question is sealed and sent. Held to the published schema, this SDK's invalid_request names fields, never the name; the
+        core is sent nothing."""
         sent = []
 
         def transport(request):
@@ -2013,9 +2013,9 @@ class SearchAnswers(unittest.TestCase):
         self.assertEqual(sent, [], "nothing sent to the core")
 
     def test_a_writing_or_a_filter_off_its_form_is_this_sdks_error_naming_its_member_never_its_value(self):
-        """@lesson -- red with an ingest's speaker, source or publication, or a search's writers or source, sealed as given: the masker's
-        refusal is the envelope's, naming no member. Held to the published schema, this SDK's invalid_request names the member and its
-        form, never the value; the core is sent nothing."""
+        """@lesson -- red with an ingest's speaker, source or publication, or a search's writers or source, sealed as given: the masker alone
+        refuses it, once it is sealed and sent. Held to the published schema, this SDK's invalid_request names the member and its form,
+        never the value; the core is sent nothing."""
         sent = []
 
         def transport(request):
