@@ -83,7 +83,7 @@ test('the names a value stands with: those of its clause, or else of its sentenc
         // A sentence that names nobody is read with its line, and a line that names nobody says nothing.
         ['{C} came late. She owes {V} for the lamps.', 'C'], ['{M} swept. {C} came late. She owes {V} for the lamps.', 'CM'], ['{C}\n{E}\nBalance: {V}\n{M}', ''], ['Total: {V}', ''], ['{V}; {C}; {M}', 'CM'],
         // A point that ends no sentence: an abbreviation's, a number's, an ordinal's, a date's.
-        ['{M} owes ca. {V} to {C}.', 'CM'], ['{M} owes, as of no. 5, {V} to {C}.', 'CM'], ['{M} schuldet seit dem 3. Mai {V} an {C}.', 'CM'], ['{M} deve, entro il 3. 5. 2026, {V} a {C}. Poi basta.', 'CM'],
+        ['{M} owes ca. {V} to {C}.', 'CM'], ['{M} owes, as of no. 5, {V} to {C}.', 'CM'], ['{M} schuldet seit dem 3. Mai {V} an {C}.', 'CM'], ['{M} zahlt bis zum 3. 5. 2026 {V} an {C}. Danach nichts.', 'CM'],
         // One after a number ends a sentence where a name follows; and a value that stands twice stands with both.
         ['{C} paid at stall 34. {M} owes {V}.', 'M'], ['{C} owes {V}. {M} owes {V}.', 'CM'], ['', ''],
     ];

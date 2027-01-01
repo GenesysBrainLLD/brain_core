@@ -6,8 +6,6 @@
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { is } from 'drizzle-orm';
-import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { connectDatabase, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { REDACTED } from '../../../../packages/gbtag/src/index.ts';
 import { DEADLINE_GRACE_MS, LONGEST_DEADLINE_MS, REQUEST_LIFE_MS } from '../http/server.ts';
@@ -26,8 +24,8 @@ import {
 } from '../repositories/testing/stageWorld.ts';
 import { WRITER_TAKEN } from '../repositories/upkeep.ts';
 import { UNTOLD } from '../masker/testing/untold.ts';
-import { kindOf, WRITER_KINDS } from '../schema/columns.ts';
-import * as schema from '../schema/index.ts';
+import { WRITER_KINDS } from '../schema/columns.ts';
+import { columnsHolding } from '../schema/declared.ts';
 import { statementLog } from '../repositories/testing/statementLog.ts';
 import { createDeletionRunner, END_USER_KEPT_MS, TOLD_AGAIN_MS } from './deletionRunner.ts';
 import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from './ingestWorker.ts';
@@ -156,10 +154,7 @@ test('an end user deleted: after the life of any request begun before, the worke
     const digest = (of: string) => `pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to('TEST ${w.projectId} ${of} ' || g, 'UTF8')), 'hex')`;
     await moreLike(s, 'ingest_jobs', `job_id = '${diary.jobId}'`, { job_id: `'job_' || pg_catalog.left(${digest('job')}, 32)`, idempotency_key_digest: digest('key') }, 400);
     await moreLike(s, 'memory_ids', `memory_id = '${diary.memoryId}'`, { memory_id: `pg_catalog.left(${digest('memory')}, 32)` }, 400);
-    const declared = new Set(Object.values(schema).filter((value) => is(value, PgTable)).flatMap((value) => {
-        const { name, columns } = getTableConfig(value);
-        return columns.filter((column) => (WRITER_KINDS.endUser as readonly unknown[]).includes(kindOf(column))).map((column) => `${name}.${column.name}`);
-    }));
+    const declared = new Set(columnsHolding(WRITER_KINDS.endUser).map(({ table, column }) => `${table}.${column}`));
     const stands = await standingIn(s, [her.id], w.projectId);
     assert.ok(['end_users.end_user_id', 'ingest_jobs.owner_id', 'memories.owner_id'].every((column) => stands.includes(column)), `the control: her id stands in ${stands.join(', ')}`);
     assert.deepEqual(stands.filter((column) => !declared.has(column)), [], 'every column her id stands in is declared to hold a writer');

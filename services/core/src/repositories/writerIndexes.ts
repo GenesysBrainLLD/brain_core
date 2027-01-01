@@ -1,35 +1,26 @@
 // The indexes of core that keep who wrote a row past the row: an account, or an app's end user, whom a deletion took for good. Which they are is read
-// off the schema's own declarations, the columns that may hold one (schema/columns.ts, WRITER_KINDS), and off the catalog, the indexes whose key
+// off the schema's own declarations, the columns that may hold one (schema/columns.ts, WRITER_KINDS; schema/declared.ts), and off the catalog, the indexes whose key
 // reads such a column, of the tables that deletion took rows from, its roots' reach by the keys' cascades: no list is kept, and an index added to one of them is
 // among them. Each is asked of the upkeep by its own name and rebuilt (indexRebuild.ts). A document's deletion asks none: whoever wrote it is there.
 
-import { is, sql, type SQL } from 'drizzle-orm';
-import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
+import { sql, type SQL } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import { kindOf, WRITER_KINDS } from '../schema/columns.ts';
-import * as schema from '../schema/index.ts';
+import { WRITER_KINDS } from '../schema/columns.ts';
+import { columnsHolding, type DeclaredColumn } from '../schema/declared.ts';
 import { ACCOUNT_ROOTS } from './accountErasure.ts';
 import { isLeftover } from './indexRebuild.ts';
 import { DOCUMENT_ROOTS } from './storeErasure.ts';
 import { ASKED_AGAIN, dueAt, REACHED, WRITER_TAKEN, type UpkeepClaim } from './upkeep.ts';
 import { WRITER_ROOTS } from './writerRows.ts';
 
-type Column = { readonly table: string; readonly column: string };
-
-/** The columns of the schema declared of one of `kinds`, each with its table. */
-const columnsOf = (kinds: readonly unknown[]): readonly Column[] => Object.values(schema).filter((value) => is(value, PgTable)).flatMap((value) => {
-    const { name, columns } = getTableConfig(value);
-    return columns.filter((column) => kinds.includes(kindOf(column))).map((column) => ({ table: name, column: column.name }));
-});
-
 /**
  * A writer taken, by the root its deletion asks the upkeep of (upkeep.ts, WRITER_TAKEN): the columns that may hold one; the roots of the tables that deletion
  * took rows from; and the roots a release before these asked where such a deletion may have been made: an account's erasure and any other person's alike, an
  * end user's deletion, and a project's, whose apps' end users went with it.
  */
-const TAKEN: Readonly<Record<string, { readonly columns: readonly Column[]; readonly roots: readonly string[]; readonly before: readonly string[] }>> = {
-    [WRITER_TAKEN.account]: { columns: columnsOf(WRITER_KINDS.account), roots: [...WRITER_ROOTS, ...DOCUMENT_ROOTS, ...ACCOUNT_ROOTS], before: ACCOUNT_ROOTS },
-    [WRITER_TAKEN.endUser]: { columns: columnsOf(WRITER_KINDS.endUser), roots: [...WRITER_ROOTS, ...DOCUMENT_ROOTS, 'end_users'], before: ['end_users', 'projects'] },
+const TAKEN: Readonly<Record<string, { readonly columns: readonly DeclaredColumn[]; readonly roots: readonly string[]; readonly before: readonly string[] }>> = {
+    [WRITER_TAKEN.account]: { columns: columnsHolding(WRITER_KINDS.account), roots: [...WRITER_ROOTS, ...DOCUMENT_ROOTS, ...ACCOUNT_ROOTS], before: ACCOUNT_ROOTS },
+    [WRITER_TAKEN.endUser]: { columns: columnsHolding(WRITER_KINDS.endUser), roots: [...WRITER_ROOTS, ...DOCUMENT_ROOTS, 'end_users'], before: ['end_users', 'projects'] },
 };
 
 /** Two lists of one length as the rows of two columns. */

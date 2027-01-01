@@ -5,11 +5,9 @@
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { is } from 'drizzle-orm';
-import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { connectDatabase, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
-import { kindOf, WRITER_KINDS } from '../schema/columns.ts';
-import * as schema from '../schema/index.ts';
+import { WRITER_KINDS, type ColumnKind } from '../schema/columns.ts';
+import { columnsHolding } from '../schema/declared.ts';
 import { createUpkeepRunner } from '../worker/upkeepRunner.ts';
 import { ACCOUNT_ROOTS } from './accountErasure.ts';
 import { eraseDocument } from './storeErasure.ts';
@@ -23,10 +21,7 @@ before(async () => { s = await createScratchDatabase({ client: 'product' }); });
 after(async () => { await s?.drop(); });
 
 /** The columns the schema declares to hold one of `kinds`, as `table.column`. */
-const declared = (kinds: readonly unknown[]): ReadonlySet<string> => new Set(Object.values(schema).filter((value) => is(value, PgTable)).flatMap((value) => {
-    const { name, columns } = getTableConfig(value as PgTable);
-    return columns.filter((column) => kinds.includes(kindOf(column))).map((column) => `${name}.${column.name}`);
-}));
+const declared = (kinds: readonly ColumnKind[]): ReadonlySet<string> => new Set(columnsHolding(kinds).map(({ table, column }) => `${table}.${column}`));
 
 /** Every index of core: its table, whether that is parted or a part, whether the index is valid, and the words of its key as its definition writes each part of it. */
 const indexes = async () => (await s.sql<Array<{ name: string; table: string; parted: boolean; valid: boolean; key: string[] }>>`SELECT x.relname AS name, t.relname AS table,
