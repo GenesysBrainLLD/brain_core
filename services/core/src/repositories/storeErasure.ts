@@ -26,6 +26,7 @@ import { VERSION_INCOMPLETE, idsOf, retireUnnamed } from './documentStages.ts';
 import { changesGone, changesRewritten, tombstonesOf, unlinkedChanges } from './documentChanges.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf, overlaps } from './listParameter.ts';
+import { tagsOfColumn } from './nameTags.ts';
 import { ATTEMPTS, inTransaction, postgresError, TRIED_AGAIN } from './postgresError.ts';
 import { ErasureMarkMissing, erasureLine } from './sealedIngestFacts.ts';
 import { batchAdded, keyed, requestKeyed } from './stepAsks.ts';
@@ -2833,13 +2834,13 @@ export type CandidatePassage = { readonly tag: string; readonly ns: string | nul
 
 /**
  * The masked passage each candidate of a person's erasure stands in, read for an administrator as the erasure reads her rows, no reader's
- * rule: the project's first by document and place whose tags hold the candidate's tag, of the write its relation names where one does.
- * The passages holding the tag are found by the tags' index, behind a fence (FENCE) that keeps the order from walking the key instead.
+ * rule: the project's first by document and place whose tags hold the candidate's, a name's under any type, of the write its relation names where
+ * one does. The passages holding it are found by the tags' index, behind a fence (FENCE) that keeps the order from walking the key instead.
  */
 export async function candidatePassages(db: Executor, projectId: string, wanted: ReadonlyArray<{ readonly tag: string; readonly ns: string | null }>): Promise<CandidatePassage[]> {
     if (wanted.length === 0) return [];
     const holding = db.select({ documentId: passages.documentId, ordinal: passages.ordinal }).from(passages)
-        .where(and(eq(passages.projectId, projectId), sql`pg_catalog.cardinality(${passages.tags}) > 0`, sql`${passages.tags} @> ARRAY[c.tag]`,
+        .where(and(eq(passages.projectId, projectId), sql`pg_catalog.cardinality(${passages.tags}) > 0`, sql`${passages.tags} && ${tagsOfColumn(sql`c.tag`)}`,
             sql`(c.ns IS NULL OR ${passages.tier3Ns} = c.ns)`))
         .limit(FENCE).as('holding');
     const first = db.select({ documentId: holding.documentId, ordinal: holding.ordinal }).from(holding).orderBy(holding.documentId, holding.ordinal).limit(1).as('first');
@@ -2848,6 +2849,13 @@ export async function candidatePassages(db: Executor, projectId: string, wanted:
         .innerJoinLateral(first, sql`true`)
         .innerJoin(passages, and(eq(passages.projectId, projectId), eq(passages.documentId, first.documentId), eq(passages.ordinal, first.ordinal)));
 }
+
+/**
+ * The project's passages that hold one of `tags`, a list of the statement it is a subquery of, by the tags' index, each by its write and its own tags: read for an administrator,
+ * under no reader's rule, for what a proposal of an erasure says stands beside her.
+ */
+export const passagesNaming = (db: Pick<Executor, 'select'>, projectId: string, tags: SQL) => db.select({ ns: passages.tier3Ns, tags: passages.tags }).from(passages)
+    .where(and(eq(passages.projectId, projectId), sql`pg_catalog.cardinality(${passages.tags}) > 0`, sql`${passages.tags} && ${tags}`));
 
 /**
  * Whether a row of the stores or a held page still holds her, by an attempt's search: what a writer that read a mark older than the

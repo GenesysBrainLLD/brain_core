@@ -179,11 +179,6 @@ export type MaskDeps = {
      * carry two tags.
      */
     readonly knownTypes?: ReadonlyMap<string, NameType>;
-    /**
-     * A turn's (calls/turnMask.ts): the types that the stores' tags stand under of the names its asker's view shows and `knownTypes` lacks, those
-     * whose type no context gave among them: what a word that takes such a tag is written as (heldTags.ts), and no name's type anywhere else.
-     */
-    readonly shownTypes?: ReadonlyMap<string, NameType>;
     /** The project's vetoes the core read beside the generation: no join of two names this masking makes crosses one (tags/vetoes.ts). None, every join. */
     readonly vetoes?: Vetoes;
     /**

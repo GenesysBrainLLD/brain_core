@@ -15,7 +15,7 @@ import {
     type CompletionModelCall, type CompletionStep, type DerivedRequest, type ExitFamily, type FactNotKept, type KnownIdentity, type MaskerRefusal, type RememberedFact,
     type MaskingProfile, type RecordBinding, type Replaces, type Vetoes, type WrittenRow,
 } from '../../../../packages/masker-wire/src/index.ts';
-import { parseTags, type Tier3Type } from '../../../../packages/gbtag/src/index.ts';
+import { parseTags, type ParsedTag, type Tier3Type } from '../../../../packages/gbtag/src/index.ts';
 import { MINTED_SPACE_ID } from '../../../../packages/seal/src/index.ts';
 import { openFamilyDictionary } from '../codec/gbc1.ts';
 import { UNREAD, readAmount, sameAmount, type AmountReading } from '../compute/amounts.ts';
@@ -356,9 +356,11 @@ function searchAsked(result: DerivedResult): Array<readonly [string, string | nu
  * (pipeline/mask.ts) --; or its own where the request's binding holds none of its forms.
  */
 function copiedAsked(texts: readonly string[], question: string, forms: readonly DisplayForm[], keys: TagKeys): Array<readonly [string, string | null]> {
-    const copied = new Set(texts.flatMap((text) => parseTags(text).map((tag) => text.slice(tag.start, tag.end))));
+    const isName = (tag: ParsedTag): tag is ParsedTag & { readonly kind: 'tier12' } => tag.kind === 'tier12' && (NAME_TYPES as readonly string[]).includes(tag.type);
+    // By its id: a row may show the name under another of its tags than the question's.
+    const copied = new Set(texts.flatMap((text) => parseTags(text).flatMap((tag) => (isName(tag) ? [tag.id] : []))));
     return parseTags(question).flatMap((tag) => {
-        if (tag.kind !== 'tier12' || !(NAME_TYPES as readonly string[]).includes(tag.type) || !copied.has(question.slice(tag.start, tag.end))) return [];
+        if (!isName(tag) || !copied.has(tag.id)) return [];
         const written = forms.filter((f) => f.id === tag.id).map((f) => f.form);
         if (written.length === 0) return [[tag.id, ownText(tag.id)] as const];
         const type = tag.type as NameType;

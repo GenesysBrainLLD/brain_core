@@ -24,7 +24,7 @@ import { readAgentContext, readAnswerMaterial, type AnswerRows, type ClassRead, 
 import { identitiesOf } from '../search/lexical.ts';
 import type { FoundPassage } from '../search/rows.ts';
 import { TOOLS, spanOf, type ReadSet, type ToolOptions } from '../search/tools.ts';
-import { REPLY_MARGIN_MS, memberOf, runAgent, type AgentInput, type Declined, type Released } from './agent.ts';
+import { REPLY_MARGIN_MS, memberOf, runAgent, type AgentInput, type Declined, type ReleaseAsked, type ReleaseModel, type Released } from './agent.ts';
 import type { AnswerMember, MadeOf, PrivateDeps, RestingRow, ResultLedger } from './contract.ts';
 import { ANSWER_CALL_MS, directAnswer, type Complete, type DirectAnswer } from './direct.ts';
 import { MASKED_TEXT_RULES } from '../ingest/document/derived.ts';
@@ -391,7 +391,9 @@ export async function serveAnswer(deps: AnswerDeps, asked: AnswerAsked): Promise
         facts: undefined, seen: { kept: new Map(), refused: new Map() }, offered: false, agentText: false, rememberFailed: undefined, writes: new Set(), versions: new Set(),
         shown: new Set(), types: new Map(),
     };
-    return toldOf(await answering(deps, asked, told), told);
+    // What its model reads writes a name as whoever the answer is shown to may be shown it.
+    const read = asked.clear === undefined ? asked.read : { ...asked.read, leaves: asked.clear.clear };
+    return toldOf(await answering(deps, { ...asked, read }, told), told);
 }
 
 /**
@@ -598,14 +600,17 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
      * by, the levels again, and writes the audit line; the release, sent with the reply it completes. None where no name ties, the reply is
      * masked, the levels forbid it or it could not answer: the step asks on without the names.
      */
-    const releaseAt = async (shown: ShownRows, catalog: ToolCatalog | null, model: Pick<CompletionModelCall, 'purpose' | 'prompt' | 'written' | 'amountsAt'> & Pick<AnswerPrompt, 'maskedAt'>, ledger: ReadLedger,
+    const releaseAt = async (shown: ShownRows, catalog: ToolCatalog | null, purpose: 'answer' | 'release', asks: ReleaseAsked, ledger: ReadLedger,
         results: Pick<ResultLedger, 'results' | 'writes' | 'documents' | 'lines'>, base: Pick<ReleasedAnswerMember, 'want' | 'reasoned' | 'steps'>, bound: number): Promise<ServedAnswer | null> => {
         if (asked.clear === undefined) return null;
         await source.read(asked.db, asked.read, shown);
         // Its thread, where its reader reads it masked alone, shown as written: no tag of it admitted, no name in it.
-        const { maskedAt, ...call } = model;
-        const masked = asked.thread?.inClear === false && maskedAt !== undefined ? { keptMasked: maskedAt } : {};
-        const request = source.request(binding, shown.rows, { ...call, ...masked, cacheBreaks: [], project }, catalog, true);
+        const requested = ({ maskedAt, ...call }: ReleaseModel) => {
+            const masked = asked.thread?.inClear === false && maskedAt !== undefined ? { keptMasked: maskedAt } : {};
+            return source.request(binding, shown.rows, { purpose, ...call, ...masked, cacheBreaks: [], project }, catalog, true);
+        };
+        const model = asks();
+        const request = requested(model);
         sentOf(shown, request);
         const left = Math.floor(asked.timeLeft() - REPLY_MARGIN_MS);
         if (left < 1) throw new MaskerRefused('deadline_passed');
@@ -627,7 +632,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
             ...namedBy(model.prompt, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null), written: identitiesOf(JSON.stringify([asked.found, model.prompt])),
             results: returned.map((handle) => ({ handle, writes: results.writes.get(handle) ?? [], documents: results.documents.get(handle) ?? [] })),
             versions: seen.stable,
-        }, { ...asked.clear, at: (asked.now ?? Date.now)(), release: { tags: admitted.tags, destination: admitted.destination, retentionDays: admitted.retentionDays, incarnation: project.incarnation } });
+        }, { ...asked.clear, at: (asked.now ?? Date.now)(), release: { tags: admitted.tags, destination: admitted.destination, retentionDays: admitted.retentionDays, incarnation: project.incarnation, generation: asked.registryGeneration } });
         unused = namesUnused(asked.marks, admitted, read.releaseLine === null ? null : read.releasedTags);
         if (read.releaseLine === null) return null;
         const member: ReleasedAnswerMember = { ...base, marksUnused: unused, released: { tags, ...stillReadCandidates(all, read, results.lines, shown) } };
@@ -649,11 +654,13 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         // A chat turn's thread keeps the released answer, sealed under the Space's epoch and the answer's id; where the turn is offered the remember
         // tool, its release's model says whether the turn asks to keep anything (prompts.ts, REMEMBERS_RULE).
         const keep = asked.keep === undefined ? {} : { keep: asked.keep, ...(asked.remember === undefined ? {} : { remembers: true as const }) };
-        const sent = await deps.masker.release({ ...request, release: { tags: read.releasedTags, ledger: summary, candidates: member.released, reply, ...keep } }, asked.signal, asked.traceId, budget);
+        // The names tied, what it is asked holds them in clear: nothing in it says which tag that it leaves is one of theirs.
+        const untied = asks(read.releasedNames);
+        const sent = await deps.masker.release({ ...(untied === model ? request : requested(untied)), release: { tags: read.releasedTags, ledger: summary, candidates: member.released, reply, ...keep } }, asked.signal, asked.traceId, budget);
         if ('answered' in sent) {
             unused = asked.marks;
             releaseUnanswered = true;
-            if (model.purpose === 'answer') part = tags;
+            if (purpose === 'answer') part = tags;
             return null;
         }
         // Sealed for what its reply asked: the reply key on the sealed door, the masker's edge at the edge; kept for a chat's thread where it asked.
@@ -699,7 +706,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         const prompt = directPrompt(asked.question.masked, numbered, asked.day, thread, asked.remember !== undefined, false, [], false, classes);
         const releasedAtOnce = () => {
             const { givenAt: _, ...call } = directPrompt(asked.question.masked, numbered, asked.day, thread, false, asked.remember !== undefined, [], true);
-            return releaseAt(first, null, { purpose: 'answer', ...call }, new ReadLedger(numbered),
+            return releaseAt(first, null, 'answer', () => call, new ReadLedger(numbered),
                 { results: new Map(), writes: new Map(), documents: new Map(), lines: new Map() }, { want: 'answer', reasoned: false, steps: 0 }, ANSWER_CALL_MS);
         };
         const released = asked.marks === 0 ? null : await releasedAtOnce();
@@ -775,7 +782,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     for (const v of versions) tools.shown.list({ kind: 'type', typeId: v.typeId, version: v.version });
     // The agent's last answer its marked names are shown in, where its step asks for it, within a step's time: a release, or none where no
     // name ties or it could not answer.
-    const release: Released<ServedAnswer> = async (model, reads, steps) => releaseAt(tools.shown, first.catalog, { purpose: 'release', ...model }, reads, ledger,
+    const release: Released<ServedAnswer> = async (asks, reads, steps) => releaseAt(tools.shown, first.catalog, 'release', asks, reads, ledger,
         { want: asked.want, reasoned: true, steps }, AGENT_STEP_MS);
     // The classes of the identities a step shows: of each that the first search's statement did not ask of, by a small statement of its own at the step
     // that shows it first, for no statement before knows what a tool's reply will show.

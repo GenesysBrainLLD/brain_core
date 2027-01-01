@@ -47,7 +47,7 @@ test('@lesson a question through the call: masked, read-only, its answer the cha
     assert.equal(counts.readings, 4);
     assert.equal(answer.epoch, world.epoch.counter);
     const stamp = JSON.parse(answer.maskedBy);
-    assert.deepEqual([stamp.profile, stamp.question.rules, stamp.registryGeneration], [{ version: 0, off: [] }, 'question/3', 0]);
+    assert.deepEqual([stamp.profile, stamp.question.rules, stamp.registryGeneration], [{ version: 0, off: [] }, 'question/4', 0]);
     assert.match(stamp.question.summary, /^sha256:[0-9a-f]{64}$/u, 'the summary the core handed, named by its digest');
     // The continuation: opened under K_cont, bound to this envelope's scope, consent and epoch, holding the question's values and forms.
     const opened = openContinuation(answer.continuation, (kid) => world.custody.continuationKey(kid), world.clock(), { op: 'search', ph: 'rehydrate' });

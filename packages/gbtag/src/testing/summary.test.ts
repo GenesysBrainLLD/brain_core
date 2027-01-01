@@ -1,6 +1,6 @@
 // The suites' oracle of the summary the core hands the masker (summary.ts), held on counts written out here to the rule the core's
 // statement is held to through it: every one-word entry first, the records' keys' in a list apart, then the most shown, then UTF-16 order, an
-// entry at zero left out, one state of the counts one summary, each list cut at its own bound. The entries are invented strings of the
+// entry at zero left out, one state of the counts one summary, each list cut at its own bound, and the letter of each id in the ids' order. The entries are invented strings of the
 // grammar: only the masker makes real ones.
 
 import { test } from 'node:test';
@@ -20,7 +20,8 @@ test('@lesson the summary the core hands the masker: every one-word entry before
     const counts = new Map<string, number>([[none, 6], [field, 95], [tag, 70], [word, 80], [two9, 9], [one1a, 1], [one1b, 1], [one2, 2], [gone, 0], [three5, 5]]);
     const ids = new Map<string, number>([[OTHER, 1], [ID, 3], ['ffffffffffffffff', 0]]);
     const summary = summaryOf(counts, ids);
-    assert.deepEqual(summary, { entries: [one2, ...[one1a, one1b].sort(), two9, none, three5], keys: [word, tag, field], ids: [ID, OTHER] });
+    assert.deepEqual(summary, { entries: [one2, ...[one1a, one1b].sort(), two9, none, three5], keys: [word, tag, field], ids: [ID, OTHER], types: '--' });
+    assert.deepEqual([summaryOf(counts, ids, new Map([[OTHER, 'LOCATION'], ['ffffffffffffffff', 'PERSON']])).types, summaryOf(counts, ids, new Map([[ID, 'PERSON'], [OTHER, 'ORGANIZATION']])).types], ['-L', 'PO'], 'a name\'s letter beside its id');
     assert.deepEqual(summaryOf(new Map([...counts].reverse()), new Map([...ids].reverse())), summary, 'the counts\' order changes nothing');
     // At the bound, a one-word entry shown once is kept before a longer one shown many times; the ids at their bound the most shown.
     const many = new Map<string, number>(Array.from({ length: VOCABULARY_MOST_ENTRIES }, (_, i) => [entry(2, i + 100), 50] as const));

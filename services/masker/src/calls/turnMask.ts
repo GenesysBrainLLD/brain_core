@@ -62,10 +62,10 @@ export async function turnMask(call: TurnMaskCall, deps: QuestionCallDeps, signa
             const { key, epoch } = openEpochKeyToSeal(deps.custody, workspace, space, call.epochKeys, current);
             try {
                 // A turn is a question (pipeline/question.ts, questionDeps): its words read as a question's.
-                const maskDeps: MaskDeps = { ...questionDeps(productMaskDeps({
+                const maskDeps: MaskDeps = questionDeps(productMaskDeps({
                     keys, ner: deps.ner, random: deps.random, rootGeneration: generation, knownTypes, vetoes: call.vetoes, registryGeneration: call.registryGeneration,
                     profile: call.profile, anchors: call.anchors,
-                }), call.knownIdentities, call.vocabulary), shownTypes: new Map((call.shownIdentities ?? []).map((k) => [k.id, k.type])) };
+                }), call.knownIdentities, call.vocabulary);
                 // One plan, as the question asks it, for the write too: a word that takes the tag the stores hold is that tag in both.
                 const asked = await planWhole(payload.text, maskDeps, signal).then((plan) => askedPlan(plan, maskDeps, { vocabulary: call.vocabulary }, signal))
                     .catch((error: unknown) => maskRefusal(error, signal));

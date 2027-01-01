@@ -402,20 +402,6 @@
         "changelog": "The next step of every `unavailable` says \"as it was\", where it named the key alone"
     },
     {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
-        "says": [
-            "components.schemas.TagValue.oneOf[1].properties.reason: description: '...the search may read holds it, a value only another Space of the reader holds among them...' -> \"...its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
-        ],
-        "changelog": "What `not_held` means is told as it is: no writing that the value can come from holds it, for a row its own and for a name any of its Space's."
-    },
-    {
-        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
-        "says": [
-            "paths./v1/projects/{projectId}/tools/records.post: description: '...' -> '...the value of a field or of a column as its rows write it, ...'"
-        ],
-        "changelog": "A filter of the `records` tool in clear, by a field or by a table's cell, asks the value as the rows write it, where they write it one way."
-    },
-    {
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
         "says": [
             "gb describe prints the served document",
@@ -448,6 +434,21 @@
             "paths./v1/sessions.post: description: …keeps with it, in the system's keychain…"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.RecordsPayload.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'",
+            "paths./v1/projects/{projectId}/tools/records.post: description: '...' -> \"...filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it. A ...\""
+        ],
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.TagValue.oneOf[1].properties.reason: description: '...' -> \"..., or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write...\""
+        ],
+        "changelog": "`not_output` is told as it is, in the API's description and in the guide"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/admin.test.ts:61: the administrator's session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request",
@@ -598,6 +599,20 @@
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
+        ],
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...' -> \"..., or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write...\""
+        ],
+        "changelog": "`not_output` is told as it is, in the API's description and in the guide"
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
         "says": [
             "73 -> 74"
@@ -638,6 +653,20 @@
             "[2].outputSchema.$defs: + LaterStage: …"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
+        "says": [
+            "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
+        ],
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
+        "says": [
+            "[8].outputSchema.$defs.TagValue.anyOf[1].properties.reason: description: '...' -> \"..., or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write...\""
+        ],
+        "changelog": "`not_output` is told as it is, in the API's description and in the guide"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
@@ -744,6 +773,21 @@
             "paths./v1/sessions.post: description: …keeps with it, in the system's keychain…"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.RecordsPayload.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'",
+            "paths./v1/projects/{projectId}/tools/records.post: description: '...and the core reads the call masked...' -> \"...the value of a field or of a column as its rows write it, and the core reads the call masked. A filter asks its value one way, by the word or by its tag, and misses the rows that hold it the other way: for a count that must be whole, read the type's records without it...\""
+        ],
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.TagValue.oneOf[1].properties.reason: description: '...; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them...' -> \"..., or, of a name, that of the kind of name its project holds it under, a person's, an organization's or a place's, which another row's tag may write; not_held, not available in this search: no writing its value can come from holds it, for a row its own and for a name any of its Space's; or, to a key whose read cone its issuer did not give the clear, any tag of what others wrote, held or not (its own level, readClear, in gb auth status)...\""
+        ],
+        "changelog": "`not_output` is told as it is, in the API's description and in the guide"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/admin.test.ts:61: the administrator's session: an ephemeral key in no keychain and no file, closed when the process ends; outside gb --admin a write of the administration is refused before any request",
@@ -878,6 +922,13 @@
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
+        ],
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:123: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
         "says": [
             "73 -> 74"
@@ -925,6 +976,13 @@
             "[2].outputSchema.$defs: + LaterStage: …"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[7].inputSchema.properties.where: description: '...' -> '...\"field\" and \"contains\" ask a value one way, by the word or by its tag: for a count that must be whole, read the type without them. ...'"
+        ],
+        "changelog": "The `records` tool says that a filter asks its value one way, by the word or by its tag"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",

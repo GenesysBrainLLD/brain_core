@@ -136,7 +136,7 @@ async function withServer(run: (h: Harness) => Promise<void>, options: {
             const request: QuestionMaskRequest = {
                 envelope, proof: proofOf(envelope, client),
                 context: { subject: 'usr_test', workspace: WORKSPACE, spaces: [SPACE], operation: 'search', phase: 'create', sid: BEARER_DIGEST, currentEpoch: 0, clientKey: client.jwk, policy: { locale: 'en', forbidden: [], released: ['PERSON', 'ORGANIZATION', 'LOCATION'], key: null, app: null, host: null } },
-                roots: [wireWrap(root)], knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], keys: [], ids: [] }, ...over.request,
+                roots: [wireWrap(root)], knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: UNSET_PROFILE, vocabulary: { entries: [], keys: [], ids: [], types: '' }, ...over.request,
             };
             return JSON.stringify(request);
         },
@@ -649,7 +649,7 @@ test('@lesson the model\'s turns: a masking that finds the queue full is masker_
 
 test('the sixth call, question.mask, over mTLS: a search\'s envelope, its question masked, read-only, answered as the channel declares; its line counts what the reconciliation did and holds no word; a member it does not name, a profile among them, is no call', async () => {
     await withServer(async (h) => {
-        const answer = await h.call({ path: MASKER_PATHS.questionMask, body: h.questionBody({ request: { vocabulary: { entries: h.entries([CITY.toLowerCase()]), keys: [], ids: [] } } }), headers: { [TRACE_HEADER]: TRACE } });
+        const answer = await h.call({ path: MASKER_PATHS.questionMask, body: h.questionBody({ request: { vocabulary: { entries: h.entries([CITY.toLowerCase()]), keys: [], ids: [], types: '' } } }), headers: { [TRACE_HEADER]: TRACE } });
         assert.ok(!answer.refused);
         assert.equal(answer.status, 200, answer.body);
         const body = JSON.parse(answer.body) as unknown;

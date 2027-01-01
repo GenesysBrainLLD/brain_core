@@ -13,7 +13,11 @@ import { copiedColumn, copiedOf, type CopiedColumn, type CopyGate, type CopyRead
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 
 let s: ScratchDatabase;
-before(async () => { s = await createScratchDatabase(); });
+before(async () => {
+    s = await createScratchDatabase();
+    await s.sql`INSERT INTO core.users (subject) VALUES (${OWNER}), (${MEMBER})`;
+    await s.sql`INSERT INTO core.projects (project_id, owner_id, project_name) VALUES (${PROJECT}, ${OWNER}, 'Copies')`;
+});
 after(async () => { await s?.drop(); });
 
 const PROJECT = 'prj-copied';
@@ -38,7 +42,7 @@ async function written(space: string, document: string, ns: { readonly passage: 
     await s.sql.begin(async (q) => {
         await q`SELECT pg_catalog.set_config('genesysbrain.transitions', ${`${PROJECT}/${document}`}, true)`;
         await q`INSERT INTO core.passages ${q({ project_id: PROJECT, space_key: spaceKeyOf(PROJECT, space), document_id: document, version: 1, ordinal: 1, page: 1,
-            is_table: false, text: `TEST ${tags.passage} signed.`, tags: [tags.passage], tier3_ns: ns.passage })}`;
+            is_table: false, text: `TEST ${tags.passage} signed.`, tags: tags.passage.match(/\[[^\]]+\]/gu)!.sort(), tier3_ns: ns.passage })}`;
     });
 }
 
@@ -48,8 +52,6 @@ test('@lesson each tag\'s holder is a writing of a live Space, found before the 
     const [yard, quay] = ['yard', 'quay'];
     const [both, yardsBrief, quaysPassage] = [person('a1'), person('a2'), person('b1')];
     const ns = { yard: { passage: 'c1'.repeat(8), brief: 'c2'.repeat(8) }, quay: { passage: 'd1'.repeat(8), brief: 'd2'.repeat(8) } };
-    await s.sql`INSERT INTO core.users (subject) VALUES (${OWNER}), (${MEMBER})`;
-    await s.sql`INSERT INTO core.projects (project_id, owner_id, project_name) VALUES (${PROJECT}, ${OWNER}, 'Copies')`;
     for (const space of [yard, quay]) {
         await s.sql`INSERT INTO core.clusters (project_id, cluster_id, cluster_name) VALUES (${PROJECT}, ${space}, 'A Space')`;
         await s.sql`INSERT INTO core.cluster_members (project_id, cluster_id, subject, added_by) VALUES (${PROJECT}, ${space}, ${MEMBER}, ${OWNER})`;
@@ -77,12 +79,30 @@ test('@lesson each tag\'s holder is a writing of a live Space, found before the 
     for (const [who, reader] of readers) {
         const column = await holders(reader);
         assert.deepEqual(where(column), [[both, [ns.quay.brief, quay]], [yardsBrief, null], [quaysPassage, [ns.quay.passage, quay]]], who);
-        facts.push([who, column.map(([, holder]) => (holder === null ? null : holder.slice(6)))]);
+        facts.push([who, column.map(([, holder]) => (holder === null ? null : holder.slice(6, 8)))]);
     }
     assert.deepEqual(facts, [
         ['a member of both', [[true, true], null, [true, true]]], ['the owner, of no membership', [[false, true], null, [false, true]]],
         ['a key reading both', [[false, true], null, [false, true]]],
     ], 'each holder\'s Space as the gate reads it: the subject\'s live membership there, and its live row');
+});
+
+// @lesson -- red with a copied name looked for under the one tag its envelope writes (copiedMaterial.ts, copiedColumn), found by another of its tags before the
+// writing that holds that very one, or carried without the tags that its row holds: a name that a row shows its writer by a card's line is copied by its
+// other tag with no value; or its value taken of the wrong writing, or left out where the kinds the row writes it by may leave.
+test('@lesson a copied name\'s holder is the writing that holds that very tag, else one that holds the name under another type, told by which; a value\'s tag has that one writing alone', async () => {
+    const [firm, twice, nobody] = ['c1', 'c2', 'c3'].map((id) => [person(id), person(id).replace('PERSON', 'ORGANIZATION')] as const) as [readonly [string, string], readonly [string, string], readonly [string, string]];
+    await s.sql`INSERT INTO core.clusters (project_id, cluster_id, cluster_name) VALUES (${PROJECT}, 'pier', 'A Space')`;
+    await s.sql`INSERT INTO core.cluster_members (project_id, cluster_id, subject, added_by) VALUES (${PROJECT}, 'pier', ${MEMBER}, ${OWNER})`;
+    const [first, second] = [{ passage: 'e1'.repeat(8), brief: 'e2'.repeat(8) }, { passage: 'f1'.repeat(8), brief: 'f2'.repeat(8) }];
+    await written('pier', `doc_${'3'.repeat(32)}`, first, { passage: `${firm[1]}${twice[1]}`, brief: twice[1] });
+    await written('pier', `doc_${'4'.repeat(32)}`, second, { passage: nobody[1].replace('ORGANIZATION', 'EMAIL'), brief: twice[0] });
+    const text = (value: string) => sql`${value}::pg_catalog.text`;
+    const copies = [firm[0], firm[1], twice[0], nobody[0], nobody[1].replace('ORGANIZATION', 'EMAIL'), nobody[1].replace('ORGANIZATION', 'PHONE')];
+    const [row] = await s.db.execute<{ c: CopiedColumn | null }>(sql`SELECT ${copiedColumn(s.db, text(PROJECT), { kind: 'subject', subject: text(MEMBER) }, copies, sql`SELECT 1 WHERE false`)} AS c`);
+    assert.deepEqual(row!.c!.holders.map(([tag, holder]) => [tag, holder === null ? null : [holder[0], holder[8]]]), [
+        [firm[0], [first.passage, [firm[1]]]], [firm[1], [first.passage, [firm[1]]]], [twice[0], [second.brief, [twice[0]]]], [nobody[0], null], [copies[4], [second.passage, [copies[4]]]], [copies[5], null],
+    ]);
 });
 
 // ------------------------------------------------------------------------------------------------- the route's decision, no database
@@ -96,7 +116,7 @@ function columnOf(held: readonly Held[]): CopiedColumn {
         holders: held.map(([tag, namespace, space, member, live]) => {
             const document = `doc_${namespace}${namespace}`;
             const publication = { version: 1, audience: 'space', projectId: PROJECT, clusterId: space, ownerId: MEMBER, memoryId: document, sourceDigest: 'd'.repeat(64) };
-            return [tag, [namespace, space, 'subject', MEMBER, document, publication, member, live]] as const;
+            return [tag, [namespace, space, 'subject', MEMBER, document, publication, member, live, [tag]]] as const;
         }),
         writings: held.map(([, namespace, space]) => [namespace, 'f'.repeat(32), space, ['00']] as const),
         wraps: held.map(([, , space], n) => [2, space, 0, `kid${n}`, '00'] as const),
@@ -128,6 +148,22 @@ test('@lesson each holder\'s Space is decided by the request\'s gate for the wri
     assert.deepEqual(given(column, member, gate({ status: 'suspended' })).holders, [], 'a project not active: none');
     assert.deepEqual(given(column, member, { facts: { projectId: PROJECT, subject: MEMBER, project: null }, caller: member }).holders, [], 'no live project: none');
     assert.equal(copiedOf(null, member, gate(), LEVELS), undefined, 'a column the statement read none of: no material');
+});
+
+// @lesson -- red with a name found by another of its tags given its value where a kind that its row writes it by may not leave (copiedOf): the copy asks its own
+// tag's exit alone, and lets out what a reading of that row hides.
+test('@lesson a name found by another of its tags gives its material where each kind the row writes it by may leave; one found by its own tag, as before', () => {
+    const [asPerson, asFirm] = [person('ab'), person('ab').replace('PERSON', 'ORGANIZATION')];
+    const member: MemoryReader = { kind: 'subject', subject: MEMBER };
+    const gate: CopyGate = { facts: { projectId: PROJECT, subject: MEMBER, project: ACTIVE }, caller: member };
+    const givenBy = (by: readonly string[], forbidden: readonly string[]) => {
+        const column = columnOf([[asPerson, 'ab'.repeat(8), 'quay', true, true]]);
+        const [tag, holder] = column.holders[0]!;
+        return given({ ...column, holders: [[tag, [...holder!.slice(0, 8), by] as unknown as NonNullable<typeof holder>]], switches: { forbidden, released: null } }, member, gate).holders;
+    };
+    const held = [[asPerson, 'ab'.repeat(8)]];
+    assert.deepEqual([givenBy([asFirm], []), givenBy([asFirm], ['ORGANIZATION']), givenBy([asPerson.replace('PERSON', 'LOCATION'), asFirm], ['LOCATION'])], [held, [], []]);
+    assert.deepEqual([givenBy([asPerson], ['ORGANIZATION']), givenBy([asPerson], ['PERSON'])], [held, held], 'its own tag: the masker asks its exit');
 });
 
 // @lesson -- red with a key's holder decided without its caller's cones or as other than a read naming its Space would (copiedOf, the request's

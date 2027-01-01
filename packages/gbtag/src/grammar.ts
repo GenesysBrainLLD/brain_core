@@ -60,6 +60,25 @@ export function parseTags(text: string): Array<ParsedTag & Span> {
     return [...text.matchAll(TAG_ANYWHERE)].map(parsed);
 }
 
+/**
+ * How the one writing of a name begins, of a form that no tag has: a name has one id whatever its type (docs/architecture/formats/tags.md), and two rows may
+ * write it under two.
+ */
+export const ONE_NAME = '[NAME_';
+const NAMES_ANYWHERE = /\[(?:PERSON|ORGANIZATION|LOCATION)_([0-9a-f]{16})\]/gu;
+
+/** A masked text with each name's tag in one writing whatever its type: what two texts are compared by where a name's type tells nothing apart. */
+export function oneWriting(text: string): string {
+    return text.replace(NAMES_ANYWHERE, `${ONE_NAME}$1]`);
+}
+
+/**
+ * What stands in a masked text in the place of a value and shows nothing of it, wherever it is, as the text of a pattern: any tag but a card's. No words of a user's own
+ * read as a tag: the escape (escape.ts) leaves none that begins as one does. And how a card's tag begins, before the digits that it shows.
+ */
+export const VALUE_HIDDEN_ANYWHERE = '\\[[A-Z]+_[0-9a-f_]+\\]';
+export const CARD_OPENS = '[CARD_*';
+
 const isCounter = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= MAX_COUNTER;
 
 /** `[PERSON_<16hex>]` and the other types with an id. */

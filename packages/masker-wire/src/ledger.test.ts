@@ -173,6 +173,8 @@ test('@lesson a listed document whose title an answer writes, each folded alike,
         ['C# style guide', 'TEST: the C\\# style guide.', [DOC_A], 'and of #'],
         ['Fees | Q3 <draft> ~ v2', 'TEST: FEES \\| Q3 \\<DRAFT\\> \\~ V2.', [DOC_A], 'and of |, < and ~'],
         ['C:\\docs\\ferry', 'TEST: the file C:docsferry.', [], 'a backslash before a letter, no escape'],
+        ...['[PERSON\\_aaaaaaaaaaaaaaaa]', '\\[ORGANIZATION\\_aaaaaaaaaaaaaaaa\\]', '[PERSON_AAAAAAAAAAAAAAAA]', '[LOCATION_aaaaaaaa\u200baaaaaaaa]'].map((tag) =>
+            ['Rota of [PERSON_aaaaaaaaaaaaaaaa]', `TEST: the rota of ${tag}.`, [DOC_A], `a name's tag escaped, in capitals or cut by what is not seen: ${tag}`] as const),
         ['İzmir feribot tarifesi', 'TEST: İZMİR FERİBOT TARİFESİ.', [], 'Turkic capitals, the language\'s own I and İ: declared'],
         ["Mike's notes", 'TEST: Mike\u2019s notes.', [], 'a typographic apostrophe against a straight one: declared'],
         ['Ferry 时刻表 2026', 'TEST：Ferry时刻表2026已更新。', [], 'spacing between scripts: declared'],
@@ -196,6 +198,7 @@ test('@lesson a listed document whose title an answer writes, each folded alike,
     const shown = [{ tag: '[PERSON_aaaaaaaaaaaaaaaa]', name: 'Isbeth Varnholm' }];
     assert.deepEqual([named(rota, 'TEST: the FERRY ROTA OF ISBETH VARNHOLM.', shown), named(rota, 'TEST: the FERRY ROTA OF ISBETH VARNHOLM.'),
         named(rota, 'TEST: the ferry rota of [PERSON_aaaaaaaaaaaaaaaa].')], [[DOC_A], [], [DOC_A]], 'in clear as a release showed it; as masked where none was shown');
+    assert.deepEqual([named(rota, 'TEST: the ferry rota of [ORGANIZATION_aaaaaaaaaaaaaaaa].'), named(rota, 'TEST: the ferry rota of [PERSON_aaaaaaaaaaaaaaab].')], [[DOC_A], []], 'under another of the name\'s tags; another name');
     const two = 'Rota of [PERSON_aaaaaaaaaaaaaaaa] and [ORGANIZATION_bbbbbbbbbbbbbbbb]';
     const both = [...shown, { tag: '[ORGANIZATION_bbbbbbbbbbbbbbbb]', name: 'Halvercombe Lettings' }];
     assert.deepEqual(named(two, 'TEST: the ROTA OF ISBETH VARNHOLM AND HALVERCOMBE LETTINGS.', both), [DOC_A], 'two names shown, each in its tag\'s place');

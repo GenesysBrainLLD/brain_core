@@ -15,8 +15,11 @@ const isWrittenIdentity = (text: string): boolean => WRITTEN_IDENTITY.test(text.
 /** A text worth the masking: one with a character a name could stand in. An empty one is passed on, which the tool refuses by name. */
 const holdsWords = (text: string): boolean => text.trim() !== '';
 
-/** What a filter asks a text of: a field of the call's type, or a column of its lines; and whether of a part of what a field holds. */
-export type AskedOf = { readonly field: string; readonly part?: true };
+/**
+ * What a filter asks a text of: a field of the call's type, or a column of its lines, and whether of a part of what a field holds. And `within`, where the store looks for the text
+ * inside what a row holds, a line, a cell or a value: there a rare name's tag would stand in the place of letters that longer words hold too, `pay` of `payment`.
+ */
+export type AskedOf = { readonly field?: string; readonly part?: true; readonly within?: true };
 /** A text's masking asked, and what a filter asks it of, where one does; what it became, once every text is masked. */
 export type Take = (text: string, of?: AskedOf) => () => string;
 export type Built = () => unknown;
@@ -56,11 +59,12 @@ export function walk(value: unknown, member: ToolMember, take: Take, names: Name
             // reaches it as masked -- a tag, the user's parts tagged, the rest as it wrote them --, which the tool reads or refuses with its next step.
             return () => (model ? masked() : isWrittenIdentity(masked()) ? masked() : '');
         }
-        case 'words': case 'wordsOrList': return words(value, take);
+        case 'words': return words(value, take);
+        case 'wordsOrList': return words(value, take, { within: true });
         case 'fieldValues': return isObject(value) ? members(value, field, (name, held) => words(held, take, { field: name })) : () => value;
-        case 'contains': return isObject(value) ? members(value, field, (name, held) => words(held, take, { field: name, part: true })) : words(value, take);
-        // A column's name is the table's text, as its first line writes it: masked as its cells' texts are.
-        case 'cells': return isObject(value) ? members(value, (name) => (holdsWords(name) ? take(name) : asWritten(name)), (name, held) => words(held, take, { field: name })) : () => value;
+        case 'contains': return isObject(value) ? members(value, field, (name, held) => words(held, take, { field: name, part: true, within: true })) : words(value, take, { within: true });
+        // A column's name is the table's text, as its first line writes it, and asked whole.
+        case 'cells': return isObject(value) ? members(value, (name) => (holdsWords(name) ? take(name) : asWritten(name)), (name, held) => words(held, take, { field: name, within: true })) : () => value;
         case 'filters': {
             const filters = member.filters ?? {};
             return isObject(value) ? members(value, (name) => (Object.hasOwn(filters, name) ? asWritten(name) : field(name)),
@@ -89,8 +93,8 @@ export function stepMember(key: string, value: unknown, take: Take): Built {
     if (!isObject(value) || isStepName(value)) return () => value;
     return members(value, (name) => () => name, (name, held) => {
         switch (name) {
-            case 'contains': case 'contains_any': return words(held, take);
-            case 'cell': return isObject(held) ? members(held, (column) => (holdsWords(column) ? take(column) : () => column), (_, texts) => words(texts, take)) : () => held;
+            case 'contains': case 'contains_any': return words(held, take, { within: true });
+            case 'cell': return isObject(held) ? members(held, (column) => (holdsWords(column) ? take(column) : () => column), (_, texts) => words(texts, take, { within: true })) : () => held;
             case 'value': case 'distinct': case 'label': return columnOf(held, take);
             default: return () => held;
         }

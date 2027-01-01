@@ -78,11 +78,18 @@ test('@lesson a list is whole only from its first page, each next page by the cu
 // a narrower read makes a partial one whole; a column with a tab before it is the column. A set is keyed by every condition its tool handed
 // the store, as the store reads it (storeReads.ts): a text it lowers in another case, a column with spaces around it, a set in another order
 // or repeated, a computation's labels, are one set; a tag in another case, two conditions on one column, a tab around a column, a list of
-// names in another order, the same conditions of another read, are two.
+// names in another order, the same conditions of another read, are two. Red with a text keyed otherwise than it is asked (repositories/nameTags.ts, askedAlike): of more names than
+// are asked under every tag, two texts that find other rows are one set, and a list never read to its end is taken for whole; or a column's name, of which the very tag is read.
 test('@lesson a set is keyed by every condition its tool hands the store, as the store reads them: one set whatever spelling it reads alike, two where it reads two', () => {
     const DOC_B = 'doc_00000000000000000000000000000b0b';
     const lines = (conditions: Record<string, unknown>): ReadSet => ({ read: 'table_line', conditions });
     const fee = (conditions: Record<string, unknown>): ReadSet => ({ read: 'records', conditions: { typeName: 'fee', ...conditions } });
+    /** So many names beside each other; and the reads that ask such a text, each with the one or the other. */
+    const board = (names: number) => Array.from({ length: names }, (_, n) => `[PERSON_${String(n + 1).repeat(16)}]`).join(', ');
+    const texts = (what: string, one: string, other: string) => ([['a field\'s value', (text) => fee({ fieldEquals: [{ field: 'board', value: text }] })], ['a part of a field', (text) => fee({ fieldHolds: [{ field: 'board', text }] })],
+        ['a role', (text) => fee({ role: text })], ['words of a line', (text) => lines({ containsAll: [text] })], ['words one of which', (text) => lines({ containsAny: ['lot', text] })],
+        ['a cell\'s text', (text) => lines({ cells: [{ column: 'Board', texts: [text] }] })], ['a graph\'s role', (text) => ({ read: 'graph', conditions: { start: PERSON, depth: 1, roles: [text] } })],
+    ] as ReadonlyArray<readonly [string, (text: string) => ReadSet]>).map(([where, asking]): [string, ReadSet, ReadSet] => [`${what}: ${where}`, asking(one), asking(other)]);
     const alike: Array<[string, ReadSet, ReadSet]> = [
         ['documents in another order, repeated', fee({ documentIds: [DOC, DOC_B] }), fee({ documentIds: [DOC_B, DOC, DOC] })],
         ['a role in another case', fee({ participant: PERSON, role: 'Director' }), fee({ participant: PERSON, role: 'director' })],
@@ -97,10 +104,16 @@ test('@lesson a set is keyed by every condition its tool hands the store, as the
             lines({ cells: [{ column: 'Item', texts: ['Lot 7', 'lot 8'] }] }), lines({ cells: [{ column: '  item ', texts: ['LOT 8', 'lot 7', 'Lot 7'] }] })],
         ['two columns in another order', lines({ cells: [{ column: 'Item', texts: ['7'] }, { column: 'Lot', texts: ['a'] }] }),
             lines({ cells: [{ column: 'lot', texts: ['A'] }, { column: 'item', texts: ['7'] }] })],
+        ['a name under another of its tags', fee({ participant: PERSON, fieldHolds: [{ field: 'note', text: `for ${PERSON}` }] }),
+            fee({ participant: PERSON.replace('PERSON', 'LOCATION'), fieldHolds: [{ field: 'note', text: `for ${PERSON.replace('PERSON', 'ORGANIZATION')}` }] })],
         ['a graph\'s roles in another case and order, repeated', { read: 'graph', conditions: { start: PERSON, depth: 1, roles: ['Director', 'chair'] } },
             { read: 'graph', conditions: { start: PERSON, depth: 1, roles: ['chair', 'director', 'chair'] } }],
         ['a computation\'s value column with spaces around it, its labels aside', { read: 'lines', conditions: { documentIds: [DOC], value: { names: ['Fee'] } } },
             { read: 'lines', conditions: { documentIds: [DOC], value: { names: [' fee'] }, labels: [{ names: ['Lot'] }] } }],
+        ...texts('three names, two of them under other tags', board(3), board(3).replaceAll('PERSON', 'LOCATION').replace('LOCATION', 'ORGANIZATION')),
+        ['an identity under another of its tags', { read: 'entity', conditions: { tag: PERSON, list: 'records' } }, { read: 'entity', conditions: { tag: PERSON.replace('PERSON', 'LOCATION'), list: 'records' } }],
+        ['a graph\'s start under another of its tags', { read: 'graph', conditions: { start: PERSON, depth: 1 } }, { read: 'graph', conditions: { start: PERSON.replace('PERSON', 'ORGANIZATION'), depth: 1 } }],
+        ['a name mentioned under another of its tags', fee({ mentions: PERSON }), fee({ mentions: PERSON.replace('PERSON', 'ORGANIZATION') })],
     ];
     for (const [what, first, then] of alike) {
         assert.equal(setKeyOf(first), setKeyOf(then), what);
@@ -117,6 +130,10 @@ test('@lesson a set is keyed by every condition its tool hands the store, as the
         ['a computation\'s value names in another order, the first a table writes taken', { read: 'lines', conditions: { value: { names: ['Fee', 'Amount'] } } },
             { read: 'lines', conditions: { value: { names: ['Amount', 'Fee'] } } }],
         ['the same conditions, of another read', lines({ documentIds: [DOC], pages: [2] }), { read: 'page', conditions: { documentIds: [DOC], pages: [2] } }],
+        ...texts('four names, one of them under another tag', board(4), board(4).replace('PERSON', 'LOCATION')),
+        ...(['value', 'unit'] as const).map((column): [string, ReadSet, ReadSet] => [`a computation's ${column} by another tag of its column's name`, { read: 'lines', conditions: { [column]: { names: [PERSON] } } },
+            { read: 'lines', conditions: { [column]: { names: [PERSON.replace('PERSON', 'LOCATION')] } } }]),
+        ['a cell by another tag of its column\'s name', lines({ cells: [{ column: PERSON, texts: ['7'] }] }), lines({ cells: [{ column: PERSON.replace('PERSON', 'LOCATION'), texts: ['7'] }] })],
     ];
     for (const [what, first, then] of apart) {
         assert.notEqual(setKeyOf(first), setKeyOf(then), what);

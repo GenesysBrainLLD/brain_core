@@ -9,7 +9,7 @@
 // set a reader would have to cut. A period's open end reads to the caller's today. A read that names no complete set says so.
 import { createHash } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import { parseTags } from '../../../../packages/gbtag/src/index.ts';
+import { oneWriting, parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { LINES_TYPE, LINE_FILTERS, TYPE_ID, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
 import { atPlace } from '../../../../packages/surface/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
@@ -24,7 +24,7 @@ import {
 import { CLASS_IDENTITIES_MOST } from '../repositories/identityGenerations.ts';
 import { ERASURE_KEY, IDENTITY_TAG } from '../schema/columns.ts';
 import { creatorOf, dayBefore, dayOf, saidInOf, writtenForModel, writtenOf, type DayFacts, type Fragment, type Writer, type WrittenFacts } from './written.ts';
-import { STATE_ITSELF, markedVersions, noLongerHolds, recordFragments, withRoom } from './rows.ts';
+import { STATE_ITSELF, markedVersions, noLongerHolds, recordFragments, withRoom, type NoLongerHolds } from './rows.ts';
 
 /** The characters a reply holds at most, weighed as written: its JSON text. */
 export const REPLY_CHARACTERS = 12_000;
@@ -137,10 +137,19 @@ export type EntityReply = {
     readonly shares_one_word?: Candidate[]; readonly shares_one_word_total?: number; readonly more_candidates?: string;
     readonly empty?: string; readonly note: string;
 };
+/** Every one of an identity's records, passages or candidates, a page at a time: `rows` under the list's own name. */
+type EntityList<L extends string, Row> = {
+    readonly tag: string; readonly list: L; readonly total: number; readonly returned: number; readonly complete: boolean; readonly next_cursor?: Cursor;
+    readonly part?: RowPart; readonly part_note?: string; readonly part_gone?: Cursor; readonly gone_note?: string;
+} & { readonly [M in L]: Row[] };
+export type EntityListReply =
+    | EntityList<'records', { readonly id: Id; readonly document: string | null; readonly type: string | null; readonly roles: readonly string[]; readonly statement: string | null } & StandingShown & RowWriting>
+    | EntityList<'passages', { readonly document: string; readonly passage: number; readonly page: number; readonly text: string } & RowWriting>
+    | EntityList<'candidates', { readonly tag: string; readonly shares: string; readonly sign: string }>;
 export type Edge = {
-    readonly record: Id; readonly document: string | null; readonly type: string | null; readonly statement: string | null; readonly standing?: string;
+    readonly record: Id; readonly document: string | null; readonly type: string | null; readonly statement: string | null;
     readonly event_period: Span | null; readonly participants: ParticipantShown[]; readonly participants_more?: number; readonly via: string[];
-} & RowWriting;
+} & StandingShown & RowWriting;
 export type GraphReply = {
     readonly start: string; readonly depth: number; readonly complete: boolean; readonly complete_scope: string;
     readonly hops: Array<{ readonly depth: number; readonly from: number; readonly records: number; readonly shown: Edge[]; readonly not_shown?: number }>;
@@ -169,8 +178,9 @@ export type HistoryReply = {
  * unplaced, or proof -- a statement that states no value --; none for a record of no type; and, behind, the statement that closed it. To the
  * model alone, what of it no longer holds (rows.ts, noLongerHolds): a record stands in front while one of its fields does.
  */
-export type RecordMark = { readonly standing: string | null; readonly closed_by?: { readonly document: string; readonly record: string | null; readonly day: string };
-    readonly no_longer_holds?: readonly unknown[] } & BesideShown;
+export type RecordMark = { readonly standing: string | null; readonly closed_by?: { readonly document: string; readonly record: string | null; readonly day: string } } & BesideShown & NoLongerHolds;
+/** Where a record of a list or of a path stands in its unit, what stands beside it there, and, to the model alone, what of it no longer holds; a record of no type stands in none. */
+export type StandingShown = { readonly standing?: string } & BesideShown & NoLongerHolds;
 /**
  * What stands beside a record or a row in its unit, by why (storeReads.ts, BesideEntry): its unit's other values in front, an end no source
  * orders against it (undecided, no value), a challenge.
@@ -249,8 +259,8 @@ const dayShown = (facts: DayFacts) => { const { day, dayIs } = dayOf(facts); ret
  * What stands beside a record in its unit (storeReads.ts, BesideEntry), by why as a search's row says it: the field, the value as stored --
  * none for an end --, the document and record, the day.
  */
-function besideMembers(standing: Standing | null): Record<string, unknown> {
-    const grouped: Record<string, unknown[]> = {};
+function besideMembers(standing: Standing | null): BesideShown {
+    const grouped: { -readonly [why in keyof BesideShown]: Array<NonNullable<BesideShown[why]>[number]> } = {};
     for (const [why, field, value, space, record, document, day] of standing?.[7] ?? []) {
         (grouped[why] ??= []).push({ field: field === '' ? STATE_ITSELF : field, value, document, ...(space === null || record === null ? {} : { record: [space, record] }), day });
     }
@@ -267,7 +277,7 @@ function markOf(standing: Standing | null): RecordMark {
 /** The caller's today: its request's day, else its clock's in UTC; the last day a period stated with no last day holds, and the day what holds is read on. */
 export const todayOf = (options: Pick<ToolOptions, 'now' | 'day'>): string => options.day ?? dayAt((options.now ?? Date.now)());
 /** Where a record a list shows stands in its unit at the caller's today, and what stands beside it; a record of no type's unit none. */
-const standingOf = (standing: Standing | null): { readonly standing?: string } => (standing === null ? {} : { standing: standing[0], ...besideMembers(standing) });
+const standingOf = (standing: Standing | null): StandingShown => (standing === null ? {} : { standing: standing[0], ...besideMembers(standing) });
 
 // ------------------------------------------------------------------------------------------------------------- reading a call
 
@@ -935,11 +945,17 @@ const totalsOf = (places: ReadonlyMap<string, { passages: number; records: numbe
 /**
  * The forms the documents write as one with a form, and a step on, each once, the form itself aside, in order; with a class, after them
  * those written with another of it and a step on, never another of it but as a form of the form's own is named, so that a class names no
- * fewer forms and a reply shows the form's own first; both steps of one read, the pairs a step on with them. Each form with every writer of
- * it, and with where the pairs that lead to it are written, the first that does: its own, and before it the one a step on starts from.
+ * fewer forms and a reply shows the form's own first; both steps of one read, the pairs a step on with them. A name that the pairs write under
+ * two of its tags is one form, by the one that the read gives of it (`given`), and the form asked is itself under any. Each form with every writer of it, and with where
+ * the pairs that lead to it are written, the first that does: its own, and before it the one a step on starts from.
  */
 async function formsOf(db: Executor, read: StoreRead & ClassRead, form: string, options: ToolOptions): Promise<Forms> {
-    const pairs = await everyRow((after) => readWrittenAsOne(db, { ...read, ...saidFor(options), forms: [form], classOf: form, take: { after, rows: WHOLE } }));
+    const rows = await everyRow((after) => readWrittenAsOne(db, { ...read, ...saidFor(options), forms: [form], classOf: form, take: { after, rows: WHOLE } }));
+    const givenAs = (text: string, given: (typeof rows)[number]['given']) => (oneWriting(text) === oneWriting(form) ? form : given?.[oneWriting(text)] ?? text);
+    // Each form as it is given, by the least of its writings, which is its place in the list: a list cut leaves out no form that one of them would put in it.
+    const least = new Map<string, string>();
+    const written = (text: string, row: (typeof rows)[number]) => { const one = givenAs(text, row.given), was = least.get(one); if (was === undefined || text < was) least.set(one, text); return one; };
+    const pairs = rows.map((row) => ({ ...row, longForm: written(row.longForm, row), shortForm: written(row.shortForm, row) }));
     const writers = new Map<string, Writer[]>();
     for (const pair of pairs) for (const f of [pair.longForm, pair.shortForm]) writers.set(f, [...writers.get(f) ?? [], pair]);
     const saidIn = new Map<string, readonly SaidIn[]>();
@@ -960,7 +976,7 @@ async function formsOf(db: Executor, read: StoreRead & ClassRead, form: string, 
             leads(other, pair, saidIn.get(one));
         }
     }
-    const sorted = (forms: ReadonlySet<string>) => [...forms].filter((f) => f !== form).sort();
+    const sorted = (forms: ReadonlySet<string>) => [...forms].filter((f) => f !== form).sort((a, b) => (least.get(a)! < least.get(b)! ? -1 : 1));
     return { forms: [...sorted(mine), ...sorted(theirs).filter((f) => !mine.has(f))], writers, saidIn };
 }
 
@@ -1017,7 +1033,7 @@ const ENTITY_NOTE = 'written_as_one_with: forms a document writes beside this on
  * and its roles, the forms written as one with it, and the persons whose names share a word with it; or, with "list", every one of its
  * records, passages or candidates, a page at a time.
  */
-export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall, options: ToolOptions = {}): Promise<EntityReply | Record<string, unknown> | ToolError> {
+export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall, options: ToolOptions = {}): Promise<EntityReply | EntityListReply | ToolError> {
     return answer(async () => {
         const asked = onlyKeys(call, ['tag', 'list', 'cursor'], 'entity');
         const tag = identityOf(asked.tag, 'tag');
@@ -1037,7 +1053,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
                 id: idOf(row), document: row.documentId, type: row.memoryType, roles: row.classRoles ?? [], statement: row.statement, ...standingOf(row.standing),
                 ...noLongerHolds(row.moved, 'document'), ...recordWriting(row, options),
             }));
-            const built = (some: ReadonlyArray<(typeof rows)[number]>, left: boolean, next?: Cursor, part?: RowPart) => ({
+            const built = (some: ReadonlyArray<(typeof rows)[number]>, left: boolean, next?: Cursor, part?: RowPart): EntityListReply => ({
                 tag, list: 'records', total, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }), records: [...some], ...parted(part),
             });
             // A record is given in parts for its own length alone, never for what of it no longer holds: as much of that as a reply of its own holds.
@@ -1055,7 +1071,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             const page = await readCountedPassages(db, { ...read, tag, take: { ...takeOf(after), rows: PASSAGES_PAGE } });
             const total = page.counts.matching;
             const rows = page.rows.map((row) => ({ document: row.documentId, passage: row.ordinal, page: row.page, text: row.text, ...writingOf(row, options) }));
-            return pageOf(rows, page.next !== null, (row) => [row.document, row.passage], after, (some, left, next, part) => ({
+            return pageOf(rows, page.next !== null, (row) => [row.document, row.passage], after, (some, left, next, part): EntityListReply => ({
                 tag, list: 'passages', total, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }), passages: [...some], ...parted(part),
             }), (n) => {
                 const shown = page.rows.slice(0, n);
@@ -1073,7 +1089,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             const later = after === undefined ? candidates : candidates.filter((c) => rank(c) > after.key[0]
                 || (rank(c) === after.key[0] && (after.part === undefined ? c.tag > after.key[1] : c.tag >= after.key[1])));
             const rows = later.slice(0, RECORDS_PAGE).map((c) => ({ tag: c.tag, shares: c.shares, sign: c.strong ? 'likely the same entity' : 'weak' }));
-            return pageOf(rows, later.length > rows.length, (c) => [c.sign === 'weak' ? 1 : 0, c.tag], after, (some, left, next, part) => ({
+            return pageOf(rows, later.length > rows.length, (c) => [c.sign === 'weak' ? 1 : 0, c.tag], after, (some, left, next, part): EntityListReply => ({
                 tag, list: 'candidates', total: candidates.length, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
                 candidates: [...some], ...parted(part),
             }), (n) => options.onShown?.(later.slice(0, n).flatMap((c) => c.saidIn)));

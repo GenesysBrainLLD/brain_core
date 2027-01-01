@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { oneWriting } from '../../../../packages/gbtag/src/index.ts';
 import { heldWords, restsOnSaid, spokenWords, wordsOf, type Spoken } from './said.ts';
 
 const PERSON = '[PERSON_0123456789abcdef]';
@@ -12,9 +13,10 @@ const NONE = heldWords({ forms: [], values: [] });
 const spoken = (current: string, turns: readonly string[] = [], offers: readonly string[] = [], held = HELD) => spokenWords({ current, turns, offers } satisfies Spoken, held);
 const rests = (fact: string, said: readonly string[], on: ReturnType<typeof spoken>, held = HELD) => restsOnSaid(fact, said, on, held);
 
-test('@lesson a word is what the runtime segments as one, in NFC and lower case; a held tag read as its longest form or its value, any other tag one word as written', () => {
+test('@lesson a word is what the runtime segments as one, in NFC and lower case; a held tag read as its longest form or its value, any other tag one word, a name\'s the same one under each of its types', () => {
     assert.deepEqual(wordsOf(`${PERSON} owes ${AMOUNT} for the KILN.`, HELD), ['marlen', 'corvin', 'owes', '127.48', 'eur', 'for', 'the', 'kiln']);
-    assert.deepEqual(wordsOf(`${PERSON} owes ${AMOUNT}.`, NONE), [PERSON, 'owes', AMOUNT], 'a tag the request holds no clear of is one word');
+    assert.deepEqual(wordsOf(`${PERSON} owes ${AMOUNT}.`, NONE), [oneWriting(PERSON), 'owes', AMOUNT], 'a tag the request holds no clear of is one word');
+    assert.deepEqual(wordsOf(PERSON.replace('PERSON', 'LOCATION'), NONE), wordsOf(PERSON, NONE));
     assert.deepEqual(wordsOf('Ｆｏｕｒｔｅｅｎ', NONE), ['ｆｏｕｒｔｅｅｎ'], 'a wide letter its own: no compatibility folding, which would read an exponent as a digit');
     assert.deepEqual(wordsOf('我住在北京。', NONE), ['我', '住在', '北京'], 'a script written without spaces segmented by the runtime');
 });

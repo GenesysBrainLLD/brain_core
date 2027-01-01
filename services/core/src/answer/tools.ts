@@ -95,6 +95,8 @@ export const foundFragments = (found: readonly FoundPassage[]): Fragment[] => fo
 /** A refusal of a tool's, which the model reads and the step counts: never an answer. */
 export type ToolRefusal = { readonly error: string };
 const refusal = (error: string): ToolRefusal => ({ error });
+/** What an agent's search answers: the rows that fit a reply, best first, and how many it leaves out. */
+export type SearchReply = { readonly rows: ReadonlyArray<Readonly<Record<string, unknown>>>; readonly not_shown?: number };
 
 /** What an agent's search reads its masked words with: the vectors' model, in the embedding space the passages are stored in, and the registry's generation. */
 export type SearchVectors = {
@@ -150,17 +152,17 @@ export function agentTools(deps: ToolDeps) {
         : refusal(`${tool} takes "query", the words to search for`));
 
     /** A search of the agent's words and the keys its step carries, which its statement expands as a question's. */
-    async function search(call: ToolCall, nameKeys: readonly string[]) {
+    async function search(call: ToolCall, nameKeys: readonly string[]): Promise<SearchReply | ToolRefusal> {
         const words = queryOf(call, 'search');
         if (typeof words !== 'string') return words;
         const vector = await vectorOf(words);
-        if (!Array.isArray(vector)) return vector;
+        if ('error' in vector) return vector;
         const found = await searchPassages(deps.db, { ...deps.read, question: words, vector, embeddingModel: deps.vectors.embeddingModel,
             generation: deps.vectors.registryGeneration, nameKeys, day: deps.day, forModel: true });
         // The rows that fit a reply, best first, each with the values of it that no longer hold the reply has room for (withRoom); those left out
         // counted, and never shown.
         const best = found.slice(0, ANSWER_K);
-        const reply = (some: ReadonlyArray<Record<string, unknown>>) => ({ rows: some, ...(some.length < best.length ? { not_shown: best.length - some.length } : {}) });
+        const reply = (some: SearchReply['rows']): SearchReply => ({ rows: some, ...(some.length < best.length ? { not_shown: best.length - some.length } : {}) });
         const fitting = withRoom(best.map(modelRowOf), (some) => JSON.stringify(reply(some)).length <= REPLY_CHARACTERS);
         const rows = best.filter((_, at) => fitting[at] !== null);
         deps.onVersions?.(foundVersions(rows));

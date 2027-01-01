@@ -5,7 +5,7 @@
 // masker-reaches-no-core): the one copy is here.
 
 export {
-    REDACTED, TIER12_TYPES, TIER3_TYPES, cardTag, parseTags, tagAt, tier12Tag, tier3Tag,
+    CARD_OPENS, ONE_NAME, REDACTED, TIER12_TYPES, TIER3_TYPES, VALUE_HIDDEN_ANYWHERE, cardTag, oneWriting, parseTags, tagAt, tier12Tag, tier3Tag,
     type ParsedTag, type Span, type Tier12Type, type Tier3Type,
 } from './grammar.ts';
 export { BRACKET_ESCAPE_PAIRS, ESCAPE, decodeMasked, escapeAt, escapeLiterals, tagFormEnd, unescapeLiterals } from './escape.ts';
@@ -14,6 +14,6 @@ export {
     runtimeReading,
 } from './unicode.ts';
 export {
-    VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, VOCABULARY_WORD_CLASS, insideAWord, isVocabularyEntry, isVocabularyId,
-    vocabularyBytes, vocabularyKeysRoom,
+    VOCABULARY_ENTRY_LENGTH, VOCABULARY_KEY_ENTRY, VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, VOCABULARY_NAMES_FIRST, VOCABULARY_NAME_LETTERS,
+    VOCABULARY_NO_NAME, VOCABULARY_WORD_CLASS, insideAWord, isVocabularyEntry, isVocabularyId, isVocabularyTypes, vocabularyBytes, vocabularyKeysRoom,
 } from './vocabulary.ts';

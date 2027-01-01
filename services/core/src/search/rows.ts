@@ -111,11 +111,13 @@ const toldForModel = (m: FoundMoved) => ({
  * ended and the last it held, where nothing holds; whether the words are those that displace the row; and what fact it is of.
  */
 export const movedForModel = (m: FoundMoved) => ({ ...toldForModel(m), now: m.now.map((n) => ({ value: n.value, by: n.by, day: n.day, bound: n.bound, writer: besideWriterForModel(n) })) });
+/** What of a row or a record no longer holds, as a reply of a tool gives it to the model; and the names alone of the fields whose value it had no room to tell (withRoom). */
+export type NoLongerHolds = { readonly no_longer_holds?: readonly unknown[]; readonly no_longer_holds_more?: readonly string[] };
 /**
  * What of a row or a record no longer holds as a reply of a tool gives it to the model, nothing where all of it does: `source`, the name its
  * reply gives a document by; a record's names the other statements that say so (`proved_by`), by which its reads are followed (answer/reads.ts).
  */
-export function noLongerHolds(moved: readonly FoundMoved[], source: 'by' | 'document'): Record<string, unknown> {
+export function noLongerHolds(moved: readonly FoundMoved[], source: 'by' | 'document'): NoLongerHolds {
     return moved.length === 0 ? {} : { no_longer_holds: moved.map((moving) => {
         const m = toldForModel(moving);
         return {

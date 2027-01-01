@@ -723,6 +723,7 @@ test('@lesson a search that copies the question\'s tag of a name sends one key o
         const forms = [{ id: '0123456789abcdef', form: 'Mr Quellmore' }, { id: 'fedcba9876543210', form: 'Mr Quellmore' }];
         const copied = (texts: readonly string[], generation = 3) => oneEach(copiedAsked(texts, question, forms, keys), keys, generation);
         assert.deepEqual(copied([`the fee ${person} paid`]), [nameKey(keys, 3, 'P|s|quellmore')], 'copied: its surname\'s key');
+        assert.deepEqual(copied(['the fee [ORGANIZATION_0123456789abcdef] paid']), [nameKey(keys, 3, 'P|s|quellmore')], 'copied as a row shows it, under another of its tags');
         assert.deepEqual(copied(['the fee Quellmore paid']), [], 'not copied');
         assert.deepEqual(copied([`mail to ${email}`]), [], 'a tag of no name\'s type');
         assert.deepEqual(copied([`the fee ${person} paid`], 0), [], 'no generation');
