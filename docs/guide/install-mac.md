@@ -296,6 +296,10 @@ it comes up: the API, the two runtimes, which load their weights, the masker wit
 CLI's profile for this installation, the file that holds the subject and the password of the person who signs in, the edge's address, and
 until when the masker's certificates hold, with the command that renews them.
 
+Each process's lines go out on that terminal, behind its name. Every answer names its request, and `gb` prints the id of one that is
+refused, `req_` and 24 digits: the line of that request holds those digits, behind `api` where the core answered and behind `masker` where
+the edge did ([What the processes ask of the deployment](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+
 **Ctrl-C** in its terminal stops it all: the API and the worker first, then the masker, then the runtimes, each given its time to end, and
 what is left 90 seconds after is killed (`tools/product/up.ts`); wait for the command to end before you stop the server. So does the
 terminal's end, however it comes. A run killed outright can leave its processes: the next start refuses until they are gone, `a run of the
