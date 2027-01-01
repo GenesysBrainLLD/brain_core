@@ -101,8 +101,8 @@ test('the names a type gives a value to, whatever their tags: those its person f
 });
 
 // @lesson -- red with the row's one person given every value no rule gave an owner (subjects.ts, attribute, mayBeOf): a value the model gives to the name of a place, which
-// is hers, is his, and her erasure leaves it; with the model's nobody, or its silence, enough, whatever the text says: his date is unowned, and her erasure takes it; and with
-// another such name in the row passed over: the value of one is taken by the erasure of the other.
+// is hers, is his, and her erasure leaves it; with the model's nobody, or its silence, enough, whatever the text says: his date is unowned, and her erasure takes it; with
+// another such name in the row passed over: the value of one is taken by the erasure of the other; and with her card's address counted as one: hers is his again.
 test('in a row of one person and one other name, a value that may be that name\'s is unowned, not the person\'s: as the model says, or, where it names nobody, as the text does', () => {
     const [C, D] = [SIGNS.C!, SIGNS.D!];
     const [hers, his] = [tier3Tag('DOB', NS, 5), tier3Tag('DOB', NS, 6)];
@@ -115,5 +115,5 @@ test('in a row of one person and one other name, a value that may be that name\'
     assert.deepEqual(of([A, C], new Map(), [`TEST ${C} and ${A}: ${hers}, ${his}.`]), { [hers]: [A], [his]: [A] }, 'both names beside both values: the row\'s person\'s, as ever');
     assert.deepEqual(of([A, C, D], new Map<string, Said>([[hers, [C]]])), { [hers]: [A], [his]: [A] }, 'two such names: the erasure of one would take what is the other\'s');
     assert.deepEqual(of([A, C], new Map<string, Said>([[hers, [B]]])), { [hers]: [A], [his]: [A] }, 'a person the row does not name is no such name');
-    assert.deepEqual(of([A, SIGNS.E!], new Map()), { [hers]: [A], [his]: [A] }, 'nor is an address');
+    assert.deepEqual(of([A, C, SIGNS.E!], new Map()), { [hers]: 'unowned', [his]: [A] }, 'nor is an address, which her card holds beside her name');
 });

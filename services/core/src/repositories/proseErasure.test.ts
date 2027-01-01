@@ -172,42 +172,44 @@ const HER_AS_PLACE = HER.replace('PERSON', 'LOCATION');
 const COMPANY = `[ORGANIZATION_${'c1'.repeat(8)}]`;
 const ERASED = [HER, HER_AS_PLACE, HER.replace('PERSON', 'ORGANIZATION')];
 
-/** What a document's rows say of each of `values`, in the passage, the brief and the record: whether it stands there. */
-async function standing(written: Received, values: Readonly<Record<string, string>>) {
-    const [row] = await s.sql<Array<{ passage: string; brief: string; record: string }>>`SELECT p.text AS passage, d.brief ->> 'summary' AS brief, m.content AS record
-        FROM core.documents d JOIN core.passages p USING (project_id, document_id) JOIN core.memories m USING (project_id, document_id) WHERE d.document_id = ${written.documentId}`;
-    const of = (text: string) => Object.keys(values).filter((name) => text.includes(values[name]!));
-    return { passage: of(row!.passage), brief: of(row!.brief), record: of(row!.record) };
+/** A document's passage, its brief's summary and its record's statement, null where it has none. */
+async function rowsOf(written: Received) {
+    const [row] = await s.sql<Array<{ passage: string; brief: string | null; record: string | null }>>`SELECT p.text AS passage, d.brief ->> 'summary' AS brief, m.content AS record
+        FROM core.documents d JOIN core.passages p USING (project_id, document_id) LEFT JOIN core.memories m USING (project_id, document_id) WHERE d.document_id = ${written.documentId}`;
+    return { ...row! };
 }
 
+/** `text` with each of `tags` written [REDACTED], and every other value under the tag it had: one given again under another is no longer the same text. */
+const without = (text: string, tags: readonly string[]): string => tags.reduce((left, tag) => left.replaceAll(tag, REDACTED), text);
+
 // @lesson -- red with the values written as nobody's left as they are (storeErasure.ts, standingWithHer): what she owes stays beside [REDACTED] in the passage, the brief and the
-// record; with every one of the row taken: the company's turnover and the marquee's cost go too; with a value taken where the row names her by a person's tag as well, which
-// the model saw; and with one taken where the row holds another's name in clear, which its text shows to nobody.
+// record, and in a passage no record cites; with every one of the row taken: the company's turnover and the marquee's cost, whose line names nobody, go too; with a value taken
+// where the row names her by a person's tag as well, which the model saw; and with one taken where the row holds another's name in clear, which its text shows to nobody.
 test('@lesson a value the model called nobody\'s, beside her name read as a place\'s: her erasure takes it where it stands with her alone, in the passage, the brief and the record, and leaves his, a company\'s and a figure of no name', async () => {
-    for (const [say, hers, clear, left] of [
-        ['her name a place\'s', HER_AS_PLACE, false, ['his', 'turnover', 'marquee']], ['her name a person\'s, which the model saw', HER, false, ['due', 'his', 'turnover', 'marquee']],
-        ['another\'s name in clear in the same rows', HER_AS_PLACE, true, ['due', 'his', 'turnover', 'marquee']],
+    for (const [say, hers, clear, recorded, goes] of [
+        ['her name a place\'s', HER_AS_PLACE, false, true, true], ['no record of the passage', HER_AS_PLACE, false, false, true],
+        ['her name a person\'s, which the model saw', HER, false, true, false], ['another\'s name in clear in the same rows', HER_AS_PLACE, true, true, false],
     ] as const) {
         const w = await stageWorld(s);
         const namespace = 'e9'.repeat(8);
         const values = Object.fromEntries(['due', 'his', 'turnover', 'marquee'].map((name, i) => [name, `[AMOUNT_${namespace}_${i + 1}]`])) as Record<'due' | 'his' | 'turnover' | 'marquee', string>;
-        const text = `TEST CARD ${hers} owes ${values.due} at the gate. ${BO} owes ${values.his}. ${COMPANY} turned over ${values.turnover}, ${hers} said. The marquee cost ${values.marquee}.`;
+        const text = `TEST CARD ${hers} owes ${values.due} at the gate. ${BO} owes ${values.his}. ${COMPANY} turned over ${values.turnover}, ${hers} said.\nThe marquee cost ${values.marquee}.`;
         const attribution = [{ value: values.due, subjects: ['nobody'] }, { value: values.his, subjects: [BO] }, { value: values.turnover, subjects: ['nobody'] }, { value: values.marquee, subjects: ['nobody'] }];
         const record = {
             type: 'event', fields: { name: 'TEST dues', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null }, participants: [{ tag: BO, role: 'debtor' }],
             statement: text, evidence: '', passage: 1, event: { from: null, to: null, label: null }, attribution,
         };
-        const later = doubles([record], [{ passage: 1, attribution }], { title: 'TEST Dues', kind: 'minutes', summary: text, parties: [], defined_terms: [], sections: [], period: null, attribution });
+        const later = doubles(recorded ? [record] : [], [{ passage: 1, attribution }], { title: 'TEST Dues', kind: 'minutes', summary: text, parties: [], defined_terms: [], sections: [], period: null, attribution });
         const written = await receive(s, w, { content: text, source: 'document', namespace, tier3Tags: Object.values(values).map((tag) => ({ tag, personal: false })) });
         for (const n of [1, 2, 3] as const) assert.equal((await stage(w, written, n, later)).kind, 'committed', `stage ${n}`);
-        const all = Object.keys(values);
-        assert.deepEqual(await standing(written, values), { passage: all, brief: all, record: all }, `the control: every value stands in each row: ${say}`);
+        assert.deepEqual(await rowsOf(written), { passage: text, brief: text, record: recorded ? text : null }, `the control: every value stands in each row: ${say}`);
         if (clear) for (const table of ['passages', 'documents', 'memories']) {
             await s.sql`UPDATE core.${s.sql(table)} SET erasure_keys = ${[`ek1_${'5'.repeat(64)}`]} WHERE document_id = ${written.documentId}`;
         }
         const report = await erasePersonRows(s.db, { projectId: w.projectId, tags: ERASED, erasureKeys: [], pieceKeys: [] }, noMasker, undefined, { giveAgain });
-        assert.deepEqual(await standing(written, values), { passage: left, brief: left, record: left }, say);
-        assert.deepEqual([report.valuesHers, report.valuesUnowned], [(left as readonly string[]).includes('due') ? [] : [values.due], []], `reported hers, for the dictionary's reseal: ${say}`);
+        const left = without(text, [hers, ...(goes ? [values.due] : [])]);
+        assert.deepEqual(await rowsOf(written), { passage: left, brief: left, record: recorded ? left : null }, say);
+        assert.deepEqual([report.valuesHers, report.valuesUnowned], [goes ? [values.due] : [], []], `reported hers, for the dictionary's reseal: ${say}`);
     }
 });
 
@@ -227,25 +229,23 @@ test('@lesson a value the model called nobody\'s, in her record alone, her name 
         `TEST ${REDACTED} owes ${REDACTED} for North. ${BO} wrote it down.`]);
 });
 
-// @lesson -- red with a value no rule gives an owner given to the row's one person (subjects.ts, attribute), in the passage as it is first written, in the brief or in the record: her date of
-// birth is his, and her erasure leaves it; and red with his made unowned beside hers: her erasure takes it.
+// @lesson -- red with a value no rule gives an owner given to the row's one person (subjects.ts, attribute), in the passage as it is first written and as its third stage writes it, in the
+// brief, or in the record, whether or not the brief gave it first: her date of birth is his, and her erasure leaves it; and red with his made unowned beside hers: her erasure takes it.
 test('@lesson a date of birth, which is never nobody\'s, beside her name read as a place\'s, one person in the row: her erasure takes hers and leaves his, whether it comes after the first stage or the third', async () => {
-    for (const [stages, subjects] of [[1, null], [3, [HER_AS_PLACE]], [3, ['nobody']]] as const) {
+    for (const [stages, subjects, inBrief] of [[1, null, false], [3, [HER_AS_PLACE], true], [3, ['nobody'], true], [3, ['nobody'], false]] as const) {
         const w = await stageWorld(s);
         const namespace = 'ea'.repeat(8), [hers, his] = [`[DOB_${namespace}_1]`, `[DOB_${namespace}_2]`];
-        const text = `TEST CARD ${HER_AS_PLACE}, born ${hers}. ${BO}, born ${his}.`, attribution = subjects === null ? [] : [{ value: hers, subjects: [...subjects] }, { value: his, subjects: [BO] }];
+        const text = `TEST CARD ${HER_AS_PLACE}, born ${hers}. ${BO}, born ${his}.`, other = 'TEST The cards of two guests.', attribution = subjects === null ? [] : [{ value: hers, subjects: [...subjects] }, { value: his, subjects: [BO] }];
         const record = { type: 'event', fields: { name: 'TEST cards', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null }, participants: [{ tag: BO, role: 'guest' }],
             statement: text, evidence: '', passage: 1, event: { from: null, to: null, label: null }, attribution };
-        const later = doubles([record], [{ passage: 1, attribution }], { title: 'TEST Cards', kind: 'minutes', summary: text, parties: [], defined_terms: [], sections: [], period: null, attribution });
+        const later = doubles([record], [{ passage: 1, attribution }], { title: 'TEST Cards', kind: 'minutes', summary: inBrief ? text : other, parties: [], defined_terms: [], sections: [],
+            period: null, attribution });
         const written = await receive(s, w, { content: text, source: 'document', namespace, tier3Tags: [hers, his].map((tag) => ({ tag, personal: true })) });
         const erased = () => erasePersonRows(s.db, { projectId: w.projectId, tags: ERASED, erasureKeys: [], pieceKeys: [] }, noMasker, undefined, { giveAgain });
         for (const n of [1, 2, 3] as const) if (n <= stages) assert.equal((await stage(w, written, n, later)).kind, 'committed', `stage ${n}`);
         await erased();
-        const say = `after stage ${stages}, the model saying ${subjects ?? 'nothing yet'}`;
-        if (stages === 3) assert.deepEqual(await standing(written, { hers, his }), { passage: ['his'], brief: ['his'], record: ['his'] }, say);
-        else {
-            const [passage] = await s.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE document_id = ${written.documentId}`;
-            assert.equal(passage?.text, `TEST CARD ${REDACTED}, born ${REDACTED}. ${BO}, born ${his}.`, say);
-        }
+        const left = without(text, [HER_AS_PLACE, hers]);
+        assert.deepEqual(await rowsOf(written), { passage: left, brief: stages === 1 ? null : inBrief ? left : other, record: stages === 1 ? null : left },
+            `after stage ${stages}, the model saying ${subjects ?? 'nothing yet'}, the brief ${inBrief ? 'holding them' : 'without them'}`);
     }
 });
