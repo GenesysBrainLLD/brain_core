@@ -157,8 +157,8 @@
 {"path":"packages/masker-wire/src/wordKeys.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":14,"is_test":false}
 {"path":"packages/masker-wire/src/wrap.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":14,"is_test":false}
 {"path":"packages/masker-wire/src/write.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":35,"is_test":false}
-{"path":"packages/model-client/src/client.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1016,"is_test":true}
-{"path":"packages/model-client/src/client.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":468,"is_test":false}
+{"path":"packages/model-client/src/client.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1041,"is_test":true}
+{"path":"packages/model-client/src/client.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":473,"is_test":false}
 {"path":"packages/model-client/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":26,"is_test":false}
 {"path":"packages/model-client/src/json.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":678,"is_test":true}
 {"path":"packages/model-client/src/json.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":316,"is_test":false}
@@ -431,12 +431,12 @@
 {"path":"services/core/src/ingest/document/keyName.ts","service":"core","layer":"service","owner":"core/service","loc":55,"is_test":false}
 {"path":"services/core/src/ingest/document/periods.test.ts","service":"core","layer":"service","owner":"core/service","loc":74,"is_test":true}
 {"path":"services/core/src/ingest/document/periods.ts","service":"core","layer":"service","owner":"core/service","loc":131,"is_test":false}
-{"path":"services/core/src/ingest/document/records.test.ts","service":"core","layer":"service","owner":"core/service","loc":1274,"is_test":true}
-{"path":"services/core/src/ingest/document/records.ts","service":"core","layer":"service","owner":"core/service","loc":1243,"is_test":false}
+{"path":"services/core/src/ingest/document/records.test.ts","service":"core","layer":"service","owner":"core/service","loc":1336,"is_test":true}
+{"path":"services/core/src/ingest/document/records.ts","service":"core","layer":"service","owner":"core/service","loc":1275,"is_test":false}
 {"path":"services/core/src/ingest/document/schemaStep.test.ts","service":"core","layer":"service","owner":"core/service","loc":444,"is_test":true}
 {"path":"services/core/src/ingest/document/schemaStep.ts","service":"core","layer":"service","owner":"core/service","loc":500,"is_test":false}
-{"path":"services/core/src/ingest/document/sectionParts.test.ts","service":"core","layer":"service","owner":"core/service","loc":311,"is_test":true}
-{"path":"services/core/src/ingest/document/sectionParts.ts","service":"core","layer":"service","owner":"core/service","loc":261,"is_test":false}
+{"path":"services/core/src/ingest/document/sectionParts.test.ts","service":"core","layer":"service","owner":"core/service","loc":400,"is_test":true}
+{"path":"services/core/src/ingest/document/sectionParts.ts","service":"core","layer":"service","owner":"core/service","loc":311,"is_test":false}
 {"path":"services/core/src/ingest/document/stageOne.ts","service":"core","layer":"service","owner":"core/service","loc":507,"is_test":false}
 {"path":"services/core/src/ingest/document/stageThree.ts","service":"core","layer":"service","owner":"core/service","loc":498,"is_test":false}
 {"path":"services/core/src/ingest/document/stageTwo.ts","service":"core","layer":"service","owner":"core/service","loc":88,"is_test":false}
@@ -563,7 +563,7 @@
 {"path":"services/core/src/repositories/documentStageParts.test.ts","service":"core","layer":"data","owner":"core/data","loc":161,"is_test":true}
 {"path":"services/core/src/repositories/documentStagePersonalMarks.test.ts","service":"core","layer":"data","owner":"core/data","loc":168,"is_test":true}
 {"path":"services/core/src/repositories/documentStagePublication.test.ts","service":"core","layer":"data","owner":"core/data","loc":141,"is_test":true}
-{"path":"services/core/src/repositories/documentStageRecords.test.ts","service":"core","layer":"data","owner":"core/data","loc":1463,"is_test":true}
+{"path":"services/core/src/repositories/documentStageRecords.test.ts","service":"core","layer":"data","owner":"core/data","loc":1475,"is_test":true}
 {"path":"services/core/src/repositories/documentStageVetoes.test.ts","service":"core","layer":"data","owner":"core/data","loc":139,"is_test":true}
 {"path":"services/core/src/repositories/documentStages.test.ts","service":"core","layer":"data","owner":"core/data","loc":818,"is_test":true}
 {"path":"services/core/src/repositories/documentStages.ts","service":"core","layer":"data","owner":"core/data","loc":1705,"is_test":false}
@@ -1397,7 +1397,7 @@
 {"path":"tools/edge/edgeSearch.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":439,"is_test":true}
 {"path":"tools/edge/edgeVetoes.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":42,"is_test":true}
 {"path":"tools/edge/edgeWriting.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":330,"is_test":true}
-{"path":"tools/edge/hostedMcp.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1315,"is_test":true}
+{"path":"tools/edge/hostedMcp.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1317,"is_test":true}
 {"path":"tools/edge/hostedWrites.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":188,"is_test":true}
 {"path":"tools/edge/keyPrivateWrite.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":66,"is_test":true}
 {"path":"tools/edge/mcpEras.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":202,"is_test":true}
