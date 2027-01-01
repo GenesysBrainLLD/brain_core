@@ -311,8 +311,13 @@ stored under it. Where the document a schema step created a type for is deleted,
 names them; a version an administrator declared under that type's id stays as declared, with its texts, whatever records name it
 ([Deletion](deletion.md)).
 A type's texts -- its names, its descriptions, its fields' defaults -- reach the core in clear and are masked at its declaration: one in
-which the masker finds a value it masks or a name it reads, masked or left in clear, or that holds a tag or a key, is refused; so a type
-should hold no personal data.
+which the masker finds a value it masks or a name it reads, masked or left in clear, or that holds a tag or a key, is refused, `422
+type_holds_data`; so a type should hold no personal data.
+A model may read a common word as a name, a helpdesk as an organization. So each issue says what the words were read as -- a person's name,
+an organization's, a card's number -- and where they stand: `position`, the first of them, and in the message the one after the last, both
+in code points of the text at `path`, counted from 0, as `text[from:to]` cuts it in Python and `Array.from(text).slice(from, to)` in
+JavaScript. Of a name or a number, which is whole what was read, it says the path alone. The refusal never holds the words: `gb` prints them
+beside it, from what it sent. Write them otherwise, and declare the type again.
 Its name and its fields' names stand in clear beside its records, for everybody who reads the project and for the model that answers: they
 name a kind of thing, `lease` or `tenant`, never a person.
 The catalog's list says of each version its origin -- standard, created by a schema step, or declared --, its state, and its creator: a

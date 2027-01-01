@@ -189,10 +189,12 @@ output it reads to no secret's form.
 - A refusal is the command's structured result. On the standard output, the problem as one JSON value with `code`, `action`, `retryable`,
   `status` (the core's; null for a refusal of the CLI's own, made before any request or after one, as `transport_failed`, `response_invalid`
   and `credential_not_stored` are), `title`, and `detail`, `requestId` and `exhausted` (the CLI spent its retries on it) when it has them,
-  and `nextStep`, its cause's. On the standard error, a line `gb: <code>: <detail>` first; then, for a 400 or the CLI's own refusal of one,
-  a line `gb: issue: <in> <name>: <code>` for each of its issues; `gb: to recover: <command>` where a store did not take or did not confirm
-  a credential, or `gb: to recover, <path> a new file of yours: <template>` where only a template can be given; and last `gb: next step:
-  <step>`. And the exit status of its class.
+  and `nextStep`, its cause's. On the standard error, a line `gb: <code>: <detail>` first; then, whatever the status, a line for each of its
+  issues, `gb: issue: body <path>: <code>: <message>` or `gb: issue: <in> <name>: <code>: <message>`, a message where the issue has one, and
+  after it, of a type refused for the words of its texts ([Agents working together](agents-together.md#the-types-they-share)), the very words, `"…"`, which the
+  command sent and the problem does not hold; `gb: to recover: <command>` where a store did not take or did not confirm a credential, or
+  `gb: to recover, <path> a new file of yours: <template>` where only a template can be given; and last `gb: next step: <step>`. And the exit
+  status of its class.
 - The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
   another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
   release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5
