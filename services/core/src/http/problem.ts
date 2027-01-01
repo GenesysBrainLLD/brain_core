@@ -9,8 +9,10 @@
 // count alone bounds no bytes.
 
 import { Buffer } from 'node:buffer';
+import type { PayloadRefusal } from '../../../../packages/masker-wire/src/index.ts';
 import type { EnvelopeRefusal } from '../../../../packages/seal/src/index.ts';
 import { problemOf, schemaIssueList, waits, type ProblemCode, type SchemaIssueText } from '../../../../packages/surface/src/index.ts';
+import { payloadIssue, placeLogged, type PayloadName } from '../../../../packages/surface/src/payloadForms.ts';
 
 /**
  * The codes of the issues the core writes itself, each the outcome's reason of an invalid_request whose first issue it is: the boundary's, the
@@ -100,11 +102,16 @@ export function refused(code: ProblemCode, extras: ProblemExtras = {}, outcome: 
     return { ...problem(code, extras), outcome };
 }
 
+/** The place of a consent that is none, among what the client gives. */
+const CONSENT: PayloadRefusal = { path: '/consent', code: 'consent_invalid' };
+
 /**
- * An envelope its header's reader refused (packages/seal, readEnvelope), as a sealed route answers it, its reason the outcome: a kid of no
- * ingress key served, the key rotated; a turn's zone off its bounds by its own code, as the masker refuses a payload's; any other, envelope_invalid.
+ * An envelope its header's reader refused (packages/seal, readEnvelope), as the sealed route of the payload `of` answers it, its reason the
+ * outcome: a kid of no ingress key served, the key rotated; a turn's zone off its bounds by its own code, as the masker refuses a payload's; any
+ * other, envelope_invalid, its issue a consent's place, which the header says in the clear, as the edge names it.
  */
-export function refusedEnvelope(code: EnvelopeRefusal): ProblemAnswer {
+export function refusedEnvelope(code: EnvelopeRefusal, of: PayloadName): ProblemAnswer {
+    if (code === 'consent_invalid') return refused('envelope_invalid', { issues: [payloadIssue(of, CONSENT)!] }, { refusal: code, place: placeLogged(CONSENT) });
     return refused(code === 'ingress_key_unknown' ? 'ingress_key_rotated' : code === 'zone_invalid' ? 'zone_invalid' : 'envelope_invalid', {}, { refusal: code });
 }
 

@@ -63,7 +63,7 @@ const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.l
 function admitSealed(input: AdmissionInput, deps: AdmissionDeps, operation: 'ingest' | 'search' | 'chat' | 'history' | OpenedToolName): { readonly header: EnvelopeHeader; readonly content: Uint8Array } {
     // 1. The format, packages/seal's reader, and the ingress key of the kid it names: one retired is a client that read an old certificate.
     const read = readEnvelope(input.envelope);
-    if (!read.ok) refused(read.code);
+    if (!read.ok) return read.code === 'consent_invalid' ? offConsent(operation, read.code) : refused(read.code);
     const { header } = read;
     const ingress = deps.custody.ingressKey(header.kid);
     if (ingress === null) refused('ingress_key_unknown');

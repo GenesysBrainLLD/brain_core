@@ -165,9 +165,9 @@ test('the consent is the envelope\'s, its mode alone, and for an ingest `masked`
     const consent = (value: unknown) => refusalOf(() => admit(world, world.envelope({ header: { consent: value } })));
     assert.equal(consent(undefined), 'consent_missing');
     assert.equal(consent({ mode: 'clear' }), 'consent_not_given');
-    // A member beside the mode, a model among them, or a consent of no form: no envelope the reader takes, before the opening.
+    // A member beside the mode, a model among them, or a consent of no form: refused by the reader, at its place, before the opening.
     for (const invalid of [null, 'masked', [], {}, { mode: 'open' }, { mode: 'clear', model: 'some-model' }, { mode: 'masked', model: 'm' }, { mode: 'masked', extra: 1 }, { mode: 'clear', model: 7 }, { mode: 'clear', extra: 1 }]) {
-        assert.equal(consent(invalid), 'envelope_malformed', JSON.stringify(invalid));
+        assert.equal(consent(invalid), 'consent_invalid', JSON.stringify(invalid));
     }
     assert.equal(consent({ mode: 'masked' }), 'admitted');
     assert.equal(refusalOf(() => admit(world, world.envelope({ header: { idk: undefined } }))), 'idempotency_key_missing');

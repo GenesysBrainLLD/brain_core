@@ -289,7 +289,7 @@ export function createSealedIngestRoute(options: SealedIngestRouteOptions): Hand
             if ('refusal' in held) return held.refusal === 'end_user_mismatch' ? refused('end_user_mismatch') : refusedProof(held.refusal, now());
             const compact = bytes === undefined ? '' : Buffer.from(bytes).toString('latin1');
             const envelope = readEnvelope(compact, options.ingress);
-            if (!envelope.ok) return refusedEnvelope(envelope.code);
+            if (!envelope.ok) return refusedEnvelope(envelope.code, 'ingest');
             const { header } = envelope;
             // The header against the request, the credential and the key: a quick refusal, the comparison that holds being the masker's,
             // on what the core authenticated, never the header's own word.

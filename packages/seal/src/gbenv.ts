@@ -5,9 +5,10 @@
 // here holds a key or opens anything; the client's sealer is packages/client, and the opener services/masker/src/envelope.
 //
 // THE READER IS STRICT ON THE FORM AND SILENT ON THE MEANING. A segment in another spelling, a header not the canonical JSON of what it
-// parses to, a member of no grammar or the format's -- a consent's member but `mode`, another phase, a conversation's member off a
-// conversation -- is `envelope_malformed`; a constant of another value `envelope_alg_unsupported`; a turn's zone off its bounds `zone_invalid`;
-// read for the core, a kid of no ingress key it serves `ingress_key_unknown`. The consent, the expiry and the operation are the masker's.
+// parses to, a member of no grammar or the format's -- another phase, a conversation's member off a conversation -- is `envelope_malformed`;
+// a constant of another value `envelope_alg_unsupported`; a turn's zone off its bounds `zone_invalid`, and a consent that is no mode alone
+// `consent_invalid`, each what the client gives and can correct; read for the core, a kid of no ingress key it serves `ingress_key_unknown`.
+// Whether the consent is the operation's, the expiry and the operation are the masker's.
 
 import { canonicalHeaderJson } from '../../anchor/src/canonicalJson.ts';
 import { decodeBase64url, ecPublicKey, isKid, type EcPublicJwk } from '../../anchor/src/index.ts';
@@ -101,7 +102,7 @@ export type EnvelopeHeader = {
     readonly cpy?: readonly string[];
 };
 
-export type EnvelopeRefusal = 'envelope_malformed' | 'envelope_alg_unsupported' | 'ingress_key_unknown' | 'zone_invalid';
+export type EnvelopeRefusal = 'envelope_malformed' | 'envelope_alg_unsupported' | 'ingress_key_unknown' | 'zone_invalid' | 'consent_invalid';
 
 /** An envelope read: its header, and its four segments as they came, the encrypted key's being empty. */
 export type EnvelopeRead =
@@ -188,7 +189,7 @@ export function readEnvelope(compact: unknown, ingress?: ReadonlySet<string>): E
     if (h.cpy !== undefined && (h.op !== 'ingest' || !isCopies(h.cpy))) return malformed;
     const consent = h.consent as Record<string, unknown> | undefined;
     if (consent !== undefined && (consent === null || typeof consent !== 'object' || Array.isArray(consent) || Object.keys(consent).join() !== 'mode'
-        || (consent.mode !== 'masked' && consent.mode !== 'clear'))) return malformed;
+        || (consent.mode !== 'masked' && consent.mode !== 'clear'))) return { ok: false, code: 'consent_invalid' };
     let rpk: EcPublicJwk | undefined;
     if (h.rpk !== undefined) {
         const key = ecPublicKey(h.rpk);
