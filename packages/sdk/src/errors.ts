@@ -20,7 +20,7 @@ export type ProblemAction =
 /** A page of a document the core admitted: its number, what it was sent with, its job, whether that job was the first time's, its sends. */
 export type DocumentPageAdmitted = {
     readonly number: number; readonly memoryId: string; readonly idempotencyKey: string; readonly jobId: string; readonly repeated: boolean; readonly attempts: number;
-    /** The document and the version its 202 named it received into, 0 for a page a newer one overtook; both where it named them. */
+    /** The document and the version its 202 named it received into, 0 for a page that none took; both where it named them. */
     readonly documentId?: string; readonly version?: number;
 };
 

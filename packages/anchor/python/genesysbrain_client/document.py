@@ -251,7 +251,7 @@ class DocumentAnswer:
 @dataclass(frozen=True)
 class PageIngested:
     """A page the core accepted: its job, whether that job was the first time's, the sends it took, and the document and the version its
-    202 named it received into -- a version of 0 a page a newer one overtook --, None where the 202 named none."""
+    202 named it received into -- a version of 0 a page that none took --, None where the 202 named none."""
 
     number: int
     memory_id: str

@@ -158,7 +158,7 @@ export type DocumentIngest = {
 
 /**
  * A page the core accepted: its job, whether that job was the first time's, the sends it took, and the document and the version its 202
- * named it received into -- a version of 0 a page a newer one overtook --, both where the 202 named them.
+ * named it received into -- a version of 0 a page that none took --, both where the 202 named them.
  */
 export type PageIngested = {
     readonly number: number;

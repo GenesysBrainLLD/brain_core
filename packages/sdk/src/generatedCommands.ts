@@ -2487,7 +2487,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "destructiveHint": false,
    "readOnlyHint": true
   },
-  "description": "An ingest job's state, by its jobId, and, where fields asks for laterStages (state,outcome,laterStages), how far its version's later stages have come once it has succeeded: its brief and its records. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
+  "description": "An ingest job's state, by its jobId, and, where fields asks for laterStages (state,outcome,laterStages), how far its version's later stages have come once it has succeeded: its brief and its records. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page that no reader will see, and a job read past its end and the day after it is 404 job_not_found; a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
   "inputSchema": {
    "additionalProperties": false,
    "properties": {
@@ -2620,7 +2620,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "string"
       },
       "version": {
-       "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
+       "description": "The version of the document the write was received into, from 1; 0 where none took it, a newer one received before it or its own over, which no reader will see.",
        "type": "integer"
       }
      },
@@ -2960,7 +2960,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         {}
        ],
-       "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits, or the document was deleted, or withheld from its readers, before the stage; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
+       "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits, or its own version was over before it came, or the document was deleted, or withheld from its readers, before the stage; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
        "type": "string"
       },
       "written": {
@@ -3201,7 +3201,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "string"
         },
         "version": {
-         "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
+         "description": "The version of the document the write was received into, from 1; 0 where none took it, a newer one received before it or its own over, which no reader will see.",
          "type": "integer"
         }
        },
@@ -3306,7 +3306,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "string"
       },
       "version": {
-       "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
+       "description": "The version of the document the write was received into, from 1; 0 where none took it, a newer one received before it or its own over, which no reader will see.",
        "type": "integer"
       }
      },

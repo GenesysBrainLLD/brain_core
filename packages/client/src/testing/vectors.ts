@@ -922,7 +922,7 @@ function documentVectors(bearer: string, previous: unknown): Record<string, unkn
             steps: [[1, named('202 with an empty body', { status: 202, headers: {}, body: {} }), 'stop']],
         },
         // The document and the version a 202 names come together, its contract binding the two: both go in the page's result, a version
-        // of 0 for a page a newer one overtook, and a 202 that names one without the other stops the document, never half its receipt read.
+        // of 0 for a page that none took, and a 202 that names one without the other stops the document, never half its receipt read.
         {
             name: 'a 202 that names the document and the version received: each page\'s result names both, the second page\'s version 0, a newer one having overtaken it',
             pages: [{ content: 'TEST: page one, received.', memoryId: MID4('0461'), idempotencyKey: KEY(461) }, { content: 'TEST: page two, overtaken.', memoryId: MID4('0462'), idempotencyKey: KEY(462) }],

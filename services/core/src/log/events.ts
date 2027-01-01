@@ -190,7 +190,7 @@ const OUTCOME = record({
     status: COUNT,
     jobId: LINE_IDS.job,
     repeated: FLAG,
-    // A write's document and version, as its stages' lines name them; 0 and overtaken for a write its document's newer version overtook.
+    // A write's document and version, as its stages' lines name them; 0 and overtaken for a write its document overtook.
     documentId: LINE_IDS.document,
     version: COUNT,
     overtaken: FLAG,

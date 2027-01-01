@@ -78,7 +78,7 @@ export const replacementOf = (j: SQL, there: SQL<boolean> | null): SQL<'bound' |
  */
 export type EnqueuedIngestJob = {
     readonly jobId: string; readonly requestFingerprint: string; readonly enqueued: boolean; readonly state: PublicJobState;
-    /** The job's document, the core's id, and its version, 0 where a newer version overtook it; null for a job of no document. */
+    /** The job's document, the core's id, and its version, 0 where the document overtook it; null for a job of no document. */
     readonly documentId: string | null; readonly version: number | null;
     /** Of a write that names a memory it replaces: whether the core bound it, in the same words for a memory none holds and one its writer may not read. */
     readonly replacement?: 'bound' | 'unbound';
@@ -714,7 +714,7 @@ export type IngestJobView = {
     /** Exactly when the job has finished, with its outcome. */
     readonly finishedAt: Date | null;
     readonly outcome: IngestJobOutcome | null;
-    /** The document a page was received into, the core's id, and the version received, 0 where a newer one overtook it; none for a job of no document. */
+    /** The document a page was received into, the core's id, and the version received, 0 where the document overtook it; none for a job of no document. */
     readonly documentId: string | null;
     readonly version: number | null;
     /** The later stages of that version whose jobs are there, one that waits among them: null where the read did not ask for them. */
