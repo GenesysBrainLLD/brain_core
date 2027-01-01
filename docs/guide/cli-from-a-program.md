@@ -418,8 +418,9 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   the key of a page ended, or a person was erased, a veto came or the masking profile began to mask more since the page was masked. Nothing of
   it is written then, and the version before stays. With `--wait` or `--wait-all` the stderr says so, once, with why, and the same line, run
   again, sends the whole file as a newer version of the same document, whether or not the file names it; `--wait` ends 0 all the same, and
-  `--wait-all` ends 2. Without them, `gb jobs get` of any page's job says it, and the file is to hold the `sourceDoc`. A core of 1.0.x writes
-  the other pages, and each refused one is said by its number.
+  `--wait-all` ends 2. Without them, `gb jobs get` of any page's job says it, and the file is to hold the `sourceDoc`. Where the key that
+  ended is the one that waits, the wait itself is refused, exit 3: the same line with a live key sends the file again. A core of 1.0.x
+  writes the other pages, and each refused one is said by its number.
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

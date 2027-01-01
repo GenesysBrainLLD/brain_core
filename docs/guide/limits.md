@@ -760,6 +760,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A record that a person shares with nobody but a name held as a place goes with their erasure**: a shop that the project has read on
   cards' lines alone is held as one until a text names it in a sentence
   ([above](#what-is-masked-that-names-no-one-or-as-another-kind)), and a place keeps no record.
+- **An amount, an address or a date of birth may stay past the erasure of a person whose name its row read as a place's or an
+  organization's**: one that stands beside another name too, as in a sentence on a loan between two people, after a pronoun whose sentence
+  follows another person's, or on a line that names nobody, as where a card writes the name above the amount. It stays beside `[REDACTED]`. And a
+  figure of nobody's that stands with their name alone there, as what a fair cost in a sentence of theirs, goes. In a row that names them as a
+  person, what its model gives them goes wherever it stands.
 - **A person's request names identities, and nothing ties them to the person**: the administrator who acts on it decides whose they are.
 - **What a deletion or an erasure took stays in the installation's copies for their days, where it keeps them**: the copies are
   optional; where they are on, it stays in them for the copies' days, 30 unless the installation sets others, and as far past them as
