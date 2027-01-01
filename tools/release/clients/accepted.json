@@ -521,7 +521,7 @@
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/pythonSdk.test.ts:288: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
         "says": [
             "records_invalid: {…",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -545,7 +545,7 @@
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/typedWrites.test.ts:343: through the SDK and the local MCP, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step",
         "says": [
             "records_invalid: the SDK's refusal",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -553,7 +553,7 @@
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/typedWrites.test.ts:363: through the CLI, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step: in JSON its nextStep, in text its line, and last on the stderr",
         "says": [
             "records_invalid, JSON: …",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -932,14 +932,14 @@
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/pythonSdk.test.ts:288: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
         "says": [
             "records_invalid: {…",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/sdk.test.ts:125: @lesson an envelope's member off its schema is refused by its name before any request, never the member's name nor the value; nothing reaches the core",
         "says": [
-            "The validation function is expected to return \"true\". Received false…"
+            "The validation function is expected to return \"true\". Received false…GenesysBrainError: invalid_request: search's consent: {mode: masked} or {mode: clear}, and no other member; next step: Give the input the detail names as its declared schema holds it, where the detail says it is off (getSurface)."
         ],
         "changelog": "The SDKs refuse in the same words what they hold before they seal."
     },
@@ -954,7 +954,7 @@
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/typedWrites.test.ts:343: through the SDK and the local MCP, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step",
         "says": [
             "records_invalid: the SDK's refusal",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -962,7 +962,7 @@
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/typedWrites.test.ts:363: through the CLI, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step: in JSON its nextStep, in text its line, and last on the stderr",
         "says": [
             "records_invalid, JSON: …",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -1063,7 +1063,7 @@
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/pythonSdk.test.ts:284: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
         "says": [
             "records_invalid: {…",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -1087,7 +1087,7 @@
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/typedWrites.test.ts:343: through the SDK and the local MCP, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step",
         "says": [
             "records_invalid: the SDK's refusal",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -1095,7 +1095,7 @@
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/typedWrites.test.ts:363: through the CLI, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step: in JSON its nextStep, in text its line, and last on the stderr",
         "says": [
             "records_invalid, JSON: …",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -1383,7 +1383,7 @@
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/pythonSdk.test.ts:284: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
         "says": [
             "records_invalid: {…",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -1397,7 +1397,7 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/sdk.test.ts:125: @lesson an envelope's member off its schema is refused by its name before any request, never the member's name nor the value; nothing reaches the core",
         "says": [
-            "The validation function is expected to return \"true\". Received false…"
+            "The validation function is expected to return \"true\". Received false…GenesysBrainError: invalid_request: search's consent: {mode: masked} or {mode: clear}, and no other member; next step: Give the input the detail names as its declared schema holds it, where the detail says it is off (getSurface)."
         ],
         "changelog": "The SDKs refuse in the same words what they hold before they seal."
     },
@@ -1428,7 +1428,7 @@
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/typedWrites.test.ts:343: through the SDK and the local MCP, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step",
         "says": [
             "records_invalid: the SDK's refusal",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     },
@@ -1436,7 +1436,7 @@
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/typedWrites.test.ts:363: through the CLI, each refusal of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version -- says its code's step: in JSON its nextStep, in text its line, and last on the stderr",
         "says": [
             "records_invalid, JSON: …",
-            "[…]: …or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then…"
+            "[…]: …where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten…, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most…; then…"
         ],
         "changelog": "Of `records_invalid`, what to do where an issue is `crossed`"
     }
