@@ -75,11 +75,11 @@ export const apps = core.table("apps", {
     requestsPerMinute: integer("requests_per_minute"), // The app's limit of requests a minute, when its administrator sets one: its keys' requests at the core's (http/credentialLimits.ts, takeApp), in the process of the core the deployment's front sends its project's requests to (the current credential's, which names none, in its key's), but a feed's poll answered early, before its pause, which takes the feed's class alone, a wait that confirms no right (http/feedRoute.ts); its hosts' at the edge's; none, the credential's own limits alone.
     clearApproval: holds('closed', text("clear_approval")), // For an mcp_client alone: HOST_APPROVALS, 'unverified' from its registration until an administrator approves its host for the clear, each change with its audit line; read by the hosted MCP's search admission (repositories/edgeAdmission.ts, hostAppsIn).
     revision: integer("revision").notNull().default(1), // Its revision, 1 at its creation and one more at each update: what an update names in If-Match (412 revision_mismatch for another).
-    createdBy: holds('person', text("created_by")).notNull(), // The subject whose administrator's session created it: the actor its creation's operation is unique for (apps_operation_uq). No FK, as project_admins.granted_by has none: provenance outlives the account.
+    createdBy: holds('account', text("created_by")).notNull(), // The subject whose administrator's session created it: the actor its creation's operation is unique for (apps_operation_uq). No FK, as project_admins.granted_by has none: provenance outlives the account.
     idempotencyKeyDigest: holds('digest', text("idempotency_key_digest")).notNull(), // The SHA-256 of the creation's Idempotency-Key, never the key: with created_by, its operation, so that the same creation asked again answers the same app.
     requestFingerprint: holds('digest', text("request_fingerprint")).notNull(), // The SHA-256 of what shapes the creation (services/core/src/http/administrationOperation.ts): whether a creation naming the operation again is the same request, or 422 idempotency_key_reused.
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'date' }), // Its tombstone: an app removed, its keys revoked in the same statement. Never cleared.
-    deletedBy: holds('person', text("deleted_by")), // The subject that removed it; paired with deleted_at by CHECK.
+    deletedBy: holds('account', text("deleted_by")), // The subject that removed it; paired with deleted_at by CHECK.
 }, (t) => [
     foreignKey({
         name: "apps_project_fk",
@@ -119,7 +119,7 @@ export const apiKeys = core.table("api_keys", {
     clearPolicy: holds('closed', text("clear_policy")).notNull().default("on_request"), // The issuer's level of the clear for this key, which only narrows the app's and the project's.
     readClearPolicy: holds('closed', text("read_clear_policy")).notNull().default("forbidden"), // The issuer's level of the clear for the rows the read cone reads of others, 'forbidden' unless given: it only narrows the key's.
     name: holds('written', text("name")), // A label the issuer gives, for the console and the listing; never read by a decision.
-    heldBy: holds('person', text("held_by")).notNull(), // The subject who issued the key and holds it: a key never changes hands, an adoption issues a new one. The key holds while this subject owns the project, or administers it by a grant given no later than the key was made, and is not barred.
+    heldBy: holds('account', text("held_by")).notNull(), // The subject who issued the key and holds it: a key never changes hands, an adoption issues a new one. The key holds while this subject owns the project, or administers it by a grant given no later than the key was made, and is not barred.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(), // The issuance's instant, on the issuer's clock, or the holder's grant's where that is later; no default, so a writer that forgets it fails.
     expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(), // The key's end, required: a year at most after its creation; a rotation shortens the key it replaces to the end of their overlap, or revokes it where that comes before its creation.
     revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'date' }), // Set by a revocation; a revoked key stays revoked, and is kept, never deleted by it.
@@ -232,7 +232,7 @@ export const REFRESH_FAMILY_LIFETIME_SECONDS = 604_800;
  */
 export const oauthRefreshFamilies = core.table("oauth_refresh_families", {
     refreshFamilyId: uuid("refresh_family_id").notNull().primaryKey().default(sql`gen_random_uuid()`), // PK. The family's id, no secret: what its refresh tokens and its edge credentials name.
-    subject: holds('person', text("subject")).notNull(), // The OIDC subject the provider verified at the authorization, as a session stores it, and the only identity the family vouches for.
+    subject: holds('account', text("subject")).notNull(), // The OIDC subject the provider verified at the authorization, as a session stores it, and the only identity the family vouches for.
     clientId: holds('written', text("client_id")).notNull(), // The client's id, the https URL of its Client ID Metadata Document, exactly as the authorization named it: a refresh presented with another is refused.
     redirectClass: holds('closed', text("redirect_class")).notNull(), // REDIRECT_CLASSES: the class of the redirect the grant was authorized with, which a document changed after promotes nothing.
     resource: holds('closed', text("resource")).notNull(), // The hosted MCP's URI the grant is for (RFC 8707): the audience of every credential it mints.
@@ -298,7 +298,7 @@ export const oauthAuthorizations = core.table("oauth_authorizations", {
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(), // The request's instant, on the server's clock, which a test owns.
     expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(), // The flow's last instant: created_at plus OAUTH_AUTHORIZATION_LIFETIME_SECONDS at most.
     returnedAt: timestamp("returned_at", { withTimezone: true, mode: 'date' }), // When the provider sent the person back: the state taken by that return's request, and by another only once that request's whole life has passed with no sign-in (authorizationServer.ts, takeProviderReturn).
-    subject: holds('person', text("subject")), // The OIDC subject the provider signed in, its ID token verified by the port; set with signed_in_at.
+    subject: holds('account', text("subject")), // The OIDC subject the provider signed in, its ID token verified by the port; set with signed_in_at.
     signedInAt: timestamp("signed_in_at", { withTimezone: true, mode: 'date' }), // When the sign-in was verified and the consent page served.
     consentTokenHash: holds('digest', text("consent_token_hash")), // The SHA-256 of the consent page's token, which its form posts: the flow the approval is for.
     consentCookieHash: holds('digest', text("consent_cookie_hash")), // The SHA-256 of the consent page's cookie, SameSite=Strict, which the approval's POST must carry beside the token: no other site's page posts it.
@@ -329,7 +329,7 @@ export const oauthAuthorizations = core.table("oauth_authorizations", {
  */
 export const oauthCodes = core.table("oauth_codes", {
     codeHash: holds('digest', text("code_hash")).notNull().primaryKey(), // PK. The SHA-256 of the code, never the code: the redemption's lookup.
-    subject: holds('person', text("subject")).notNull(), // The subject the provider signed in, who approved.
+    subject: holds('account', text("subject")).notNull(), // The subject the provider signed in, who approved.
     clientId: holds('written', text("client_id")).notNull(), // The client it was issued to, exactly: a redemption by another is refused.
     redirectUri: holds('written', text("redirect_uri")).notNull(), // The redirect it was sent to, exactly: a redemption naming another is refused.
     redirectClass: holds('closed', text("redirect_class")).notNull(), // REDIRECT_CLASSES: the class its family keeps, whatever the document says later.
@@ -387,7 +387,7 @@ export const oauthRefreshTokens = core.table("oauth_refresh_tokens", {
 export const authenticationSessions = core.table("authentication_sessions", {
     sessionId: uuid("session_id").notNull().primaryKey().default(sql`gen_random_uuid()`), // PK. The session's id, the same for its whole life and no secret: what a log or a list of a subject's sessions names, where the hash is the bearer's lookup key.
     tokenHash: holds('digest', text("token_hash")).$type<BearerSecretHash>().notNull(), // SHA-256 of the session's bearer, the one derivation (services/core/src/bearer/bearerSecret.ts), and typed as what only it returns, so a statement handed the bearer does not typecheck; the bearer is shown once, at the authentication, and never stored. Named for the hash, so the bearer-secret name rule reads it (services/core/src/schema/bearerSecretColumns.test.ts).
-    subject: holds('person', text("subject")).notNull(), // The OIDC subject the identity port verified at the authentication, as it gave it, and the only identity the session vouches for. No FK to users: nothing writes an account yet, and an FK would make the authentication its writer.
+    subject: holds('account', text("subject")).notNull(), // The OIDC subject the identity port verified at the authentication, as it gave it, and the only identity the session vouches for. No FK to users: nothing writes an account yet, and an FK would make the authentication its writer.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull(), // The authentication's instant, on the session layer's clock, which a test owns; no default, so a writer that forgets it fails.
     expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(), // created_at + the configured lifetime: the session's own end, never the provider token's exp, which the identity port does not hand over.
     revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'date' }), // Set by a logout, or by the revocation of every session of the subject; a revoked session is refused and kept, never deleted by the revocation.
@@ -439,7 +439,7 @@ export const authenticationSessions = core.table("authentication_sessions", {
  * it in the transaction that inserts, behind the subject's lock (authenticationSessions.ts).
  */
 export const authenticationBarriers = core.table("authentication_barriers", {
-    subject: holds('person', text("subject")).notNull().primaryKey(), // PK. The OIDC subject barred, as the identity port gives it and a session stores it, and the mint's lookup. No FK to users: a barrier written at an account's deletion must outlive the account's row, and nothing writes an account yet.
+    subject: holds('account', text("subject")).notNull().primaryKey(), // PK. The OIDC subject barred, as the identity port gives it and a session stores it, and the mint's lookup. No FK to users: a barrier written at an account's deletion must outlive the account's row, and nothing writes an account yet.
     barredAt: timestamp("barred_at", { withTimezone: true, mode: 'date' }).notNull(), // The instant the barrier was written, on the session layer's clock, which stamped the revocation of the subject's sessions in the same transaction: since when a subject cannot authenticate, held as long as the barrier, where an audit line expires. No decision reads it: a barrier is in force from the moment it is written, whatever its instant.
 }, () => [
     check("authentication_barriers_subject_chk", notBlank('subject')), // The identity port's own rule for a subject, as authentication_sessions_subject_chk holds it.
@@ -451,7 +451,7 @@ export const authenticationBarriers = core.table("authentication_barriers", {
  * never lowered. Written at 0 by the edge's admission, for the enqueue to read FOR SHARE.
  */
 export const logoutEpochs = core.table("logout_epochs", {
-    subject: holds('person', text("subject")).notNull().primaryKey(), // PK. The OIDC subject, as a session stores it: the mints' lookup, the kills' and the enqueue's. No FK to users, as authentication_barriers has none: an epoch written at an account's deletion must outlive the account's row.
+    subject: holds('account', text("subject")).notNull().primaryKey(), // PK. The OIDC subject, as a session stores it: the mints' lookup, the kills' and the enqueue's. No FK to users, as authentication_barriers has none: an epoch written at an account's deletion must outlive the account's row.
     epoch: bigint("epoch", { mode: 'number' }).notNull(), // The logout clock's value the subject's last kill raised it to, 0 for a row the admission wrote: an attempt whose order is below it mints nothing.
 }, () => [
     check("logout_epochs_subject_chk", notBlank('subject')), // The identity port's own rule for a subject, as authentication_sessions_subject_chk holds it.
@@ -478,11 +478,11 @@ export const logoutClock = core.table("logout_clock", {
 export const clusterMembers = core.table("cluster_members", {
     projectId: holds('id', text("project_id")).notNull(), // PK part 1; with cluster_id, the Space.
     clusterId: holds('id', text("cluster_id")).notNull(), // PK part 2.
-    subject: holds('person', text("subject")).notNull(), // PK part 3: the person, a subject of core.users.
+    subject: holds('account', text("subject")).notNull(), // PK part 3: the person, a subject of core.users.
     addedAt: timestamp("added_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the person was added, by the add in force.
-    addedBy: holds('person', text("added_by")).notNull(), // The subject that added the person. No FK: provenance outlives who added.
+    addedBy: holds('account', text("added_by")).notNull(), // The subject that added the person. No FK: provenance outlives who added.
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'date' }), // When the person was removed: a tombstone, which every read of a live membership leaves out.
-    deletedBy: holds('person', text("deleted_by")), // The subject that removed the person; paired with deleted_at by CHECK.
+    deletedBy: holds('account', text("deleted_by")), // The subject that removed the person; paired with deleted_at by CHECK.
 }, (t) => [
     primaryKey({ name: "cluster_members_pk", columns: [t.projectId, t.clusterId, t.subject] }), // One row a person and a Space: what an add meets, and a Space's members by their subject, a page a range. It leads cluster_members_cluster_fk.
     foreignKey({
@@ -562,11 +562,11 @@ export const enclaveWraps = core.table("enclave_wraps", {
  */
 export const projectAdmins = core.table("project_admins", {
     projectId: holds('id', text("project_id")).notNull(), // PK part 1; FK projects ON DELETE CASCADE.
-    subject: holds('person', text("subject")).notNull(), // PK part 2; FK users(subject) ON DELETE RESTRICT. An administrator must be an account that exists, which an array's element cannot require.
-    grantedBy: holds('person', text("granted_by")).notNull(), // Subject that granted it. No FK: provenance outlives the granter.
+    subject: holds('account', text("subject")).notNull(), // PK part 2; FK users(subject) ON DELETE RESTRICT. An administrator must be an account that exists, which an array's element cannot require.
+    grantedBy: holds('account', text("granted_by")).notNull(), // Subject that granted it. No FK: provenance outlives the granter.
     grantedAt: timestamp("granted_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the grant in force was given: no earlier than the one before it ended.
     revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'date' }), // Tombstone, not a delete, so that a grant given again starts where it ended: past every key its subject held in the project.
-    revokedBy: holds('person', text("revoked_by")), // Subject that revoked it; paired with revoked_at by CHECK.
+    revokedBy: holds('account', text("revoked_by")), // Subject that revoked it; paired with revoked_at by CHECK.
 }, (t) => [
     primaryKey({ name: "project_admins_pk", columns: [t.projectId, t.subject] }),
     foreignKey({
@@ -608,7 +608,7 @@ export const closingGrants = core.table("closing_grants", {
     writers: holds('id', text("writers").array()).notNull(), // The writers it names, 2 to CLOSING_GRANT_WRITERS_MOST, each once: an app by its id, a key by its lineage, the first key of its rotations and adoptions, as an ingest's job names its actor (core.ingest_jobs, actor_id).
     typeId: holds('id', text("type_id")), // Its scope by type: the catalog's id of a type, which every version and every rename of it keeps (core.record_types); none for a Space's.
     clusterId: holds('id', text("cluster_id")), // Its scope by Space; none for a type's. With project_id, the key to clusters ON DELETE CASCADE: a Space's purge takes its grants.
-    grantedBy: holds('person', text("granted_by")).notNull(), // The owner or the administrator who gave it, a subject: no FK, so that what they said outlives them.
+    grantedBy: holds('account', text("granted_by")).notNull(), // The owner or the administrator who gave it, a subject: no FK, so that what they said outlives them.
     grantedAt: timestamp("granted_at", { withTimezone: true, mode: 'date' }).notNull(), // When, the operation's instant.
     idempotencyKeyDigest: holds('digest', text("idempotency_key_digest")).notNull(), // The SHA-256 of the creation's Idempotency-Key, never the key: with granted_by, its operation, so that the creation asked again answers the grant it made while it stands.
     requestFingerprint: holds('digest', text("request_fingerprint")).notNull(), // The SHA-256 of what shapes the creation (services/core/src/http/administrationOperation.ts): whether a creation naming the operation again is the same request, or 422 idempotency_key_reused.
@@ -687,7 +687,7 @@ export const auditLogs = core.table("audit_logs", {
     id: uuid("id").notNull().default(sql`gen_random_uuid()`).primaryKey(), // PK, opaque.
     projectId: holds('id', text("project_id")).notNull(), // FK projects ON DELETE CASCADE: the project the act is on.
     actorKind: holds('closed', text("actor_kind")).notNull(), // Who acted, by kind: 'subject', a session's; 'api_key', a key's, which acts in nobody's name but its own; 'system', the deploy's operator.
-    actorId: holds('person', text("actor_id")).notNull(), // Who acted: the subject, the key's id, or the operator. Never the end user a key names.
+    actorId: holds('account', text("actor_id")).notNull(), // Who acted: the subject, the key's id, or the operator. Never the end user a key names.
     action: holds('closed', text("action")).notNull(), // What was done, one of the CHECK's.
     targetCollection: holds('closed', text("target_collection")).notNull(), // What kind of thing it was done to: free-form, held to no table's name.
     targetDocPath: holds('person', text("target_doc_path")).notNull(), // Which one.

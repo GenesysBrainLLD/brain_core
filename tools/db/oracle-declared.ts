@@ -616,7 +616,7 @@ function columnKey(k: IndexedColumn): string {
  * The kinds a column declares it holds (its configuration's `holds`) that no ANALYZE samples -- what someone wrote, a person's handle or
  * account, a secret, sealed bytes, a vector --, read here on their own: the replica sets their columns' statistics target to 0.
  */
-export const UNSAMPLED: ReadonlySet<string> = new Set(['written', 'person', 'secret', 'sealed', 'vector']);
+export const UNSAMPLED: ReadonlySet<string> = new Set(['written', 'person', 'account', 'owner', 'secret', 'sealed', 'vector']);
 
 /** The names of the columns of a table, `own` its tables, that an expression reads, walked piece by piece. */
 function columnsOf(expression: unknown, own: ReadonlySet<unknown>): string[] {

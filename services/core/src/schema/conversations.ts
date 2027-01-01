@@ -16,9 +16,9 @@ export const conversations = core.table("conversations", {
     clusterId: holds('id', text("cluster_id")).notNull(), // The Space it reads and remembers in, the one its turns name.
     conversationId: holds('id', text("conversation_id")).notNull(), // 'conv_' and 12 bytes of a CSPRNG in lowercase hex, minted at its creation.
     actorKind: holds('closed', text("actor_kind")).notNull(), // Who created it: 'subject', a session's, or 'api_key', a key's (CONVERSATION_ACTOR_KINDS).
-    actorId: holds('person', text("actor_id")).notNull(), // The subject its session vouched for, or the lineage of the key that created it, as a job keeps its actor.
+    actorId: holds('account', text("actor_id")).notNull(), // The subject its session vouched for, or the lineage of the key that created it, as a job keeps its actor.
     ownerKind: holds('closed', text("owner_kind")).notNull(), // The namespace it is its author's in, its kind: the subject's, or the key's app's or its end user's.
-    ownerId: holds('person', text("owner_id")).notNull(), // The namespace's id, as the creation's first statement composed it: none but its author reads the conversation.
+    ownerId: holds('owner', text("owner_id")).notNull(), // The namespace's id, as the creation's first statement composed it: none but its author reads the conversation.
     creationKeyDigest: holds('digest', text("creation_key_digest")).notNull(), // The SHA-256 of the creation's Idempotency-Key: with the actor, its operation, so that a retry finds this row.
     creationFingerprint: holds('digest', text("creation_fingerprint")).notNull(), // The SHA-256 of what the creation asked: the same key with another body is another request, 422.
     private: boolean("private").notNull(), // Whether every fact its turns remember is kept to its author, none published to the Space's members.
@@ -70,7 +70,7 @@ export const conversationMessages = core.table("conversation_messages", {
     familyId: holds('id', text("family_id")).notNull(), // A turn's own id, the client's memory id its envelope names; an answer's, of the core's reserved form: what its write's dictionary is sealed under.
     speaker: holds('closed', text("speaker")), // A turn's speaker as its credential could declare it (DOCUMENT_SPEAKERS); none on an answer, which the chat's model wrote.
     actorKind: holds('closed', text("actor_kind")), // A turn's actor: 'subject' or 'api_key', with actor_id, as its conversation's creator is named.
-    actorId: holds('person', text("actor_id")), // The subject, or the key's lineage, that sent the turn.
+    actorId: holds('account', text("actor_id")), // The subject, or the key's lineage, that sent the turn.
     keyDigest: holds('digest', text("idempotency_key_digest")), // The SHA-256 of a turn's Idempotency-Key: with its actor, its operation, unique; a tombstone's, its turn's.
     requestFingerprint: holds('digest', text("request_fingerprint")), // A turn's F, the masker's HMAC under K_idem of what it asked: its key asked again with another is 422.
     text: holds('written', text("text")).notNull(), // Masked: its tags, never a value; a tombstone's empty.

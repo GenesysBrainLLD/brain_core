@@ -294,17 +294,25 @@ export function actorKindIn(column: string, kinds: readonly ActorKind[]): SQL {
 /**
  * What a column of text, JSON, bytes, a list, a range or a vector holds, by who makes its values: each such column declares it (holds),
  * columnKinds.test.ts holding the schema to it. Of the product's own ANALYZE may sample: an id it mints or a client draws by the API's
- * grammar, one of a set it writes, a digest of a secret, a key or a request, a key it makes of ids, a count or a position it writes.
+ * grammar, an app's end user's own, one of a set it writes, a digest of a secret, a key or a request, a key it makes of ids, a count or a
+ * position it writes.
  */
-export const SAMPLED_KINDS = ['id', 'closed', 'digest', 'key', 'count'] as const;
+export const SAMPLED_KINDS = ['id', 'end_user', 'closed', 'digest', 'key', 'count'] as const;
 
 /**
- * What no ANALYZE samples: what a person, a client or a model wrote, a handle or an account that stands for a person, a secret, sealed bytes, a
- * vector. The DDL sets its statistics target to 0 on its table, on a partitioned parent and on each leaf (emit.ts;
- * services/core/db/space_lexicon.sql), and so on an index's key that reads it, so that no statistic ever keeps one of its values.
+ * What no ANALYZE samples: what a person, a client or a model wrote; a handle that stands for a person a text names; the account of whoever did a
+ * thing, a subject or a key's lineage; the owner of a row, the namespace it was written in, a subject, an app, or an app's end user by her id beside
+ * it, and what names one; a secret, sealed bytes, a vector. The DDL sets its statistics target to 0 on its table, on a partitioned parent and on each
+ * leaf (emit.ts; services/core/db/space_lexicon.sql), and so on an index's key that reads it, so that no statistic ever keeps one of its values.
  */
-export const UNSAMPLED_KINDS = ['written', 'person', 'secret', 'sealed', 'vector'] as const;
+export const UNSAMPLED_KINDS = ['written', 'person', 'account', 'owner', 'secret', 'sealed', 'vector'] as const;
 export type ColumnKind = typeof SAMPLED_KINDS[number] | typeof UNSAMPLED_KINDS[number];
+
+/**
+ * The kinds that may hold whoever writes, an account's subject and an app's end user's id apart. An index whose key reads one keeps copies of it past its
+ * rows, which no VACUUM takes: the deletion that took them for good has it rebuilt (repositories/writerIndexes.ts).
+ */
+export const WRITER_KINDS = { account: ['account', 'owner'], endUser: ['owner', 'end_user'] } as const satisfies Readonly<Record<string, readonly ColumnKind[]>>;
 
 /** The column `builder` makes, declared to hold `kind`: kept on its configuration, which Drizzle's column keeps from its builder. */
 export function holds<B>(kind: ColumnKind, builder: B): B {

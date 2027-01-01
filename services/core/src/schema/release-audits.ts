@@ -37,7 +37,7 @@ export const releaseAudits = core.table("release_audits", {
     projectRef: holds('id', text("project_ref")).notNull(), // The project's id, by reference: no key, so that its deletion leaves the line to its term.
     projectIncarnationId: uuid("project_incarnation_id").notNull(), // The project's incarnation the line was written under: a project made anew under the same id has none of its lines.
     actorKind: holds('closed', text("actor_kind")).notNull(), // Who it was served to, by kind: 'subject', a session's or the edge's; 'api_key', a key's. Never the operator.
-    actorId: holds('person', text("actor_id")).notNull(), // The subject, or the key's lineage, as the request's served_in_clear line names it.
+    actorId: holds('account', text("actor_id")).notNull(), // The subject, or the key's lineage, as the request's served_in_clear line names it.
     releasedTo: holds('person', text("released_to")).notNull(), // Where the clear went, by credential, the request's served_in_clear line's target path.
     tags: holds('person', text("tags").array()).notNull(), // The tags of the names shown, each once (RELEASE_AUDIT_TAG), never a value.
     destination: holds('closed', text("destination")).notNull(), // The destination's name (RELEASE_DESTINATION_FORMAT).

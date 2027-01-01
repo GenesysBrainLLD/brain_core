@@ -14,7 +14,7 @@ import { core } from './schemas.ts';
 export const END_USER_ID_FORMAT = '^eu_[a-f0-9]{24}$';
 
 export const endUsers = core.table("end_users", {
-    endUserId: holds('id', text("end_user_id")).notNull().primaryKey(), // PK: 'eu_' and 12 bytes of a CSPRNG in lowercase hex, minted at its creation.
+    endUserId: holds('end_user', text("end_user_id")).notNull().primaryKey(), // PK: 'eu_' and 12 bytes of a CSPRNG in lowercase hex, minted at its creation.
     projectId: holds('id', text("project_id")).notNull(), // With app_id, the app it is of: FK to core.apps ON DELETE CASCADE.
     appId: holds('id', text("app_id")).notNull(), // The app whose key minted it, the only one whose keys name it.
     idempotencyKeyDigest: holds('digest', text("idempotency_key_digest")).notNull(), // The SHA-256 of the creation's Idempotency-Key: with the app, its operation, so that a retry finds the same id; of her own id once deleted, the operation free again.

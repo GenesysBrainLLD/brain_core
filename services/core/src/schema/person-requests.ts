@@ -27,11 +27,11 @@ export const personRequests = core.table("person_requests", {
     identity: holds('person', text("identity")), // The identity it names, a veto's smaller one: until her erasure takes it; none for her account's, whose account is who asked.
     other: holds('person', text("other")), // A veto's other identity, the larger: until her erasure takes it; none for an erasure.
     ownerKind: holds('closed', text("owner_kind")).notNull(), // Who asked, as a namespace: 'subject', a member's session; 'app_end_user', an end user through her app's key.
-    ownerId: holds('person', text("owner_id")), // The member's subject, or the app's id, a '/' and the end user's: who reads the request's state. Until her account's erasure, or an end user's deletion, takes it.
-    askedDigest: holds('person', text("asked_digest")), // The SHA-256 of who asked, the kind and the identities: the same request asked again is this one. Until an erasure, or an end user's deletion, takes what it names.
+    ownerId: holds('owner', text("owner_id")), // The member's subject, or the app's id, a '/' and the end user's: who reads the request's state. Until her account's erasure, or an end user's deletion, takes it.
+    askedDigest: holds('owner', text("asked_digest")), // The SHA-256 of who asked, the kind and the identities: the same request asked again is this one. Until an erasure, or an end user's deletion, takes what it names.
     askedAt: timestamp("asked_at", { withTimezone: true, mode: 'date' }).notNull(), // When it was asked, the request's instant.
     state: holds('closed', text("state")).notNull().default("open"), // PERSON_REQUEST_STATES.
-    closedBy: holds('person', text("closed_by")), // The administrator who closed it, a subject: no FK, so that what they said outlives them.
+    closedBy: holds('account', text("closed_by")), // The administrator who closed it, a subject: no FK, so that what they said outlives them.
     closedAt: timestamp("closed_at", { withTimezone: true, mode: 'date' }), // When it was closed.
 }, (t) => [
     primaryKey({ name: "person_requests_pk", columns: [t.projectId, t.requestId] }),

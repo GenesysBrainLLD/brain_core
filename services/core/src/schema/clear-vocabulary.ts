@@ -36,7 +36,7 @@ export const vocabularyUnits = core.table("vocabulary_units", {
     uncounted: holds('person', text("uncounted").array()).notNull().default(sql`'{}'::text[]`), // The entries of phrases its texts show that no count counts -- a derived text's kept on its source's word --: with `entries`, the MAC of its texts as a source.
     audienceSpace: holds('id', text("audience_space")), // The Space of its owner's row, copied at the insert; null for a type's version, which the catalog's readers read.
     audienceOwnerKind: holds('closed', text("audience_owner_kind")), // Its owner's row's writer, the namespace's kind and id, copied at the insert.
-    audienceOwnerId: holds('person', text("audience_owner_id")),
+    audienceOwnerId: holds('owner', text("audience_owner_id")),
     audiencePublished: boolean("audience_published"), // Whether the read rule reads its owner's row as published to its Space, evaluated at the insert.
 }, (t) => [
     foreignKey({ name: "vocabulary_units_project_fk", columns: [t.projectId], foreignColumns: [projects.projectId] }).onDelete('cascade'), // A project's erasure takes its units.
@@ -88,7 +88,7 @@ export const vocabularyParts = core.table("vocabulary_parts", {
     kind: holds('closed', text("kind")).notNull(), // One of VOCABULARY_PART_KINDS.
     spaceId: holds('id', text("space_id")).notNull(), // The Space of a Space's or an owner's part; '' for the catalog's.
     ownerKind: holds('closed', text("owner_kind")).notNull(), // The owner of an owner's part, the namespace's kind and id; '' for the catalog's and a Space's.
-    ownerId: holds('person', text("owner_id")).notNull(),
+    ownerId: holds('owner', text("owner_id")).notNull(),
     generation: bigint("generation", { mode: 'number' }).notNull(), // core.vocabulary_generations' value at the last commit that changed its counts.
 }, (t) => [
     primaryKey({ name: "vocabulary_parts_pk", columns: [t.projectId, t.kind, t.spaceId, t.ownerKind, t.ownerId] }), // A part once a project; leads vocabulary_parts_project_fk.
@@ -107,7 +107,7 @@ export const vocabularyCounts = core.table("vocabulary_counts", {
     kind: holds('closed', text("kind")).notNull(),
     spaceId: holds('id', text("space_id")).notNull(),
     ownerKind: holds('closed', text("owner_kind")).notNull(),
-    ownerId: holds('person', text("owner_id")).notNull(),
+    ownerId: holds('owner', text("owner_id")).notNull(),
     value: holds('person', text("value")).notNull(), // An entry (VOCABULARY_ENTRY) or an id (IDENTITY_ID): two grammars of two lengths, never one value.
     units: integer("units").notNull(), // How many of the part's units show it.
 }, (t) => [
