@@ -12,6 +12,8 @@ import { answerWritten, callWritten } from '../../packages/masker-wire/src/testi
 import type { ReadAs, RecordBinding } from '../../packages/masker-wire/src/index.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { REQUEST_DEADLINE_MS } from '../../services/core/src/http/server.ts';
+import { MAX_UNIT_KEY_OCTETS } from '../../services/core/src/ingest/document/records.ts';
+import { MAX_SUBJECTS } from '../../services/core/src/ingest/document/subjects.ts';
 import { heldWords, unknownMember } from '../../packages/surface/src/index.ts';
 import { sealedWorld, type SealedWorld } from './testing/world.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
@@ -401,7 +403,8 @@ const SEVENTEEN = ['Ansel Quorrin', 'Bettany Vrell', 'Corwin Hask', 'Delphine Os
     'Isolde Varrow', 'Jessamy Thorne', 'Kestrel Domm', 'Lorcan Vey', 'Maelis Craddock', 'Niall Ferro', 'Odile Prester', 'Percival Strane', 'Quenby Holt'];
 
 // @lesson -- red with a typed record its third stage does not write admitted (sealedIngestRoute.ts, typedRecordRead before the enqueue): one
-// whose key passes its bound, or a value given to more persons than a value holds, is dropped after a 202, its stages succeeding.
+// whose key passes its bound, or a value given to more persons than a value holds, is dropped after a 202, its stages succeeding. And with a bound
+// its step does not say, or says another: a contract that the record holds to already is all its writer is sent to.
 test('@lesson a record its third stage would not write -- its key past its bound, a value\'s subjects past theirs -- is refused before its job, 400 records_invalid by its path, never a value; the write without them written', WAITS, async (t) => {
     const world = await sealedWorld(t, { double: { names: SEVENTEEN.map((surface) => ({ surface, category: 'person' as const })) } });
     const session = await world.signIn();
@@ -413,6 +416,9 @@ test('@lesson a record its third stage would not write -- its key past its bound
     assert.deepEqual([reply.status, (reply.body as { code?: string }).code, (reply.body as { issues?: unknown }).issues],
         [400, 'records_invalid', [{ path: '/records/1/berth', code: 'key_too_long' }, { path: '/records/2/price', code: 'subjects_past_bound' }]], JSON.stringify(reply.body));
     assert.ok(!JSON.stringify(reply.body).includes('quiet') && !SEVENTEEN.some((name) => JSON.stringify(reply.body).includes(name)), 'no value in the refusal');
+    const step = (reply.body as { nextStep?: string }).nextStep ?? '';
+    assert.ok(step.includes(`where one is key_too_long, shorten the values of the type's unit key, ${MAX_UNIT_KEY_OCTETS.toLocaleString('en-US')} bytes at most once masked;`), step);
+    assert.ok(step.includes(`where one is subjects_past_bound, name ${MAX_SUBJECTS} persons at most as whose that value is;`), step);
     assert.equal(await jobs(), before, 'no job');
     const written = await typedWrite(world, session, type, [fine]);
     assert.equal(written.status, 202, JSON.stringify(written.body));
