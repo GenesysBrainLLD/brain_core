@@ -11,14 +11,14 @@
 
 
 import { and, eq, exists, isNull, notExists, sql, type SQL } from 'drizzle-orm';
-import type { Executor, Transaction } from '../../../../packages/db/src/index.ts';
+import type { Database, Executor, Transaction } from '../../../../packages/db/src/index.ts';
 import { clusters, enclaveWraps, projects } from '../schema/index.ts';
 import type { AdministrationCaller, Session, SessionProof, SessionRefusal } from '../session/ports.ts';
 import { administrationCallerOf, administrationCallerParts, administratorOf } from './administration.ts';
 import { liveSession, liveSessionOfUse, underAnotherKey } from './authenticationSessions.ts';
 import { grantsShown } from './discovery.ts';
 import { insertEpochWrap, insertRootWrap } from './enclaveWraps.ts';
-import { errorChain } from './postgresError.ts';
+import { errorChain, failureCode } from './postgresError.ts';
 import { type MaskingProfile } from '../../../../packages/masker-wire/src/index.ts';
 import { profileOf } from './maskingProfile.ts';
 
@@ -86,26 +86,71 @@ SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.project_id FROM ma
     return written;
 }
 
+/** What a Space is made with: who makes it, where, its name and its operation, and its first epoch key. */
+export type SpaceMade = {
+    readonly proof: SessionProof; readonly projectId: string; readonly spaceId: string; readonly name: string; readonly description: string | null;
+    readonly operation: CreationOperation; readonly epochKey: MintedWrap;
+};
+
+/** The SQLSTATE of a lock refused: past the wait for it. */
+const LOCK_REFUSED = '55P03';
+
+/** What a Space's making is tried again for: a lock refused, or a deadlock with a rebuild of the upkeep's begun at the same time, which waits for its snapshot. */
+const TRIED_AGAIN: ReadonlySet<string | null> = new Set([LOCK_REFUSED, '40P01']);
+
+/**
+ * How long a Space's making waits for a lock at a time: above the server's deadlock_timeout, a second unless set, past which an autovacuum that holds the table
+ * is cancelled for whoever waits.
+ */
+const LOCK_WAIT_MS = 2_000;
+
+/** How long it lets the others go on before it asks again. */
+const LOCK_PAUSE_MS = 250;
+
+/**
+ * Whether the upkeep holds a table that the partitions of a Space refer to, vacuuming it or rebuilding an index of it (upkeep.ts), as the service's own sessions
+ * hold one so for nothing else. The keys of a Space's partitions, which its commit makes (core.space_lexicon_made), lock those tables against whoever writes them,
+ * and every writer of them would wait behind a making that waits for the upkeep's end.
+ */
+const UPKEPT = sql`EXISTS (SELECT 1 FROM pg_catalog.pg_locks l JOIN pg_catalog.pg_stat_activity a ON a.pid = l.pid AND a.datname = pg_catalog.current_database() AND a.usename = CURRENT_USER
+    JOIN pg_catalog.pg_constraint c ON c.contype = 'f' AND c.confrelid = l.relation JOIN pg_catalog.pg_class p ON p.oid = c.conrelid AND p.relkind = 'p'
+    WHERE l.locktype = 'relation' AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)`;
+
+/**
+ * The Space of writeSpace in a transaction of its own, tried again while `lasts` says that its request has the time: refused its locks alone (TRIED_AGAIN), nothing written
+ * and no writer held but for LOCK_WAIT_MS at most.
+ */
+export async function makeSpace(db: Database, made: SpaceMade, lasts: (ms: number) => boolean): Promise<Written> {
+    for (;;) {
+        try {
+            return await db.transaction((tx) => writeSpace(tx, made));
+        } catch (error) {
+            if (!TRIED_AGAIN.has(failureCode(error)) || !lasts(LOCK_PAUSE_MS + LOCK_WAIT_MS)) throw error;
+            await new Promise((resolve) => { setTimeout(resolve, LOCK_PAUSE_MS); });
+        }
+    }
+}
+
 /**
  * The Space `spaceId` of the project `projectId`, made by the administrator of the live project the session `proof` names, with its
  * first epoch key `epochKey`, epoch 0 -- in the transaction `tx`, which the caller opens and commits. The key's wrap is written only
- * once the Space is.
+ * once the Space is. A lock refused, LOCK_REFUSED, where the upkeep holds what the commit locks (UPKEPT), or past LOCK_WAIT_MS there.
  */
-export async function writeSpace(tx: Transaction, input: {
-    readonly proof: SessionProof; readonly projectId: string; readonly spaceId: string; readonly name: string; readonly description: string | null;
-    readonly operation: CreationOperation; readonly epochKey: MintedWrap;
-}): Promise<Written> {
+export async function writeSpace(tx: Transaction, input: SpaceMade): Promise<Written> {
     const admin = administratorOf(tx, input.proof, input.projectId);
-    const [row] = await orFailure(tx.execute<WriteRow>(sql`WITH admin AS ${admin},
+    const [row] = await orFailure(tx.execute<WriteRow & { readonly upkept: boolean }>(sql`WITH admin AS ${admin},
+upkept AS (SELECT ${UPKEPT} AS held),
 made AS (
     INSERT INTO core.clusters (project_id, cluster_id, cluster_name, description, created_by, creation_key_digest, creation_fingerprint)
-    SELECT ${input.projectId}, ${input.spaceId}, ${input.name}, ${input.description}, admin.subject, ${input.operation.keyDigest}, ${input.operation.fingerprint} FROM admin
-    WHERE NOT ${receipted('space', sql`admin.subject`, input.operation.keyDigest)}
+    SELECT ${input.projectId}, ${input.spaceId}, ${input.name}, ${input.description}, admin.subject, ${input.operation.keyDigest}, ${input.operation.fingerprint} FROM admin, upkept
+    WHERE NOT upkept.held AND NOT ${receipted('space', sql`admin.subject`, input.operation.keyDigest)}
     ON CONFLICT (created_by, creation_key_digest) WHERE creation_key_digest IS NOT NULL DO NOTHING
     RETURNING cluster_id, created_at
 ),
 ${keptAt('space', input.operation.keyDigest)}
-SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.cluster_id FROM made) AS made, (SELECT made.created_at FROM made) AS created_at`));
+SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.cluster_id FROM made) AS made, (SELECT made.created_at FROM made) AS created_at,
+    (SELECT held FROM upkept) AS upkept, pg_catalog.set_config('lock_timeout', ${String(LOCK_WAIT_MS)}, true) AS waits`));
+    if (row?.admitted === true && row.upkept) throw new CreationFailure(LOCK_REFUSED);
     const written = writtenOf(row);
     if (written.kind === 'created') {
         await insertEpochWrap(tx, { projectId: input.projectId, clusterId: input.spaceId, epoch: 0, keyId: input.epochKey.keyId, ciphertext: input.epochKey.ciphertext });
