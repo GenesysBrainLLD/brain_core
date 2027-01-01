@@ -93,8 +93,8 @@ export const RefusalMaskedUnderAWeakerProfile = component('RefusalMaskedUnderAWe
 }), {
     description: "masked_under_a_weaker_profile: the page was masked under a masking profile that left in clear a category its project's profile "
         + 'masks now, and the core, which holds no clear text, cannot mask it again: the page is the client\'s to send again, masked under the '
-        + "profile then. Refused at its version's first stage, before any model reads it: a page sent alone alone, its page in the version a reader sees as it "
-        + 'was; of a version sent whole, this page or another of its pages was, the version is refused whole, and the whole file is the client\'s to send again.',
+        + "profile then. Refused at its version's first stage, before any model reads it; its page in the version a reader sees stays as it was. Of a version "
+        + "sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again.",
 }));
 
 export const RefusalPublicationChanged = component('RefusalPublicationChanged', annotate(z.strictObject({
