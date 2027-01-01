@@ -168,6 +168,8 @@ const COMPUTE_WRAP = Buffer.alloc(60, 0x5a);
  */
 const ERASED = `[PERSON_${'5c'.repeat(8)}]`;
 const STAYS = `[PERSON_${'5b'.repeat(8)}]`;
+/** A name the same record writes as a place, which the erasure asks the registry whether it is a person's or an organization's. */
+const AS_A_PLACE = `[LOCATION_${'5f'.repeat(8)}]`;
 const ERASED_DOCUMENT = `doc_${'5c'.repeat(16)}`;
 /**
  * A conversation whose answer names the person erased, and whose turn names her with a value of hers that a later answer cites by its tag
@@ -884,7 +886,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             await tx.execute(sql`INSERT INTO core.memories (project_id, cluster_id, memory_id, owner_kind, owner_id, memory_type, type_version, document_id,
                                      document_version, source_fingerprint, passage_ordinal, erasure_mark, evidence, tags, content, extracted_fields, tier3_ns)
                                  VALUES (${PROJECT}, ${SPACE}, ${SHARED_MEMORY_ID}, 'subject', ${SUBJECT}, ${IN_CLEAR_TYPE}, 1, ${ERASED_DOCUMENT}, 1, ${'5c'.repeat(32)},
-                                         1, 0, ${`${ERASED} and ${STAYS}`}, ${sql.param([ERASED, STAYS])}::pg_catalog.text[], ${`${ERASED} kept the minutes with ${STAYS}.`},
+                                         1, 0, ${`${ERASED} and ${STAYS}`}, ${sql.param([ERASED, STAYS, AS_A_PLACE])}::pg_catalog.text[], ${`${ERASED} kept the minutes with ${STAYS} at ${AS_A_PLACE}.`},
                                          ${JSON.stringify({ [IN_CLEAR_FIELD]: 'a half' })}::jsonb, ${SHARED_WRITE})`);
             // Its vector, in its Space's partition: the erasure clears it with the statement it rewrites, and again where the field it
             // names follows a name renamed.

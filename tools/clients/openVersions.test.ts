@@ -66,7 +66,7 @@ test('@lesson a version goes with one key from its first page to its last: anoth
     const again = async ({ plan, file, from }: Awaited<ReturnType<typeof begun>>, as: GbOptions) => {
         const run = await world.gb([...LINE, file, '--whole'], as);
         const { version } = ok<WholeDone>(run, file);
-        const said = `gb: sending ${plan.sourceDoc} again from its first page, as a newer version: another key of app:${appId} began this one, and a page whose key ends before the last page comes is not read`;
+        const said = `gb: sending ${plan.sourceDoc} again from its first page, as a newer version: another key of app:${appId} began this one, and a version is refused whole where the key of a page ends before its last page comes`;
         assert.deepEqual([numbers(run), documentsKept(world)], [[1, 2, 3], []]);
         return { goesOn: version?.id === plan.version!.id, sent: postsFrom(world, from), says: linesOf(run).includes(said), resumes: run.stderr.includes('gb: resuming') };
     };

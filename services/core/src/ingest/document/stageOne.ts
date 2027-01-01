@@ -169,7 +169,7 @@ const oneKey = (keys: ReadonlyArray<string | null>): string | null => (keys.leng
 const inRuns = (runs: ReadonlyArray<readonly [number, number]>, page: number): boolean => runs.some(([first, last]) => first <= page && page <= last);
 
 /** What the other pages of an edition end with where one of them is refused: that one's reason, which every client knows, and no place in its body, which is not theirs. */
-const besideIt = (refusal: Refusal): Refusal =>
+export const besideIt = (refusal: Refusal): Refusal =>
     (refusal.reason === 'invalid_request' || refusal.reason === 'unsupported_field' ? { reason: 'invalid_request', paths: [] } : refusal);
 
 /**
