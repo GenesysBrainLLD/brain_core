@@ -14509,7 +14509,7 @@ SCHEMAS: dict[str, Any] = {
                 ],
             },
             "requestId": {
-                "description": "Its id, the server's: req_ and 24 lowercase hex.",
+                "description": "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these.",
                 "pattern": "^req_[a-f0-9]{24}$",
                 "type": "string",
             },
@@ -14625,7 +14625,7 @@ SCHEMAS: dict[str, Any] = {
                 ],
             },
             "requestId": {
-                "description": "Its id, the server's: req_ and 24 lowercase hex.",
+                "description": "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these.",
                 "pattern": "^req_[a-f0-9]{24}$",
                 "type": "string",
             },
@@ -23027,7 +23027,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "internal": {
         "action": "none",
-        "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one.",
+        "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, the id its answer's GB-Request-Id names.",
         "retryable": False,
         "status": 500,
     },
@@ -23171,7 +23171,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "person_request_not_found": {
         "action": "none",
-        "nextStep": "Name a request by the requestId its asking gave: its asker's own, or one the project's open requests list (listPersonRequests).",
+        "nextStep": "Name a person's request by the requestId the answer to its asking holds (askErasure, askVeto), never an answer's GB-Request-Id: its asker's own, or one the project's open requests list (listPersonRequests).",
         "retryable": False,
         "status": 404,
     },

@@ -1,5 +1,14 @@
 {
  "components": {
+  "headers": {
+   "RequestId": {
+    "description": "The id of this HTTP request, on every answer: what its caller reports a refusal by, and whoever runs the installation finds its line in the log by (deploy/README.md, section 7). Of the form of the id a person's request has (askErasure, askVeto: requestId in their answers), and never one.",
+    "schema": {
+     "pattern": "^req_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   }
+  },
   "parameters": {
    "Cursor": {
     "description": "Opaque: a page's nextCursor, never one a client builds.",
@@ -89,6 +98,9 @@
        "type": "string"
       }
      },
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
+     },
      "Retry-After": {
       "description": "With 429 rate_limited and 503: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
       "schema": {
@@ -120,7 +132,12 @@
       }
      }
     },
-    "description": "A refusal: application/problem+json (RFC 9457)."
+    "description": "A refusal: application/problem+json (RFC 9457).",
+    "headers": {
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
+     }
+    }
    }
   },
   "schemas": {
@@ -2980,7 +2997,12 @@
         }
        }
       },
-      "description": "The metadata."
+      "description": "The metadata.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "default": {
       "$ref": "#/components/responses/EdgeProblem"
@@ -3034,6 +3056,9 @@
         "schema": {
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -3104,7 +3129,12 @@
         }
        }
       },
-      "description": "The page, masked as the core holds it, and asked in clear each identity's forms beside its tag and the pairs asked beside it."
+      "description": "The page, masked as the core holds it, and asked in clear each identity's forms beside its tag and the pairs asked beside it.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -3197,6 +3227,9 @@
       },
       "description": "The job.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Retry-After": {
         "description": "While the job is queued or running: the seconds before asking again.",
         "schema": {
@@ -3318,7 +3351,12 @@
         }
        }
       },
-      "description": "The rows, masked as stored, rendered beside their tags where asked in clear, and the answer where one was asked."
+      "description": "The rows, masked as stored, rendered beside their tags where asked in clear, and the answer where one was asked.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -3450,7 +3488,12 @@
         }
        }
       },
-      "description": "The Spaces the caller may read."
+      "description": "The Spaces the caller may read.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -3547,6 +3590,9 @@
       },
       "description": "Enqueued, or the same operation asked again.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "description": "The job's state: /v1/projects/{projectId}/jobs/{jobId}.",
         "schema": {

@@ -736,6 +736,7 @@
 {"test_file":"services/core/src/http/servedQuery.test.ts","module":"services/core/src/repositories/testing/apiKeyWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/server.test.ts","module":"packages/db/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/server.test.ts","module":"packages/kernel-contract/src/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/server.test.ts","module":"packages/line-writer/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/server.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/server.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/server.test.ts","module":"services/core/src/http/answers.ts","kind":"lesson"}
@@ -3798,6 +3799,7 @@
 {"test_file":"tools/clients/cliNumbers.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliNumbers.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliRefusals.test.ts","module":"packages/anchor/src/testing/testAnchor.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliRefusals.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliRefusals.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliRefusals.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliSearch.test.ts","module":"apps/cli/src/args.ts","kind":"lesson"}
@@ -4049,6 +4051,7 @@
 {"test_file":"tools/clients/nextSteps.test.ts","module":"packages/surface/src/actions.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"packages/surface/src/mcp.ts","kind":"lesson"}
+{"test_file":"tools/clients/nextSteps.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"services/masker/src/edge/answers.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"services/masker/src/edge/mcp/server.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"services/masker/src/edge/work.ts","kind":"lesson"}

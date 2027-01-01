@@ -1,5 +1,14 @@
 {
  "components": {
+  "headers": {
+   "RequestId": {
+    "description": "The id of this HTTP request, on every answer: what its caller reports a refusal by, and whoever runs the installation finds its line in the log by (deploy/README.md, section 7). Of the form of the id a person's request has (askErasure, askVeto: requestId in their answers), and never one.",
+    "schema": {
+     "pattern": "^req_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   }
+  },
   "responses": {
    "BoundaryProblem": {
     "content": {
@@ -16,6 +25,9 @@
       "schema": {
        "type": "string"
       }
+     },
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
      },
      "Retry-After": {
       "description": "With 503 deadline_exceeded: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
@@ -48,7 +60,12 @@
       }
      }
     },
-    "description": "A refusal: application/problem+json (RFC 9457)."
+    "description": "A refusal: application/problem+json (RFC 9457).",
+    "headers": {
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
+     }
+    }
    }
   },
   "schemas": {
@@ -391,7 +408,12 @@
         }
        }
       },
-      "description": "Admitted: the ticket and what the masking carries."
+      "description": "Admitted: the ticket and what the masking carries.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -482,7 +504,12 @@
         }
        }
       },
-      "description": "The credential live."
+      "description": "The credential live.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -556,7 +583,12 @@
         }
        }
       },
-      "description": "The page."
+      "description": "The page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -639,7 +671,12 @@
         }
        }
       },
-      "description": "The job."
+      "description": "The job.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -728,7 +765,12 @@
         }
        }
       },
-      "description": "The rows."
+      "description": "The rows.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -810,7 +852,12 @@
         }
        }
       },
-      "description": "Admitted: the ticket and what the masking carries."
+      "description": "Admitted: the ticket and what the masking carries.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -894,7 +941,12 @@
         }
        }
       },
-      "description": "The Spaces."
+      "description": "The Spaces.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -1002,6 +1054,9 @@
       },
       "description": "Enqueued, or the same operation asked again.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "description": "The job's state on the core's public plane, /v1/projects/{projectId}/jobs/{jobId}: a reference resolved against the core's public origin, not the internal listener's, which serves no job's state.",
         "schema": {

@@ -1,5 +1,14 @@
 {
  "components": {
+  "headers": {
+   "RequestId": {
+    "description": "The id of this HTTP request, on every answer: what its caller reports a refusal by, and whoever runs the installation finds its line in the log by (deploy/README.md, section 7). Of the form of the id a person's request has (askErasure, askVeto: requestId in their answers), and never one.",
+    "schema": {
+     "pattern": "^req_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   }
+  },
   "parameters": {
    "AppId": {
     "in": "path",
@@ -237,6 +246,9 @@
        "type": "string"
       }
      },
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
+     },
      "Retry-After": {
       "description": "With 503 deadline_exceeded: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
       "schema": {
@@ -268,7 +280,12 @@
       }
      }
     },
-    "description": "A refusal: application/problem+json (RFC 9457)."
+    "description": "A refusal: application/problem+json (RFC 9457).",
+    "headers": {
+     "GB-Request-Id": {
+      "$ref": "#/components/headers/RequestId"
+     }
+    }
    }
   },
   "schemas": {
@@ -4092,7 +4109,7 @@
       ]
      },
      "requestId": {
-      "description": "Its id, the server's: req_ and 24 lowercase hex.",
+      "description": "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these.",
       "pattern": "^req_[a-f0-9]{24}$",
       "type": "string"
      },
@@ -4208,7 +4225,7 @@
       ]
      },
      "requestId": {
-      "description": "Its id, the server's: req_ and 24 lowercase hex.",
+      "description": "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these.",
       "pattern": "^req_[a-f0-9]{24}$",
       "type": "string"
      },
@@ -9259,7 +9276,12 @@
         }
        }
       },
-      "description": "The metadata."
+      "description": "The metadata.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "default": {
       "$ref": "#/components/responses/BoundaryProblem"
@@ -9392,6 +9414,9 @@
      "302": {
       "description": "To the identity provider to sign in.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "schema": {
          "type": "string"
@@ -9407,7 +9432,12 @@
         }
        }
       },
-      "description": "A refusal before the person signs in -- the client_id, the redirect_uri, the response type, PKCE, the resource, the scope --: answered to the user agent, never redirected."
+      "description": "A refusal before the person signs in -- the client_id, the redirect_uri, the response type, PKCE, the resource, the scope --: answered to the user agent, never redirected.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "429": {
       "$ref": "#/components/responses/Problem"
@@ -9523,6 +9553,9 @@
       },
       "description": "The consent page.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Set-Cookie": {
         "schema": {
          "type": "string"
@@ -9538,7 +9571,12 @@
         }
        }
       },
-      "description": "A state of no flow in flight, or one used already; a sign-in the provider refused: answered to the user agent, never redirected."
+      "description": "A state of no flow in flight, or one used already; a sign-in the provider refused: answered to the user agent, never redirected.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "503": {
       "$ref": "#/components/responses/Problem"
@@ -9596,6 +9634,9 @@
      "302": {
       "description": "To the client's redirect, with the code or access_denied, state and iss.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "schema": {
          "type": "string"
@@ -9611,7 +9652,12 @@
         }
        }
       },
-      "description": "No flow of this page: its token, or its cookie, of none, or a flow decided already or past its life."
+      "description": "No flow of this page: its token, or its cookie, of none, or a flow decided already or past its life.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "503": {
       "$ref": "#/components/responses/Problem"
@@ -9680,6 +9726,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -9698,6 +9747,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -9716,6 +9768,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        },
        "WWW-Authenticate": {
         "schema": {
@@ -9779,7 +9834,12 @@
         }
        }
       },
-      "description": "The credential."
+      "description": "The credential.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -9874,6 +9934,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -9981,6 +10044,9 @@
         "schema": {
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -10036,6 +10102,9 @@
         "schema": {
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -10096,7 +10165,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10182,7 +10256,12 @@
         }
        }
       },
-      "description": "The project, its caller its owner."
+      "description": "The project, its caller its owner.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10272,7 +10351,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -10364,7 +10448,12 @@
         }
        }
       },
-      "description": "The project's settings."
+      "description": "The project's settings.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10462,7 +10551,12 @@
         }
        }
       },
-      "description": "Whether it ended a grant."
+      "description": "Whether it ended a grant.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10560,7 +10654,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10655,7 +10754,12 @@
         }
        }
       },
-      "description": "The person's entry."
+      "description": "The person's entry.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10748,7 +10852,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10849,7 +10958,12 @@
         }
        }
       },
-      "description": "dryRun=true: validated, authenticated and authorized, nothing written."
+      "description": "dryRun=true: validated, authenticated and authorized, nothing written.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "201": {
       "content": {
@@ -10859,7 +10973,12 @@
         }
        }
       },
-      "description": "The app."
+      "description": "The app.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -10953,7 +11072,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Removed, or removed already: the same answer."
+      "description": "Removed, or removed already: the same answer.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -11039,7 +11163,12 @@
         }
        }
       },
-      "description": "The app."
+      "description": "The app.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -11143,7 +11272,12 @@
         }
        }
       },
-      "description": "The app."
+      "description": "The app.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -11260,6 +11394,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -11366,7 +11503,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -11464,7 +11606,12 @@
         }
        }
       },
-      "description": "The grant."
+      "description": "The grant.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -11562,7 +11709,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -11650,7 +11802,12 @@
         }
        }
       },
-      "description": "The end user."
+      "description": "The end user.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -11737,7 +11894,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -11841,6 +12003,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -11957,7 +12122,12 @@
         }
        }
       },
-      "description": "The request."
+      "description": "The request.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12068,7 +12238,12 @@
         }
        }
       },
-      "description": "A page of the erasures."
+      "description": "A page of the erasures.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12168,6 +12343,9 @@
       },
       "description": "Confirmed, or the same operation asked again.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "description": "The erasure's state: /v1/projects/{projectId}/erasures/{erasureId}.",
         "schema": {
@@ -12284,7 +12462,12 @@
         }
        }
       },
-      "description": "The erasure."
+      "description": "The erasure.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -12371,7 +12554,12 @@
         }
        }
       },
-      "description": "Its recipients."
+      "description": "Its recipients.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -12468,7 +12656,12 @@
         }
        }
       },
-      "description": "The classes it leaves, at the generation it published."
+      "description": "The classes it leaves, at the generation it published.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12599,6 +12792,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -12715,7 +12911,12 @@
         }
        }
       },
-      "description": "The classes it leaves, at the generation it published."
+      "description": "The classes it leaves, at the generation it published.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12833,7 +13034,12 @@
         }
        }
       },
-      "description": "The classes it leaves, at the generation it published."
+      "description": "The classes it leaves, at the generation it published.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -12952,7 +13158,12 @@
         }
        }
       },
-      "description": "The classes it leaves, at the generation it published."
+      "description": "The classes it leaves, at the generation it published.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -13065,6 +13276,9 @@
       },
       "description": "The job.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Retry-After": {
         "description": "While the job is queued or running: the seconds before asking again.",
         "schema": {
@@ -13201,7 +13415,12 @@
         }
        }
       },
-      "description": "How many keys it revoked."
+      "description": "How many keys it revoked.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -13294,7 +13513,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -13395,7 +13619,12 @@
         }
        }
       },
-      "description": "dryRun=true: validated, authenticated and authorized, nothing written."
+      "description": "dryRun=true: validated, authenticated and authorized, nothing written.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "201": {
       "content": {
@@ -13412,6 +13641,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -13531,7 +13763,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Revoked with its lineage, or revoked already: the same answer."
+      "description": "Revoked with its lineage, or revoked already: the same answer.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -13617,7 +13854,12 @@
         }
        }
       },
-      "description": "The key."
+      "description": "The key.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -13724,6 +13966,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -13855,7 +14100,12 @@
         }
        }
       },
-      "description": "The request, closed."
+      "description": "The request, closed.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -13954,7 +14204,12 @@
         }
        }
       },
-      "description": "A page of the open requests."
+      "description": "A page of the open requests.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14047,7 +14302,12 @@
         }
        }
       },
-      "description": "The request."
+      "description": "The request.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14142,7 +14402,12 @@
         }
        }
       },
-      "description": "The policy."
+      "description": "The policy.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -14233,7 +14498,12 @@
         }
        }
       },
-      "description": "The policy: each level named as the change set it, the others as the change's statement found them."
+      "description": "The policy: each level named as the change set it, the others as the change's statement found them.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14341,6 +14611,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -14509,7 +14782,12 @@
         }
        }
       },
-      "description": "The Spaces the caller may read."
+      "description": "The Spaces the caller may read.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14613,7 +14891,12 @@
         }
        }
       },
-      "description": "The Space."
+      "description": "The Space.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14712,7 +14995,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -14816,7 +15104,12 @@
         }
        }
       },
-      "description": "The conversation: the first time, and asked again with its key."
+      "description": "The conversation: the first time, and asked again with its key.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -14926,7 +15219,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -15051,6 +15349,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -15207,6 +15508,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -15348,6 +15652,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -15512,7 +15819,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -15634,7 +15946,12 @@
         }
        }
       },
-      "description": "What it forgot, and what it did not."
+      "description": "What it forgot, and what it did not.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -15737,7 +16054,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Deleted."
+      "description": "Deleted.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -15835,7 +16157,12 @@
         }
        }
       },
-      "description": "Whether it ended a membership."
+      "description": "Whether it ended a membership.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -15933,7 +16260,12 @@
         }
        }
       },
-      "description": "A page."
+      "description": "A page.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -16032,7 +16364,12 @@
         }
        }
       },
-      "description": "The person's entry."
+      "description": "The person's entry.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -16148,6 +16485,9 @@
       },
       "description": "Enqueued, or the same operation asked again.",
       "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       },
        "Location": {
         "description": "The job's state: /v1/projects/{projectId}/jobs/{jobId}.",
         "schema": {
@@ -16324,6 +16664,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -16471,6 +16814,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -16619,6 +16965,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -16766,6 +17115,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -16914,6 +17266,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -17061,6 +17416,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       },
       "x-gb-reply": {
@@ -17194,7 +17552,12 @@
         }
        }
       },
-      "description": "A page of the catalog."
+      "description": "A page of the catalog.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -17296,7 +17659,12 @@
         }
        }
       },
-      "description": "The newest version is this declaration already: nothing written."
+      "description": "The newest version is this declaration already: nothing written.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "201": {
       "content": {
@@ -17306,7 +17674,12 @@
         }
        }
       },
-      "description": "The version declared."
+      "description": "The version declared.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -17426,7 +17799,12 @@
         }
        }
       },
-      "description": "The version, in its state."
+      "description": "The version, in its state.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -17528,7 +17906,12 @@
         }
        }
       },
-      "description": "The request."
+      "description": "The request.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
@@ -17632,6 +18015,9 @@
          "const": "no-store",
          "type": "string"
         }
+       },
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
        }
       }
      },
@@ -17712,7 +18098,12 @@
     ],
     "responses": {
      "204": {
-      "description": "Revoked, or ended already: the same answer."
+      "description": "Revoked, or ended already: the same answer.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "401": {
       "$ref": "#/components/responses/Problem"
@@ -17782,7 +18173,12 @@
     },
     "responses": {
      "204": {
-      "description": "The session moved to the new key; the old one still holds 65 s, for the envelopes sealed before."
+      "description": "The session moved to the new key; the old one still holds 65 s, for the envelopes sealed before.",
+      "headers": {
+       "GB-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      }
      },
      "400": {
       "$ref": "#/components/responses/Problem"
