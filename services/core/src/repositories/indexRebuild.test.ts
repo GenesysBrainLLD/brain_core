@@ -35,8 +35,8 @@ const beside = () => s.sql<Array<{ name: string; valid: boolean; def: string; ru
     FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class x ON x.oid = i.indexrelid
     WHERE i.indrelid = 'core.conversations'::pg_catalog.regclass AND x.relname LIKE ${`${RULE}%`} ORDER BY x.relname`;
 
-/** A snapshot older than what begins after it, held until the lesson lets it go. */
-const snapshotHeld = (t: TestContext) => held(t, s.sql, async (q) => {
+/** A snapshot older than what begins after it, held on `on` until the lesson lets it go. */
+const snapshotHeld = (t: TestContext, on: postgres.Sql = s.sql) => held(t, on, async (q) => {
     await q`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`;
     await q`SELECT 1`;
 });
@@ -92,16 +92,18 @@ test('a vacuum that runs on its table puts no rebuild off: the rebuild asks for 
 });
 
 // @lesson -- red with a lock on another database's relation taken for one on this database's of the same id (indexRebuild.ts, HERE), as a copy of a database made of it as a template
-// gives them: a transaction there put the rebuild here off.
-test('what holds another database\'s table under the same id holds no rebuild here', WAITS, async (t) => {
+// gives them, or with a snapshot there waited for (indexRebuild.ts, rebuildIndex), which Postgres waits for only in the rebuild's own database: a transaction there put the rebuild here off.
+test('what holds another database\'s table under the same id, or a snapshot there, holds no rebuild here', WAITS, async (t) => {
     const twin = await twinOf(s);
     t.after(() => twin.drop());
     const table = (sql: postgres.Sql) => sql`SELECT 'core.conversations'::pg_catalog.regclass::pg_catalog.oid::int AS id`.then(([row]) => row!.id as number);
     assert.equal(await table(twin.sql), await table(s.sql), 'the control: one id in both');
-    // The mode a write holds, and the one a rebuild does.
-    for (const mode of ['ROW EXCLUSIVE', 'SHARE UPDATE EXCLUSIVE']) {
-        const letGo = await held(t, twin.sql, (q) => q.unsafe(`LOCK TABLE core.conversations IN ${mode} MODE`));
-        assert.equal(await rebuildIndex(s.db, RULE), 'rebuilt', mode);
+    const locked = (mode: string) => () => held(t, twin.sql, (q) => q.unsafe(`LOCK TABLE core.conversations IN ${mode} MODE`));
+    for (const [what, taking] of [
+        ['a write of its table', locked('ROW EXCLUSIVE')], ['a rebuild of its table', locked('SHARE UPDATE EXCLUSIVE')], ['a snapshot', () => snapshotHeld(t, twin.sql)],
+    ] as const) {
+        const letGo = await taking();
+        assert.equal(await rebuildIndex(s.db, RULE), 'rebuilt', what);
         await letGo();
     }
 });
