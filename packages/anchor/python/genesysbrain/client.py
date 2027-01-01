@@ -852,8 +852,11 @@ def _inputs_of(operation, given):
     # ingest's, a turn's and a history's is their path's.
     spaces = values.get("spaces")
     if operation["body"] == "sealed" and operation.get("envelopeOp") not in ("ingest", "chat", "history") and not (isinstance(spaces, (list, tuple)) and len(spaces) > 0):
-        raise refused_here("invalid_request", "fix_request", "A sealed read names its Spaces",
-                           f"{operation['operationId']}'s spaces: a list or a tuple of 1 to 50 Spaces' ids, in their order, the envelope's own first", next_step=CLIENT_STEPS["spaces_missing"])
+        issue = payload_issue(operation["envelopeOp"], {"path": "/spaces", "code": "payload_invalid"})
+        raise refused_here(
+            "invalid_request", "fix_request", "A sealed read names its Spaces", f"{operation['operationId']}'s spaces: {issue['message']}", next_step=CLIENT_STEPS["spaces_missing"],
+            problem={"issues": [issue]},
+        )
     # Held to their published schema before they are sealed: an ingest's writing, publication, replacement and type; a search's Spaces, its
     # size, its fields, a closed list, and what it narrows to; an opened tool's call, every member of its payload; every member of the
     # envelope's own. Each as it is sealed: a tuple of Spaces, which the line above admits, the list it holds. Any other member is the
@@ -985,9 +988,11 @@ def _padded(operation, payload):
         return payload
     room = CLEAR_WIDTH - len(_json_text(payload["clear"]).encode("utf-8"))
     if room < 0 or any(len(name.encode("utf-8", "surrogatepass")) > CLEAR_NAME_BYTES or _UNWRITTEN.search(name) for name in payload["clear"]):
+        issue = _mark_issue(operation["envelopeOp"])
         raise refused_here(
-            "clear_refused", "fix_request", "A mark past its width",
-            f"{operation['operationId']}'s clear, invalid: names of {CLEAR_NAME_BYTES} bytes of UTF-8 at the most, of no control character", next_step=CLIENT_STEPS["mark_past_width"])
+            "clear_refused", "fix_request", "A mark past its width", f"{operation['operationId']}'s clear: {issue['message']}", next_step=CLIENT_STEPS["mark_past_width"],
+            problem={"issues": [issue]},
+        )
     return {**payload, "pad": "0" * room}
 
 
@@ -1021,14 +1026,19 @@ def _held_to_schema(operation, entry, value):
     )
 
 
+def _mark_issue(of):
+    """A mark off its form, as every door says it, by the core's reason and the form a mark takes."""
+    return payload_issue(of, {"path": "/clear", "code": "invalid"})
+
+
 def _sealed_issue(of, name, sent, schema):
-    """Where a sealed payload's member is off its published schema, as the masker's reader says it; None for an input no payload holds, the
-    header's own. The twin of the TypeScript SDK's sealedIssue."""
-    at, stray = fault_in(sent, schema, _RESOLVE)
+    """Where a sealed payload's member is off its published schema, as the masker's reader says it, a consent whole, of two forms and no
+    other; None for an input no payload holds, the header's own. The twin of the TypeScript SDK's sealedIssue."""
+    at, stray = ((), False) if name == "consent" else fault_in(sent, schema, _RESOLVE)
     place = payload_place(of, {name: sent}, ((name, *at), stray))
     if place["path"] == "":
         return None
-    return {"path": "/clear", "code": "invalid", "message": payload_issue(of, {"path": "/clear", "code": "invalid"})["message"]} if name == "clear" else payload_issue(of, place)
+    return _mark_issue(of) if name == "clear" else payload_issue(of, place)
 
 
 def _target_of(operation, values):

@@ -52,7 +52,7 @@ function consentRefusal(consent: EnvelopeConsent | undefined): MaskerRefusal | n
 }
 
 /** A consent the operation does not take, refused at its place among what the client gives, as the edge refuses one. */
-const offConsent = (of: PayloadName, refusal: MaskerRefusal): never => offForm(of, {}, { at: ['consent'] }, refusal, 'consent_invalid');
+const offConsent = (of: PayloadName, refusal: MaskerRefusal): never => offForm(of, {}, { at: ['consent'] }, refusal);
 
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && new Set([...a, ...b]).size === a.length;
 

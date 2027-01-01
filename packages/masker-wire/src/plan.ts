@@ -79,6 +79,9 @@ export function stepKeys(op: string, overValues: boolean): readonly string[] {
     }
 }
 
+/** Every key a step's operation reads, whichever it is. */
+const STEP_KEYS: ReadonlySet<string> = new Set(STEP_OPS.flatMap((op) => [...stepKeys(op, true), ...stepKeys(op, false)]));
+
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string';
 /** An earlier step's result as a later step names it: exactly {"step": n}. */
@@ -183,6 +186,9 @@ function faultsOf(step: Readonly<Record<string, unknown>>, earlier: Earlier): { 
 /** Where a step is off its form, an earlier result named as `earlier` reads it: an operation and exactly the keys it reads, each of its form. */
 function stepFault(step: unknown, earlier: Earlier): FormFault | null {
     if (!isRecord(step)) return unless(false);
+    // A name no operation reads before the operation it may be the name of: `operation` in the place of `op`.
+    const unknown = strangerIn(step, (key) => STEP_KEYS.has(key));
+    if (unknown !== null) return unknown;
     if (!isText(step.op) || !STEP_OPS.includes(step.op)) return inside('op', unless(false));
     const op = step.op;
     if (bothOrNeither(op, step)) return unless(false);

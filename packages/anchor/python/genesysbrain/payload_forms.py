@@ -1,13 +1,13 @@
 """Where a sealed payload's member is off its form, and the form that stands there: what this SDK's refusal says of an input it holds before
 it seals, as the masker's says it of the same. The twin of packages/surface/src/payloadForms.ts, whose table of words the generator writes
-here (generated.py, PAYLOAD_FORMS), held to it by the common vectors. A path holds the names the table declares and the places of lists, and
+here (generated.py, PAYLOAD_FORMS, PLACE_CODES), held to it by the common vectors. A path holds the names the table declares and the places of lists, and
 no other: a member whose name is the caller's own -- a field's, a column's -- is said by its place among its object's."""
 
 import re
 
 from genesysbrain_client.formats import at_place, member_order
 
-from .generated import PAYLOAD_FORMS
+from .generated import PAYLOAD_FORMS, PLACE_CODES
 
 _ANY_PLACE = re.compile("/[0-9]+(?=/|$)")
 # The places each payload's table names, each with those above it: a name that leads to none of them is the caller's, or one the table does not tell apart.
@@ -38,7 +38,7 @@ def payload_place(of, payload, fault):
         here = here[segment] if listed else here.get(segment) if isinstance(here, dict) else None
         if place in forms:
             deepest = path
-    return {"path": deepest, "code": "payload_invalid"}
+    return {"path": deepest, "code": PLACE_CODES.get(deepest, "payload_invalid")}
 
 
 def payload_issue(of, place):

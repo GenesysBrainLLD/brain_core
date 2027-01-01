@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
 import { generateClientKey } from '../../packages/client/src/index.ts';
 import { CLIENT_STEPS, GenesysBrain, GenesysBrainError, Secret, render, shownText, type ClientCause, type Credential, type SearchAnswer } from '../../packages/sdk/src/index.ts';
+import { markIssue } from '../../packages/surface/src/payloadForms.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { PERSON, clientsWorld, type ClientsWorld } from './testing/world.ts';
 import { answerWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
@@ -102,14 +103,14 @@ test('@lesson a search\'s mark sealed one width: marks of other names and counts
     // Refused here by the code the core refuses a mark with, clear_refused, as every surface reads it, and by its cause's step: the mark's own
     // for a name past its bytes or of a character JSON writes long, its schema's for one off the published schema.
     const stepOf = (clear: readonly string[]) => agent.search({ projectId, question: 'Did Orsolya Thrennick sign the lease?', spaces: [spaceId], want: 'answer', consent: { mode: 'clear' }, clear: [...clear] })
-        .then(() => null, (error: unknown) => (error instanceof GenesysBrainError ? error.nextStep : String(error)));
+        .then(() => null, (error: unknown) => (error instanceof GenesysBrainError ? [error.nextStep, error.problem?.issues] : String(error)));
     for (const [clear, cause, what] of [
         [[`${'é'.repeat(64)}e`], 'mark_past_width', 'a name of 129 bytes'], [['Orsolya\u0007Thrennick'], 'mark_past_width', 'a control character'],
         [['Orsolya \ud800'], 'mark_past_width', 'half a surrogate pair'], [Array.from({ length: 9 }, (_, i) => `N${i}`), 'input_off_schema', 'past the most names, held to the published schema'],
         [['Qxv', 'Qxv'], 'input_off_schema', 'one name twice'], [[''], 'input_off_schema', 'an empty name'],
     ] as ReadonlyArray<readonly [readonly string[], ClientCause, string]>) {
         assert.equal(await ask(clear), 'clear_refused', what);
-        assert.equal(await stepOf(clear), CLIENT_STEPS[cause], what);
+        assert.deepEqual(await stepOf(clear), [CLIENT_STEPS[cause], [markIssue('invalid')]], `${what}: its step, and the issue the core answers`);
     }
     assert.equal(sealed.length, 3, 'refused before anything is sealed');
 });
@@ -124,12 +125,12 @@ test('@lesson an envelope\'s member off its schema is refused by its name before
     const answered = world.h.answered.length;
     await assert.rejects(agent.search({ projectId, question: 'What did I sign?', spaces: [spaceId], consent: { mode: 'clear', model: 'tessa-coppervale' } } as never), (error: unknown) =>
         error instanceof GenesysBrainError && error.code === 'invalid_request' && error.action === 'fix_request' && error.nextStep === CLIENT_STEPS.input_off_schema
-        && error.detail === "search's consent: /consent: the member at place 1, from 0, is none the object declares" && !/coppervale|model/.test(`${error.message} ${JSON.stringify(error)}`));
+        && error.detail === "search's consent: {mode: masked} or {mode: clear}" && !/coppervale|model/.test(`${error.message} ${JSON.stringify(error)}`));
     assert.equal(world.h.answered.length, answered, 'no request reaches the core, the certificates\' read among them');
 });
 
-// @lesson -- red with a search's fields sealed as given: a name off the search's closed list, or one twice, reaches the masker, whose
-// refusal is the envelope's, naming no member. Held to the published schema, the refusal names the argument and its form, never the name.
+// @lesson -- red with a search's fields sealed as given: a name off the search's closed list, or one twice, is refused by the masker alone,
+// once the question is sealed and sent. Held to the published schema, the refusal names the argument and its form, never the name.
 test('@lesson a search\'s fields off their closed list, or one twice, are the SDK\'s invalid_request naming fields, never the name; nothing sealed reaches the core', async (t) => {
     const world = await clientsWorld(t);
     const { projectId, spaceId, credential } = await workspace(world, ['search']);

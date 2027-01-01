@@ -23,15 +23,10 @@ import { MaskerRefused, refused } from '../calls/refusal.ts';
 import { structureWithin } from '../calls/structure.ts';
 import { wellFormed } from '../pipeline/mask.ts';
 
-/** The most levels a payload holds: the object and its provenance, and a margin for a refusal to come from the reader. */
-export const PAYLOAD_MAX_DEPTH = 32;
-/** The most objects and lists a payload holds: a provenance is one. Its content is one string, whatever its length. */
-export const PAYLOAD_MAX_CONTAINERS = 4_096;
-
 const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-/** The refusal of a payload at the place `fault` leads to, the payload whole where none does: of what was written there, its place alone. */
-export function offForm(of: PayloadName, payload: unknown, fault: FormFault | null, refusal: MaskerRefusal = 'payload_invalid', issue: PayloadIssueCode = 'payload_invalid'): never {
+/** The refusal of a payload at the place `fault` leads to, the payload whole where none does: of what was written there, its place alone; `issue`, what is wrong there, where the place does not say it. */
+export function offForm(of: PayloadName, payload: unknown, fault: FormFault | null, refusal: MaskerRefusal = 'payload_invalid', issue?: PayloadIssueCode): never {
     throw new MaskerRefused(refusal, null, [payloadPlace(of, payload, fault ?? { at: [] }, issue)]);
 }
 
@@ -178,7 +173,7 @@ export function readQuestionPayload(bytes: Uint8Array, door: 'sealed' | 'edge' =
         ['limit', given(limit, (value) => Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= SEARCH_MOST_ROWS)],
     );
     if (fault !== null) offForm('search', payload, fault);
-    if (fields !== undefined && !fieldsOf(fields, SEARCH_FIELDS, SEARCH_MOST_FIELDS)) offForm('search', payload, { at: ['fields'] }, 'fields_invalid', 'fields_invalid');
+    if (fields !== undefined && !fieldsOf(fields, SEARCH_FIELDS, SEARCH_MOST_FIELDS)) offForm('search', payload, { at: ['fields'] }, 'fields_invalid');
     const narrowed = firstOf(['writers', () => (writers === undefined ? null : textsFault(writers, WRITERS_MOST, WRITER))], ['source', given(source, isSource)]);
     if (narrowed !== null) offForm('search', payload, narrowed);
     const marked = readMark(clear, pad, door === 'sealed' && clear !== undefined);

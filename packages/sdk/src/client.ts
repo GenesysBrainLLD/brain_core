@@ -1504,8 +1504,8 @@ function inputsOf(operation: ClientOperation, given: Readonly<Record<string, unk
     // A sealed read's envelope binds the first Space its payload names: one that names none is refused here, before any key is used.
     const spaces = values.get('spaces');
     if (operation.body === 'sealed' && !['ingest', 'chat', 'history'].includes(operation.envelopeOp ?? '') && !(Array.isArray(spaces) && spaces.length > 0)) {
-        throw refusedHere('invalid_request', 'fix_request', 'A sealed read names its Spaces', `${operation.operationId}'s spaces: a list of 1 to 50 Spaces' ids, the envelope's own first`,
-            { nextStep: CLIENT_STEPS.spaces_missing });
+        const issue = payloadIssue(operation.envelopeOp as PayloadName, { path: '/spaces', code: 'payload_invalid' })!;
+        throw refusedHere('invalid_request', 'fix_request', 'A sealed read names its Spaces', `${operation.operationId}'s spaces: ${issue.message}`, { nextStep: CLIENT_STEPS.spaces_missing, problem: { issues: [issue] } });
     }
     // Held to their published schema before they are sealed: an ingest's writing, publication, replacement and type; a search's Spaces, its
     // size, its fields, a closed list, and what it narrows to; a turn's speaker and its mark; every member of any other sealed payload, an
@@ -1576,8 +1576,8 @@ function padded(operation: ClientOperation, payload: Record<string, unknown>): R
     const bytes = (text: string) => new TextEncoder().encode(text).length;
     const room = CLEAR_WIDTH - bytes(JSON.stringify(payload.clear));
     if (room < 0 || (payload.clear as readonly string[]).some((name) => bytes(name) > CLEAR_NAME_BYTES || /[\p{Cc}\p{Cs}]/u.test(name))) {
-        throw refusedHere('clear_refused', 'fix_request', 'A mark past its width', `${operation.operationId}'s clear, invalid: names of ${CLEAR_NAME_BYTES} bytes of UTF-8 at the most, of no control character`,
-            { nextStep: CLIENT_STEPS.mark_past_width });
+        const issue = markIssue('invalid');
+        throw refusedHere('clear_refused', 'fix_request', 'A mark past its width', `${operation.operationId}'s clear: ${issue.message}`, { nextStep: CLIENT_STEPS.mark_past_width, problem: { issues: [issue] } });
     }
     return { ...payload, pad: '0'.repeat(room) };
 }
@@ -1635,9 +1635,9 @@ function heldToSchema(operation: ClientOperation, input: ClientInput, value: unk
         { nextStep: CLIENT_STEPS.input_off_schema, ...(issue === null ? {} : { problem: { issues: [issue] } }) });
 }
 
-/** Where a sealed payload's member is off its published schema, as the masker's reader says it; null for an input no payload holds, the header's own. */
+/** Where a sealed payload's member is off its published schema, as the masker's reader says it, a consent whole, of two forms and no other; null for an input no payload holds, the header's own. */
 function sealedIssue(of: PayloadName, name: string, sent: Json, schema: Json): { readonly path: string; readonly code: string; readonly message: string; readonly position?: number } | null {
-    const place = payloadPlace(of, { [name]: sent }, inside(name, faultIn(sent, schema, resolveSchema)) ?? { at: [name] });
+    const place = payloadPlace(of, { [name]: sent }, (name === 'consent' ? null : inside(name, faultIn(sent, schema, resolveSchema))) ?? { at: [name] });
     if (place.path === '') return null;
     return name === 'clear' ? { message: '', ...markIssue('invalid') } : payloadIssue(of, place);
 }

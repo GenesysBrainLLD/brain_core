@@ -76,7 +76,7 @@ from genesysbrain import (  # noqa: E402
     TransportRequest, connect_problem, merged_anchor_state, python_name, refused_here, render, urllib_transport,
 )
 from genesysbrain.client import whole_problem  # noqa: E402
-from genesysbrain.generated import READ_SCHEMAS  # noqa: E402
+from genesysbrain.generated import PAYLOAD_FORMS, READ_SCHEMAS  # noqa: E402
 from genesysbrain.validate import resolver_of, validate  # noqa: E402
 
 with open(os.path.join(HERE, "..", "..", "sdk", "vectors.json"), encoding="utf-8") as file:
@@ -1098,14 +1098,15 @@ class FileCases(unittest.TestCase):
         """a search's mark sealed beside the zeros the TypeScript SDK writes: its JSON and theirs CLEAR_WIDTH bytes, whatever its names"""
         self.assertEqual(VECTORS["clearWidth"], CLEAR_WIDTH)
         for case in VECTORS["marks"]:
-            payload = genesysbrain.client._padded({"operationId": "search"}, {"question": "q", "clear": case["clear"]})
+            payload = genesysbrain.client._padded(OPERATIONS["search"], {"question": "q", "clear": case["clear"]})
             self.assertEqual(len(payload["pad"]), case["pad"], case["clear"])
             self.assertEqual(len(genesysbrain.client._json_text(case["clear"]).encode("utf-8")) + len(payload["pad"]), CLEAR_WIDTH)
         for name in ["\u00e9" * 64 + "e", "Orsolya\u0007Thrennick", "Orsolya \ud800"]:
             with self.assertRaises(genesysbrain.GenesysBrainError, msg=repr(name)) as refused:
-                genesysbrain.client._padded({"operationId": "search"}, {"question": "q", "clear": [name]})
+                genesysbrain.client._padded(OPERATIONS["search"], {"question": "q", "clear": [name]})
             self.assertEqual(refused.exception.code, "clear_refused", "by the code the core refuses a mark with")
-            self.assertEqual(refused.exception.next_step, CLIENT_STEPS["mark_past_width"], "the mark's own step, never an issue it carries none of")
+            self.assertEqual(refused.exception.next_step, CLIENT_STEPS["mark_past_width"], "the mark's own step")
+            self.assertEqual(refused.exception.problem, {"issues": [{"path": "/clear", "code": "invalid", "message": PAYLOAD_FORMS["search"]["/clear"]}]}, "the issue the core answers")
 
     def test_a_search_sends_its_mark_padded(self):
         """a search's mark sent as the client seals it: opened as the masker opens it, its names and the zeros to CLEAR_WIDTH; two marks of

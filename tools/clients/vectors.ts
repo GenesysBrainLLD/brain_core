@@ -1417,7 +1417,7 @@ function refusalCases(): RefusalCase[] {
         ...([
             ['a search\'s Space of no form, the second', 'search', { spaces: [SPACE_ID, 'velmorande'], question: 'TEST' }, 'spaces', { path: '/spaces/1', message: PAYLOAD_FORMS.search['/spaces/*']! }],
             ['a search\'s size past its bound', 'search', { spaces: [SPACE_ID], question: 'TEST', limit: 11 }, 'limit', { path: '/limit', message: PAYLOAD_FORMS.search['/limit']! }],
-            ['a search\'s field none names', 'search', { spaces: [SPACE_ID], question: 'TEST', fields: ['text', 'velmorande'] }, 'fields', { path: '/fields', message: PAYLOAD_FORMS.search['/fields']! }],
+            ['a search\'s field none names', 'search', { spaces: [SPACE_ID], question: 'TEST', fields: ['text', 'velmorande'] }, 'fields', { path: '/fields', code: 'fields_invalid', message: PAYLOAD_FORMS.search['/fields']! }],
             ['a tool\'s document of no form, the second of a filter\'s list', 'toolRecords', { spaces: [SPACE_ID], type: 'agreement', where: { doc: [`doc_${'ab'.repeat(16)}`, 'velmorande'] } }, 'where',
                 { path: '/where/doc/1', message: PAYLOAD_FORMS.records['/where/doc/*']! }],
             ['a filter\'s value under a name of the caller\'s own', 'toolRecords', { spaces: [SPACE_ID], type: 'agreement', where: { role: 'TEST', velmorande: ['TEST'] } }, 'where',
@@ -1440,7 +1440,14 @@ function refusalCases(): RefusalCase[] {
             expected: invalid, cause: 'input_minted' },
         { name: 'a new client key given as a JWK alone, never a key the client holds', operationId: 'rotateClientKey', credential: session, input: { newClientKey: jwkAlone },
             expected: invalid, cause: 'key_not_held' },
-        { name: 'a search naming no Space', operationId: 'search', credential: apiKey, input: { projectId: PROJECT, spaces: [], question: 'TEST' }, expected: invalid, cause: 'spaces_missing' },
+        { name: 'a search naming no Space', operationId: 'search', credential: apiKey, input: { projectId: PROJECT, spaces: [], question: 'TEST' }, expected: invalid,
+            ...memberOff('search', 'spaces', { path: '/spaces', code: 'payload_invalid', message: PAYLOAD_FORMS.search['/spaces']! }), cause: 'spaces_missing' },
+        { name: 'a tool\'s Spaces given as a text', operationId: 'toolRecords', credential: apiKey, input: { projectId: PROJECT, spaces: SPACE_ID, type: 'agreement' }, expected: invalid,
+            ...memberOff('toolRecords', 'spaces', { path: '/spaces', code: 'payload_invalid', message: PAYLOAD_FORMS.records['/spaces']! }), cause: 'spaces_missing' },
+        { name: 'a plan\'s step whose operation stands under another name', operationId: 'toolPrivate', credential: apiKey, input: { projectId: PROJECT, spaces: [SPACE_ID], steps: [{ velmorande: 'sum', values: ['1'] }] },
+            expected: invalid, canary: 'velmorande', ...memberOff('toolPrivate', 'steps', { path: '/steps/0', position: 0, code: 'unrecognized_keys', message: notDeclared(0) }) },
+        { name: 'a mark that names one name twice', operationId: 'search', credential: apiKey, input: { projectId: PROJECT, spaces: [SPACE_ID], question: 'TEST', clear: ['velmorande', 'velmorande'] }, canary: 'velmorande',
+            expected: { code: 'clear_refused', action: 'fix_request' }, ...memberOff('search', 'clear', { path: '/clear', code: 'invalid', message: PAYLOAD_FORMS.search['/clear']! }) },
         // No credential, or one of another kind or use than the operation takes; a job's fields off their closed list, which a refusal names
         // in its issue; a client with no anchor, which seals nothing and verifies no certificate: each refused by its code, its step its code's.
         { name: 'no credential, where the operation takes one', operationId: 'getJob', credential: null, input: { projectId: PROJECT, jobId: JOB_ID },
@@ -1489,12 +1496,18 @@ function refusalCases(): RefusalCase[] {
             ['want', 'sendMessage', { want: 'TEST' }, '$.want: not one of [\'rows\', \'answer\', \'reason\']'], ['publish', 'sendMessage', { want: 'rows', publish: 'TEST' }, '$.publish: does not match ^[89a-f][0-9a-f]{31}$'],
             ['zone', 'sendMessage', { want: 'rows', zone: 841 }, '$.zone: above 840'], ['message', 'sendMessage', { want: 'rows', message: 'TEST' }, '$.message: does not match ^[0-7][a-f0-9]{31}$'],
             ['limit', 'readHistory', { limit: 0 }, '$.limit: below 1'], ['cursor', 'readHistory', { cursor: 'TEST' }, '$.cursor: does not match ^[1-9][0-9]{0,9}$'],
-            ['consent', 'readHistory', { consent: { mode: 'clear', velmorande: 'TEST' } }, `/consent: ${notDeclared(1)}`],
         ] as const).map(([member, operationId, over, said]): RefusalCase => ({
             name: `a conversation's ${member} off its schema: refused by its name before any request, never the header's member`, operationId, credential: apiKey,
             input: { projectId: PROJECT, spaceId: SPACE_ID, conversationId: CONVERSATION_ID, ...(operationId === 'sendMessage' ? { text: 'TEST' } : {}), ...over },
-            expected: invalid, detail: `${operationId}'s ${member}: ${said}`, cause: 'input_off_schema', ...(member === 'consent' ? { canary: 'velmorande' } : {}),
+            expected: invalid, detail: `${operationId}'s ${member}: ${said}`, cause: 'input_off_schema',
         })),
+        // A read's consent, of two forms and no other: whatever is off in it, the form it takes, as every door says it.
+        ...([['a search', 'search', { spaces: [SPACE_ID], question: 'TEST' }], ['a history', 'readHistory', { spaceId: SPACE_ID, conversationId: CONVERSATION_ID }], ['a tool', 'toolRecords', { spaces: [SPACE_ID], type: 'agreement' }]] as const)
+            .map(([what, operationId, input]): RefusalCase => ({
+                name: `${what}'s consent with a member beside its mode: refused by the form it takes, before any request`, operationId, credential: apiKey, expected: invalid, canary: 'velmorande',
+                input: { projectId: PROJECT, ...input, consent: { mode: 'clear', velmorande: 'TEST' } } as Readonly<Record<string, Json>>,
+                ...memberOff(operationId, 'consent', { path: '/consent', code: 'consent_invalid', message: PAYLOAD_FORMS.search['/consent']! }),
+            })),
         { name: 'a history\'s cursor its schema holds and its header does not, past THREAD_POSITION_MOST: refused by its name before any request', operationId: 'readHistory',
             credential: apiKey, input: { projectId: PROJECT, spaceId: SPACE_ID, conversationId: CONVERSATION_ID, cursor: String(THREAD_POSITION_MOST + 1) }, expected: invalid,
             detail: 'readHistory\'s cursor: not of the form its envelope\'s header holds', cause: 'input_not_sealed' },

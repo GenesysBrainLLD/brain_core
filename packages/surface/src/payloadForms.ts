@@ -141,7 +141,10 @@ export const PAYLOAD_FORMS: Readonly<Record<PayloadName, Forms>> = Object.freeze
 });
 
 /** A payload whole: no JSON object, or one past the bound of its structure. */
-const WHOLE = 'A JSON object of the members its operation declares';
+const WHOLE = `A JSON object of the members its operation declares, of at most ${number(PAYLOAD_MAX_CONTAINERS)} objects and lists, ${PAYLOAD_MAX_DEPTH} levels deep at the most`;
+
+/** The places a refusal has a code of its own for, at the sealed door and in the SDKs; of any other it is payload_invalid, which the edge says of them all. */
+export const PLACE_CODES: Readonly<Record<string, PayloadIssueCode>> = Object.freeze({ '/consent': 'consent_invalid', '/fields': 'fields_invalid' });
 
 /** Every place a refusal may name, each once, and the payload whole: what a line of the log holds of one, a closed set. */
 export const PAYLOAD_PLACES: readonly string[] = Object.freeze(['', ...new Set(Object.values(PAYLOAD_FORMS).flatMap((forms) => Object.keys(forms)))].sort());
@@ -162,8 +165,9 @@ function declaredBy(of: PayloadName): ReadonlySet<string> {
  * Where a fault leads to in `payload`, as a refusal may say it: its path of declared names and lists' places, as deep as the table has a form
  * for; and by its place among its object's members, in the order JSON.parse lists them, in `position`, a member whose name is none its object
  * takes, or is the client's where the table takes any (`{}`). What is under a name the table does not tell apart is said of its object whole.
+ * `code`, what is wrong there, where the place does not say it (PLACE_CODES).
  */
-export function payloadPlace(of: PayloadName, payload: unknown, fault: FormFault, code: PayloadIssueCode = 'payload_invalid'): PayloadRefusal {
+export function payloadPlace(of: PayloadName, payload: unknown, fault: FormFault, code?: PayloadIssueCode): PayloadRefusal {
     const places = declaredBy(of);
     const forms = PAYLOAD_FORMS[of];
     let [path, place, at]: [string, string, unknown] = ['', '', payload];
@@ -174,14 +178,14 @@ export function payloadPlace(of: PayloadName, payload: unknown, fault: FormFault
         if (!list && (stranger || !places.has(`${place}/${segment}`))) {
             const position = at !== null && typeof at === 'object' ? Object.keys(at).indexOf(String(segment)) : -1;
             if (position === -1 || deepest !== path || !(stranger || Object.hasOwn(forms, `${place}/{}`))) break;
-            return { path, code: stranger ? 'unrecognized_keys' : code, position };
+            return { path, code: stranger ? 'unrecognized_keys' : code ?? 'payload_invalid', position };
         }
         path += `/${segment}`;
         place += list ? '/*' : `/${segment}`;
         at = at !== null && typeof at === 'object' ? (at as Readonly<Record<string | number, unknown>>)[segment] : undefined;
         if (Object.hasOwn(forms, place)) deepest = path;
     }
-    return { path: deepest, code };
+    return { path: deepest, code: code ?? PLACE_CODES[deepest] ?? 'payload_invalid' };
 }
 
 /** A list's place in a path. */
