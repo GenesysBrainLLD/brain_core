@@ -16,7 +16,7 @@ import { wordsHeld } from '../../../packages/surface/src/heldWords.ts';
 import { nesting } from '../../../packages/client/src/anchor.ts';
 import { SEARCH_BESIDE } from '../../../packages/masker-wire/src/edge.ts';
 import { EXIT_LEVELS } from '../../../packages/masker-wire/src/policy.ts';
-import { CLEAR_STEPS, CLIENT_STEPS } from '../../../packages/surface/src/problems.ts';
+import { CLEAR_STEPS, CLIENT_STEPS, FAILED_HERE } from '../../../packages/surface/src/problems.ts';
 import { ANSWER_MOST_DEPTH } from '../../../packages/seal/src/formats.ts';
 import { GenesysBrainError, SCHEMAS, Secret, redact, refusedHere, shownText, type CliOutput, type TagValue } from '../../../packages/sdk/src/index.ts';
 import { saidInstead } from '../../../packages/sdk/src/errors.ts';
@@ -319,6 +319,9 @@ export function failureOf(error: unknown): string | null {
     }
     return null;
 }
+
+/** A failure that is none of the client's refusals, as the refusal that says it: by what failureOf admits of it, and the step of a failure of the CLI's own. */
+export const failedHere = (error: unknown): GenesysBrainError => refusedHere('internal', 'none', 'The CLI failed', failureOf(error) ?? undefined, { nextStep: FAILED_HERE });
 
 /**
  * A failure a diagnostic names: a refusal by its code and its words, the CLI's or the core's, its step the outcome's, said apart; any other

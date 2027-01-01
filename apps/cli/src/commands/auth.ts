@@ -27,11 +27,10 @@ import {
     type Handler, type Io,
 } from '../context.ts';
 import { credentialLines, sayEmptyCredentials } from '../emptyKeys.ts';
-import { EXIT, failureOf, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
+import { EXIT, failedHere, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
 import {
     CREDENTIALS_FILE, KEYCHAIN_SERVICE, edgeTokenAccount, readFromKeychain, sessionAccount, storeInKeychain, type Stored, type StoredCredential,
 } from '../store.ts';
-import { FAILED_HERE } from '../../../../packages/surface/src/problems.ts';
 
 /**
  * A command that acts on the data plane's session this profile stores, which the administrator's is not, under `gb --admin`: refused
@@ -299,7 +298,7 @@ function endingSaid(ctx: Context, { ended, left }: Ending, whose = ''): GenesysB
 
 /** A failure that is none of the client's refusals, as the refusal of a command that ends sessions: the signal that stopped it, or the CLI's own. */
 const interrupted = (ctx: Context, error: unknown): GenesysBrainError => (ctx.io.signal.aborted ? refusedHere('interrupted', 'none', 'The command was interrupted', 'a signal stopped it')
-    : refusedHere('internal', 'none', 'The CLI failed', failureOf(error) ?? undefined, { nextStep: FAILED_HERE }));
+    : failedHere(error));
 
 /** What may be left of the administrator's sessions said on the stderr, by a command that did what it is for: its exit status is not theirs. */
 function sayLeft(ctx: Context, left: GenesysBrainError | null): void {

@@ -2,12 +2,13 @@
 // made again with the credential its command finds instead -- another session kept, or one signed in for --, under one Idempotency-Key, and the
 // command goes on -- a walk of pages from the page refused, never from its first. Whoever makes the client says when there is none: the refusal
 // is then the command's answer (commands/auth.ts, signsInAgain). Whatever ends the command after a try whose answer was lost -- the session
-// that could not be signed in for among it -- says that the write may have been made, and under what it was sent (afterCall).
+// that could not be signed in for, or a signal, among it -- says that the write may have been made, and under what it was sent (afterCall).
 
 import {
     GenesysBrain, GenesysBrainError, OPERATIONS, type CallOptions, type ClientOperation, type ClientOptions, type Credential, type Inputs, type OperationId, type Outputs,
 } from '../../../packages/sdk/src/index.ts';
 import { afterCall } from '../../../packages/sdk/src/client.ts';
+import { failedHere } from './output.ts';
 
 /** What a call `refused` is made again with: a credential, another at each call of it, or null where there is none, or the refusal is none of the session's. */
 export type Again = (refused: GenesysBrainError) => Promise<Credential | null>;
@@ -26,7 +27,7 @@ export class AgainClient extends GenesysBrain {
         const keyed = (OPERATIONS[operationId] as ClientOperation).idempotency === 'required' && (input as { readonly idempotencyKey?: string }).idempotencyKey === undefined;
         const given = keyed ? { ...input, idempotencyKey: globalThis.crypto.randomUUID() } : input;
         let before: GenesysBrainError | null = null;
-        const ended = (error: unknown): unknown => (before !== null && error instanceof GenesysBrainError ? afterCall(error, before) : error);
+        const ended = (thrown: unknown): unknown => (before === null ? thrown : afterCall(thrown instanceof GenesysBrainError ? thrown : failedHere(thrown), before));
         for (;;) {
             try {
                 return await super.call(operationId, given, options);

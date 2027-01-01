@@ -16,7 +16,6 @@ import {
     CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId, type WriteSent,
 } from '../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
-import { FAILED_HERE } from '../../../packages/surface/src/problems.ts';
 import { GLOBAL_FLAGS, kebab, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type FlagSpec, type Split } from './args.ts';
 import { adminKeychainOf } from './adminSession.ts';
 import { bannerOf, unicodeOf } from './banner.ts';
@@ -38,7 +37,7 @@ import { sayChosen, sayGone, sayNextPage } from './done.ts';
 import { noEmptyKey } from './emptyKeys.ts';
 import { columnsOf, listForPerson } from './help.ts';
 import { nextLine } from './nextLine.ts';
-import { EXIT, Refusal, failureOf, isRefusal, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format, type Written } from './output.ts';
+import { EXIT, Refusal, failedHere, isRefusal, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format, type Written } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
 import { systemKeychain } from './store.ts';
 import { textOf } from './text.ts';
@@ -537,7 +536,7 @@ export async function main(io: Io): Promise<number> {
         return await runCommand(ctx, read);
     } catch (error) {
         if (isRefusal(error)) return refused(error);
-        // A failure of the CLI's own by what it admits alone, a system call's by the call and its code, any other by none of its words (failureOf).
-        return refused(refusedHere('internal', 'none', 'The CLI failed', failureOf(error) ?? undefined, { nextStep: FAILED_HERE }));
+        // A failure of the CLI's own, by what it admits of one alone.
+        return refused(failedHere(error));
     }
 }
