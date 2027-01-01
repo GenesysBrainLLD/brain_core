@@ -24,7 +24,9 @@ import { SCHEMA_SETTINGS } from './names.ts';
 import { AnotherSchema, deliveredSchema, ensureSchema, markOf, runSchema, settingOf, stepsFrom, type ServicePassword } from './schema.ts';
 import { SCHEMA_STEPS } from './schemaSteps.ts';
 import { NOTHING_TAKEN, RETIRED_NOTES, retireDerived } from '../repositories/derivedAnswers.ts';
+import { rebuildIndex } from '../repositories/indexRebuild.ts';
 import { searchPassages } from '../repositories/passageSearch.ts';
+import { held } from '../repositories/testing/held.ts';
 import { WAITS, claimed, embedder, firstPorts, receive, stageJob, stageWorld, threadOf, vectorOf, type StageWorld } from '../repositories/testing/stageWorld.ts';
 import { lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
 import { historyLeftOut } from '../../../../tools/privateDatasets.ts';
@@ -366,6 +368,32 @@ const lexicons = async (database: ScratchDatabase) => ({
 const LEFTOVERS = [
     { name: 'ccnew', ready: false, live: true }, { name: 'ccnew1', ready: true, live: true }, { name: 'ccold', ready: true, live: true }, { name: 'ccold1', ready: false, live: false },
 ] as const;
+
+// @lesson -- red with what a rebuild cut short left beside an index kept by a start (schema.ts, leftoversDropped; repositories/indexRebuild.ts, LEFTOVER_INDEXES): the
+// index is never rebuilt again, and keeps whom a deletion took; red with somebody's own index taken for one, and with a start that waits for an upkeep, or fails for it.
+test('a start drops what a rebuild cut short left beside an index, in whatever state, and no other index; one whose table an upkeep holds is passed over, and goes at the next start', WAITS, async (t) => {
+    const database = await empty();
+    const installer = installerOf(t, database.name);
+    await ensureSchema(installer, null);
+    const indexes = async () => (await database.sql<Array<{ name: string }>>`SELECT relname AS name FROM pg_catalog.pg_class
+        WHERE relnamespace = 'core'::pg_catalog.regnamespace AND relkind = 'i' ORDER BY relname`).map((row) => row.name);
+    const beside = async (table: string, index: string, { name, ready, live }: typeof LEFTOVERS[number]) => {
+        await database.sql.unsafe(`CREATE INDEX ${index}_${name} ON core.${table} (project_id)`);
+        await database.sql.unsafe(`UPDATE pg_catalog.pg_index SET indisvalid = false, indisready = ${ready}, indislive = ${live} WHERE indexrelid = 'core.${index}_${name}'::regclass`);
+    };
+    const [schema, bounds] = [await indexes(), await installer.rows('SHOW lock_timeout')];
+    await database.sql.unsafe('CREATE INDEX somebodys_own_ccnew ON core.ingest_jobs (state)');
+    for (const leftover of LEFTOVERS) await beside('ingest_jobs', 'ingest_jobs_writer_idx', leftover);
+    await beside('memory_ids', 'memory_ids_writer_idx', LEFTOVERS[0]);
+    assert.equal(await rebuildIndex(database.db, 'ingest_jobs_writer_idx'), 'leftover', 'the control: never rebuilt beside what one before it left');
+    const letGo = await held(t, database.sql, (q) => q`LOCK TABLE core.memory_ids IN SHARE UPDATE EXCLUSIVE MODE`);
+    assert.deepEqual(await ensureSchema(installer, null), { how: 'kept', steps: 0, roleMade: false });
+    assert.deepEqual(await indexes(), [...schema, 'memory_ids_writer_idx_ccnew', 'somebodys_own_ccnew'].sort(), 'the one whose table is held, and somebody\'s own');
+    await letGo();
+    assert.deepEqual(await ensureSchema(installer, null), { how: 'kept', steps: 0, roleMade: false });
+    assert.deepEqual(await indexes(), [...schema, 'somebodys_own_ccnew'].sort());
+    assert.deepEqual([await rebuildIndex(database.db, 'ingest_jobs_writer_idx'), await installer.rows('SHOW lock_timeout')], ['rebuilt', bounds]);
+});
 
 // @lesson -- red with the words' indexes not made again by the last step (schemaSteps.ts), a rebuild's leftover of any state not dropped before the
 // extension, or the extension left in pg_catalog: the core's search names it beside pgvector, and pg_restore cannot make it anywhere else.

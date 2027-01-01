@@ -2,14 +2,17 @@
 // (services/core/db/ddl.sql, grants.sql) in one transaction, the database marked with their digest, where it holds neither the schema nor a
 // mark; kept where it holds both, the tree's mark; brought to it from an earlier mark by the steps of schemaSteps.ts, each in a transaction
 // with the mark it ends at, the data kept; refused in any other state, nothing changed. At each start the service's role given the client's
-// session settings in its database, and its password where the caller asks. One step at a time on a database, every write of it under an
-// advisory lock on one session. The schema's process runs it before the core's two (schemaMain.ts), and ./tools/up: one path.
+// session settings in its database, and its password where the caller asks; and what a rebuild of an index cut short left beside it dropped,
+// which the upkeep that rebuilds them, no owner of a table, may not. One step at a time on a database, every write of it under an advisory
+// lock on one session. The schema's process runs it before the core's two (schemaMain.ts), and ./tools/up: one path.
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startupParameters } from '../../../../packages/db/src/index.ts';
 import { connectInstaller, scramVerifier, type Installer } from '../../../../packages/db/src/installer.ts';
+import { LEFTOVER_INDEXES } from '../repositories/indexRebuild.ts';
+import { failureCode } from '../repositories/postgresError.ts';
 import { SERVICE_ROLE, StartRefused } from './names.ts';
 import { failureLine, readOwnedEnvironment, type Owned } from './own.ts';
 import { SCHEMA_STEPS, type SchemaStep } from './schemaSteps.ts';
@@ -91,9 +94,35 @@ export function settingOf(name: string, value: string): string {
 const LOCK_KEY = "pg_catalog.hashtext('genesysbrain schema')";
 
 /**
+ * How long the drop of a leftover index waits for whoever holds its table, a rebuild that is running still among them: past the server's deadlock_timeout, a second unless
+ * set, at which an autovacuum gives the table up to whoever waits. Past it, the next start drops the index.
+ */
+const LEFTOVER_WAIT = '2s';
+
+/**
+ * Each index a rebuild cut short left beside another (repositories/indexRebuild.ts) dropped, no write of its table held; one that what is running
+ * holds longer than LEFTOVER_WAIT, or that is gone by then, passed over: a start waits for no upkeep and never fails for one.
+ */
+async function leftoversDropped(installer: Installer): Promise<void> {
+    const left = await installer.rows<{ readonly name: string }>(LEFTOVER_INDEXES);
+    if (left.length === 0) return;
+    await installer.run(`SET lock_timeout = '${LEFTOVER_WAIT}'`);
+    for (const { name } of left) {
+        // A name of Postgres's own making, of a name of the schema's: nothing in it to quote but what the quotes hold.
+        await installer.run(`DROP INDEX CONCURRENTLY IF EXISTS core."${name}"`).catch((error: unknown) => {
+            if (!PASSED_OVER.has(failureCode(error) ?? '')) throw error;
+        });
+    }
+    await installer.run('RESET lock_timeout');
+}
+
+/** What passes a leftover over: its table held past the wait, and its name another's by then. */
+const PASSED_OVER: ReadonlySet<string> = new Set(['55P03', '42704', '42P01']);
+
+/**
  * The tree's schema on the installer's database: made where it holds neither the schema nor a mark; kept; or evolved; the service's
- * password set as `password` asks, in the transaction of the role's settings or of the schema's making. Refused, AnotherSchema, in any
- * other state, before any write.
+ * password set as `password` asks, in the transaction of the role's settings or of the schema's making; what a rebuild left beside an index
+ * dropped. Refused, AnotherSchema, in any other state, before any write.
  */
 export async function ensureSchema(installer: Installer, password: ServicePassword | null): Promise<SchemaEnsured> {
     const delivered = deliveredSchema();
@@ -117,6 +146,7 @@ export async function ensureSchema(installer: Installer, password: ServicePasswo
         if (steps === null) throw new AnotherSchema();
         for (const step of steps) await installer.run(`${step.sql}\n${marked(step.to)}\n`);
         await installer.run(`${roleSettings()}\n${passwordSet(password, false)}`);
+        await leftoversDropped(installer);
         return { how: steps.length === 0 ? 'kept' : 'evolved', steps: steps.length, roleMade: false };
     } finally {
         await installer.rows(`SELECT pg_catalog.pg_advisory_unlock(${LOCK_KEY})`);
