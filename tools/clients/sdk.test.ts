@@ -210,7 +210,7 @@ test('@lesson an opened tool through the SDK: entity from a name in clear, its p
     assert.ok(!JSON.stringify([found, passages, page]).includes('Orsolya'), 'no clear name in a reply');
     // A cursor of the replies' form that no key holds: the tool's refusal by name.
     const refused = await agent.toolRecords({ projectId, spaces: [spaceId], type: 'agreement', cursor: [spaceId] });
-    assert.deepEqual(refused.data, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it' });
+    assert.deepEqual(refused.data, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it', code: 'invalid_request', nextStep: "Change the call as the refusal's words say, and make it again." });
     // A tool's call that names no Space is refused before any key is used, as a search's.
     await assert.rejects(agent.toolRead({ projectId, spaces: [], doc: first!.document, page: 1 }), (error: unknown) => error instanceof GenesysBrainError && error.code === 'invalid_request');
 });

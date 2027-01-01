@@ -394,6 +394,18 @@ export function printRefusal(streams: Streams, format: Format, error: GenesysBra
     return exitStatusOf(error);
 }
 
+/**
+ * A call an opened tool refused (packages/surface, TOOL_REFUSALS), said on the stderr as a refusal is, its code, its words and its next step,
+ * beside the reply the stdout holds whole; one of a core of 1.0.x, which says neither code nor step, by its words alone.
+ */
+export function printToolRefusal(streams: Pick<Streams, 'err'>, data: unknown): void {
+    const { error, code, nextStep } = (data ?? {}) as { readonly error?: unknown; readonly code?: unknown; readonly nextStep?: unknown };
+    if (typeof error !== 'string') return;
+    const say = printDiagnostic(streams);
+    say`gb: the tool refused the call: ${typeof code === 'string' ? `${code}: ` : ''}${error}`;
+    if (typeof nextStep === 'string') say`gb: next step: ${nextStep}`;
+}
+
 /** A schema's forms: itself, or a union's, each of theirs in turn. */
 const formsOf = (schema: Json | undefined, resolve: Resolver): JsonObject[] => {
     const form = deref(schema, resolve);

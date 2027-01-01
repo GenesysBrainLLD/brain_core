@@ -368,7 +368,7 @@ function sdkRefusals(codes: readonly string[]): Array<{ readonly line: number; r
 // genesysbrain/client.py): an input a call does not take, a stop of another document, a mark past its width, each told to hold "each place
 // its issues name" to the declaration. Each cause's step is its own (CLIENT_STEPS), said by an SDK, and the TypeScript SDK names one at each.
 test('@lesson every refusal an SDK makes with a code whose step reads an issue says its cause\'s step instead: each step a sentence, never an operation\'s, said by an SDK', () => {
-    assert.deepEqual(READING_ISSUES, ['clear_refused', 'envelope_invalid', 'invalid_request', 'records_invalid']);
+    assert.deepEqual(READING_ISSUES, ['clear_refused', 'envelope_invalid', 'invalid_request', 'records_invalid', 'type_holds_data']);
     const made = sdkRefusals(READING_ISSUES);
     assert.ok(made.length >= 20, `the census finds the TypeScript SDK's refusals: ${made.length}`);
     assert.deepEqual(made.filter((refusal) => refusal.cause === null && !refusal.issues), [], 'a refusal of the TypeScript SDK with no step of its cause and no issue');

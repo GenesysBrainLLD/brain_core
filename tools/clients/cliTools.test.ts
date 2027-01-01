@@ -14,6 +14,7 @@ import { parseFlags } from '../../apps/cli/src/args.ts';
 import { describeCommand } from '../../apps/cli/src/commands/describe.ts';
 import { TOOL_HANDLERS } from '../../apps/cli/src/commands/tools.ts';
 import { PATTERNS, flagsOf } from '../../apps/cli/src/context.ts';
+import { TOOL_REFUSALS } from '../../packages/surface/src/problems.ts';
 import { ok, personMakesAgent } from './testing/person.ts';
 import { clientsWorld } from './testing/world.ts';
 
@@ -123,6 +124,27 @@ test('@lesson `gb tools entity` and `gb tools read` on the real core: the identi
     assert.deepEqual([lines.at(-1)?.document, lines.at(-1)?.presentation], [first!.document, MASKED], 'NDJSON: the rest on the last line');
     assert.ok(!run.stdout.includes('Orsolya') && !JSON.stringify(found).includes('Orsolya'), 'no clear name printed');
     assert.equal(world.calls.tool, 2, 'each call opened by the masker');
+});
+
+// @lesson -- red with a tool's refusal said on the stdout alone (apps/cli/src/commands/tools.ts, printToolRefusal), or with an exit status of its
+// own: a person at a terminal reads an answer like any other, or a program that took the exit for the call's stops where 1.0.x went on.
+test('@lesson `gb tools` of a call the tool refuses, on the real core: exit 0 and the reply on the stdout, its code and its next step in it, and the stderr saying the refusal as any command\'s, in JSON, NDJSON and text; a reply that is no refusal says nothing there', async (t) => {
+    const world = await clientsWorld(t, { double: { names: [] } });
+    const { agent } = await personMakesAgent(world, { operations: ['ingest', 'search'] });
+    const stdin = JSON.stringify({ doc: `doc_${'1'.repeat(32)}`, page: 1 });
+    const words = '"doc" names no document this reader may read: give a document\'s id as a search\'s row or a tool\'s reply names it';
+    for (const format of ['json', 'ndjson', 'text'] as const) {
+        const run = await world.gb(['--format', format, 'tools', 'read', '--file', '-'], { ...agent, stdin });
+        assert.equal(run.status, 0, `${format}: ${run.stdout}${run.stderr}`);
+        if (format !== 'text') {
+            const printed = JSON.parse(run.stdout) as Record<string, unknown>;
+            const { presentation, ...data } = format === 'json' ? printed.data as Record<string, unknown> : printed;
+            assert.deepEqual(data, { error: words, code: 'document_not_found', nextStep: TOOL_REFUSALS.document_not_found }, format);
+        }
+        assert.deepEqual(run.stderr.split('\n').filter((line) => line.startsWith('gb: ')), [`gb: the tool refused the call: document_not_found: ${words}`, `gb: next step: ${TOOL_REFUSALS.document_not_found}`], format);
+    }
+    const answered = await world.gb(['tools', 'records', '--file', '-'], { ...agent, stdin: '{"type": "table_line"}' });
+    assert.deepEqual([answered.status, answered.stderr.includes('refused')], [0, false], `${answered.stdout}${answered.stderr}`);
 });
 
 // @lesson -- red with the refusal naming the Space, or no position (services/core/src/http/readGate.ts): it holds that `gb tools` prints the
