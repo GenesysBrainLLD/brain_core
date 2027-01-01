@@ -142,6 +142,8 @@ test('refused by a file of the folder\'s that the command may not read, by its p
         for (const file of ['database', 'database-url', 'ports.json', 'material/masker/test-secrets.json', 'material/channel/masker.key', 'material/localhost/provider.key']) {
             chmodSync(join(folder, file), 0);
             const closed = turnedOn(t, environment);
+            // One that came up all the same is told to stop: it ends by its own word, which is not the one below.
+            void closed.until(/^up: Ctrl-C ends all of it; the next run finds it$/m).then(() => process.kill(closed.pid, 'SIGTERM'), () => {});
             const { code } = await closed.ended;
             assert.deepEqual([code, lines(closed.text()), kept()], [1, `up: ${join(folder, file)} cannot be read or written: EACCES: chmod -R u+rwX '${folder}', as the folder's owner, then run this again\n`, KEPT], file);
             assert.equal((await inShell(`chmod -R u+rwX '${folder}'`)).code, 0);

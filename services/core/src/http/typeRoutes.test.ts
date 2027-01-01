@@ -308,6 +308,13 @@ test('@lesson a type refused for a word read as a name says where in its text th
     // A name given as it is, and a type's own under its id.
     const named = await declare(w.projectId, bearer, { ...SURVEY, name: `${WORD}_item` });
     assert.deepEqual((named.body as { issues: unknown }).issues, [{ path: '/name', code: 'identifier_masked', message: "read as an organization's name" }]);
+    // A next version names its type by its id: the name read in it is the catalog's, told at the id the request gave.
+    await h.scratch.sql`INSERT INTO core.record_types (project_id, type_name, version, origin, description, fields, unit_key, succession, subject, state, personal_values)
+        SELECT ${w.projectId}, ${`${WORD}_visit`}, 1, 'declared', 'A visit.', ${h.scratch.sql.json(SURVEY.fields as never)}, ${h.scratch.sql.json(SURVEY.unitKey as never)}, 'state', ${h.scratch.sql.json(SURVEY.subject as never)}, 'open', '[]'`;
+    const [{ typeId }] = await h.scratch.sql<Array<{ typeId: string }>>`SELECT type_id AS "typeId" FROM core.record_types WHERE project_id = ${w.projectId} AND type_name = ${`${WORD}_visit`}`;
+    const { name: _, ...contract } = SURVEY;
+    const next = await declare(w.projectId, bearer, { ...contract, typeId });
+    assert.deepEqual((next.body as { issues: unknown }).issues, [{ path: '/typeId', code: 'identifier_masked', message: "read as an organization's name" }]);
     // Forty words of twenty texts: as many issues as an answer holds, and the same refusal.
     const many = await declare(w.projectId, bearer, { ...SURVEY, fields: [...SURVEY.fields, ...Array.from({ length: 20 }, (_, i) => field(`note_${i}`, `A ${WORD} of a ${WORD}`))] });
     assert.deepEqual(answerOf(many), [422, 'type_holds_data']);

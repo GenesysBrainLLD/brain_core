@@ -1,11 +1,14 @@
 // The central logger's writer and its contract (packages/kernel-contract/src/logger.ts), on a table of this suite's: a
 // line in Cloud Logging's shape, its timestamp the clock it is given; no free string in any line, whatever field, name or
 // position it is handed in, each refusal counted and the line written without it; and a writer that never throws -- a
-// sink, a field or a clock that throws is counted, never passed on to the hook that called it.
+// sink, a field or a clock that throws is counted, never passed on to the hook that called it. And the id an answer names its request by
+// (requestId.ts), which leads to its line, and what answers a request that Node's own parser refused, on a connection of this suite's: the
+// doors themselves are their servers' suites' (services/core/src/http/server.test.ts, tools/edge/edgeIngest.test.ts).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COUNT, DURATION, FLAG, TRACE_ID, code, held, id, record } from '../../kernel-contract/src/index.ts';
+import { answerUnread, requestIdOf, type UnreadConnection } from './requestId.ts';
 import { createLineWriter, mintTraceId } from './writer.ts';
 
 /** One word of a query, in lower case: a check of a code's shape alone takes it. */
@@ -159,4 +162,36 @@ test('a trace id is 16 bytes of a CSPRNG in lowercase hex, another at each mint'
     const minted = Array.from({ length: 64 }, () => mintTraceId());
     assert.ok(minted.every((one) => TRACE_ID.test(one)), minted.join(' '));
     assert.equal(new Set(minted).size, minted.length);
+});
+
+/** A request's trace, whose first digits its answer names it by. */
+const REQUEST = '0123456789abcdef'.repeat(2);
+
+test('an id is the form a client of the first release takes, req_ and 24 lowercase hex, and the first digits of its trace', () => {
+    assert.equal(requestIdOf(REQUEST), 'req_0123456789abcdef01234567');
+});
+
+// @lesson -- red with a connection that failed taken for a request, or an answer written behind another (requestId.ts, answerUnread): a line for
+// nobody, or bytes that garble what a client is reading.
+test('@lesson what Node\'s parser refuses is answered with its status and its id, and its line asked once; a connection that failed is none, and behind an answer on its way nothing is written; the connection ends whichever it is', () => {
+    const asked = (code: string, over: { readonly writable?: boolean; readonly answering?: { readonly headersSent: boolean } | null; readonly heard?: string } = {}) => {
+        const written: string[] = [];
+        const lines: Array<readonly [string, number]> = [];
+        let ended = 0;
+        const connection = { writable: over.writable ?? true, _httpMessage: over.answering ?? null, write: (bytes: string) => { written.push(bytes); }, destroy: () => { ended += 1; } };
+        answerUnread(Object.assign(new Error('TEST'), { code }), connection as unknown as UnreadConnection, () => over.heard, (traceId, status) => { lines.push([requestIdOf(traceId), status]); });
+        assert.equal(ended, 1, code);
+        return { status: written.map((bytes) => bytes.split(' ')[1]), id: /^GB-Request-Id: (.*)\r$/mu.exec(written[0] ?? '')?.[1], lines };
+    };
+    for (const [code, status] of [['HPE_INVALID_METHOD', 400], ['HPE_HEADER_OVERFLOW', 431], ['HPE_CHUNK_EXTENSIONS_OVERFLOW', 413], ['ERR_HTTP_REQUEST_TIMEOUT', 408]] as const) {
+        const { status: said, id, lines } = asked(code);
+        assert.match(id!, /^req_[0-9a-f]{24}$/u);
+        assert.deepEqual([said, lines], [[String(status)], [[id, status]]], code);
+    }
+    // A handshake or a connection that failed, which are no request; one that takes nothing any more; an answer on its way.
+    for (const over of [{ code: 'ECONNRESET' }, { code: 'ERR_SSL_HTTP_REQUEST' }, { code: 'HPE_INVALID_METHOD', writable: false }, { code: 'HPE_INVALID_METHOD', answering: { headersSent: true } }]) {
+        assert.deepEqual(asked(over.code, over), { status: [], id: undefined, lines: [] }, JSON.stringify(over));
+    }
+    // A request its route has, not answered yet: under its own id, its line the route's.
+    assert.deepEqual(asked('HPE_INVALID_CHUNK_SIZE', { answering: { headersSent: false }, heard: REQUEST }), { status: ['400'], id: requestIdOf(REQUEST), lines: [] });
 });

@@ -18769,6 +18769,45 @@
    "cause": "input_off_schema"
   },
   {
+   "name": "a name of the caller's own among the lines of a plan's step, which are one of its rows' forms: refused at its place and in the masker's words",
+   "operationId": "toolPrivate",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "steps": [
+     {
+      "op": "count",
+      "rows": {
+       "value": "TEST",
+       "velmorande": "TEST"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "velmorande",
+   "detail": "toolPrivate's steps: /steps/0/rows: the member at place 1, from 0, is none the object declares",
+   "issues": [
+    {
+     "code": "unrecognized_keys",
+     "path": "/steps/0/rows",
+     "position": 1,
+     "message": "the member at place 1, from 0, is none the object declares"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
    "name": "a turn's speaker of no name: refused at its place and in the masker's words",
    "operationId": "sendMessage",
    "credential": {

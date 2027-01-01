@@ -94,8 +94,9 @@
 {"test_file":"packages/kernel-authorization/src/spaceReadRequest.test.ts","module":"packages/kernel-authorization/src/spaceRead.ts","kind":"lesson"}
 {"test_file":"packages/kernel-authorization/src/spaceWrite.test.ts","module":"packages/kernel-authorization/src/spaceRead.ts","kind":"lesson"}
 {"test_file":"packages/kernel-authorization/src/spaceWrite.test.ts","module":"packages/kernel-authorization/src/spaceWrite.ts","kind":"lesson"}
-{"test_file":"packages/line-writer/src/writer.test.ts","module":"packages/kernel-contract/src/index.ts","kind":"spec"}
-{"test_file":"packages/line-writer/src/writer.test.ts","module":"packages/line-writer/src/writer.ts","kind":"spec"}
+{"test_file":"packages/line-writer/src/writer.test.ts","module":"packages/kernel-contract/src/index.ts","kind":"lesson"}
+{"test_file":"packages/line-writer/src/writer.test.ts","module":"packages/line-writer/src/requestId.ts","kind":"lesson"}
+{"test_file":"packages/line-writer/src/writer.test.ts","module":"packages/line-writer/src/writer.ts","kind":"lesson"}
 {"test_file":"packages/masker-wire/src/answer.test.ts","module":"packages/masker-wire/src/answer.ts","kind":"lesson"}
 {"test_file":"packages/masker-wire/src/answer.test.ts","module":"packages/masker-wire/src/edge.ts","kind":"lesson"}
 {"test_file":"packages/masker-wire/src/computeBounds.test.ts","module":"packages/masker-wire/src/computeBounds.ts","kind":"lesson"}
@@ -881,6 +882,7 @@
 {"test_file":"services/core/src/log/events.test.ts","module":"services/core/src/repositories/maskedIngest.ts","kind":"lesson"}
 {"test_file":"services/core/src/masker/channel.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/masker/channel.test.ts","module":"packages/masker-wire/src/testing/certificates.ts","kind":"lesson"}
+{"test_file":"services/core/src/masker/channel.test.ts","module":"packages/surface/src/payloadForms.ts","kind":"lesson"}
 {"test_file":"services/core/src/masker/channel.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
 {"test_file":"services/core/src/masker/channel.test.ts","module":"services/core/src/masker/channel.ts","kind":"lesson"}
 {"test_file":"services/core/src/masker/channel.test.ts","module":"services/core/src/masker/refusals.ts","kind":"lesson"}

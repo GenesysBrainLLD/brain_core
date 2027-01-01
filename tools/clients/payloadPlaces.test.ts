@@ -106,6 +106,9 @@ test('a place of the table is a pointer of declared names, its words fit an issu
     assert.deepEqual(at({ where: { field: { a: 1, '{}': [] } } }, 'where', 'field', '{}'), { path: '/where/field', code: 'payload_invalid', position: 1 }, 'a name the table writes its own marks by');
     assert.deepEqual(at({ where: { role: { toString: 1 } } }, 'where', 'role', 'toString'), { path: '/where/role', code: 'payload_invalid' }, 'what is under a member of one form is the member');
     assert.deepEqual(payloadPlace('ingest', { replaces: { document: 'x' } }, { at: ['replaces', 'document'] }), { path: '/replaces', code: 'payload_invalid' });
+    assert.deepEqual(payloadPlace('search', { fields: [{ 'Corvina Haldane': 1 }] }, { at: ['fields', 0, 'Corvina Haldane'], stranger: true }), { path: '/fields', code: 'payload_invalid' }, 'nor under an item the table has no form for');
+    assert.deepEqual([payloadIssue('search', { path: '/question', code: 'mask_input_refused' })?.message, payloadIssue('search', { path: '/spaces/0', code: 'space_mismatch' })?.message],
+        ['A text of well-formed Unicode: this one holds half of a surrogate pair', 'The first Space a read names is the one its envelope binds'], 'what is wrong, where a member\'s form does not say it');
     assert.equal(payloadIssue('search', { path: '/where/doc', code: 'payload_invalid' }), null, 'a place of another payload is none of this one\'s');
     assert.equal(payloadIssue('search', { path: '/Corvina', code: 'payload_invalid' }), null, 'nor a name');
     assert.equal(markIssue('amount').message, undefined);

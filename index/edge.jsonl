@@ -427,6 +427,7 @@
 {"from_module":"packages/line-writer/src/process.ts","to_module":"packages/line-writer/src/writer.ts","kind":"import-type"}
 {"from_module":"packages/line-writer/src/requestId.ts","to_module":"packages/line-writer/src/writer.ts","kind":"import"}
 {"from_module":"packages/line-writer/src/writer.test.ts","to_module":"packages/kernel-contract/src/index.ts","kind":"import"}
+{"from_module":"packages/line-writer/src/writer.test.ts","to_module":"packages/line-writer/src/requestId.ts","kind":"import"}
 {"from_module":"packages/line-writer/src/writer.test.ts","to_module":"packages/line-writer/src/writer.ts","kind":"import"}
 {"from_module":"packages/line-writer/src/writer.ts","to_module":"packages/kernel-contract/src/index.ts","kind":"import"}
 {"from_module":"packages/masker-wire/src/answer.test.ts","to_module":"packages/masker-wire/src/answer.ts","kind":"import"}
@@ -2681,6 +2682,7 @@
 {"from_module":"services/core/src/log/fields.ts","to_module":"services/core/src/repositories/statementFailures.ts","kind":"import"}
 {"from_module":"services/core/src/masker/channel.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/masker/channel.test.ts","to_module":"packages/masker-wire/src/testing/certificates.ts","kind":"import"}
+{"from_module":"services/core/src/masker/channel.test.ts","to_module":"packages/surface/src/payloadForms.ts","kind":"import-type"}
 {"from_module":"services/core/src/masker/channel.test.ts","to_module":"packages/surface/src/problems.ts","kind":"import"}
 {"from_module":"services/core/src/masker/channel.test.ts","to_module":"services/core/src/masker/channel.ts","kind":"import"}
 {"from_module":"services/core/src/masker/channel.test.ts","to_module":"services/core/src/masker/refusals.ts","kind":"import"}

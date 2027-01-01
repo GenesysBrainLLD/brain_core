@@ -486,7 +486,7 @@ test('@lesson a body off its form is refused with its place on the edge\'s line 
         ['a body that is none', [CANARY], '', '', 'invalid_type'], ['half of a surrogate pair', { ...right, content: `${CANARY} \ud800` }, '/content', '/content', 'mask_input_refused'],
     ] as const) {
         const before = world.maskerLines.length;
-        const reply = await ingest(world, bearer, body);
+        const reply = await ingest(world, bearer, body as never);
         const [issue, ...more] = (reply.body as { issues: ReadonlyArray<{ path: string; code: string }> }).issues;
         assert.deepEqual([reply.status, issue?.path, issue?.code, more], [400, path, code, []], `${what}: ${reply.text}`);
         const lines = world.maskerLines.slice(before).filter((line) => line.includes('"masker_edge_answered"'));

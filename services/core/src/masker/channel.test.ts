@@ -8,7 +8,7 @@ import {
     type ComputeAnswer, type ComputeRequest, type DerivedMaskAnswer, type DerivedMaskRequest, type EpochResealRequest,
     type ErasureForgetRequest, type ErasureHandlesAnswer, type ErasureHandlesRequest, type ErasureKeepAnswer, type ErasureKeepPartRequest, type ErasureKeepRequest, type ErasureResealRequest, type ErasureRewriteAnswer,
     type ErasureOthersRequest, type ErasureRewriteRequest, type IngestFingerprintRequest, type IngestMaskAnswer, type IngestMaskRequest, type KeyMintRequest, type QuestionMaskAnswer, type QuestionMaskRequest,
-    type ReleaseRequest, type RememberedFact,
+    type ReleaseRequest, type RememberedFact, TYPE_READINGS_MOST, type TypeMaskRequest,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { testAuthority } from '../../../../packages/masker-wire/src/testing/certificates.ts';
 import { CLASS_IDENTITIES_MOST } from '../repositories/identityGenerations.ts';
@@ -16,6 +16,7 @@ import { ERASURE_KEY, PIECE_KEY, type ElementGrammar } from '../schema/columns.t
 import { MaskerRefused, MaskerUnavailable, createMaskerChannel } from './channel.ts';
 import { refusalAnswer } from './refusals.ts';
 import { PROBLEMS } from '../../../../packages/surface/src/problems.ts';
+import type { PayloadName } from '../../../../packages/surface/src/payloadForms.ts';
 
 const WAITS = { timeout: 20_000 };
 
@@ -71,6 +72,21 @@ test('@lesson a typed write\'s refusal keeps each issue\'s place beside its reco
     }
 });
 
+// @lesson -- red with what the masker says of a payload handed on as it came (packages/masker-wire, refusalIssues, isPayloadRefusal): a path of no
+// form, or a word of the payload beside it, would be read by whoever asked.
+test('@lesson a payload\'s refusal keeps its place, a path of names and places, its code and the member\'s position; one of another form, or with a word more, is none the channel takes', WAITS, async (t) => {
+    const signal = new AbortController().signal;
+    const refusedWith = async (issues: unknown): Promise<unknown> => {
+        const channel = await channelTo(t, () => ({ status: 422, body: { refusal: 'payload_invalid', issues } }));
+        return channel.questionMask({} as QuestionMaskRequest, signal).then(() => 'answered', (error: unknown) => (error instanceof MaskerRefused ? error.issues : 'failed'));
+    };
+    const place = { path: '/where/doc/1', code: 'payload_invalid' };
+    for (const held of [place, { path: '', code: 'unrecognized_keys', position: 3 }, { path: '/where', code: 'mask_input_refused', position: 0 }]) assert.deepEqual(await refusedWith([held]), [held], JSON.stringify(held));
+    for (const off of [{ ...place, path: '/where/Corvina Haldane' }, { ...place, path: 'where' }, { ...place, code: 'Corvina' }, { ...place, position: -1 }, { ...place, position: '1' }, { ...place, said: 'Corvina Haldane' }]) {
+        assert.equal(await refusedWith([off]), null, JSON.stringify(off));
+    }
+});
+
 test('a refusal of the closed set is its error, one of no set the channel\'s failure', WAITS, async (t) => {
     const signal = new AbortController().signal;
     const refusing = await channelTo(t, () => ({ status: 422, body: { refusal: 'payload_invalid' } }));
@@ -103,6 +119,20 @@ const DERIVED: DerivedMaskAnswer = {
     namespace: '0123456789abcdef', anchors: ['[PERSON_0123456789abcdef]'], identities: [], tier3Tags: [], dictionary: ['a'], values: [], epoch: 0, maskedBy: '{}',
     provenance: { call: 'brief:1', sources: [{ memoryId: '0'.repeat(32), namespace: '0123456789abcdef' }] }, redactedLarge: 0,
 };
+
+// @lesson -- red with the words read in a type taken of any form, or however many (packages/masker-wire, isTypeMaskAnswer): a place that is none is told.
+test('@lesson the type\'s masking\'s answer is handed on with the words it read, each by a place in a text or in the list of names, as many as an answer holds; of another form, or one more, it is the channel\'s failure', WAITS, async (t) => {
+    const signal = new AbortController().signal;
+    const asked = async (read: unknown): Promise<unknown> => {
+        const channel = await channelTo(t, () => ({ status: 200, body: { derived: DERIVED.derived, read } }));
+        return channel.typeMask({} as TypeMaskRequest, signal).then((answer) => answer.read, (error: unknown) => (error instanceof MaskerUnavailable ? 'failed' : error));
+    };
+    const [inText, ofName] = [{ at: 0, as: 'PERSON', start: 2, end: 9 }, { at: 1, as: 'CARD', item: 1 }];
+    for (const read of [[], [inText, ofName], Array.from({ length: TYPE_READINGS_MOST }, () => inText)]) assert.deepEqual(await asked(read), read);
+    for (const read of [Array.from({ length: TYPE_READINGS_MOST + 1 }, () => inText), [{ ...inText, end: 2 }], [{ ...inText, item: 0 }], [{ ...inText, as: 'Corvina' }], [{ ...ofName, start: 0 }], [{ ...inText, words: 'Corvina Haldane' }], undefined]) {
+        assert.equal(await asked(read), 'failed', JSON.stringify(read)?.slice(0, 80));
+    }
+});
 
 test('the derived masking\'s answer is handed on in its shape on its own path; a text of another shape, an identifier\'s verdict of another, no provenance, are the channel\'s failure', WAITS, async (t) => {
     const signal = new AbortController().signal;
@@ -625,4 +655,12 @@ test('an erasure\'s reseal\'s answer is handed on in its shape on its own path, 
     }
     const refusing = await channelTo(t, () => ({ status: 422, body: { refusal: 'epoch_not_current' } }));
     await assert.rejects(refusing.erasureReseal(asked, signal), (error: unknown) => error instanceof MaskerRefused && error.refusal === 'epoch_not_current');
+});
+
+// @lesson -- red with what is past a bound told at a write's member whatever was asked (refusals.ts, CONTENT_OF): who says a turn, or asks a
+// question, is told of a content they never wrote.
+test('@lesson what the masking finds too much is told at the member that holds it: a write\'s content, a turn\'s text, a search\'s question; of a tool\'s call, whose texts are many, at none', () => {
+    const told = (of: PayloadName) => { const answer = refusalAnswer({ refusal: 'too_many_identities', issues: null }, of); return answer.kind === 'problem' ? [answer.code, answer.issues] : answer; };
+    for (const [of, path] of [['ingest', '/content'], ['chat', '/text'], ['search', '/question']] as const) assert.deepEqual(told(of), ['content_too_long', [{ path, code: 'too_many_identities' }]], of);
+    assert.deepEqual(told('records'), ['content_too_long', []]);
 });

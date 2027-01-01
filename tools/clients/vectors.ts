@@ -1425,6 +1425,8 @@ function refusalCases(): RefusalCase[] {
                 { path: '/where/cell', position: 0, message: `the member at place 0, from 0: ${PAYLOAD_FORMS.records['/where/cell/{}']!}` }],
             ['a plan\'s operand of no form', 'toolPrivate', { spaces: [SPACE_ID], steps: [{ op: 'sum', values: ['1', 'velmorande'] }] }, 'steps', { path: '/steps/0/values/1', message: PAYLOAD_FORMS.private['/steps/*/values/*']! }],
             ['a listed row with no label', 'toolPrivate', { spaces: [SPACE_ID], steps: [{ op: 'count', rows: [{ id: 'velmorande', value: '1' }] }] }, 'steps', { path: '/steps/0/rows/0/label', message: PAYLOAD_FORMS.private['/steps/*/rows/*/label']! }],
+            ['a name of the caller\'s own among the lines of a plan\'s step, which are one of its rows\' forms', 'toolPrivate', { spaces: [SPACE_ID], steps: [{ op: 'count', rows: { value: 'TEST', velmorande: 'TEST' } }] }, 'steps',
+                { path: '/steps/0/rows', position: 1, code: 'unrecognized_keys', message: notDeclared(1) }],
             ['a turn\'s speaker of no name', 'sendMessage', { spaceId: SPACE_ID, conversationId: CONVERSATION_ID, want: 'rows', text: 'TEST', speaker: 'velmorande' }, 'speaker', { path: '/speaker', message: PAYLOAD_FORMS.chat['/speaker']! }],
         ] as const).map(([what, operationId, input, member, issue]): RefusalCase => ({
             name: `${what}: refused at its place and in the masker's words`, operationId, credential: apiKey, input: { projectId: PROJECT, ...input } as Readonly<Record<string, Json>>, expected: invalid, canary: 'velmorande',
