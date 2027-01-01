@@ -49,9 +49,10 @@ const PROBLEM_CODES = Object.freeze(Object.keys(PROBLEMS));
 
 /**
  * What an edge's line names behind its answer: a refusal of the channel's the masking met, or the edge's own -- the core refusing the
- * enqueue's or the search's ticket or its peer, a failure of the channel the edge answers 503 (edge/work.ts).
+ * enqueue's or the search's ticket or its peer, a failure of the channel the edge answers 503; or giving a hosted MCP's call, whose host has no key
+ * to change, another request's job under the key drawn of it, 503 too (edge/work.ts).
  */
-export const EDGE_REFUSALS = Object.freeze([...MASKER_REFUSALS, 'enqueue_unauthorized', 'search_unauthorized'] as const);
+export const EDGE_REFUSALS = Object.freeze([...MASKER_REFUSALS, 'enqueue_unauthorized', 'search_unauthorized', 'idempotency_key_reused'] as const);
 
 export type StartRefusal = (typeof START_REFUSALS)[number];
 

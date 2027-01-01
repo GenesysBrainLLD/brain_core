@@ -59,7 +59,8 @@ export type Custody = {
     continuationKey(kid: string): Uint8Array | null;
     /**
      * The MACs of a call of the hosted MCP's, which its write's ids are drawn of (edge/mcp/sameCall.ts): one by each key of K_cont's ring, the
-     * current one's first. Every replica gives the same ones, and a key still accepted gives those of a call made before the ring turned. Each is
+     * current one's first, then the others' by how near the current they are listed: a key that was current until the last turn is beside it, wherever new keys are
+     * written. Every replica gives the same ones, and a key still accepted gives those of a call made before the ring turned. Each is
      * under a key made of the ring's for this use alone, which stays here.
      */
     callMacs(call: string): readonly Uint8Array[];
@@ -272,7 +273,9 @@ export function buildCustody(secrets: MaskerSecrets, options: { readonly clock: 
 
         callMacs(call: string): readonly Uint8Array[] {
             const { current, keys } = secrets.continuationKeys;
-            return [current, ...[...keys.keys()].filter((kid) => kid !== current)].map((kid) => hmac(hmac(keys.get(kid) as Uint8Array, CALL_KEY_LABEL), call));
+            const listed = [...keys.keys()];
+            const away = (kid: string) => Math.abs(listed.indexOf(kid) - listed.indexOf(current));
+            return [...listed].sort((a, b) => away(a) - away(b)).map((kid) => hmac(hmac(keys.get(kid) as Uint8Array, CALL_KEY_LABEL), call));
         },
 
         wrapKid: () => wrapKeys.current,

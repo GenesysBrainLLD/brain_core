@@ -20,9 +20,9 @@ import { TEST_CLIENT_ID, insertEdgeMcpToken } from '../../services/core/src/repo
 import { CONTINUATION_KID_LABEL, freshSymmetricKey } from '../../services/masker/src/custody/keyring.ts';
 import { secretsText, type SecretsDocument } from '../../services/masker/src/custody/secretStore.ts';
 import { testCustody } from '../../services/masker/src/custody/testing/material.ts';
-import { CoreUnavailable } from '../../services/masker/src/edge/core.ts';
-import { callOf, idsOf, type DrawnIds } from '../../services/masker/src/edge/mcp/sameCall.ts';
-import { OTHER, PROJECT, SPACE, SUBJECT, edgeBearer, edgeWorld, type EdgeWorld } from './testing/world.ts';
+import { CoreUnavailable, type CoreRefusal } from '../../services/masker/src/edge/core.ts';
+import { callOf, calledBy, drawnOf, memoryIdOf, storedKey, type DrawnKey } from '../../services/masker/src/edge/mcp/sameCall.ts';
+import { OTHER, PROJECT, SPACE, SUBJECT, edgeBearer, edgeWorld, type EdgeHooks, type EdgeWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 120_000 };
 const CANARY = 'Zorabel Nuvvik';
@@ -96,11 +96,13 @@ function door(): { readonly opened: Promise<void>; readonly open: () => void } {
     return { opened: new Promise<void>((resolve) => { open = resolve; }), open: () => open() };
 }
 
+/** What a call is written as: its own key, and its memory's id as drawn. */
+const writtenAs = ([own]: readonly DrawnKey[]) => ({ key: own!.idempotencyKey, memory: own!.memories[0]! });
 /** Whether a call looks where another was written: under a key of its own, by an id it knows the memory may have there. */
-const finds = (later: DrawnIds, first: DrawnIds): boolean =>
-    [...later.before, later].some(({ idempotencyKey, memoryIds }) => idempotencyKey === first.idempotencyKey && memoryIds.includes(first.memoryId));
+const finds = (later: readonly DrawnKey[], first: readonly DrawnKey[]): boolean =>
+    later.some(({ idempotencyKey, memories }) => idempotencyKey === writtenAs(first).key && memories.includes(writtenAs(first).memory));
 /** Whether two calls under way at once make one memory: under one key one operation at the core, under one memory's id one memory. */
-const meet = (a: DrawnIds, b: DrawnIds): boolean => a.idempotencyKey === b.idempotencyKey || a.memoryId === b.memoryId;
+const meet = (a: readonly DrawnKey[], b: readonly DrawnKey[]): boolean => writtenAs(a).key === writtenAs(b).key || writtenAs(a).memory === writtenAs(b).memory;
 
 // @lesson -- red with ids drawn of whole minutes, of five or of ten, one second apart across a bound being two writes; with a key's or a memory's id
 // turning with the other; with no key looked under but the call's own; or with the same call one write past ten minutes.
@@ -111,20 +113,20 @@ test('@lesson the ids of a call, at every second of their cycle and about each t
     const firsts = [...Array.from({ length: CYCLE / 1000 }, (_, second) => second * 1000), ...turns].map((at) => HARNESS_START_MS + at);
     let either = 0;
     for (const at of firsts) {
-        const first = idsOf([mac], at);
+        const first = drawnOf([mac], at);
         for (const after of [0, 1, 1_000, 30_000, 299_000, STEP]) {
-            const later = idsOf([mac], at + after);
+            const later = drawnOf([mac], at + after);
             assert.deepEqual([finds(later, first), meet(later, first)], [true, true], `${after} ms after ${at}`);
             // The ring turned between them; and the other way, by a masker that holds the new key and does not draw under it yet.
-            assert.ok(finds(idsOf([next, mac], at + after), first) && finds(idsOf([mac, next], at + after), idsOf([next, mac], at)), `${after} ms after ${at}, the ring turned`);
-            assert.deepEqual([finds(idsOf([next], at + after), first), meet(idsOf([next], at + after), first)], [false, false], 'the old key out of the ring');
+            assert.ok(finds(drawnOf([next, mac], at + after), first) && finds(drawnOf([mac, next], at + after), drawnOf([next, mac], at)), `${after} ms after ${at}, the ring turned`);
+            assert.deepEqual([finds(drawnOf([next], at + after), first), meet(drawnOf([next], at + after), first)], [false, false], 'the old key out of the ring');
         }
         for (const after of [CYCLE, CYCLE + 1, CYCLE + STEP, 2 * CYCLE, 144 * CYCLE]) {
-            const later = idsOf([mac], at + after);
+            const later = drawnOf([mac], at + after);
             assert.deepEqual([finds(later, first), meet(later, first)], [false, false], `${after} ms after ${at}`);
         }
         for (const after of [301_000, 450_000, CYCLE - 1]) {
-            const later = idsOf([mac], at + after);
+            const later = drawnOf([mac], at + after);
             assert.equal(finds(later, first), meet(later, first), `${after} ms after ${at}: the first's write or another, never the memory written again`);
             if (after === 301_000 && finds(later, first)) either += 1;
         }
@@ -173,8 +175,8 @@ test('@lesson the same call, its first wherever in the clock, 0, 1, 30 and 299 s
     }
 });
 
-// @lesson -- red with the caller left out of the call, or her alone in it without her host (services/masker/src/edge/mcp/sameCall.ts, callOf): two persons'
-// one text written as one's memory; or with its project or its Space out of it.
+// @lesson -- red with the caller left out of what is stored of a call, or her alone in it without her host (packages/masker-wire/src/edge.ts, callersOwn; services/
+// core/src/repositories/edgeAdmission.ts, ownOf): two persons' one text written as one's memory; or with its project or its Space out of the call (sameCall.ts, callOf).
 test('@lesson another call at the same instant is another write: a letter changed, another Space, the same in another project, published, another writer, kind or zone, another memory replaced, as wrong, or none; another person\'s, and the same person\'s by another host: no two a key or a memory\'s id alike', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE, limits: LIMITS });
     const second = spaceIdOf('second');
@@ -321,18 +323,22 @@ test('@lesson the same call a second after one that was refused and wrote nothin
     }
 });
 
+/** As many keys of K_cont's, each fresh, as a ring's document lists them. */
+const manyKeys = (count: number): SecretsDocument['continuationKeys']['keys'] => Array.from({ length: count }, () => freshSymmetricKey(CONTINUATION_KID_LABEL, (n) => new Uint8Array(randomBytes(n))))
+    .map(({ kid, key }) => ({ kid, key: Buffer.from(key).toString('base64url') }));
 /** A masker's secrets with the ring of K_cont given, its current key first. */
 const ringed = (document: SecretsDocument, keys: SecretsDocument['continuationKeys']['keys']): string => secretsText({ ...document, continuationKeys: { current: keys[0]!.kid, keys } });
 
 // @lesson -- red with a call looked for under the ring's current key alone (services/masker/src/custody/custody.ts, callMacs): a masker started again on a new
 // key of K_cont, every call before it is written again.
-test('@lesson the same call once the ring of K_cont has turned, by a masker that draws under the new key and accepts the old: the first\'s job, within a step and across each turn; and by one that accepts the new and draws under the old; with the old key out of the ring, another write', WAITS, async (t) => {
+test('@lesson the same call once the ring of K_cont has turned, by a masker that draws under the new key and accepts the old: the first\'s job, within a step and across each turn; and by one that accepts the new and draws under the old; by one whose ring holds forty older keys beside; with the old key out of the ring, another write', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE, limits: LIMITS });
     const { document } = world.material;
     const [old] = document.continuationKeys.keys as [SecretsDocument['continuationKeys']['keys'][number]];
-    const fresh = freshSymmetricKey(CONTINUATION_KID_LABEL, (n) => new Uint8Array(randomBytes(n)));
-    const turnedKey = { kid: fresh.kid, key: Buffer.from(fresh.key).toString('base64url') };
+    const [turnedKey] = manyKeys(1) as [SecretsDocument['continuationKeys']['keys'][number]];
     const [turned, turning, alone] = [await world.another(ringed(document, [turnedKey, old])), await world.another(ringed(document, [old, turnedKey])), await world.another(ringed(document, [turnedKey]))];
+    // A ring that nobody has taken a key out of, each new one written after the last: the one before the current is beside it, past what an admission names.
+    const crowded = await world.another(secretsText({ ...document, continuationKeys: { current: turnedKey.kid, keys: [...manyKeys(40), old, turnedKey] } }));
     for (const second of [100, 299, 599]) {
         stands(world, second);
         const { bearer } = await world.mcpToken();
@@ -342,6 +348,7 @@ test('@lesson the same call once the ring of K_cont has turned, by a masker that
         world.h.clock.advance(1_000);
         assert.deepEqual(await written(world, bearer, args, turned.edgePort), { ...first, repeated: true }, `${second}: drawn under the old key, found by the new's`);
         assert.deepEqual(await written(world, bearer, back, turning.edgePort), { ...other, repeated: true }, `${second}: drawn under the new key, found by the old's`);
+        assert.deepEqual(await written(world, bearer, args, crowded.edgePort), { ...first, repeated: true }, `${second}: in a ring of forty-two`);
         assert.deepEqual(await stored(world), made, `${second}: nothing more`);
         assert.equal((await written(world, bearer, args, alone.edgePort)).repeated, false, `${second}: the old key out of the ring`);
     }
@@ -357,39 +364,154 @@ test('@lesson what the core and the lines hold of a call: no text of it in clear
     world.h.clock.advance(1_000);
     assert.equal((await written(world, bearer, args)).jobId, first.jobId);
     const { content, replaces } = args as { content: string; replaces: { document: string; because: 'changed' } };
-    const said = callOf({ subject: SUBJECT, host: TEST_CLIENT_ID }, PROJECT, SPACE, { memoryId: '0'.repeat(32), content, speaker: 'agent', source: 'said', replaces });
+    const said = callOf(PROJECT, SPACE, { memoryId: '0'.repeat(32), content, speaker: 'agent', source: 'said', replaces });
+    const caller = { subject: SUBJECT, host: TEST_CLIENT_ID, limits: null };
     const macs = world.masker.custody.callMacs(said);
-    const drawn = idsOf(macs, world.h.clock.now());
+    const drawn = drawnOf(macs, world.h.clock.now());
+    const [[own], { key, memory }] = [calledBy(drawn), writtenAs(drawn)];
+    const memoryId = memoryIdOf(memory, caller);
     const digest = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
     const [row] = await world.h.scratch.sql<Array<{ key: string; memory: string }>>`SELECT idempotency_key_digest AS key, memory_id AS memory FROM core.ingest_jobs WHERE kind = 'page'`;
-    assert.deepEqual({ ...row }, { key: digest(drawn.idempotencyKey), memory: drawn.memoryId }, 'the control: the ids as the lesson draws them under the masker\'s ring');
+    assert.deepEqual({ ...row }, { key: storedKey(own!, caller), memory: memoryId }, 'the control: the ids as the lesson draws them under the masker\'s ring, and makes them hers and her host\'s');
     for (const [what, needle] of [
-        ['her name', CANARY], ['the text', content], ['its digest', digest(content)], ['the call\'s digest', digest(said)], ['the key', drawn.idempotencyKey], ['the call\'s MAC', Buffer.from(macs[0]!).toString('hex')],
+        ['her name', CANARY], ['the text', content], ['its digest', digest(content)], ['the call\'s digest', digest(said)], ['the key', key], ['the call\'s MAC', Buffer.from(macs[0]!).toString('hex')],
     ] as const) assert.deepEqual(await world.holding(needle), [], what);
+    // What is drawn for no caller, and would say that two callers made one call, is asked of the core and kept nowhere.
+    for (const [what, needle] of [['the key\'s digest', own!.keyDigest], ['the memory\'s id as drawn', memory]] as const) assert.deepEqual(await world.holding(needle), ['the calls to the core'], what);
     const lines = (needle: string) => [JSON.stringify(world.h.lines), world.maskerLines.join('')].filter((text) => text.includes(needle)).length;
-    assert.ok((await world.holding(drawn.memoryId)).includes('core.ingest_jobs'), 'the control: the memory\'s id, where it goes');
-    assert.deepEqual([lines(drawn.memoryId), lines(digest(drawn.idempotencyKey)), lines('"masker_edge_answered"')], [0, 0, 1], 'the lines: neither id, on lines there are');
+    assert.ok((await world.holding(memoryId)).includes('core.ingest_jobs'), 'the control: the memory\'s id, where it goes');
+    assert.deepEqual([lines(memoryId), lines(storedKey(own!, caller)), lines('"masker_edge_answered"')], [0, 0, 1], 'the lines: neither id, on lines there are');
     const { custody } = await testCustody();
-    const others = idsOf(custody.callMacs(said), world.h.clock.now());
-    assert.ok(others.idempotencyKey !== drawn.idempotencyKey && !drawn.memoryIds.includes(others.memoryId), 'the same call under another ring');
+    const others = drawnOf(custody.callMacs(said), world.h.clock.now());
+    assert.ok(writtenAs(others).key !== key && !drawn.some(({ memories }) => memories.includes(writtenAs(others).memory)), 'the same call under another ring');
 });
 
-// @lesson -- red with a call to the core more than these: whose the credential is, an admission under each key the same call may have been sent under, and the
-// enqueue; one statement each.
-test('@lesson what a call costs: whose it is, its admission and its enqueue, three calls to the core, where no other key may have it, as in one half of the clock; an admission more in the other; asked again, whose it is and the admissions up to the one that finds it; each call one statement', WAITS, async (t) => {
+// @lesson -- red with a call to the core more than these: whose the credential is asked first, or an admission for each key the same call may have been written
+// under; with the write before the last of the same arguments, whose key a call still looks under, taken for its own, which then has no receipt's ticket to be
+// written with; with a ticket taken for a call given an earlier one's job (services/core/src/repositories/edgeAdmission.ts, calledJob); or with an admission that
+// names more keys than the core reads.
+test('@lesson what a call costs: two calls to the core, its admission and its enqueue, wherever in the clock, with one key in the masker\'s ring, with three or with more than an admission names; made again, its admission alone; ten minutes on, two; each call one statement, and a receipt\'s ticket a write, none for a call made again', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE, limits: LIMITS });
-    const [WHOSE, ADMITTED, SENT] = ['/v1/edge/credential', '/v1/edge/admission', '/v1/ingest'];
-    for (const [second, after, first, again] of [
-        [300, 1, [WHOSE, ADMITTED, SENT], [WHOSE, ADMITTED]], [0, 1, [WHOSE, ADMITTED, ADMITTED, SENT], [WHOSE, ADMITTED, ADMITTED]], [599, 1, [WHOSE, ADMITTED, SENT], [WHOSE, ADMITTED]],
-    ] as const) {
-        stands(world, second);
-        const { bearer } = await world.mcpToken();
-        for (const expected of [first, again]) {
-            world.calls.length = 0;
-            world.h.log.clear();
-            await written(world, bearer, call(`counted from ${second}`));
-            assert.deepEqual([world.calls.map(({ path }) => path), world.statements().length], [expected, expected.length], `from the cycle's second ${second}`);
-            world.h.clock.advance(after * 1000);
+    const [ADMITTED, SENT] = ['/v1/edge/admission', '/v1/ingest'];
+    const { document } = world.material;
+    const accepted = async (count: number) => (await world.another(ringed(document, [...document.continuationKeys.keys, ...manyKeys(count)]))).edgePort;
+    const taken = async () => Number((await world.h.scratch.sql<Array<{ n: string }>>`SELECT (last_value - (NOT is_called)::int)::text AS n FROM core.receipt_tickets`)[0]!.n);
+    for (const [ring, port] of [['one key', world.edgePort], ['three', await accepted(2)], ['forty-one', await accepted(40)]] as const) {
+        for (const second of [0, 299, 300, 599]) {
+            stands(world, second);
+            const { bearer, family } = await world.mcpToken();
+            for (const [after, expected, tickets] of [[0, [ADMITTED, SENT], 1], [1_000, [ADMITTED], 0], [CYCLE - 1_000, [ADMITTED, SENT], 1]] as const) {
+                world.h.clock.advance(after);
+                const by = after === 0 ? bearer : await renewed(world, family);
+                const before = await taken();
+                world.calls.length = 0;
+                world.h.log.clear();
+                const { repeated } = await written(world, by, call(`counted from ${second} by ${ring}`), port);
+                const statements = world.statements().length;
+                assert.deepEqual([world.calls.map(({ path }) => path), statements, await taken() - before, repeated], [expected, expected.length, tickets, tickets === 0], `${ring}, ${second}, ${after} ms on`);
+            }
         }
     }
+});
+
+// @lesson -- red with the call admitted again for as long as the core says so (services/masker/src/edge/work.ts, edgeIngest), which holds it to its deadline, or not
+// once; or with a refusal that names a key its host does not hold, or says of the write what nobody knows.
+test('@lesson a call whose key the core says at the enqueue is another request\'s is admitted and sent once more, and no more: by a core that always says so, and by one that says so and that the Space\'s epoch moved, one after the other, each once; by one whose admission gives a job that is not the call\'s, not sent: this call wrote nothing, it may be made again, and so it says, its line naming why', WAITS, async (t) => {
+    const world = await edgeWorld(t, { double: DOUBLE, limits: LIMITS });
+    const [ADMITTED, SENT] = ['/v1/edge/admission', '/v1/ingest'];
+    const [reused, stale] = [{ ok: false, refusal: { status: 422, code: 'idempotency_key_reused' } }, { ok: false, refusal: { status: 409, code: 'stale_epoch' } }] as const;
+    const line = () => JSON.parse(world.maskerLines.filter((text) => text.includes('"masker_edge_answered"')).at(-1)!) as { readonly refusal?: string; readonly coreCalls: number };
+    for (const [what, says, rounds, refusal] of [
+        ['always another\'s', [reused], 2, 'idempotency_key_reused'], ['another\'s, then the epoch moved, always', [reused, stale], 3, 'epoch_not_current'],
+        ['the epoch moved, then another\'s, always', [stale, reused], 3, 'idempotency_key_reused'],
+    ] as const) {
+        let sent = 0;
+        // The enqueue refused by the core for its ticket, which writes nothing, and its answer the one the case says.
+        world.hooks.beforeEnqueue = (request) => ({ ...request, ticket: 'TEST' });
+        world.hooks.afterEnqueue = () => says[Math.min(sent++, says.length - 1)]!;
+        const { bearer } = await world.mcpToken();
+        world.calls.length = 0;
+        assert.equal(await refusedOf(world, bearer, call(what)), 'nothing', what);
+        assert.deepEqual([world.calls.map(({ path }) => path), line().coreCalls, line().refusal], [Array.from({ length: rounds }, () => [ADMITTED, SENT]).flat(), 2 * rounds, refusal], what);
+    }
+    Object.assign(world.hooks, { beforeEnqueue: undefined, afterEnqueue: undefined });
+    world.hooks.afterAdmit = (answer) => (answer.ok ? { ok: true, value: { ...answer.value, job: { jobId: `job_${'0'.repeat(32)}`, requestFingerprint: 'f'.repeat(64), state: 'succeeded' } } } : answer);
+    const { bearer } = await world.mcpToken();
+    world.calls.length = 0;
+    const { result, text } = await called(world, bearer, call('a job that is not the call\'s'));
+    const said = JSON.parse((result as unknown as { readonly content: ReadonlyArray<{ readonly text: string }> }).content[0]!.text) as Record<string, unknown>;
+    assert.deepEqual([said.code, said.retryable, said.nextStep, world.calls.map(({ path }) => path), line().refusal],
+        ['unavailable', true, 'Nothing was written by this call: call genesysbrain_ingest again in 5 seconds.', [ADMITTED], 'idempotency_key_reused'], text);
+    world.hooks.afterAdmit = undefined;
+    assert.deepEqual(await stored(world), { memories: 0, writes: 0 });
+    assert.equal((await written(world, bearer, call('always another\'s'))).repeated, false, 'the control');
+});
+
+// @lesson -- red with a token of its rate taken at each admission of a call (services/masker/src/edge/work.ts, edgeIngest): a host refused, or a write left half way, for the
+// Space's epoch having moved or for the core beside its masker.
+test('@lesson a call takes one token of its host\'s rate however many times it is admitted: its Space\'s epoch moved between its calls, or its keys asked for one at a time; the next call is past it', WAITS, async (t) => {
+    const world = await edgeWorld(t, { double: DOUBLE, limits: { ...LIMITS, perSubject: { perMinute: 4, burst: 1 } } });
+    const { bearer } = await world.mcpToken();
+    for (const [what, hooks] of [
+        ['the epoch moved', { beforeEnqueue: async (request) => { world.hooks.beforeEnqueue = undefined; await world.rotate(); return request; } }],
+        ['a key at a time', { inPlaceOfAdmit: (request) => (request.sameCall === undefined ? null : { ok: false, refusal: { status: 400, code: 'invalid_request' } }) }],
+    ] as ReadonlyArray<readonly [string, EdgeHooks]>) {
+        Object.assign(world.hooks, hooks);
+        world.calls.length = 0;
+        assert.equal((await written(world, bearer, call(what))).repeated, false, what);
+        assert.ok(world.calls.filter(({ path }) => path === '/v1/edge/admission').length > 1, `${what}: the control, admitted more than once`);
+        const { result, text } = await called(world, bearer, call(`${what}, the next`));
+        assert.ok(result?.isError === true && text.includes('rate_limited'), `${what}: ${text}`);
+        world.h.clock.advance(15_000);
+    }
+});
+
+/** What an admission holds as the release before reads it: its core refuses whole a body with any other member, before any statement. */
+const RELEASED = new Set(['credentialDigest', 'audience', 'projectId', 'spaceId', 'operation', 'idempotencyKeyDigest', 'priorTicket', 'page', 'replaces', 'copies']);
+
+// @lesson -- red with a masker that hears of such a core only that the request is wrong (services/masker/src/edge/work.ts, edgeIngest): every write of the minutes of an
+// upgrade refused; or with one that then asks by a key that this release's core would not store (sameCall.ts, storedKey): the call made again past the upgrade
+// written twice.
+test('@lesson beside a core of the release before, which refuses the member that names a call\'s keys, or a body past its own bound, the same call is the same write still: refused whole, its masker asks whose the credential is, and is admitted by each key alone; made again there, or beside this release\'s core, whichever took the first, the first\'s job, within a step and across each turn; its Space\'s epoch moved between the calls, written once; a dead credential 401, and whose it is unanswered, nothing written', WAITS, async (t) => {
+    const world = await edgeWorld(t, { double: DOUBLE, limits: LIMITS });
+    let met = 0;
+    const older = (refusal: CoreRefusal): NonNullable<EdgeHooks['inPlaceOfAdmit']> => (request) => {
+        if (Object.keys(request).every((name) => RELEASED.has(name))) return null;
+        met += 1;
+        return { ok: false, refusal };
+    };
+    const [before, past] = [older({ status: 400, code: 'invalid_request' }), older({ status: 413, code: 'body_too_large' })];
+    for (const second of [100, 299, 599]) {
+        for (const [what, first, second_] of [['both there', before, before], ['then this release\'s', before, undefined], ['this release\'s first', undefined, before], ['past its bound', past, past]] as const) {
+            stands(world, second);
+            const { bearer, family } = await world.mcpToken();
+            const args = call(`${what} at ${second}`);
+            const held = await stored(world);
+            world.hooks.inPlaceOfAdmit = first;
+            const made = await written(world, bearer, args);
+            world.h.clock.advance(1_000);
+            world.hooks.inPlaceOfAdmit = second_;
+            assert.deepEqual([made.repeated, await written(world, await renewed(world, family), args)], [false, { ...made, repeated: true }], `${what} at ${second}`);
+            assert.deepEqual(await stored(world), more(held, 1), `${what} at ${second}: one write`);
+        }
+    }
+    world.hooks.inPlaceOfAdmit = before;
+    met = 0;
+    const { bearer } = await world.mcpToken();
+    let moves = 1;
+    world.hooks.beforeEnqueue = async (request) => { if (moves > 0) { moves -= 1; await world.rotate(); } return request; };
+    const held = await stored(world);
+    assert.equal((await written(world, bearer, call('the epoch moved'))).repeated, false);
+    world.hooks.beforeEnqueue = undefined;
+    assert.deepEqual([met, await stored(world)], [1, more(held, 1)], 'told once, for both of its rounds, that it is such a core');
+    // Another host at once, the same words: another memory, and no key's refusal.
+    const other = (await world.mcpToken(SUBJECT, { clientId: 'https://another-host.suite.example/client.json' })).bearer;
+    assert.equal((await written(world, other, call('the epoch moved'))).repeated, false, 'another host');
+    const dead = await world.request('POST', '/mcp', {
+        bearer: (await world.child()).bearer, headers: { 'mcp-protocol-version': '2025-11-25' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'genesysbrain_ingest', arguments: call('dead') } },
+    });
+    assert.deepEqual([dead.status, /invalid_token/.test(String(dead.headers['www-authenticate']))], [401, true], dead.text);
+    world.hooks.afterCredential = () => { throw new CoreUnavailable(); };
+    assert.equal(await refusedOf(world, bearer, call('whose it is unanswered')), 'nothing');
+    Object.assign(world.hooks, { afterCredential: undefined, inPlaceOfAdmit: undefined });
 });

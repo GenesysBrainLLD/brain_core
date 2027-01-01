@@ -246,17 +246,19 @@ test('the ingress keys, in service and retired, by kid; K_cont\'s ring, the curr
 });
 
 // @lesson -- red with a call's MAC under a key of K_cont itself, which seals the continuations, or under its kid's label; with an old key's left out, or
-// the current one's not the first.
-test('@lesson a hosted MCP\'s call\'s MACs: one by each key of K_cont\'s ring, the current one\'s first wherever the ring lists it, each under that key\'s own HMAC of gbcall/1 key; the same of every custody of one ring', async () => {
-    const [old, current, older] = [fresh(CONTINUATION_KID_LABEL), fresh(CONTINUATION_KID_LABEL), fresh(CONTINUATION_KID_LABEL)];
-    const material = testMaterial(mintTestAnchor(), { continuationKeys: [old, current, older] });
-    const text = secretsText({ ...material.document, continuationKeys: { ...material.document.continuationKeys, current: current.kid } });
-    const held = () => startCustody({ store: storeOf(text), anchor: material.anchor.spec, clock: manualClock() });
+// the current one's not the first; or with the others as the ring lists them, the key before the current the last of many, where a few are looked under.
+test('@lesson a hosted MCP\'s call\'s MACs: one by each key of K_cont\'s ring, the current one\'s first wherever the ring lists it, then the nearest to it, each under that key\'s own HMAC of gbcall/1 key; the same of every custody of one ring', async () => {
+    const [oldest, old, current, next, last] = Array.from({ length: 5 }, () => fresh(CONTINUATION_KID_LABEL)) as [SymmetricKey, SymmetricKey, SymmetricKey, SymmetricKey, SymmetricKey];
     const hmac = (key: Uint8Array, message: string) => new Uint8Array(createHmac('sha256', key).update(message, 'utf8').digest());
     const call = '["TEST é"]';
-    const [one, another] = [await held(), await held()];
-    assert.deepEqual(one.callMacs(call), [current, old, older].map(({ key }) => hmac(hmac(key, 'gbcall/1 key'), call)));
-    assert.deepEqual(another.callMacs(call), one.callMacs(call));
+    for (const [listed, expected] of [[[oldest, old, current, next, last], [current, old, next, oldest, last]], [[oldest, old, current], [current, old, oldest]], [[current, old, oldest], [current, old, oldest]]] as const) {
+        const material = testMaterial(mintTestAnchor(), { continuationKeys: listed });
+        const text = secretsText({ ...material.document, continuationKeys: { ...material.document.continuationKeys, current: current.kid } });
+        const held = () => startCustody({ store: storeOf(text), anchor: material.anchor.spec, clock: manualClock() });
+        const [one, another] = [await held(), await held()];
+        assert.deepEqual(one.callMacs(call), expected.map(({ key }) => hmac(hmac(key, 'gbcall/1 key'), call)));
+        assert.deepEqual(another.callMacs(call), one.callMacs(call));
+    }
 });
 
 test('@lesson an epoch key opens under the material\'s Space alone: none is malformed, and the Space "null" holds a slot of its own', async () => {

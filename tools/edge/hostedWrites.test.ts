@@ -124,7 +124,7 @@ test('@lesson a write of the hosted MCP whose enqueue was sent and nothing said 
 
 // @lesson -- red with a write that reached no one said to be perhaps made (services/masker/src/edge/work.ts, edgeIngest): a host sent to look for what
 // is not there; or with the deadline's word kept from an enqueue the core refused.
-test('@lesson a write of the hosted MCP that reached no queue says that this call wrote nothing, and that it may be made again, the seconds in the step: whose the credential is, or the admission, unanswered or refused, the enqueue sent to no one, its ticket refused, the Space\'s epoch moved twice, or once and the admission again unanswered, the masking\'s time run out; around the tool, the deadline passed before the enqueue or after the core refused it; no job in the table', WAITS, async (t) => {
+test('@lesson a write of the hosted MCP that reached no queue says that this call wrote nothing, and that it may be made again, the seconds in the step: the admission unanswered or refused, the enqueue sent to no one, its ticket refused, its key said another\'s twice, the Space\'s epoch moved twice, or once and the admission again unanswered, the masking\'s time run out; around the tool, the deadline passed before the enqueue or after the core refused it; no job in the table', WAITS, async (t) => {
     const world = await edgeWorld(t, { limits: { ...EDGE_LIMITS, perAddress: { perMinute: 6_000, burst: 600 } }, harnessDurations: true });
     const { bearer } = await world.mcpToken();
     const nobody = createEdgeCore({
@@ -133,18 +133,17 @@ test('@lesson a write of the hosted MCP that reached no queue says that this cal
     let turned = 0;
     const moved: NonNullable<EdgeHooks['beforeEnqueue']> = async (request) => { turned += 1; await world.rotate(); return request; };
     const cases: ReadonlyArray<readonly [string, EdgeHooks, ProblemCode]> = [
-        ['whose it is unanswered', { afterCredential: () => { throw new CoreUnavailable(); } }, 'unavailable'],
-        ['whose it is refused, the core\'s failure', { afterCredential: () => ({ ok: false, refusal: { status: 503, code: 'unavailable' } }) }, 'unavailable'],
         ['the admission unanswered', { afterAdmit: () => { throw new CoreUnavailable(); } }, 'unavailable'],
         ['the admission refused, the core\'s failure', { afterAdmit: () => ({ ok: false, refusal: { status: 503, code: 'unavailable' } }) }, 'unavailable'],
         ['the enqueue sent to no one', { beforeEnqueue: async (request) => { await nobody.enqueue(request, new AbortController().signal); return request; } }, 'unavailable'],
         ['its ticket refused', { beforeEnqueue: (request) => ({ ...request, ticket: `${request.ticket}x` }) }, 'unavailable'],
+        ['its key another\'s, twice', { beforeEnqueue: (request) => ({ ...request, ticket: 'TEST' }), afterEnqueue: () => ({ ok: false, refusal: { status: 422, code: 'idempotency_key_reused' } }) }, 'unavailable'],
         ['the epoch moved twice', { beforeEnqueue: moved }, 'unavailable'],
         ['the epoch moved, and the admission again unanswered', { beforeEnqueue: moved, afterAdmit: (answer) => { if (turned > 0) throw new CoreUnavailable(); return answer; } }, 'unavailable'],
         ['the masking\'s time run out', { afterAdmit: (answer) => { world.h.clock.advance(13_000); return answer; } }, 'deadline_exceeded'],
     ];
     for (const [what, hooks, code] of cases) {
-        Object.assign(world.hooks, { afterCredential: undefined, afterAdmit: undefined, beforeEnqueue: undefined }, hooks);
+        Object.assign(world.hooks, { afterAdmit: undefined, beforeEnqueue: undefined, afterEnqueue: undefined }, hooks);
         turned = 0;
         assert.deepEqual(resultOf(await written(world, (await world.mcpToken()).bearer), what), declared(code, NOTHING), what);
         assert.equal(await jobs(world), 0, `${what}: nothing written`);

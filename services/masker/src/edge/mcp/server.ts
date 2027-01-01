@@ -11,8 +11,8 @@
 // edge's refusals around it at its route among them (rpcRefusal), is JSON-RPC's, its next step in its data; a tool's, the edge's or the core's, its result
 // with isError, in its text its code, its cause's next step and its Spaces' positions. A search asked in clear is told each family's exit by its admission's
 // policy, HOST_UNVERIFIED for a host no administrator approved; the ingest masked, a job metadata. An ingest's key and its
-// memory's id are drawn of the call itself and of whose its credential is, read alone first: the same call made again soon is the same write
-// (sameCall.ts).
+// memory's id are drawn of the call itself, and made its caller's once the core has read whose its credential is, in the admission: the same call made
+// again soon is the same write (sameCall.ts).
 
 import type { IncomingHttpHeaders } from 'node:http';
 import { resolverOf, validate, type Json } from '../../../../../packages/surface/src/jsonSchema.ts';
@@ -27,7 +27,7 @@ import { EDGE_RETRY_AFTER_SECONDS, type EdgeAnswer, type EdgeExtras } from '../a
 import { MCP_WRITING } from '../../../../../packages/masker-wire/src/index.ts';
 import { namesEndUser, presentedCredential, readEdgeIngest, readEdgeSearch } from '../request.ts';
 import { edgeCredential, edgeIngest, edgeJob, edgeSearch, edgeSpaces, type EdgeClock, type EdgeWork } from '../work.ts';
-import { callOf, idsOf } from './sameCall.ts';
+import { callOf, drawnOf } from './sameCall.ts';
 
 /** JSON-RPC's codes, and MCP's own (basic/index; the Streamable HTTP transport). */
 export const RPC = Object.freeze({
@@ -259,19 +259,16 @@ export function createHostedMcp(options: HostedMcpOptions) {
             const searched = await edgeSearch(options.work, { digest, audience: 'edge-mcp', projectId: String(projectId), consent: read.consent, payload: read.payload, lengthen }, signal);
             return worked(tool, searched.answer, searched.coreCalls);
         }
-        // The ingest: its payload by the edge's reader, the consent masked alone; its key and its memory's id drawn of the call for its caller, by the
-        // time it came at, so that the same call made again soon is the same write.
+        // The ingest: its payload by the edge's reader, the consent masked alone; its key and its memory's id drawn of the call, by the time it came at,
+        // so that the same call made again soon is the same write.
         const { projectId, spaceId, ...body } = args;
         const read = readEdgeIngest({ ...MCP_WRITING, ...body, memoryId: UNDRAWN });
         if (!read.ok) return unread(tool, read.answer);
         const { payload } = read;
         const scope = { projectId: String(projectId), spaceId: String(spaceId) };
         const { custody, clock: now } = options.work.deps;
-        const at = now();
-        const ingested = await edgeIngest(options.work, {
-            digest, audience: 'edge-mcp', ...scope, payload, ...(clock === undefined ? {} : { clock }),
-            drawnFor: (caller) => idsOf(custody.callMacs(callOf(caller, scope.projectId, scope.spaceId, payload)), at),
-        }, signal);
+        const drawn = drawnOf(custody.callMacs(callOf(scope.projectId, scope.spaceId, payload)), now());
+        const ingested = await edgeIngest(options.work, { digest, audience: 'edge-mcp', ...scope, payload, drawn, ...(clock === undefined ? {} : { clock }) }, signal);
         return worked(tool, ingested.answer, ingested.coreCalls);
     }
 

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { JOB_READ, MEMBER_READ, WRITE_RECEIVED } from '../../packages/surface/src/operations/shared.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { connect as connectTls } from 'node:tls';
-import { JOB_FIELDS_MAX_CHARACTERS, MASKER_PATHS, familyExits } from '../../packages/masker-wire/src/index.ts';
+import { JOB_FIELDS_MAX_CHARACTERS, MASKER_PATHS, familyExits, type EdgeCallKey } from '../../packages/masker-wire/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { bearerSecretHash } from '../../services/core/src/bearer/bearerSecret.ts';
 import { PostgresSessionStore } from '../../services/core/src/repositories/authenticationSessions.ts';
@@ -20,6 +20,7 @@ import { createSubjectSessions } from '../../services/core/src/session/subjectSe
 import { rows } from '../../services/core/src/http/testing/harness.ts';
 import { EDGE_RETRY_AFTER_SECONDS, problem as edgeProblem } from '../../services/masker/src/edge/answers.ts';
 import { EDGE_LIMITS } from '../../services/masker/src/edge/limits.ts';
+import { storedKey } from '../../services/masker/src/edge/mcp/sameCall.ts';
 import { EDGE_DEADLINE_MS } from '../../services/masker/src/edge/server.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { classesOf } from '../sealed/testing/steps.ts';
@@ -47,8 +48,6 @@ const WAITS = { timeout: 60_000 };
 const CANARY = 'Zorabel Nuvvik';
 const DOUBLE = { names: [{ surface: CANARY, category: 'person' as const }] };
 const VERSION = '2026-07-28';
-/** A lowercase UUIDv4: the form of every key our code mints. */
-const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const META = { 'io.modelcontextprotocol/protocolVersion': VERSION, 'io.modelcontextprotocol/clientCapabilities': {} };
 const SPACE_SHUT = spaceIdOf('shut');
 
@@ -120,7 +119,7 @@ test('a credential dead or foreign at server/discover, tools/list and a notifica
     assert.equal((await mcp(world, live.bearer, 'notifications/initialized', {}, {}, null)).status, 202);
 });
 
-test('tools/call of genesysbrain_ingest with an MCP host\'s credential: masked, the job its result, the key made by the edge; the canary nowhere in the core; whose it is, then its admissions and its enqueue, one statement each; then genesysbrain_get_job, one call and one statement', WAITS, async (t) => {
+test('tools/call of genesysbrain_ingest with an MCP host\'s credential: masked, the job its result, the key made by the edge; the canary nowhere in the core; two calls, its admission and its enqueue, one statement each; then genesysbrain_get_job, one call and one statement', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     world.h.log.clear();
@@ -129,10 +128,9 @@ test('tools/call of genesysbrain_ingest with an MCP host\'s credential: masked, 
     const result = (called.body as { result: { isError?: boolean; structuredContent: { jobId: string; status: string; repeated: boolean } } }).result;
     assert.equal(result.isError, undefined, called.text);
     assert.deepEqual([result.structuredContent.status, result.structuredContent.repeated], ['Accepted', false]);
-    // At the harness's first instant, as in half of all, the same call may have been sent before under another key: an admission more (sameCall.test.ts).
-    assert.deepEqual(world.calls.map((call) => call.path), ['/v1/edge/credential', '/v1/edge/admission', '/v1/edge/admission', '/v1/ingest']);
-    assert.equal(world.statements().length, 4);
-    for (const call of world.calls.slice(0, 3)) assert.equal(JSON.parse(call.body.toString('utf8')).audience, 'edge-mcp', 'the hosted MCP\'s audience');
+    assert.deepEqual(world.calls.map((call) => call.path), ['/v1/edge/admission', '/v1/ingest']);
+    assert.equal(world.statements().length, 2);
+    assert.equal(JSON.parse(world.calls[0]!.body.toString('utf8')).audience, 'edge-mcp', 'the hosted MCP\'s audience');
     for (const call of world.calls) assert.equal(call.headers['idempotency-key'], undefined, 'the key the edge made never on the channel: its digest the admission\'s');
     assert.deepEqual(await world.holding(CANARY), [], 'no clear text in the core');
     const [job] = await world.h.scratch.sql<Array<{ memory_id: string }>>`SELECT memory_id FROM core.ingest_jobs WHERE kind = 'page'`;
@@ -662,13 +660,13 @@ test('@lesson every refusal of the edge carries its code\'s step, read by its co
     assert.deepEqual([hosted.status, hosted.headers['www-authenticate'], said.code, said.nextStep], [401, CHALLENGE, 'unauthorized', PROBLEMS.unauthorized.nextStep], hosted.text);
 });
 
-test('the audience both ways at the hosted MCP: a REST child is refused at its credential\'s read, 401 with the challenge and invalid_token, nothing written; a bound credential and no credential 401 before any call, the challenge alone; the MCP host\'s token the control', WAITS, async (t) => {
+test('the audience both ways at the hosted MCP: a REST child is refused at the admission, 401 with the challenge and invalid_token, nothing written; a bound credential and no credential 401 before any call, the challenge alone; the MCP host\'s token the control', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const child = await world.child();
     const call = (bearer: string | undefined) => mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: `Met ${CANARY}.` } });
     const rest = await call(child.bearer);
     assert.deepEqual([rest.status, (rest.body as { code: string }).code, rest.headers['www-authenticate']], [401, 'unauthorized', REFUSED], rest.text);
-    assert.deepEqual(world.calls.map((c) => c.path), ['/v1/edge/credential'], 'refused at its credential\'s read');
+    assert.deepEqual(world.calls.map((c) => c.path), ['/v1/edge/admission'], 'refused at the admission');
     world.calls.length = 0;
     for (const [what, bearer, code] of [['no credential', undefined, 'unauthorized'], ['a bound one', child.mother, 'bound_credential_requires_request_proof']] as const) {
         const reply = await call(bearer);
@@ -1150,8 +1148,8 @@ test('@lesson the hosted genesysbrain_ingest takes no key, no memory id and no p
     assert.deepEqual([said.status, said.repeated], ['Accepted', false]);
     const [row, ...more] = await world.h.scratch.sql<Array<{ memory_id: string; idempotency_key_digest: string }>>`SELECT memory_id, idempotency_key_digest FROM core.ingest_jobs WHERE kind = 'page'`;
     assert.deepEqual([more, /^[0-7][a-f0-9]{31}$/.test(row!.memory_id)], [[], true], row!.memory_id);
-    const digests = world.calls.filter((call) => call.path === '/v1/edge/admission').map((call) => (JSON.parse(call.body.toString('utf8')) as { idempotencyKeyDigest: string }).idempotencyKeyDigest);
-    assert.equal(digests.at(-1), row!.idempotency_key_digest);
+    const { sameCall: [own] } = JSON.parse(world.calls[0]!.body.toString('utf8')) as { readonly sameCall: readonly [EdgeCallKey] };
+    assert.equal(row!.idempotency_key_digest, storedKey(own, { subject: SUBJECT, host: TEST_CLIENT_ID, limits: null }), 'the digest the channel carries, made hers and her host\'s');
 });
 
 test('a tools/call the core refuses the credential of: 401 with the challenge and invalid_token, and the masker\'s line counts the call it made', WAITS, async (t) => {
@@ -1281,11 +1279,11 @@ async function edgeLifecycleOf(t: TestContext, w: World) {
     const read = await wayBack();
     // The core's calls to the masker on the way back, by their paths.
     const back = world.relays!.masker.exchanges.slice(called).map((exchange) => exchange.target);
-    const drawn = [...new Set(world.calls.flatMap((call) => {
-        const { audience, idempotencyKeyDigest, source } = JSON.parse(call.body.toString('utf8')) as { audience?: string; idempotencyKeyDigest?: string; source?: { memoryId?: string } };
-        return [...(audience === 'edge-mcp' && idempotencyKeyDigest !== undefined ? [idempotencyKeyDigest] : []), ...(source?.memoryId === undefined || REST_MEMORIES.includes(source.memoryId) ? [] : [source.memoryId])];
-    }))];
-    assert.deepEqual(drawn.map((id) => id.length), [64, 64, 32], 'the hosted write\'s: the key it may have been sent under before, its own, its memory\'s');
+    const calls = world.calls.map((call) => JSON.parse(call.body.toString('utf8')) as { readonly sameCall?: readonly EdgeCallKey[]; readonly source?: { readonly memoryId?: string } });
+    const [stored] = await world.h.scratch.sql<Array<{ key: string; memory: string }>>`SELECT idempotency_key_digest AS key, memory_id AS memory FROM core.ingest_jobs
+        WHERE kind = 'page' AND memory_id <> ALL(${REST_MEMORIES})`;
+    const drawn = [...new Set([...calls.flatMap(({ sameCall = [] }) => sameCall.flatMap(({ keyDigest, memories }) => [keyDigest, ...memories])), stored!.key, stored!.memory])];
+    assert.deepEqual(drawn.map((id) => id.length), [64, 32, 32, 64, 64, 32], 'the hosted write\'s: its key and its memory\'s two ids as drawn, the key it may have been sent under before, whose memory is the first of them; and its own, as stored');
     return { compared: { written: drawnAlike(written, drawn), read: drawnAlike(read, drawn) }, rendered: shown, linked, back };
 }
 

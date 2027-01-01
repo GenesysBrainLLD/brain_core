@@ -124,8 +124,9 @@ function worldTimer(): WorldTimer {
     return timer;
 }
 
-/** What a suite does to the masker's calls on their way: a credential's read's answer or an admission's changed, a rotation before the enqueue, its answer changed or lost, a ticket, a search or its answer changed. */
+/** What a suite does to the masker's calls on their way: an ingest's admission answered in the core's place, a credential's read's answer or an admission's changed, a rotation before the enqueue, its answer changed or lost, a ticket, a search or its answer changed. */
 export type EdgeHooks = {
+    inPlaceOfAdmit?: (request: EdgeAdmitRequest) => CoreAnswer<EdgeAdmitAnswer> | null;
     afterCredential?: (answer: CoreAnswer<EdgeCredentialAnswer>) => Promise<CoreAnswer<EdgeCredentialAnswer>> | CoreAnswer<EdgeCredentialAnswer>;
     afterAdmit?: (answer: CoreAnswer<EdgeAdmitAnswer>, request: EdgeAdmitRequest) => Promise<CoreAnswer<EdgeAdmitAnswer>> | CoreAnswer<EdgeAdmitAnswer>;
     beforeEnqueue?: (request: EdgeEnqueue) => Promise<EdgeEnqueue> | EdgeEnqueue;
@@ -348,7 +349,7 @@ export async function edgeWorld(t: TestContext, options: {
     const real = createEdgeCore({ origin: coreRelay?.origin ?? h.service.url, tls: maskerTls, timer, observe: (call) => calls.push(call), answered: (answer) => answers.push(answer) });
     const core: EdgeCore = {
         async admit(request, signal) {
-            const answer = await real.admit(request, signal);
+            const answer = hooks.inPlaceOfAdmit?.(request) ?? await real.admit(request, signal);
             return hooks.afterAdmit === undefined ? answer : hooks.afterAdmit(answer, request);
         },
         readJob: (request, signal) => real.readJob(request, signal),
