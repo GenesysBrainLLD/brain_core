@@ -15,6 +15,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   stops every command that asks the core for anything, and the local MCP server: some went on with a session, as somebody else.
 - **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: with no format asked, help is now a person's text
   there. Any other answer stays JSON at a terminal as well.
+- **Where an account was erased or an app's end user deleted under 1.0.x, the worker rebuilds the indexes that may still hold their
+  identifiers**, once, after its first start. Nothing waits for it and no write is refused. Keep free as much disk as the largest of those
+  indexes, for as long as it lasts, some half a minute for each on ten million rows: [the installation's
+  guide](deploy/README.md#9-what-an-installation-holds-and-its-copies) prints their sizes. Going back to 1.0.3 needs no copy for it.
 - **Read `gb`'s exit status, never a line of its standard error, to know whether a command failed**: commands that succeed now say there
   what they did.
 
@@ -125,6 +129,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   unit; the values of a fact and its history; paths among records; an identity's roles and forms; who takes part in a record; and equal
   passages in a search. Of the two tags a read gives the one by which its reader is shown the name in clear. Nothing stored changes, and
   nothing has to be done.
+- **No index keeps whom a deletion took.** An index copies some of its keys where no clean-up of the database reaches, so the identifier of an
+  erased account, or of a deleted end user, could stay there until somebody rebuilt that index by hand. The worker now rebuilds each index
+  that may hold one, after the deletion and by itself, while everybody goes on writing.
+- Making a Space while the database clears up after a deletion no longer holds every other write of the installation until the clearing ends.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
   contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.

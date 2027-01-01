@@ -200,7 +200,8 @@ no index: they count the rows or the loops of the plan's scans, and `ingestJobsP
 
 | Rule | Where it is written | What holds it |
 | --- | --- | --- |
-| Every column that may hold what someone wrote -- text, JSON, bytes, a list, a range, a vector -- declares what it holds, `holds(kind, column)`. `ANALYZE` samples none of what a person, a client or a model wrote (`UNSAMPLED_KINDS`: written, person, secret, sealed, vector), and samples the product's own ids, sets, digests, keys and counts (`SAMPLED_KINDS`) | `services/core/src/schema/columns.ts` | `columnKinds.test.ts`; the DDL's `SET STATISTICS 0` |
+| Every column that may hold what someone wrote -- text, JSON, bytes, a list, a range, a vector -- declares what it holds, `holds(kind, column)`. `ANALYZE` samples none of what a person, a client or a model wrote, nor whoever wrote it (`UNSAMPLED_KINDS`: written, person, account, owner, secret, sealed, vector), and samples the product's own ids, an app's end users' among them, sets, digests, keys and counts (`SAMPLED_KINDS`) | `services/core/src/schema/columns.ts` | `columnKinds.test.ts`; the DDL's `SET STATISTICS 0` |
+| A column that may hold whoever writes says which: `account`, a subject or a key's lineage; `owner`, a row's owner or what names one; `end_user`, an app's end user's id. The indexes whose key reads one are those the upkeep rebuilds once a deletion took such a writer for good ([the upkeep](#deletion-and-erasure)), so a new index is among them by its columns' declarations | `columns.ts` (`WRITER_KINDS`), `services/core/src/repositories/writerIndexes.ts` | `writerIndexes.test.ts`, `endUserDeletion.test.ts` |
 | A `written` column is one a person's erasure takes her names out of (`ERASURE_INVENTORY`), or one declared, with what it is, as holding no person's name (`WRITTEN_OF_NO_PERSON`) | `services/core/src/repositories/erasureInventory.ts`, `columnKinds.test.ts` | `columnKinds.test.ts` |
 | An actor's kind is one of `ACTOR_KINDS` (`subject`, `api_key`, `system`). A column whose name, in snake case, ends in `_kind` or `_kinds` is an actor column, closed by a CHECK of its own that `actorKindIn` writes from the list, unless it is declared another kind with why (`OTHER_KINDS`: `owner_kind`, `audience_owner_kind`, `created_by_kind`, `replace_kind`, `slot_kind`) | `columns.ts`, `actorKinds.test.ts` | `actorKinds.test.ts`; gate 13's `tools/db/actors.sql`, which writes each table with an actor column again by hand and proves each actor column closed |
 | A column that holds a subject is named for the part the subject plays in its row, `<verb>_by` or `subject`, never for the identity provider's word | -- | `subjectColumns.test.ts` |
@@ -431,7 +432,7 @@ The modules this page's rules rest on:
 | `maskedIngest.ts`, `sealedIngestFacts.ts`, `edgeAdmission.ts`, `registryWrite.ts` | a write's admission, claim and enqueue; the receipt's ticket, the erasure mark and its line; the registry's identities |
 | `ingestJobs.ts`, `documentStages.ts`, `createdTypes.ts`, `typeDeclarations.ts` | the queue, the stages' writer, the automatic types a deletion withdraws, the types administrators declare |
 | `storeErasure.ts`, `erasureReading.ts`, `erasureMaterial.ts`, `erasureInventory.ts`, `identityClasses.ts`, `identityRetirement.ts`, `identitySteps.ts`, `stepAsks.ts` | a person's erasure, the identity step, the day's batch of identities |
-| `deletions.ts`, `writerRows.ts`, `chatDeletions.ts`, `derivedAnswers.ts`, `accountErasure.ts`, `upkeep.ts` | the deletions, the answers derived from what they take, the upkeep they ask |
+| `deletions.ts`, `writerRows.ts`, `chatDeletions.ts`, `derivedAnswers.ts`, `accountErasure.ts`, `upkeep.ts`, `writerIndexes.ts`, `indexRebuild.ts` | the deletions, the answers derived from what they take, the upkeep they ask, the indexes that keep a writer they took and how one is rebuilt |
 | `authenticationSessions.ts`, `authorizationServer.ts`, `logoutEpoch.ts`, `apiKeys.ts`, `delegation.ts`, `apps.ts`, `people.ts`, `administration.ts` | sessions, credentials, keys and the administration's writes ([the request's path](request-path.md)) |
 | `enclaveWraps.ts` | the masker's wraps, opaque, each minted once |
 | `jsonbAsStored.ts`, `listParameter.ts`, `postgresError.ts`, `statementFailures.ts` | how a statement is built, read and failed ([Statements and transactions](#statements-and-transactions)) |
@@ -562,6 +563,11 @@ is taken again after its pause (`services/core/src/repositories/spaceDeletion.te
 `clusters_lexicon_gone`, at the commit that deletes the Space's row; a leaf detached `CONCURRENTLY` would take only a
 `SHARE UPDATE EXCLUSIVE` lock of its parent, which blocks no read or write, but Postgres detaches so only outside a transaction block.
 `space_lexicon_tidied` drops the invalid index a rebuild cut short leaves.
+
+Making a Space's partitions takes a `SHARE ROW EXCLUSIVE` lock of `core.passages` and `core.memories`, their foreign keys' tables, which a
+vacuum or a rebuild of either holds up, and behind which every write of the two then queues. So the commit that makes a Space waits for it
+two seconds at most, lets every writer pass and tries again within its request's time; past it the request is refused as one that may
+clear, 503 (`makeSpace` in `creations.ts`, `spaceLexicons.test.ts`).
 
 Each Space's vectors have an HNSW index of their own, in its partition, so that no other Space's vector decides what a Space's scan finds.
 A Space's branch of the search's vector channel (`passageSearch.ts`) and of the agent's `record_search` (`storeReads.ts`) keeps its index's
@@ -894,7 +900,28 @@ length (`TOLD_AGAIN_MS`).
 
 **The upkeep.** Once a deletion or a person's erasure commits, the worker vacuums and analyses each table whose rows it took or rewrote,
 its indexes cleaned, and first rebuilds the words' index of each Space whose partitions it touched, so that no index entry, statistic or
-word keeps what it took (`core.upkeep_asks`, `upkeep.ts`). A deletion asks it in its last statement (`upkeepAsk`). The identity step's
+word keeps what it took (`core.upkeep_asks`, `upkeep.ts`). A B-tree's inner pages and the bounds of its leaves copy keys that no vacuum
+takes, and only a rebuild does: so where a deletion took whoever wrote for good -- an account by its erasure, an app's end user by their
+own deletion or their project's --, the worker also rebuilds each index whose key may hold such a writer, of the tables that deletion took rows
+from (`writerIndexes.ts`, `indexRebuild.ts`), each asked by its name, one rebuild for every deletion asked before it began. Which those are
+is read off the columns' declarations ([Columns](#columns)) and the catalog. A document's deletion asks none, its writer being there.
+
+- **How one is rebuilt.** `REINDEX INDEX CONCURRENTLY`, so that no write is held. While it runs on a unique index, Postgres may end an
+  `INSERT … ON CONFLICT` that meets another of the same key in a unique violation, of that index or of the one being made: nothing was
+  written and the other has committed, so the client sends the statement again, once, or the transaction that held it is tried again
+  (`conflictOfARebuild` in `packages/db`, `triedAgain` in `postgresError.ts`).
+- **One at a time.** Two rebuilds of one table's indexes can end one another in a deadlock, so the whole database claims one index at a
+  time, and a rebuild begins only once every transaction that holds its table or an older snapshot has ended, five seconds at most; else it
+  is put off. It waits for nothing it would leave half made.
+- **One cut short** leaves an invalid index beside, `<index>_ccnew` or `<index>_ccold`. The service owns no table and cannot drop it: the
+  schema's step does, at each start of the core (`leftoversDropped` in `process/schema.ts`). Until then the index is not rebuilt again.
+- **Writers a release before took** are asked once a database, at the worker's first start, where its asks say there may have been any
+  (`askWritersTakenBefore`).
+- **What is left.** A GIN keeps every value it ever held until it is rebuilt, and an index of identities' handles keeps handles in its
+  bounds as another does: after a person's erasure their tag may stay there, a code that no row, registry or dictionary of the project gives
+  a name any more.
+
+A deletion asks the upkeep in its last statement (`upkeepAsk`). The identity step's
 publication asks the upkeep of each of its archives -- `core.identity_judgments`, `core.identity_proposals`, `core.identity_keys` -- that
 it took rows out of, and of no other, the counts read off the DELETE it makes anyway (`identitySteps.ts`). Whatever made the rows stale,
 the ask is the same and carries no cause; it goes in the transaction's last statement, so that the asks' rows, which every project
