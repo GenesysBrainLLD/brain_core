@@ -51,13 +51,18 @@ function unsaid(form: unknown): never {
  */
 type At = { readonly part: ContractPart; readonly filled: ReadonlySet<TextList>; readonly implied?: string; readonly measure: { said: boolean } };
 
-/** A value as the check's subject: none for the part, the element walked or the member left unnamed; a member by its name; a part by its member. */
+/** A value as the check's subject: none for the part, the element walked or the member left unnamed; a member by its name, another part's with that part; a part by its member. */
 function subject(value: RuleValue, at: At, asType = false): string {
     if (at.implied === JSON.stringify(value)) return '';
     if ('arg' in value) return value.arg === at.part ? '' : PART_MEMBERS[value.arg];
     if ('item' in value) return '';
-    // A member is said by its name, of the element walked or of a part: a member of any other value is a form of no words.
-    if ('member' in value) return 'item' in value.of || 'arg' in value.of ? value.member : unsaid(value);
+    if ('member' in value) {
+        const { of, member } = value;
+        if ('item' in of) return member;
+        // A member of any value but the element walked and a part is a form of no words.
+        if (!('arg' in of)) return unsaid(value);
+        return of.arg === at.part ? member : `${PART_MEMBERS[of.arg]}'s ${member}`;
+    }
     // A value read off a list is said only as a field's type, by the check that says it so ("of type"): any other is a form of no words.
     return asType && typed(value) ? subject(value.at, at) : unsaid(value);
 }
