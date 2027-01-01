@@ -58,29 +58,27 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   for the next page, `--cursor`.
 - `gb auth rotate-key` rotates a session kept in a file too, the one `GB_CREDENTIALS` names, into a new file, `--out <path>`. No file is
   written over: the one that kept the session is left to you to delete, and its key proves the session no more.
-- **A sealed request that is off its form says where.** The masker alone opens one, and the core answered `envelope_invalid`, seal it again,
-  whichever member was wrong. Its `issues` name that member now, and the form that stands there, in the words in which the edge refuses the
-  same request sent to it in clear: of a write, a page, a typed write, a search, a turn, a history's page and a tool's call, their consent
-  and a text the masking cannot take among them. A member whose name is the request's own, such as a field's under `where`, is said by its
-  place, `position`, and never by its name. Nothing of what was sent is in the answer, or in the log. The SDKs refuse in the same words what
-  they hold before they seal.
-- **A type refused for a word says which.** A common word may be read as a name, such as `helpdesk` as an organization's, and
-  `type_holds_data` gave the path of the whole text. Each issue says now where in it the words stand and what they were read as, and of the
-  names which one. `gb types declare` prints the words themselves beside it, from what it sent: the answer and the log never hold them.
+- **A sealed request that is off its form says where.** The core answered `envelope_invalid`, seal it again, whichever member was wrong. Its
+  `issues` name that member now, and the form that stands there, in the words the edge refuses the same request with in clear. A name of the
+  request's own, such as a field's under `where`, is said by its place, `position`, and nothing of what was sent is in the answer or in the
+  log. The SDKs refuse in the same words what they hold before they seal. Their error's `problem` holds then the issues that the client
+  found by itself: a `status` of null, as before, says that the core answered nothing.
+- **A type refused for a word says which.** `type_holds_data` gave the path of a whole text, and a common word may be read as a name, such as
+  `helpdesk` as an organization's. Each issue says now where in it the words stand and what they were read as, and of the names which one.
+  `gb types declare` prints the words themselves beside it, from what it sent: the answer and the log never hold them.
 - **A program can read why a tool refused its call.** Beside `error`, its words for a model, the reply's `data` holds a `code` --
   `document_not_found`, `type_not_found`, `record_not_found`, or `invalid_request` for a call to be written otherwise -- and a `nextStep`.
   It is an answer still, 200, and `gb tools` still exits 0: it says the refusal on the standard error too.
 - **Every answer names its request.** The core and the edge write `GB-Request-Id` on each, a success too, and by it whoever runs the
-  installation finds the request's line in the log, as [the server's
-  guide](https://github.com/GenesysBrainLLD/brain_core/blob/main/deploy/README.md#7-what-the-processes-ask-of-the-deployment) says: one that
-  could not be read as a request has its line too. Both SDKs give it as `requestId`, which no server of 1.0.x fills, `gb` prints it with a
-  refusal, and a refusal at an MCP server holds it. A failure of `gb`'s own, or of its MCP server's, which no request's id names, has you
-  report what it says.
-- **A write whose answer never came can be made again as the same write.** Where the step of an SDK's refusal says that the write may have
-  been made, the refusal holds in `write` what it was sent under, given by the call or made by the client: its Idempotency-Key, the memory's
-  or the message's id, the zone. Made again with them it is the first write, and no second. `gb` prints them, and the flags to add to the
-  same line; of an API key made or adopted, whose secret was in the answer that never came, it says how to find the key and end it. A write
-  refused before it was sent, as where the masker's certificates could not be read, says that it was not made.
+  installation [finds the request's line in the
+  log](https://github.com/GenesysBrainLLD/brain_core/blob/main/deploy/README.md#7-what-the-processes-ask-of-the-deployment). Both SDKs give it
+  as `requestId`, `gb` prints it with a refusal, and a refusal at an MCP server holds it. A failure of `gb`'s own, or of its MCP server's,
+  which no request's id names, has you report what it says.
+- **A write whose answer never came can be made again as the same write.** The SDKs' refusal holds in `write` what it was sent under, given by
+  the call or made by the client: its Idempotency-Key, the memory's or the message's id, the zone. Made again soon with them it is the same
+  write; much later, look first at what is there, since an ingest's key is forgotten a day after its job ends. `gb` says the flags to add to
+  the same line. An API key's secret went with the answer: `gb` says how to know that key in the list, and the line that ends it and stores
+  another in its place. A write refused before it was sent says that it was not made.
 
 ### Changed
 
@@ -144,17 +142,19 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A refusal whose step says to wait for its `Retry-After` carries one, at the core and at the edge: `space_rekeying` had none, and the edge's
   `deadline_exceeded` neither. The clients wait the five seconds it says before they ask again.
 - `gb` says on the standard error where each issue of a refusal stands, whatever its status: of a `413` or a `422` it told none.
-- A type with more than 16 words that name somebody or hold a value is refused as one with fewer, `type_holds_data`, by the first of them.
-  It was answered `internal`.
+- **A type of which more than 16 texts name somebody or hold a value is refused as one of fewer**, `422 type_holds_data`, by the first of
+  them, and `gb types declare` exits 2. It was answered `500 internal`, exit 1.
 - The Python SDK takes a whole number written with its point, `2.0`, wherever it takes one, as the TypeScript SDK does: it refused a
   document's stop handed back so.
 - `./tools/up` ends in one line that says what to do where it may not read a file of its folder, or the disk fills as it writes one: it
-  ended in a trace. Ports it cannot read are not drawn anew, which left `gb`'s profile on the old ones. And where another run holds the
-  folder, it says how to see whose folder that run was given.
+  ended in a trace. Ports it cannot read are not drawn anew, which left `gb`'s profile on the old ones. Where another run holds the folder, or
+  a killed one left its processes, it says how to tell whose they are by commands that show no process's environment: the one it gave printed
+  the database's password.
+- The command that recovers an API key its store did not take, `credential_not_stored`, keeps the name and the end the key was asked with.
 - The API's description says what is so. Of `deleteMessage`, that every later answer of the thread is retired, whether it read the turn or
   not, and of other threads those that rest on a version of the catalog that goes with it. Of the `records` tool, that a filter's value is
-  masked as its rows write it, and not as a question. Of `records_invalid`, what to do where an issue is `crossed`: the records hold to
-  their type already, and the datum that runs over two values is written whole in one.
+  masked as its rows write it, and not as a question. Of `records_invalid`, what to do where an issue is `crossed`, the datum that runs over
+  two values written whole in one, and the bounds of a record past one, `key_too_long` and `subjects_past_bound`.
 
 ## [1.0.3] - 2026-12-30
 

@@ -49,7 +49,8 @@ export type DocumentStop = {
 /**
  * What a write was sent under, by the names its operation takes: its Idempotency-Key, the memory's id or the turn's (`memoryId`, `message`), and
  * the speaker's zone, which the call sends too -- each given by the caller or made by the call, which nobody else holds. Given back beside the same
- * input, `client.ingestMemory({ ...input, ...error.write })`, it is the same write, never a second.
+ * input, `client.ingestMemory({ ...input, ...error.write })`, it is the same write, for as long as its operation keeps its key
+ * (docs/guide/promises.md).
  */
 export type WriteSent = { readonly idempotencyKey: string; readonly memoryId?: string; readonly message?: string; readonly zone?: number };
 
@@ -84,7 +85,10 @@ export type GenesysBrainErrorInit = {
     readonly detail?: string | null;
     /** The id its answer's GB-Request-Id named, by which whoever runs the installation finds its line; none of a refusal no answer came with, or of a core of 1.0.x. */
     readonly requestId?: string | null;
-    /** The problem as the core sent it, when it answered one: each member the declaration names, as it came. */
+    /**
+     * What the core answered, each member the declaration names, as it came; or, of an input that the client refuses by itself, the `issues` it
+     * found: the status, null of a refusal made before any request, tells the two apart.
+     */
     readonly problem?: Readonly<Record<string, unknown>> | null;
     /** Whether the client spent its retries on it: a retryable refusal or a conflict left after them. */
     readonly exhausted?: boolean;
@@ -104,6 +108,7 @@ export class GenesysBrainError extends Error {
     readonly status: number | null;
     readonly detail: string | null;
     readonly requestId: string | null;
+    /** What the core answered, or the `issues` that the client found by itself, where `status` is null; null of any other refusal. */
     readonly problem: Readonly<Record<string, unknown>> | null;
     readonly exhausted: boolean;
     readonly document: DocumentStop | null;

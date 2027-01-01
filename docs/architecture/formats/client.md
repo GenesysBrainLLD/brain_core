@@ -282,14 +282,16 @@ The masker alone opens a payload, and its reader (`services/masker/src/envelope/
 the first place that is wrong. The core answers `400 envelope_invalid` with that place in `issues`, as any refusal names one: `path`, a JSON
 Pointer into what the client gives; `code`; `message`, the form that stands there; and `position` where a name is the request's own. The
 words are one table's, by operation and place (`PAYLOAD_FORMS`, `packages/surface/src/payloadForms.ts`), which the edge, whose reader is the
-same, and both SDKs, for what they hold before they seal, say it from too: one fault reads alike at each.
+same, and both SDKs, for what they hold before they seal, say it from too: one fault reads alike at each. They say every condition that the
+reader holds at that place -- what goes with it or never beside it, the unit a length counts, where a count starts, how a number is
+written --, so that nobody is told a form their value has already; a lesson breaks each alone (`tools/clients/testing/readerConditions.ts`).
 
 | `code` | What is wrong at `path` |
 | --- | --- |
 | `payload_invalid` | A member missing or off its form, or an item of its list; `position`, the member under a name that is the request's own |
 | `unrecognized_keys` | A member its object does not take, by its `position` |
 | `fields_invalid` | A search's `fields`, `payload_invalid` at the edge |
-| `consent_invalid` | The consent, at `/consent`: none, or one the operation does not take |
+| `consent_invalid` | The consent, at `/consent`: none, one of no form, or one the operation does not take |
 | `space_mismatch` | `/spaces/0`, not the Space the envelope binds |
 | `mask_input_refused` | A text holding half of a surrogate pair, which the masking cannot take |
 
@@ -299,9 +301,11 @@ the order `JSON.parse` lists its object's, and what is under it is said of that 
 what the core learns of a payload it cannot open is which place is off its form, and the form; on the core's line, the masker's and the
 edge's the place is one of a closed set (`PAYLOAD_PLACES`), a list's place written `*` and a member of the request's own naming `{}`.
 
-An envelope that does not open, one malformed or of another algorithm, and one with no reply key or no operation's key name no place: its
-sealing is wrong, and not what it says. What has a code of its own keeps it: a mark's `clear_refused`, `zone_invalid`, `memory_id_reserved`,
-a copied tag's `tag_not_readable`, a typed record's `records_invalid`.
+The consent is the one of these that the core reads by itself, in the envelope's header, which is in the clear (`readEnvelope`,
+`packages/seal/src/gbenv.ts`): one of no form is refused before the masker is asked anything. An envelope that does not open, one malformed or
+of another algorithm, and one with no reply key or no operation's key name no place: its sealing is wrong, and not what it says. What has a
+code of its own keeps it: a mark's `clear_refused`, at `/clear`, or at `/pad` where its names hold and its pad does not; `zone_invalid`,
+`memory_id_reserved`, a copied tag's `tag_not_readable`, a typed record's `records_invalid`.
 
 The content key is RFC 7518, section 4.6.2's Concat KDF for direct agreement, one round of SHA-256:
 

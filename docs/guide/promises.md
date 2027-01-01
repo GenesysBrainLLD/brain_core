@@ -54,6 +54,9 @@ An issue says where, `path`, a JSON Pointer into what the request gives, and the
 says it too, though the masker alone opens one: `envelope_invalid` names the member to correct, in the words the edge refuses the same
 request with, and only an envelope wrong in its sealing names none. A path holds the names the operation declares: a member whose name is
 the request's own, as a field's under `where`, is said by `position`, its place from 0 among the members beside it, and never by its name.
+An issue's words are for a person, and may change, but for one sentence that `gb` reads and that keeps its form for the whole of 1.x: where
+a refused type's words stand, `from code point 9 up to 17, counted from 0: read as …`
+([The types they share](agents-together.md#the-types-they-share)).
 
 **`retryable`** says whether the same request, asked again, may succeed -- after its `Retry-After`, which each of its refusals carries, but
 `request_timeout`'s, whose step is to send the body whole. It is true of six codes, all of the action `retry`. A refusal that must change to
@@ -104,10 +107,9 @@ stopped, and the rows alone are answered meanwhile. `model_provider_refused` say
 tells its person, and whoever runs the installation puts it right.
 
 **A turn of the chat asked in clear may be written, and refused `unavailable`.** It is written before the masker renders its reply, and the
-masker may go away between the two. Sent again as it was, under the Idempotency-Key and the message's id it had, as the refusal's next step
-says and the SDKs and the CLI first do themselves, it is that one turn still, and has its reply once the masker is back. Asked as a new
-call, it is a second turn. So send it again with what the refusal holds of it, the SDKs' `write` and the flags `gb` says ([A request sent
-twice](#a-request-sent-twice)); or look first at the conversation's history, which the masker is not asked for where it is read masked.
+masker may go away between the two. Sent again as it was, with what the refusal holds of it ([A request sent twice](#a-request-sent-twice)),
+as the SDKs and the CLI first do themselves, it is that one turn still, and has its reply once the masker is back; asked as a new call, it is
+a second turn. Or look first at the conversation's history, which the masker is not asked for where it is read masked.
 
 A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask, and none of them is ever answered from
 the question's words alone. Where the embeddings model gives no vector -- the provider out of reach, overloaded, past a rate or a spent
@@ -166,9 +168,11 @@ passes a week ([Limits](limits.md#writes)).
 
 The CLI and the SDKs mint the Idempotency-Key of a call that gives none, the same for each of its tries, and a new one for each call. A
 refusal that leaves the write perhaps made holds what it was sent under, minted or given, its key and its ids: the SDKs' error in `write`,
-`gb` in the flags its next step names. Sent again with that, it is the same write. A program that must send one write again after it has
-itself ended gives its own key, and the same memory id, from the start. What the two MCP servers mint of a write, and for how long, is [The
-MCP](mcp.md)'s.
+`gb` in the flags its next step names. Sent again with that, within its window, it is the same write. Past an ingest's, a day after its job
+ended, the same memory is written again, as its next version: look first at what is there. A program that must send one write again after it
+has itself ended gives its own key, and the same memory id, from the start. Make a key at random: it is no place for a person's name or an
+address, nor for anything made out of one, since `gb` prints it with a refusal and a log may keep it. What the two MCP servers mint of a
+write, and for how long, is [The MCP](mcp.md)'s.
 
 An app's, a key's and an ingest's Idempotency-Key is held for its caller, not for its project: once a project's deletion takes what such a
 request made, the job's row among it, the key is free again, and a request under it in another project makes anew where it was refused

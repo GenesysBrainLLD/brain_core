@@ -201,11 +201,15 @@ output it reads to no secret's form.
   <step>`. And the exit status of its class.
 - **A write whose answer was lost**, or refused by the client, may have been made. Its refusal then holds in `write` what it was sent under
   -- `idempotencyKey`, a memory's `memoryId` or a turn's `message`, the speaker's `zone` --, and its next step says the flags that the line
-  lacks: `give the same line again with --idempotency-key … --memory-id … --zone …, and it is the same write`. So given, it is answered as
-  the first, and writes nothing more. A deletion takes no key, and has no `write`: look first at what is there. Nor has the making of an API
-  key, `gb keys create` and `gb keys adopt`: each run makes the client's key anew, and the secret went with the answer. Its next step says how
-  to find the key that may be there and to put another in its place. Nor has a write refused before it was sent, as where the masker's
-  certificates could not be read: its next step says that it was not made.
+  lacks: `give the same line again soon with --idempotency-key … --memory-id … --zone …, and it is the same write; much later, look first
+  at what is there`. A memory's key is forgotten a day after its job ended, and the line then writes its next version ([A request sent
+  twice](promises.md#a-request-sent-twice)). Three have no `write`:
+  - a deletion, which takes no key: look first at what is there;
+  - the making of an API key, `gb keys create` and `gb keys adopt`: each run makes the client's key anew, so that the same line is another
+    request, and the secret went with the answer. Its next step is one: wait, list the keys, and look for the `clientKeyThumbprint` it says.
+    Where a key has it, the line it gives ends that key and stores another in its place, with all that the command asked for; where none
+    has, the key was not made, and the line may be given again; where the list does not tell, stop;
+  - a write refused before it was sent, as where the masker's certificates could not be read: its next step says that it was not made.
 - The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
   another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
   release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5

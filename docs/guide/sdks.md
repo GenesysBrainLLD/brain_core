@@ -333,12 +333,14 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   and Node's inspection prints `Secret [redacted]`; in Python, `repr` and `str` are redacted, and `json` and pickling refuse it. Once a
   value of 16 characters or more is wrapped, it is redacted from the client's refusals.
 - **A refusal** is one class, `GenesysBrainError`: its `code`, `status`, `action`, `retryable`, `detail`, `requestId`, and `nextStep`
-  (`request_id` and `next_step` in Python), the core's words, else its code's step, or its cause's, by the clients' tables; and `write`, of
-  a write that may have been made, what it was sent under. A refusal's body is read as the core's problem only where it is a JSON object
-  holding what the declaration asks of a problem, with the answer's status in its `status`. The client's own refusals, before the request or
-  of an answer it cannot take, carry a code of their own and no status: any other JSON object is `response_invalid`, not retryable, none of
-  its members kept. A body that is no JSON object -- a front's HTML page, an empty body -- is read by its status alone, and these two
-  refusals carry the answer's status: `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status.
+  (`request_id` and `next_step` in Python), the core's words, else its code's step, or its cause's, by the clients' tables; `problem`, what
+  the core answered, or the `issues` that the client found by itself in what it was given -- the `status` tells the two apart, null of a
+  refusal made before any request --; and `write`, of a write that may have been made, what it was sent under. A refusal's body is read as
+  the core's problem only where it is a JSON object holding what the declaration asks of a problem, with the answer's status in its
+  `status`. The client's own refusals, before the request or of an answer it cannot take, carry a code of their own and no status: any other
+  JSON object is `response_invalid`, not retryable, none of its members kept. A body that is no JSON object -- a front's HTML page, an empty
+  body -- is read by its status alone, and these two refusals carry the answer's status: `unavailable`, retryable, for a 5xx, and
+  `unexpected_answer` for any other status.
   `requestId` is what the answer's `GB-Request-Id` names, the id of that one HTTP request, by which whoever runs the installation finds its
   line in the log ([the installation's guide](../../deploy/README.md), section 7): give it with what you report. Every answer of the core and
   of the edge has one from 1.1 on, a success too. It is none on a refusal made before a request, where no answer came, and before a core of
@@ -350,12 +352,12 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   asked in clear may meet once it is written ([A 503 to be sent again](promises.md#a-503-to-be-sent-again)). A read is asked again where
   the step says so; some say to report the refusal, or to take a client of the core's release. A write that takes an
   Idempotency-Key is sent again under the one it had, with the id it had, a memory's or a message's: it is then the same write ([A request
-  sent twice](promises.md#a-request-sent-twice)). The refusal holds them, given by the call or minted by it, in `write`, by the names the
-  operation takes, with the speaker's zone, which is part of a write and a turn: `client.ingestMemory({ ...input, ...error.write })`, and in
-  Python `client.ingest_memory(**{**given, **error.write})`. A document's are in its stop. Where the write takes no key, as a deletion, there
-  is no `write`: look first at what is there. No search finds a memory that still waits to be indexed, so one that is not found may be there
-  all the same: look again later. A write refused before it was sent, as where the masker's certificates could not be read, has no `write`
-  either, and its next step says that it was not made.
+  sent twice](promises.md#a-request-sent-twice), which says for how long). The refusal holds them, given by the call or minted by it, in
+  `write`, by the names the operation takes, with the speaker's zone, which is part of a write and a turn: `client.ingestMemory({ ...input,
+  ...error.write })`, and in Python `client.ingest_memory(**{**given, **error.write})`. A document's are in its stop. Where the write takes no
+  key, as a deletion, there is no `write`: look first at what is there. No search finds a memory that still waits to be indexed, so one that
+  is not found may be there all the same: look again later. A write refused before it was sent, as where the masker's certificates could not
+  be read, has no `write` either, and its next step says that it was not made.
 
 - **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.3` or
   `genesysbrain-python/1.0.3`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns

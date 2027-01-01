@@ -583,7 +583,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A typed write refuses a record whose unit key or whose persons pass their bounds**, `400 records_invalid`: with the issue
   `key_too_long` where its unit key, as masked, passes 2,048 bytes, the key counting the values of its key's fields and the identities they
   name; with the issue `subjects_past_bound` where its type's personal values give one of its amounts, addresses or dates of birth to more
-  than 16 persons. Each issue names the record's path. A record a document's third stage extracts past either bound is not written.
+  than 16 persons. Each issue names a field of the record, the first of its key's that it states or the value's own, and the refusal's next
+  step says the bound. A record a document's third stage extracts past either bound is not written.
 - **Turning the records back on reads no document again**: each third stage reads the records' switch as it runs, so a version whose
   third stage ran while records were off has no extracted records until its document gets a next version.
 - **The hosted MCP's ingest is not idempotent**: each call mints a new idempotency key and memory id, so a host that calls it again after a

@@ -23,14 +23,16 @@ _DECLARED = {entry["python"]: entry["name"] for operation in OPERATIONS.values()
 
 class GenesysBrainError(Exception):
     """A refusal: the core's, by its problem, or the client's own (status None). `request_id` is the id its answer's GB-Request-Id names, by
-    which whoever runs the installation finds its line; None of a refusal no answer came with, or of a core of 1.0.x; `problem` the problem
-    as it sent it, each member the declaration names, `exhausted` whether the client spent its retries on it, `next_step` its code's step, or the client's own where it
-    knows more, None where there is none (step_of_code), and `document` where a document stopped, for a refusal of one of its
-    pages: a dict of sourceDoc, version, closes, page, memoryId, idempotencyKey, attempts, ingested, the pages admitted before it, speaker
-    and source, as the TypeScript SDK's DocumentStop names them; what ingest_document's resume takes. `write` is, of a write that may have
-    been made, a dict of what it was sent under by the operation's own keywords -- idempotency_key, memory_id or message, zone --, each given
-    by the caller or made by the call: given back beside the same input, client.ingest_memory(**{**given, **error.write}), it is the same
-    write, never a second; None of any other refusal."""
+    which whoever runs the installation finds its line; None of a refusal no answer came with, or of a core of 1.0.x. `problem` is what the
+    core answered, each member the declaration names, as it came; or, of an input that the client refuses by itself, the `issues` it found:
+    the status, None of a refusal made before any request, tells the two apart. `exhausted` is whether the client spent its retries on it;
+    `next_step` its code's step, or the client's own where it knows more, None where there is none (step_of_code); and `document` where a
+    document stopped, for a refusal of one of its pages: a dict of sourceDoc, version, closes, page, memoryId, idempotencyKey, attempts,
+    ingested, the pages admitted before it, speaker and source, as the TypeScript SDK's DocumentStop names them; what ingest_document's
+    resume takes. `write` is, of a write that may have been made, a dict of what it was sent under by the operation's own keywords --
+    idempotency_key, memory_id or message, zone --, each given by the caller or made by the call: given back beside the same input,
+    client.ingest_memory(**{**given, **error.write}), it is the same write, for as long as its operation keeps its key
+    (docs/guide/promises.md); None of any other refusal."""
 
     def __init__(self, code, action, retryable, title, status, detail=None, request_id=None, problem=None, exhausted=False, document=None, next_step=None, write=None):
         code, title = redact_json(code), redact_json(title)
