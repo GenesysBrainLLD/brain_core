@@ -408,3 +408,41 @@ test('@lesson a part whose records no time is left to mask is unread, told; an a
     const unsaid = await reading([section('a', [40]), section('b', [5])], { unquoting: true });
     assert.deepEqual([unsaid.read.length, unsaid.value!.inPart, unsaid.calls.length], [PART_RECORDS + 5, [0], 2]);
 });
+
+// @lesson -- red with a part given up with nobody told (`left`), or with a record that a half or a rest gives again kept beside the first (settled), in some order
+// of calls that no lesson above writes down.
+test('@lesson whatever fails, and whenever, the reading ends, with no fact twice and each in the text\'s order, the section of every one missing told, and no wait of its own left', async () => {
+    let seed = 17;
+    const drawn = (n: number): number => { seed = (seed * 48_271) % 2_147_483_647; return seed % n; };
+    const ended = { whole: 0, short: 0, failed: 0 };
+    for (let round = 0; round < 150; round += 1) {
+        const sections = Array.from({ length: 1 + drawn(6) }, (_, at) => Array.from({ length: 1 + drawn(4) }, (_passage, k) => passage(k + 1, 1, Array.from({ length: 1 + drawn(24) },
+            (_line, line) => Array.from({ length: 1 + drawn(drawn(20) === 0 ? 30 : 2) }, (_fact, fact) => `s${at}p${k}l${line}f${fact}`).join(' + ')).join('\n'))));
+        // Of a hundred calls, as many as a round draws fail, each in one of the ways there are; and in some rounds the provider is out of reach for a while, or takes few a minute.
+        const [failing, minute, from, until] = [drawn(2) * drawn(40), drawn(4) === 0 ? 5 + drawn(20) : Number.POSITIVE_INFINITY, drawn(200_000), drawn(2) * drawn(300_000)];
+        const taken: number[] = [];
+        const { value, error, left } = await reading(sections, {
+            bound: drawn(5) === 0 ? 30 + drawn(200) : 480, leftMs: 100_000 + drawn(400_000), speed: 30 + drawn(80), leadMs: drawn(2) * 5_000, triedAgain: drawn(2) === 0,
+            units: 50 + drawn(900), masking: drawn(20), masked: () => (drawn(60) === 0 ? new PartTooLate() : undefined),
+            of: (call) => {
+                if (call.at >= from && call.at < from + until) return { fails: new ModelCallRetryable({}, { cause: new Error('TEST refused') }), seconds: 0.3 };
+                while (taken.length > 0 && taken[0]! <= call.at - 60_000) taken.shift();
+                if (taken.length >= minute) return { fails: new ModelCallRetryable({ status: 429, retryAfterMs: 1_000 * (1 + drawn(40)) }), seconds: 0.2 };
+                taken.push(call.at);
+                const ways: readonly Fails[] = [{ fails: LEFT, seconds: 30 + drawn(200) }, { fails: new UnusableModelOutput(), seconds: 20 }, { fails: RATE, seconds: 1 }, { fails: new ModelCallRetryable({ status: 500 }), seconds: 2 },
+                    { fails: new ModelCallRetryable({}, { cause: new Error('TEST reset') }), seconds: 1 + drawn(90) }, { fails: new ModelCallRefused({ status: 400 }), seconds: 2 }];
+                return drawn(100) < failing ? ways[drawn(ways.length)]! : null;
+            },
+        });
+        assert.equal(left, 0, `round ${round}: no wait outlives the reading`);
+        if (value === undefined) { assert.ok(error instanceof Error); ended.failed += 1; continue; }
+        const facts = sections.flatMap((of, at) => factsIn([of]).map((fact) => `${at} ${fact}`));
+        const given = value.parts.flatMap(({ at, read }) => read.records.map((record) => `${at} ${record.statement}`));
+        const told = new Set([...value.unread, ...value.inPart].map(String));
+        const held = new Set(given);
+        assert.deepEqual(given, facts.filter((fact) => held.has(fact)), `round ${round}: each once, in the text's order`);
+        assert.deepEqual(facts.filter((fact) => !held.has(fact) && !told.has(fact.split(' ')[0]!)), [], `round ${round}: missing, and its section not told`);
+        if (told.size === 0) ended.whole += 1; else ended.short += 1;
+    }
+    assert.ok(ended.whole > 10 && ended.short > 30 && ended.failed > 2, `the control: the rounds end every way, ${JSON.stringify(ended)}`);
+});

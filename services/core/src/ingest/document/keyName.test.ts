@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { escapeLiterals, tier12Tag, tier3Tag } from '../../../../../packages/gbtag/src/index.ts';
+import { escapeLiterals, tagFormEnd, tier12Tag, tier3Tag } from '../../../../../packages/gbtag/src/index.ts';
 import { nameOfThing } from './keyName.ts';
 
 const PERSON = tier12Tag('PERSON', '29589470b07938db');
@@ -59,7 +59,7 @@ function stream(seed: number): () => number {
 
 // @lesson -- red with any part of the rule loosened: a name of the drawing is changed, or two things read as one.
 test('@lesson of 2,000 values drawn at random, none is changed but by what stands around its name, and no two are one that are not one thing', () => {
-    const random = stream(509);
+    const random = stream(7);
     const one = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)] as T;
     const some = (from: string, least: number, most: number) => Array.from({ length: least + Math.floor(random() * (most - least + 1)) }, () => one([...from])).join('');
     const word = () => one([() => some('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 1, 4), () => some('abcdefghijklmnopqrstuvwxyz', 2, 9), () => some('абвгдежзиклмн', 2, 8), () => some('αβγδεζηθ', 2, 6), () => some('東京都庁第会議', 1, 4), () => some('مشروعقلب', 2, 6), () => some('\u00e0\u00e9\u00ee\u00f5\u00fc\u00df\u00f1\u00e7', 1, 5)])();
@@ -75,16 +75,20 @@ test('@lesson of 2,000 values drawn at random, none is changed but by what stand
     const things = new Map<string, string>();
     let around = 0;
     for (let n = 0; n < 2_000; n += 1) {
-        // The name as the masked text writes it, and what its sentence writes around it: up to two pairs, and a stop past them or after a digit.
-        const name = escapeLiterals(one(named)().replace(/^\[(?=[A-Z]+_[0-9a-f_]+\]$)/u, '\u0000')).replace('\u0000', '[');
-        let written = name;
+        // The name, and what its sentence writes around it: up to two pairs, and a stop past them or after a digit. Then the two as the masked text writes
+        // them: a literal that reads as a tag's form, as a code between square brackets may, with its bracket escaped; a tag as it is.
+        const clear = one(named)();
+        const masked = (text: string): string => (tagFormEnd(clear, 0) === clear.length ? text : escapeLiterals(text));
+        const name = masked(clear);
+        let written = clear;
         for (let k = Math.floor(random() * 3); k > 0; k -= 1) {
             const [open, close] = one(pairs);
             if (/\p{Quotation_Mark}/u.test(open) && (written.includes(open) || written.includes(close))) continue;
             const inside = one(['', '', '', ' ']);
             written = `${open}${inside}${written}${inside}${close}`;
         }
-        if ((written !== name || /\p{N}$/u.test(name)) && random() < 0.4) written += one(['.', '.', '.', '。', ',', ';', ':']);
+        if ((written !== clear || /\p{N}$/u.test(clear)) && random() < 0.4) written += one(['.', '.', '.', '。', ',', ';', ':']);
+        written = masked(written);
         if (written !== name) around += 1;
         assert.equal(nameOfThing(written), name, `${JSON.stringify(written)} names ${JSON.stringify(name)}`);
         assert.equal(nameOfThing(name), name, `${JSON.stringify(name)} is written right`);
