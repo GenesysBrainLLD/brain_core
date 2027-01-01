@@ -215,10 +215,12 @@ test('@lesson `gb` says of a key whose making had no answer one step: to look fo
     front.cuts = () => false;
     const refused = JSON.parse((await gb(['--admin', 'keys', 'create', '--app', `app_${'a'.repeat(24)}`, '--spaces', spaceId, '--operations', 'ingest', '--out', file('refused')])).stdout) as { readonly code: string; readonly nextStep: string };
     assert.deepEqual([refused.code, refused.nextStep], ['app_not_found', PROBLEMS.app_not_found.nextStep]);
-    // Nor was one whose adoption waits for a read of the old key that had no answer.
+    // Nor was one that waits for a read of another that had no answer: the old key's, of an adoption, or the one the keychain holds.
     front.cuts = ({ method, path }) => method === 'GET' && /\/keys\/key_[0-9a-f]+$/u.test(path);
-    const unread = JSON.parse((await gb(['--admin', '--no-retry', 'keys', 'adopt', held.keyId, '--out', file('unread')])).stdout) as { readonly code: string; readonly nextStep: string };
-    assert.deepEqual([unread.code, unread.nextStep], ['transport_failed', UNMADE]);
+    for (const waits of [['keys', 'adopt', held.keyId, '--out', file('unread')], create]) {
+        const unread = JSON.parse((await gb(['--admin', '--no-retry', ...waits])).stdout) as { readonly code: string; readonly nextStep: string };
+        assert.deepEqual([unread.code, unread.nextStep], ['transport_failed', UNMADE], waits.join(' '));
+    }
 });
 
 /** What befalls a write's command once its first answer is lost and its next try finds the kept session ended: how many answers more are lost, none unless it is said, and what the front meets then. */
