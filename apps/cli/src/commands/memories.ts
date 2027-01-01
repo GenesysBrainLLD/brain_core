@@ -20,7 +20,7 @@ import { basename, dirname, join } from 'node:path';
 import { newVersionId } from '../../../../packages/client/src/document.ts';
 import { inClientForm, newDocumentId, newMemoryId, type DocumentVersion } from '../../../../packages/client/src/index.ts';
 import { DOCUMENT_VERSION, PDF_DOCUMENT_ID, SOURCES, SPEAKERS, pageListOf, selectorParts, type Source, type Speaker } from '../../../../packages/masker-wire/src/index.ts';
-import { ADMITTED_MEMBERS, STOP_MEMBERS, ingestDocumentTold } from '../../../../packages/sdk/src/client.ts';
+import { ADMITTED_MEMBERS, PAGE_TAKEN, STOP_MEMBERS, type DocumentCallOptions } from '../../../../packages/sdk/src/client.ts';
 import { GenesysBrainError, fieldsRefused, refusedHere, resumptionProblem, type DocumentStop, type JobAccepted } from '../../../../packages/sdk/src/index.ts';
 import { sortedJson, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { kebab, usage } from '../args.ts';
@@ -435,19 +435,23 @@ export const ingest: Handler<IngestPrepared> = {
                 let forget = false;
                 let over: GenesysBrainError | null = null;
                 const before = plan.stop?.ingested.at(-1)?.documentId;
+                // Of pages sent alone each is a version of its own: what becomes of one says nothing of the others.
+                const options: DocumentCallOptions = !whole ? run.options : {
+                    ...run.options,
+                    [PAGE_TAKEN]: (page) => {
+                        const why = pageForNobody(plan.sourceDoc, page, before);
+                        if (why !== null) throw (over = versionOver(why, page.number, pages.length));
+                    },
+                };
                 try {
-                    done = await ingestDocumentTold(run.client, {
+                    done = await run.client.ingestDocument({
                         projectId, spaceId, sourceDoc: plan.sourceDoc, ...(publish ? { publishToSpace: true } : {}), ...declared,
                         pages: pages.map((content, i) => ({ content, ...(plan.pages[i] as PlannedPage) })), ...(plan.version === undefined ? {} : { whole, version: plan.version }),
                         // Where a run stopped: the pages it knew admitted not sent again.
                         ...(plan.stop === null ? {} : { resume: plan.stop }),
                         // No retry asked for: one send a page, as one request a call.
                         ...(ctx.globals.has('no-retry') ? { maxAttempts: 1 } : {}),
-                    }, run.options, (page) => {
-                        // Of pages sent alone each is a version of its own: what becomes of one says nothing of the others.
-                        const why = whole ? pageForNobody(plan.sourceDoc, page, before) : null;
-                        if (why !== null) throw (over = versionOver(why, page.number, pages.length));
-                    });
+                    }, options);
                     forget = true;
                 } catch (error) {
                     if (error instanceof GenesysBrainError && error.document !== null && error.code === 'document_deleted') {

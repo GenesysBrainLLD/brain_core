@@ -144,7 +144,7 @@ export type DocumentIngest = {
     readonly send: (request: DocumentRequest) => Promise<DocumentAnswer>;
     /**
      * Told each page as it was accepted, before the next is sealed: what it throws ends the document there, and is the caller's own, no stop.
-     * The CLI's alone (packages/sdk/src/client.ts, ingestDocumentTold), which the Python twin has none of.
+     * The CLI's alone (packages/sdk/src/client.ts, PAGE_TAKEN), which the Python twin has none of.
      */
     readonly accepted?: (page: PageIngested) => void;
     /** The caller's wait, in milliseconds, before a retry. */
