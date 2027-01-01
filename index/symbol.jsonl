@@ -12035,7 +12035,7 @@
 {"name":"TextVocabulary","kind":"type","module":"services/masker/src/tags/vocabulary.ts","file":"services/masker/src/tags/vocabulary.ts","line":166,"exported":true}
 {"name":"Then","kind":"type","module":"packages/client/src/document.test.ts","file":"packages/client/src/document.test.ts","line":35,"exported":false}
 {"name":"Then","kind":"type","module":"packages/client/src/testing/vectors.ts","file":"packages/client/src/testing/vectors.ts","line":474,"exported":false}
-{"name":"Then","kind":"type","module":"tools/clients/lostWrites.test.ts","file":"tools/clients/lostWrites.test.ts","line":227,"exported":false}
+{"name":"Then","kind":"type","module":"tools/clients/lostWrites.test.ts","file":"tools/clients/lostWrites.test.ts","line":228,"exported":false}
 {"name":"Thing","kind":"interface","module":"tools/pins/things.ts","file":"tools/pins/things.ts","line":12,"exported":true}
 {"name":"Thing","kind":"type","module":"services/core/src/answer/releasedSteps.ts","file":"services/core/src/answer/releasedSteps.ts","line":170,"exported":false}
 {"name":"Thread","kind":"type","module":"tools/rehearsal/steps/standing.ts","file":"tools/rehearsal/steps/standing.ts","line":14,"exported":false}
@@ -16749,7 +16749,7 @@
 {"name":"ended","kind":"function","module":"tools/idp/oracle.ts","file":"tools/idp/oracle.ts","line":115,"exported":false}
 {"name":"ended","kind":"function","module":"tools/rehearsal/children.ts","file":"tools/rehearsal/children.ts","line":20,"exported":false}
 {"name":"ended","kind":"function","module":"tools/release/installation/write.ts","file":"tools/release/installation/write.ts","line":383,"exported":true}
-{"name":"endedAfterItsLoss","kind":"function","module":"tools/clients/lostWrites.test.ts","file":"tools/clients/lostWrites.test.ts","line":230,"exported":false}
+{"name":"endedAfterItsLoss","kind":"function","module":"tools/clients/lostWrites.test.ts","file":"tools/clients/lostWrites.test.ts","line":231,"exported":false}
 {"name":"endedAndSwept","kind":"function","module":"services/core/src/repositories/documentVersionOrder.test.ts","file":"services/core/src/repositories/documentVersionOrder.test.ts","line":403,"exported":false}
 {"name":"endedArrayTypesRead","kind":"function","module":"packages/db/src/index.ts","file":"packages/db/src/index.ts","line":757,"exported":false}
 {"name":"endedAtTheCore","kind":"function","module":"apps/cli/src/adminSession.ts","file":"apps/cli/src/adminSession.ts","line":169,"exported":false}
