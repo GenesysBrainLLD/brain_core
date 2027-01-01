@@ -9,7 +9,7 @@ export { projectDocument } from './served.ts';
 export {
     ANSWER_DOWN, ANSWER_MODEL_WAIT, COPIES_PAST_MOST, EDGE_DETAILS, QUESTION_REFUSED,
     BOUNDARY_CODES, CLIENT_PROBLEMS, CLIENT_STEPS, CORE_DETAILS, EDGE_CODES, MCP_REFUSALS, NOT_ON_THE_WIRE, PROBLEMS, PROFILE_ADD, TOOL_REFUSALS, jsonPointer, problemOf, problemType, schemaIssueList, toolArgumentsStep,
-    unknownParameter, type Action, type ClientCause, type ClientProblemCode, type ClientProblemSpec, type McpRefusal, type NamedSchemaIssue, type ProblemCode, type ProblemSpec, type SchemaIssueText, type ToolRefusalCode,
+    unknownParameter, waits, type Action, type ClientCause, type ClientProblemCode, type ClientProblemSpec, type McpRefusal, type NamedSchemaIssue, type ProblemCode, type ProblemSpec, type SchemaIssueText, type ToolRefusalCode,
 } from './problems.ts';
 export { atPlace, unknownMember } from './jsonSchema.ts';
 export { heldWords, wordsHeld } from './heldWords.ts';

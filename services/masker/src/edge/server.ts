@@ -25,7 +25,7 @@ import { PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH } from '../envelope/payload.t
 import type { EdgeRoute } from '../log/events.ts';
 import type { MaskerLogger } from '../log/maskerLogger.ts';
 import type { DeadlineTimer } from '../server/scheduler.ts';
-import { DEADLINE_PASSED, EDGE_RETRY_AFTER_SECONDS, invalidRequest, problem, unavailable, write, type EdgeAnswer } from './answers.ts';
+import { DEADLINE_PASSED, invalidRequest, problem, unavailable, write, type EdgeAnswer } from './answers.ts';
 import type { EdgeCore } from './core.ts';
 import { createEdgeLimits, EDGE_LIMITS, type EdgeLimitValues } from './limits.ts';
 import { idempotencyKeyOf, namesEndUser, pageOf, presentedCredential, readEdgeIdentityList, readEdgeIngest, readEdgeSearch, refusedMedia, repeatedField } from './request.ts';
@@ -275,7 +275,7 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
     async function answer(req: IncomingMessage, signal: AbortSignal, invite: () => void, lengthen: () => void, at: Target): Promise<{ readonly answer: EdgeAnswer; readonly route: EdgeRoute; readonly coreCalls: number }> {
         const { path, query, own } = at;
         const none = (answered: EdgeAnswer, route: EdgeRoute = 'no_route') => ({ answer: own(answered), route, coreCalls: 0 });
-        if (stopping) return none({ ...unavailable(), headers: { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS), connection: 'close' } });
+        if (stopping) return none(problem('unavailable', {}, { connection: 'close' }));
         const repeated = repeatedField(req);
         if (repeated !== null) return none(repeated);
         const limited = limits.beforeAdmission(req.socket.remoteAddress ?? '');

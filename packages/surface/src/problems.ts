@@ -238,6 +238,9 @@ export const PROBLEMS = Object.freeze({
 
 export type ProblemCode = keyof typeof PROBLEMS;
 
+/** Whether a code's step has its caller wait for the answer's Retry-After: each refusal of it then carries one, at the core's door and at the edge's. */
+export const waits = (code: ProblemCode): boolean => PROBLEMS[code].nextStep.includes('Retry-After');
+
 /**
  * THE REFUSALS OF AN OPENED TOOL: a call it cannot read, or that names what the memory does not hold, is answered 200, `{ error }`, in words
  * written for a model; beside them, for a program, `code`, the problem table's where one says it, and `nextStep`, the step a call's caller

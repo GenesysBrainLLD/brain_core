@@ -183,9 +183,6 @@ export const TICKET_LIFETIME_SECONDS = 300;
 /** The longest deadline a route may give a request of its own (Handler.extendedDeadlineMs): a search's or a chat turn's that asks for an answer or its reason. */
 export const LONGEST_DEADLINE_MS = ANSWER_REQUEST_MS;
 
-/** The seconds a 503 asks a client to wait before it asks again. Provisional, as the deadline is. */
-export const RETRY_AFTER_SECONDS = 5;
-
 /** The longest query a request may carry, in bytes as it came: a route declares a few short parameters. Provisional. */
 export const MAX_QUERY_BYTES = 2_048;
 
@@ -238,7 +235,7 @@ export function answerSeverity(status: number): LogSeverity {
 }
 
 /** The answer for a request whose deadline passed before its route answered. */
-export const DEADLINE_ANSWER: RouteAnswer = Object.freeze(problem('deadline_exceeded', {}, { 'retry-after': String(RETRY_AFTER_SECONDS) }));
+export const DEADLINE_ANSWER: RouteAnswer = Object.freeze(problem('deadline_exceeded'));
 
 /** The answer for a request whose deadline passed before its body had arrived: its client's slowness, its connection closed. */
 export const RECEIPT_TIMEOUT_ANSWER: RouteAnswer = Object.freeze(problem('request_timeout', {}, { connection: 'close' }));

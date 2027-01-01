@@ -8,9 +8,9 @@ import type { ServerResponse } from 'node:http';
 import { REQUEST_ID_HEADER } from '../../../../packages/line-writer/src/index.ts';
 import type { MarkRefusal } from '../../../../packages/masker-wire/src/index.ts';
 import { markIssue } from '../../../../packages/surface/src/payloadForms.ts';
-import { PROBLEMS, problemOf, type ProblemCode } from '../../../../packages/surface/src/problems.ts';
+import { PROBLEMS, problemOf, waits, type ProblemCode } from '../../../../packages/surface/src/problems.ts';
 
-/** The seconds a client waits before asking again, with a 503 of the edge's: its model busy, its table full, its core unavailable. Provisional. */
+/** The seconds a client waits before asking again, where a refusal's step has it wait and nothing says how long: a model busy, a core unavailable, a deadline, a rekeying. Provisional. */
 export const EDGE_RETRY_AFTER_SECONDS = 5;
 
 /**
@@ -47,17 +47,18 @@ export type EdgeAnswer = {
 /** Whether a text is a code of the table. */
 export const isProblemCode = (code: unknown): code is ProblemCode => typeof code === 'string' && Object.hasOwn(PROBLEMS, code);
 
-/** The problem of `code`, with its extras and headers. */
+/** The problem of `code`, with its extras and headers: one whose step has its caller wait for a Retry-After carries one, by the table (waits). */
 export function problem(code: ProblemCode, extras: EdgeExtras = {}, headers?: Readonly<Record<string, string>>): EdgeAnswer {
     const body = { ...problemOf(code), ...extras };
-    return { status: body.status, body, problem: code, ...(headers === undefined ? {} : { headers }) };
+    const sent = waits(code) ? { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS), ...headers } : headers;
+    return { status: body.status, body, problem: code, ...(sent === undefined ? {} : { headers: sent }) };
 }
 
 /** A 503 a retry may answer, with the seconds to wait. */
-export const unavailable = (refusal?: string, extras: EdgeExtras = {}): EdgeAnswer => ({ ...problem('unavailable', extras, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) }), ...(refusal === undefined ? {} : { refusal }) });
+export const unavailable = (refusal?: string, extras: EdgeExtras = {}): EdgeAnswer => ({ ...problem('unavailable', extras), ...(refusal === undefined ? {} : { refusal }) });
 
 /** The 503 of a request whose deadline passed, with the seconds to wait. */
-export const DEADLINE_PASSED: EdgeAnswer = Object.freeze(problem('deadline_exceeded', {}, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) }));
+export const DEADLINE_PASSED: EdgeAnswer = Object.freeze(problem('deadline_exceeded'));
 
 /** The 400 of a request wrong in the issues given. */
 export const invalidRequest = (issues: readonly EdgeIssue[]): EdgeAnswer => problem('invalid_request', { issues });

@@ -192,7 +192,18 @@ export const SURFACE: Declaration = {
             },
         },
         responses: {
-            Problem: { description: 'A refusal: application/problem+json (RFC 9457).', headers: REQUEST_NAMED, content: { 'application/problem+json': { schema: common.Problem } } },
+            Problem: {
+                description: 'A refusal: application/problem+json (RFC 9457).',
+                headers: {
+                    ...REQUEST_NAMED,
+                    'Retry-After': {
+                        description: 'With a refusal whose nextStep names it, as 429 rate_limited, 409 space_rekeying and a 503 to be asked again: the seconds to wait before the same '
+                            + 'request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.',
+                        schema: z.number().int().min(0),
+                    },
+                },
+                content: { 'application/problem+json': { schema: common.Problem } },
+            },
             // The boundary's common response, its codes the problem table's list itself: never typed again. The core's
             // boundary alone: the edge is the masker's, whose common errors are EdgeProblem's below.
             BoundaryProblem: {

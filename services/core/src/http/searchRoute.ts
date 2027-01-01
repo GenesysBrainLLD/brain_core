@@ -29,7 +29,7 @@ import { problem, refused } from './problem.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
 import { createSealedRead, type SealedReadOptions } from './sealedRead.ts';
-import { RETRY_AFTER_SECONDS, type Handler, type RouteAnswer } from './server.ts';
+import type { Handler, RouteAnswer } from './server.ts';
 import { ANSWER_DOWN, ANSWER_MODEL_WAIT } from '../../../../packages/surface/src/index.ts';
 import type { PayloadName } from '../../../../packages/surface/src/payloadForms.ts';
 
@@ -85,7 +85,7 @@ export function readFailure(error: unknown, now: () => number, of: PayloadName, 
  */
 export function answerFailure(error: unknown, now: () => number, of: PayloadName = 'search'): RouteAnswer {
     if (error instanceof MaskerRefused && (error.refusal === 'model_unavailable' || error.refusal === 'model_deferred')) {
-        return { ...problem('unavailable', { detail: ANSWER_MODEL_WAIT }, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal: error.refusal } };
+        return { ...problem('unavailable', { detail: ANSWER_MODEL_WAIT }), outcome: { refusal: error.refusal } };
     }
     if (error instanceof MaskerRefused && ((MODEL_REFUSALS as readonly string[]).includes(error.refusal) || refusalKind(error.refusal).kind === 'defect')) {
         return { ...problem('answer_unavailable', { detail: ANSWER_DOWN }), outcome: { maskerRefusal: error.refusal } };

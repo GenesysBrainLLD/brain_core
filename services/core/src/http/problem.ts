@@ -10,7 +10,7 @@
 
 import { Buffer } from 'node:buffer';
 import type { EnvelopeRefusal } from '../../../../packages/seal/src/index.ts';
-import { problemOf, schemaIssueList, type ProblemCode, type SchemaIssueText } from '../../../../packages/surface/src/index.ts';
+import { problemOf, schemaIssueList, waits, type ProblemCode, type SchemaIssueText } from '../../../../packages/surface/src/index.ts';
 
 /**
  * The codes of the issues the core writes itself, each the outcome's reason of an invalid_request whose first issue it is: the boundary's, the
@@ -82,10 +82,17 @@ export const MAX_ISSUE_TEXT = 200;
 /** The most bytes of JSON an answer's issues hold. */
 export const MAX_ISSUES_BYTES = 2048;
 
-/** The problem of `code`, with its extras; `headers` beside it -- Allow, Retry-After, WWW-Authenticate. */
+/** The seconds a refusal has its client wait before it asks again, where nothing says how long. Provisional, as the deadline is. */
+export const RETRY_AFTER_SECONDS = 5;
+
+/**
+ * The problem of `code`, with its extras; `headers` beside it -- Allow, WWW-Authenticate, a Retry-After longer than the boundary's --: one whose step
+ * has its caller wait for a Retry-After carries one, by the table (packages/surface, waits).
+ */
 export function problem(code: ProblemCode, extras: ProblemExtras = {}, headers?: Readonly<Record<string, string>>): ProblemAnswer {
     const body = { ...problemOf(code), ...extras };
-    return { status: body.status, body, ...(headers === undefined ? {} : { headers }) };
+    const sent = waits(code) ? { 'retry-after': String(RETRY_AFTER_SECONDS), ...headers } : headers;
+    return { status: body.status, body, ...(sent === undefined ? {} : { headers: sent }) };
 }
 
 /** A route's refusal: the problem of `code`, and the outcome a log line will hold, the request's own reason, never the wire's. */

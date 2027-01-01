@@ -16,7 +16,7 @@ import { keyProofOf, newTestKey } from '../../../../packages/seal/src/testing/si
 import { bearerSecretHash } from '../bearer/bearerSecret.ts';
 import { apiKeyWorld } from '../repositories/testing/apiKeyWorld.ts';
 import { insertEdgeChild } from '../repositories/testing/edgeCredentials.ts';
-import { RETRY_AFTER_SECONDS } from './server.ts';
+import { RETRY_AFTER_SECONDS } from './problem.ts';
 import { servedDeclaration } from './surface.ts';
 import { ORIGIN, refusal, rows, startHarness, type Harness, type Reply } from './testing/harness.ts';
 import { heldWaiters } from '../repositories/testing/waits.ts';
