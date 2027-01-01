@@ -144,6 +144,21 @@ export function rpcRefusal(answer: EdgeAnswer, id?: unknown): EdgeAnswer {
     return { ...answer, ...rpcError(answer.status, id, rpc, { message: problemOf(code).title, nextStep: sentAgain(answer, code) }, { code, ...(issues === undefined ? {} : { issues }) }) };
 }
 
+/**
+ * An answer of the hosted MCP's that refuses -- JSON-RPC's error, or a tool's result -- with the request's id in it, `requestId`, beside what it
+ * says: an MCP's host shows neither its person nor its model the header every answer names it by. Any other answer as it is.
+ */
+export function rpcNamed(answer: EdgeAnswer, requestId: string): EdgeAnswer {
+    if (answer.rpc !== true) return answer;
+    const body = answer.body as Readonly<Record<string, unknown>>;
+    const error = body.error as { readonly data?: object } | undefined;
+    if (error !== undefined) return { ...answer, body: { ...body, error: { ...error, data: { ...error.data, requestId } } } };
+    const result = body.result as { readonly isError?: unknown; readonly content?: ReadonlyArray<{ readonly text: string }> } | undefined;
+    if (result?.isError !== true) return answer;
+    const content = result.content!.map(({ text, ...part }) => ({ ...part, text: JSON.stringify({ ...JSON.parse(text) as object, requestId }) }));
+    return { ...answer, body: { ...body, result: { ...result, content } } };
+}
+
 /** A header's value as sent: MCP-Protocol-Version's and Mcp-Method's, which the transport takes in no other form. */
 const headerValue = (headers: IncomingHttpHeaders, name: string): string | undefined => (typeof headers[name] === 'string' ? headers[name] : undefined);
 

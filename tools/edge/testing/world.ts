@@ -171,7 +171,7 @@ export type EdgeWorld = {
     /** A request to the edge, by its name over TLS: its answer whole, a refusal held to the declaration of `operationId` when given. */
     request(method: string, path: string, init?: { readonly bearer?: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: unknown; readonly rawBody?: string | Buffer; readonly operationId?: string }): Promise<EdgeReply>;
     /** A request as bytes, for what Node's client would not send: two Host fields, two Authorization fields. */
-    raw(bytes: Buffer): Promise<{ readonly statusLine: string; readonly text: string }>;
+    raw(bytes: Buffer): Promise<{ readonly statusLine: string; readonly head: string; readonly text: string }>;
     /**
      * A request's head sent alone on a TLS socket of its own, `expect: 100-continue` among its fields, as a client that waits to be invited:
      * its body sent once the edge answers 100 Continue, never before. The interim answers' status lines, whether the body was sent, and the
@@ -401,6 +401,25 @@ export async function edgeWorld(t: TestContext, options: {
     const edgePort = masker.edge?.port ?? 0;
     const declared = declaredCodes();
 
+    /**
+     * Every answer held to its request's id, whatever was asked: one of the id's form, which leads to one line of the masker's, the answer's. At
+     * /mcp a refusal says it too, whose host shows nobody a header: held to the same id, and given back without it, so that a lesson compares
+     * what was refused and not which request it was.
+     */
+    const named = (reply: EdgeReply, path: string): EdgeReply => {
+        const requestId = String(reply.headers['gb-request-id']);
+        assert.match(requestId, /^req_[0-9a-f]{24}$/, `${path}: ${reply.status}`);
+        assert.equal(maskerLines.filter((line) => line.includes('"masker_edge_answered"') && line.includes(`trace":"${requestId.slice(4)}`)).length, 1, `${path}: one line under ${requestId}`);
+        const { error, result } = (reply.body ?? {}) as { readonly error?: { readonly data: Record<string, unknown> }; readonly result?: { readonly isError?: unknown; readonly content: ReadonlyArray<{ readonly text: string }> } };
+        if (!path.startsWith('/mcp') || (error === undefined && result?.isError !== true)) return reply;
+        const unnamed = (said: Record<string, unknown>) => {
+            const { requestId: id, ...rest } = said;
+            assert.equal(id, requestId, `the refusal's own request: ${reply.text}`);
+            return rest;
+        };
+        return { ...reply, body: { ...reply.body as object, ...(error === undefined ? { result: { ...result, content: result!.content.map((part) => ({ ...part, text: JSON.stringify(unnamed(JSON.parse(part.text) as Record<string, unknown>)) })) } }
+            : { error: { ...error, data: unnamed(error.data) } }) } };
+    };
     const request: EdgeWorld['request'] = async (method, path, init = {}) => {
         const body = init.rawBody !== undefined ? Buffer.from(init.rawBody) : init.body === undefined ? undefined : Buffer.from(JSON.stringify(init.body), 'utf8');
         const headers = {
@@ -408,7 +427,7 @@ export async function edgeWorld(t: TestContext, options: {
             ...(init.bearer === undefined ? {} : { authorization: `Bearer ${init.bearer}` }),
             ...init.headers,
         };
-        const reply = await sendTo(edgePort, edgeAuthority.certificate, method, path, headers, body);
+        const reply = named(await sendTo(edgePort, edgeAuthority.certificate, method, path, headers, body), path);
         if (reply.status >= 400 && init.operationId !== undefined) {
             assert.equal(reply.headers['content-type'], 'application/problem+json', reply.text);
             const answered = reply.body as { readonly code?: string };
@@ -426,7 +445,7 @@ export async function edgeWorld(t: TestContext, options: {
         let out = '';
         socket.on('data', (chunk: Buffer) => { out += chunk.toString('utf8'); });
         socket.on('error', reject);
-        socket.on('close', () => resolve({ statusLine: out.split('\r\n')[0] ?? '', text: out.split('\r\n\r\n').slice(1).join('\r\n\r\n') }));
+        socket.on('close', () => resolve({ statusLine: out.split('\r\n')[0] ?? '', head: (out.split('\r\n\r\n')[0] ?? '').replaceAll('\r', ''), text: out.split('\r\n\r\n').slice(1).join('\r\n\r\n') }));
     });
     const continued: EdgeWorld['continued'] = (head, body) => new Promise((resolve, reject) => {
         const socket = connectTls({ host: '127.0.0.1', port: edgePort, servername: EDGE_HOST, ca: edgeAuthority.certificate }, () => socket.write([...head, '', ''].join('\r\n')));

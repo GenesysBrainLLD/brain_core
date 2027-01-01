@@ -826,7 +826,7 @@ type RpcRead = { readonly status: number; readonly fields: Readonly<Record<strin
 
 /** The step of a refusal at /mcp the same request may be sent again after, and of a failure's, in the server's own words: its host holds no Idempotency-Key (hostedWrites.test.ts). */
 const SENT_AGAIN = `Send the request again in ${EDGE_RETRY_AFTER_SECONDS} seconds: if it was a write, nothing was written.`;
-const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.';
+const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId.';
 const stepAt = (code: keyof typeof PROBLEMS): string => (code === 'unavailable' || code === 'deadline_exceeded' ? SENT_AGAIN : code === 'internal' ? FAILED : PROBLEMS[code].nextStep);
 
 /**
@@ -853,7 +853,13 @@ function answersIn(bytes: Buffer): RpcRead[] {
         const fields = Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf(':')).toLowerCase(), line.slice(line.indexOf(':') + 1).trim()]));
         const length = Number(fields['content-length'] ?? 0);
         const text = bytes.subarray(end + 4, end + 4 + length).toString('utf8');
-        answers.push({ status: Number(statusLine.split(' ')[1]), fields, body: text === '' ? undefined : JSON.parse(text) });
+        // A refusal's own request, the answer's: held to its header and left out, as the world's request leaves it out.
+        const body = text === '' ? undefined : JSON.parse(text, function (name, value: unknown) {
+            if (name !== 'requestId') return value;
+            assert.equal(value, fields['gb-request-id'], text);
+            return undefined;
+        }) as unknown;
+        answers.push({ status: Number(statusLine.split(' ')[1]), fields, body });
         at = end + 4 + length;
     }
     return answers;

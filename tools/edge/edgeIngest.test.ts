@@ -475,6 +475,25 @@ test('two Host fields, or two Authorization fields, are 400 before anything else
     assert.match(once.statusLine, / 202 /, once.text);
 });
 
+// @lesson -- red with what Node's parser refuses at the edge left to Node, or an Expect it does not meet answered with no line (edge/server.ts,
+// clientError and checkExpectation): an answer with no id, or an id that leads nowhere. Every other answer's id and line are held by the
+// world itself, at each request of these suites (testing/world.ts, named).
+test('@lesson a request the edge never handles -- a head of no form, one past its bound, an expectation it does not meet -- is answered with an id as any other, which leads to its one line: no route, its status, no call', WAITS, async (t) => {
+    const world = await edgeWorld(t, { double: DOUBLE });
+    const head = (fields: readonly string[]) => Buffer.from([`GET /v1/openapi.json HTTP/1.1`, `host: ${EDGE_HOST}`, ...fields, 'connection: close', '', ''].join('\r\n'), 'latin1');
+    for (const [what, bytes, status, problem] of [
+        ['a head of no form', Buffer.from('NO HTTP AT ALL\r\n\r\n'), 400, undefined], ['a header of no form', head(['x-a: \u0007']), 400, undefined],
+        ['a head past its bound', head([`x-a: ${'a'.repeat(16 * 1024)}`]), 431, undefined], ['an expectation unmet', head(['expect: 200-ok']), 417, 'expectation_failed'],
+    ] as const) {
+        const { statusLine, head: answered } = await world.raw(bytes);
+        const id = /^gb-request-id: (req_[0-9a-f]{24})$/imu.exec(answered)?.[1] ?? 'none';
+        const lines = world.maskerLines.map((line) => JSON.parse(line) as Record<string, unknown>).filter((line) => String(line['logging.googleapis.com/trace']).startsWith(id.slice(4)));
+        assert.deepEqual([statusLine.split(' ')[1], lines.length, lines[0]?.message, lines[0]?.route, lines[0]?.status, lines[0]?.problem, lines[0]?.coreCalls],
+            [String(status), 1, 'masker_edge_answered', 'no_route', status, problem, 0], `${what}: ${answered}`);
+    }
+    assert.equal(world.calls.length, 0);
+});
+
 test('@lesson GB-End-User names an end user of an API key\'s app, and no edge credential is a key: at the REST edge, whatever its value -- an end user\'s id, empty, of no grammar, sent twice --, the core\'s own 400 invalid_request, its issue end_user_of_a_key, on the ingest and the search by curl, a job\'s state and the Spaces, before any byte of the body, any call and any statement, nothing written, the line naming it as the edge\'s other refusals; the same requests without it the control', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer, mother } = await world.child();
