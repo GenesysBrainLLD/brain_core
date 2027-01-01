@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { MASKER_REFUSALS, MAX_PAGE_NUMBER, type MaskerRefusal } from '../../../../packages/masker-wire/src/index.ts';
 import { envelopePlaintext } from '../../../../packages/seal/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../../../packages/seal/src/testing/ids.ts';
@@ -167,7 +168,8 @@ test('the consent is the envelope\'s, its mode alone, and for an ingest `masked`
     assert.equal(consent({ mode: 'clear' }), 'consent_not_given');
     // A member beside the mode, a model among them, or a consent of no form: refused by the reader, at its place, before the opening.
     for (const invalid of [null, 'masked', [], {}, { mode: 'open' }, { mode: 'clear', model: 'some-model' }, { mode: 'masked', model: 'm' }, { mode: 'masked', extra: 1 }, { mode: 'clear', model: 7 }, { mode: 'clear', extra: 1 }]) {
-        assert.equal(consent(invalid), 'consent_invalid', JSON.stringify(invalid));
+        assert.throws(() => admit(world, world.envelope({ header: { consent: invalid } })), (error: unknown) => error instanceof MaskerRefused && error.code === 'consent_invalid'
+            && isDeepStrictEqual(error.issues, [{ path: '/consent', code: 'consent_invalid' }]), JSON.stringify(invalid));
     }
     assert.equal(consent({ mode: 'masked' }), 'admitted');
     assert.equal(refusalOf(() => admit(world, world.envelope({ header: { idk: undefined } }))), 'idempotency_key_missing');

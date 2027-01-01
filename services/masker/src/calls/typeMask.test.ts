@@ -82,14 +82,15 @@ test('@lesson what a type\'s text was read as is told by where its words stand i
 // learn of a name, by writing it in one, that some Space of the project holds it, as a firm where the model reads a person.
 test('@lesson what a type\'s text was read as is what the model read in it, whatever the project holds that name as, or whether it holds it', async () => {
     const world = await sealedWorld();
-    const deps = { ...depsOf(world), ner: nerDouble({ names: [...READS, nameOf('odalys venn', 'PERSON')] }) };
-    const asked = [{ text: 'An item Odalys Venn surveys.' }, { identifiers: ['odalys_venn'] }] as const;
+    const deps = { ...depsOf(world), ner: nerDouble({ names: [...READS, nameOf('odalys venn', 'PERSON'), nameOf('[REDACTED] Odalys Venn', 'PERSON')] }) };
+    // Read whole, in a name of a list, and as what is left of a reading that reaches over a tag.
+    const asked = [{ text: 'An item Odalys Venn surveys.' }, { identifiers: ['odalys_venn'] }, { text: 'Of [REDACTED] Odalys Venn alone.' }] as const;
     const { answer } = await typeMask(callOf(world, asked), deps, signal());
-    assert.deepEqual(answer.read, [{ at: 0, as: 'PERSON', start: 8, end: 19 }, { at: 1, as: 'PERSON', item: 0 }]);
+    assert.deepEqual(answer.read, [{ at: 0, as: 'PERSON', start: 8, end: 19 }, { at: 1, as: 'PERSON', item: 0 }, { at: 2, as: 'TAG', start: 3, end: 13 }, { at: 2, as: 'PERSON', start: 14, end: 25 }]);
     const id = /\[PERSON_([0-9a-f]{16})\]/u.exec((answer.derived[0] as { readonly masked: string }).masked)![1]!;
     for (const type of ['PERSON', 'ORGANIZATION', 'LOCATION'] as const) {
         const held = await typeMask({ ...callOf(world, asked), knownIdentities: [{ id, type }] }, deps, signal());
-        assert.ok((held.answer.derived[0] as { readonly masked: string }).masked.includes(`[${type}_${id}]`), 'the control: masked as the project holds it');
+        for (const at of [0, 2]) assert.ok((held.answer.derived[at] as { readonly masked: string }).masked.includes(`[${type}_${id}]`), 'the control: masked as the project holds it');
         assert.deepEqual(held.answer.read, answer.read, `held as ${type}`);
     }
 });
