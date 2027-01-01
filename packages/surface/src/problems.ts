@@ -50,7 +50,7 @@ export const PROBLEMS = Object.freeze({
         'Ask again after Retry-After, a write under the same Idempotency-Key, which makes it the same write.'),
     internal: spec(500, 'none', false, 'Internal error',
         'Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its '
-            + 'requestId, where the refusal names one.'),
+            + "requestId, the id its answer's GB-Request-Id names."),
     // The credential.
     unauthorized: spec(401, 'reauthenticate', false, 'Unauthorized',
         'Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown.'),
@@ -229,7 +229,8 @@ export const PROBLEMS = Object.freeze({
     account_not_found: spec(404, 'none', false, 'No person of the project, and no writer of it, under this subject',
         'Name a person or a writer of the project by her subject.'),
     person_request_not_found: spec(404, 'none', false, "No request of the person's under this id",
-        "Name a request by the requestId its asking gave: its asker's own, or one the project's open requests list (listPersonRequests)."),
+        "Name a person's request by the requestId the answer to its asking holds (askErasure, askVeto), never an answer's GB-Request-Id: its asker's own, or one the "
+            + "project's open requests list (listPersonRequests)."),
     person_request_closed: spec(409, 'fix_request', false, 'The request is closed already',
         'Read its state (getPersonRequest): a new request asks again (askErasure, askVeto).'),
     unavailable: spec(503, 'retry', true, 'Unavailable', 'Ask again after Retry-After: a write sent again as it was, under the same Idempotency-Key, is the same write.'),
@@ -447,8 +448,13 @@ export const againWhen = (code: string, wait: string): string => (code === 'spac
 export const LOOK_FOR_A_WRITE = 'look for what it says with genesysbrain_search in its Space: found, it need not be written again; not found, it may still be '
     + 'waiting to be indexed, so look again later, or stop and tell your person before any other call of genesysbrain_ingest';
 
-/** What `internal` has a host do at both MCP servers: the table's step names an Idempotency-Key, which no tool of theirs takes. */
-export const INTERNAL_AT_A_TOOL = 'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.';
+/** What `internal` has a host do at both MCP servers: the table's step names an Idempotency-Key, which no tool of theirs takes, and a header, which no host shows. */
+export const INTERNAL_AT_A_TOOL = 'Ask again later; if it persists, report it to the operator with its requestId.';
+
+/** What a failure of the command line's own has its caller do, and one of its MCP server's: no answer came with an id to report it by. */
+export const FAILED_HERE = 'Run it again, a write under the same Idempotency-Key, which makes it the same write; if it fails again, report it with the line it printed, '
+    + "since the failure is the command line's own and no request's id names it.";
+export const FAILED_AT_A_TOOL = "Call it again; if it fails again, report it with its message, since the failure is this server's own and no request's id names it.";
 
 /**
  * A refusal of the MCP protocol: its message, which names nothing the host wrote, and the host's next step, the protocol's own, which an

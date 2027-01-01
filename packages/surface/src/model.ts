@@ -54,6 +54,8 @@ export type Parameter = {
 };
 
 export type Header = { readonly description?: string; readonly schema: z.ZodType };
+/** The headers of an answer, by their names: each written there, or the components' by its pointer. */
+export type Headers = Readonly<Record<string, Header | Reference>>;
 
 export type MediaType = { readonly schema: z.ZodType };
 
@@ -71,7 +73,7 @@ export type Reply = {
 
 export type Response = {
     readonly description: string;
-    readonly headers?: Readonly<Record<string, Header>>;
+    readonly headers?: Headers;
     readonly content?: Readonly<Record<string, MediaType>>;
     readonly 'x-gb-reply'?: Reply;
 };
@@ -207,6 +209,7 @@ export type Declaration = {
     readonly components: {
         readonly securitySchemes: Readonly<Record<string, SecurityScheme>>;
         readonly parameters: Readonly<Record<string, Parameter>>;
+        readonly headers: Readonly<Record<string, Header>>;
         readonly responses: Readonly<Record<string, Response | BoundaryResponse>>;
         readonly schemas: Readonly<Record<string, z.ZodType>>;
     };

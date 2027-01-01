@@ -28,6 +28,8 @@ export const ERASURE_ID = /^era_[a-f0-9]{32}$/;
 
 /** A person's request's id: 'req_' and 24 lowercase hex, minted at its asking, naming no one. */
 export const PERSON_REQUEST_ID = /^req_[a-f0-9]{24}$/;
+/** The id of an HTTP request, as its answer's GB-Request-Id names it (packages/line-writer/src/requestId.ts): of a person's request's form, and none. */
+export const REQUEST_ID = PERSON_REQUEST_ID;
 
 /** A closing grant's id: 'grt_' and 24 lowercase hex, minted at its creation, naming no one. */
 export const CLOSING_GRANT_ID = /^grt_[a-f0-9]{24}$/;

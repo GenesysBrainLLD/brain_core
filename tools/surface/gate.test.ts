@@ -238,9 +238,9 @@ test('the boundary\'s common response taken out, or not a problem of the table, 
     assert.deepEqual(linesWith(checkSurface({ declaration: HONEST, committed: emissionsOf(HONEST), outcomes: WORKER_OUTCOMES }), BOUNDARY_LINE), []);
 });
 
-test('the boundary\'s common response declares its two headers, Allow and Retry-After, each of its type: either taken out, or of another type, is red on the declaration and on every document that holds it', () => {
+test('the boundary\'s common response declares its request\'s id, as every answer, and two headers of its own, Allow and Retry-After, each of its type: either taken out, or of another type, is red on the declaration and on every document that holds it', () => {
     const declared = commonResponse(structuredClone(HONEST) as Mutable).headers as JsonObject;
-    assert.deepEqual(Object.keys(declared), ['Allow', 'Retry-After']);
+    assert.deepEqual(Object.keys(declared), ['GB-Request-Id', 'Allow', 'Retry-After']);
     const headerLine = (name: string, type: string) => `${BOUNDARY_LINE} declares no header ${name} of type ${type}: a client reads it of a refusal of the boundary's, Allow with a 405 and Retry-After with a 503`;
     const withoutAllow = problemsOf((d) => { delete (commonResponse(d).headers as JsonObject).Allow; });
     assert.deepEqual(linesWith(withoutAllow, 'declares no header'), HOLDERS.map((source) => `${source}: ${headerLine('Allow', 'string')}`));
