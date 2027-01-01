@@ -7,7 +7,8 @@
 // the recovery is the heir's rotation with overlap 0, which the adopter holds, and the CLI prints that command. A STORE REFUSED OR NOT
 // CONFIRMED ONCE THE CORE COMMITTED is said as such, structured, never the secret (context.ts, CredentialNotStored): the destination reserved
 // before the request (reserveDestination), the key named by what the command sent and of the answer only by what holds its declared
-// grammar (madeKey).
+// grammar (madeKey). A KEY WHOSE ANSWER NEVER CAME may be there, its secret nowhere, and the same line is another request, its client key
+// made anew: the refusal says how to know that key, by this one's thumbprint, and the command that ends it (lostKey).
 
 import { GenesysBrainError, SCHEMAS, Secret, exportClientKey, generateClientKey, refusedHere } from '../../../../packages/sdk/src/index.ts';
 import { validate, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
@@ -17,7 +18,7 @@ import {
     type Destination, type Handler, type NotStored,
 } from '../context.ts';
 import { keyIssuedHere, recordKeyIssued, type KeyIssued } from '../keysHere.ts';
-import { EXIT, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
+import { EXIT, Refusal, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole, type Written } from '../output.ts';
 import { keyAccount, keychainItem, readFromKeychain, type Stored } from '../store.ts';
 
 /** Where an issued key's secret went, as the adoption's warning says it. */
@@ -74,30 +75,51 @@ function unrecoveredOf(key: MadeKey): string {
     return `the answer named its ${unknown.map(([name]) => name).join(', ')} in no form the declaration gives`;
 }
 
+/** The words of a command of the administrator's as this one ran: its profile, and its --allow-working-tree, --no-browser and --no-keep kept. */
+const administering = (ctx: Context, ...words: readonly string[]): string[] => ['gb', '--profile', ctx.profileName,
+    ...['allow-working-tree', 'no-browser', 'no-keep'].filter((flag) => ctx.globals.has(flag)).map((flag) => `--${flag}`), '--admin', ...words];
+
 /**
  * The words of the command that recovers a key no store is known to hold -- an adoption's heir answered without it, a key whose store was
- * refused or not confirmed --: that key rotated with overlap 0, ending it and storing its heir, under the same profile and project, its
- * --allow-working-tree, --no-browser and --no-keep kept, the key's app, Spaces, operations and clear text, into the store named or the file
- * `into`.
+ * refused or not confirmed, one whose answer never came --: that key rotated with overlap 0, ending it and storing its heir, under the same
+ * profile and project, the key's app, Spaces, operations and clear text, the name and the end the command asked, which no heir inherits, into
+ * the store named or the file `into`.
  */
-function rotationWords(ctx: Context, run: CommandRun, projectId: string, key: MadeKey, into?: string): string[] | null {
+function rotationWords(ctx: Context, run: CommandRun, input: Readonly<Record<string, unknown>>, key: MadeKey, into?: string): string[] | null {
     const { keyId, appId, spaces, readSpaces, operations, clear, readClear } = key;
     // Null where a member of it is not known (madeKey): no command is made of a peer's text.
     if (keyId === null || appId === null || spaces === null || readSpaces === null || operations === null || clear === null || readClear === null) return null;
     const out = into ?? run.parsed.flags.get('out');
     // The project as the command had it, by its flag or its folder's, so that the recovery runs as printed where it ran; the read cone named
     // only where the key has one, its level only where it is not the default: the command names what the key holds.
-    return ['gb', '--profile', ctx.profileName, ...['allow-working-tree', 'no-browser', 'no-keep'].filter((flag) => ctx.globals.has(flag)).map((flag) => `--${flag}`), '--admin',
-        'keys', 'create', '--project', projectId, '--replaces', keyId, '--overlap', '0', '--app', appId, '--spaces', spaces.join(','), ...(readSpaces.length === 0 ? [] : ['--read-spaces', readSpaces.join(',')]),
-        '--operations', operations.join(','), '--clear', clear, ...(readClear === KEYS_CREATE.readClear!.default ? [] : ['--read-clear', readClear]),
-        ...(typeof out === 'string' ? ['--out', out] : [])];
+    return administering(ctx, 'keys', 'create', '--project', String(input.projectId), '--replaces', keyId, '--overlap', '0', '--app', appId, '--spaces', spaces.join(','),
+        ...(readSpaces.length === 0 ? [] : ['--read-spaces', readSpaces.join(',')]), '--operations', operations.join(','), '--clear', clear,
+        ...(readClear === KEYS_CREATE.readClear!.default ? [] : ['--read-clear', readClear]), ...(typeof input.name === 'string' ? ['--name', input.name] : []),
+        ...(typeof input.expiresAt === 'string' ? ['--expires-at', input.expiresAt] : []), ...(typeof out === 'string' ? ['--out', out] : []));
 }
 
 /** The command that recovers a key (rotationWords), as a person copies it; null where none is made. */
-const rotationOf = (ctx: Context, run: CommandRun, projectId: string, key: MadeKey): string | null => {
-    const words = rotationWords(ctx, run, projectId, key);
+const rotationOf = (ctx: Context, run: CommandRun, input: Readonly<Record<string, unknown>>, key: MadeKey): string | null => {
+    const words = rotationWords(ctx, run, input, key);
     return words === null ? null : commandLine(words);
 };
+
+/** The command that recovers a key, `recovery`; or its template with `<path>` a parameter, and why no file of the CLI's can take the secret; or neither. `intoFile`, where the file is one the CLI chose. */
+type Recovered = { readonly recovery: string | null; readonly template?: string; readonly unheld?: string; readonly intoFile: boolean };
+
+/**
+ * The command that recovers a key into where its secret was to go; but where the key it replaced still holds, which may be what the keychain's
+ * item holds, and which refuses a rotation into it until that key ends, into a new file the CLI chooses (recoveryFile), or where none can be,
+ * its template.
+ */
+function recoveryOf(ctx: Context, run: CommandRun, input: Readonly<Record<string, unknown>>, key: MadeKey, replaced: NotStored['replaced']): Recovered {
+    const file = run.parsed.flags.get('out') === undefined && replaced?.state === 'live' ? recoveryFile(ctx, 'credentials') : null;
+    const words = rotationWords(ctx, run, input, key, file === null ? undefined : 'path' in file ? file.path : '<path>');
+    const intoFile = file !== null;
+    if (words === null) return { recovery: null, intoFile };
+    if (file === null || 'path' in file) return { recovery: commandLine(words), intoFile };
+    return { recovery: null, template: `${commandLine(words.slice(0, -1))} <path>`, unheld: `the CLI's state folder cannot take a file (${file.why})`, intoFile };
+}
 
 /**
  * The key a replacement left behind, off the command and the answer, with no request. An adoption's: the key the command adopted, never the
@@ -133,12 +155,16 @@ async function liveAtTheCore(run: CommandRun, projectId: string, keyId: string, 
 }
 
 /**
- * The app of the key `keyId`, as the core answers it, read before an adoption to the keychain: the item the heir goes to is named after
- * it and checked before the request, never after the adoption's answer. A key the core does not know is refused by the core's answer
- * here, `key_not_found`, as the adoption would be, one request sooner: no adoption to the keychain is sent with no app to name the item.
+ * The key an adoption replaces, `keyId`, as the core answers it, read before the adoption: the keychain's item the heir goes to is named after
+ * its app and checked before the request, never after the answer, and its scope, which the heir takes, is what the command that recovers an
+ * heir whose answer never came names. A key the core does not know is refused by the core's answer here, `key_not_found`, as the adoption would
+ * be, one request sooner.
  */
-async function appOfKey(run: CommandRun, projectId: string, keyId: string): Promise<string> {
-    const named = (await run.client.getKey({ projectId, keyId }, run.options) as { readonly appId?: unknown }).appId;
+const adoptedKey = async (run: CommandRun, projectId: string, keyId: string): Promise<Readonly<Record<string, unknown>>> =>
+    await run.client.getKey({ projectId, keyId }, run.options) as unknown as Readonly<Record<string, unknown>>;
+
+/** The app of an adopted key, which names the keychain's item its heir goes to; refused, and no adoption sent, where the core names it in no form of an app's id. */
+function appOfKey({ appId: named }: Readonly<Record<string, unknown>>, keyId: string): string {
     // The app held to the grammar `keys create` declares for one (ApiKeyCreate.appId), the answer's own schema giving it none: an app of
     // another form -- a quote, 50,000 characters of a peer's -- refuses the adoption before it is sent, the old key untouched, or it
     // would name the item, the store and the outcome. ITS LIMIT: an app of the right form is the core's word -- a peer that names another
@@ -149,6 +175,29 @@ async function appOfKey(run: CommandRun, projectId: string, keyId: string): Prom
             `${keyId}: the core answered its app in no form of an app's id, and the adoption is not sent`);
     }
     return appId;
+}
+
+/** The place of a key's id in a command, for whoever finds it in the list. */
+const ID_FOUND = '<keyId>';
+
+/**
+ * What is done of a key whose making had no answer: looked for first, by the thumbprint of the client key this run made for it, which no other
+ * key has; where it is there, ended and another stored in its place, by the command that recovers any key (recoveryOf), `scope` what it was
+ * to hold; where it is not, the same line, which makes its client key anew and is another request; and nothing where nobody can tell.
+ */
+function lostKey(ctx: Context, run: CommandRun, input: Readonly<Record<string, unknown>>, adoption: boolean, thumbprint: string, scope: MadeKey): Written {
+    if (input.dryRun === true) return { said: 'A dry run makes no key: give the line again.', again: false };
+    const { recovery, template } = recoveryOf(ctx, run, input, { ...scope, keyId: ID_FOUND }, replacedOf(input, {}, adoption));
+    const line = (recovery ?? template)?.replace(`'${ID_FOUND}'`, ID_FOUND);
+    const list = commandLine(administering(ctx, 'keys', 'list', '--project', String(input.projectId), '--all'));
+    const ends = line === undefined ? 'rotate that key with no overlap, by what the list shows of it (gb keys create --help)'
+        : `this ends that key and stores another in its place, its keyId in the place of ${ID_FOUND}${recovery === null ? ' and a new file of yours in that of <path>' : ''}: ${line}`;
+    const [what, whose] = adoption ? ['adoption', 'the new key\'s'] : ['key', 'its'];
+    return {
+        said: `The ${what} may have been made, and ${whose} secret went with the answer. Wait a minute, then look for it: ${list} shows each key's clientKeyThumbprint, and this one's is ${thumbprint}. `
+            + `Where a key has it, ${ends}. Where none has it, the ${what} was not made: give the line again. Where you cannot tell, as where the list is refused, stop there.`,
+        again: false,
+    };
 }
 
 /** A key's issue or adoption prepared: its inputs, `--overlap` read, and its secret's destination held to its rules, nothing reserved. */
@@ -174,12 +223,13 @@ async function issueTo(ctx: Context, run: CommandRun, adoption: boolean, input: 
     // A secret for the keychain, over the app's item while it holds a live key this command does not replace -- an issue's, or a
     // rotation's or an adoption's of another key --: refused before the request, or that key would live at the core and be stored
     // nowhere. A rotation or an adoption of the key the item holds replaces it, as it replaces the key. An adoption names no app: the
-    // adopted key's is read, one request made only for an adoption to the keychain. That app is the request's own, the one the key goes
-    // under: the item checked here is the item the key goes to, never one the answer names.
+    // adopted key's is read. That app is the request's own, the one the key goes under: the item checked here is the item the key goes
+    // to, never one the answer names.
     let appId = typeof input.appId === 'string' ? input.appId : undefined;
+    const adopted = adoption && typeof input.projectId === 'string' ? await adoptedKey(run, input.projectId, String(input.keyId)) : null;
     if (run.parsed.flags.get('out') === undefined && input.dryRun !== true && typeof input.projectId === 'string') {
         const replaced = adoption ? String(input.keyId) : (typeof input.replaces === 'string' ? input.replaces : undefined);
-        if (appId === undefined && adoption) appId = await appOfKey(run, input.projectId, String(input.keyId));
+        if (appId === undefined && adopted !== null) appId = appOfKey(adopted, String(input.keyId));
         if (appId !== undefined) {
             const account = keyAccount(ctx.profileName, input.projectId, appId);
             const held = await readFromKeychain(ctx.keychain, account);
@@ -207,7 +257,11 @@ async function issueTo(ctx: Context, run: CommandRun, adoption: boolean, input: 
             say`gb: warning: ${old.keyId} was issued on this machine, to ${whole(placeOf(old))}${old.profile === ctx.profileName ? '' : ` (the profile ${old.profile})`}. ${whole(HOLDER_REACHES)}`;
         }
     }
-    const answer = await run.client.call(run.pattern.view.operationId as 'createKey' | 'adoptKey', { ...input, clientKey: bound } as never, run.options) as Readonly<Record<string, unknown>>;
+    const answer = await run.client.call(run.pattern.view.operationId as 'createKey' | 'adoptKey', { ...input, clientKey: bound } as never, run.options).catch((error: unknown) => {
+        if (!(error instanceof GenesysBrainError) || error.write === null) throw error;
+        const scope = madeKey(input, adopted ?? { spaces: input.spaces, readSpaces: input.readSpaces ?? [] }, adoption, appId);
+        throw new Refusal(error, input, lostKey(ctx, run, input, adoption, bound.thumbprint, scope));
+    }) as Readonly<Record<string, unknown>>;
     const output = outputFor(run.pattern.view, run.status());
     if (output.kind !== 'projection') {
         printResult(ctx.io.streams, ctx.format, answer);
@@ -229,16 +283,10 @@ async function issueTo(ctx: Context, run: CommandRun, adoption: boolean, input: 
             });
         } catch (error) {
             const replaced = replacedOf(input, answer, adoption);
-            // A key it replaced that still holds may be what the keychain's item holds, which refuses a rotation into it until that key ends:
-            // the recovery goes to a new file the CLI chooses (recoveryFile), or where none can be, its template.
-            const file = run.parsed.flags.get('out') === undefined && replaced?.state === 'live' ? recoveryFile(ctx, 'credentials') : null;
-            const words = rotationWords(ctx, run, projectId, made, file === null ? undefined : 'path' in file ? file.path : '<path>');
-            const unheld = file !== null && 'why' in file ? `the CLI's state folder cannot take a file (${file.why})` : undefined;
-            const recovery = words === null || unheld !== undefined ? null : commandLine(words);
+            const { recovery, template, unheld, intoFile } = recoveryOf(ctx, run, input, made, replaced);
             throw new CredentialNotStored({
-                credential: { kind: 'apiKey', keyId: made.keyId, projectId, appId: app }, replaced, recovery,
-                ...(words !== null && unheld !== undefined ? { recoveryTemplate: `${commandLine(words.slice(0, -1))} <path>` } : {}),
-            }, destination.where(account), error, words === null ? { unrecovered: unrecoveredOf(made) } : unheld !== undefined ? { unrecovered: unheld } : { intoFile: file !== null });
+                credential: { kind: 'apiKey', keyId: made.keyId, projectId, appId: app }, replaced, recovery, ...(template === undefined ? {} : { recoveryTemplate: template }),
+            }, destination.where(account), error, recovery !== null ? { intoFile } : { unrecovered: unheld ?? unrecoveredOf(made) });
         }
         try {
             recordKeyIssued(ctx.places, { keyId: String(answer.keyId), profile: ctx.profileName, store: stored.kind, location: stored.location });
@@ -250,7 +298,7 @@ async function issueTo(ctx: Context, run: CommandRun, adoption: boolean, input: 
     } else if (adoption) {
         // The heir's rotation, of what holds its grammar (madeKey); where a member of it does not, no command, and why.
         const heir = madeKey(input, answer, true, appId);
-        const recovery = rotationOf(ctx, run, String(input.projectId), heir);
+        const recovery = rotationOf(ctx, run, input, heir);
         if (recovery === null) {
             say`gb: the core answered this adoption once already: its heir ${String(answer.keyId)}'s secret was in that answer and is not shown again; ${whole(ADOPTED_AGAIN_UNRECOVERED)} ${whole(unrecoveredOf(heir))}.`;
         } else {
@@ -263,17 +311,11 @@ async function issueTo(ctx: Context, run: CommandRun, adoption: boolean, input: 
     return EXIT.ok;
 }
 
-/** Of a key whose making had no answer: its secret is in no store, and a run makes its client key anew, so that the line is another request under the same key. */
-const SECRET_LOST = 'The key may have been made, and its secret went with the answer: gb --admin keys list names it where it is there. Rotate it then with no overlap, '
-    + 'gb --admin keys create --replaces <keyId> --overlap 0 with its app, its Spaces and its operations, which ends it and stores the one in its place. '
-    + 'Where no new key is there, give the line again.';
-
 /** `gb keys create --spaces s --operations ingest,... [--app a] [--replaces k --overlap 1h] [--keychain | --out <path>]`. */
 export const createKey: Handler<Record<string, unknown>> = {
     flags: { out: { kind: 'value' }, keychain: { kind: 'switch' }, overlap: { kind: 'value' } },
     prepare: prepareIssue,
     run: (ctx, run, input) => issue(ctx, run, false, input),
-    unrepeatable: SECRET_LOST,
 };
 
 /** `gb keys adopt <keyId> [--keychain | --out <path>]`. */
@@ -281,5 +323,4 @@ export const adoptKey: Handler<Record<string, unknown>> = {
     flags: { out: { kind: 'value' }, keychain: { kind: 'switch' } },
     prepare: prepareIssue,
     run: (ctx, run, input) => issue(ctx, run, true, input),
-    unrepeatable: SECRET_LOST,
 };
