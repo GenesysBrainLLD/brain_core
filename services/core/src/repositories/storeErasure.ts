@@ -1471,15 +1471,17 @@ const DOCUMENT_ROOTS = ['documents', 'ingest_jobs', 'tier3_namespaces', 'vocabul
  * stay incomplete; and those no later page of which is taken (core.overtaken_versions). With the document go the receipts that say so, and a page of one that came after would
  * make the source anew as a version whose first pages are gone. One SQL in another, so that the row's columns are named with their table inside the sub-selects.
  */
-const unfinishedVersions = sql<string[]>`${sql`ARRAY(SELECT v.id FROM (SELECT ${documents.openVersion} AS id
-        UNION SELECT r.version_id FROM core.document_receipts AS r WHERE r.project_id = ${documents.projectId} AND r.document_id = ${documents.documentId} AND NOT r.complete
-        UNION SELECT o.version_id FROM core.overtaken_versions AS o WHERE o.project_id = ${documents.projectId} AND o.document_id = ${documents.documentId}) AS v
+const unfinishedVersions = (d: { readonly projectId: AnyColumn; readonly documentId: AnyColumn; readonly openVersion: AnyColumn }) => sql<string[]>`${sql`ARRAY(
+    SELECT v.id FROM (SELECT ${d.openVersion} AS id
+        UNION SELECT r.version_id FROM core.document_receipts AS r WHERE r.project_id = ${d.projectId} AND r.document_id = ${d.documentId} AND NOT r.complete
+        UNION SELECT o.version_id FROM core.overtaken_versions AS o WHERE o.project_id = ${d.projectId} AND o.document_id = ${d.documentId}) AS v
     WHERE v.id IS NOT NULL ORDER BY v.id)`}`;
 
 /** What a document's deletion reads of its row under its lock: what its retirements, its walk and its upkeep name, and its source, which its fence keys, with its versions' ids. */
 export const SOURCE_COLUMNS = {
     briefNs: documents.briefNs, version: documents.version, clusterId: documents.clusterId, ownerKind: documents.ownerKind, ownerId: documents.ownerId,
-    sourceDoc: documents.sourceDoc, unfinished: unfinishedVersions.as('unfinished'),
+    sourceDoc: documents.sourceDoc,
+    unfinished: unfinishedVersions({ projectId: documents.projectId, documentId: documents.documentId, openVersion: documents.openVersion }).as('unfinished'),
 };
 
 /** A document's source as its deletion read it, its row locked FOR UPDATE (SOURCE_COLUMNS). */
