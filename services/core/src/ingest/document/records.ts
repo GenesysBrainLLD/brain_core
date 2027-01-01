@@ -967,16 +967,19 @@ const statedBy = ({ mark, tags, generated: { fields, event } }: Read): ReadonlyM
     ['asserts', mark.asserts],
 ]);
 
-/** Of two records of one type whose words meet in one passage, the one that states all that the other does: one fact given twice. Null for two facts. */
+/**
+ * Of two records of one type whose words meet in one passage, the one that states all that the other does: one fact given twice. Of words found nowhere the place is
+ * not known: only records that state the same are one, the one whose words are found where either's are. Null for two facts.
+ */
 function fuller(one: Read, other: Read): Read | null {
-    const meet = one.words === null || other.words === null || (one.words.start < other.words.end && other.words.start < one.words.end);
-    if (one.type !== other.type || one.passage.ordinal !== other.passage.ordinal || !meet) return null;
+    if (one.type !== other.type || one.passage.ordinal !== other.passage.ordinal) return null;
     const [a, b] = [statedBy(one), statedBy(other)];
-    const within = (x: typeof a, y: typeof a): boolean => [...x].every(([name, value]) => y.get(name) === value);
     // Beside its mark, which every record has, a record states something, or is told by its statement alone.
     const told = one.generated.statement === other.generated.statement;
-    if (within(b, a) && (b.size > 1 || told)) return one;
-    return within(a, b) && (a.size > 1 || told) ? other : null;
+    const within = (x: typeof a, y: typeof a): boolean => [...x].every(([name, value]) => y.get(name) === value) && (x.size > 1 || told);
+    const placed = one.words !== null && other.words !== null;
+    if (placed ? one.words!.start >= other.words!.end || other.words!.start >= one.words!.end : a.size !== b.size) return null;
+    return within(b, a) && (one.words !== null || other.words === null) ? one : within(a, b) ? other : null;
 }
 
 const entriesIn = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);

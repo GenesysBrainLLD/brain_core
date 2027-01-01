@@ -233,12 +233,19 @@ test('@lesson two answers of a section are one reading: a record both give once,
     }
     const [gate] = [await answering(section, [painted('gate')])];
     assert.equal(gather(gate!, { ...gate!, read: gate!.read.map((one) => ({ ...one, type: { ...one.type, typeName: 'test_work' } })) }).read.length, 2, 'of another type');
+    const twice = [...section, passage(6, 3, said.text)];
+    const [, quote, over] = painted('gate');
+    assert.equal(gather(await answering(twice, [painted('gate')]), await answering(twice, [[6, quote, over]])).read.length, 2, 'of another passage that says the same');
     // Each is compared with what its like has become: of two that state more, each another thing, neither goes; two that one states between them both do.
     const [by, whose, full] = [{ method: 'by hand' }, { claimed_by: 'TEST one' }, { method: 'by hand', claimed_by: 'TEST one' }].map((more) => painted('gate', { fields: { topic: 'gate', finding: 'painted', method: null, claimed_by: null, ...more } }));
     const stated = (of: Answered) => of.read.map(({ generated: { fields } }) => [fields.method ?? null, fields.claimed_by ?? null]);
     assert.deepEqual(stated(gather(gate!, await answering(section, [by!, whose!]))), [['by hand', null], [null, 'TEST one']]);
     const one = gather(await answering(section, [full!]), await answering(section, [by!, whose!]));
     assert.deepEqual([stated(one), one.counts.answered], [[['by hand', 'TEST one']], 1]);
+    // Words that stand nowhere have no place: the same facts are one, and fewer may be another's.
+    const away = (more: Record<string, unknown>) => [5, 'words of its own', { fields: { topic: 'gate', finding: 'painted', method: null, claimed_by: null, ...more } }] as [number, string, Record<string, unknown>];
+    assert.deepEqual(told(gather(await answering(section, [away({})]), await answering(section, [painted('gate'), away({})]))), [[0, 'gate', null]]);
+    assert.deepEqual(stated(gather(await answering(section, [away({})]), await answering(section, [by!]))), [['by hand', null], [null, null]]);
     const nothing = (statement: string) => [5, 'The lamp was lit.', { fields: {}, statement }] as [number, string, Record<string, unknown>];
     assert.deepEqual(gather(await answering(section, [nothing('TEST a')]), await answering(section, [nothing('TEST b'), nothing('TEST a')])).read.map(({ generated }) => generated.statement), ['TEST a', 'TEST b']);
     // What its next call is told of: the statements of the records that rest on its part, and of one whose words stand nowhere in a passage of it.
