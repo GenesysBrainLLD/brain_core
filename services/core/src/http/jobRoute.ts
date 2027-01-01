@@ -37,7 +37,7 @@ export const asksLaterStages = (fields: readonly string[] | null): boolean => fi
 
 /** The job's fields, each from its row, the edge's job read's too (edgeRoutes.ts): its id and state always; its kind, attempts, arrival,
  * once finished its end and its outcome, the worker's own by state (packages/surface/src/schemas/jobs.ts, JobOutcome), and a page's
- * document and the version it was received into, 0 where a newer one overtook it; and, where the read asked for them, that version's later
+ * document and the version it was received into, 0 where its document overtook it; and, where the read asked for them, that version's later
  * stages, each from its own job's row. `?fields=` chooses among them (x-gb-fields, a closed list the boundary holds a request to); without it
  * all of them but the later stages (x-gb-fields-asked). Never the job's body, which the route's statement does not read. */
 export function jobAnswer(job: IngestJobView, fields: readonly string[] | null): Record<string, unknown> {

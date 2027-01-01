@@ -49,6 +49,8 @@ export type IngestWriteInput = {
     readonly administered: boolean;
     /** The Spaces the writer's request gate admits a memory the write replaces in (readerView.ts, replacedSpaces): none where it names none. */
     readonly replacedIn: readonly string[];
+    /** Whether the page's sender said that others of its document come after it (packages/masker-wire, PAGES_FOLLOW_HEADER): the sealed route's alone. */
+    readonly pagesFollow?: boolean;
 };
 
 /**
@@ -92,16 +94,18 @@ export function fingerprintUnder(fingerprint: string, owner: DelegatedNamespace)
 
 /**
  * A page as the second statement receives it into its document (services/core/src/repositories/maskedIngest.ts): its document and its
- * number, its version's id and list when it is of a version, and when sent alone the version it closes. Null for a write of no page, and
- * for a connector item's, received into its item's document with a page it names beside it.
+ * number, its version's id and list when it is of a version, and when sent alone the version it closes and whether others follow it: a
+ * version sent whole has one brief by its own list. Null for a write of no page, and for a connector item's, received into its item's
+ * document with a page it names beside it.
  */
-function pageOf(request: IngestionRequest): MaskedEnqueue['page'] {
+function pageOf(request: IngestionRequest, pagesFollow: boolean): MaskedEnqueue['page'] {
     const { page, connector } = request.provenance;
     if (page === null || connector !== null) return null;
     return {
         sourceDoc: page.sourceDoc, pageNumber: page.pageNumber,
         version: page.version === undefined ? null : { id: page.version.id, pages: pageListText(page.version.pages) },
         closes: page.closes ?? null,
+        follows: pagesFollow && page.version === undefined,
     };
 }
 
@@ -126,7 +130,7 @@ export async function enqueueAdmitted(db: Executor, actor: MaskedActor, input: I
     const enqueued = await enqueueMaskedIngest(db, {
         jobId: input.jobId, projectId: scope.projectId, clusterId: scope.clusterId, memoryId: request.memoryId, actor,
         idempotencyKeyDigest: input.idempotencyKeyDigest, projectIncarnationId: input.projectIncarnationId, request: input.body, sealed, at: input.at,
-        page: pageOf(request), item: itemOf(request), erasureMark: input.erasureMark, registryGeneration: input.registryGeneration, receiptTicket: input.receiptTicket,
+        page: pageOf(request, input.pagesFollow === true), item: itemOf(request), erasureMark: input.erasureMark, registryGeneration: input.registryGeneration, receiptTicket: input.receiptTicket,
         writing, replaces: request.replaces ?? null, reader: input.reader, administered: input.administered, replacedIn: input.replacedIn,
     });
     if (enqueued.ok) return { ok: true, named: enqueued.named };

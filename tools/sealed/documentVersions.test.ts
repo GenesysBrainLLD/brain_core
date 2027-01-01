@@ -352,7 +352,7 @@ async function interleaved(t: TestContext, aFirst: boolean) {
     return { world, session, document, earlier, a, b, receipts, worker };
 }
 
-test('two versions interleaved, a page of A then the same page of B: A is received first, B\'s first page closes it, and B, the newest, is whole once its eight pages came; A never complete, no stage of it runs, its every page ended older by B\'s first stage, its nine and ten outside B\'s list among them; nothing of the earlier twelve', WAITS, async (t) => {
+test('two versions interleaved, a page of A then the same page of B: A is received first, B\'s first page ends it, and B, the newest, is whole once its eight pages came; A never complete, no stage of it runs, its first page ended older by B\'s first stage and every later one as it came, its nine and ten outside B\'s list among them; nothing of the earlier twelve', WAITS, async (t) => {
     const { world, document, earlier, a, b, receipts } = await interleaved(t, true);
     assert.deepEqual(receipts.map((r) => [r.version, r.complete]), [[1, true], [2, false], [3, true]], 'the earlier version, A closed by B before its pages all came, B');
     assert.deepEqual(await stored(world, document.sourceDoc), b, 'B whole, where a page\'s last writer kept A\'s nine and ten before');
@@ -539,19 +539,21 @@ test('the order of admission, through the client and the boundary: a page sent a
         const order = aloneFirst ? ['alone', 'b1', 'b2', 'b3'] : ['b1', 'b2', 'b3', 'alone'];
         const said = await inOrder(t, world, order.map((name) => fam[name]!));
         const all = [...familiesOf(c.earlier), fam.alone!, fam.b1!, fam.b2!, fam.b3!];
-        return { fam, order, said: Object.fromEntries(Object.entries(fam).map(([name, family]) => [name, said[family]])), held: await holds(c, all) };
+        return { fam, order, said: Object.fromEntries(Object.entries(fam).map(([name, family]) => [name, said[family]])), held: await holds(c, all), third: familiesOf(c.earlier)[2]! };
     };
     for (const where of ['before', 'after', 'closing'] as const) {
         const runs = [await once(where, true), await once(where, false)];
-        for (const { fam, order, said, held } of runs) {
-            // Before B, the page alone is a version older than B; after B closed, or closing it, a version newer than B, its page set B's.
+        for (const { fam, order, said, held, third } of runs) {
+            // Before B, the page alone is a version older than B; after B closed, or closing it, a version newer than B, its page set B's. B closed by
+            // the page alone is over: its pages two and three, sent after, are of no version, and page three is the earlier version's.
             const two = where === 'before' ? fam.b2! : fam.alone!;
-            assert.deepEqual(held, { stored: [[1, fam.b1!], [2, two], [3, fam.b3!]], read: [[1, fam.b1!], [2, two], [3, fam.b3!]], alive: sorted([fam.b1!, two, fam.b3!]) },
-                `${where}, ${order.join(' ')}: one store, nothing of the earlier version -- its page four outside B's list --, in a passage, a read or a namespace`);
+            const three = where === 'closing' ? third : fam.b3!;
+            assert.deepEqual(held, { stored: [[1, fam.b1!], [2, two], [3, three]], read: [[1, fam.b1!], [2, two], [3, three]], alive: sorted([fam.b1!, two, three]) },
+                `${where}, ${order.join(' ')}: one store, nothing else of the earlier version -- its page four outside B's list --, in a passage, a read or a namespace`);
             const aloneFirst = order[0] === 'alone';
             // A version whose first stage runs first writes its pages, a newer one's replacing them after; one that runs after a newer
-            // version's has its pages ended older by the newer's. B closed by the page alone with what it had is no version a stage takes: its
-            // pages are the page alone's version's, the newer, whichever order is asked.
+            // version's has its pages ended older by the newer's. B closed by the page alone with what it had is no version a stage takes: its page
+            // one is the page alone's version's, the newer, whichever order is asked, and its page two ended as it came.
             const expected = where === 'before' ? [aloneFirst ? 'written 1' : 'older_version', 'written 1']
                 : where === 'after' ? ['written 1', aloneFirst ? 'older_version' : 'written 1'] : ['written 1', 'older_version'];
             assert.deepEqual([said.alone, said.b2], expected, `${where}, ${order.join(' ')}: what each page came to`);
@@ -728,7 +730,7 @@ test('the counts on the socket of a document\'s versions, the route\'s and their
     const worker = await world.worker(t, { database, concurrency: 1 });
     const statements = () => world.h.log.statements().filter((text) => !/pg_catalog\.pg_type/.test(text));
     const CLAIM = /^with "turn" as \(WITH RECURSIVE after_it\(project_id, n\)/;
-    const NEXT_DUE = /^\(select "available_at" from "core"\."ingest_jobs"/;
+    const NEXT_DUE = /^\(select "available_at", false as "lease" from "core"\."ingest_jobs"/;
     const isPass = (text: string) => CLAIM.test(text) || NEXT_DUE.test(text);
     /** The worker's pass after a version's last stage, on the server's log before the counts are read: after the last COMMIT, the next instant due. */
     const passed = async () => {

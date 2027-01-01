@@ -1,9 +1,9 @@
 // The order of admission on the real schema, as the ingest by document's receipt holds it: the route's second statement
 // (maskedIngest.ts) receives each write as a page of a version of a document (core.documents, core.document_receipts), its job held
-// naming the version's number, fixed at its first page's admission, and its own order of admission in the document; from the receipts
-// alone it decides whether a version is open, refuses a page sent alone during one (409 version_open), and closes it. Each lesson below
-// holds one of its rules through the product's statements, the receipt's own tables' CHECKs being documentReceipt.test.ts's. The order
-// of a version's stages, and of their locks against the route's, is the stage protocol's
+// naming the version's number, fixed at its first page's admission, and its own order of admission in the document; from the receipts,
+// and from the pages held, it decides whether a version is open, refuses a page sent alone during one (409 version_open), and closes it.
+// Each lesson below holds one of its rules through the product's statements, the receipt's own tables' CHECKs being
+// documentReceipt.test.ts's. The order of a version's stages, and of their locks against the route's, is the stage protocol's
 // (services/core/src/repositories/documentStages.test.ts); orderOfAdmission.test.ts and its siblings hold each history's admissions.
 // Waits are provoked -- a transaction this suite holds open -- never slept on, each bounded by its test. Needs a server, as the other
 // suites here.
@@ -126,10 +126,10 @@ test('the route gives each write its version and its order of admission: a versi
     assert.deepEqual((await enqueue(w, { page: 1, version: A, pages: '1-3' })).orders, [1, 3], 'its first page again, under another key: A\'s number, its own order the next');
     assert.deepEqual([await documentRow(w), await versionRows(w)], [{ admitted_order: 3, open_version: A, open_pages: 1 }, { [A]: 1 }]);
     assert.deepEqual((await enqueue(w, { page: 4, version: B, pages: '2-5' })).orders, [2, 4], 'B received by its page four, not its list\'s first: version 2');
-    assert.deepEqual((await enqueue(w, { page: 3, version: A, pages: '1-3' })).orders, [1, 5], 'a page of A once B was received: A\'s number, older than B\'s');
+    assert.deepEqual((await enqueue(w, { page: 3, version: A, pages: '1-3' })).orders, [0, 5], 'a page of A once B was received: A over, short of it, and the page of no version');
     assert.deepEqual((await enqueue(w, { page: 2, version: B, pages: '2-5' })).orders, [2, 6]);
     assert.deepEqual((await enqueue(w, { page: 5, version: C, pages: '1-5' })).orders, [3, 7], 'a version whose first page never came: received by the one that did');
-    assert.deepEqual((await enqueue(w, { page: 2, version: A, pages: '1-2' })).orders, [0, 8], 'a page of A naming another list than A was received with');
+    assert.deepEqual((await enqueue(w, { page: 2, version: C, pages: '1-2' })).orders, [0, 8], 'a page of C naming another list than C was received with');
     assert.deepEqual([await documentRow(w), await versionRows(w)], [{ admitted_order: 8, open_version: C, open_pages: 4 }, { [A]: 1, [B]: 2, [C]: 3 }]);
     // Each writer's documents are its own: another member's first page of the same document is its first, and the owner's open version
     // is no version of it.
@@ -199,29 +199,39 @@ test('a page asked again while its first attempt\'s statement has not committed,
     assert.deepEqual(await documentRow(w), { admitted_order: 3, open_version: null, open_pages: 0 });
 });
 
-test('two first pages of two versions at once: the second waits on the document\'s row the first moved on and decides again, the next order; two pages of one new version at once, one version\'s order', WAITS, async (t) => {
-    const w = await world();
+test('two first pages of two versions at once: the second waits on the document\'s row the first moved on and decides again, the next order; two pages of one new version at once, one version\'s order; the three at once, the first version\'s next page of it where it is in before the second version, of a version over where it is in after', WAITS, async (t) => {
     const [A, B] = [hex(16), hex(16)];
-    const gate = barrier(t);
-    let first!: (orders: unknown) => void;
-    const firstOrders = new Promise<unknown>((resolve) => { first = resolve; });
-    const held = s.db.transaction(async (tx) => {
-        const job = input(w, { page: 1, version: A, pages: '1-3' });
-        assert.ok((await enqueueMaskedIngest(tx, job)).ok);
-        first((await tx.execute(sql`SELECT version_order, receipt_ticket = ${job.receiptTicket} AS ticketed FROM core.ingest_jobs WHERE job_id = ${job.jobId}`) as unknown as unknown[])[0]);
-        await gate.opened;
-    });
-    assert.deepEqual(await firstOrders, { version_order: 1, ticketed: true });
-    const second = enqueue(w, { page: 1, version: B, pages: '1-2' });
-    const sibling = enqueue(w, { page: 2, version: A, pages: '1-3' });
-    assert.ok((await waiting(t, 2, 'B\'s first page and A\'s second')).length >= 2);
-    gate.open();
-    await held;
-    const [b, a2] = await Promise.all([second, sibling]);
-    assert.equal(a2.orders[0], 1, 'A\'s second page, admitted beside its first: A\'s order');
-    const versions = await versionRows(w);
+    /** What comes for a document while A's first page is in and not committed, each seen waiting on its row before that page commits. */
+    const besideItsFirst = async (...pages: Page[]) => {
+        const w = await world();
+        const gate = barrier(t);
+        let first!: (orders: unknown) => void;
+        const firstOrders = new Promise<unknown>((resolve) => { first = resolve; });
+        const held = s.db.transaction(async (tx) => {
+            const job = input(w, { page: 1, version: A, pages: '1-3' });
+            assert.ok((await enqueueMaskedIngest(tx, job)).ok);
+            first((await tx.execute(sql`SELECT version_order, receipt_ticket = ${job.receiptTicket} AS ticketed FROM core.ingest_jobs WHERE job_id = ${job.jobId}`) as unknown as unknown[])[0]);
+            await gate.opened;
+        });
+        assert.deepEqual(await firstOrders, { version_order: 1, ticketed: true });
+        const came = pages.map((page) => enqueue(w, page));
+        assert.ok((await waiting(t, pages.length, JSON.stringify(pages))).length >= pages.length);
+        gate.open();
+        await held;
+        return { came: await Promise.all(came), versions: await versionRows(w) };
+    };
+    const [second, sibling]: [Page, Page] = [{ page: 1, version: B, pages: '1-2' }, { page: 2, version: A, pages: '1-3' }];
+    const two = await besideItsFirst(second);
+    assert.deepEqual([two.came[0]!.orders, two.versions], [[2, 2], { [A]: 1, [B]: 2 }], 'B\'s first page, admitted beside A\'s: the next version, and the next place');
+    const one = await besideItsFirst(sibling);
+    assert.deepEqual([one.came[0]!.orders, one.versions], [[1, 2], { [A]: 1 }], 'A\'s second page, admitted beside its first: A\'s order');
+    // Which of two that waited decides first is the server's: A's page is held for A while A is open, and ends where B is in before it.
+    const { came, versions } = await besideItsFirst(second, sibling);
+    const [b, a2] = [came[0]!, came[1]!];
     const places = [(await ordersOf(b.named))[1], (await ordersOf(a2.named))[1]];
-    assert.deepEqual([versions[A], b.orders[0] === versions[B], versions[B]! > 1, places], [1, true, true, [2, 3]], `each page's place its ticket's, read once both are in, whichever committed first: ${JSON.stringify([versions, a2, b])}`);
+    const ofA = { state: 'held', outcome: null, document_version: 1, version_order: 1, holds: true };
+    assert.deepEqual([versions, b.orders[0], places, await endOf(a2.named)], [{ [A]: 1, [B]: 2 }, 2, [2, 3], a2.orders[0] === 1 ? ofA : OVERTAKEN_END],
+        'each page\'s place its ticket\'s, read once both are in, whichever committed first');
 });
 
 // ---------------------------------------------------------------- the memory id, and a request refused
@@ -482,7 +492,7 @@ test('a page sent alone while a version of its document is open is refused, 409 
     assert.equal((await s.sql`SELECT 1 FROM core.entity_identity WHERE project_id = ${w.projectId}`).length, 1);
 });
 
-test('each way of closing a version, decided from the admissions alone: every page of its list admitted, each counted once; a newer version admitted; a page sent alone that names it -- and a page sent alone after each is admitted', WAITS, async () => {
+test('each way an admission closes a version: every page of its list admitted, each counted once; a newer version admitted; a page sent alone that names it -- and a page sent alone after each is admitted', WAITS, async () => {
     // 1. Every page of its list admitted: a page sent twice, under two keys, counts once; a page of another list not at all.
     const w = await world();
     const A = hex(16);
@@ -659,7 +669,7 @@ const OVERTAKEN_END = { state: 'succeeded', outcome: { written: 0, unchanged: 'o
 const overtakenOf = async (w: World) => (await s.sql<Array<{ version_id: string }>>`SELECT o.version_id FROM core.overtaken_versions o
     JOIN core.documents d USING (project_id, document_id) WHERE d.project_id = ${w.projectId} AND d.source_doc = ${DOC} ORDER BY o.version_id`).map((row) => row.version_id);
 
-test('@lesson a version whose first page\'s ticket is below its document\'s newest received version\'s is overtaken: ended at its admission, succeeded with nothing written, nothing of it received, held, claimed or reserved, its memory id bound and the version recorded, and each later page of it overtaken whatever its ticket; the same writes in their tickets\' order each received, none overtaken', WAITS, async () => {
+test('@lesson a version whose first page\'s ticket is below its document\'s newest received version\'s is overtaken: ended at its admission, succeeded with nothing written, nothing of it received, held, claimed or reserved, its memory id bound and the version recorded, and each later page of it overtaken whatever its ticket; the same versions in their tickets\' order both received, the older one\'s later page overtaken with no record of it', WAITS, async () => {
     const [tA, tB, tC, tD] = [++tickets, ++tickets, ++tickets, ++tickets];
     const w = await world();
     const [A, B] = [hex(16), hex(16)];
@@ -677,11 +687,11 @@ test('@lesson a version whose first page\'s ticket is below its document\'s newe
     assert.deepEqual(await endOf(a2.named), OVERTAKEN_END, 'A\'s next page, its ticket past B\'s: overtaken by A\'s record');
     assert.deepEqual((await enqueue(w, { page: 3, ticket: tD })).orders[0], 2, 'a page sent alone after them: version 2');
     assert.deepEqual([await versionRows(w), (await documentRow(w))!.admitted_order], [{ [B]: 1 }, 4], 'four pages admitted, two versions received');
-    // The control: the same four in their tickets' order, each received, none overtaken.
+    // The control: the same four in their tickets' order, both versions received; A's next page is of a version over, which its receipt says.
     const v = await world();
     assert.deepEqual((await enqueue(v, { page: 1, version: A, pages: '1-2', ticket: tA })).orders, [1, 1]);
     assert.deepEqual((await enqueue(v, { page: 1, version: B, pages: '1', ticket: tB })).orders, [2, 2]);
-    assert.deepEqual((await enqueue(v, { page: 2, version: A, pages: '1-2', ticket: tC })).orders, [1, 3]);
+    assert.deepEqual((await enqueue(v, { page: 2, version: A, pages: '1-2', ticket: tC })).orders, [0, 3]);
     assert.deepEqual((await enqueue(v, { page: 3, ticket: tD })).orders, [3, 4]);
     assert.deepEqual([await versionRows(v), await overtakenOf(v)], [{ [A]: 1, [B]: 2 }, []]);
 });

@@ -35,6 +35,7 @@ test('a document stopped at its second page, the masker away: exit 7 with where 
     assert.equal(refused.document.page, 2);
     assert.match(refused.document.sourceDoc, /^pdf_[a-f0-9]{16}$/);
     assert.deepEqual(refused.document.ingested.map((p) => p.number), [1], 'the page admitted before the stop');
+    assert.doesNotMatch(stopped.stderr, /pages confirmed/u, 'each page sent alone is read as it comes: no version to complete within a week');
     // The keys it names for a resumption, each as every reader of a key takes it back: a lowercase UUIDv4, bare.
     const keys = [refused.document.idempotencyKey, ...(refused.document.ingested as ReadonlyArray<{ idempotencyKey?: unknown }>).map((p) => p.idempotencyKey)];
     assert.ok(keys.every((key) => typeof key === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key)), JSON.stringify(keys));
@@ -275,6 +276,24 @@ test('one send a page (--no-retry) and a clock 10 s ahead of the core\'s: the do
     const single = world.h.answered.length;
     assert.equal((await world.gb(['--no-retry', 'memories', 'ingest', '--content', 'TEST: a single ingest.'], ahead)).status, 0);
     assert.deepEqual(posts(single), [400, 202]);
+});
+
+// @lesson -- red with a page that says nothing of those after it, or with a last one that says others follow (packages/client/src/document.ts): each page's
+// brief was begun and thrown away as the next one came, or the last one's came five minutes late.
+test('@lesson every page of a file but its last says that others follow it, in the run that stops and in the one that goes on, and the last says nothing', async (t) => {
+    const world = await clientsWorld(t);
+    const { agent, projectId } = await personMakesAgent(world);
+    const document = join(world.workdir, 'doc.json');
+    writeFileSync(document, JSON.stringify({ pages: PAGES }));
+    /** Whether the job of each page, in their order, keeps that others follow it. */
+    const said = async () => (await world.h.scratch.sql<Array<{ follows: boolean }>>`SELECT waiting_since IS NOT NULL AS follows FROM core.ingest_jobs
+        WHERE project_id = ${projectId} AND kind = 'page' ORDER BY document_version`).map(({ follows }) => follows);
+    const back = maskerGoneAt(world, world.calls.mask + 2);
+    const stopped = await world.gb(['--no-retry', 'memories', 'ingest', '--document', document], agent);
+    back();
+    assert.deepEqual([stopped.status, await said()], [7, [true]], stopped.stdout + stopped.stderr);
+    ok(await world.gb(['memories', 'ingest', '--document', document], agent), 'run again');
+    assert.deepEqual(await said(), [true, true, false]);
 });
 
 // @lesson -- red with the document sent without its publication (apps/cli/src/commands/memories.ts, its call of ingestDocument): --publish

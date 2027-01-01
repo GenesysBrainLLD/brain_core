@@ -187,8 +187,11 @@ const EFFECT_HEADERS: Readonly<Record<string, string>> = Object.freeze({ 'Idempo
 /** The proof headers, which the client signs and the caller never gives. */
 const PROOF_HEADERS: ReadonlySet<string> = new Set(['GB-Request-Proof', 'GB-Envelope-Proof']);
 
-/** The headers the client writes of its sealed payload, which the caller never gives: the memory a memory's write names as replaced. */
-const PAYLOAD_HEADERS: ReadonlySet<string> = new Set(['GB-Replaces']);
+/**
+ * The headers the client writes by itself, which no input names: the memory a memory's write names as replaced, read off its sealed
+ * payload, and whether other pages follow a document's, which ingestDocument knows of each page it sends.
+ */
+const CLIENT_HEADERS: ReadonlySet<string> = new Set(['GB-Replaces', 'GB-Pages-Follow']);
 
 /**
  * A parameter's schema as its input's: the parameter's description in it where the schema has none, so that an argument's help -- the
@@ -271,7 +274,7 @@ function operationOf(served: JsonObject, method: string, path: string, operation
         const schema = parameterSchema(parameter);
         if (parameter.in === 'path') add({ name, in: 'path', required: true, minted: false, schema });
         else if (parameter.in === 'query') add({ name, in: 'query', required: parameter.required === true, minted: false, schema });
-        else if (parameter.in === 'header' && (PROOF_HEADERS.has(name) || PAYLOAD_HEADERS.has(name))) continue;
+        else if (parameter.in === 'header' && (PROOF_HEADERS.has(name) || CLIENT_HEADERS.has(name))) continue;
         else if (parameter.in === 'header' && Object.hasOwn(EFFECT_HEADERS, name)) {
             const minted = name === 'Idempotency-Key';
             add({ name: EFFECT_HEADERS[name]!, in: 'header', header: name, required: minted ? false : parameter.required === true, minted, schema });

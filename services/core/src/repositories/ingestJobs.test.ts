@@ -760,22 +760,26 @@ test('the sweep deletes the jobs finished before its instant, the oldest first, 
         'a stage waiting, one finished since the instant, and every page held for its version\'s stages: none of them swept');
 });
 
-test('the next instant due is the earliest job queued for later or lease to end, and none when nothing is', WAITS, async () => {
+test('what falls due next is the earliest job queued for later and the earliest lease to end, and none when nothing is', WAITS, async () => {
     await emptyQueue();
-    assert.equal(await nextIngestJobDue(product.db, at(0)), null);
+    const due = async (instant: Date) => {
+        const { queued, leaseEnd } = await nextIngestJobDue(product.db, instant);
+        return [queued?.getTime() ?? null, leaseEnd?.getTime() ?? null];
+    };
+    assert.deepEqual(await due(at(0)), [null, null]);
     const p = await project();
     const now = job(p, 90);
     const later = job(p, 91);
     await enqueueIngestJob(product.db, now, at(0));
-    assert.equal(await nextIngestJobDue(product.db, at(0)), null, 'a job available now is no instant to come');
+    assert.deepEqual(await due(at(0)), [null, null], 'a job available now is no instant to come');
     await enqueueIngestJob(product.db, later, at(5_000));
-    assert.equal((await nextIngestJobDue(product.db, at(0)))?.getTime(), T0 + 5_000);
+    assert.deepEqual(await due(at(0)), [T0 + 5_000, null]);
     const [c] = (await claimIngestJobsCounting(product.db, at(0), 1, at(3_000))).jobs;
     assert.equal(c.jobId, await stageOf(now));
-    assert.equal((await nextIngestJobDue(product.db, at(0)))?.getTime(), T0 + 3_000, 'the lease ends first');
+    assert.deepEqual(await due(at(0)), [T0 + 5_000, T0 + 3_000], 'the lease ends first');
     // A lease already past its end is the recovery's, not an instant to come: a worker that read it as due would arm its
     // timer at once, again and again, while the recovery passed over a row another transaction held.
-    assert.equal((await nextIngestJobDue(product.db, at(4_000)))?.getTime(), T0 + 5_000, 'the lease past its end is not due again');
+    assert.deepEqual(await due(at(4_000)), [T0 + 5_000, null], 'the lease past its end is not due again');
 });
 
 // ------------------------------------------------------------------------------------------------- a wait, and its horizon

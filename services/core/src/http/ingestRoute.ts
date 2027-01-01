@@ -55,11 +55,11 @@ export function failedWrite(error: MaskedEnqueueFailure): RouteAnswer {
     return error.settled === null ? answer : { ...answer, outcome: { ...answer.outcome, settled: error.settled } };
 }
 
-/** A write's document and version on its line, as its stages' lines name them: 0 and overtaken where a newer version overtook it. */
+/** A write's document and version on its line, as its stages' lines name them: 0 and overtaken where its document overtook it. */
 export const documentLine = (documentId: string | null, version: number | null) =>
     (documentId === null ? {} : { documentId, version, ...(version === 0 ? { overtaken: true } : {}) });
 
-/** A write's document and the version it was received into in its 202, 0 where a newer one overtook it: what a writer cites, the job living a day. */
+/** A write's document and the version it was received into in its 202, 0 where its document overtook it: what a writer cites, the job living a day. */
 export const documentNamed = (documentId: string | null, version: number | null): { documentId?: string; version?: number } =>
     (documentId === null || version === null ? {} : { documentId, version });
 
@@ -78,8 +78,8 @@ export function answeredWrite(written: IngestWrite, projectId: string): RouteAns
         if (refusal.reason === 'memory_id_taken') return refused('memory_id_taken');
         // A memory id of the reserved form, which the binding's door refuses whatever reader the route read it with (ingestWrite.ts).
         if (refusal.reason === 'memory_id_reserved') return refused('memory_id_reserved');
-        // A write admitted before its document's deletion, or a page of the version the deletion left open: nothing written, so that no
-        // write in flight makes a deleted document anew; a new upload takes its ticket after the deletion (maskedIngest.ts, the fence).
+        // A write admitted before its document's deletion, or a page of a version the deletion found short of its last page: nothing written, so
+        // that no write in flight makes a deleted document anew; a new upload takes its ticket after the deletion (maskedIngest.ts, the fence).
         if (refusal.reason === 'document_deleted') return refused('document_deleted');
         // A memory the write names as replaced that it may not: no memory, the write's own, or not at the version it names -- which a memory
         // none holds and one its writer may not read are alike --: nothing written (maskedIngest.ts, GB017 to GB019).

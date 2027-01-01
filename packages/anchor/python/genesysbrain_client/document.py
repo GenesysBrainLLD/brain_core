@@ -230,7 +230,8 @@ class DocumentVersion:
 @dataclass(frozen=True)
 class DocumentRequest:
     """A request as the caller's transport sends it: POST, to `target` at the origin the envelope's proof names; Content-Type,
-    Authorization, Idempotency-Key, GB-Envelope-Proof and GB-Document-Page by their lowercase names; the body the compact envelope."""
+    Authorization, Idempotency-Key, GB-Envelope-Proof and GB-Document-Page by their lowercase names, and GB-Pages-Follow on a page that
+    others follow; the body the compact envelope."""
 
     method: str
     target: str
@@ -251,7 +252,7 @@ class DocumentAnswer:
 @dataclass(frozen=True)
 class PageIngested:
     """A page the core accepted: its job, whether that job was the first time's, the sends it took, and the document and the version its
-    202 named it received into -- a version of 0 a page a newer one overtook --, None where the 202 named none."""
+    202 named it received into -- a version of 0 a page that none took --, None where the 202 named none."""
 
     number: int
     memory_id: str
@@ -459,6 +460,17 @@ def _closes(whole, version, given):
     return given
 
 
+def _pages_follow(whole, given):
+    """Whether the last page given says that others follow it, held to its form: only for pages sent alone, never with whole, whose
+    pages name their list."""
+    follow = False if given is None else given
+    if not isinstance(follow, bool):
+        raise ValueError("pages_follow is True or False")
+    if follow and whole:
+        raise ValueError("pages_follow is given only with pages sent alone, never with whole=True")
+    return follow
+
+
 def _problems(planned):
     """Every page the client refuses before it sends anything, in their order: past the bound first, then text no row can hold. An
     empty page is sent."""
@@ -532,7 +544,7 @@ def _page_payload(members, publish, declared):
 
 
 def ingest_document(*, origin, project_id, space_id, bearer, client_key, ingress_key, source_doc, pages, send, wait, now, max_attempts=None, retry_delay_ms=None, whole=False,
-                    version=None, closes=None, publish_to_space=False, speaker=None, source=None):
+                    version=None, closes=None, publish_to_space=False, speaker=None, source=None, pages_follow=False):
     """A document ingested page by page, the twin of ingestDocument in packages/client/src/document.ts, whose DocumentIngest says each
     argument, here in snake_case; send may answer a dict of a DocumentAnswer's three members. What the client can refuse is refused before
     anything is sealed -- PageUnsendable, or a ValueError for a request of another shape --, and a refusal or a spent budget stops the
@@ -567,6 +579,7 @@ def ingest_document(*, origin, project_id, space_id, bearer, client_key, ingress
     if source is not None and (not isinstance(source, str) or source not in SOURCES):
         raise ValueError("source is " + " or ".join(SOURCES))
     closes = _closes(whole, version, closes)
+    pages_follow = _pages_follow(whole, pages_follow)
     planned = _planned(pages)
     version = _version(whole, version, planned)
     problems = _problems(planned)
@@ -592,11 +605,13 @@ def ingest_document(*, origin, project_id, space_id, bearer, client_key, ingress
                 "consent": {"mode": "masked"}, "iat": math.floor(now() / 1000), "idempotency_key": page.idempotency_key, "payload": payload,
             })
             # The page named in clear as its provenance names it, its document, its number and its version's id: the core masks it in its
-            # document's session (docs/architecture/formats/client.md).
+            # document's session (docs/architecture/formats/client.md). And, of pages sent alone, whether others follow it: a hint of when
+            # the brief is asked for, which no seal and no proof covers.
             headers = {
                 "content-type": "application/jose", "authorization": f"Bearer {bearer}", "idempotency-key": page.idempotency_key,
                 "gb-envelope-proof": envelope_proof(client_key, envelope, origin, target),
                 "gb-document-page": f"{source_doc}/{page.number}" + ("" if version is None else f"/{version.id}"),
+                **({"gb-pages-follow": "true"} if version is None and (pages_follow or page is not planned[-1]) else {}),
             }
             stop = _Stop(page.number, page.memory_id, page.idempotency_key, attempts, tuple(ingested), version, closes, speaker, source)
             try:

@@ -67,7 +67,7 @@ export const KEY_CONES_READ = "A key reads its app's rows in its spaces and what
 
 /** What whoever wrote does with what the write wrote: the one part of the two steps below. */
 const CITED = 'Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a '
-    + 'page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found';
+    + 'page that no reader will see, and a job read past its end and the day after it is 404 job_not_found';
 
 /** What a writer does once its write is received: the next step of the edge's ingest. */
 export const WRITE_RECEIVED = `${CITED}.`;

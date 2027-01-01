@@ -5,13 +5,14 @@
 // keychain, on macOS as on Linux's runners, which have none (tools/clients/adminKept.test.ts is of the one kept).
 
 import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import type { ClientsWorld, CliRun } from './world.ts';
+import type { ClientsWorld, CliRun, GbOptions } from './world.ts';
 
 /**
  * What the person made, and the options of a run as the person: none where the session is in the world's keychain, and where the world
  * has none (Linux's runners) the file the sign-in's secret went to, named by GB_CREDENTIALS -- a command of the data plane run as the
- * person finds no credential otherwise (the first remote run met it).
+ * person finds no credential otherwise.
  */
 export type Workspace = { readonly projectId: string; readonly spaceId: string; readonly appId: string; readonly person: { readonly env?: Record<string, string> } };
 
@@ -33,6 +34,13 @@ export async function personMakesWorkspace(world: PersonsCli, options: { readonl
     const { appId } = ok<{ appId: string }>(await world.gb(['--admin', '--no-keep', 'apps', 'create', 'TEST-agent', '--kind', 'agent', '--project', projectId]), 'gb --admin apps create');
     ok(await world.gb(['init', '--project', projectId, '--app', appId, '--space', spaceId]), 'gb init');
     return { projectId, spaceId, appId, person: world.keychain === null ? { env: { GB_CREDENTIALS: `${world.home}/session.env` } } : {} };
+}
+
+/** The person signed in again: a new session, its bearer and its client key new, in a file of its own. */
+export async function signedInAgain(world: PersonsCli): Promise<GbOptions> {
+    const file = join(world.home, `session-${randomBytes(4).toString('hex')}.env`);
+    ok(await world.gb(['auth', 'login', '--out', file]), 'gb auth login, again');
+    return { env: { GB_CREDENTIALS: file } };
 }
 
 /** The person's workspace and its agent's key for `operations`, the ingest unless given, issued under `gb --admin`: in the keychain, or where the world has none in a file. */

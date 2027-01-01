@@ -119,7 +119,7 @@
         "type": "string"
        },
        "version": {
-        "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
+        "description": "The version of the document the write was received into, from 1; 0 where none took it, a newer one received before it or its own over, which no reader will see.",
         "minimum": 0,
         "type": "integer"
        }

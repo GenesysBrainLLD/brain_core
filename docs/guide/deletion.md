@@ -40,11 +40,11 @@ left out, and that its reply does not show, ties it to none. How many records a 
 none, and neither does a document named beside a count alone, as each one a name stands in is.
 On a document its agent's first context listed, and nothing else showed, an answer rests where its rows or values come from it, or where its
 text writes the document's id or title, a title sought anywhere in that text ([Limits](limits.md#deletion-and-erasure)).
-Last, its source is fenced: a write of it admitted before the deletion is refused, and sending the document again makes it a new
-upload. The same write asked again under its first Idempotency-Key, while its job's row is kept, is answered with that job and writes
-nothing: a new upload takes a new key.
-A turn of the Space running meanwhile writes nothing and is sent again, and so does a turn of any Space whose answer rests on a version
-of the catalog the deletion holds, withdraws or leaves without its texts, or whose thread holds an answer the deletion retires.
+Last, its source is fenced: a write of it admitted before the deletion is refused, and so is every later page of a version sent whole that
+the deletion found short of its last page; sending the document again makes it a new upload. The same write asked again under its first
+Idempotency-Key, while its job's row is kept, is answered with that job and writes nothing: a new upload takes a new key. A turn of the
+Space running meanwhile writes nothing and is sent again, and so does a turn of any Space whose answer rests on a version of the catalog the
+deletion holds, withdraws or leaves without its texts, or whose thread holds an answer the deletion retires.
 
 ## A Space and a project
 

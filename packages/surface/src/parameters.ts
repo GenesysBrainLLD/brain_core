@@ -88,6 +88,17 @@ export const PARAMETERS = {
             + 'statement. Without it, the page is masked alone.',
         schema: z.string().regex(DOCUMENT_PAGE),
     },
+    // No grammar: any other value is as none, and nothing is refused for it.
+    PagesFollow: {
+        name: 'GB-Pages-Follow',
+        in: 'header',
+        required: false,
+        description: "On a document's page sent alone, the sealed ingest's: true, where whoever sends it goes on with other pages of the document. The brief "
+            + "of the page's version is then begun five minutes after its first stage, in place of at once, and ends unwritten where the next page's version "
+            + 'takes its place before: pages sent one after another have one brief, asked for after the last, which says nothing. A hint about when, and no '
+            + "more: any other value is as none, and nothing is refused for it. The SDKs' ingestDocument and the CLI send it with each page but the last.",
+        schema: z.string(),
+    },
     Replaces: {
         name: 'GB-Replaces',
         in: 'header',

@@ -15,8 +15,8 @@ import {
     END_USER_FORMAT, administersProject, decideSpaceWrite, delegatedNamespace, keyCallerOf, type ApiKeyCaller, type MemoryReader, type SpaceReadCaller, type SpaceWriteFacts,
 } from '../../../../packages/kernel-authorization/src/index.ts';
 import {
-    DOCUMENT_ID, DOCUMENT_PAGE_HEADER, RECORD_ISSUES_MOST, REPLACES_HEADER, maskedIngestBody, readDocumentPage, selectorParts, type CallContext, type IngestMaskAnswer, type NamedPage,
-    type MaskingProfile, type TypedContract, type TypedSelector, type Vetoes, type WireWrap,
+    DOCUMENT_ID, DOCUMENT_PAGE_HEADER, PAGES_FOLLOW, PAGES_FOLLOW_HEADER, RECORD_ISSUES_MOST, REPLACES_HEADER, maskedIngestBody, readDocumentPage, selectorParts, type CallContext,
+    type IngestMaskAnswer, type NamedPage, type MaskingProfile, type TypedContract, type TypedSelector, type Vetoes, type WireWrap,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { configuredOrigins, envelopeBytesOf, readEnvelope, type EnvelopeHeader } from '../../../../packages/seal/src/index.ts';
 import { READ_CONE_WRITE } from '../../../../packages/surface/src/index.ts';
@@ -434,6 +434,8 @@ export function createSealedIngestRoute(options: SealedIngestRouteOptions): Hand
             try {
                 const written = await enqueueAdmitted(db, actor, {
                     scope, request: reading.request, body: job, sealed, idempotencyKeyDigest: digest, jobId: mintJobId(), at: new Date(now()), projectIncarnationId: read.incarnationId,
+                    // A hint of when a brief is asked for: nothing is refused for it, whatever it holds.
+                    pagesFollow: headers[PAGES_FOLLOW_HEADER] === PAGES_FOLLOW,
                     erasureMark: read.erasureMark, registryGeneration: read.registryGeneration, receiptTicket: read.receiptTicket, host: null, reader: read.reader,
                     administered: administersProject(read.facts, actor.kind === 'subject' ? 'subject' : 'api_key'),
                     replacedIn: replacedSpaces(projectId, read.facts, read.incarnationId, read.candidates, read.readCaller),

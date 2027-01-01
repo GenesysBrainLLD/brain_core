@@ -68,9 +68,9 @@ function permutations<T>(items: readonly T[]): T[][] {
 }
 
 // The ingest by document: the route writes every page it admits as a page of a version of its document, held for that version's
-// stages, and decides from the receipts alone whether a version is open -- whatever any stage has committed --, so that an admission
-// history, the order of the three admissions, decides the route's answers alone; what the core then holds is the version's stages', the
-// stage protocol's lessons (services/core/src/repositories/documentStages.test.ts).
+// stages, and decides from the receipts, and from the pages held, whether a version is open -- whatever any stage has committed --, so
+// that an admission history, the order of the three admissions, decides the route's answers alone; what the core then holds is the
+// version's stages', the stage protocol's lessons (services/core/src/repositories/documentStages.test.ts).
 test('every admission history of a version of two pages and a page sent alone, on each of three pages, after a version written whole: the page alone refused at the route exactly while the version is open -- one of its pages admitted and the other not --, every other write admitted, its page held for its version\'s stages', { timeout: 900_000 }, async () => {
     const histories = permutations(['B1', 'B2', 'P'] as const);
     assert.equal(histories.length, 6, 'three admissions, in every order');

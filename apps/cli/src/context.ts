@@ -192,14 +192,16 @@ export function clientOf(ctx: Context, credential: Credential | null, options: {
 }
 
 /**
- * The writer a credential writes as, which a document's plan is bound to (commands/memories.ts): a session's person -- `person:` and the
+ * Who a credential writes as, which a document's plan is bound to (commands/memories.ts). `writer` is a session's person -- `person:` and the
  * digest of the ID token's issuer and subject, which the sign-in received and the session's store keeps -- or a key's app -- `app:` and
- * its id, which the stored key, a credentials file's GB_APP or GB_APP beside GB_API_KEY name.
+ * its id, which the stored key, a credentials file's GB_APP or GB_APP beside GB_API_KEY name. `key`, of a key alone, tells it from another of
+ * its app: the SHA-256 of its bearer, which gives nothing of it.
  */
-const WRITERS = new WeakMap<Credential, string>();
+type Writer = { readonly writer: string; readonly key?: string };
+const WRITERS = new WeakMap<Credential, Writer>();
 
-/** The writer `credential` writes as, or null where what the CLI holds of it names none. */
-export const writerOf = (credential: Credential | null): string | null => (credential === null ? null : WRITERS.get(credential) ?? null);
+/** Who `credential` writes as, or null where what the CLI holds of it names none. */
+export const writerOf = (credential: Credential | null): Writer | null => (credential === null ? null : WRITERS.get(credential) ?? null);
 
 /** A person, as a session's store keeps them: the SHA-256 of the ID token's issuer and subject, a NUL between them. */
 export const personOf = (issuer: string, subject: string): string => createHash('sha256').update(['gb-person/1', issuer, subject].join('\0'), 'utf8').digest('hex');
@@ -227,7 +229,8 @@ export async function credentialOf(stored: StoredCredential): Promise<Credential
     const writer = stored.kind === 'apiKey'
         ? (stored.appId !== undefined && APP_ID.test(stored.appId) ? `app:${stored.appId}` : null)
         : (stored.person !== undefined && /^[a-f0-9]{64}$/.test(stored.person) ? `person:${stored.person}` : null);
-    if (writer !== null) WRITERS.set(credential, writer);
+    const key = stored.kind === 'apiKey' ? { key: createHash('sha256').update(['gb-key/1', stored.bearer].join('\0'), 'utf8').digest('hex') } : {};
+    if (writer !== null) WRITERS.set(credential, { writer, ...key });
     return credential;
 }
 

@@ -31,15 +31,16 @@ output it reads to no secret's form.
   JSON Schema with the flag of each, its flags and the global ones, the outputs it declares, and every error code it may answer with that
   code's action and next step. `gb <command> --help` prints the same. `gb describe` with no command prints the document the core serves. A
   command's next step (`nextStep`) is its operation's.
-- A refusal says the next step of its cause, in JSON and in text: a core's code, the step the core's answer carries, else the one the CLI's
-  table holds for it, and of a write that one of its tries may have made, after that step or in its place, that it may have been made and how
-  it is sent again ([The two SDKs](sdks.md#what-a-call-does)); no profile, the `gb profile add` line that adds one; a line it does not read or
-  an argument off its form, the command's `--help`. A file a command names that does not open or read is `file_unreadable`, exit 2, named by its flag
-  and the system's code, never by its path. A file of the CLI's own it cannot write -- its configuration, the working folder's manifest, a
-  state file -- is `file_unwritable`, exit 1, named by its place and the system's code, its step to make its folder writable. A sign-in that
-  does not finish is `restart_login`, exit 3, by its cause, never the provider's words. The local MCP's tool says the step of the same
-  cause, its arguments given again by its input schema, and a call that may be made again in the server's own words ([The local
-  server](mcp.md#the-local-server)).
+- A refusal says the next step of its cause, in JSON and in text: a core's code, the step the core's answer carries, else the one the
+  CLI's table holds for it, and of a write that one of its tries may have made, after that step or in its place, that it may have been
+  made and how it is sent again ([The two SDKs](sdks.md#what-a-call-does)); of a page refused while a version of its document is open
+  (`version_open`), the line to run, in the place of the core's step; no profile, the `gb profile add` line that adds one; a line it does
+  not read or an argument off its form, the command's `--help`. A file a command names that does not open or read is `file_unreadable`,
+  exit 2, named by its flag and the system's code, never by its path. A file of the CLI's own it cannot write -- its configuration, the
+  working folder's manifest, a state file -- is `file_unwritable`, exit 1, named by its place and the system's code, its step to make its
+  folder writable. A sign-in that does not finish is `restart_login`, exit 3, by its cause, never the provider's words. The local MCP's
+  tool says the step of the same cause, its arguments given again by its input schema, and a call that may be made again in the server's
+  own words ([The local server](mcp.md#the-local-server)).
 - A flag gives the argument the help names it for: a text or a number as written; a boolean, `--common-order` or `--no-common-order`; a list
   of single values, the flag repeated, its values parted by commas or one JSON list, `--unit-key berth,pilot` or `--unit-key
   '["berth","pilot"]'`, an empty one `--unit-key=` or `--unit-key '[]'`, so that a value that begins with `[` and is no such list is
@@ -270,9 +271,9 @@ among them (128 and the signal's number).
 
 `gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, which may be fewer than it had, since
 it reads the job again after the core's Retry-After; each line the job as `gb jobs get` prints it. The last line is the job's end --
-`succeeded`, `refused`, `failed` or `abandoned` -- and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the
-ingest's answer first, then the same lines. Once a write's job has succeeded, its brief and its records may still be to come: the standard
-error then says so.
+`succeeded`, `refused`, `failed` or `abandoned` -- and the process then exits 0, whichever it was: a script reads that line's `state` and
+`outcome`, or asks `--wait-all`, whose exit status says it. `gb memories ingest --wait --format ndjson` prints the ingest's answer first,
+then the same lines. Once a write's job has succeeded, its brief and its records may still be to come: the standard error then says so.
 
 `--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come where it is asked, `gb
 jobs get <jobId> --fields state,outcome,laterStages`, and nowhere else: `laterStages` holds a member for each stage after its own, 2 the
@@ -281,11 +282,19 @@ holds the job again at each state one of them is seen in, and the standard error
 ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way where no
 stage follows it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its own to wait
 for, and ends 0 all the same: so a program looks at the outcome before it reads the write's records, which are there where the last of
-`laterStages` is 3, `succeeded`, its `outcome` with no `unchanged`. Of a document's pages, sent alone, it follows each page's job and then
-the last page's version, which holds them all; where a page's job ended otherwise than `succeeded`, the version of the last page that was
-taken, and the exit is that page's where the last stage's is 0. With `--fields`, `gb jobs get --wait-all` prints `outcome` and `laterStages`
-beside the fields named. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits as `--wait`
-does.
+`laterStages` is 3, `succeeded`, its `outcome` with no `unchanged`. With `--fields`, `gb jobs get --wait-all` prints `outcome` and
+`laterStages` beside the fields named. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits
+as `--wait` does.
+
+Of a document's pages `--wait-all` follows each page's job, then the version that holds them all: theirs with `--whole`, else the last
+page's, or, where that page's job ended otherwise than `succeeded`, the version of the last page that was taken. Where that version's last
+stage succeeded, or there is none to follow, the exit is that of the first page whose job did not. The brief of a page that others follow
+is `queued` until the next page's version takes its place, or for five minutes where none comes ([How it
+works](how-it-works.md#the-ingest-a-write-then-three-stages)).
+
+A page's job is shown to whoever sent the page, the same key, its heir or the same person. Without `--whole`, where the pages before a stop
+were sent under another key of the app, the run that sends the rest has sent the whole document, and its wait ends `job_not_found`, exit 5:
+`nextStep` says so, under which id, and that the key that sent them follows their jobs. Sent again, the file would make a second document.
 
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
@@ -384,13 +393,27 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   sent with, its consent among them, or this one under a new key.
 - **A document's pages** (`gb memories ingest --document <file>`). They are sent by a plan the CLI keeps in its state folder before the
   first page, bound to the writer -- a session's person, a key's app --: the same writer runs it again after a refusal, a signal or a kill,
-  signed in again or under a key's heir, and each page is written once, none known admitted sent again. A plan that does not hold together,
-  that another hand edited -- the plan holds a MAC, under the machine's secret, of all it holds -- or that holds a member the CLI does not
-  know, a later release's, is refused before any page (`document_plan_invalid`, exit 1), and a run is done only when the document is whole.
-  A run's end touches its own plan alone. `--publish` publishes the document, every page asking it, and `--speaker` and `--source` declare
-  who spoke its pages and what they are, every page alike; the plan holds both choices, and a run that asks another than its plan's is
-  refused before any page, exit 2. The CLI sends each page alone, so each makes a version of the document ([Limits](limits.md)); a program
-  that needs the pages as one version sends them through an SDK ([The two SDKs](sdks.md#pages-documents-and-what-neither-does)).
+  signed in again or under a key's heir, and each page is written once, none known admitted sent again. Where the pages that had gone would
+  not be read, a run sends every page of the file again: after `version_open` and where their version has ended, as `nextStep` said, and
+  where another key had begun it (below). A plan that does not hold together, that another hand edited -- the plan holds a MAC, under the
+  machine's secret, of all it holds -- or that holds a member the CLI does not know, a later release's, is refused before any page
+  (`document_plan_invalid`, exit 1), and a run ends 0 only when every page was taken: whether they were published, their jobs say. A run's
+  end touches its own plan alone. `--publish` publishes the document, every page asking it; `--speaker` and `--source` declare who spoke its
+  pages and what they are, every page alike; `--whole` sends them as one version. The plan holds these choices, and a run that asks another
+  than its plan's is refused before any page, exit 2.
+- **Which way to send a document.** With `--whole` its pages are one version, which takes the place of the whole document: a reader reads
+  the version before until all of the new one is written, and then the pages that the file does not have are gone. Without it each page is a
+  version of its own, read once it is written, and the pages past the end of a shorter file stay. So a program sends with `--whole` a
+  document that it has whole, and without it pages that come over time. It keeps the `sourceDoc` that the first ingest printed, and puts it
+  beside `pages` in the file of each later edition: without it the pages are a new document's, and nothing gives it back later.
+- **A version left open.** A run with `--whole` that is cut short may leave its version open, and the same line completes it, with the same
+  key or for the same person: its stderr says how many pages are confirmed, unless the run was killed. With another key of the app the line
+  sends every page again, as a newer version, and says so: each page waits for the last under the key that sent it, and would be refused if
+  that one had ended. Until the version is whole, a page of the document sent alone is refused, `version_open`, exit 1, and `nextStep` is
+  the line to run. A newer version of the document ends the open one, and so does a week with no new page. A run that goes on with a version
+  that has ended, or whose document was deleted since, stops at the first page that nobody will read, `document_incomplete`, exit 1, with
+  nothing sent after it, and the same line, run once more, sends every page as the newest version. A core of 1.0.x does not say that a
+  version has ended: with one, a run that goes on after a week, or beside a newer version, ends 0 all the same.
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

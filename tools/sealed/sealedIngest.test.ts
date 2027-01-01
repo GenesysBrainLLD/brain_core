@@ -119,7 +119,7 @@ test('the round trips on the socket of a page of a writer\'s document: a version
     const cases = [
         [page(1), /insert into "core"\."documents"[\s\S]*INSERT INTO core\.document_receipts/],
         [page(2), /FROM core\.document_receipts r, doc_seen s/],
-        [page(3, false), /doc_seen AS \(select [^)]*from "core"\."documents"/],
+        [page(3, false), /doc_seen AS \(\s*SELECT [^)]*FROM \(select [^)]*from "core"\."documents"/],
     ] as const;
     for (const [provenance, does] of cases) {
         const before = relay.counts();
@@ -205,7 +205,7 @@ test('@lesson a sealed statement said\'s zone is its receipt\'s, at a write\'s c
 
 /** A pass of the worker's, its claim and the next instant due after it (ingestJobs.ts): two statements a wake, four round trips. */
 const CLAIM = /^with "turn" as \(WITH RECURSIVE after_it\(project_id, n\)/;
-const NEXT_DUE = /^\(select "available_at" from "core"\."ingest_jobs"/;
+const NEXT_DUE = /^\(select "available_at", false as "lease" from "core"\."ingest_jobs"/;
 const isPass = (text: string) => CLAIM.test(text) || NEXT_DUE.test(text);
 /** A registry's CTEs, a statement of a stage's (registryWrite.ts): the identities, the guard, the values and the dictionary. */
 const REGISTRY = /^with "identities" as \([\s\S]*"type_guard" as \(/;

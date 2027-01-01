@@ -492,8 +492,10 @@ export const CHECKS: Check[] = [
             + 'read -- its id, its pages admitted, its versions received, the version open and its pages left --, and the row written '
             + 'at its first receipt, of no stage, its session minted, and moved on at each by those columns and its session\'s names alone, '
             + 'never a stage\'s nor a person\'s; and by '
-            + 'the stages\' writer, in fourteen: two the mark a change of the masking profile sets on a version it withholds, its row\'s and its '
-            + 'words\' in its Space\'s partition, in the administrator\'s statement (withholdingParts), no person written; twelve each in the transaction of the transition that moves the document\'s row to the stage\'s '
+            + 'the stages\' writer, in fifteen: two the mark a change of the masking profile sets on a version it withholds, its row\'s and its '
+            + 'words\' in its Space\'s partition, in the administrator\'s statement (withholdingParts), no person written; one the version open on a '
+            + 'document\'s row, closed where the recovery ended the last page held for it (endHeldOf), no person written either; twelve each in the '
+            + 'transaction of the transition that moves the document\'s row to the stage\'s '
             + 'version and stage -- its two transitions, and its second stage\'s brief, on that row; its first stage\'s replacement of the '
             + 'version before, its passages and its forms deleted, and its own inserted with their tables\' lines and, in the passages\' '
             + 'statement, their words and their vectors in their Space\'s partition; its third stage\'s records\' vectors, in their '
@@ -552,7 +554,7 @@ export const CHECKS: Check[] = [
                              AND module = 'services/core/src/repositories/documentStages.ts') = 18
                       AND (SELECT COUNT(*) FROM table_access WHERE mode IN ('write', 'unknown')
                              AND "table" IN ('documents', 'passages', 'table_lines', 'written_as_one', 'record_participants', 'passage_lexicon', 'record_vectors')
-                             AND module = 'services/core/src/repositories/documentStages.ts') = 14
+                             AND module = 'services/core/src/repositories/documentStages.ts') = 15
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read' AND "table" = 'documents'
                              AND module = 'services/core/src/repositories/createdTypes.ts') = 2
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read' AND "table" = 'documents'

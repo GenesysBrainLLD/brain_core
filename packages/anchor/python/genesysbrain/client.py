@@ -97,7 +97,9 @@ _SELF = f"genesysbrain-python/{RELEASE}"
 _CALL_OPTIONS = ("credential", "answered")
 _UNSET = object()
 # The members a document takes, by their Python names: the twin of the TypeScript SDK's DocumentInput.
-_DOCUMENT_MEMBERS = ("project_id", "space_id", "pages", "source_doc", "whole", "version", "closes", "max_attempts", "resume", "publish_to_space", "speaker", "source")
+_DOCUMENT_MEMBERS = (
+    "project_id", "space_id", "pages", "source_doc", "whole", "version", "closes", "pages_follow", "max_attempts", "resume", "publish_to_space", "speaker", "source",
+)
 
 
 def _by_place(called):
@@ -1429,9 +1431,10 @@ class GenesysBrain:
 
     def ingest_document(self, *, credential=_UNSET, **members):
         """A document ingested page by page through the client's own flow (genesysbrain_client's ingest_document), one sealed request a page:
-        its members project_id, space_id and pages, and source_doc, whole, version, closes, max_attempts, publish_to_space, speaker, source
-        and resume where given, one it does not take refused by its place among them; its stop this SDK's refusal, with where it stopped
-        (`document`) for `resume`, a certificate refreshed or a clock corrected resuming it once (packages/sdk/vectors.json, its documents)."""
+        its members project_id, space_id and pages, and source_doc, whole, version, closes, pages_follow, max_attempts, publish_to_space,
+        speaker, source and resume where given, one it does not take refused by its place among them; its stop this SDK's refusal, with where
+        it stopped (`document`) for `resume`, a certificate refreshed or a clock corrected resuming it once (packages/sdk/vectors.json, its
+        documents)."""
         operation = OPERATIONS["ingestMemory"]
         held = self._credential_for(operation, self._credential if credential is _UNSET else credential)
         if held is None:
@@ -1444,7 +1447,9 @@ class GenesysBrain:
                 "invalid_request", "fix_request", "An input the operation does not take", f"ingestDocument's member {at_place(stray)}, is none it takes",
                 next_step=CLIENT_STEPS["document_off_form"],
             )
-        project_id, space_id, pages, source_doc, whole, version, closes, max_attempts, resume, publish_to_space, speaker, source = (members.get(name) for name in _DOCUMENT_MEMBERS)
+        project_id, space_id, pages, source_doc, whole, version, closes, pages_follow, max_attempts, resume, publish_to_space, speaker, source = (
+            members.get(name) for name in _DOCUMENT_MEMBERS
+        )
         # Every page held as it is sent, and the stop given back as the SDK gave it, before the certificates are read or a page sent: one naming
         # an end user, or another member, is refused, never dropped.
         try:
@@ -1524,7 +1529,7 @@ class GenesysBrain:
                 done = ingest_document(
                     origin=self.endpoint, project_id=project_id, space_id=space_id, bearer=_reveal(held.bearer), client_key=held.client_key, ingress_key=ingress_key,
                     source_doc=document, pages=given, send=send, wait=self._sleep, now=self.now, max_attempts=max_attempts,
-                    publish_to_space=publish_to_space, **writing, **flow,
+                    publish_to_space=publish_to_space, pages_follow=pages_follow, **writing, **flow,
                 )
             except PageUnsendable as error:
                 raise refused_here("invalid_request", "fix_request", "A document the client does not send", str(error), next_step=CLIENT_STEPS["document_unsendable"]) from None

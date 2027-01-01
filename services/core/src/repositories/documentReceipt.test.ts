@@ -139,9 +139,9 @@ async function listening(t: TestContext): Promise<{ count(): Promise<number> }> 
 // ---------------------------------------------------------------- the version, numbered at its receipt
 
 // @lesson -- a version's number is given at its receipt, before the masking: the receipt numbers versions, one more for each version
-// received, fixed at its first page's admission, whichever page, and every page of it names that number. Red with the statement numbering
-// each page as a version received anew (the number the document's row would give the next version).
-test('a version is numbered at its first page\'s admission, whichever page, one more than the versions received before it, and every page of it names that number, a page of an older version come late its own', WAITS, async () => {
+// received, fixed at its first page's admission, whichever page, and every page of it names that number while the version is open. Red with
+// the statement numbering each page as a version received anew (the number the document's row would give the next version).
+test('a version is numbered at its first page\'s admission, whichever page, one more than the versions received before it, and every page of it names that number while it is open; one come once a newer version was received names none', WAITS, async () => {
     const w = await world();
     const [A, B] = [hex(16), hex(16)];
     const a2 = await receive(w, { page: 2, version: A, pages: '1-3' });
@@ -152,8 +152,8 @@ test('a version is numbered at its first page\'s admission, whichever page, one 
         const job = await jobOf(r.answer.named.jobId);
         return [job.document_version, job.page_number, job.version_order, Number(job.receipt_ticket) === r.input.receiptTicket];
     };
-    assert.deepEqual([await named(a2), await named(a1), await named(b2), await named(a3)], [[1, 2, 1, true], [1, 1, 1, true], [2, 2, 2, true], [1, 3, 1, true]],
-        'A numbered 1 by its page two, its page one 1 beside it; B 2; A\'s page three, come after B, A\'s 1; each page its own receipt\'s ticket');
+    assert.deepEqual([await named(a2), await named(a1), await named(b2), await named(a3)], [[1, 2, 1, true], [1, 1, 1, true], [2, 2, 2, true], [0, 3, 0, true]],
+        'A numbered 1 by its page two, its page one 1 beside it; B 2; A\'s page three, come after B, of no version; each page its own receipt\'s ticket');
     assert.deepEqual(await receiptsOf(w), [[1, A, '1-3', false], [2, B, '2-4', false]]);
     const row = await documentRow(w);
     assert.deepEqual([row!.received_version, row!.admitted_order, row!.open_version, row!.open_pages, row!.version, row!.stage], [2, 4, B, 2, 0, 0],
@@ -282,10 +282,10 @@ test('a page asked again under its key moves nothing and enqueues nothing: its j
 
 // ---------------------------------------------------------------- a page sent alone
 
-// @lesson -- the receipt's model: a page sent alone is a new version of its own, complete at once, whose page set is the newest version's
-// received before it with its page added, in parsePageList's one spelling: runs joined where they touch or meet. Red with the set the
-// page alone.
-test('a page sent alone is a new version of its own, complete at once, its set the newest version\'s received before it with its page added, as runs', WAITS, async () => {
+// @lesson -- the receipt's model: a page sent alone is a new version of its own, complete at once, whose page set is that of the newest
+// version complete before it, or that it closes, with its page added, in parsePageList's one spelling: runs joined where they touch or
+// meet. Red with the set the page alone.
+test('a page sent alone is a new version of its own, complete at once, its set that of the newest version complete before it, or that it closes, with its page added, as runs', WAITS, async () => {
     const w = await world();
     const sets: string[] = [];
     for (const page of [5, 6, 3, 4, 9]) {
@@ -318,10 +318,105 @@ test('a version closed by a page sent alone is complete with what it has; the pa
     assert.deepEqual(await receiptsOf(w), [[1, A, '1-3', true], [2, null, '1-4', true]]);
     assert.deepEqual([(await documentRow(w))!.open_version, (await stagesOf(w)).map((st) => st.document_version)], [null, [2]]);
     assert.equal((await jobOf(a1.answer.named.jobId)).state, 'held', 'the closed version\'s page held, for the version after it');
-    // A page of the closed version that comes late is held under it, counted nothing: it is open no longer.
-    await receive(w, { page: 2, version: A, pages: '1-3' });
-    assert.deepEqual([await receiptsOf(w), (await stagesOf(w)).length, (await documentRow(w))!.open_version], [[[1, A, '1-3', true], [2, null, '1-4', true]], 1, null]);
 });
+
+// ---------------------------------------------------------------- a version that is over
+
+/** What the core answered a write with and what its job came to: the version the 202 names, the state, the outcome, and whether the job holds anything of it. */
+async function cameTo({ answer }: { readonly answer: Extract<MaskedEnqueued, { ok: true }> }) {
+    const [job] = await s.sql<Array<{ state: string; outcome: unknown; document_version: number | null; version_order: number | null; holds: boolean }>>`SELECT state, outcome, document_version,
+        version_order, (request IS NOT NULL OR type_map IS NOT NULL OR tier3_ns IS NOT NULL OR sealed IS NOT NULL) AS holds FROM core.ingest_jobs WHERE job_id = ${answer.named.jobId}`;
+    return { named: answer.named.version, said: answer.named.state, ...job! };
+}
+/** A page of a version that is over: of no version, ended at its admission with nothing written, an older version than one received. */
+const OVER = { named: 0, said: 'succeeded', state: 'succeeded', outcome: { written: 0, unchanged: 'older_version' }, document_version: 0, version_order: 0, holds: false };
+/** The versions of the world's document that the core records as taking no later page. */
+const overtakenOf = async (w: World) => (await s.sql<Array<{ version_id: string }>>`SELECT version_id FROM core.overtaken_versions WHERE project_id = ${w.projectId}`).map((row) => row.version_id);
+
+/**
+ * The held pages of the newest version of the world's document ended as a week's end ends them, the version still open on its row: what a server of
+ * 1.0.x leaves, whose end closed no version; and, `refused`, ended as an erasure ends the pages that name its person, whose sender goes on with the others.
+ */
+async function heldEnded(w: World, how: 'left open' | 'refused' = 'left open'): Promise<void> {
+    const [state, outcome] = how === 'refused' ? ['refused', { reason: 'masked_before_an_erasure' }] : ['failed', { failure: 'version_incomplete' }];
+    const ended = await s.sql`UPDATE core.ingest_jobs SET state = ${state}, outcome = ${s.sql.json(outcome)}, finished_at = ${AT}, request = NULL, type_map = NULL, tier3_ns = NULL, sealed = NULL
+        WHERE project_id = ${w.projectId} AND kind = 'page' AND state = 'held'
+            AND document_version = (SELECT pg_catalog.max(n.document_version) FROM core.ingest_jobs AS n WHERE n.project_id = ${w.projectId})`;
+    assert.ok(ended.count > 0, 'the control: pages were held');
+}
+
+// @lesson -- a version sent whole that is short of its last page is over once a newer version was received, a page sent alone closed it, or a week
+// ended what was held of it: a page of it that comes then is for no reader, and completes nothing. Red, each by its own way in, with the receipt's
+// rule of a version received and incomplete taken out, with the version a page alone closed not recorded, and with an open version read as open
+// whatever is held for it.
+test('a page of a version that is over is overtaken, whichever way it ended -- a newer version received, closed by a page sent alone, a week with no page of it --: its job ended at once, older_version, the version named 0, nothing counted, held or enqueued; a page admitted before, asked again under its key, finds its job as it is', WAITS, async () => {
+    const ways: Record<string, (w: World, open: string) => Promise<unknown>> = {
+        'a newer version was received': (w) => receive(w, { page: 1, version: hex(16), pages: '1-2' }),
+        'a page sent alone closed it': (w, open) => receive(w, { page: 4, closes: open }),
+        'a week ended what was held of it': (w) => heldEnded(w),
+    };
+    for (const [way, end] of Object.entries(ways)) {
+        const w = await world();
+        const A = hex(16);
+        const key = hex(32);
+        const first = await receive(w, { page: 1, version: A, pages: '1-3', key });
+        assert.equal((await cameTo(await receive(w, { page: 2, version: A, pages: '1-3' }))).named, 1, 'the control: while it is open its page is taken');
+        await end(w, A);
+        const receipts = await receiptsOf(w);
+        const before = { open: (await documentRow(w))!.open_version === A ? null : (await documentRow(w))!.open_version, stages: (await stagesOf(w)).length, was: await jobOf(first.answer.named.jobId) };
+        for (const page of [3, 2]) assert.deepEqual(await cameTo(await receive(w, { page, version: A, pages: '1-3' })), OVER, `${way}: page ${page}`);
+        assert.deepEqual([await receiptsOf(w), (await documentRow(w))!.open_version, (await stagesOf(w)).length], [receipts, before.open, before.stages], `${way}: no version completed, none opened, no stage`);
+        assert.deepEqual(await overtakenOf(w), way.startsWith('a page sent alone') ? [A] : [], `${way}: recorded where its receipt does not say it`);
+        const again = await enqueueMaskedIngest(s.db, { ...input(w, { page: 1, version: A, pages: '1-3', key }), memoryId: first.input.memoryId, sealed: first.input.sealed });
+        assert.ok(again.ok && !again.named.enqueued && again.named.jobId === first.answer.named.jobId && again.named.version === 1, JSON.stringify(again));
+        assert.deepEqual(await jobOf(first.answer.named.jobId), before.was, `${way}: the page admitted before, asked again, its job as it is`);
+    }
+});
+
+// @lesson -- a version open on its document with no page that waits for it is closed by whichever page meets it first: what a server of 1.0.x left,
+// whose week's end ended the pages and left the version open, a page an erasure had refused among them. Red with the version read as open by its row
+// alone, by that page, or by one of the edition before, sent again and held beside it (ingestJobs.ts, waitsForOthers): the page sent alone is refused,
+// version_open, for good; and red with a page alone's set read off the newest version received, whole or not: the pages nobody reads enter the set.
+test('a version left open with nothing held for it is closed by the first page that meets it: a page of its own, overtaken; a page sent alone, naming it or not, taken on the newest version a reader gets; a version sent whole', WAITS, async () => {
+    for (const meets of ['its own page', 'a page sent alone', 'a page sent alone that names it', 'a version sent whole'] as const) {
+        const w = await world();
+        const [A, B] = [hex(16), hex(16)];
+        await receive(w, { page: 1, version: A, pages: '1-2' });
+        await receive(w, { page: 2, version: A, pages: '1-2' });
+        await receive(w, { page: 1, version: B, pages: '1,7-9' });
+        await heldEnded(w, 'refused');
+        await receive(w, { page: 7, version: B, pages: '1,7-9' });
+        const before = await receive(w, { page: 2, version: A, pages: '1-2' });
+        await heldEnded(w);
+        assert.deepEqual([(await cameTo(before)).named, (await cameTo(before)).state], [1, 'held'], 'the control: a page of the edition before, held still');
+        assert.deepEqual([(await documentRow(w))!.open_version, (await documentRow(w))!.open_pages], [B, 2], 'the control: open on its document still');
+        if (meets === 'its own page') assert.deepEqual(await cameTo(await receive(w, { page: 8, version: B, pages: '1,7-9' })), OVER, meets);
+        else if (meets === 'a version sent whole') assert.equal((await cameTo(await receive(w, { page: 1, version: hex(16), pages: '1' }))).named, 3, meets);
+        else {
+            assert.equal((await cameTo(await receive(w, { page: 4, ...(meets.endsWith('names it') ? { closes: B } : {}) }))).named, 3, meets);
+            assert.deepEqual((await receiptsOf(w)).at(-1), [3, null, '1-2,4', true], `${meets}: on A's pages, none of B's list`);
+        }
+        assert.deepEqual([(await documentRow(w))!.open_version, (await documentRow(w))!.open_pages], [null, 0], `${meets}: closed on its document`);
+        assert.deepEqual([(await receiptsOf(w))[1], await overtakenOf(w)], [[2, B, '1,7-9', false], []], `${meets}: its receipt as it was, incomplete for good`);
+        // Whichever closed it, a page sent alone finds no version open.
+        assert.ok((await enqueueMaskedIngest(s.db, input(w, { page: 5 }))).ok, meets);
+    }
+});
+
+// @lesson -- a page refused as it was admitted, or ended by an erasure, leaves its version's sender going on with the others: the version is open still.
+// Red with the held pages alone read as what waits for a version (ingestJobs.ts, waitsForOthers): the version is over at an erasure of its first page,
+// and its next page, sent a minute later, overtaken.
+test('a version whose pages so far an erasure ended is open still: its next page is taken, its last completes it, a page sent alone is refused, version_open', WAITS, async () => {
+    const w = await world();
+    const A = hex(16);
+    await receive(w, { page: 1, version: A, pages: '1-3' });
+    await heldEnded(w, 'refused');
+    assert.deepEqual(await enqueueMaskedIngest(s.db, input(w, { page: 4 })), { ok: false, refusal: 'version_open', openVersion: A });
+    for (const page of [2, 3]) assert.equal((await cameTo(await receive(w, { page, version: A, pages: '1-3' }))).named, 1);
+    assert.deepEqual([await receiptsOf(w), (await stagesOf(w)).length], [[[1, A, '1-3', true]], 1]);
+});
+
+// ---------------------------------------------------------------- a version open
 
 // @lesson -- version_open, over the receipt: a page sent alone while a version is open, not naming it, is refused, nothing of it
 // written; admitted once the version is complete, or a newer version closed it. Red with GB005 taken out.
@@ -376,6 +471,12 @@ test('a version holds its first page\'s declaration on its receipt: a page of it
     await receive(w, { page: 1, version: W, pages: '1', writing: { speaker: 'agent', source: 'said', host: null } });
     assert.deepEqual(await declarations(), [[1, 'person', 'document', HOST_A], [2, 'person', 'document', HOST_A], [3, 'agent', 'said', null]],
         'the page alone\'s version declared as the pages it keeps; a version sent whole declares anew');
+    // A version declared otherwise that is over, short of its last page, keeps no page for anyone: the page alone is held to the version before it.
+    await receive(w, { page: 1, version: hex(16), pages: '1-2', writing: declared });
+    await heldEnded(w);
+    assert.deepEqual(await enqueueMaskedIngest(s.db, input(w, { page: 2, writing: declared })), { ok: false, refusal: 'writing_mismatch', member: 'speaker' });
+    await receive(w, { page: 2, writing: { speaker: 'agent', source: 'said', host: null } });
+    assert.deepEqual((await declarations()).at(-1), [5, 'agent', 'said', null]);
 });
 
 // ---------------------------------------------------------------- a memory, a connector item

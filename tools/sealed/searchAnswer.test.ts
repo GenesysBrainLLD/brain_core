@@ -345,6 +345,8 @@ test('@lesson at a generation that makes two names one, each prompt says which o
     const { world, session, worker, person, amount } = await withThePage(t, { ner: nerDouble({ names: names.map(([surface, category]) => ({ surface, category })) }) });
     for (const page of [`${AGAIN} sent ${PERSON_NAME} the receipt of the harbour fee.`, `${THIRD} keeps the ledger.`]) assert.equal((await world.ingest(session, page)).status, 202);
     await worker.ended(9);
+    // The step the pages asked served too: one that ended after the generations are deleted below would publish another.
+    await worker.settled();
     const written = async (words: string) => {
         const [row] = await world.h.scratch.sql<Array<{ document_id: string; text: string }>>`SELECT document_id, text FROM core.passages WHERE text LIKE ${`%${words}%`}`;
         return { document: row!.document_id, firm: /\[ORGANIZATION_[0-9a-f]{16}\]/u.exec(row!.text)![0] };

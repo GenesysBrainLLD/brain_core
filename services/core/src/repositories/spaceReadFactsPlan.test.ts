@@ -36,6 +36,21 @@ const SMALL_SPACES = 4;
 const ONES = 20_000;
 const T0 = Date.UTC(2026, 9, 19, 12, 0, 0);
 
+/**
+ * A table of core vacuumed and analyzed until every page of it is marked visible to all, which the plans stand on: a vacuum leaves unmarked
+ * a page whose rows some snapshot of the database may not see yet, such as one an autovacuum holds beside it, and over such pages an
+ * index-only scan costs the planner more than one that goes by the primary key.
+ */
+async function vacuumed(table: string): Promise<void> {
+    for (const end = Date.now() + 30_000; ;) {
+        await s.sql.unsafe(`VACUUM (ANALYZE) core.${table}`);
+        const [read] = await s.sql<Array<{ pages: number; visible: number }>>`SELECT relpages AS pages, relallvisible AS visible FROM pg_class WHERE oid = ${`core.${table}`}::regclass`;
+        if (read!.pages > 0 && read!.visible === read!.pages) return;
+        assert.ok(Date.now() < end, `core.${table} vacuumed for thirty seconds, and not all visible: ${JSON.stringify(read)}`);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+}
+
 before(async () => {
     s = await createScratchDatabase();
     await s.sql`INSERT INTO core.users (subject) SELECT 'member-' || n FROM generate_series(0, ${MEMBERS - 1}) AS n`;
@@ -59,7 +74,7 @@ before(async () => {
                 SELECT project_id, cluster_id, ${MANY}, ${MANY} FROM core.clusters ORDER BY project_id NOT LIKE 'prj-small-%', project_id, cluster_id`;
     const [counted] = await s.sql`SELECT count(*)::int AS rows, count(*) FILTER (WHERE subject = ${MANY})::int AS many FROM core.cluster_members`;
     assert.deepEqual(counted, { rows: 24_281, many: 8_081 });
-    for (const table of ['cluster_members', 'projects', 'clusters']) await s.sql.unsafe(`VACUUM (ANALYZE) core.${table}`);
+    for (const table of ['cluster_members', 'projects', 'clusters']) await vacuumed(table);
 });
 after(async () => { await s?.drop(); });
 
@@ -160,7 +175,7 @@ test('where everyone else holds one membership: the same probe for a subject of 
     await s.sql`INSERT INTO core.users (subject) SELECT 'one-' || n FROM generate_series(1, ${ONES}) AS n`;
     await s.sql`INSERT INTO core.cluster_members (project_id, cluster_id, subject, added_by)
                 SELECT 'prj-small-' || 1 + n % ${SMALL}, 'space-' || 1 + n % ${SMALL_SPACES}, 'one-' || n, ${MANY} FROM generate_series(1, ${ONES}) AS n`;
-    await s.sql`VACUUM (ANALYZE) core.cluster_members`;
+    await vacuumed('cluster_members');
     for (const spaces of PROJECTS) {
         for (const [what, statement] of await statementsOf(prj(spaces), MANY)) probesTheIndex(await membershipReads(statement), spaces, spaces, what);
     }

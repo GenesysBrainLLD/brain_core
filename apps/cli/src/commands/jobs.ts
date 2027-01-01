@@ -135,8 +135,8 @@ const statusOf = (state: string): number => (state === 'succeeded' ? EXIT.ok : s
 
 /** How a write is sent again once what stopped it is put right: its key names the job that ended for a day. */
 const WRITE_AGAIN = 'send the write again, under a new --idempotency-key where you give one: the same key gives this job back';
-/** The same of a document, whose next run is another document unless its file names the one it was. */
-const documentAgain = (sourceDoc: string): string => `send the document again, with "sourceDoc": "${sourceDoc}" in its file, or its pages are a new document's`;
+/** The same of a document, whose next run is another document unless its file names the one it was: whole, where it was sent so. */
+const documentAgain = ({ sourceDoc, version }: Sent): string => `send the document again${version === null ? ', with' : ' with --whole, and'} "sourceDoc": "${sourceDoc}" in its file, or its pages are a new document's`;
 
 /** What whoever wrote does where a write, or a stage of its version, ended otherwise than written. */
 const sayAgain = (ctx: Context, again: string): void => printDiagnostic(ctx.io.streams)`gb: next step: put right what its outcome names, then ${whole(again)}.`;
@@ -215,21 +215,32 @@ export async function followVersion(ctx: Context, client: GenesysBrain, projectI
     return { job: ended, status: statusOf(ended.state) };
 }
 
-/** A document that was sent: its id, and its pages, each a write of its own. */
-type Sent = { readonly sourceDoc: string; readonly pages: ReadonlyArray<{ readonly number: number; readonly jobId: string }> };
+/** A document that was sent: its id, the version its pages are together, null where each was sent alone, and its pages, each a write of its own. */
+type Sent = { readonly sourceDoc: string; readonly version: unknown; readonly pages: ReadonlyArray<{ readonly number: number; readonly jobId: string }> };
+
+/**
+ * What ends the wait on the job of page `number`: where the core does not show that job, what was sent is said with it. A job is shown to who made
+ * it -- a key or its heir, or a person --, and for a day after its end: a run that sent the pages left after a stop, under another key of their
+ * app or days later, has sent the whole document, and whoever sent it again would make a second one.
+ */
+function notFollowed(error: unknown, { sourceDoc, pages }: Sent, number: number, jobId: string): unknown {
+    if (!(error instanceof GenesysBrainError) || error.code !== 'job_not_found') return error;
+    return new GenesysBrainError({ ...error, nextStep: `The document was sent, all ${pages.length} pages of it, as ${sourceDoc}: do not send it again. A page's job is shown to who sent the page, `
+        + `the same key, its heir or the same person, until a day after its end: with the key that sent page ${number}, gb jobs get ${jobId} --wait follows it.` });
+}
 
 /**
  * A document's pages followed: each page's job to its end, one that ended otherwise said by its number; then, by the last page that was taken,
  * whose version holds every page taken before it, that the document's later stages may go on, or, where `all`, those stages to their end. A
- * version before it ends as the next one takes its place, and a page that changed nothing is in none. The exit status is 0, or, where `all`,
- * the last stage's, and where that is 0 the first page's that ended otherwise.
+ * version before it ends as the next one takes its place, and a page that changed nothing is in none; of pages sent whole any one is of the
+ * version of them all. The exit status is 0, or, where `all`, the last stage's, and where that is 0 the first page's that ended otherwise.
  */
-export async function followPages(ctx: Context, client: GenesysBrain, projectId: string, { sourceDoc, pages }: Sent, all: boolean): Promise<number> {
+export async function followPages(ctx: Context, client: GenesysBrain, projectId: string, sent: Sent, all: boolean): Promise<number> {
     const reader = readerOfAll(ctx, client, projectId, undefined);
     let taken: Job | null = null;
     let status: number = EXIT.ok;
-    for (const { number, jobId } of pages) {
-        const job = await (all ? reader.follow(jobId) : followJob(ctx, client, projectId, jobId, undefined));
+    for (const { number, jobId } of sent.pages) {
+        const job = await (all ? reader.follow(jobId) : followJob(ctx, client, projectId, jobId, undefined)).catch((error: unknown) => { throw notFollowed(error, sent, number, jobId); });
         if (job.state === 'succeeded') {
             if (taken === null || unchangedBy(job.outcome) === null) taken = job;
             continue;
@@ -237,11 +248,11 @@ export async function followPages(ctx: Context, client: GenesysBrain, projectId:
         sayEnded(ctx, job, `page ${number}`);
         if (status === EXIT.ok) status = statusOf(job.state);
     }
-    if (status !== EXIT.ok) sayAgain(ctx, documentAgain(sourceDoc));
+    if (status !== EXIT.ok) sayAgain(ctx, documentAgain(sent));
     if (!all) {
         if (taken !== null) sayLaterStagesGoOn(ctx, taken);
         return EXIT.ok;
     }
-    const last = taken === null ? EXIT.ok : (await followLaterStages(ctx, reader, taken, documentAgain(sourceDoc))).status;
+    const last = taken === null ? EXIT.ok : (await followLaterStages(ctx, reader, taken, documentAgain(sent))).status;
     return last === EXIT.ok ? status : last;
 }

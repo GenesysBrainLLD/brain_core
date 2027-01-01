@@ -14,7 +14,7 @@
 import {
     DocumentStopped, PageAttemptsSpent, PageUnsendable, envelopeProof, exchangeProof, generateReplyKey, ingestDocument, keyProof, newDocumentId, newMemoryId, openReply,
     originProblem, requestProof, rotationProofs, sealEnvelope,
-    type DocumentAnswer, type DocumentIngested, type DocumentPage, type DocumentVersion, type EnvelopeRequest, type IngressKey, type KeyHeld, type PublicKeyJwk, type ReplyRefusal,
+    type DocumentAnswer, type DocumentIngested, type DocumentPage, type DocumentVersion, type EnvelopeRequest, type IngressKey, type KeyHeld, type PageIngested, type PublicKeyJwk, type ReplyRefusal,
 } from '../../client/src/index.ts';
 import {
     AnchorRefused, ReplyKeyDirectory, SharedRereads, acceptRevocation, compileAnchor, memoryAnchorState, parseCertificate, unraisedState, verifyCertificate, withinDepth,
@@ -159,6 +159,15 @@ export type ClientOptions = {
  */
 export type CallOptions = { readonly credential?: Credential | null; readonly signal?: AbortSignal; readonly answered?: (status: number, headers: Headers) => void };
 
+/**
+ * The option by which the CLI is told each page of a document as the core took it, before the next is sent: what it throws ends the document
+ * there, and is the caller's own. Nothing that the package exports: a program reads each page's version in what ingestDocument gives back.
+ */
+export const PAGE_TAKEN: unique symbol = Symbol('page taken');
+
+/** A document's call as the CLI makes it: a call's options, and who is told each page. */
+export type DocumentCallOptions = CallOptions & { readonly [PAGE_TAKEN]?: (page: PageIngested) => void };
+
 /** A request as the client sends it. */
 type Prepared = { readonly method: string; readonly target: string; readonly headers: Readonly<Record<string, string>>; readonly body?: string };
 
@@ -278,6 +287,12 @@ export type DocumentInput = {
     readonly whole?: boolean;
     readonly version?: DocumentVersion | null;
     readonly closes?: string | null;
+    /**
+     * Whether other pages of the document follow the last one given, sent by a later call: the document's brief is then asked for after the
+     * pages of the call that gives none of it, or, where none comes, five minutes later, if the key that sent the page still holds. Each page
+     * before a call's last says so by itself. Only for pages sent alone; false unless given, in a resumption too.
+     */
+    readonly pagesFollow?: boolean;
     readonly maxAttempts?: number;
     /** The writer's option to publish the document to its Space, every page alike, its resumption's too: false unless given. */
     readonly publishToSpace?: boolean;
@@ -297,8 +312,8 @@ export type DocumentInput = {
 
 /** The members a document takes, every one of its type's: another is refused, as a call refuses an input its operation does not take. */
 const DOCUMENT_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
-    projectId: true, spaceId: true, pages: true, sourceDoc: true, whole: true, version: true, closes: true, maxAttempts: true, publishToSpace: true, speaker: true, source: true,
-    resume: true,
+    projectId: true, spaceId: true, pages: true, sourceDoc: true, whole: true, version: true, closes: true, pagesFollow: true, maxAttempts: true, publishToSpace: true, speaker: true,
+    source: true, resume: true,
 } satisfies Record<keyof DocumentInput, true>));
 
 /** What a sealed request's header takes of its inputs beyond the envelope's own: an ingest's selector and copies, a conversation's members. */
@@ -718,6 +733,7 @@ export class GenesysBrain {
         const operation = OPERATIONS.ingestMemory;
         const credential = this.#credentialFor(operation, credentialOfCall(options, this.#credential));
         if (credential === null) throw missingCredential();
+        const { [PAGE_TAKEN]: taken } = options as DocumentCallOptions;
         // The pages and the stop held, each read once; a member they or the document do not take -- an end user, whom none of its pages
         // names -- is refused, never dropped.
         const held = heldDocument(input);
@@ -764,6 +780,7 @@ export class GenesysBrain {
                     ...(stop === null
                         ? { ...(input.whole === undefined ? {} : { whole: input.whole }), ...(input.version === undefined ? {} : { version: input.version }), ...(input.closes === undefined ? {} : { closes: input.closes }) }
                         : { whole: (stop.version ?? null) !== null, version: stop.version ?? null, closes: stop.closes ?? null }),
+                    ...(input.pagesFollow === undefined ? {} : { pagesFollow: input.pagesFollow }),
                     ...(input.maxAttempts === undefined ? {} : { maxAttempts: input.maxAttempts }),
                     ...(input.publishToSpace === undefined ? {} : { publishToSpace: input.publishToSpace }),
                     ...writing,
@@ -790,7 +807,7 @@ export class GenesysBrain {
                         if (!corrected && clock.corrected) throw new ClockCorrected();
                         return read;
                     },
-                    wait: this.#sleep, now: () => this.now(),
+                    wait: this.#sleep, now: () => this.now(), ...(taken === undefined ? {} : { accepted: taken }),
                 });
                 const admitted = [...(stop?.ingested ?? []), ...done.pages];
                 // No success but the document whole: every page given admitted once, in its order, under the memory id given for it.

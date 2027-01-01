@@ -192,7 +192,7 @@ test('each condition of the plan broken alone is refused before any page is sent
         ['two pages holding one key', (plan) => { plan.pages[2]!.idempotencyKey = plan.pages[0]!.idempotencyKey; }],
         ['the stop\'s sourceDoc not the plan\'s', (plan) => { plan.stop!.sourceDoc = 'pdf_fedcba9876543210'; }],
         ['the plan\'s sourceDoc, and its stop\'s, no document\'s id', (plan) => { plan.sourceDoc = 'pdf_not-a-document'; plan.stop!.sourceDoc = plan.sourceDoc; }],
-        ['the stop naming a version, its list every page: the CLI sends a document\'s pages alone', (plan) => { plan.stop!.version = { id: VERSION_ID, pages: '1-3' }; }],
+        ['the stop naming a version, its list every page: the plan sends its pages alone', (plan) => { plan.stop!.version = { id: VERSION_ID, pages: '1-3' }; }],
         ['the stop closing a version', (plan) => { plan.stop!.closes = VERSION_ID; }],
         ['the stop moved to page three, page two claimed admitted under page one\'s job', (plan) => { claimPageTwo(plan, plan.stop!.ingested[0]!.jobId); }],
     ];
