@@ -334,13 +334,14 @@ const OVER = { named: 0, said: 'succeeded', state: 'succeeded', outcome: { writt
 const overtakenOf = async (w: World) => (await s.sql<Array<{ version_id: string }>>`SELECT version_id FROM core.overtaken_versions WHERE project_id = ${w.projectId}`).map((row) => row.version_id);
 
 /**
- * The held pages of the world's document ended as a week's end ends them, the version still open on its row: what a server of 1.0.x leaves, whose
- * end closed no version; and, `refused`, ended as an erasure ends the pages that name its person, whose sender goes on with the others.
+ * The held pages of the newest version of the world's document ended as a week's end ends them, the version still open on its row: what a server of
+ * 1.0.x leaves, whose end closed no version; and, `refused`, ended as an erasure ends the pages that name its person, whose sender goes on with the others.
  */
 async function heldEnded(w: World, how: 'left open' | 'refused' = 'left open'): Promise<void> {
     const [state, outcome] = how === 'refused' ? ['refused', { reason: 'masked_before_an_erasure' }] : ['failed', { failure: 'version_incomplete' }];
     const ended = await s.sql`UPDATE core.ingest_jobs SET state = ${state}, outcome = ${s.sql.json(outcome)}, finished_at = ${AT}, request = NULL, type_map = NULL, tier3_ns = NULL, sealed = NULL
-        WHERE project_id = ${w.projectId} AND kind = 'page' AND state = 'held'`;
+        WHERE project_id = ${w.projectId} AND kind = 'page' AND state = 'held'
+            AND document_version = (SELECT pg_catalog.max(n.document_version) FROM core.ingest_jobs AS n WHERE n.project_id = ${w.projectId})`;
     assert.ok(ended.count > 0, 'the control: pages were held');
 }
 
@@ -374,8 +375,8 @@ test('a page of a version that is over is overtaken, whichever way it ended -- a
 
 // @lesson -- a version open on its document with no page that waits for it is closed by whichever page meets it first: what a server of 1.0.x left,
 // whose week's end ended the pages and left the version open, a page an erasure had refused among them. Red with the version read as open by its row
-// alone, or by that page: the page sent alone is refused, version_open, for good; and red with a page alone's set read off the newest version
-// received, whole or not: the pages nobody reads enter the set.
+// alone, by that page, or by one of the edition before, sent again and held beside it (ingestJobs.ts, waitsForOthers): the page sent alone is refused,
+// version_open, for good; and red with a page alone's set read off the newest version received, whole or not: the pages nobody reads enter the set.
 test('a version left open with nothing held for it is closed by the first page that meets it: a page of its own, overtaken; a page sent alone, naming it or not, taken on the newest version a reader gets; a version sent whole', WAITS, async () => {
     for (const meets of ['its own page', 'a page sent alone', 'a page sent alone that names it', 'a version sent whole'] as const) {
         const w = await world();
@@ -385,7 +386,9 @@ test('a version left open with nothing held for it is closed by the first page t
         await receive(w, { page: 1, version: B, pages: '1,7-9' });
         await heldEnded(w, 'refused');
         await receive(w, { page: 7, version: B, pages: '1,7-9' });
+        const before = await receive(w, { page: 2, version: A, pages: '1-2' });
         await heldEnded(w);
+        assert.deepEqual([(await cameTo(before)).named, (await cameTo(before)).state], [1, 'held'], 'the control: a page of the edition before, held still');
         assert.deepEqual([(await documentRow(w))!.open_version, (await documentRow(w))!.open_pages], [B, 2], 'the control: open on its document still');
         if (meets === 'its own page') assert.deepEqual(await cameTo(await receive(w, { page: 8, version: B, pages: '1,7-9' })), OVER, meets);
         else if (meets === 'a version sent whole') assert.equal((await cameTo(await receive(w, { page: 1, version: hex(16), pages: '1' }))).named, 3, meets);
