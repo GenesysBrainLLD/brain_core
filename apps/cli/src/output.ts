@@ -16,9 +16,10 @@ import { wordsHeld } from '../../../packages/surface/src/heldWords.ts';
 import { nesting } from '../../../packages/client/src/anchor.ts';
 import { SEARCH_BESIDE } from '../../../packages/masker-wire/src/edge.ts';
 import { EXIT_LEVELS } from '../../../packages/masker-wire/src/policy.ts';
-import { CLEAR_STEPS } from '../../../packages/surface/src/problems.ts';
+import { CLEAR_STEPS, CLIENT_STEPS } from '../../../packages/surface/src/problems.ts';
 import { ANSWER_MOST_DEPTH } from '../../../packages/seal/src/formats.ts';
 import { GenesysBrainError, SCHEMAS, Secret, redact, refusedHere, shownText, type CliOutput, type TagValue } from '../../../packages/sdk/src/index.ts';
+import { saidInstead } from '../../../packages/sdk/src/errors.ts';
 import type { Stored } from './store.ts';
 import { platformCodeOf } from '../../../packages/sdk/src/client.ts';
 
@@ -339,10 +340,14 @@ export function stepSaid({ nextStep, problem }: GenesysBrainError): string | nul
 
 /**
  * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, the one
- * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say.
+ * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say. `again`, of a write that may
+ * have been made, the flags that make its line the same write again, '' where the line has each: said where the SDK says what its error holds.
  */
-export function stepOf(error: GenesysBrainError, given: string): string | null {
-    return error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : stepSaid(error);
+export function stepOf(error: GenesysBrainError, given: string, again: string | null = null): string | null {
+    const step = error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : stepSaid(error);
+    if (error.write === null || again === null) return step;
+    const said = `The write may have been made: give the same line again${again === '' ? '' : ` with ${again}`}, and it is the same write.`;
+    return saidInstead(step, CLIENT_STEPS.written_under, said) ?? [step, said].filter((part) => part !== null).join(' ');
 }
 
 /**
@@ -367,10 +372,10 @@ function sentAt(sent: unknown, pointer: string): unknown {
  * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and in the JSON and on a line of its own,
  * past that bound where the client's own words are, the command that recovers, which no peer writes and a person runs, and the next step of
  * its cause (stepOf); `command` the one the refused line names, as its help is asked, or null; `sent` what it sent, of which the stderr alone
- * says, to the person who wrote it, the words a declared type is refused for.
+ * says, to the person who wrote it, the words a declared type is refused for; `again` the flags that make a write perhaps made the same one again.
  */
-export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null, sent: unknown = undefined): number {
-    const step = stepOf(error, lineGiven(command));
+export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null, sent: unknown = undefined, again: string | null = null): number {
+    const step = stepOf(error, lineGiven(command), again);
     const problem: Readonly<Record<string, unknown>> = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
     streams.out(format === 'text' ? `${textOf(problem, PRINTED_TEXT_MAX)}\n` : `${jsonText(problem)}\n`);
     const say = printDiagnostic(streams);

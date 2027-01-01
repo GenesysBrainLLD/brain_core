@@ -13,11 +13,11 @@
 import { closeSync, fstatSync, openSync, readFileSync, type BigIntStats } from 'node:fs';
 import { isatty } from 'node:tty';
 import {
-    CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
+    CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId, type WriteSent,
 } from '../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
 import { FAILED_HERE } from '../../../packages/surface/src/problems.ts';
-import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type FlagSpec, type Split } from './args.ts';
+import { GLOBAL_FLAGS, kebab, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type FlagSpec, type Split } from './args.ts';
 import { adminKeychainOf } from './adminSession.ts';
 import { bannerOf, unicodeOf } from './banner.ts';
 import { closeAdminSession, edgeToken, login, logout, openAdminSession, rotateKey, signsInAgain, status } from './commands/auth.ts';
@@ -151,8 +151,20 @@ async function runOperation(ctx: Context, line: CommandLine, command: string | n
     } catch (error) {
         // An issue that tells the place of words in what was sent shows them to the person who wrote them.
         if (!(error instanceof GenesysBrainError)) throw error;
-        return printRefusal(ctx.io.streams, ctx.format, error, command, prepared);
+        return printRefusal(ctx.io.streams, ctx.format, error, command, prepared, flagsAgain(line, error.write));
     }
+}
+
+/**
+ * The flags that make a line whose write may have been made the same write again, by what it was sent under (WriteSent): of each, the one that
+ * gives it, with its value, but for what the line gives already; null for no such write.
+ */
+function flagsAgain({ parsed }: CommandLine, write: WriteSent | null): string | null {
+    if (write === null) return null;
+    return Object.entries(write).flatMap(([name, value]) => {
+        const giving = [...parsed.spec].filter(([, spec]) => spec.input === name).map(([flag]) => flag);
+        return giving.some((flag) => parsed.flags.has(flag)) ? [] : [`--${giving[0] ?? kebab(name)} ${value}`];
+    }).join(' ');
 }
 
 /** A command's call and its output, its credential and its client made: its handler's, or its operation's. */

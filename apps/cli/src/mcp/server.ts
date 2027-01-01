@@ -173,8 +173,10 @@ async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readon
 /** How long a call's ids are kept for its arguments (mintedFor), as its step says it. */
 const KEPT = `${MCP_KEEPS_SECONDS / 60} minutes`;
 
+/** What the SDK says of a write that one of its tries may have made, in its refusal's step, or nothing: its words, which end the step, and never this server's. */
+const writtenSaid = ({ nextStep }: GenesysBrainError): string | undefined => [CLIENT_STEPS.written_under, CLIENT_STEPS.perhaps_written].find((said) => nextStep?.includes(said) === true);
 /** Whether a refusal says of its call that nothing was written: the core refused it before it wrote, and the SDK says of none of its tries that it may have. */
-const wroteNothing = ({ code, nextStep }: GenesysBrainError): boolean => NOTHING_WRITTEN.has(code) && !(nextStep ?? '').includes(CLIENT_STEPS.perhaps_written);
+const wroteNothing = (error: GenesysBrainError): boolean => NOTHING_WRITTEN.has(error.code) && writtenSaid(error) === undefined;
 
 /**
  * THE STEP OF A REFUSED CALL in this server's own words, where the tables' names what its tools take none of: an Idempotency-Key and an id,
@@ -184,12 +186,13 @@ const wroteNothing = ({ code, nextStep }: GenesysBrainError): boolean => NOTHING
  * long after. None where its code's step is its own.
  */
 function calledAgain(tool: string, reads: boolean, unwritten: boolean, error: GenesysBrainError): string | undefined {
-    const { code, action, problem, nextStep } = error;
+    const { code, action, problem } = error;
+    const written = writtenSaid(error);
     const read = `Call ${tool} again`;
     const same = `the same call within ${KEPT} of the first, with the same arguments and while this server goes on running, is the same write. `
         + `Any other is another write: where you may not search, stop and tell your person; where you may, ${LOOK_FOR_A_WRITE}.`;
     // A write may have been made where the SDK says so, of an answer it refused or of a try that had none, and where the core failed inside.
-    const perhaps = !reads && (code === 'internal' || nextStep?.includes(CLIENT_STEPS.perhaps_written) === true || (code === 'unavailable' && problem === null));
+    const perhaps = !reads && (code === 'internal' || written !== undefined || (code === 'unavailable' && problem === null));
     const steps: Readonly<Record<string, string>> = {
         ...doorSteps({ read, written: '', anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
         unavailable: `${read} in a minute.`,
@@ -211,7 +214,7 @@ function calledAgain(tool: string, reads: boolean, unwritten: boolean, error: Ge
     };
     if (!perhaps) return own();
     // First its cause's own step, this server's or the one the SDK says before that of the write, where it says one.
-    const first = own() ?? stepSaid(error)?.split(CLIENT_STEPS.perhaps_written, 1)[0]?.trimEnd() ?? '';
+    const first = own() ?? (written === undefined ? stepSaid(error) : stepSaid(error)?.split(written, 1)[0]?.trimEnd()) ?? '';
     return `${first}${first === '' ? '' : ' '}The write may have been made: ${same}`;
 }
 
@@ -242,7 +245,9 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     // tool's to give again by its input schema, a call to make again in this server's words, any other the one the SDK gives it, the core's among them.
     const refused = (error: GenesysBrainError, unwritten = false) => {
         const step = calledAgain(tool.name, operation.safe, unwritten, error) ?? stepOf(error, toolArgumentsStep(tool.name));
-        const problem = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
+        // What the SDK sent a write under is this server's to keep (mintedFor), and no argument of its tools'.
+        const { write: _, ...printed } = printedProblem(error);
+        const problem = { ...printed, ...(step === null ? {} : { nextStep: step }) };
         return { isError: true, content: [{ type: 'text', text: jsonText(problem) }] };
     };
     const errors = validate(args as Json, tool.inputSchema as Json, resolverOf(tool.inputSchema as Json), '$', 0, false);

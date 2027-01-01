@@ -303,7 +303,7 @@ test('@lesson the next step a core wrote is cut as the rest of its refusal is, o
         return error;
     };
     const kept = `${long.slice(0, PRINTED_TEXT_MAX)}…`;
-    for (const [lost, after, atTheTool] of [[false, '', ''], [true, ` ${CLIENT_STEPS.perhaps_written}`, ` The write may have been made: ${SAME_WRITE}`]] as const) {
+    for (const [lost, after, atTheTool] of [[false, '', ''], [true, ` ${CLIENT_STEPS.written_under}`, ` The write may have been made: ${SAME_WRITE}`]] as const) {
         const error = await refused(lost);
         assert.equal(error.nextStep, `${long}${after}`, 'the control: the SDK holds it whole, for a program');
         const [json, text] = [printed(error, 'json'), printed(error, 'text')];
