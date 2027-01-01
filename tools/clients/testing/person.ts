@@ -12,7 +12,7 @@ import type { ClientsWorld, CliRun, GbOptions } from './world.ts';
 /**
  * What the person made, and the options of a run as the person: none where the session is in the world's keychain, and where the world
  * has none (Linux's runners) the file the sign-in's secret went to, named by GB_CREDENTIALS -- a command of the data plane run as the
- * person finds no credential otherwise (the first remote run met it).
+ * person finds no credential otherwise.
  */
 export type Workspace = { readonly projectId: string; readonly spaceId: string; readonly appId: string; readonly person: { readonly env?: Record<string, string> } };
 
