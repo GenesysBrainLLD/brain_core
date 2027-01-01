@@ -494,6 +494,15 @@ def _stop_of(source_doc, stop, error):
     }
 
 
+def _whole_members(held, names):
+    """A stop's numbers as the ints they are, 2.0 as 2, as the TypeScript SDK reads the same JSON; any other value as it was given."""
+    for name in names:
+        number = whole_number(held.get(name))
+        if number is not None:
+            held[name] = number
+    return held
+
+
 _STOP_MEMBERS = frozenset(("sourceDoc", "version", "closes", "page", "memoryId", "idempotencyKey", "attempts", "ingested", "speaker", "source"))
 _ADMITTED_MEMBERS = frozenset(("number", "memoryId", "idempotencyKey", "jobId", "repeated", "attempts", "documentId", "version"))
 
@@ -506,6 +515,7 @@ def _held_stop(stop):
     if not isinstance(stop, Mapping):
         raise ValueError("a stop of ingest_document is a mapping, as the SDK gives it")
     held = {name: stop[name] for name in stop}
+    _whole_members(held, ("page", "attempts"))
     # A member it does not take named by its place among the stop's, as JSON.parse lists them, never as written.
     stray = next((place for place, name in enumerate(member_order(held)) if name not in _STOP_MEMBERS), None)
     if stray is not None:
@@ -513,7 +523,7 @@ def _held_stop(stop):
     if isinstance(held.get("version"), Mapping):
         held["version"] = {name: held["version"][name] for name in held["version"]}
     if isinstance(held.get("ingested"), (list, tuple)):
-        admitted = [{name: page[name] for name in page} if isinstance(page, Mapping) else page for page in tuple(held["ingested"])]
+        admitted = [_whole_members({name: page[name] for name in page}, ("number", "attempts", "version")) if isinstance(page, Mapping) else page for page in tuple(held["ingested"])]
         stray = next(((at, place) for at, page in enumerate(admitted) if isinstance(page, dict) for place, name in enumerate(member_order(page)) if name not in _ADMITTED_MEMBERS),
                      None)
         if stray is not None:
@@ -594,23 +604,18 @@ def _malformed_page_key(pages, stop):
     return None
 
 
-def _whole_number(value):
-    """Whether a value is a whole number JSON and TypeScript read as one: an int, no truth value, within 2^53 - 1."""
-    return isinstance(value, int) and not isinstance(value, bool) and abs(value) <= 2**53 - 1
-
-
 def _unwhole_number(pages, stop):
     """Why a number a stop or its pages name is no whole number, by where it stands -- the stop's page, a page it admitted, a page given its
     number --, or None: each held whole before any is compared, a comparison of a text with a number a TypeError. The twin of the
     TypeScript SDK's unwholeNumber."""
     if stop is not None:
-        if not _whole_number(stop.get("page")):
+        if whole_number(stop.get("page")) is None:
             return "the stop's page is no whole number"
         ingested = stop.get("ingested") if isinstance(stop.get("ingested"), list) else []
-        admitted = next((at for at, page in enumerate(ingested) if not (isinstance(page, dict) and _whole_number(page.get("number")))), None)
+        admitted = next((at for at, page in enumerate(ingested) if not (isinstance(page, dict) and whole_number(page.get("number")) is not None)), None)
         if admitted is not None:
             return f"the stop's page admitted {at_place(admitted)}: its number is no whole number"
-    at = next((at for at, page in enumerate(pages) if isinstance(page, DocumentPage) and page.number is not None and not _whole_number(page.number)), None)
+    at = next((at for at, page in enumerate(pages) if isinstance(page, DocumentPage) and page.number is not None and whole_number(page.number) is None), None)
     return None if at is None else f"the page {at_place(at)}: its number is no whole number"
 
 
@@ -815,17 +820,17 @@ def _inputs_of(operation, given):
     # Held to their published schema before they are sealed: an ingest's writing, publication, replacement and type; a search's Spaces, its
     # size, its fields, a closed list, and what it narrows to; an opened tool's call, every member of its payload; every member of the
     # envelope's own. Each as it is sealed: a tuple of Spaces, which the line above admits, the list it holds. Any other member is the
-    # masker's to hold, its JSON and its integers aside.
+    # masker's to hold, its JSON aside.
     if operation["body"] == "sealed":
         held = _SEALED_MEMBERS_HELD.get(operation.get("envelopeOp") or "")
         for entry in operation["inputs"]:
             if entry["in"] in ("payload", "envelope") and entry["name"] in values:
-                hold = _held_to_schema if entry["in"] == "envelope" or held is None or entry["name"] in held else _held_integers
+                hold = _held_to_schema if entry["in"] == "envelope" or held is None or entry["name"] in held else _as_json
                 values[entry["name"]] = hold(operation, entry, values[entry["name"]])
     # A JSON body that names a Space, every member given held to its published schema as it is sent: a Space's id of another form than
-    # the server mints reaches no transport, as no sealed read's does. Any other body is the core's to hold, its JSON and its integers aside.
+    # the server mints reaches no transport, as no sealed read's does. Any other body is the core's to hold, its JSON aside.
     if operation["body"] == "json":
-        hold = _held_to_schema if _names_space(operation) else _held_integers
+        hold = _held_to_schema if _names_space(operation) else _as_json
         for entry in operation["inputs"]:
             if entry["in"] == "body" and entry["name"] in values:
                 values[entry["name"]] = hold(operation, entry, values[entry["name"]])
@@ -951,11 +956,11 @@ def _padded(operation, payload):
 
 def _as_json(operation, entry, value, code="invalid_request"):
     """A member of a JSON body or a sealed payload handed back as it will be sent: its JSON, read once, which no subclass's iteration
-    moves; one json does not write as itself -- a NaN or an infinity, a set, bytes, a cycle, a key of no text nor number, two names it
-    writes as one text, 3 and "3" -- refused by its name and the cause's step, never its value, before any request, as the TypeScript SDK
-    refuses one."""
+    moves, a whole number an int whatever its type, 540.0 as 540, which is what JSON.stringify writes; one json does not write as itself --
+    a NaN or an infinity, a set, bytes, a cycle, a key of no text nor number, two names it writes as one text, 3 and "3" -- refused by its
+    name and the cause's step, never its value, before any request, as the TypeScript SDK refuses one."""
     try:
-        return parse_json(_json_text(value), names_once=True)
+        return parse_json(_json_text(value), names_once=True, whole=True)
     except (TypeError, ValueError, RecursionError):
         raise refused_here(
             code, "fix_request", "An input that is not JSON", f"{operation['operationId']}'s {entry['python']}: a JSON value", next_step=CLIENT_STEPS["input_not_json"],
@@ -1183,7 +1188,8 @@ class GenesysBrain:
                 raise _off_form(refused)
         if anchor is not None and environment is None:
             raise _off_form("an anchor verifies certificates of one environment, which the client names")
-        if not isinstance(retries, int) or isinstance(retries, bool) or retries < 0:
+        retries = whole_number(retries)
+        if retries is None or retries < 0:
             raise _off_form("retries is a whole number from 0")
         if credential is not None and not isinstance(credential, Credential):
             raise _off_form("a credential is a Credential")

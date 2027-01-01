@@ -1495,11 +1495,11 @@ class BodiesNamingSpaces(unittest.TestCase):
 
 
 class IntegersAlone(unittest.TestCase):
-    def test_a_member_declared_an_integer_takes_no_float_however_whole(self):
-        """@lesson -- red with a client's float read as an integer by its value (genesysbrain/validate.py, validate): a write's zone of
-        540.0 sealed as 540.0, which the masker reads as 540, and so each whole float where an integer is declared. Each refused
-        before any request, invalid_request naming its member by its place, never its value: a held member's, a search's size, a body's
-        naming a Space and one's naming none; the integers sent as integers, and a fault the core refuses anyway left to it, the controls."""
+    def test_a_whole_number_is_taken_however_it_is_written_and_sent_as_the_integer_it_is(self):
+        """@lesson -- red with a whole float refused where the declaration wants an integer, or sent with its point (genesysbrain/client.py,
+        _as_json): in JSON 540.0 and 540 are one number, and the TypeScript SDK takes both. A write's zone, a replacement's version, a
+        search's size, a tool's page, a body's naming a Space and one's naming none, each sent as the integer; a fraction, whole nowhere,
+        refused by its member where the SDK holds it, and left to the core where it does not, as the TypeScript SDK leaves it."""
         recorder = Recorder(answer(200, QUEUED))
         reader, _ = client_of(recorder, API_KEY)
         admin, _ = client_of(recorder, ADMIN)
@@ -1516,10 +1516,18 @@ class IntegersAlone(unittest.TestCase):
         ):
             with self.assertRaises(GenesysBrainError, msg=member) as raised:
                 call(written)
-            self.assertEqual([raised.exception.code, raised.exception.action], ["invalid_request", "fix_request"], member)
-            self.assertRegex(raised.exception.detail, rf"'s {member}: \$\.\w+(\.version)?: a number, not 'integer'$", member)
-            self.assertNotIn(repr(written), raised.exception.detail, member)
-        self.assertEqual(recorder.sent, [], "refused before any request")
+            # Past every check of the input: a sealed call at its anchor, which this client has none of; a plain one at its answer.
+            self.assertIn(raised.exception.code, ("anchor_missing", "response_invalid"), member)
+            if member in ("generation",):
+                continue
+            with self.assertRaises(GenesysBrainError, msg=member) as refused:
+                call(written + 0.5)
+            self.assertEqual([refused.exception.code, refused.exception.action], ["invalid_request", "fix_request"], member)
+            self.assertNotIn(repr(written + 0.5), refused.exception.detail, member)
+        bodies = [json.loads(request.body) for request in recorder.sent]
+        self.assertEqual(sorted((body.get("overlapSeconds") or 0, body.get("generation") or 0) for body in bodies), [(0, 7), (60, 0)])
+        self.assertEqual([type(number) for body in bodies for number in (body.get("overlapSeconds"), body.get("generation")) if number is not None], [int, int], "sent as the integers they are")
+        recorder.sent.clear()
         for generation in (7, -1, 2.5):
             with contextlib.suppress(GenesysBrainError):
                 admin.veto_identities(**pair, generation=generation)
@@ -1527,19 +1535,19 @@ class IntegersAlone(unittest.TestCase):
         self.assertEqual([(value, type(value)) for value in sent], [(7, int), (-1, int), (2.5, float)],
                          "an integer sent as one, the control; a fault the core refuses anyway sent as given, the TypeScript SDK's way")
 
-    def test_a_sealed_integer_is_sealed_as_one_and_a_conversations_float_refused_alike(self):
-        """A write's zone of 540 sealed as the integer 540, the control; a turn's zone and a history's size of a whole float refused by
-        their own names before any request, invalid_request off their schemas, never the value nor the header's member."""
+    def test_a_sealed_whole_number_is_sealed_as_an_integer_and_a_conversations_fraction_refused_alike(self):
+        """A write's zone of 540.0 sealed as the integer 540, as the TypeScript SDK seals it; a turn's zone and a history's size of a fraction
+        refused by their own names before any request, invalid_request off their schemas, never the value nor the header's member."""
         client, script, _ = behaving_client({"kind": "apiKey", "bearer": API_KEY.bearer, "key": "client"}, [{"status": 202, "headers": {"content-type": "application/json"}, "body": QUEUED}])
         with contextlib.suppress(GenesysBrainError):
-            client.ingest_memory(project_id=PROJECT_ID, space_id=SPACE_ID, content="TEST", zone=540)
+            client.ingest_memory(project_id=PROJECT_ID, space_id=SPACE_ID, content="TEST", zone=540.0)
         _, payload = opened(script.sent[0].body.decode("ascii"))
         self.assertEqual((payload["zone"], type(payload["zone"])), (540, int))
         conversation = "conv_" + "0" * 24
         reads = script.certificate_reads
         for name, written, call in (
-            ("zone", 540.0, lambda value: client.send_message(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id=conversation, text="TEST", want="rows", zone=value)),
-            ("limit", 5.0, lambda value: client.read_history(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id=conversation, limit=value)),
+            ("zone", 540.5, lambda value: client.send_message(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id=conversation, text="TEST", want="rows", zone=value)),
+            ("limit", 5.5, lambda value: client.read_history(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id=conversation, limit=value)),
         ):
             with self.assertRaises(GenesysBrainError, msg=name) as raised:
                 call(written)
