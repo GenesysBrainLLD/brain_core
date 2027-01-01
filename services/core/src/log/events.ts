@@ -79,7 +79,7 @@ export const ERROR_NAMES = Object.freeze([
     'ModelNotServed', 'NamedModelNotServed', 'OriginConfigurationError', 'PageAttemptsSpent', 'PageRefused', 'PageUnsendable', 'PeopleStoreFailure', 'ClosingGrantStoreFailure', 'TypeStoreFailure', 'PersonErasureFailure', 'PolicyStoreFailure', 'ProcessZoneRefused', 'ProjectionRefused', 'ProjectSettingsFailure',
     'PassageSearchFailure', 'ReadFactsOfAnotherRequest', 'ReadRuleDisagreement', 'RequestAbandoned', 'SessionConfigurationError', 'SessionStoreFailure', 'SessionTerminationFailed',
     'SpaceReadFactsFailure', 'SpaceWriteFactsFailure', 'StatementPolicyError', 'SuccessOutsideTheFence',
-    'SourceWriteUnread', 'StageKeptMoving', 'TypesCorrected', 'CatalogMoved', 'StageRefused', 'StageEpochStale', 'StageStoreFailure', 'StoresHoldHer', 'StageWritersRefused', 'DerivedPastBounds', 'SectionsEnded',
+    'SourceWriteUnread', 'StageKeptMoving', 'TypesCorrected', 'CatalogMoved', 'StageRefused', 'StageEpochStale', 'StageStoreFailure', 'StoresHoldHer', 'StageWritersRefused', 'DerivedPastBounds', 'SectionsEnded', 'PartTooLate', 'RecordsOutOfTime',
     'TokenRejected', 'UndeclaredJobOutcome', 'UnusableModelOutput', 'VocabularySummaryFailure', 'WorkEnded', 'WorkerClosing', 'WrapAlreadyMinted', 'DocumentStopped', 'GenesysBrainError', 'TooDeep', 'ClockCorrected', 'NestedPastBound',
     'CredentialWithdrawn', 'AnotherSchema',
     'string', 'number', 'bigint', 'boolean', 'symbol', 'undefined', 'object', 'function',

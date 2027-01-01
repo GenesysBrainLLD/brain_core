@@ -12,9 +12,11 @@ import type { DocumentBrief } from './brief.ts';
 import { MASKED_TEXT_RULES, byCodePoint, textsOf } from './derived.ts';
 import type { Period } from './periods.ts';
 import {
-    MAX_RECORDS, RECORDS_CALLER, RECORDS_TIMEOUT_MS, SECTION_CHARS, TYPES_AS_DATA, coverageOf, extractRecords, sectionsOf, spanOf, unitKeyOctets, type RecordRow,
+    MAX_RECORDS, PART_CHARS, PART_RECORDS, PART_ROWS, RECORDS_CALLER, SECTION_CHARS, TYPES_AS_DATA, askForRecords, coverageOf, extractRecords, halvesOf, inRuns, maskRecords,
+    partsOf, restOf, sectionsOf, spanOf, typedRecordRead, unitKeyOctets, upTo, withEveryValue, type Asked, type Part, type RecordRow,
 } from './records.ts';
 import { recordChk, valueSubjectsOk } from './testing/checks.ts';
+import { MaskerRefused } from '../../masker/channel.ts';
 import { MASKER_DOUBLE, MODEL_DOUBLE, heldAs, maskerDouble, modelDouble, textsHanded, textsMasked } from './testing/doubles.ts';
 import {
     BIRTH, DEPOSIT, DEPOT, DOCUMENT_ID, FORMS, GUARANTOR, LANDLORD, LEASE, PAGE_ONE, PAGE_TWO, PROJECT, RENT, SALARY, TENANT,
@@ -59,13 +61,14 @@ function record(type: string, fields: Record<string, unknown>, more: Record<stri
 
 async function extract(records: readonly unknown[], options: {
     readonly section?: readonly SourcePassage[]; readonly passages?: readonly unknown[]; readonly script?: Parameters<typeof maskerDouble>[0];
-    readonly types?: readonly TypeContract[]; readonly said?: boolean; readonly day?: string | null;
+    readonly types?: readonly TypeContract[]; readonly said?: boolean; readonly asked?: Asked; readonly timeoutMs?: number; readonly day?: string | null;
 } = {}) {
     const model = modelDouble({ records, passages: options.passages ?? [] });
     const masker = maskerDouble(options.script ?? { forms: FORMS });
     const result = await extractRecords({ model: model.model, maskDerived: masker.maskDerived }, {
         section: options.section ?? SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: options.types ?? TYPES, documentId: DOCUMENT_ID, project: PROJECT,
-        ...(options.said === undefined ? {} : { said: options.said }), ...(options.day === undefined ? {} : { day: options.day }),
+        asked: { ...(options.said === undefined ? {} : { said: options.said }), ...options.asked }, ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+        ...(options.day === undefined ? {} : { day: options.day }),
     });
     for (const row of result.records) assert.equal(recordChk(row), null, `${row.memoryType}: ${recordChk(row)}`);
     return { result, model, masker };
@@ -86,6 +89,102 @@ test('sections: consecutive passages in their order, up to SECTION_CHARS each, a
     const sections = sectionsOf([p(3, 9_000), p(1, 9_000), p(2, 9_000), p(4, SECTION_CHARS + 1), p(5, 1)]);
     assert.deepEqual(sections.map((s) => s.map((x) => x.ordinal)), [[1, 2], [3], [4], [5]]);
     assert.deepEqual(sectionsOf([]), []);
+});
+
+/** A part as a call shows it: each stretch's passage, and what of its text it holds. */
+const wordsIn = (part: Part): ReadonlyArray<readonly [number, string]> => part.map(({ passage: p, start, end }) => [p.ordinal, p.text.slice(start, end)]);
+/** A passage of prose of `chars` characters, in lines of `line`. */
+const prose = (ordinal: number, chars: number, line = 90): SourcePassage => passage(ordinal, 1, 'w'.repeat(chars).replace(new RegExp(`(.{${line - 1}}).`, 'gu'), '$1\n'));
+/** A table of `rows` lines under its heading, each one a fact. */
+const rowsOf = (ordinal: number, rows: number): SourcePassage => tablePassage(ordinal, 1, 1, [['Item', 'Price'], ...Array.from({ length: rows }, (_, k) => [`item ${k}`, String(k)])], 'Prices');
+
+// @lesson -- red with the lines of a table not told apart (cutInParts, without rowsIn): 70 facts are one answer, the seconds of 70 records; red with a
+// passage past the bound asked whole (runsOf): 9,000 characters are one; red with a part begun at the next passage's second line: text read by none.
+test('@lesson a section\'s parts hold the whole of it, in its order, each of no more than PART_CHARS characters and PART_ROWS lines of a table, a passage cut only where it is past either, at the end of a line', () => {
+    const section = [prose(1, 1_200), prose(2, 1_200), rowsOf(3, 70), prose(4, 9_000), passage(5, 1, 'x'.repeat(4_000)), prose(6, 500)];
+    const parts = partsOf([section], 48)[0]!;
+    for (const one of section) {
+        const held = parts.flat().filter((stretch) => stretch.passage === one);
+        assert.equal(held.map(({ start, end }) => one.text.slice(start, end)).join('\n'), one.text, `passage ${one.ordinal} whole, cut at its lines' ends`);
+        if (one.ordinal === 1 || one.ordinal === 2 || one.ordinal === 6) assert.equal(held.length, 1, `passage ${one.ordinal}, within the bounds, is not cut`);
+    }
+    assert.deepEqual(parts.flat().map((stretch) => stretch.passage.ordinal), [1, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 6], 'in the text\'s order');
+    for (const part of parts) {
+        const words = wordsIn(part);
+        const chars = words.reduce((sum, [, text]) => sum + text.length, 0);
+        assert.ok(chars <= PART_CHARS || (words.length === 1 && !words[0]![1].includes('\n')), `${chars} characters: a line past the bound alone is not cut`);
+        assert.ok(part.filter((stretch) => stretch.passage.isTable).reduce((sum, { passage: p, start, end }) => sum + p.text.slice(start, end).split('\n').length, 0) <= PART_ROWS);
+    }
+    // A version whose tables hold more lines than `most` parts of them: cut by its characters alone.
+    assert.equal(partsOf([section], parts.length - 1)[0]!.flat().filter((stretch) => stretch.passage.ordinal === 3).length, 1, 'the table whole');
+});
+
+test('a part in two halves, in runs, and up to and past a place of it, holds what the part held, none of it twice; a part of one line is not cut', () => {
+    const table = rowsOf(3, 40);
+    const part: Part = [{ passage: prose(1, 300), start: 0, end: 300 }, { passage: table, start: table.lines[11]!.start, end: table.text.length }];
+    const held = (of: readonly Part[]) => of.flat().map(({ passage: p, start, end }) => p.text.slice(start, end)).join('\n');
+    const halves = halvesOf(part)!;
+    assert.equal(held(halves), held([part]));
+    const [first, second] = halves.map((half) => wordsIn(half).reduce((sum, [, text]) => sum + text.length, 0)) as [number, number];
+    assert.ok(Math.abs(first - second) < 90, `${first} and ${second} characters`);
+    for (const n of [1, 2, 3, 5]) assert.deepEqual([inRuns(part, n).length, held(inRuns(part, n))], [n, held([part])]);
+    assert.equal(halvesOf([{ passage: passage(5, 1, 'x'.repeat(900)), start: 0, end: 900 }]), null);
+    // Cut at the end of a line: up to there, and what is left.
+    const at = { ordinal: 3, at: table.lines[20]!.end };
+    assert.deepEqual(wordsIn(upTo(part, at)).map(([ordinal]) => ordinal), [1, 3]);
+    assert.equal(wordsIn(restOf(part, at)!)[0]![1].trimStart(), table.text.slice(table.lines[21]!.start));
+    assert.equal(wordsIn(upTo(part, at)).map(([, text]) => text).join('\n') + wordsIn(restOf(part, at)!)[0]![1], held([part]));
+    assert.equal(restOf(part, { ordinal: 3, at: table.text.length }), null, 'nothing is left past the end');
+});
+
+// @lesson -- red with the words of a part looked for from its passage's start (extractRecords, `at`): a line the table writes twice rests on the first
+// for both parts; red with the rest of the section's facts kept: the fact on 2021 is written by the part that holds it and by the one that does not.
+test('@lesson a call asked for a part is shown the section whole and the part after it, the same to the character for every part but what follows the break; its records rest on the part\'s own words, another part\'s dropped, counted; and how far they reach is told', async () => {
+    const table = tablePassage(4, 2, 1, [['Year', 'Note'], ['2021', 'kept'], ['again', 'same'], ['2022', 'kept'], ['again', 'same']], 'Notes');
+    const section = [...LEASE, table];
+    const stretch = (from: number, to: number): Part => [{ passage: table, start: table.lines[from]!.start, end: table.lines[to]!.end }];
+    const note = (text: string, over: Record<string, unknown> = {}) => record('finding', { topic: 'notes', finding: text }, { evidence: text, passage: 4, ...over });
+    const [early, late] = [stretch(1, 2), stretch(3, 4)];
+    const answer = [note('2022 | kept'), note('again | same'), note('2021 | kept'), note('of another passage', { passage: 1, evidence: 'Lease of the depot' })];
+    const asked = await extract(answer, { section, asked: { part: late, most: 7 } });
+    // Words that run over the end of a part are of the part they begin in, and of no other.
+    const across = note('again | same\n2022 | kept');
+    const [begun, ended] = [await extract([across], { section, asked: { part: early } }), await extract([across], { section, asked: { part: late } })];
+    assert.deepEqual([begun.result.records.map((row) => at(row, section)), ended.result.records.length, ended.result.counts.noPassage], [['again | same\n2022 | kept'], 0, 1]);
+    assert.deepEqual(asked.result.records.map((row) => row.evidence), ['2022 | kept', 'again | same']);
+    assert.equal(asked.result.counts.noPassage, 2, 'of the other part\'s line, and of a passage of none of the part');
+    assert.deepEqual(asked.result.records.map((row) => at(row, section)), ['2022 | kept', 'again | same'], 'the span locates the words');
+    assert.ok(asked.result.records[1]!.evidenceSpan!.start > table.lines[3]!.start, 'in the part, not where the table first writes them');
+    assert.deepEqual(asked.result.reach, { ordinal: 4, at: table.lines[4]!.end });
+    const other = await extract([note('2021 | kept')], { section, asked: { part: [{ passage: LEASE[2]!, start: 0, end: LEASE[2]!.text.length }, ...early], most: 7 } });
+    assert.equal(other.result.records.length, 1, 'the control: a part of two passages');
+    const [one, two] = [other.model.calls[0]!, asked.model.calls[0]!];
+    const [cut] = two.cacheBreaks as readonly number[];
+    assert.deepEqual([one.cacheBreaks, one.schema], [two.cacheBreaks, two.schema], 'one schema and one break, whatever the part');
+    assert.equal(one.prompt.slice(0, cut), two.prompt.slice(0, cut));
+    for (const p of section) assert.ok(two.prompt.slice(0, cut).includes(p.text), `the section whole before the break: passage ${p.ordinal}`);
+    assert.ok(two.prompt.slice(cut).includes('<part>\n<passage ordinal="4" page="2">\n2022 | kept\nagain | same\n</passage>\n</part>') && !two.prompt.slice(cut).includes('2021'));
+    assert.ok(two.prompt.includes('at most 7:'), 'the most records it is asked for');
+    // The section whole: one showing of it, no part and no break.
+    const whole = (await extract([], { section })).model.calls[0]!;
+    assert.deepEqual([whole.cacheBreaks, whole.prompt.includes('<part>'), whole.prompt.includes(`at most ${PART_RECORDS}:`)], [[], false, true]);
+    assert.equal((await extract([], { section })).result.reach, null);
+});
+
+// @lesson -- red with a part's values the passage's alone (extractRecords, passageSubjects over the whole text): the parts of one passage give a value of the
+// other's to its persons, unowned, over what the call that read it said.
+test('@lesson a passage read in two parts gives each value of its text the subjects the part that holds it gave; one of no part, as its persons alone give it', async () => {
+    const [seven, eight, nine] = [7, 8, 9].map((n) => tier3Tag('AMOUNT', PAGE_TWO, n)) as [string, string, string];
+    const shared = passage(5, 2, `${TENANT} owes ${seven}.\n${GUARANTOR} owes ${eight}.\nThe two owe ${nine}.`);
+    const [first, second] = ([[0, shared.text.indexOf('\n')], [shared.text.indexOf('\n') + 1, shared.text.lastIndexOf('\n')]] as const).map(([start, end]): Part => [{ passage: shared, start, end }]);
+    const of = async (part: Part, value: string, who: string) => (await extract([], {
+        section: [shared], asked: { part }, passages: [{ passage: 5, attribution: [{ value, subjects: [who] }] }],
+    })).result.passageSubjects.get(5)!;
+    const [one, two] = [await of(first!, seven, TENANT), await of(second!, eight, GUARANTOR)];
+    assert.deepEqual([one, two], [{ [seven]: [TENANT] }, { [eight]: [GUARANTOR] }]);
+    const all = withEveryValue(shared, { ...one, ...two });
+    assert.deepEqual(all, { [seven]: [TENANT], [eight]: [GUARANTOR], [nine]: 'unowned' });
+    assert.equal(valueSubjectsOk(all, [...shared.tags, ...shared.erasureKeys]), null);
 });
 
 // @lesson -- a record that cites no passage it was given is dropped and counted, never kept resting on nothing; an evidence the model
@@ -478,10 +577,39 @@ test('a write the masker refuses past a bound only it counts is sent again in ha
     for (const row of result.records) assert.equal(recordChk(row), null);
 });
 
-test('the call: the extraction\'s purpose, its caller, no model of its own, its budget, a strict schema of the types and the section\'s ordinals; the prompt holds the brief, the types, the passages and the rules; at most MAX_RECORDS records', async () => {
-    const { model, result } = await extract(Array.from({ length: MAX_RECORDS + 3 }, () => record('finding', { topic: 't', finding: 'f' }, { passage: 1 })));
+// @lesson -- red with a write the masker had no time for failing the version's (records.ts, maskedInChunks, pastItsTime): a masker with much to do refuses a
+// dense section's write at its deadline, and the answers paid for it are lost; red with the next writes as large (`units`): each loses its time again.
+test('@lesson a write the masker has no time for is sent again in halves, every record kept, and the writes after it, another section\'s too, are no larger; a record alone it has no time for is its refusal', async () => {
+    const inner = maskerDouble({ forms: FORMS });
+    for (const why of ['deadline_passed', 'ner_timeout', 'content_too_slow'] as const) {
+        const [asked, sizes] = [{ n: 0 }, [] as number[]];
+        // A masker that has the time for no more than six records at once.
+        const maskDerived: MaskDerived = async (derived, source) => {
+            const records = derived.filter((d) => 'text' in d && d.text.startsWith('TEST dense')).length;
+            sizes.push(records);
+            if (records > 6) throw new MaskerRefused(why);
+            return inner.maskDerived(derived, source);
+        };
+        const model = modelDouble({ records: Array.from({ length: 20 }, (_, i) => finding(i, `TEST dense ${i}.`)), passages: [] }).model;
+        const input = { section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT };
+        const units = { most: MAX_CONTENT_UNITS };
+        const [first] = await maskRecords(maskDerived, input, [await askForRecords(model, input)], units);
+        assert.deepEqual([first!.records.length, first!.counts.tooLong, first!.counts.kept], [20, 0, 20], why);
+        const refused = sizes.filter((n) => n > 6).length;
+        sizes.length = 0;
+        const [other] = await maskRecords(maskDerived, input, [await askForRecords(model, input)], units);
+        assert.ok(refused > 0 && other!.records.length === 20 && sizes.every((n) => n <= 6), `${why}: ${refused} refused, then ${sizes.join(', ')}`);
+        const alone = modelDouble({ records: [finding(0, 'TEST dense alone.')], passages: [] }).model;
+        await assert.rejects(extractRecords({ model: alone, maskDerived: async () => { asked.n += 1; throw new MaskerRefused(why); } }, input),
+            (error: unknown) => error instanceof MaskerRefused && error.refusal === why);
+        assert.equal(asked.n, 1, 'asked once: the attempt\'s to try again, as any refusal of the masker\'s');
+    }
+});
+
+test('the call: the extraction\'s purpose, its caller, no model of its own, the time it is given, its caller going on past its failure, a strict schema of the types and the section\'s ordinals; the prompt holds the brief, the types, the passages and the rules; at most MAX_RECORDS records', async () => {
+    const { model, result } = await extract(Array.from({ length: MAX_RECORDS + 3 }, () => record('finding', { topic: 't', finding: 'f' }, { passage: 1 })), { timeoutMs: 61_000 });
     const [call] = model.calls;
-    assert.deepEqual([call!.caller, call!.purpose, call!.model, call!.temperature, call!.timeoutMs, call!.project], [`${RECORDS_CALLER}${DOCUMENT_ID}`, 'extraction', null, null, RECORDS_TIMEOUT_MS, PROJECT]);
+    assert.deepEqual([call!.caller, call!.purpose, call!.model, call!.temperature, call!.timeoutMs, call!.callerGoesOn, call!.project], [`${RECORDS_CALLER}${DOCUMENT_ID}`, 'extraction', null, null, 61_000, true, PROJECT]);
     const records = (call!.schema!.schema as { properties: { records: { items: { anyOf: Array<{ properties: { type: { enum: string[] }; passage: { enum: number[] }; fields: { required: string[] } } }> } } } })
         .properties.records.items.anyOf;
     assert.deepEqual(records.map((r) => r.properties.type.enum[0]), TYPES.map((t) => t.typeName));

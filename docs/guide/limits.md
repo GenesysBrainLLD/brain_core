@@ -712,8 +712,26 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A section is read without the brief where its pages, the brief and the pages the brief names pass what one call to the masker
   carries**, 63 writes, a page a write. Its records then come from its own pages, without the brief's parties, terms and sections. In a
   document of many short pages, every section after the first may be read so.
-- **A section of a document gives at most 60 records**: what its model answers past them is dropped, counted in the job's
-  `recordsDropped`.
+- **A document gives at most 480 records.** Each part of its text is asked first for as many as leave the others room, so that the whole of
+  it is read before any part is read further; of a document that states more, the facts past them are in no record. Its sections are then
+  counted read in part, and the records tool says so.
+- **A part of a document may give no record**: where the model's provider refuses its text, where it gives no answer for it however little of
+  it is asked, or where the job's 10 minutes end first. The records of the rest are written and the job succeeds; the records tool says how
+  many documents were not read whole, and the worker's line what the provider said. Sent again, the document is read again whole. At 90
+  tokens a second, and at half that speed, a dense document of eight sections is read within those minutes; at a quarter of it, some parts of
+  one may be left.
+- **A key read in a text loses the brackets and the quotation marks about it, and one written by an app does not**
+  ([What holds now](what-holds-now.md#a-records-unit)): an app whose own references stand in brackets, `[LB-1042]`, writes them in its typed
+  records without, or what the documents say of them is another unit's. And a reference written otherwise than the app's -- `#LB-1042`,
+  `lb-1042`, `LB 1042` -- is another key.
+- **The text that no record was taken from is told by count, not by place**: the records tool says how many documents in a read's reach were
+  read only in part, or not at all since a type proposed for them was refused, with their sections, and names five ([What holds
+  now](what-holds-now.md#what-a-reader-is-shown)); not which of a document's pages were left, nor whether they state a fact of the type asked.
+  The other tools say nothing of it, nor does an answer's `complete`.
+- **A document that nothing was read of for another reason is not told of**, and no set of records says that it may lack its facts: one written
+  while its project's records were off; one for which no type was chosen -- a short memory that states no fact, or any that fits none of the
+  catalog's types once its writer's documents have created [their 20](#types-and-agents) --; and one whose every section is past the masker's
+  budget. The worker's line of its third stage counts its sections unread.
 - **An end user writes no document of pages**: a page that names its document beside an end user is refused, `400 invalid_request`, by the
   core and by the clients before they send it. A page sent under an end user with no such name is written as a memory of that end user's
   alone, whatever its sealed provenance says.

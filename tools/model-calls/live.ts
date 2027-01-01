@@ -46,7 +46,7 @@ const NOTE_PASSAGE: SourcePassage = {
 };
 
 /** The records' prompt of a section of one passage, `text`, under the base vocabulary, as a third stage writes it (records.ts): the extraction's. */
-const recordsOf = (text: string) => recordsPrompt([{ ...NOTE_PASSAGE, text }], null, BASE_VOCABULARY);
+const recordsOf = (text: string) => recordsPrompt([{ ...NOTE_PASSAGE, text }], null, BASE_VOCABULARY).prompt;
 
 /** The brief's prompt of the note as a document of one passage, as a second stage writes it (brief.ts): the purpose `brief`'s. */
 const briefOfNote = () => {

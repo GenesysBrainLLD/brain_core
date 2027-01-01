@@ -68,6 +68,9 @@ function askedToKeep(prompt: string): { readonly remember: readonly WrittenFact[
     };
 }
 
+/** What a records' prompt asks for: the part of its section it marks, or the section whole where it marks none. */
+const askedOf = (prompt: string): string => /^<part>\n([\s\S]*)\n<\/part>$/m.exec(prompt)?.[1] ?? prompt;
+
 /**
  * A section's records: the suites' event on its first passage, and, where the types offered hold it, one of the role of each person its
  * passages name. Each says what its section says too, the tags left out: of records with one vector the search for the nearest takes those
@@ -76,7 +79,7 @@ function askedToKeep(prompt: string): { readonly remember: readonly WrittenFact[
  * tags alone have the same event.
  */
 function recordsOf(prompt: string): readonly unknown[] {
-    const passages = [...prompt.matchAll(/^<passage ordinal="(\d+)" page="\d+">\n([\s\S]*?)\n<\/passage>$/gm)].map(([, ordinal, text]) => ({ ordinal: Number(ordinal), text: text! }));
+    const passages = [...askedOf(prompt).matchAll(/^<passage ordinal="(\d+)" page="\d+">\n([\s\S]*?)\n<\/passage>$/gm)].map(([, ordinal, text]) => ({ ordinal: Number(ordinal), text: text! }));
     const named = new Map<string, { readonly passage: number; readonly organization: string | null }>();
     for (const { ordinal, text } of prompt.includes('"name":"person_role"') ? passages : []) {
         const tagged = (type: string) => parseTags(text).filter((tag) => tag.kind === 'tier12' && tag.type === type).map(({ start, end }) => text.slice(start, end));

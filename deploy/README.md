@@ -279,8 +279,17 @@ cache's mode, but no parts and no project key.
 
 **An answer begun within 300 s.** Node's fetch ends any model call whose answer has not begun within 300 s, whatever budget the call
 holds, and the model client sends the call again as its next attempt. The bound is Node's default for an answer's headers (undici's
-`headersTimeout`), which the model client leaves as it is. An ingest stage's call can hold a longer budget, up to what is left of its
-job's 10 minutes: a provider or a gateway that takes more than 300 s to begin an answer may be paid for answers the product never reads.
+`headersTimeout`), which the model client leaves as it is. A brief's or a schema step's call can hold a longer budget, up to what is left of
+its job's 10 minutes: a provider or a gateway that takes more than 300 s to begin an answer may be paid for answers the product never reads.
+A document's records, whose answers are the longest, are asked for in parts, 25 records a call at the most: at 90 tokens a second such an
+answer takes one to two minutes, and at half that speed it still begins in time. A part cut all the same is not sent again: its halves are,
+each for half as many.
+
+**The calls of a document's records.** The worker has up to 24 in flight for each document whose records it reads, each of 25 records at the
+most and showing the model the whole of the section they stand in. A provider's limit on the tokens of a minute may refuse some, a `429`: each
+is asked again after the wait its answer says, or after a pause that doubles up to 30 seconds, for as long as the job's 10 minutes last, and
+the records of the others are written whatever becomes of it. Where the provider keeps what calls share, most of what these show the model is
+read from there (`GENESYSBRAIN_MODEL_CACHE_BREAKPOINTS`).
 
 **An empty database.** An installation starts from an empty database: no row of a development database is carried into it. From then
 on, the schema's step evolves the schema of its database at each upgrade, its rows kept (section 6).

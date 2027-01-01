@@ -58,7 +58,7 @@ export const FIRST_CALL_TEXT = 'What did [PERSON_3f1a9c2e7b4d6a05] agree with [O
 /** The records' prompt of the invented text as a document's one passage, under the base vocabulary, as a third stage writes it. */
 const firstRecords = () => recordsPrompt([{
     ordinal: 1, page: 1, text: FIRST_CALL_TEXT, isTable: false, tier3Ns: '5b7d9f1a3c5e7a90', tags: [], erasureKeys: [], pieceKeys: [], lines: [],
-}], null, BASE_VOCABULARY);
+}], null, BASE_VOCABULARY).prompt;
 
 /** A call's failure as `first-call` names it: its class and the codes it kept (packages/model-client, outcomes.ts), never an answer's words. */
 const failureOf = (error: ModelCallFailure | UnusableModelOutput): string => `${error.name}: ${error.message}`;

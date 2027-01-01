@@ -621,7 +621,7 @@ row's version and stage.
 | --- | --- | --- |
 | 1 | `services/core/src/ingest/document/stageOne.ts` | the version's passages and their vectors, its tables' census and its forms, replacing the version before whole: the commit that makes the version readable before its brief and records |
 | 2 | `stageTwo.ts` | the brief a model writes from the passages, masked like its source, saved with its derived write |
-| 3 | `stageThree.ts` | the types its records are written under, chosen by one schema step from the catalogue and the brief, then the records, section by section, each masked and with a vector |
+| 3 | `stageThree.ts` | the types its records are written under, chosen by one schema step from the catalogue and the brief, then the records, its sections read in parts (`sectionParts.ts`), each masked and with a vector |
 
 A first stage gives every passage cut from a page the page's lists of erasure and piece keys (`fromCut`): a page's masking hands back the
 erasure keys of the names it leaves in clear for the whole page, each once and with no position. So a passage may carry the key of a name
@@ -631,15 +631,39 @@ A first stage starts again where what it read moved: on a stale epoch it has the
 current epoch, in memory alone (`ports.reseal`, the worker's `resealed`, the masker's `epoch.reseal`); on `GB002` it reads the registry's
 types again; on `57014` -- it waited on an erasure past its statement's bound -- it reads again. Past its restarts (`STAGE_RESTARTS`) it
 ends `StageKeptMoving`, which the queue tries again. A later stage started again -- the mark moved, the Space's epoch rotated, a type
-corrected -- reads its source again and generates again: no text generated before is masked again, nor written under a mark read after
-its generation.
+corrected -- reads its source again. A second stage generates again; a third asks its model again for what it had not answered under the same
+mark, its prompt the same to the character (`answering` in `stageThree.ts`). No text generated before is written under a mark read after its
+generation.
 
-A third stage pays for its model's calls and its maskings before its single commit: it reads at most `MAX_RECORD_SECTIONS` (8) sections,
-their model calls made at once and their maskings one at a time, and once a section has failed the others mask nothing more, while their
-calls in flight run to their end. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again.
-Within one attempt, a stage whose catalogue alone moved keeps what it extracted, and generates again only the records of a type whose name
-another stage took, or of a base type a declared type took (`CatalogMoved`). A commit refused by `memories_type_fk` or `memories_type_id_fk`
-(23503) reads the catalogue again ([Types, records and versions](#types-records-and-versions)).
+A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections, and
+of each a part at a time: a call is shown the section whole and asked for the records that one part of it states, in their order, at most
+`PART_RECORDS` (25) of them; a part is consecutive passages, or some lines of a long one, up to `PART_CHARS` (3,000) characters and
+`PART_ROWS` (20) lines of a table (`partsOf` in `records.ts`). `sectionParts.ts` says which parts are asked for, and when:
+- every part once, `PARTS_AT_ONCE` (24) calls in flight at the most, before what is left of any. Where the address takes the provider's
+  cache, a section's first part goes `PART_LEAD_MS` (5 s) before its others, whose prompts then begin with what the provider holds;
+- what is left of a part whose answer stopped at as many records as it was asked for, from where the last one rests. Each part is asked first
+  for as many as leave room for every other's within `MAX_VERSION_RECORDS` (480); near that bound what is left of the parts waits for the calls
+  under way, then shares the room there is;
+- a part whose call was cut, or whose answer no JSON reads, in two halves, each for half as many records, and so on down to one line;
+- a part the provider could not take -- a rate, an overload, a connection dropped --, whole, after the wait its answer said or a pause that
+  doubles, from 1 s to 30 s;
+- a part refused for good, no more.
+
+A section's answers are masked together, once they are half of what one write of the masker's holds or once none of its calls may answer
+more, so that a section of few records is one derived write, as if it had been read whole: a later masking names 64 at the most. A records'
+write holds two thirds of that at the most (`RECORDS_WRITE_UNITS`), and one the masker has no time for is sent again in halves, the writes
+after it no larger. The calls have the attempt's time but its last `AFTER_CALLS` (15%), and the maskings, which go one at a time, all but
+`AFTER_MASKINGS` (5%): an attempt writes what it read. A section none of whose text a call read is counted in the version's residue as
+`unread`, and one some of whose text none did as `saturated`; the worker's line says both, and the records tool that the records are short.
+What is no part's own failure ends the attempt, and nothing more is masked: a quota spent, a key refused, a tenant's stop, the masker's
+failure, the job's end. So does a failure met by every part before any answered. An attempt that fails, or runs past its job's deadline,
+loses what it paid, and the next pays again. Within one attempt no answer that came is paid for twice: a stage whose catalogue alone moved
+keeps what it extracted, and asks again only for the records of a type whose name another stage took, or of a base type a declared type took
+(`CatalogMoved`), of the parts that held some. A commit refused by `memories_type_fk` or `memories_type_id_fk` (23503) reads the catalogue
+again ([Types, records and versions](#types-records-and-versions)).
+
+A value of a record's key that a model read in a text is written by its thing's name alone, before it is masked: without the pair of brackets
+or of quotation marks about the whole of it, and without the mark that closes its sentence (`keyName.ts`). A tag stays to the character.
 
 ### The masked registry and the codes of raise_gb
 

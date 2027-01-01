@@ -18,6 +18,7 @@ import { FactEmbedder } from '../embedding/factEmbedder.ts';
 import type { EmbeddingTransport } from '../embedding/transport.ts';
 import type { SealedColumn } from '../ingest/contract.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
+import { PART_LEAD_MS } from '../ingest/document/sectionParts.ts';
 import { runStageThree } from '../ingest/document/stageThree.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
 import type { CoreLogger } from '../log/coreLogger.ts';
@@ -695,13 +696,17 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         const calls = new WorkCalls('job', { signal });
         // Every model call of the stage its attempt's: its signals, its failure told to the attempt, the most binding of all ending it,
         // and the time the attempt has left where its own budget is shorter, so that no answer the deadline has time for is cut, on a
-        // slower model, by a budget fixed for a faster one, every attempt alike.
+        // slower model, by a budget fixed for a faster one, every attempt alike. One whose caller goes on past its failure, a part of a third
+        // stage's sections (sectionParts.ts), has the budget its caller gives, and is told of the attempt only where it binds its other calls.
         const generating = {
             completeJson: async (call: Parameters<JsonCompletion['completeJson']>[0]) => {
+                const goesOn = call.callerGoesOn === true;
                 try {
-                    return await model.completeJson({ ...call, timeoutMs: Math.max(call.timeoutMs ?? 0, timeLeftMs(endsAt, timerNow())), project, signal: calls.signal, closed: calls.closed });
+                    return await model.completeJson({
+                        ...call, timeoutMs: goesOn ? call.timeoutMs : Math.max(call.timeoutMs ?? 0, timeLeftMs(endsAt, timerNow())), project, signal: calls.signal, closed: calls.closed,
+                    });
                 } catch (error) {
-                    if (error instanceof ModelCallFailure) calls.fail(error);
+                    if (error instanceof ModelCallFailure && !(goesOn && calls.absorbs(error))) calls.fail(error);
                     throw error;
                 }
             },
@@ -710,6 +715,10 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // embeds nothing.
         const embed = (caller: string) => (texts: readonly string[]) => embedder.embedTexts(texts, job.projectId, caller, { calls, project });
         const later = { db, model: generating, masker: options.masker, project, signal, now: at };
+        const third = {
+            ...later, embedRecords: embed('RecordEmbedding'), leftMs: (share: number) => timeLeftMs(endsAt - deadlineMs * share, timerNow()),
+            pause: (ms: number, ended: AbortSignal) => pausedFor(ms, AbortSignal.any([signal, ended])), leadMs: options.models.requests.cacheBreakpoints ? PART_LEAD_MS : 0,
+        };
         try {
             const staged = stagedJob(job, options.changeOwners);
             const outcome = staged.stage === 1

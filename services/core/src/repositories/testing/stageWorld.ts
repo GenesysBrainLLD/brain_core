@@ -482,6 +482,8 @@ export function laterPorts(w: StageWorld, db: Database, doubles: LaterDoubles): 
     return {
         db, model: doubles.model.model, masker: doubles.masker, embedRecords: doubles.embed.port, project: w.project,
         signal: new AbortController().signal, now,
+        // A third stage's parts: an attempt's time whole at every look, no wait.
+        leftMs: (share) => 600_000 * (1 - share), pause: async () => {}, leadMs: 0,
     };
 }
 

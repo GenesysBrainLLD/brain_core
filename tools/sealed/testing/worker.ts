@@ -12,6 +12,8 @@ import { connectDatabase, type DatabaseHandle } from '../../../packages/db/src/i
 import { embeddingDouble } from '../../../services/core/src/embedding/testing/transport.ts';
 import type { Harness } from '../../../services/core/src/http/testing/harness.ts';
 import { RECORDS_CALLER } from '../../../services/core/src/ingest/document/records.ts';
+import { PART_LEAD_MS } from '../../../services/core/src/ingest/document/sectionParts.ts';
+import { passagesAsked } from '../../../services/core/src/ingest/document/testing/doubles.ts';
 import { STAGE_RECORD, stageAnswer } from '../../../services/core/src/ingest/document/testing/stageAnswers.ts';
 import type { MaskerChannel } from '../../../services/core/src/masker/channel.ts';
 import { maintenanceUrl } from '../../../services/core/src/repositories/testing/scratchDatabase.ts';
@@ -43,10 +45,10 @@ export type WorldWorker = {
     close(): Promise<void>;
 };
 
-/** The stages' model double's answer: a section's records on its first passage, the ordinal its prompt shows, a call each; the brief's and the schema step's as the core's suites have them. */
+/** The stages' model double's answer: a record a call, on the first passage its prompt asks for; the brief's and the schema step's as the core's suites have them. */
 export function worldStageAnswer(sent: Attempt): Outcome | undefined {
     return sent.caller.startsWith(RECORDS_CALLER)
-        ? { text: JSON.stringify({ records: [{ ...STAGE_RECORD, passage: Number(/<passage ordinal="(\d+)"/.exec(sent.prompt)?.[1] ?? 1) }], passages: [] }) }
+        ? { text: JSON.stringify({ records: [{ ...STAGE_RECORD, passage: passagesAsked(sent.prompt)[0]!.ordinal }], passages: [] }) }
         : stageAnswer(sent.caller);
 }
 
@@ -137,10 +139,12 @@ export async function startWorldWorker(test: TestContext, world: { readonly h: H
         prompts.push(promptOf(request));
         return base.chat(request, options);
     } };
-    // The ingest's worker's timers while they are armed: the queue's one, and beside it each job's deadline while the job runs.
+    // The ingest's worker's timers while they are armed: the queue's one, and beside it each job's deadline while the job runs. The lead of a section's
+    // first part over its others (sectionParts.ts) is over at once: no suite here drives it, and a page of many parts would wait for it for ever.
     const armed = new Set<() => void>();
-    const timer: WorkerTimer = (_ms, fire) => {
-        armed.add(fire);
+    const timer: WorkerTimer = (ms, fire) => {
+        if (ms === PART_LEAD_MS) setImmediate(fire);
+        else armed.add(fire);
         return () => { armed.delete(fire); };
     };
     // The runners listen on one connection of the harness's, beside its own channel: the server hands a connection its notices in their commits'

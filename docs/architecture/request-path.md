@@ -1069,11 +1069,18 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
   (`transport.ts`).
 
 The client calls through Node's global `fetch`, with no dispatcher of its own (`packages/model-client/src/client.ts`). Node's transport
-ends a call whose answer has not begun within 300 s (undici's default `headersTimeout`), whatever the call's budget, and the client's
-next attempt sends it again, the first answer paid and lost. So each of the core's stages is budgeted below it: the brief 120 s, the
-schema step 180 s, the records 240 s (`BRIEF_TIMEOUT_MS`, `SCHEMA_TIMEOUT_MS`, `RECORDS_TIMEOUT_MS` in
-`services/core/src/ingest/document/`). A call that names no budget takes `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60 s unless set; a call's
-budget is bounded only by Node's longest timer.
+ends a call whose answer has not begun within 300 s (undici's default `headersTimeout`), whatever the call's budget, and the client reads
+that end as its budget's (`ModelCallTimedOut`). A call that names no budget takes `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60 s unless set; a
+call's budget is bounded only by Node's longest timer. No answer is streamed: it begins once the model has written the whole of it, so a
+call is as long as its answer.
+
+A call that was cut -- its budget spent, the transport's 300 s, a 408 or a 504 (`wasCut` in `outcomes.ts`) -- is sent again as the client's
+next attempt, the first answer paid and lost, except where its caller goes on past its failure (`callerGoesOn` in `json.ts`): the same call
+would be cut again, and the caller asks for a shorter answer. The worker gives a brief's and a schema step's call what is left of its job's
+10 minutes where that is longer than their own budgets, 120 s and 180 s (`BRIEF_TIMEOUT_MS`, `SCHEMA_TIMEOUT_MS` in
+`services/core/src/ingest/document/`): their answers are short. A document's records are the long answers. They are asked for in parts of a
+section, each call for 25 records at the most (`PART_RECORDS`), which at 90 tokens a second come in one to two minutes, so that at half that
+speed each still comes within the 300 s ([The stages](data.md#the-stages)).
 
 The client keys the provider's prompt cache with an HMAC of the project's id and incarnation, under 32 random bytes each process draws
 at its first key (`cacheKeyOf`). The key is opaque and ends with its process: each process writes its own copy of a project's repeated

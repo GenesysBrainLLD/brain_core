@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BRIEF_CALLER } from '../../services/core/src/ingest/document/brief.ts';
 import { RECORDS_CALLER } from '../../services/core/src/ingest/document/records.ts';
+import { passagesAsked } from '../../services/core/src/ingest/document/testing/doubles.ts';
 import { STAGE_RECORD, stageAnswer } from '../../services/core/src/ingest/document/testing/stageAnswers.ts';
 import { PROJECT, sealedWorld } from './testing/world.ts';
 import { CACHE_ON_NO_FAST, TEST_LINEUP, providerDouble, type Attempt } from '../../packages/model-client/src/testing/transport.ts';
@@ -63,7 +64,7 @@ test('a document whose two pages name one body on each of their 1,200 lines on t
         if (sent.caller.startsWith(BRIEF_CALLER)) return { text: JSON.stringify(brief) };
         if (!sent.caller.startsWith(RECORDS_CALLER)) return stageAnswer(sent.caller);
         asked += 1;
-        return { text: JSON.stringify({ records: [{ ...STAGE_RECORD, statement: 'Acme Corp paid.', passage: Number(/<passage ordinal="(\d+)"/u.exec(sent.prompt)?.[1] ?? 1) }], passages: [] }) };
+        return { text: JSON.stringify({ records: [{ ...STAGE_RECORD, statement: 'Acme Corp paid.', passage: passagesAsked(sent.prompt)[0]!.ordinal }], passages: [] }) };
     });
     const worker = await world.worker(t, { models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
     await worker.settled();

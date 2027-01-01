@@ -23,9 +23,11 @@ import type { EmbeddingCallOptions, EmbeddingTransport } from '../embedding/tran
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
 import { RECORDS_CALLER } from '../ingest/document/records.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
+import { PART_LEAD_MS } from '../ingest/document/sectionParts.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { PostgresSessionStore } from '../repositories/authenticationSessions.ts';
 import { StageStoreFailure, stagedJob } from '../repositories/documentStages.ts';
+import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import { STAGE_RECORD, stageAnswer } from '../ingest/document/testing/stageAnswers.ts';
 import {
     claimIngestJobsCounting, holdsIngestJob, INGEST_JOBS_CHANNEL, nextIngestJobDue, readIngestJobUnderApiKey, recoverIngestJobStages, type ClaimedStageJob,
@@ -1036,9 +1038,10 @@ test('every model call and every embedding request of a version\'s stages carrie
     assert.deepEqual(embeddings.requests.map((r) => [r.caller.replace(/_prj_w\d+$/, '_'), r.purpose]), [[PASSAGES, 'embedding'], [RECORDS, 'embedding']]);
 });
 
-// @lesson -- red with a stage's call held to its own budget (ingestWorker.ts, attempt, `generating`): a records' answer that takes four
-// minutes on a slower model cut at its budget, tried again and cut again, every attempt of the job alike, its records never written.
-test('every model call of a version\'s stages may take what its attempt has left: a call whose own budget is shorter is given the job\'s deadline from the attempt\'s start', WAITS, async (t) => {
+// @lesson -- red with a stage's call held to its own budget (ingestWorker.ts, attempt, `generating`): a brief that takes three
+// minutes on a slower model cut at its budget, tried again and cut again, every attempt of the job alike, never written; red with a part's of
+// the records given all that is left: one that is cut leaves its halves no time.
+test('the calls of a brief and of a schema step may take what their attempt has left, though their own budgets are shorter; a part\'s of the records, two thirds of what is left before the time its records are written in', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
     const transport = answering();
@@ -1047,8 +1050,8 @@ test('every model call of a version\'s stages may take what its attempt has left
     await enqueueIngestJob(s.db, job(p, 45), new Date(T0));
     await w.ended(3);
     assert.deepEqual(w.endings.map((e) => e.state), ['succeeded', 'succeeded', 'succeeded']);
-    assert.deepEqual(transport.attempts.map((a) => [a.purpose, a.timeoutMs]), [['brief', 900_000], ['schema', 900_000], ['extraction', 900_000]],
-        'each call the attempt\'s whole time, its clock not moved: not 120, 180 and 240 seconds of its own');
+    assert.deepEqual(transport.attempts.map((a) => [a.purpose, a.timeoutMs]), [['brief', 900_000], ['schema', 900_000], ['extraction', 510_000]],
+        'the attempt\'s whole time, its clock not moved, not 120 and 180 seconds of their own; of the records, two thirds of its first 85%');
 });
 
 // @lesson -- red with the time an attempt has left handed on as the clock reads it (ingestWorker.ts, attempt, `generating`): a budget of a
@@ -1063,7 +1066,8 @@ test('the time a stage\'s call is given of its attempt is a whole number of mill
     await enqueueIngestJob(s.db, job(p, 46), new Date(T0));
     await w.ended(3);
     const given = transport.attempts.map((a) => a.timeoutMs);
-    assert.ok(given.length === 3 && given.every((ms) => ms !== null && Number.isSafeInteger(ms) && ms > 899_000 && ms < 900_000), JSON.stringify(given));
+    const most = [900_000, 900_000, 510_000];
+    assert.ok(given.length === 3 && given.every((ms, k) => ms !== null && Number.isSafeInteger(ms) && ms > most[k]! - 1_000 && ms < most[k]!), JSON.stringify(given));
 });
 
 // @lesson -- red with what an attempt has left rounded rather than cut (ingestWorker.ts, timeLeftMs): a call handed up to half a millisecond

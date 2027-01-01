@@ -6,8 +6,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Credential } from '../../packages/sdk/src/index.ts';
 import { BRIEF_TIMEOUT_MS } from '../../services/core/src/ingest/document/brief.ts';
-import { RECORDS_TIMEOUT_MS } from '../../services/core/src/ingest/document/records.ts';
-import { SCHEMA_TIMEOUT_MS } from '../../services/core/src/ingest/document/schemaStep.ts';
+import { INGEST_JOB_DEADLINE_MS } from '../../services/core/src/worker/ingestWorker.ts';
 import { REDACTED } from '../../packages/gbtag/src/index.ts';
 import { check, refusalHolds, type Behind, type Check, type Conditions, type Known, type Ruled } from './checks.ts';
 import { asJson, listOf, type Json } from './contracts.ts';
@@ -85,11 +84,11 @@ export function tagsOf(made: Pick<Made, 'own'>): Known {
 }
 
 /**
- * The longest the journey waits for what the installation does after its answer. A document's stages: the three calls of its second and
- * third, as long as each may last, twice, for a second attempt; an erasure, whose steps rewrite the documents it touches and wait for what
- * a request read before it to lapse, as long again. A healthy run comes nowhere near either.
+ * The longest the journey waits for what the installation does after its answer. A document's stages: its second's call, as long as it may
+ * last, and its third, as long as a job's attempt may, twice, for a second attempt; an erasure, whose steps rewrite the documents it touches
+ * and wait for what a request read before it to lapse, as long again. A healthy run comes nowhere near either.
  */
-export const STAGES_MS = 2 * (BRIEF_TIMEOUT_MS + SCHEMA_TIMEOUT_MS + RECORDS_TIMEOUT_MS);
+export const STAGES_MS = 2 * (BRIEF_TIMEOUT_MS + INGEST_JOB_DEADLINE_MS);
 export const ERASURE_MS = 2 * STAGES_MS;
 
 /** How often a wait asks, where no answer says when to ask again: a second a first time, then as long as the feed's own pause and more. */
