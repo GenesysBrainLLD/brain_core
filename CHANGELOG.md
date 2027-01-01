@@ -34,7 +34,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A command's help in JSON names the flags every command takes too, `globalFlags`.
 - **A document sent whole from the command line**, `gb memories ingest --document <path> --whole`: the pages of the file are one version,
   which takes the place of the one before once all of it is written, and the pages that the file no longer has go. Keep the `sourceDoc` that
-  it prints, for the file of the next edition. Cut short, the same line run again within a week completes it.
+  it prints, for the file of the next edition. Cut short, the same line run again within a week completes it, unless a newer edition came.
 - **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is
   its first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
   ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. It is 0 too where a later version of the document
