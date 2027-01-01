@@ -876,6 +876,21 @@
         "reason": "The lesson calls a function of the CLI's by the module it was in: followJob is in apps/cli/src/commands/jobs.ts now. No one who calls the product names either; with that path in its place the suite's five lessons pass."
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/keysStore.test.ts:263: a plain issue and an adoption whose store fails after the core's commit are said -- the key's id, nothing replaced or the old key revoked, the recovery --; and on macOS a keychain gone once the core answered",
+        "says": [
+            "'...' -> '...expires-at … --...'"
+        ],
+        "changelog": "keeps the name the key was asked with and its end, an adopted key's the old one's"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/keysStore.test.ts:612: credential_not_stored names the credential by what the command sent, and of the answer only what holds its grammar -- a key's id of no key's form, a date of no date-time's, the key an adoption replaced named otherwise, none printed --; with no key's id held it names no recovery, and says why",
+        "says": [
+            "the outcome's members: what the command sent, and of the answer what holds its grammar",
+            "adoption: recovery: '...' -> '...expires-at … --...'"
+        ],
+        "changelog": "keeps the name the key was asked with and its end, an adopted key's the old one's"
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mintedIds.test.ts:154: @lesson a cursor whose Space's place holds another form than the server mints is refused by its member before anything is sent: the public schema of records' and an entity's records, and the SDK, invalid_request naming cursor; a cursor of the keys a reply writes taken",
         "says": [
             "toolRecords, the SDK, a name: …",
@@ -1218,6 +1233,21 @@
             "- 'DELETE /v1/sessions/current'"
         ],
         "changelog": "**`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/keysStore.test.ts:263: a plain issue and an adoption whose store fails after the core's commit are said -- the key's id, nothing replaced or the old key revoked, the recovery --; and on macOS a keychain gone once the core answered",
+        "says": [
+            "'...' -> '...expires-at … --...'"
+        ],
+        "changelog": "keeps the name the key was asked with and its end, an adopted key's the old one's"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/keysStore.test.ts:612: credential_not_stored names the credential by what the command sent, and of the answer only what holds its grammar -- a key's id of no key's form, a date of no date-time's, the key an adoption replaced named otherwise, none printed --; with no key's id held it names no recovery, and says why",
+        "says": [
+            "the outcome's members: what the command sent, and of the answer what holds its grammar",
+            "adoption: recovery: '...' -> '...expires-at … --...'"
+        ],
+        "changelog": "keeps the name the key was asked with and its end, an adopted key's the old one's"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:255: @lesson each operation of a key's cones says its next step as its declaration writes it once, the core's refusals the same sentence: its command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause",
