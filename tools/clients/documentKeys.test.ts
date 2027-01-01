@@ -106,6 +106,30 @@ test('another key of the same app, issued on its own, after a stop: it resumes t
     await onceEachUnderOneDocument(world, t, projectId, done.sourceDoc);
 });
 
+// @lesson -- red with the wait's refusal left as the core says it (apps/cli/src/commands/jobs.ts, notFollowed): the pages had all gone and the plan was
+// forgotten, and whoever ran the line again, as a run that fails is run again, made a second document.
+test('@lesson a run that sends the pages left after a stop under another key of the app cannot follow the page that the first key sent: its wait ends as before, 5 and job_not_found, and says that the whole document was sent, under which id, not to send it again, and by which key its jobs are followed; that line, under that key, follows them', async (t) => {
+    const world = await clientsWorld(t);
+    const { projectId, agent } = await personMakesAgent(world);
+    const worker = await world.worker(t);
+    const document = documentFile(world);
+    const stop = await stoppedAfterPageOne(world, document, agent);
+    const file = join(world.home, 'second.env');
+    ok(await world.gb(['--admin', 'keys', 'create', '--operations', 'ingest', '--out', file]), 'a second key of the app, in a file');
+    const first = stop.ingested[0]!.jobId;
+    const waited = await world.gb(['--no-retry', 'memories', 'ingest', '--document', document, '--wait'], { env: { GB_CREDENTIALS: file } });
+    const [done, refused] = waited.stdout.trim().split(/\n(?=\{)/u).map((text) => JSON.parse(text) as DocumentDone & { readonly code?: string; readonly nextStep?: string });
+    assert.deepEqual([waited.status, done?.pages.length, refused?.code], [5, 3, 'job_not_found'], waited.stdout + waited.stderr);
+    const said = `The document was sent, all 3 pages of it, as ${stop.sourceDoc}: do not send it again. A page's job is shown to who sent the page, the same key, its heir or the same person, `
+        + `until a day after its end: with the key that sent page 1, gb jobs get ${first} --wait follows it.`;
+    assert.ok(waited.stderr.includes(said), waited.stderr);
+    assert.equal(await jobsOf(world, projectId), 3, 'one job a page');
+    assert.deepEqual(documentsKept(world), [], 'the plan is forgotten, since every page went');
+    await worker.settled();
+    const followed = await world.gb(['jobs', 'get', first, '--wait'], agent);
+    assert.equal(ok<{ state: string }>(followed, 'the line it says').state, 'succeeded');
+});
+
 test('another key of the same app after a run killed at page two: page one, sent again, is another writer\'s at the core (409, another lineage), nothing written twice; the first key finishes the document', async (t) => {
     const world = await clientsWorld(t);
     const { projectId, agent } = await personMakesAgent(world);
