@@ -35,6 +35,7 @@ test('a document stopped at its second page, the masker away: exit 7 with where 
     assert.equal(refused.document.page, 2);
     assert.match(refused.document.sourceDoc, /^pdf_[a-f0-9]{16}$/);
     assert.deepEqual(refused.document.ingested.map((p) => p.number), [1], 'the page admitted before the stop');
+    assert.doesNotMatch(stopped.stderr, /pages confirmed/u, 'each page sent alone is read as it comes: no version to complete within a week');
     // The keys it names for a resumption, each as every reader of a key takes it back: a lowercase UUIDv4, bare.
     const keys = [refused.document.idempotencyKey, ...(refused.document.ingested as ReadonlyArray<{ idempotencyKey?: unknown }>).map((p) => p.idempotencyKey)];
     assert.ok(keys.every((key) => typeof key === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key)), JSON.stringify(keys));

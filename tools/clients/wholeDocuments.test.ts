@@ -52,12 +52,18 @@ test('@lesson a document sent whole is one version: read once its last page has 
 
 // @lesson -- red with the version minted at a run's own start and not kept in the plan: the run again opens a version of its own, which holds
 // the pages left alone or every page anew, the version of the run before left open, its pages written and never read. And red with a stop that says
-// nothing of the pages that went (apps/cli/src/commands/memories.ts, sayConfirmed): only the page's own refusal was printed.
+// nothing of the pages that went (apps/cli/src/commands/memories.ts, sayConfirmed): only the page's own refusal was printed; or that says it of none.
 test('@lesson a run of a document sent whole that stops -- refused, by a signal, killed before the core has its page and after -- leaves the plan that holds its version, and the runs after it complete that version, no page sent twice where its stop is known, none lost', async (t) => {
     // By an agent's key, as the others by a person's session: the plan is its writer's either way.
     const world = await clientsWorld(t);
     const { agent, projectId } = await personMakesAgent(world);
     const file = fileOf({ world, next: 0 }, [...PAGES, 'TEST page four: a lecture.', 'TEST page five: its notes.']);
+    // Refused at its first page: the plan kept, and no page said confirmed, for none was.
+    const masked = maskerGoneAt(world, world.calls.mask + 1);
+    const none = await world.gb(['--no-retry', ...LINE, file, '--whole'], agent);
+    masked();
+    assert.deepEqual([none.status, problemOf(none).document?.ingested, planKept(world).plan.stop?.page], [7, [], 1], none.stdout + none.stderr);
+    assert.doesNotMatch(none.stderr, /pages confirmed/u);
     // Refused at page two.
     const back = maskerGoneAt(world, world.calls.mask + 2);
     const refused = await world.gb([...LINE, file, '--whole'], agent);
