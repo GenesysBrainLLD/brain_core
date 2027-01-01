@@ -1171,6 +1171,8 @@ def run(case, client=genesysbrain_client, **over):
         request["version"] = version_input(case["version"])
     if "closes" in case:
         request["closes"] = case["closes"]
+    if "pagesFollow" in case:
+        request["pages_follow"] = case["pagesFollow"]
     if "publishToSpace" in case:
         request["publish_to_space"] = case["publishToSpace"]
     for member in ("speaker", "source"):
@@ -1231,7 +1233,9 @@ class ClientDocument(unittest.TestCase):
         payload's members."""
         name = case["name"]
         self.assertEqual((request.method, request.target), ("POST", TARGET), name)
-        self.assertEqual(sorted(request.headers), ["authorization", "content-type", "gb-document-page", "gb-envelope-proof", "idempotency-key"], name)
+        follows = request.headers.get("gb-pages-follow")
+        names = ["authorization", "content-type", "gb-document-page", "gb-envelope-proof", "idempotency-key"] + ([] if follows is None else ["gb-pages-follow"])
+        self.assertEqual(sorted(request.headers), sorted(names), name)
         self.assertEqual((request.headers["content-type"], request.headers["authorization"]), ("application/jose", f"Bearer {REQUEST['bearer']}"), name)
         key = request.headers["idempotency-key"]
         self.assertIsNotNone(IDEMPOTENCY_KEY.fullmatch(key), name)
@@ -1281,7 +1285,7 @@ class ClientDocument(unittest.TestCase):
         return {
             "at": at, "page": int(provenance["pageNumber"]), "content": read["content"], "memory_id": read["memoryId"], "key": key, "header": header,
             "payload": payload, "body": request.body, "waits": [], "list": provenance.get("pages"), "version": provenance.get("version"),
-            "closes": provenance.get("closes"), "document_page": document_page,
+            "closes": provenance.get("closes"), "document_page": document_page, "follows": follows,
         }
 
     def sends_of(self, case, events):
@@ -1363,6 +1367,7 @@ class ClientDocument(unittest.TestCase):
         # Each send's page header, the vectors': the client's minted version's id in the place of the part's mintedVersionId.
         pages_named = [s["documentPage"] if minted is None else s["documentPage"].replace(DOCUMENT["mintedVersionId"], minted) for s in case["sends"]]
         self.assertEqual([s["document_page"] for s in sends], pages_named, f"{name}: each page's header")
+        self.assertEqual([s["follows"] for s in sends], ["true" if s.get("pagesFollow") is True else None for s in case["sends"]], f"{name}: which pages say that others follow them")
         for i, s in enumerate(case["sends"]):
             if "payload" in s:
                 text = s["payload"] if minted is None else s["payload"].replace(f'"version":"{DOCUMENT["mintedVersionId"]}"', f'"version":"{minted}"')
@@ -1765,7 +1770,10 @@ class ClientDocument(unittest.TestCase):
         resumed = {
             **again, "name": case["name"] + ", sent again closing the version the error named", "closes": error.open_version,
             "answers": [{"status": 202, "headers": {}, "body": {"status": "Accepted", "jobId": job, "state": "queued", "repeated": False}} for job in jobs],
-            "sends": [{"page": error.page + i, "iat": (clock["startMs"] + i * clock["sendMs"]) // 1000, "then": "next", "documentPage": f"{REQUEST['sourceDoc']}/{error.page + i}"} for i in range(2)],
+            "sends": [
+                {"page": error.page + i, "iat": (clock["startMs"] + i * clock["sendMs"]) // 1000, "then": "next", "documentPage": f"{REQUEST['sourceDoc']}/{error.page + i}", **said}
+                for i, said in enumerate(({"pagesFollow": True}, {}))
+            ],
             "outcome": {"ingested": [
                 {"number": 2, "memoryId": error.memory_id, "idempotencyKey": error.idempotency_key, "jobId": jobs[0], "repeated": False, "attempts": 1},
                 {"number": 3, "jobId": jobs[1], "repeated": False, "attempts": 1},
@@ -1790,6 +1798,19 @@ class ClientDocument(unittest.TestCase):
             self.check(case, ran)
             self.assertIsInstance(ran[1], ValueError, prefix)
             self.assertIsNotNone(re.match(message, str(ran[1])), f"{prefix}: {ran[1]}")
+            self.assertEqual(ran[2], [], f"{prefix}: nothing sealed, nothing sent")
+
+    def test_pages_follow_refused_names_what_is_wrong(self):
+        # Given with whole, or of another type than a boolean: each a ValueError of its own, as TypeScript's TypeError says it.
+        for prefix, message in (
+            ("pagesFollow with whole: true", "pages_follow is given only with pages sent alone, never with whole=True"),
+            ("pagesFollow that is no boolean", "pages_follow is True or False"),
+        ):
+            case = case_named(prefix)
+            ran = run(case)
+            self.check(case, ran)
+            self.assertIsInstance(ran[1], ValueError, prefix)
+            self.assertEqual(str(ran[1]), message, prefix)
             self.assertEqual(ran[2], [], f"{prefix}: nothing sealed, nothing sent")
 
     def test_a_memory_id_refused_names_the_form_a_write_binds(self):

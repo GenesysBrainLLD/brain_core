@@ -54,7 +54,7 @@ export const ingestMemory: Operation = {
         + "value of its kind read through it --, 400 copy_not_masked, to write it apart, in a write of its own, or the value itself; a payload "
         + 'holding other tags than cpy names, 400 copies_mismatch.',
     security: [{ session: [] }, { apiKey: [] }],
-    parameters: [param('ProjectId'), param('SpaceId'), param('IdempotencyKey'), param('EnvelopeProof'), param('EndUser'), param('DocumentPage'), param('Replaces')],
+    parameters: [param('ProjectId'), param('SpaceId'), param('IdempotencyKey'), param('EnvelopeProof'), param('EndUser'), param('DocumentPage'), param('PagesFollow'), param('Replaces')],
     requestBody: sealed(),
     responses: {
         '202': accepted('Enqueued, or the same operation asked again.'),

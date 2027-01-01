@@ -602,9 +602,21 @@ write, a connector item's write, a page sent alone and a version sent whole are 
 takes the ticket of its first admitted page. A write of a version not received before, whose ticket is below that of the document's
 newest received version, is overtaken, as is every later page of a version sent whole one of whose pages was (`core.overtaken_versions`):
 its version is 0, and its job succeeds with `unchanged: older_version` (`OVERTAKEN_OUTCOME`; `setReceiptPart`, `pageReceiptPart` in
-`maskedIngest.ts`). A first stage takes each page's newest write, never one older than the write of that page it has committed, compared
-by version, then by ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). So neither how long a masking took nor the
-order in which jobs run or commit decides what a reader sees.
+`maskedIngest.ts`).
+
+A version sent whole is over, short of its last page, once a newer version of its document has been received, a page sent alone has closed
+it, or a week has passed with no page held for the document. Every page of it that comes after is overtaken too, for no reader would get the
+edition whole, and its id begins no other version: its receipt stays, incomplete, or, where a page sent alone closed it, complete with the
+pages it had, the id then in `core.overtaken_versions`. The week ends the pages held, `version_incomplete`, and closes the version that the
+document holds open, in one transaction (`endHeldOf` in `documentStages.ts`): the pages left would complete it without the first ones. A
+server of 1.0.x left such a version open, with nothing held for it: each page of the document that comes reads it as closed (`doc_seen` in
+`maskedIngest.ts`, `waitsForOthers` in `ingestJobs.ts`), and the recovery's pass closes it with the next held page of the document that it
+ends. So is read a version whose every page so far a person's erasure ended, once the rows of their jobs are gone, a day after: nothing
+tells the two apart.
+
+A first stage takes each page's newest write, never one older than the write of that page it has committed, compared by version, then by
+ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). So neither how long a masking took nor the order in which jobs run or
+commit decides what a reader sees.
 
 A sealed ingest under an API key takes its number in its first statement, where the key holds and no job has the operation's key, before
 the key's client thumbprint is compared with the proof's in memory (`keyRefused` in `apiKeys.ts`), and before the route refuses an end user
@@ -634,6 +646,16 @@ ends `StageKeptMoving`, which the queue tries again. A later stage started again
 corrected -- reads its source again. A second stage generates again; a third asks its model again for what it had not answered under the same
 mark, its prompt the same to the character (`answering` in `stageThree.ts`). No text generated before is written under a mark read after its
 generation.
+
+A page sent alone is a version of its own, which the next page's replaces, its brief with it. Whoever sends the pages knows how many they
+are, and says of each whether others follow (`PAGES_FOLLOW_HEADER` in `packages/masker-wire`): the page's job keeps the word for its first
+stage, in `ingest_jobs.waiting_since`. The brief of such a page's version is queued for `BRIEF_AFTER_MS` after its first stage
+(`enqueueNext` in `documentStages.ts`), and the first stage of the version that takes its place ends it, where it still waits, in its own
+transaction, with the outcome a worker would give it, `older_version`: a document has one such brief at the most, and none wakes the worker
+for a version that is gone. Where the next page never comes, is refused or fails for good, the brief is begun once that time has passed,
+under the key that sent the page, as every later stage is: where that key has ended by then, it ends refused, `credential_revoked`. Of every
+other write it is due at the first stage's commit. A job queued for later wakes a pass of the queue alone, without the recovery and its
+sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 
 A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections, and
 of each a part at a time: a call is shown the section whole and asked for the records that one part of it states, in their order, at most

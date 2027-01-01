@@ -52,7 +52,7 @@ test('the honest ingest from the edge: 202 with its job; the canary nowhere in t
     const key = randomUUID();
     const provenance = { sourceDoc: 'pdf_0123456789abcdef', pageNumber: '7', docType: 'pdf' };
     world.h.log.clear();
-    const reply = await ingest(world, bearer, { memoryId, content: `Met ${CANARY} at the harbour.`, provenance }, { key });
+    const reply = await ingest(world, bearer, { memoryId, content: `Met ${CANARY} at the harbour.`, provenance }, { key, headers: { 'gb-pages-follow': 'true' } });
     assert.equal(reply.status, 202, reply.text);
     const { jobId, status, state, repeated } = reply.body as { jobId: string; status: string; state: string; repeated: boolean };
     assert.deepEqual([status, state, repeated], ['Accepted', 'queued', false]);
@@ -75,6 +75,10 @@ test('the honest ingest from the edge: 202 with its job; the canary nowhere in t
     // What the masker does not mask goes where it goes: the memory id and a page's member, in the job's row and in the enqueue's body.
     assert.ok((await world.holding(memoryId)).includes('core.ingest_jobs'), 'the memory id in the job');
     assert.ok((await world.holding('pdf_0123456789abcdef')).includes('core.ingest_jobs'), 'the page\'s document in the job');
+    // The sealed door's word that other pages of the document follow is none of this door's: carried to no call, kept on no page.
+    assert.ok(world.calls.every((call) => call.headers['gb-pages-follow'] === undefined), 'in no call');
+    const [held] = await world.h.scratch.sql<Array<{ state: string; waiting_since: Date | null }>>`SELECT state, waiting_since FROM core.ingest_jobs WHERE job_id = ${jobId}`;
+    assert.deepEqual([held?.state, held?.waiting_since], ['held', null], 'the page\'s job, with no such word');
     // The bearer never left the masker: its digest is what the admission carried.
     assert.deepEqual((await world.holding(bearer)).filter((where) => where !== 'core.authentication_sessions'), [], 'the bearer in no call, no line');
     assert.ok(world.calls[0]!.body.toString('utf8').includes(bearerSecretHash(bearer)), 'the positive control: its digest in the admission');

@@ -179,8 +179,9 @@ function compose(source: StageOneSource, typeMaps: ReadonlyMap<string, Readonly<
     for (const stored of source.current) carriedByPage.set(stored.page, [...(carriedByPage.get(stored.page) ?? []), stored]);
     const newest = new Map<number, HeldPage>();
     // The read orders a page's writes oldest first. A write that named another list than its version's is no page of any version; one
-    // declared otherwise, a page of an earlier version admitted under its own, is superseded by this one.
-    for (const page of source.held) if (page.versionOrder !== 0 && declaredAs(declared, page.writing)) newest.set(page.page, page);
+    // declared otherwise, a page of an earlier version admitted under its own, is superseded by this one; and so is one of a version over short of
+    // its last page, whose pages would stand among those of another edition.
+    for (const page of source.held) if (page.versionOrder !== 0 && !page.over && declaredAs(declared, page.writing)) newest.set(page.page, page);
     const anotherList = source.held.filter((page) => page.versionOrder === 0).map((page) => page.jobId);
     const now = source.document.mark;
     const passages: Composed[] = [];
@@ -403,6 +404,8 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
         }
         const pages = plan.taken.map((page) => ({ page, family: sealedFamilyOf(resealed.get(page.jobId) ?? page.sealed, page.tier3Ns, typeMaps.get(page.jobId) ?? page.typeMap) }));
         const written = (page: HeldPage) => rows.filter((p) => p.page === page.page).length;
+        // Whether the version's own page was sent with the word that others follow it: a page of an earlier version said it of this one.
+        const follows = source.held.some((page) => page.version === job.version && page.follows);
         const forms = new Map<string, WrittenForm>();
         for (const p of rows) for (const form of writtenAsOne(p.text)) forms.set(`${form.longForm}\u0000${form.shortForm}`, form);
         // Whether the transition moved the row: a refusal after it is the version's own, which its pages end with (below).
@@ -453,7 +456,7 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
                 // Counted among the deletions of the project's texts where it took a key of them: a passage of the version it replaced, whose brief and records keep
                 // in clear no name it does not (the derived masking's rule 2), or a page it ended taking none.
                 const counted = gone.keyed || keyedOf([...plan.superseded, ...plan.anotherList, ...plan.erased, ...plan.refused.map((page) => page.jobId)]);
-                await stage.enqueueNext(stageJobOf(job.documentId, job.version, 2), plan.next ?? undefined, counted);
+                await stage.enqueueNext(stageJobOf(job.documentId, job.version, 2), plan.next ?? undefined, counted, { follows, replaced: document.version });
                 // What the masker redacted past 1,024 bytes of the pages it takes, summed: its attempt's line holds it.
                 return { written: rows.length, redactedLarge: plan.taken.reduce((sum, page) => sum + page.sealed.redactedLarge, 0), pagesRefused };
             });

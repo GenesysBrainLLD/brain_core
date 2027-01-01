@@ -36,24 +36,29 @@ read:
 
 A write is answered at once, 202 with its job, and the worker builds it in the three stages [What it is and how it works](how-it-works.md)
 describes: its passages, its brief, its records. Its job's state says how the first stage ended, and its `laterStages`, where the read's
-`fields` names them, how each of the two after it stands, once it has begun. A finished job's row is kept a day, and the same write asked
-again under the same Idempotency-Key in that time is answered with the job of the first time, after the document's deletion too; another
-write under that key is refused.
+`fields` names them, how each of the two after it stands, once the stage before it has ended. A finished job's row is kept a day, and the
+same write asked again under the same Idempotency-Key in that time is answered with the job of the first time, after the document's
+deletion too; another write under that key is refused.
 
 A version is readable once its first stage commits, which replaces the version before it whole; its brief and its records follow,
 each in its own stage.
-A document's pages are sent in one of two ways. Sent alone -- the clients' way unless asked otherwise --, each page makes a version of
-its own, complete at once, that holds the pages received before it and this one: a reader reads the document as far as its pages have
-come. Sent whole, each page names its version and the list of that version's pages; the version is complete, and its first stage runs,
-once every page of its list has arrived, and one left incomplete fails after a week with no new page ([Limits](limits.md)). That stage
-retires the writer's pages the list leaves out, so a version sent whole names every page the document keeps.
-A document sent whole, and a page of it sent again alone, is the example of [The two SDKs](sdks.md#pages-documents-and-what-neither-does).
+A document's pages are sent in one of two ways. Sent alone -- the clients' way unless asked otherwise --, each page makes a version of its
+own, complete at once, that holds the pages received before it and this one: a page is read from its own first stage's commit, and the
+document's brief is asked for once the last has come ([What it is and how it
+works](how-it-works.md#the-ingest-a-write-then-three-stages)).
+Sent whole -- `whole: true` from the SDKs, `--whole` from the CLI --, each page names its version and the list of that version's pages;
+the version is complete, and its first stage runs, once every page of its list has arrived. That stage retires the writer's pages the list
+leaves out, so a version sent whole names every page the document keeps. Short of its last page, a version is over once a newer one of the
+document comes, or a week passes with no new page: nobody reads any of it, and it takes no page more ([Limits](limits.md)).
+So a document whose pages are all there is sent whole, at each edition; pages that come over time, or one that changed, are sent alone.
+A document sent whole, and a page of it sent again alone, is the example of [The two SDKs](sdks.md#pages-documents-and-what-neither-does);
+the CLI's lines are in [Everyday tasks](tasks.md#a-document-written-and-deleted).
 A page sent alone while a version sent whole is incomplete is refused, unless it closes that version with what it has; and a page that
 declares another speaker, source or host than its version's is refused.
 Of two versions the one received last wins, whichever job runs first.
 A page that a newer version of its document overtakes, one received while the page was masked, is answered 202 and masked like any write,
-and its job ends with nothing written, `unchanged` `older_version`. So does a held page that a newer write of the same page supersedes, at
-its version's first stage.
+its `version` 0, and its job ends with nothing written, `unchanged` `older_version`. So is a page of a version that is over; and so ends
+the job of a held page that a newer write of the same page supersedes, at its version's first stage.
 
 ## How a remembered fact enters
 

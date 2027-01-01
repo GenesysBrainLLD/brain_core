@@ -468,7 +468,7 @@ const COSTED: ReadonlyArray<readonly [string, Cost, (keyed: boolean) => Promise<
         const stage = await claimedAlone(await stageWorld(s), keyed);
         return (db) => waitFirstStage(db, stage, { at: AT, waitMs: 0, horizonMs: 0, pastHorizon: STOPPED }, async () => 'failed');
     }],
-    ['a version never completed, past its horizon', { statements: 7, roundTrips: 12 }, async (keyed) => {
+    ['a version never completed, past its horizon', { statements: 8, roundTrips: 14 }, async (keyed) => {
         const at = new Date(AT.getTime() - (keyed ? 80 : 100) * HELD_PAGE_HORIZON_MS);
         await heldPage(await stageWorld(s), keyed, at);
         return (db) => endHeldPastHorizon(db, new Date(at.getTime() + HELD_PAGE_HORIZON_MS + 1), HELD_PAGE_HORIZON_MS, 100);

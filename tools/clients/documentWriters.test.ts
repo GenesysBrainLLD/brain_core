@@ -18,7 +18,7 @@ import {
     PAGES, atMasking, countedJobs, documentsKept, enqueueOrder, equalOrTold, ingestsAnswered, jobsOf, maskerGoneAt, onceEachUnderOneDocument, problemOf,
     type DocumentDone,
 } from './testing/documents.ts';
-import { ok, personMakesWorkspace } from './testing/person.ts';
+import { ok, personMakesWorkspace, signedInAgain } from './testing/person.ts';
 import { clientsWorld, type ClientsWorld, type GbOptions } from './testing/world.ts';
 
 /** A document of three pages in the working folder, naming its sourceDoc when `named`. */
@@ -38,13 +38,6 @@ async function stoppedAfterPageOne(world: ClientsWorld, document: string, as: Gb
     assert.ok(stop !== undefined, 'where the document stopped, printed');
     assert.deepEqual([stop.page, stop.ingested.map((p) => p.number)], [2, [1]]);
     return stop;
-}
-
-/** The person signed in again: a new session, its bearer and its client key new, in a file of its own. */
-async function signedInAgain(world: ClientsWorld): Promise<GbOptions> {
-    const file = join(world.home, `session-${randomBytes(4).toString('hex')}.env`);
-    ok(await world.gb(['auth', 'login', '--out', file]), 'gb auth login, again');
-    return { env: { GB_CREDENTIALS: file } };
 }
 
 for (const named of [false, true]) {

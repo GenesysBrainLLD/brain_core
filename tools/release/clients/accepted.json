@@ -416,7 +416,7 @@
             "components.parameters.Fields: description: '...' -> '...; without it, all but those answered where they are named alone (x-gb-fields-asked)...'",
             "components.schemas.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "components.schemas.Job.properties: + laterStages: …",
-            "components.schemas.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "components.schemas.SucceededOutcome.properties.unchanged: description: '...' -> '..., or its own version was over before it came, or the document was deleted, or withheld from its readers, before the stage...'",
             "components.schemas: + LaterStage: …",
             "paths./v1/projects/{projectId}/jobs/{jobId}.get: description: …laterStages…",
             "paths./v1/projects/{projectId}/jobs/{jobId}.get.x-gb-fields: + 'laterStages'",
@@ -425,6 +425,22 @@
             "x-gb-conventions: fields: '...without fields, all of them...' -> '...x-gb-fields-asked only where fields names them, never by an answer nobody asked them of; without fields, all the others...'"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.parameters: + PagesFollow: …",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/memories.post.parameters: + { '$ref': '#/components/parameters/PagesFollow' }"
+        ],
+        "changelog": "**Pages sent one after another have one brief, asked for after the last**"
+    },
+    {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.Job….version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/documents/{documentId}.delete: description: '...left open...' -> '...found short of its last page...'"
+        ],
+        "changelog": "The pages of a version that is over are now taken into none, and each answer says `version` 0"
     },
     {
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
@@ -707,10 +723,18 @@
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
             "[2].outputSchema.$defs.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "[2].outputSchema.$defs.Job.properties: + laterStages: …",
-            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or its own version was over before it came, or the document was deleted, or withheld from its readers, before the stage...'",
             "[2].outputSchema.$defs: + LaterStage: …"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[2].outputSchema.$defs.Job.properties.version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'",
+            "[3].outputSchema.$defs.JobAccepted.…version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'"
+        ],
+        "changelog": "The pages of a version that is over are now taken into none, and each answer says `version` 0"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
@@ -773,10 +797,18 @@
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
             "[2].outputSchema.$defs.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "[2].outputSchema.$defs.Job.properties: + laterStages: …",
-            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or its own version was over before it came, or the document was deleted, or withheld from its readers, before the stage...'",
             "[2].outputSchema.$defs: + LaterStage: …"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
+        "says": [
+            "[2].outputSchema.$defs.Job.properties.version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'",
+            "[3].outputSchema.$defs.JobAccepted.…version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'"
+        ],
+        "changelog": "The pages of a version that is over are now taken into none, and each answer says `version` 0"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
@@ -806,7 +838,7 @@
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
         "says": [
             "gb --help, gb jobs get",
-            "'...' -> '...a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come; ...'"
+            "'...a newer one overtook, and a job read past its end and the day after it is 404 job_not_found...' -> '...that no reader will see, and a job read past its end and the day after it is 404 job_not_found; a job that succeeded, asked with fields state,outcome,laterStages, says how far its brief and its records have come...'"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
     },
@@ -988,7 +1020,7 @@
             "components.parameters.Fields: description: '...' -> '...; without it, all but those answered where they are named alone (x-gb-fields-asked)...'",
             "components.schemas.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "components.schemas.Job.properties: + laterStages: …",
-            "components.schemas.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "components.schemas.SucceededOutcome.properties.unchanged: description: '...' -> '..., or its own version was over before it came, or the document was deleted, or withheld from its readers, before the stage...'",
             "components.schemas: + LaterStage: …",
             "paths./v1/projects/{projectId}/jobs/{jobId}.get: description: …laterStages…",
             "paths./v1/projects/{projectId}/jobs/{jobId}.get.x-gb-fields: + 'laterStages'",
@@ -997,6 +1029,22 @@
             "x-gb-conventions: fields: '...without fields, all of them...' -> '...x-gb-fields-asked only where fields names them, never by an answer nobody asked them of; without fields, all the others...'"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.parameters: + PagesFollow: …",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/memories.post.parameters: + { '$ref': '#/components/parameters/PagesFollow' }"
+        ],
+        "changelog": "**Pages sent one after another have one brief, asked for after the last**"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.Job….version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'",
+            "paths./v1/projects/{projectId}/spaces/{spaceId}/documents/{documentId}.delete: description: '...left open...' -> '...found short of its last page...'"
+        ],
+        "changelog": "The pages of a version that is over are now taken into none, and each answer says `version` 0"
     },
     {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
@@ -1263,10 +1311,17 @@
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
             "[2].outputSchema.$defs.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "[2].outputSchema.$defs.Job.properties: + laterStages: …",
-            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or its own version was over before it came, or the document was deleted, or withheld from its readers, before the stage...'",
             "[2].outputSchema.$defs: + LaterStage: …"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[2].outputSchema.$defs.Job.properties.version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'"
+        ],
+        "changelog": "The pages of a version that is over are now taken into none, and each answer says `version` 0"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
@@ -1329,10 +1384,17 @@
             "[2].inputSchema.properties.fields: maxLength: 74 -> 86",
             "[2].outputSchema.$defs.Job: description: '...without it; finishedAt and outcome exactly when the job has finished; documentId and version...' -> '...but laterStages without it; finishedAt and outcome exactly when the job has finished; documentId, version and laterStages...'",
             "[2].outputSchema.$defs.Job.properties: + laterStages: …",
-            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or the document was deleted, or withheld from its readers, before the stage...'",
+            "[2].outputSchema.$defs.SucceededOutcome.properties.unchanged: description: '...' -> '..., or its own version was over before it came, or the document was deleted, or withheld from its readers, before the stage...'",
             "[2].outputSchema.$defs: + LaterStage: …"
         ],
         "changelog": "answer how far a write's version has come past the job's own end: `laterStages`, a member for its brief and one for its records"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[2].outputSchema.$defs.Job.properties.version: description: '...a newer version overtook it...' -> '...none took it, a newer one received before it or its own over...'"
+        ],
+        "changelog": "The pages of a version that is over are now taken into none, and each answer says `version` 0"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",

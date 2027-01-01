@@ -1469,13 +1469,12 @@ const DOCUMENT_ROOTS = ['documents', 'ingest_jobs', 'tier3_namespaces', 'vocabul
 /** What a document's deletion reads of its row under its lock: what its retirements, its walk and its upkeep name, and its source, which its fence keys. */
 export const SOURCE_COLUMNS = {
     briefNs: documents.briefNs, version: documents.version, clusterId: documents.clusterId, ownerKind: documents.ownerKind, ownerId: documents.ownerId,
-    sourceDoc: documents.sourceDoc, openVersion: documents.openVersion,
+    sourceDoc: documents.sourceDoc,
 };
 
 /** A document's source as its deletion read it, its row locked FOR UPDATE (SOURCE_COLUMNS). */
 export type SourceHeld = {
     readonly briefNs: string | null; readonly version: number; readonly clusterId: string; readonly ownerKind: string; readonly ownerId: string; readonly sourceDoc: string;
-    readonly openVersion: string | null;
 };
 
 /** A document by its project and its id, and, where an administrator asks, the Space it must be in and the session's proof. */
@@ -1549,9 +1548,9 @@ export async function deleteSource(tx: Transaction, projectId: string, held: rea
     await tx.execute(sql`WITH fence AS (
     INSERT INTO core.document_fences AS f (project_id, cluster_id, source_key, ticket, open_versions)
     SELECT ${projectId}, h.cluster_id, core.document_fence_key(h.owner_kind, h.owner_id, h.source_doc), pg_catalog.nextval('core.receipt_tickets'::pg_catalog.regclass),
-        pg_catalog.array_remove(ARRAY[h.open_version], NULL)
+        ARRAY(SELECT pg_catalog.jsonb_array_elements_text(h.unfinished::pg_catalog.jsonb))
     FROM ROWS FROM (${column((d) => d.clusterId)}, ${column((d) => d.ownerKind)}, ${column((d) => d.ownerId)}, ${column((d) => d.sourceDoc)},
-        ${column((d) => d.openVersion)}) AS h(cluster_id, owner_kind, owner_id, source_doc, open_version)
+        ${column((d) => JSON.stringify(taken.unfinished.get(d.documentId)!))}) AS h(cluster_id, owner_kind, owner_id, source_doc, unfinished)
     ON CONFLICT (project_id, cluster_id, source_key)
         DO UPDATE SET ticket = GREATEST(f.ticket, excluded.ticket), open_versions = f.open_versions || excluded.open_versions
     RETURNING f.ticket
@@ -1717,9 +1716,22 @@ FROM written w WHERE a.ctid = w.at RETURNING 1`)).length;
 /**
  * What a deletion of documents took: the types it withdrew or kept without its text, by name; the writes, versions, facts and copies its walk
  * reads, the copies' replacement cleared; the identities its rows named, which its last statement adds to its project's day's batch (stepAsks.ts,
- * batchAdded); and whether a passage it took or a held page's request held a key of a name in clear.
+ * batchAdded); whether a passage it took or a held page's request held a key of a name in clear; and, by document, the versions sent whole that it
+ * left short of their last page (unfinishedVersions), which its source's fence names.
  */
-export type DocumentsTaken = { readonly typesChanged: string[]; readonly taken: Taken; readonly born: readonly string[]; readonly keyed: boolean };
+export type DocumentsTaken = {
+    readonly typesChanged: string[]; readonly taken: Taken; readonly born: readonly string[]; readonly keyed: boolean; readonly unfinished: ReadonlyMap<string, readonly string[]>;
+};
+
+/**
+ * The versions sent whole of a document that is deleted that are short of their last page, by their ids: those whose receipts are incomplete, the one open on it among them, and
+ * those no later page of which is taken (core.overtaken_versions). With the document go the rows that say so, and a page of one that came after would make the source anew as a
+ * version whose first pages are gone. Read in the statement that deletes, past the row's lock, so that what a page in flight wrote of them is read too. One SQL in another, so that
+ * the row's columns are named with their table inside the sub-select.
+ */
+const unfinishedVersions = (d: { readonly projectId: AnyColumn; readonly documentId: AnyColumn }) => sql<string[]>`${sql`ARRAY(
+    SELECT r.version_id FROM core.document_receipts AS r WHERE r.project_id = ${d.projectId} AND r.document_id = ${d.documentId} AND NOT r.complete
+    UNION SELECT o.version_id FROM core.overtaken_versions AS o WHERE o.project_id = ${d.projectId} AND o.document_id = ${d.documentId} ORDER BY 1)`}`;
 
 /**
  * The walk of the documents `held` a deletion took, and of what it `taken` (derivedAnswers.ts), counting as `counted` says: every answer derived from them retired, the
@@ -1778,7 +1790,7 @@ export async function documentsTyped(tx: Transaction, projectId: string, held: r
 export async function documentsDeleted(tx: Transaction, projectId: string, typed: DocumentsTyped, bindings: Bindings, at: Date,
     tombstoned: readonly string[]): Promise<DocumentsTaken> {
     const { held } = typed;
-    if (held.length === 0) return { typesChanged: [], taken: NOTHING_TAKEN, born: [], keyed: false };
+    if (held.length === 0) return { typesChanged: [], taken: NOTHING_TAKEN, born: [], keyed: false, unfinished: new Map() };
     const ids = held.map((d) => d.documentId);
     const heldPages = tx.$with('held_pages').as(tx.select({
         jobId: ingestJobs.jobId, ns: ingestJobs.tier3Ns, ids: sql<string[]>`ARRAY(SELECT pg_catalog.jsonb_object_keys(${ingestJobs.typeMap}))`.as('type_ids'),
@@ -1803,13 +1815,19 @@ export async function documentsDeleted(tx: Transaction, projectId: string, typed
     const untombstoned = ids.filter((id) => !tombstoned.includes(id));
     const gone = await tx.with(named, tombstonesOf(tx, projectId, tombstoned), ...(untombstoned.length === 0 ? [] : [changesGone(tx, projectId, untombstoned)])).delete(documents)
         .where(and(eq(documents.projectId, projectId), anyOf(documents.documentId, ids)))
-        .returning({ session: documents.sessionKnown, named: sql<string[]>`ARRAY(SELECT n.id FROM ${named} n)` });
+        .returning({
+            documentId: documents.documentId, session: documents.sessionKnown, named: sql<string[]>`ARRAY(SELECT n.id FROM ${named} n)`,
+            unfinished: unfinishedVersions({ projectId: documents.projectId, documentId: documents.documentId }),
+        });
     const { names: typesChanged, versions: typesTaken } = await withdrawUnnamed(tx, projectId, ids, typed.typeIds);
     await retireUnnamed(tx, projectId, writes);
     const versions = held.flatMap((d) => versionsOf(d.documentId, d.version));
     const facts = held.flatMap((d) => FACT_SOURCE.exec(d.sourceDoc)?.[1] ?? []);
     const born = new Set([...ended.flatMap((p) => p.ids), ...typed.named, ...gone.flatMap((d) => [...d.named, ...d.session])]);
-    return { typesChanged, taken: { writes, versions, facts, copies, types: typesTaken }, born: [...born].sort(), keyed: typed.keyed || ended.some((p) => p.keyed) };
+    return {
+        typesChanged, taken: { writes, versions, facts, copies, types: typesTaken }, born: [...born].sort(), keyed: typed.keyed || ended.some((p) => p.keyed),
+        unfinished: new Map(gone.map((d) => [d.documentId, d.unfinished])),
+    };
 }
 
 /**
@@ -1842,7 +1860,7 @@ audited AS (
     RETURNING 1
 )
 SELECT (SELECT pg_catalog.json_build_object('briefNs', h.brief_ns, 'version', h.version, 'clusterId', h.cluster_id, 'ownerKind', h.owner_kind,
-    'ownerId', h.owner_id, 'sourceDoc', h.source_doc, 'openVersion', h.open_version, 'documentId', h.document_id, 'replaces', h.replaces_document, 'taken', h.taken,
+    'ownerId', h.owner_id, 'sourceDoc', h.source_doc, 'documentId', h.document_id, 'replaces', h.replaces_document, 'taken', h.taken,
     'bound', h.bound) FROM held h WHERE h.taken) AS "held",
     (SELECT coalesce(pg_catalog.json_agg(pg_catalog.json_build_object('documentId', h.document_id, 'replaces', h.replaces_document) ORDER BY h.document_id), '[]'::pg_catalog.json)
         FROM held h WHERE NOT h.taken) AS "binders"`);

@@ -32,7 +32,8 @@ export type WorldWorker = {
     /**
      * Every stage the world's queue holds due ended, and the endings of those this worker ended: a stage's commit enqueues its version's
      * next stage in its own transaction, so none is left to come once none is due or running. For a suite that cannot say how many stages
-     * end: pages sent alone, whose older versions' later stages a newer first stage leaves unrun.
+     * end: pages sent alone, whose older versions' later stages a newer first stage leaves unrun. The brief of a page that others follow is
+     * left waiting for them, or ended before it was due by the next one's first stage, which tells of it no worker.
      */
     settled(): Promise<readonly JobEnded[]>;
     /**
@@ -219,15 +220,16 @@ export async function startWorldWorker(test: TestContext, world: { readonly h: H
         for (;;) {
             // The endings counted before anything is read: one told while the reads wait is new to the wait below, never one it saw.
             const seen = endings.length;
-            const stages = await h.scratch.sql<Array<{ job_id: string; state: string; back: boolean; due: boolean }>>`
-                SELECT job_id, state, (state = 'queued' AND (attempts > 0 OR deferrals > 0)) AS back, available_at <= ${new Date(h.clock.now())} AS due
+            const stages = await h.scratch.sql<Array<{ job_id: string; state: string; back: boolean; due: boolean; unrun: boolean }>>`
+                SELECT job_id, state, (state = 'queued' AND (attempts > 0 OR deferrals > 0)) AS back, available_at <= ${new Date(h.clock.now())} AS due,
+                    coalesce(finished_at < available_at, false) AS unrun
                 FROM core.ingest_jobs WHERE kind = 'stage'`;
             // A stage put back to wait is the suite's failure, never a wait: its pause is on the worker's timer, which only the close fires.
             if (stages.some((stage) => stage.back)) throw new Error(`a stage put back for later: ${JSON.stringify(endings)}`);
             const open = stages.some((stage) => stage.state === 'running' || (stage.state === 'queued' && stage.due));
             // An ending is told once its job's end has committed: a stage finished and not yet told is one more to wait for.
             const told = new Set(endings.map((ending) => ending.jobId));
-            const untold = stages.some((stage) => !['queued', 'running'].includes(stage.state) && !before.has(stage.job_id) && !told.has(stage.job_id));
+            const untold = stages.some((stage) => !['queued', 'running'].includes(stage.state) && !stage.unrun && !before.has(stage.job_id) && !told.has(stage.job_id));
             // A step asked and not served, due or in a slice: the runner's, which a stage's end or a slice's wakes this wait for.
             const [steps] = await h.scratch.sql<Array<{ open: boolean; failed: string[] }>>`
                 SELECT coalesce(bool_or(requested > served AND (lease_id IS NOT NULL OR available_at <= ${new Date(h.clock.now())})), false) AS open,

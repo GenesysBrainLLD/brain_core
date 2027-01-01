@@ -1,7 +1,7 @@
 // The ingest's worker: the jobs the queue holds (services/core/src/repositories/ingestJobs.ts), each a stage of a document's version
 // (services/core/src/ingest/document/; its commit, services/core/src/repositories/documentStages.ts, runStage), in the core service's
 // worker process, beside its API process. WOKEN BY THE QUEUE, NOT BY A TIMER: a job waits for a
-// worker's place, never for a timer, and the one timer is armed for the next instant no notification announces -- a job put back, a
+// worker's place, never for a timer, and the one timer is armed for the next instant no notification announces -- a job queued for later, a
 // lease's end, a row passed over while another transaction held it, the recovery's deadline --, brought forward and never put off, on
 // its own clock, so that neither traffic nor a clock set back delays a recovery. A job's deadline ends its calls before its lease
 // ends, so that no job is taken back while its worker still runs it; its commit writes its end in its transaction, so that a commit
@@ -411,6 +411,8 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     // would put the recovery off for as long as it lasts, and with it a lease the recovery passed over, its row held.
     let recoveryDueAt = 0;
     let failedRecoveries = 0;
+    // When the last recovery ended the leases past their end, on the timer's own clock, which no clock set back stops: what a firing for a pass alone is held to (armAt).
+    let recoveredOn = 0;
     // Where the accounts' sweep goes on from, past this subject, in this worker's memory alone: '' for the first account, as at its start.
     let accountsAfter = '';
     // When the one timer fires, on the timer's own clock; null when none is armed.
@@ -457,7 +459,8 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // The masker's places all held: first stages alone, to the worker's room, on their own turn.
         const free = places > 0 ? Math.min(room, places) : room;
         const kind = places > 0 ? 'any' : 'first';
-        const { jobs: claimed, passedOver, after } = await claimIngestJobsCounting(database.db, at(), free, new Date(now() + leaseMs), turnAfter[kind], kind === 'first');
+        const instant = at();
+        const { jobs: claimed, passedOver, after } = await claimIngestJobsCounting(database.db, instant, free, new Date(instant.getTime() + leaseMs), turnAfter[kind], kind === 'first');
         turnAfter[kind] = after;
         // A page is held for its version's stages and never claimed (services/core/src/repositories/maskedIngest.ts): every job a
         // claim takes is a stage's.
@@ -474,20 +477,23 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // Fewer than its places, and a job passed over, which another transaction held: whatever holds it may let it go
         // without a word to the channel, so the worker looks again after a pause (heldPause).
         const row = passedOver === 0 ? null : since ?? timerNow();
-        await arm(row);
+        await arm(row, instant);
         heldSince = row;
     }
 
     /**
-     * The timer, armed for the next instant something falls due, at the latest the recovery's deadline; while the recoveries fail,
-     * for that deadline alone, their pause, or a lease due at once, which only a recovery takes back, would arm it at a millisecond
-     * again and again; and after a pass that passed over a held job, for its pause, when that comes first.
+     * The timer, armed for the next instant something falls due past the claim's (`claimed`), so that a job that fell due while the claim ran is found, at the
+     * latest the recovery's deadline; while the recoveries fail, for that deadline alone, their pause, or a lease due at once, which only a recovery takes back,
+     * would arm it at a millisecond again and again; and after a pass that passed over a held job, for its pause, when that comes first. A job queued for later
+     * wants a pass alone.
      */
-    async function arm(held: number | null): Promise<void> {
-        const due = await nextIngestJobDue(database.db, at(), recoveredAt);
+    async function arm(held: number | null, claimed: Date): Promise<void> {
+        const due = await nextIngestJobDue(database.db, claimed, recoveredAt);
         if (closing) return;
-        const instant = due === null || failedRecoveries > 0 ? recoveryDueAt : Math.min(due.getTime(), recoveryDueAt);
-        armAt(held === null ? instant : Math.min(instant, now() + heldPause(held)));
+        const instantOf = (date: Date | null) => (date === null || failedRecoveries > 0 ? Number.POSITIVE_INFINITY : date.getTime());
+        const queued = instantOf(due.queued);
+        const recovery = Math.min(recoveryDueAt, instantOf(due.leaseEnd), held === null ? Number.POSITIVE_INFINITY : now() + heldPause(held));
+        armAt(Math.min(queued, recovery), queued < recovery);
     }
 
     /** A pause of a pass or a recovery that looks again, the `times`-th in a row: a second, doubling to the sweep's interval. */
@@ -507,9 +513,10 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
     /**
      * The one timer, armed for `instant` unless it fires earlier already: a wake may bring it forward, an arming that would fire later is
      * refused. Its delay is held to the sweep's interval and its firing compared on the timer's own clock, for a clock set back puts every
-     * instant further off. When it fires: the recovery, then a pass.
+     * instant further off. When it fires: the recovery, then a pass; or a pass alone for a job queued for later (`passAlone`), so that each brief that
+     * waited for its document's next page brings no recovery and no sweep with it, unless an interval has passed on that clock with none.
      */
-    function armAt(instant: number): void {
+    function armAt(instant: number, passAlone = false): void {
         if (closing) return;
         const delay = Math.min(sweepIntervalMs, Math.max(1, instant - now()));
         const fires = timerNow() + delay;
@@ -519,7 +526,8 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         disarm = timer(delay, () => {
             firesAt = null;
             disarm = () => {};
-            void recover().finally(wake);
+            if (passAlone && timerNow() - recoveredOn < sweepIntervalMs) wake();
+            else void recover().finally(wake);
         });
     }
 
@@ -546,6 +554,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         }
         failedRecoveries = 0;
         recoveredAt = instant;
+        recoveredOn = timerNow();
         recoveryDueAt = instant.getTime() + sweepIntervalMs;
         try {
             let after: HeldPagesAfter | null = { projectId: '', documentId: '' };
@@ -832,6 +841,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         async start(): Promise<void> {
             if (listening !== null || closing) throw new Error('a worker starts once');
             recoveryDueAt = now() + sweepIntervalMs;
+            recoveredOn = timerNow();
             const onListen = () => {
                 wake();
                 logger?.process(listened ? 'NOTICE' : 'INFO', 'queue_listening', { resumed: listened });

@@ -1,6 +1,6 @@
 // A deleted document's fence (core.document_fences; storeErasure.ts, eraseDocument; maskedIngest.ts, the reception's placed), on a database
 // made from the delivered DDL: a write whose door took its receipt ticket before a deletion's last statement, or a page of a version any
-// deletion of the source left open, is refused, document_deleted, nothing of it written, whatever its statement's snapshot saw of the
+// deletion of the source left short of its last page, is refused, document_deleted, nothing of it written, whatever its statement's snapshot saw of the
 // document, whether it would make the source anew or reach the document a later upload made; a write whose door took its ticket after, a
 // new upload, makes the source anew at version 1, and its later pages and versions are received. The fence goes with its Space.
 
@@ -109,6 +109,61 @@ test('a page of the version its document\'s deletion left open is refused whenev
     assert.deepEqual(await sourceRows(w, sourceDoc), []);
     const again = await receive(s, w, { content: 'TEST Page one of the survey, sent again.', page: { sourceDoc, number: 1, version: hex(16), pages: '1-2' } });
     assert.deepEqual((await sourceRows(w, sourceDoc)).map((r) => [r.id, r.received]), [[again.documentId, 1]], 'a new version, a new upload');
+});
+
+// @lesson -- red with the fence naming the version open on the document alone (storeErasure.ts, unfinishedVersions), each by its own term: with the document go
+// the receipts and the records that say a version is over, and its next page, sent after the deletion, makes the document anew of a version whose first
+// pages are gone, open for a week.
+test('a page of a version that was over when its document was deleted, short of its last page, is refused after it whenever admitted, whichever way it ended -- a newer version received, a week with no page of it, closed by a page sent alone, overtaken before it was received --; a page of one that came whole makes the document anew', WAITS, async () => {
+    const w = await stageWorld(s);
+    const sourceDoc = `pdf_${hex(8)}`;
+    const versions = { early: hex(16), lapsed: hex(16), closed: hex(16), overtaken: hex(16), whole: hex(16) };
+    const page = (version: string, number: number, ticket?: number) => admitted(s, w, { content: `TEST Page ${number} of the inventory.`, page: { sourceDoc, number, version, pages: '1-2' }, ...(ticket === undefined ? {} : { ticket }) });
+    const before = await receiptTicketOf(s.db);
+    const first = await receive(s, w, { content: 'TEST Page one of the inventory.', page: { sourceDoc, number: 1, version: versions.early, pages: '1-2' } });
+    for (const number of [1, 2]) assert.ok((await page(versions.whole, number)).answer.ok);
+    assert.ok((await page(versions.closed, 1)).answer.ok);
+    await receive(s, w, { content: 'TEST Page nine of the inventory, sent alone.', page: { sourceDoc, number: 9, closes: versions.closed } });
+    assert.ok((await page(versions.overtaken, 1, before)).answer.ok);
+    assert.ok((await page(versions.lapsed, 1)).answer.ok);
+    await s.sql`UPDATE core.documents SET open_version = NULL, open_pages = 0 WHERE document_id = ${first.documentId}`;
+    assert.deepEqual(await eraseDocument(s.db, { projectId: w.projectId, documentId: first.documentId }), { erased: true });
+    const [fence] = await s.sql<Array<{ versions: string[] }>>`SELECT open_versions AS versions FROM core.document_fences WHERE project_id = ${w.projectId}`;
+    const { whole, ...over } = versions;
+    assert.deepEqual([...fence!.versions].sort(), Object.values(over).sort(), 'each once, and no version that came whole');
+    for (const [way, version] of Object.entries(over)) assert.deepEqual((await page(version, 2)).answer, REFUSED, way);
+    assert.deepEqual(await sourceRows(w, sourceDoc), []);
+    assert.ok((await page(whole, 2)).answer.ok);
+    assert.equal((await sourceRows(w, sourceDoc)).length, 1);
+});
+
+// @lesson -- red with the versions a deletion leaves short read as it locks the document (storeErasure.ts, unfinishedVersions), on a snapshot from before the page it waited behind:
+// the fence misses the version that page opened, or was late of, and its next page makes the document anew.
+test('a deletion that waits behind a page in flight fences that page\'s version too, opened by it or overtaken: its next page is refused, nothing written', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    for (const [way, named] of [['opened by the page in flight', 2], ['overtaken, the page in flight late', 0]] as const) {
+        const [sourceDoc, version, before] = [`pdf_${hex(8)}`, hex(16), await receiptTicketOf(s.db)];
+        const first = await receive(s, w, { content: 'TEST Page one of the harbour book.', page: { sourceDoc, number: 1 } });
+        const page = (number: number) => ({ content: `TEST Page ${number} of the harbour book.`, page: { sourceDoc, number, version, pages: '1-3' } });
+        let commit!: () => void;
+        const held = new Promise<void>((resolve) => { commit = resolve; });
+        t.signal.addEventListener('abort', () => commit(), { once: true });
+        let received!: (answer: unknown) => void;
+        const answered = new Promise<unknown>((resolve) => { received = resolve; });
+        const receiving = s.db.transaction(async (tx) => {
+            const { answer } = await admitted({ ...s, db: tx as unknown as typeof s.db }, w, { ...page(1), ...(named === 0 ? { ticket: before } : {}) });
+            received(answer.ok ? answer.named.version : answer);
+            await held;
+        });
+        assert.equal(await Promise.race([answered, receiving]), named, way);
+        const deleting = eraseDocument(s.db, { projectId: w.projectId, documentId: first.documentId });
+        await lockWaits(t, s, 1, 'the deletion behind the page', deleting);
+        commit();
+        await receiving;
+        assert.deepEqual(await deleting, { erased: true });
+        assert.deepEqual((await admitted(s, w, page(2))).answer, REFUSED, way);
+        assert.deepEqual(await sourceRows(w, sourceDoc), [], way);
+    }
 });
 
 // @lesson -- red with no decision taken again where the row the statement read was deleted under its upsert (maskedIngest.ts, placed,

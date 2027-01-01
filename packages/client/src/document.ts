@@ -11,8 +11,8 @@
 
 import { canonicalJson } from '../../anchor/src/canonicalJson.ts';
 import {
-    CLIENT_MEMORY_ID, DOCUMENT_PAGE_HEADER, DOCUMENT_VERSION, MAX_CONTENT_UNITS, MAX_PAGE_LIST_RUNS, MAX_PAGE_NUMBER, PDF_DOCUMENT_ID, SOURCES, SPEAKERS, documentPageText,
-    inPageList, newMemoryId, pageListOf, parsePageList, type PageList, type Source, type Speaker,
+    CLIENT_MEMORY_ID, DOCUMENT_PAGE_HEADER, DOCUMENT_VERSION, MAX_CONTENT_UNITS, MAX_PAGE_LIST_RUNS, MAX_PAGE_NUMBER, PAGES_FOLLOW, PAGES_FOLLOW_HEADER, PDF_DOCUMENT_ID, SOURCES, SPEAKERS,
+    documentPageText, inPageList, newMemoryId, pageListOf, parsePageList, type PageList, type Source, type Speaker,
 } from '../../masker-wire/src/index.ts';
 import { IDEMPOTENCY_KEY } from '../../seal/src/formats.ts';
 import { htuOf } from '../../seal/src/htu.ts';
@@ -75,7 +75,7 @@ export type DocumentRequest = {
     readonly method: 'POST';
     /** The route's path, as the proof's `htu` names it after the origin. */
     readonly target: string;
-    /** Content-Type, Authorization, Idempotency-Key, GB-Envelope-Proof and GB-Document-Page, by their lowercase names. */
+    /** Content-Type, Authorization, Idempotency-Key, GB-Envelope-Proof and GB-Document-Page, by their lowercase names, and GB-Pages-Follow on a page that others follow. */
     readonly headers: Readonly<Record<string, string>>;
     /** The compact envelope. */
     readonly body: string;
@@ -123,6 +123,13 @@ export type DocumentIngest = {
      */
     readonly closes?: string | null;
     /**
+     * Whether other pages of the document follow the last one given, sent by a later call. Each page sent alone but a call's last says that others
+     * follow it (masker-wire, PAGES_FOLLOW_HEADER), and the core asks for the document's brief after the one that says nothing: with this, a call's
+     * last page says it too, a resumption's where it is given again. Only for pages sent alone, for a version sent whole holds the list of its
+     * pages; false unless given, null as false.
+     */
+    readonly pagesFollow?: boolean | null;
+    /**
      * The writer's option to publish the document to its Space, as one memory's ingest asks it: every page's payload then carries
      * `publishToSpace: true`, for the core holds a document to the publication its pages ask, all alike. False unless given.
      */
@@ -135,6 +142,11 @@ export type DocumentIngest = {
     readonly source?: Source | null;
     /** The caller's transport: one request, its answer. */
     readonly send: (request: DocumentRequest) => Promise<DocumentAnswer>;
+    /**
+     * Told each page as it was accepted, before the next is sealed: what it throws ends the document there, and is the caller's own, no stop.
+     * The CLI's alone (packages/sdk/src/client.ts, PAGE_TAKEN), which the Python twin has none of.
+     */
+    readonly accepted?: (page: PageIngested) => void;
     /** The caller's wait, in milliseconds, before a retry. */
     readonly wait: (ms: number) => Promise<void>;
     /** The client's clock, in epoch milliseconds: each envelope's `iat` is its second when the envelope is sealed. */
@@ -147,7 +159,7 @@ export type DocumentIngest = {
 
 /**
  * A page the core accepted: its job, whether that job was the first time's, the sends it took, and the document and the version its 202
- * named it received into -- a version of 0 a page a newer one overtook --, both where the 202 named them.
+ * named it received into -- a version of 0 a page that none took --, both where the 202 named them.
  */
 export type PageIngested = {
     readonly number: number;
@@ -277,7 +289,7 @@ export function newDocumentId(): string {
 
 
 /** A new version's id, 16 random bytes in lowercase hex: it names the version and orders nothing, so nothing of the clock is in it. */
-const newVersionId = (): string => hexOf(globalThis.crypto.getRandomValues(new Uint8Array(16)));
+export const newVersionId = (): string => hexOf(globalThis.crypto.getRandomValues(new Uint8Array(16)));
 
 /** Whether a text holds what no row can hold: a NUL, or a surrogate that is not half of a pair (services/core/src/ingest/contract.ts). */
 function holdsUnstorableText(text: string): boolean {
@@ -411,6 +423,14 @@ function closesOf(whole: boolean, version: unknown, given: unknown): string | nu
     return given;
 }
 
+/** Whether the last page given says that others follow it, held to its form: only for pages sent alone, never with whole, whose pages name their list. */
+function followOf(whole: boolean, given: unknown): boolean {
+    const follow = given ?? false;
+    if (typeof follow !== 'boolean') refuse('pagesFollow is true or false');
+    if (follow && whole) refuse('pagesFollow is given only with pages sent alone, never with whole: true');
+    return follow;
+}
+
 /** Every page the client refuses before it sends anything, in their order: past the bound first, then text no row can hold. An empty page is sent. */
 function problemsOf(pages: readonly Planned[]): PageProblem[] {
     const problems: PageProblem[] = [];
@@ -489,6 +509,7 @@ export async function ingestDocument(request: DocumentIngest): Promise<DocumentI
     const source = request.source ?? null;
     if (source !== null && !(SOURCES as readonly unknown[]).includes(source)) refuse(`source is ${SOURCES.join(' or ')}`);
     const closes = closesOf(whole, request.version, request.closes);
+    const pagesFollow = followOf(whole, request.pagesFollow);
     const pages = planned(request.pages);
     const version = versionOf(whole, request.version, pages);
     const problems = problemsOf(pages);
@@ -510,11 +531,13 @@ export async function ingestDocument(request: DocumentIngest): Promise<DocumentI
                 ingressKey: request.ingressKey, workspace: projectId, spaces: [spaceId], bearer: request.bearer, operation: 'ingest',
                 consent: { mode: 'masked' }, iat: Math.floor(request.now() / 1000), idempotencyKey: page.idempotencyKey, payload,
             });
-            // The page named in clear as its provenance names it, its document, its number and its version's id: the core masks it in its document's session.
+            // The page named in clear as its provenance names it, its document, its number and its version's id: the core masks it in its document's session. And, of pages
+            // sent alone, whether others follow it: a hint of when the brief is asked for, which no seal and no proof covers.
             const headers = {
                 'content-type': 'application/jose', authorization: `Bearer ${request.bearer}`, 'idempotency-key': page.idempotencyKey,
                 'gb-envelope-proof': await envelopeProof(request.clientKey, envelope, { origin: request.origin, target }),
                 [DOCUMENT_PAGE_HEADER]: documentPageText({ sourceDoc: request.sourceDoc, pageNumber: page.number, version: version?.id ?? null }),
+                ...(version === null && (pagesFollow || page !== pages.at(-1)) ? { [PAGES_FOLLOW_HEADER]: PAGES_FOLLOW } : {}),
             };
             const stop: Stop = {
                 page: page.number, memoryId: page.memoryId, idempotencyKey: page.idempotencyKey, attempts, ingested: Object.freeze([...ingested]), version, closes, speaker, source,
@@ -530,10 +553,12 @@ export async function ingestDocument(request: DocumentIngest): Promise<DocumentI
             }
             const next = nextOf(answer, retryDelayMs);
             if (next.kind === 'accepted') {
-                ingested.push(Object.freeze({
+                const accepted: PageIngested = Object.freeze({
                     number: page.number, memoryId: page.memoryId, idempotencyKey: page.idempotencyKey, jobId: next.jobId, repeated: next.repeated, attempts,
                     ...(next.received ?? {}),
-                }));
+                });
+                ingested.push(accepted);
+                request.accepted?.(accepted);
                 break;
             }
             if (next.kind === 'refused') throw new PageRefused(stop, answer.status, next.code, next.openVersion);

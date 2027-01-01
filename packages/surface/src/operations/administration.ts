@@ -1061,7 +1061,7 @@ export const deleteDocument: Operation = {
         + 'more; what names it as the memory a write replaces cleared, on the replacing document and its jobs; every answer derived from it '
         + 'retired, in any thread and any Space; an identity step asked, which computes the classes again without it, and the identities its rows '
         + 'named added to the day\'s batch; last, its source fenced: a write the reception admitted before the deletion, or a page of a version '
-        + 'it or an earlier deletion of the source left open, is refused 409 document_deleted, '
+        + 'it or an earlier deletion of the source found short of its last page, is refused 409 document_deleted, '
         + 'after a new upload of the document too, and the document is sent anew as a new upload, whose later pages and versions are '
         + 'received. ' + AUDITED + ' ' + UPKEEP + ' A document of a Space marked deleted, which the worker deletes with its Space, is deleted so '
         + 'meanwhile; a document the Space does not hold, or one deleted already, is 404 document_not_found, no counter moved. A memory\'s '

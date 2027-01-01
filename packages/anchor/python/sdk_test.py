@@ -864,6 +864,8 @@ class Documents(unittest.TestCase):
         pages = [(request, opened(request.body.decode("ascii"))[1]) for request in script.sent]
         self.assertEqual([int(payload["provenance"]["pageNumber"]) for _, payload in pages], expected["sent"], "the pages sent, one a request")
         self.assertEqual([request.headers.get("gb-document-page") for request, _ in pages], expected["pagesNamed"], "each request names its page in its header")
+        self.assertEqual([request.headers.get("gb-pages-follow") for request, _ in pages], ["true" if follows else None for follows in expected["pagesFollowed"]],
+                         "each request says whether others follow its page")
         for number in set(expected["sent"]):
             of = [(request, payload) for request, payload in pages if int(payload["provenance"]["pageNumber"]) == number]
             self.assertEqual(len({payload["memoryId"] for _, payload in of}), 1, f"page {number}: one memory id")

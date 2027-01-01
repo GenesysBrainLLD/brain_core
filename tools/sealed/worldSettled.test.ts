@@ -1,6 +1,6 @@
 // The waits of a world's worker (testing/worker.ts) on what a loaded machine makes of them. Its settle, on a version's stages ending, and told,
 // while it reads the steps after it has read the stages: every ending told is one the settle saw, so it ends once the stages have, and waits for
-// none that will never come. And its wait for the runners' rest, on a runner that never rests: it ends with the test's time and says why; with
+// none that will never come, a brief that waits for the next page or that the next page ended among them. And its wait for the runners' rest, on a runner that never rests: it ends with the test's time and says why; with
 // two workers of one world waiting at once, each at its own mark; where the runners rest it is held by the two worlds' lives (twoWorlds.test.ts).
 
 import { test, type TestContext } from 'node:test';
@@ -43,6 +43,20 @@ test('the stages of a version told while the settle reads the steps are endings 
     const outcome = await within(worker.settled().then(() => 'settled'), 15_000, 'waiting');
     assert.ok(held && open > 0, 'the control: the settle read the steps while stages it had read were still open');
     assert.equal(outcome, 'settled', 'the settle waits for no ending more than its stages were told');
+});
+
+// @lesson -- red with a settle that waits for a worker to tell each stage's end (testing/worker.ts): a brief ended by the next page's first stage is told by none.
+test('@lesson the brief of a page that others follow is none the settle waits for: not while it waits for them, nor once the next page\'s first stage has ended it', { timeout: 60_000 }, async (t) => {
+    const w = await sealedWorld(t);
+    const session = await w.signIn();
+    const worker = await w.worker(t);
+    const page = (n: number) => ({ provenance: { sourceDoc: 'pdf_5e771ed05e771ed0', pageNumber: String(n), docType: 'pdf' } });
+    const briefs = async () => (await w.h.scratch.sql<Array<{ state: string }>>`SELECT state FROM core.ingest_jobs WHERE stage = 2 ORDER BY document_version`).map(({ state }) => state);
+    for (const [n, said, left] of [[1, { pagesFollow: 'true' }, ['queued']], [2, {}, ['succeeded', 'succeeded']]] as const) {
+        assert.equal((await w.ingest(session, `TEST page ${n}.`, { ...page(n), ...said })).status, 202);
+        assert.equal(await within(worker.settled().then(() => 'settled'), 15_000, 'waiting'), 'settled', `after page ${n}`);
+        assert.deepEqual(await briefs(), left);
+    }
 });
 
 // @lesson -- red with a wait for the runners' rest that outlives its test (testing/worker.ts, atRest): a call that never ends held the file's process.

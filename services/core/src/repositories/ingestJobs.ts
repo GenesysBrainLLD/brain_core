@@ -37,6 +37,19 @@ export type PublicJobState = Exclude<IngestJobState, 'held'>;
  */
 export const publicJobState = (state: SQLWrapper): SQL<PublicJobState> => sql<PublicJobState>`CASE WHEN ${state} = 'held' THEN 'queued' ELSE ${state} END`;
 
+/**
+ * Of the jobs under the alias `h`, a page of a version open on its document that waits there for the version's others: held for its first stage; or refused as it was admitted
+ * or by an erasure, whose sender goes on with the others, its row there for a finished job's day, while no page of the version has failed, as a week's end alone has them do
+ * before the last has come. With none, a week has ended what was held for the version, and it is over: completed by the pages left, it would be read without the first ones
+ * (maskedIngest.ts, pageReceiptPart; documentStages.ts, endHeldOf). The one copy of the rule; the pages failed are read where one refused is met, and nowhere else.
+ */
+export const waitsForOthers = (h: string, projectId: string, documentId: SQLWrapper, version: SQLWrapper): SQL => {
+    const pageOf = (job: string) => sql`${sql.raw(`${job}.project_id`)} = ${projectId}::pg_catalog.text AND ${sql.raw(`${job}.document_id`)} = ${documentId}
+        AND ${sql.raw(`${job}.document_version`)} = ${version} AND ${sql.raw(`${job}.kind`)} = 'page'`;
+    const state = sql.raw(`${h}.state`);
+    return sql`${pageOf(h)} AND (${state} = 'held' OR ${state} = 'refused' AND NOT EXISTS (SELECT 1 FROM core.ingest_jobs AS e WHERE ${pageOf('e')} AND e.state = 'failed'))`;
+};
+
 /** A builder of statements with no client of its own: what replacedThere reads, in whatever statement holds it. */
 const STATEMENT = new QueryBuilder();
 
@@ -65,7 +78,7 @@ export const replacementOf = (j: SQL, there: SQL<boolean> | null): SQL<'bound' |
  */
 export type EnqueuedIngestJob = {
     readonly jobId: string; readonly requestFingerprint: string; readonly enqueued: boolean; readonly state: PublicJobState;
-    /** The job's document, the core's id, and its version, 0 where a newer version overtook it; null for a job of no document. */
+    /** The job's document, the core's id, and its version, 0 where the document overtook it; null for a job of no document. */
     readonly documentId: string | null; readonly version: number | null;
     /** Of a write that names a memory it replaces: whether the core bound it, in the same words for a memory none holds and one its writer may not read. */
     readonly replacement?: 'bound' | 'unbound';
@@ -409,7 +422,6 @@ export async function succeedInTransaction(tx: Transaction, lease: IngestJobLeas
     if (rows.length !== 1) throw new IngestJobFenced();
 }
 
-
 /**
  * A wait a job is put back for, a retry's or a deferral's, as the worker decided it (services/core/src/worker/ingestWorker.ts): `waitMs`
  * past `at`, on the worker's clock as every instant the claim compares; against the horizon, `horizonMs` past the job's first wait, on the
@@ -567,23 +579,26 @@ export async function sweepIngestJobs(db: Executor, before: Date, limit: number)
     return rows.length;
 }
 
+/** What of the queue falls due next that no notification announces: the first job queued for later, and the first lease to end; null for none. */
+export type QueueDue = { readonly queued: Date | null; readonly leaseEnd: Date | null };
+
 /**
- * The next instant after `at` something of the queue falls due that no notification announces: a job queued for later, after a failure's
- * pause, or a lease's end after `leasesEndedAfter` -- the instant of the last recovery, which took back every lease ended by then that it
- * could, or `at` when none is given. Null when there is none.
+ * What falls due next after `at`: a job queued for later -- a failure's pause, or a brief that waits for the next page of its document --, and a lease's
+ * end after `leasesEndedAfter` -- the instant of the last recovery, which took back every lease ended by then that it could, or `at` when none is given.
+ * One statement.
  */
-export async function nextIngestJobDue(db: Executor, at: Date, leasesEndedAfter: Date = at): Promise<Date | null> {
+export async function nextIngestJobDue(db: Executor, at: Date, leasesEndedAfter: Date = at): Promise<QueueDue> {
     // A lease the last recovery passed over, its row held by another transaction, is not due again: the next recovery takes it back, at the
     // latest after its interval, where a worker that read it as due would re-arm its timer at once, some 1,400 transactions a second while
     // the row is held. A lease ended since that recovery is due, though its end is past by the clock that arms the timer, so that one ended
     // between the recovery's reading of the clock and the arming is not left to the next interval.
-    const queued = db.select({ due: ingestJobs.availableAt }).from(ingestJobs)
+    const queued = db.select({ due: ingestJobs.availableAt, lease: sql<boolean>`false`.as('lease') }).from(ingestJobs)
         .where(and(eq(ingestJobs.state, 'queued'), gt(ingestJobs.availableAt, at))).orderBy(asc(ingestJobs.availableAt)).limit(1);
-    const leased = db.select({ due: sql<Date>`${ingestJobs.leaseExpiresAt}`.mapWith(ingestJobs.availableAt) }).from(ingestJobs)
+    const leased = db.select({ due: sql<Date>`${ingestJobs.leaseExpiresAt}`.mapWith(ingestJobs.availableAt), lease: sql<boolean>`true`.as('lease') }).from(ingestJobs)
         .where(and(eq(ingestJobs.state, 'running'), gt(ingestJobs.leaseExpiresAt, leasesEndedAfter))).orderBy(asc(ingestJobs.leaseExpiresAt)).limit(1);
     const rows = await queued.unionAll(leased);
-    const dues = rows.map((r) => r.due.getTime());
-    return dues.length === 0 ? null : new Date(Math.min(...dues));
+    const dueOf = (lease: boolean): Date | null => rows.find((row) => row.lease === lease)?.due ?? null;
+    return { queued: dueOf(false), leaseEnd: dueOf(true) };
 }
 
 /**
@@ -668,9 +683,9 @@ export const stageJobId = (documentId: SQLWrapper, version: SQLWrapper, stage: n
 const LATER_STAGES = [2, 3] as const;
 
 /**
- * The later stages of a version, as far as each has begun, by their jobs' ids, which its document's id and its number make: null for a job
- * of no document, and for a version none has begun of. A scalar of the statement that holds the two and the project, two probes of the
- * key. A stage's job is enqueued by the commit of the one before it, so that none is missing between two of them.
+ * The later stages of a version whose jobs are there, by their ids, which its document's id and its number make: null for a job of no
+ * document, and for a version with none yet. A scalar of the statement that holds the two and the project, two probes of the key. A
+ * stage's job is enqueued by the commit of the one before it, so that none is missing between two of them; it may wait queued, as a brief does.
  */
 const laterStages = (projectId: SQLWrapper, documentId: SQLWrapper, version: SQLWrapper): SQL =>
     sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_array(l.stage, ${publicJobState(sql`l.state`)}, l.finished_at, l.outcome) ORDER BY l.stage) FROM core.ingest_jobs AS l
@@ -699,10 +714,10 @@ export type IngestJobView = {
     /** Exactly when the job has finished, with its outcome. */
     readonly finishedAt: Date | null;
     readonly outcome: IngestJobOutcome | null;
-    /** The document a page was received into, the core's id, and the version received, 0 where a newer one overtook it; none for a job of no document. */
+    /** The document a page was received into, the core's id, and the version received, 0 where the document overtook it; none for a job of no document. */
     readonly documentId: string | null;
     readonly version: number | null;
-    /** The later stages of that version, as far as each has begun: null where the read did not ask for them. */
+    /** The later stages of that version whose jobs are there, one that waits among them: null where the read did not ask for them. */
     readonly laterStages: readonly LaterStageView[] | null;
 };
 

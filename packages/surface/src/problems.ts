@@ -148,7 +148,7 @@ export const PROBLEMS = Object.freeze({
         "Report it to the operator with the requestId: two names of the project share an identity's id, and the same write meets it again."),
     version_open: spec(409, 'close_version', false, 'A version of the document is open: a page sent alone waits for its pages, or names it closed',
         "Send the open version's pages, or name it closed in the page's provenance (closes, the problem's openVersion)."),
-    document_deleted: spec(409, 'none', false, "The document was deleted after the write's admission, or its version left open: a new upload sends it again",
+    document_deleted: spec(409, 'none', false, "The document was deleted after the write's admission, or before its version was whole: a new upload sends it again",
         'Send the document anew, as a new upload.'),
     memory_id_taken: spec(409, 'use_new_memory_id', false, "The memory id names another write's family: another writer's, a page's or an item's",
         "Write under another memory id: this one names another write's family."),

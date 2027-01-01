@@ -1,11 +1,11 @@
 // A document's pages masked as one session at the sealed door: the client names each page in clear (GB-Document-Page), the route's
 // first statement reads its document's session by it beside the facts, the masker is called with it, and the masked provenance is held
-// to the header before anything is written. Through the core's real boundary and the masker's real server on mTLS, the world's hook
+// to the header before anything is written. And what a page sent alone says of those after it (GB-Pages-Follow). Through the core's real boundary and the masker's real server on mTLS, the world's hook
 // reading each call as it goes (testing/world.ts). Every name here is invented. Needs a server.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { IngestMaskRequest } from '../../packages/masker-wire/src/index.ts';
 import { KNOWN_IDENTITIES_BOUND } from '../../services/core/src/repositories/sealedIngestFacts.ts';
 import { PROJECT, sealedWorld, type SealedWorld } from './testing/world.ts';
@@ -124,4 +124,34 @@ test('@lesson under a key, the session is its app\'s document; a document\'s pag
     const hers = await world.ingest(key, 'TEST her page.', { provenance: pageOf(1, null).provenance, endUser: minted });
     assert.equal(hers.status, 202, JSON.stringify(hers.body));
     assert.equal(sent.at(-1)?.session, undefined, 'no header, no session');
+});
+
+// @lesson -- red with the header taken for said whatever its value (services/core/src/http/sealedIngestRoute.ts), with the word kept of a page of a version
+// sent whole (services/core/src/http/ingestWrite.ts, pageOf), or with a request refused for it.
+test('@lesson GB-Pages-Follow: true is kept on the job of the page it is said of, one sent alone; any other value of it, and true on a page of a version sent whole or on a memory, is as none, and nothing is refused for it; the masker is not told; asked again with it or without it, the page is the same request, and what it said first stays', WAITS, async (t) => {
+    const world = await sealedWorld(t, { double: DOUBLE });
+    const session = await world.signIn();
+    const sent = capture(world);
+    /** Whether the write's job keeps that others follow its page. */
+    const kept = async (reply: { readonly body: unknown }) => (await world.h.scratch.sql<Array<{ follows: boolean }>>`
+        SELECT waiting_since IS NOT NULL AS follows FROM core.ingest_jobs WHERE job_id = ${(reply.body as { jobId: string }).jobId}`)[0]?.follows;
+    const document = () => `pdf_${randomBytes(8).toString('hex')}`;
+    for (const [value, version, follows] of [
+        [undefined, null, false], ['true', null, true], ['false', null, false], ['TRUE', null, false], ['true, true', null, false], ['1', null, false], ['', null, false], ['true', V, false],
+    ] as const) {
+        const reply = await world.ingest(session, `TEST ${FIRST} signed a page.`, { ...pageOf(1, version, document()), ...(value === undefined ? {} : { pagesFollow: value }) });
+        assert.equal(reply.status, 202, JSON.stringify(reply.body));
+        assert.equal(await kept(reply), follows, `${JSON.stringify(value)}, ${version === null ? 'a page sent alone' : 'a page of a version sent whole'}`);
+    }
+    const memory = await world.ingest(session, 'TEST a memory, no page of a document.', { pagesFollow: 'true' });
+    assert.deepEqual([memory.status, await kept(memory)], [202, false], 'a memory');
+    assert.doesNotMatch(JSON.stringify(sent), /follow/i, 'the masker is told nothing of it');
+    for (const [first, again] of [['true', undefined], [undefined, 'true']] as const) {
+        const page = { ...pageOf(1, null, document()), memoryId: `0${randomBytes(16).toString('hex').slice(1)}`, idempotencyKey: randomUUID() };
+        const said = (value: string | undefined) => world.ingest(session, 'TEST asked twice.', { ...page, ...(value === undefined ? {} : { pagesFollow: value }) });
+        const [once, twice] = [await said(first), await said(again)];
+        assert.deepEqual([once, twice].map(({ status, body }) => [status, (body as { repeated: boolean }).repeated]), [[202, false], [202, true]], 'one request, whatever it says');
+        assert.equal((twice.body as { jobId: string }).jobId, (once.body as { jobId: string }).jobId);
+        assert.equal(await kept(twice), first === 'true', `said ${String(first)} first, then ${String(again)}`);
+    }
 });
