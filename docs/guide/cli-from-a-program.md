@@ -139,7 +139,7 @@ output it reads to no secret's form.
   text, which it refuses.
 - A document's id, a type's or a field's name, a number, a day and a cursor are held to their forms (`docs/architecture/formats/client.md`): a name
   written in one is refused before the call is sealed, `invalid_request` naming the member, and what the published forms cannot say -- a
-  cursor's Space the call does not name -- by the masker, `envelope_invalid`, exit 2 either way. A type's, a field's or a filter's name of
+  cursor's Space the call does not name -- by the masker, `envelope_invalid`, naming it in the same words, exit 2 either way. A type's, a field's or a filter's name of
   its form the catalog does not hold goes no further than the masker: the reply's `{ error }` names the member it stands in and lists the
   catalog, never the name.
 - A Space of the call that the reader may not read refuses it: `not_a_member` (exit 4), or `space_not_found` (exit 5) for the project's

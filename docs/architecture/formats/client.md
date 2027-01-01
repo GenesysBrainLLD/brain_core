@@ -264,7 +264,7 @@ length, or 413 `content_too_long`. The reply is `ToolResult` (`gbcrep/1`, below)
 same (`MODE_UNSUPPORTED`), but a plan's.
 
 `private`'s payload is `{ spaces, steps }`: 1 to 16 steps (`PLAN_MOST_STEPS`), each the agent's computation by its form
-(`packages/masker-wire/src/plan.ts`, `planHolds`) -- an operation and the keys it reads, an operand an amount's tag, a plain number or
+(`packages/masker-wire/src/plan.ts`, `planFault`) -- an operation and the keys it reads, an operand an amount's tag, a plain number or
 `{"step": n}`, an earlier step's result, n below the step's own; rows listed, an earlier step's, or a table's lines --, a handle nowhere.
 The masker holds the plan to that form, `envelope_invalid` otherwise, and masks its listed rows' ids and labels and its lines' words,
 columns' names and cells' texts as a question's, at most 256 texts (`PLAN_MOST_TEXTS`), all together within one question's length. The
@@ -272,6 +272,33 @@ reply's `data` is `{ steps, note }`: each step's `result`, a handle `[RESULT_<na
 a value, or its `value` or `rows` with `public: true`; a handle names the result of its call alone, and no later call opens it. Asked
 in clear and let out, the masker's rendering beside the reply (`gbreply/1`, below) gives each handle's value, or why it stays a handle, in
 the section `steps` of its frame.
+
+### A payload off its form
+
+The masker alone opens a payload, and its reader (`services/masker/src/envelope/payload.ts`) refuses one off its form, `payload_invalid`, at
+the first place that is wrong. The core answers `400 envelope_invalid` with that place in `issues`, as any refusal names one: `path`, a JSON
+Pointer into what the client gives; `code`; `message`, the form that stands there; and `position` where a name is the request's own. The
+words are one table's, by operation and place (`PAYLOAD_FORMS`, `packages/surface/src/payloadForms.ts`), which the edge, whose reader is the
+same, and both SDKs, for what they hold before they seal, say it from too: one fault reads alike at each.
+
+| `code` | What is wrong at `path` |
+| --- | --- |
+| `payload_invalid` | A member missing or off its form, or an item of its list; `position`, the member under a name that is the request's own |
+| `unrecognized_keys` | A member its object does not take, by its `position` |
+| `fields_invalid` | A search's `fields`, `payload_invalid` at the edge |
+| `consent_invalid` | The consent, at `/consent`: none, or one the operation does not take |
+| `space_mismatch` | `/spaces/0`, not the Space the envelope binds |
+| `mask_input_refused` | A text holding half of a surrogate pair, which the masking cannot take |
+
+**A path holds the names the operation declares, and no other.** The members of a tool's `where`, `contains` and `cell`, a record's fields and
+any member an object does not take are names the client wrote, and may be anybody's: such a member is said by `position`, its place from 0 in
+the order `JSON.parse` lists its object's, and what is under it is said of that member. What was written is never said, nor its length. So
+what the core learns of a payload it cannot open is which place is off its form, and the form; on the core's line, the masker's and the
+edge's the place is one of a closed set (`PAYLOAD_PLACES`), a list's place written `*` and a member of the request's own naming `{}`.
+
+An envelope that does not open, one malformed or of another algorithm, and one with no reply key or no operation's key name no place: its
+sealing is wrong, and not what it says. What has a code of its own keeps it: a mark's `clear_refused`, `zone_invalid`, `memory_id_reserved`,
+a copied tag's `tag_not_readable`, a typed record's `records_invalid`.
 
 The content key is RFC 7518, section 4.6.2's Concat KDF for direct agreement, one round of SHA-256:
 

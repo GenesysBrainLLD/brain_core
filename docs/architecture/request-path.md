@@ -511,8 +511,8 @@ recognition missed crosses as text. The idempotency fingerprint is an HMAC under
 never written to a line.
 
 A sealed write's provenance holds a page's members alone -- `sourceDoc`, `pageNumber`, `docType` `pdf`, `version`, `pages`, `closes`
-(`provenanceTravels`, `packages/masker-wire/src/index.ts`). The masker refuses any other member inside the envelope, and the edge in its
-body: `payload_invalid` (`services/masker/src/envelope/payload.ts`, `services/masker/src/edge/request.ts`). The core's ingest contract
+(`provenanceTravels`, `packages/masker-wire/src/index.ts`). The masker refuses any other member, inside the envelope and in the edge's
+body by the one reader: `payload_invalid`, at `/provenance` (`services/masker/src/envelope/payload.ts`). The core's ingest contract
 has members for a connector's item -- `source`, `externalId`, `container`, `sourceUrl`, `titleBlob`, `connectorKind`
 (`services/core/src/ingest/contract.ts`) -- which no sealed write carries: they are text a client wrote, and no detector reads them.
 

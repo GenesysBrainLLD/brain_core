@@ -678,8 +678,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   route runs, reading a JSON body's keys and values, a form's fields and the headers, since no row can hold such text; and the clients
   refuse a document with such a page before they send any page. The masker refuses, whole and before reading any of it, a page, a memory,
   a search's question or a turn holding a lone surrogate, one half of a UTF-16 pair, as a cut through an emoji leaves. The sealed API then
-  answers `400 envelope_invalid`, and the clients stop a document at that page; the edge answers `400 invalid_request`, with the issue
-  `mask_input_refused` at `/content` or `/question`.
+  answers `400 envelope_invalid`, and the clients stop a document at that page; the edge answers `400 invalid_request`. At both the issue
+  is `mask_input_refused`, at the member that holds the text: `/content`, `/question`, a turn's `/text`.
 - **A write naming more than 512 identities is refused**, `413 content_too_long` naming `too_many_identities`: a page is one write.
 - **A write the masker cannot mask in its call's time on its machine is refused**, `413 content_too_long` naming `content_too_slow`, a
   refusal that lasts: the clients stop a document at such a page, to be sent in smaller pages. A page dense in the model's tokens to the

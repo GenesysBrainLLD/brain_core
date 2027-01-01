@@ -286,9 +286,10 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   lowercase UUIDv4 is `malformed_idempotency_key`), a sealed read's 1 to 50 Spaces, the members of a sealed payload (all of them, but in
   part for an ingest's, a search's and a turn's) and of a JSON body that names a Space, a closed list's `fields`, a key the client does not
   hold, a document's page beside an end user --, each refused `invalid_request` (a mark's `clear_refused`), with no status; and a body past
-  its declared bound, `body_too_large`. The Python SDK also refuses a `float` where the declaration wants an integer, a whole one such as
-  `540.0` among them, since `json` writes it with its point: `invalid_request`, naming the member by its place, never its value; pass an
-  `int`. An ingest's `content` that copies no tag, with no `type` and no `records` beside it, is counted as the masker counts it, in UTF-16
+  its declared bound, `body_too_large`. Of a payload's member the refusal says the place and the form that stands there, in its `detail`
+  and as an issue of its `problem`, in the words the server refuses it with ([Refusals](promises.md#refusals)). Where the declaration wants
+  an integer, the Python SDK takes a `float` of a whole number, `540.0`, and sends it as `540`: in JSON the two are one number. An ingest's
+  `content` that copies no tag, with no `type` and no `records` beside it, is counted as the masker counts it, in UTF-16
   code units, a character outside the BMP counting two: past the masker's bound, 20,000, it is refused before it is sealed,
   `content_too_long` with no status, its detail naming its length and the bound. A text that copies a tag, and a typed write, are not
   counted here: the masker counts them once it has made them, and its refusal names neither number ([Limits](limits.md#writes)). A sealed

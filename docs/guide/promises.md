@@ -46,6 +46,11 @@ client reads; `action`, what to do, one of a closed set; `retryable`; and `nextS
 Some carry more by their code: a refused request its `issues`, each place and why; a Space refused, its place among the request's
 (`spacePositions`); a stale epoch, the current one. A refusal never holds the content, a secret or a process's own message.
 
+An issue says where, `path`, a JSON Pointer into what the request gives, and the form that stands there, in `message`. A sealed request's
+says it too, though the masker alone opens one: `envelope_invalid` names the member to correct, in the words the edge refuses the same
+request with, and only an envelope wrong in its sealing names none. A path holds the names the operation declares: a member whose name is
+the request's own, as a field's under `where`, is said by `position`, its place from 0 among the members beside it, and never by its name.
+
 **`retryable`** says whether the same request, asked again, may succeed -- after its `Retry-After` where the answer sends one. It is true
 of six codes, all of the action `retry`. A refusal that must change to succeed is not retryable, even where the change is mechanical, as
 sealing again.
