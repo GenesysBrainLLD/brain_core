@@ -606,29 +606,32 @@ export class GenesysBrain {
         // The reply key, the call's own: never exported, gone with the call.
         for (const input of operation.inputs) if (input.in === 'reply') values.set(input.name, await generateReplyKey());
         const header = sealedHeader(operation, values);
-        const tries = { open: false };
+        const tries: Tries = { open: false, own: false };
         try {
             return await this.#tried(operation, values, credential, header, options, tries) as Outputs[K];
         } catch (error) {
             // The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
-            throw !operation.safe && error instanceof GenesysBrainError ? perhapsWritten(error, tries.open, sentUnder(operation, values)) : error;
+            throw !operation.safe && error instanceof GenesysBrainError ? ofItsWrite(error, tries, sentUnder(operation, values)) : error;
         }
     }
 
     /**
      * A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries` whether
      * one was left open, its write perhaps made: no answer came, or a success the client refuses, or, another try following it, a retryable
-     * refusal whose code is none of NOTHING_WRITTEN. The last one's own refusal is told by its code's step.
+     * refusal whose code is none of NOTHING_WRITTEN; and whether what is thrown is of the request itself, sent, or of what came before it. The
+     * last one's own refusal is told by its code's step.
      */
     async #tried(operation: ClientOperation, values: ReadonlyMap<string, unknown>, credential: Credential | null, header: SealedHeader, options: CallOptions,
-        tries: { open: boolean }): Promise<unknown> {
+        tries: Tries): Promise<unknown> {
         const repeatable = operation.safe || operation.repeatable || values.get('idempotencyKey') !== undefined;
         let attempt = 0;
         let corrected = false;
         let refreshed = false;
         for (;;) {
             attempt += 1;
+            tries.own = false;
             const prepared = await this.#prepare(operation, values, credential, header);
+            tries.own = true;
             let answer: Answer;
             try {
                 answer = await this.#send(prepared, options.signal);
@@ -664,6 +667,7 @@ export class GenesysBrain {
             if (refusal.action === 'reseal' && operation.body === 'sealed' && attempt <= this.#retries) continue;
             if (refusal.action === 'refresh_certificates' && operation.body === 'sealed' && !refreshed) {
                 refreshed = true;
+                tries.own = false;
                 await this.refreshCertificates();
                 continue;
             }
@@ -1197,21 +1201,37 @@ function sentUnder(operation: ClientOperation, values: ReadonlyMap<string, unkno
     return Object.fromEntries(names.map(({ name }) => [name, values.get(name)])) as WriteSent;
 }
 
-/** Whether the core's last answer leaves its own write perhaps made: its deadline, or a failure inside or before it, whose step has it asked again under the same key. */
-const leftOpen = ({ status, code, retryable }: GenesysBrainError): boolean => status !== null && (retryable || status >= 500) && !NOTHING_WRITTEN.has(code);
+/**
+ * What a call's tries tell of its write: `open`, one of them left it perhaps made; `own`, the last was sent, so that what it ended with is of the
+ * write itself, and not of what came before it, as the read of the certificates it is sealed to.
+ */
+type Tries = { open: boolean; own: boolean };
 
 /**
- * The refusal of a write that may have been made, with what it was sent under, `write`; `open`, one of its tries left so. Such a one says once that
- * the write may have been made and how it is sent again -- with what it holds, or, of a write with no key, by looking first (CLIENT_STEPS,
- * written_under, perhaps_written) --: after its own step, or in the place of one that has the write asked again or made as another, which is true of
- * the try it answers, and whoever followed it would write twice where the core had taken a try before.
+ * Whether the core's last answer leaves its own write perhaps made: its deadline, what it needs down, a failure inside it, each of whose steps
+ * has it asked again under the same key. A refusal that has the caller do anything else, whatever its status, was made before the write.
  */
-function perhapsWritten(refusal: GenesysBrainError, open: boolean, write: WriteSent | null): GenesysBrainError {
-    if (!open && !leftOpen(refusal)) return refusal;
-    const [own, looked] = [refusal.nextStep ?? '', CLIENT_STEPS.perhaps_written];
+const leftOpen = ({ status, code, retryable }: GenesysBrainError): boolean => status !== null && (retryable || status === 500) && !NOTHING_WRITTEN.has(code);
+
+/**
+ * The refusal of a write, saying what became of it. Of one that may have been made, with what it was sent under, `write`: where a try was left
+ * open, or the client refused the answer, it says so once, and how the write is made again -- with what the refusal holds, or, of a write with no
+ * key, by looking first (CLIENT_STEPS, written_under, perhaps_written) --, after its own step, or in the place of one that has the write asked
+ * again or made as another, which is true of the try it answers, and whoever followed it would write twice where the core had taken a try before.
+ * Of one that no try sent, or whose every try the core refused before it wrote, that it was not made.
+ */
+function ofItsWrite(refusal: GenesysBrainError, { open, own }: Tries, write: WriteSent | null): GenesysBrainError {
+    const looked = CLIENT_STEPS.perhaps_written;
+    if (!open && !own) {
+        const nextStep = saidInstead(refusal.nextStep, looked, CLIENT_STEPS.not_written);
+        return nextStep === null ? refusal : new GenesysBrainError({ ...refusal, nextStep } as GenesysBrainErrorInit);
+    }
     const said = write === null ? looked : CLIENT_STEPS.written_under;
     // A refusal of the client's own of an answer says it already.
-    const nextStep = saidInstead(own, looked, said) ?? (!open ? refusal.nextStep : own === '' || ASKED_ANEW.has(refusal.action) ? said : `${own} ${said}`);
+    const already = saidInstead(refusal.nextStep, looked, said);
+    if (already === null && !open && !leftOpen(refusal)) return refusal;
+    const step = refusal.nextStep ?? '';
+    const nextStep = already ?? (!open ? refusal.nextStep : step === '' || ASKED_ANEW.has(refusal.action) ? said : `${step} ${said}`);
     return write === null && nextStep === refusal.nextStep ? refusal : new GenesysBrainError({ ...refusal, nextStep: nextStep ?? undefined, write } as GenesysBrainErrorInit);
 }
 

@@ -448,31 +448,41 @@ def _sent_under(operation, values):
 
 
 def _left_open(refusal):
-    """Whether the core's last answer leaves its own write perhaps made: its deadline, or a failure inside or before it, whose step has it
-    asked again under the same key."""
-    return refusal.status is not None and (refusal.retryable or refusal.status >= 500) and refusal.code not in _NOTHING_WRITTEN
+    """Whether the core's last answer leaves its own write perhaps made: its deadline, what it needs down, a failure inside it, each of whose
+    steps has it asked again under the same key. A refusal that has the caller do anything else, whatever its status, was made before the
+    write."""
+    return refusal.status is not None and (refusal.retryable or refusal.status == 500) and refusal.code not in _NOTHING_WRITTEN
 
 
-def _perhaps_written(refusal, opened, write):
-    """The refusal of a write that may have been made, with what it was sent under, `write`; `opened`, one of its tries left so. Such a one
-    says once that the write may have been made and how it is sent again -- with what it holds, or, of a write with no key, by looking first
-    (CLIENT_STEPS, written_under, perhaps_written) --: after its own step, or in the place of one that has the write asked again or made as
-    another, which is true of the try it answers, and whoever followed it would write twice where the core had taken a try before. The twin
-    of the TypeScript SDK's perhapsWritten."""
-    if not opened and not _left_open(refusal):
-        return refusal
-    own, looked = refusal.next_step or "", CLIENT_STEPS["perhaps_written"]
-    said = looked if write is None else CLIENT_STEPS["written_under"]
-    # A refusal of the client's own of an answer says it already, at the start of a sentence or inside one.
-    at = own.find(looked[1:]) - 1
-    if at >= 0:
-        next_step = own[:at] + (said if own[at] == looked[0] else said[0].lower() + said[1:])
-    elif not opened:
-        next_step = refusal.next_step
+def _said_instead(step, instead):
+    """A refusal's step with what it says of a write (CLIENT_STEPS, perhaps_written), at a sentence's start or inside one, said as `instead`;
+    None where it says none of it. The twin of the TypeScript SDK's saidInstead."""
+    step, said = step or "", CLIENT_STEPS["perhaps_written"]
+    at = step.find(said[1:]) - 1
+    return None if at < 0 else step[:at] + (instead if step[at] == said[0] else instead[0].lower() + instead[1:])
+
+
+def _of_its_write(refusal, tries, write):
+    """The refusal of a write, saying what became of it. Of one that may have been made, with what it was sent under, `write`: where a try was
+    left open, or the client refused the answer, it says so once, and how the write is made again -- with what the refusal holds, or, of a
+    write with no key, by looking first (CLIENT_STEPS, written_under, perhaps_written) --, after its own step, or in the place of one that
+    has the write asked again or made as another, which is true of the try it answers, and whoever followed it would write twice where the
+    core had taken a try before. Of one that no try sent, or whose every try the core refused before it wrote, that it was not made. The
+    twin of the TypeScript SDK's ofItsWrite."""
+    if not tries["open"] and not tries["own"]:
+        next_step, write = _said_instead(refusal.next_step, CLIENT_STEPS["not_written"]), None
+        if next_step is None:
+            return refusal
     else:
-        next_step = said if not own or refusal.action in _ASKED_ANEW else f"{own} {said}"
-    if write is None and next_step == refusal.next_step:
-        return refusal
+        said = CLIENT_STEPS["perhaps_written"] if write is None else CLIENT_STEPS["written_under"]
+        # A refusal of the client's own of an answer says it already.
+        next_step = _said_instead(refusal.next_step, said)
+        if next_step is None and not tries["open"] and not _left_open(refusal):
+            return refusal
+        if next_step is None:
+            next_step = refusal.next_step if not tries["open"] else said if not refusal.next_step or refusal.action in _ASKED_ANEW else f"{refusal.next_step} {said}"
+        if write is None and next_step == refusal.next_step:
+            return refusal
     return GenesysBrainError(
         refusal.code, refusal.action, refusal.retryable, refusal.title, refusal.status, detail=refusal.detail, request_id=refusal.request_id, problem=refusal.problem,
         exhausted=refusal.exhausted, document=refusal.document, next_step=next_step, write=write,
@@ -1306,27 +1316,30 @@ class GenesysBrain:
                 values[entry["name"]] = generate_reply_key()
         reply_key = next((values[entry["name"]] for entry in operation["inputs"] if entry["in"] == "reply"), None)
         header = _sealed_header(operation, values)
-        tries = {"open": False}
+        tries = {"open": False, "own": False}
         try:
             return self._tried(operation, values, credential, header, reply_key, answered, tries)
         except GenesysBrainError as error:
             # The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
             if operation["safe"]:
                 raise
-            raise _perhaps_written(error, tries["open"], _sent_under(operation, values)) from None
+            raise _of_its_write(error, tries, _sent_under(operation, values)) from None
 
     def _tried(self, operation, values, credential, header, reply_key, answered, tries):
         """A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries`
         whether one was left open, its write perhaps made: no answer came, or a success the client refuses, or, another try following it, a
-        retryable refusal whose code is none of _NOTHING_WRITTEN. The last one's own refusal is told by its code's step. The twin of the
-        TypeScript SDK's #tried."""
+        retryable refusal whose code is none of _NOTHING_WRITTEN; and, `own`, whether the last was sent, so that what it ended with is of the
+        write itself, and not of what came before it, as the read of the certificates it is sealed to. The last one's own refusal is told by
+        its code's step. The twin of the TypeScript SDK's #tried."""
         repeatable = operation["safe"] or operation["repeatable"] or values.get("idempotencyKey") is not None
         attempt = 0
         corrected = False
         refreshed = False
         while True:
             attempt += 1
+            tries["own"] = False
             prepared = self._prepare(operation, values, credential, header)
+            tries["own"] = True
             try:
                 answer = self._send(prepared)
             except Exception as error:
@@ -1359,6 +1372,7 @@ class GenesysBrain:
                 continue
             if refusal["action"] == "refresh_certificates" and operation["body"] == "sealed" and not refreshed:
                 refreshed = True
+                tries["own"] = False
                 self.refresh_certificates()
                 continue
             if refusal["retryable"] and repeatable and attempt <= self._retries:

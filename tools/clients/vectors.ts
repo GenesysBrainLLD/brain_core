@@ -1041,7 +1041,7 @@ function retryCases(): RetryCase[] {
         {
             name: 'a refusal\'s problem with a member written twice, the first nested a level past ANSWER_MOST_DEPTH: no problem, read by its status alone', ...project,
             options: { random: 0 }, answers: [{ ...problemAnswer(409, 'idempotency_key_reused', 'none', false), text: twice((problemAnswer(409, 'idempotency_key_reused', 'none', false) as { body: Json }).body, ANSWER_MOST_DEPTH) }],
-            expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'unexpected_answer', action: 'none', status: 409, exhausted: false } },
+            expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'unexpected_answer', action: 'none', status: 409, exhausted: false }, nextStep: keyed(CLIENT_PROBLEMS.unexpected_answer.nextStep), write: SENT_UNDER.createProject },
         },
         // A byte-order mark before an answer's text: one dropped, as UTF-8's decoder drops one; a second is a character no JSON text starts with.
         {
@@ -1063,7 +1063,8 @@ function retryCases(): RetryCase[] {
         },
         {
             name: 'a refusal\'s problem nested a level past ANSWER_MOST_DEPTH: no problem, read by its status alone', ...project, options: { random: 0 },
-            answers: [reusedDeep(ANSWER_MOST_DEPTH)], expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'unexpected_answer', action: 'none', status: 409, exhausted: false } },
+            answers: [reusedDeep(ANSWER_MOST_DEPTH)],
+            expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'unexpected_answer', action: 'none', status: 409, exhausted: false }, nextStep: keyed(CLIENT_PROBLEMS.unexpected_answer.nextStep), write: SENT_UNDER.createProject },
         },
         {
             name: 'an edge token answered in clear where its profile wants it encrypted: reply_malformed, no downgrade, the request not sent again', ...edge,
@@ -2254,10 +2255,12 @@ function problemCases(): RetryCase[] {
  * take, or one the core answered with no word that nothing was written, its deadline's or its database's. A write's: that it may have been
  * made, and how it is sent again, once, whatever refused the last try -- the core, the certificates' read between two tries, or the client
  * itself --, after that refusal's own step, or in the place of one that has the write asked again or made as another. Beside them those that
- * say their own step alone: a read's, and a write's each of whose tries before the last the core refused before it wrote.
+ * say their own step alone: a read's, and a write's each of whose tries the core refused before it wrote; and one that was never sent, which
+ * says that it was not made.
  *
  * @lesson -- red with the last refusal's own step alone (call, packages/sdk/src/client.ts and packages/anchor/python/genesysbrain/client.py):
- * "nothing was written", or to ask again, true of the try it answers, of a write the first try had made.
+ * "nothing was written", or to ask again, true of the try it answers, of a write the first try had made; and with a write said to have been
+ * perhaps made that was not (ofItsWrite, leftOpen): refused before it was written, or its certificates' read refused, and none of it sent.
  */
 function openCases(): RetryCase[] {
     const apiKey: CredentialVector = { kind: 'apiKey', bearer: API_KEY_BEARER, key: 'client' };
@@ -2278,6 +2281,9 @@ function openCases(): RetryCase[] {
     const stepOf = (code: string): string => (PROBLEMS[code] ?? CLIENT_PROBLEMS[code as keyof typeof CLIENT_PROBLEMS]).nextStep;
     const ended = (code: string, action: string, status: number | null, exhausted: boolean): RetryOutcome => ({ code, action, status, exhausted });
     const twice = { requests: 2, waits: [backoffWait(1, 0)], clockOffsetMs: 0, canary } as const;
+    const once = { requests: 1, waits: [], clockOffsetMs: 0 } as const;
+    /** A client's own step that says of a write that it may have been made, as it is said of one that was not sent. */
+    const unmade = (code: keyof typeof CLIENT_PROBLEMS): string => `${stepOf(code).slice(0, stepOf(code).indexOf(CLIENT_STEPS.perhaps_written))}${CLIENT_STEPS.not_written}`;
     const answered = { requests: 2, waits: [1_000], clockOffsetMs: 0 } as const;
     const refusedForNow = (code: string): Scripted => problemAnswer(PROBLEMS[code]?.status ?? 503, code, 'retry', true, { 'retry-after': '1' });
     const kept = { sameIdempotencyKey: true } as const;
@@ -2367,6 +2373,44 @@ function openCases(): RetryCase[] {
             name: 'a write whose first try had no answer, then a 201 off its declared schema: response_invalid, its own step', ...project,
             options: { random: 0 }, answers: [lost, answerOf(201, { projectId: 17 })],
             expected: { ...twice, ...kept, outcome: ended('response_invalid', 'none', null, false), nextStep: keyed(stepOf('response_invalid')), write: SENT_UNDER.createProject },
+        },
+        // An answer the client takes for none of the core's, a front's page or a gateway's own JSON: what was behind it may have written.
+        ...([302, 403, 404, 408, 429] as const).map((status): RetryCase => ({
+            name: `a write a front answered ${status}, a page: that it may have been made, and under what`, ...project,
+            options: { random: 0 }, answers: [{ ...page, status }],
+            expected: { ...once, outcome: ended('unexpected_answer', 'none', status, false), nextStep: keyed(stepOf('unexpected_answer')), write: SENT_UNDER.createProject },
+        })),
+        {
+            name: 'a write a gateway answered 504 in a JSON of its own: that it may have been made, and under what', ...ingest,
+            options: { random: 0 }, answers: [answerOf(504, { message: 'TEST: Endpoint request timed out' })],
+            expected: { ...once, certificateReads: 1, outcome: ended('response_invalid', 'none', null, false), nextStep: keyed(stepOf('response_invalid')), write: SENT_UNDER.ingestMemory },
+        },
+        // A refusal the core makes before it writes, whatever its status: its code's step alone, and no word of a write.
+        ...([['answer_unavailable', 'ask_rows'], ['model_provider_refused', 'ask_admin']] as const).map(([code, action]): RetryCase => ({
+            name: `a turn refused ${code}, 503, before it was written: its code's step, and nothing of a write`, ...turn,
+            options: { random: 0 }, answers: [problemAnswer(503, code, action, false)],
+            expected: { ...once, certificateReads: 1, outcome: ended(code, action, 503, false) },
+        })),
+        // What is refused before the write is sent: the certificates it is sealed to, at its first try or once the masker's key was rotated.
+        {
+            name: 'an ingest whose certificates\' read had no answer: the write was not made', ...ingest,
+            options: { random: 0, retries: 0 }, answers: [], certificates: [lost],
+            expected: { ...once, requests: 0, canary, certificateReads: 1, outcome: ended('transport_failed', 'retry', null, true), nextStep: unmade('transport_failed') },
+        },
+        {
+            name: 'an ingest whose certificates\' read a front answered, a page: the write was not made', ...ingest,
+            options: { random: 0, retries: 0 }, answers: [], certificates: [page],
+            expected: { ...once, requests: 0, certificateReads: 1, outcome: ended('unavailable', 'retry', 502, false), nextStep: 'Ask a read again later; the write was not made: make it again.' },
+        },
+        {
+            name: 'an ingest whose certificates\' read the core failed in: its code\'s step, and nothing of a write', ...ingest,
+            options: { random: 0, retries: 0 }, answers: [], certificates: [problemAnswer(500, 'internal', 'none', false)],
+            expected: { ...once, requests: 0, certificateReads: 1, outcome: ended('internal', 'none', 500, false) },
+        },
+        {
+            name: 'an ingest sealed to a key rotated meanwhile, then the certificates\' read with no answer: the write was not made', ...ingest,
+            options: { random: 0, retries: 0 }, answers: [rotated], certificates: [null, lost],
+            expected: { ...once, canary, certificateReads: 2, outcome: ended('transport_failed', 'retry', null, true), nextStep: unmade('transport_failed') },
         },
         // A try the core answered with no word that nothing was written: the answer after it is another try's.
         ...(['deadline_exceeded', 'unavailable', 'test_unlisted_code'] as const).map((code): RetryCase => ({

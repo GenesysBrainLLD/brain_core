@@ -175,8 +175,10 @@ const KEPT = `${MCP_KEEPS_SECONDS / 60} minutes`;
 
 /** What the SDK says of a write that one of its tries may have made, in its refusal's step, or nothing: its words, which end the step, and never this server's. */
 const writtenSaid = ({ nextStep }: GenesysBrainError): string | undefined => [CLIENT_STEPS.written_under, CLIENT_STEPS.perhaps_written].find((said) => nextStep?.includes(said) === true);
-/** Whether a refusal says of its call that nothing was written: the core refused it before it wrote, and the SDK says of none of its tries that it may have. */
-const wroteNothing = (error: GenesysBrainError): boolean => NOTHING_WRITTEN.has(error.code) && writtenSaid(error) === undefined;
+/** Whether the SDK says of a write that it was not made, none of its tries sent: at a sentence's start or inside one. */
+const unsent = ({ nextStep }: GenesysBrainError): boolean => nextStep?.includes(CLIENT_STEPS.not_written.slice(1)) === true;
+/** Whether a refusal says of its call that nothing was written: none of its tries was sent, or the core refused it before it wrote, and the SDK says of none of them that it may have. */
+const wroteNothing = (error: GenesysBrainError): boolean => unsent(error) || (NOTHING_WRITTEN.has(error.code) && writtenSaid(error) === undefined);
 
 /**
  * THE STEP OF A REFUSED CALL in this server's own words, where the tables' names what its tools take none of: an Idempotency-Key and an id,
@@ -192,7 +194,7 @@ function calledAgain(tool: string, reads: boolean, unwritten: boolean, error: Ge
     const same = `the same call within ${KEPT} of the first, with the same arguments and while this server goes on running, is the same write. `
         + `Any other is another write: where you may not search, stop and tell your person; where you may, ${LOOK_FOR_A_WRITE}.`;
     // A write may have been made where the SDK says so, of an answer it refused or of a try that had none, and where the core failed inside.
-    const perhaps = !reads && (code === 'internal' || written !== undefined || (code === 'unavailable' && problem === null));
+    const perhaps = !reads && !unsent(error) && (code === 'internal' || written !== undefined || (code === 'unavailable' && problem === null));
     const steps: Readonly<Record<string, string>> = {
         ...doorSteps({ read, written: '', anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
         unavailable: `${read} in a minute.`,
