@@ -23830,6 +23830,7 @@ export type ClientCause =
     | "mark_past_width"
     | "no_operation"
     | "no_page"
+    | "not_written"
     | "option_off_form"
     | "page_beside_end_user"
     | "path_off_grammar"
@@ -23858,6 +23859,7 @@ export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
  "mark_past_width": "Mark each name within the bytes the detail says, of no control character, or ask without the mark.",
  "no_operation": "Call an operation the client's table holds (OPERATIONS), by its operationId.",
  "no_page": "Walk an operation whose answer is a page of data and nextCursor, by its operationId, and call any other once.",
+ "not_written": "The write was not made: make it again.",
  "option_off_form": "Make the client, or the value the detail names, again with that value in the form the detail says, as its help lists it.",
  "page_beside_end_user": "Call the operation with a document's page or an end user, never both: a document is its app's.",
  "path_off_grammar": "Give the id the detail names as the core minted it, of the form the detail says.",
