@@ -193,7 +193,8 @@ test('an end user deleted: after the life of any request begun before, the worke
         AND relkind = 'r' AND NOT relispartition AND relname <> 'upkeep_asks' ORDER BY relname`).map((r) => r.relname);
     // The Spaces' counters, which her parts moved, hold a count alone: no table of what she wrote.
     assert.deepEqual(await deadLeft(s, tables.filter((table) => table !== 'deletion_counters')), {}, 'no dead row version and no dead item identifier');
-    assert.deepEqual(await itemsHolding(s, tables, [her.id, HER_WORD, diary.memoryId]), [], 'no row version and no index entry holds her');
+    assert.deepEqual(await itemsHolding(s, tables, [her.id, HER_WORD]), [], 'no row version, no index entry and no bound of an index holds her');
+    assert.deepEqual(await itemsHolding(s, tables, [diary.memoryId], { bounds: false }), [], 'no row version and no index entry holds her write\'s id');
 });
 
 // @lesson -- red with her rows purged at her mark, or after the two minutes a Space keeps its own (deletionRunner.ts, END_USER_KEPT_MS): the page a request begun before

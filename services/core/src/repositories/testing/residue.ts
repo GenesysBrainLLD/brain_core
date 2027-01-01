@@ -53,19 +53,27 @@ function itemSpans(page: Buffer): Array<{ readonly item: number; readonly start:
     return spans;
 }
 
+/** Whether an item of a B-tree's page is a bound: every one of an inner page, and the first of a leaf that has another after it. */
+function isBound(page: Buffer, item: number): boolean {
+    const special = page.readUInt16LE(16);
+    const [next, level] = [page.readUInt32LE(special + 4), page.readUInt32LE(special + 8)];
+    return level > 0 || (next !== 0 && item === 1);
+}
+
 /**
  * The items of each table of core in `tables`, and of each of its indexes, whose bytes hold one of `values` -- a row version, live or dead,
  * or an index entry --, as `relation page item`, read off their files on the server after a CHECKPOINT (pg_read_binary_file, as the cluster's
  * superuser): bytes a page's free space keeps, which no item points to, are none; a TOAST table, whose values may be compressed, is not read.
+ * Without `bounds` a B-tree's own are left out, the copies of a key that part its pages, which outlive every entry until a rebuild.
  */
-export async function itemsHolding(s: ScratchDatabase, tables: readonly string[], values: readonly string[]): Promise<string[]> {
+export async function itemsHolding(s: ScratchDatabase, tables: readonly string[], values: readonly string[], { bounds = true } = {}): Promise<string[]> {
     await s.sql`CHECKPOINT`;
-    const relations = await s.sql<Array<{ name: string; path: string; size: number }>>`SELECT c.relname AS name, pg_catalog.pg_relation_filepath(c.oid) AS path,
-            pg_catalog.current_setting('block_size')::pg_catalog.int4 AS size
+    const relations = await s.sql<Array<{ name: string; path: string; size: number; tree: boolean }>>`SELECT c.relname AS name, pg_catalog.pg_relation_filepath(c.oid) AS path,
+            pg_catalog.current_setting('block_size')::pg_catalog.int4 AS size, EXISTS (SELECT 1 FROM pg_catalog.pg_am m WHERE m.oid = c.relam AND m.amname = 'btree') AS tree
         FROM pg_catalog.pg_class c JOIN pg_catalog.pg_class t ON t.oid = c.oid OR t.oid = (SELECT i.indrelid FROM pg_catalog.pg_index i WHERE i.indexrelid = c.oid)
         WHERE t.relnamespace = 'core'::pg_catalog.regnamespace AND t.relname IN ${s.sql([...tables])} ORDER BY 1`;
     const held: string[] = [];
-    for (const { name, path, size } of relations) {
+    for (const { name, path, size, tree } of relations) {
         for (let segment = 0; ; segment += 1) {
             const [{ bytes }] = await s.sql<Array<{ bytes: Buffer | null }>>`SELECT pg_catalog.pg_read_binary_file(${segment === 0 ? path : `${path}.${segment}`}, true) AS bytes`;
             if (bytes === null) break;
@@ -75,7 +83,7 @@ export async function itemsHolding(s: ScratchDatabase, tables: readonly string[]
                 for (const value of values) {
                     for (let at = page.indexOf(value); at >= 0; at = page.indexOf(value, at + 1)) {
                         const span = spans.find((one) => at >= one.start && at < one.end);
-                        if (span !== undefined) held.push(`${name}${segment === 0 ? '' : `.${segment}`} page ${from / size} item ${span.item}`);
+                        if (span !== undefined && (bounds || !tree || !isBound(page, span.item))) held.push(`${name}${segment === 0 ? '' : `.${segment}`} page ${from / size} item ${span.item}`);
                     }
                 }
             }

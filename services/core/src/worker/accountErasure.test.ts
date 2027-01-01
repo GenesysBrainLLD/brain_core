@@ -401,7 +401,9 @@ test('once its upkeep is served an erasure by her account leaves no dead row ver
     // What the people's tables and the audit keep of an account is theirs, live rows and no more: every other table's pages hold none of her.
     const keeps = new Set(['users', 'cluster_members', 'audit_logs']);
     const rest = tables.filter((table) => !keeps.has(table));
-    assert.deepEqual(await itemsHolding(s, rest, [w.writer, HER_WORD, HER_ENTRY, hers.memoryId]), [], 'no row version and no index entry holds her');
+    assert.deepEqual(await itemsHolding(s, rest, [w.writer, HER_WORD, HER_ENTRY]), [], 'no row version, no index entry and no bound of an index holds her');
+    // An id of a write of hers names nobody: a bound may keep one until its index is built again, and an entry none.
+    assert.deepEqual(await itemsHolding(s, rest, [hers.memoryId], { bounds: false }), [], 'no row version and no index entry holds her write\'s id');
 });
 
 // @lesson -- red with the drain shorter than a ticket's life, or with none waited for (erasureRunner.ts, eraseByAccount): the page admitted before the closing
