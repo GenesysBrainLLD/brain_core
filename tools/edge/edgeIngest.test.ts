@@ -475,6 +475,27 @@ test('two Host fields, or two Authorization fields, are 400 before anything else
     assert.match(once.statusLine, / 202 /, once.text);
 });
 
+// @lesson -- red with the place of a body off its form left off the edge's line (edge/server.ts, edge/request.ts, edge/work.ts): who runs the
+// installation reads that a write was refused, and not which member was wrong.
+test('@lesson a body off its form is refused with its place on the edge\'s line too, one of a closed set, a name of the caller\'s own by no name: a member, one not declared, the consent, a body that is none, a text the masking cannot take', WAITS, async (t) => {
+    const world = await edgeWorld(t, { double: DOUBLE });
+    const { bearer } = await world.child();
+    const right = { memoryId: newMemoryId(), content: 'The depot moved.' };
+    for (const [what, body, path, place, code] of [
+        ['a member', { ...right, speaker: CANARY }, '/speaker', '/speaker', 'payload_invalid'], ['one not declared', { ...right, [CANARY]: 1 }, '', '', 'unrecognized_keys'], ['the consent', { ...right, consent: CANARY }, '/consent', '/consent', 'consent_invalid'],
+        ['a body that is none', [CANARY], '', '', 'invalid_type'], ['half of a surrogate pair', { ...right, content: `${CANARY} \ud800` }, '/content', '/content', 'mask_input_refused'],
+    ] as const) {
+        const before = world.maskerLines.length;
+        const reply = await ingest(world, bearer, body);
+        const [issue, ...more] = (reply.body as { issues: ReadonlyArray<{ path: string; code: string }> }).issues;
+        assert.deepEqual([reply.status, issue?.path, issue?.code, more], [400, path, code, []], `${what}: ${reply.text}`);
+        const lines = world.maskerLines.slice(before).filter((line) => line.includes('"masker_edge_answered"'));
+        assert.deepEqual(lines.map((line) => (JSON.parse(line) as { place?: string }).place), [place], `${what}: ${lines.join('')}`);
+        assert.ok(![reply.text, ...world.maskerLines].some((text) => text.includes(CANARY)), `${what}: nothing of what was written`);
+    }
+    assert.equal(await jobs(world), 0);
+});
+
 // @lesson -- red with what Node's parser refuses at the edge left to Node, or an Expect it does not meet answered with no line (edge/server.ts,
 // clientError and checkExpectation): an answer with no id, or an id that leads nowhere. Every other answer's id and line are held by the
 // world itself, at each request of these suites (testing/world.ts, named).

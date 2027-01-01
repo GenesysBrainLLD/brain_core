@@ -86,6 +86,7 @@ test('@lesson a sealed request off its form is refused 400 envelope_invalid at t
             ['no consent', records, noConsent, consent, '/consent'],
             ['a name no field has', { ...records, where: { doc: 'a', berth: [NAME], [NAME]: HAN } }, {}, invalid('/where', 2), '/where/{}'],
             ['a value under a field of the caller\'s', { ...records, where: { berth: 'a', status: [NAME] } }, {}, { path: '/where', code: 'payload_invalid', position: 1 }, '/where/{}'],
+            ['a column\'s name of half a pair', { ...records, type: 'table_line', where: { cell: { [HALF]: 'a' } } }, {}, { path: '/where/cell', code: 'mask_input_refused', position: 0 }, '/where/cell/{}'],
             ['a field\'s value of half a pair', { ...records, where: { berth: HALF } }, {}, { path: '/where', code: 'mask_input_refused', position: 0 }, '/where/{}'],
             ['another Space first', { ...records, spaces: [other, SPACE] }, {}, mismatched, '/spaces/*'],
         ]],
@@ -105,7 +106,7 @@ test('@lesson a sealed request off its form is refused 400 envelope_invalid at t
             refusals += 1;
         }
     }
-    assert.equal(refusals, 23);
+    assert.equal(refusals, 24);
     for (const name of OWN_NAMES.slice(0, 3)) assert.deepEqual(await world.holding(name), [], `${name}: in no row, no line, no answer`);
 });
 

@@ -163,8 +163,15 @@ test('refused by a file of the folder\'s that the command may not read, by its p
     assert.deepEqual([(await first.ended).code, first.text(), readdirSync(join(root, 'a first run'))], [1, FULL, ['material.making']]);
     const again = turnedOn(t, environment);
     await again.until(/^up: Ctrl-C ends all of it; the next run finds it$/m);
+    if (process.getuid?.() === 0) return;
+    // The folder closed while it is on, as it ends: what it held of its own is not taken away, and it says so as it does of any file.
+    chmodSync(folder, 0o500);
     process.kill(again.pid, 'SIGTERM');
-    await quiet(t, 'once there is room', again, 0, /^up: the database \S+ on \S+, found$/m);
+    const { code: closing } = await again.ended;
+    chmodSync(folder, 0o700);
+    const last = again.text().trimEnd().split('\n').at(-1);
+    assert.deepEqual([closing, last], [1, `up: ${join(folder, 'running')} cannot be read or written: EACCES: chmod -R u+rwX '${folder}', as the folder's owner, then run this again`]);
+    await quiet(t, 'the next', turnedOn(t, environment, [folder, '--settings', join(root, 'none')]), 1, /^up: \S+\/none cannot be read\n$/);
 });
 
 test('refused by the folder\'s mark, which is left as it is: a process that a killed run left, by its number and how to tell that it is this folder\'s; a mark that cannot be read; and any mark, where the system does not list its processes', WAITS, async (t) => {
