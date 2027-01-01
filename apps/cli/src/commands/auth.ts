@@ -231,11 +231,10 @@ const keptNoMore = ({ code, status }: GenesysBrainError): string | null => (code
  * the keychain keeps, since what ended one of a person's may have ended all, or, none left, with one it signs in for, ONCE A COMMAND, each
  * step said; and, where that one is another person's (actsAs), ends with the refusal. The refusal of a session that was this process's alone
  * is the command's, as of any; and so is one of the person, who is told how to be another, since no command signs in while the session is kept.
- * What fails as it signs in is a refusal too, whatever it is, for the command's to say what became of the write the call was for.
  */
 export function signsInAgain(ctx: Context): Again {
     let signedIn = false;
-    const again: Again = async (refused) => {
+    return async (refused) => {
         const ended = ctx.admin;
         if (ended === null || !isKept(ended)) return null;
         const say = printDiagnostic(ctx.io.streams);
@@ -253,7 +252,6 @@ export function signsInAgain(ctx: Context): Again {
         } else ctx.admin = kept;
         return ctx.admin;
     };
-    return (refused) => again(refused).catch((error: unknown) => { throw error instanceof GenesysBrainError ? error : interrupted(ctx, error); });
 }
 
 /** This process's own administrator's session closed with a logout, where it has one the keychain does not keep, and said: whether it had. */

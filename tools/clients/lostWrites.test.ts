@@ -11,8 +11,9 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateClientKey } from '../../packages/client/src/index.ts';
 import { CLIENT_STEPS, GenesysBrainError, OPERATIONS, Secret, type OperationId, type WriteSent } from '../../packages/sdk/src/index.ts';
+import { PROBLEMS } from '../../packages/surface/src/problems.ts';
 import { cuttingFront, type CuttingFront } from './testing/cuttingFront.ts';
-import { keptWorld } from './testing/keptSession.ts';
+import { keptWorld, type Kept } from './testing/keptSession.ts';
 import { ok, personMakesAgent } from './testing/person.ts';
 import { PERSON, clientsWorld, type CliRun, type ClientsWorld } from './testing/world.ts';
 
@@ -131,18 +132,19 @@ const scopeOf = ({ appId, name, spaces, readSpaces, operations, clear, readClear
 const asAShell = (line: string): string[] => spawnSync('/bin/sh', ['-c', `printf '%s\\0' ${line}`], { encoding: 'utf8' }).stdout.split('\0').slice(0, -1);
 
 /** The step of a key whose answer was lost: one alone, in the place of the core's; the line that lists the keys, the thumbprint to look for, and the line that ends the one that has it. */
-function keyStep(run: CliRun, what: string): { readonly list: string[]; readonly thumbprint: string; readonly ends: (keyId: string) => string[]; readonly said: string } {
+function keyStep(run: CliRun, what: string, made: 'key' | 'adoption' = 'key'): { readonly list: string[]; readonly thumbprint: string; readonly ends: (keyId: string) => string[]; readonly said: string } {
     const problem = JSON.parse(run.stdout) as { readonly nextStep: string; readonly write?: unknown };
     assert.equal(problem.write, undefined, `${what}: no key of the request in \`write\`, which the same line would not be`);
     const said = /^(?:Ask a read again once the core is reachable\. )?The (key|adoption) may have been made, and (?:its|the new key's) secret went with the answer\. Wait a minute, then look for it: gb (.+?) shows each key's clientKeyThumbprint, and this one's is ([A-Za-z0-9_-]{43})\. Where a key has it, this ends that key and stores another in its place, its keyId in the place of <keyId>: gb (.+)\. Where none has it, the \1 was not made: give the line again\. Where you cannot tell, as where the list is refused, stop there\.$/u.exec(problem.nextStep);
-    assert.ok(said !== null, `${what}: ${problem.nextStep}`);
+    assert.ok(said !== null && said[1] === made, `${what}: ${problem.nextStep}`);
     return { said: problem.nextStep, list: asAShell(said[2]!), thumbprint: said[3]!, ends: (keyId) => asAShell(said[4]!.replace('<keyId>', keyId)) };
 }
 
 // @lesson -- red with a key's line said to be the same write again (apps/cli/src/commands/keys.ts, lostKey): each run makes its client key anew, so
 // that the line is another request under the first one's key, refused, while a key nobody can use lives on. Red too with the core's own step said
 // before it, which has that line given again; with the key looked for by its being new, where an app's other key was made at the same time; and
-// with the line that ends it short of what the command asked, a read Space or a level, which the core refuses as another scope.
+// with the line that ends it short of what the command asked, a read Space or a level, which the core refuses as another scope. And with the same
+// said of a key that the core refused, which was not made: whoever reads it looks for what is not there.
 test('@lesson `gb` says of a key whose making had no answer one step: to look for it by its thumbprint, and the line that ends it, each run as printed -- of every permission it was asked with, issued, rotated or adopted, its answer lost or its deadline passed --; where none has it, the line given again makes one; of a dry run, that it makes none', async (t) => {
     const { world, gb, admin, projectId } = await keptWorld(t);
     const { data: [{ spaceId }] } = ok<{ data: [{ spaceId: string }] }>(await admin(['spaces', 'list']), 'gb spaces list');
@@ -175,7 +177,7 @@ test('@lesson `gb` says of a key whose making had no answer one step: to look fo
         const lost = await gb(['--admin', ...flags, '--no-retry', ...line]);
         front.cuts = () => false;
         assert.equal(lost.status, 7, `${what}: ${lost.stdout}${lost.stderr}`);
-        const { list, thumbprint, ends: ending, said } = keyStep(lost, what);
+        const { list, thumbprint, ends: ending, said } = keyStep(lost, what, what === 'adopted' ? 'adoption' : 'key');
         assert.ok(!said.includes('Idempotency-Key'), `${what}: ${said}`);
         assert.deepEqual(list, ['--profile', 'default', ...kept, '--admin', 'keys', 'list', '--project', projectId, '--all'], what);
         const found = ok<{ data: readonly Key[] }>(await gb(list), `${what}: the list it says`).data.filter((key) => key.clientKeyThumbprint === thumbprint);
@@ -200,47 +202,64 @@ test('@lesson `gb` says of a key whose making had no answer one step: to look fo
     front.cuts = keyed;
     const dry = JSON.parse((await gb(['--admin', '--no-retry', ...create, '--dry-run', '--out', file('dry')])).stdout) as { readonly nextStep: string };
     assert.equal(dry.nextStep, 'Ask a read again once the core is reachable. A dry run makes no key: give the line again.');
+    // One the core refused was not made: its refusal's own step, and no key to look for.
+    front.cuts = () => false;
+    const refused = JSON.parse((await gb(['--admin', 'keys', 'create', '--app', `app_${'a'.repeat(24)}`, '--spaces', spaceId, '--operations', 'ingest', '--out', file('refused')])).stdout) as { readonly code: string; readonly nextStep: string };
+    assert.deepEqual([refused.code, refused.nextStep], ['app_not_found', PROBLEMS.app_not_found.nextStep]);
 });
 
-/** A creation under `gb --admin` whose first answer is lost and whose second finds the kept session ended; then what ends the command. */
-async function endedAfterItsLoss(t: TestContext, meets: CuttingFront['meets']): Promise<{ readonly run: CliRun; readonly again: () => Promise<CliRun>; readonly named: () => Promise<number> }> {
-    const { world, gb, admin } = await keptWorld(t);
+/** What befalls a write's command once its first answer is lost and its next try finds the kept session ended: what the front meets then, and the answers it loses. */
+type Then = { readonly meets?: (request: { readonly method: string; readonly path: string }, stop: () => void) => ReturnType<CuttingFront['meets']>; readonly loses?: (request: { readonly method: string; readonly path: string }) => boolean };
+
+/** A write under `gb --admin` whose first answer is lost and whose next try finds the kept session ended, and what ends the command `then`. */
+async function endedAfterItsLoss({ world, tool, gb }: Kept, line: readonly string[], isWrite: (request: { readonly method: string; readonly path: string }) => boolean, then: Then): Promise<CliRun> {
     const front = await cuttingFront(world.connect);
-    t.after(() => front.close());
     await through(world, gb, front);
-    ok(await admin(['projects', 'list']), 'the session kept');
-    const isCreation = (request: { readonly method: string; readonly path: string }) => request.method === 'POST' && request.path.endsWith('/apps');
+    ok(await gb(['--admin', 'projects', 'list']), 'the session kept');
+    const run = world.start(['--admin', ...line], { env: tool.env });
     let sent = 0;
-    front.cuts = (request) => isCreation(request) && sent === 1;
+    front.cuts = (request) => isWrite(request) && (sent === 1 || (sent > 2 && then.loses?.(request) === true));
     front.meets = (request) => {
-        if (isCreation(request)) sent += 1;
-        return isCreation(request) && sent === 2 ? 'unauthorized' : sent >= 2 ? meets(request) : null;
+        if (isWrite(request)) sent += 1;
+        return isWrite(request) && sent === 2 ? 'unauthorized' : sent >= 2 ? then.meets?.(request, () => { run.child.kill('SIGINT'); }) ?? null : null;
     };
-    const line = ['apps', 'create', 'TEST-once', '--kind', 'agent'];
-    const run = await admin(line);
-    front.cuts = () => false;
-    front.meets = () => null;
-    const said = / with (--idempotency-key [0-9a-f-]{36}), and it is the same write/u.exec((JSON.parse(run.stdout) as { readonly nextStep: string }).nextStep)?.[1] ?? '';
-    return {
-        run, again: () => admin([...line, ...said.split(' ')]),
-        named: async () => ok<{ data: Array<{ name: string }> }>(await admin(['apps', 'list']), 'gb apps list').data.filter(({ name }) => name === 'TEST-once').length,
-    };
+    run.child.stdin!.end();
+    const ended = await run.done;
+    await front.close();
+    ok(await gb([...world.profileArgs(), '--force']), 'the profile, past no front');
+    return ended;
 }
 
 // @lesson -- red with the refusal of the sign-in, or of the call made again after it, said as it came (apps/cli/src/againClient.ts): a try before had
-// made the thing, and the person was told neither that it may be there nor the key that makes the line that same creation.
-test('@lesson a creation whose answer was lost, and whose next try finds the kept session ended, is said to be perhaps made, under its key, whatever ends the command then -- the sign-in the core does not answer, or the call refused once signed in --; the line given again with it is that one', async (t) => {
-    const cases: ReadonlyArray<readonly [string, CuttingFront['meets'], number]> = [
-        ['the sign-in does not go through', ({ path }) => (path.endsWith('/sessions') ? 'unavailable' : null), 7], ['refused once signed in', ({ path }) => (path.endsWith('/apps') ? 'invalid_request' : null), 2],
+// made the thing, and the person was told neither that it may be there nor the key that makes the line that same creation. Red too with a signal
+// that stops the sign-in told as a failure that no write was behind, and with the same words said twice of a call whose own answer was lost again.
+test('@lesson a creation whose answer was lost, and whose next try finds the kept session ended, is said to be perhaps made, under its key, once, whatever ends the command then -- the sign-in the core does not answer, or a signal stops, or the call refused or its answer lost again once signed in --; the line given again with it is that one; of a deletion, which takes no key, that it may be made', async (t) => {
+    const kept = await keptWorld(t);
+    const { admin, projectId } = kept;
+    const apps = async () => ok<{ data: Array<{ appId: string; name: string }> }>(await admin(['apps', 'list', '--project', projectId]), 'gb apps list').data;
+    const creates = ({ method, path }: { readonly method: string; readonly path: string }) => method === 'POST' && path.endsWith('/apps');
+    const cases: ReadonlyArray<readonly [what: string, then: Then, status: number, code: string]> = [
+        ['the sign-in does not go through', { meets: ({ path }) => (path.endsWith('/sessions') ? 'unavailable' : null) }, 7, 'unavailable'],
+        ['a signal stops the sign-in', { meets: async ({ path }, stop) => { if (!path.endsWith('/sessions')) return null; stop(); await new Promise((resolve) => { setTimeout(resolve, 1_000); }); return 'unavailable'; } }, 130, 'restart_login'],
+        ['refused once signed in', { meets: ({ path }) => (path.endsWith('/apps') ? 'invalid_request' : null) }, 2, 'invalid_request'],
+        ['its answer lost again once signed in', { loses: creates }, 7, 'transport_failed'],
     ];
-    for (const [what, meets, status] of cases) {
-        await t.test(what, async (inner) => {
-            const { run, again, named } = await endedAfterItsLoss(inner, meets);
-            const problem = JSON.parse(run.stdout) as { readonly nextStep: string; readonly write?: { readonly idempotencyKey?: string } };
-            assert.deepEqual([run.status, problem.nextStep.includes(`--idempotency-key ${String(problem.write?.idempotencyKey)}, and it is the same write`)], [status, true], `${what}: ${run.stdout}${run.stderr}`);
-            assert.equal(await named(), 1, 'the first try made it');
-            ok(await again(), 'the line given again with its key');
-            assert.equal(await named(), 1, 'the same one');
-        });
+    for (const [what, then, status, code] of cases) {
+        const line = ['apps', 'create', `TEST ${what}`, '--kind', 'agent', '--project', projectId];
+        const run = await endedAfterItsLoss(kept, line, creates, then);
+        const problem = JSON.parse(run.stdout) as { readonly code: string; readonly nextStep: string; readonly write?: { readonly idempotencyKey?: string } };
+        assert.deepEqual([run.status, problem.code, problem.nextStep.split('may have been made').length - 1], [status, code, 1], `${what}: ${run.stdout}${run.stderr}`);
+        const again = `--idempotency-key ${String(problem.write?.idempotencyKey)}`;
+        assert.ok(problem.nextStep.includes(`${again}, and it is the same write`), `${what}: ${problem.nextStep}`);
+        const named = async () => (await apps()).filter(({ name }) => name === `TEST ${what}`).length;
+        assert.equal(await named(), 1, `${what}: the first try made it`);
+        ok(await admin([...line, ...again.split(' ')]), `${what}: the line given again with its key`);
+        assert.equal(await named(), 1, `${what}: the same one`);
     }
+    const [app] = await apps();
+    const gone = await endedAfterItsLoss(kept, ['apps', 'delete', app!.appId, '--project', projectId], ({ method, path }) => method === 'DELETE' && path.endsWith(app!.appId), cases[0]![1]);
+    const problem = JSON.parse(gone.stdout) as { readonly code: string; readonly nextStep: string; readonly write?: unknown };
+    assert.deepEqual([gone.status, problem.code, problem.write], [7, 'unavailable', undefined], gone.stdout);
+    assert.ok(problem.nextStep.endsWith(CLIENT_STEPS.perhaps_written), problem.nextStep);
+    assert.ok((await apps()).every(({ appId }) => appId !== app!.appId), 'the first try deleted it');
 });

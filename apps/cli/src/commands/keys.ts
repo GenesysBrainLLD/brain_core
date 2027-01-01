@@ -188,7 +188,7 @@ const ID_FOUND = '<keyId>';
 function lostKey(ctx: Context, run: CommandRun, input: Readonly<Record<string, unknown>>, adoption: boolean, thumbprint: string, scope: MadeKey): Written {
     if (input.dryRun === true) return { said: 'A dry run makes no key: give the line again.', again: false };
     const { recovery, template } = recoveryOf(ctx, run, input, { ...scope, keyId: ID_FOUND }, replacedOf(input, {}, adoption));
-    const line = (recovery ?? template)?.replace(`'${ID_FOUND}'`, ID_FOUND);
+    const line = recovery ?? template;
     const list = commandLine(administering(ctx, 'keys', 'list', '--project', String(input.projectId), '--all'));
     const ends = line === undefined ? 'rotate that key with no overlap, by what the list shows of it (gb keys create --help)'
         : `this ends that key and stores another in its place, its keyId in the place of ${ID_FOUND}${recovery === null ? ' and a new file of yours in that of <path>' : ''}: ${line}`;

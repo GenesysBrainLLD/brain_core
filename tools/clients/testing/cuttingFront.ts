@@ -14,8 +14,8 @@ export type CuttingFront = {
     readonly url: string;
     /** Whether an answer is lost, or the refusal a client is given in its place: asked of each request once the core has answered it. */
     cuts: (request: Request) => boolean | ProblemCode;
-    /** The refusal a request is given by the front itself, the core not asked; null to pass it on. */
-    meets: (request: Request) => ProblemCode | null;
+    /** The refusal a request is given by the front itself, the core not asked, at once or when it comes; null to pass it on. */
+    meets: (request: Request) => ProblemCode | null | Promise<ProblemCode | null>;
     /** The answers lost, each by its request's method and path and the core's status. */
     readonly lost: string[];
     close(): Promise<void>;
@@ -29,31 +29,32 @@ export async function cuttingFront(listener: string): Promise<CuttingFront> {
         res.writeHead(problem.status, { 'content-type': 'application/problem+json' });
         res.end(JSON.stringify(problem));
     };
-    const server = http.createServer((req, res) => {
+    const answer = async (req: http.IncomingMessage, res: http.ServerResponse): Promise<void> => {
         const request = { method: req.method ?? '', path: (req.url ?? '').split('?')[0]! };
-        const met = front.meets(request);
+        const met = await front.meets(request);
         if (met !== null) {
             req.resume().on('end', () => refuse(res, met));
             return;
         }
-        const passed = http.request(new URL(req.url ?? '/', listener), { method: req.method, headers: req.headers, setHost: false }, (answer) => {
+        const passed = http.request(new URL(req.url ?? '/', listener), { method: req.method, headers: req.headers, setHost: false }, (answered) => {
             const chunks: Buffer[] = [];
-            answer.on('data', (chunk: Buffer) => chunks.push(chunk));
-            answer.on('end', () => {
+            answered.on('data', (chunk: Buffer) => chunks.push(chunk));
+            answered.on('end', () => {
                 const cut = front.cuts(request);
                 if (cut !== false) {
-                    lost.push(`${request.method} ${request.path} ${answer.statusCode}`);
+                    lost.push(`${request.method} ${request.path} ${answered.statusCode}`);
                     if (cut === true) req.socket.destroy();
                     else refuse(res, cut);
                     return;
                 }
-                res.writeHead(answer.statusCode ?? 0, answer.rawHeaders);
+                res.writeHead(answered.statusCode ?? 0, answered.rawHeaders);
                 res.end(Buffer.concat(chunks));
             });
         });
         passed.on('error', () => req.socket.destroy());
         req.pipe(passed);
-    });
+    };
+    const server = http.createServer((req, res) => { void answer(req, res); });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     return {
         url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
