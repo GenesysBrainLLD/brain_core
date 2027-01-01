@@ -19,7 +19,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   what they did.
 - **Look at your model account's limits of a minute.** A document's records are asked for in up to 24 calls at once, where they were asked
   for in up to 8, each showing the model the whole of a section: for a long document some 6 times the input, most of it read from the
-  provider's cache where it keeps one. An account of few requests a minute reads a long document more slowly than before, never less of it.
+  provider's cache where it keeps one. An account of few requests a minute reads a long document more slowly than before: of ten, in some
+  five minutes where it took one. Of six or fewer, parts of it are left unread, and the records tool says so, where the document was left
+  with no record at all.
+- **Send again the documents whose text writes its references in brackets or quotation marks**, where what their records say matters to you.
+  A record that a 1.0 release took of `[LB-1042]` may hold the brackets in its key, and what is read since is of `LB-1042`, another unit. A
+  filter on such a value is written without them.
 
 ### Added
 
@@ -88,9 +93,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A set of records says what was not read for it.** A long document's last sections may be left unread, and a section read in part: the
   facts they state are in no record, and a count or a list came short with nobody told. The records tool, for an agent as for the one that
   answers, now says it on a set's first page and on its last: under `documents_not_read_whole`, how many documents in the read's reach were
-  read only in part, or not at all since a type proposed for them was refused, with their sections and the first five by their ids, and under
-  `unread_note` what to do. Documents that a 1.0 release read are told of too. One that nothing was read of for another reason, as a short
-  memory for which no type was chosen, is not. Where there is none to tell of, a reply is as it was.
+  read only in part, or not at all since a type proposed for them was refused, with their sections and the first five by their ids, and
+  under `unread_note` what to do. Documents that a 1.0 release read are told of too. One that nothing was read of for another reason, as a
+  short memory for which no type was chosen or a document whose records are still to come, is not. Where there is none to tell of, a reply
+  is as it was.
 
 - **The worker's line says why the provider refused.** `job_attempt_ended` holds `outcome.provider`, the outcome, the status and the
   provider's code, one of a closed set, as a search's line does: of each attempt that an answer of the provider's ended, one put off

@@ -286,10 +286,12 @@ answer takes one to two minutes, and at half that speed it still begins in time.
 each for half as many.
 
 **The calls of a document's records.** The worker has up to 24 in flight for each document whose records it reads, each of 25 records at the
-most and showing the model the whole of the section they stand in. A provider's limit on the tokens of a minute may refuse some, a `429`: each
-is asked again after the wait its answer says, or after a pause that doubles up to 30 seconds, for as long as the job's 10 minutes last, and
-the records of the others are written whatever becomes of it. Where the provider keeps what calls share, most of what these show the model is
-read from there (`GENESYSBRAIN_MODEL_CACHE_BREAKPOINTS`).
+most and showing the model the whole of the section they stand in. A provider's limit on the tokens of a minute may refuse some, a `429`:
+each is asked again after the wait its answer says, or after a pause that doubles up to 30 seconds, for as long as the job's 10 minutes
+last, and the records of the others are written whatever becomes of it. A document of eight sections is asked for in some 50 calls: an
+account of ten a minute takes some five minutes over it, and with one of six or fewer some parts are left unread, which the records tool
+says. Where the provider keeps what calls share, most of what these show the model is read from there
+(`GENESYSBRAIN_MODEL_CACHE_BREAKPOINTS`).
 
 **An empty database.** An installation starts from an empty database: no row of a development database is carried into it. From then
 on, the schema's step evolves the schema of its database at each upgrade, its rows kept (section 6).
