@@ -104,8 +104,9 @@ them; their identities are erased from the identity classes; and every write tha
 A record of which they are the only subject goes whole, with its other values and its participants: no other person or organization
 stands in it, by its tags or its participants, and no other name the masker left in clear. A place, an e-mail address, a phone, an
 identifier or a domain the record masks is no subject, so a ticket that names its customer alone, beside such values, loses its status
-and its severity too. A record with another subject stays, rewritten without theirs, the person written `[REDACTED]` in it; so does a
-record that names them only by a form of their name in its text, that form alone rewritten.
+and its severity too. What a name is, the project's identities say: a shop that a record writes as a place, having read it on a card's line,
+is an organization there too once a text has named it as one. A record with another subject stays, rewritten without theirs, the person
+written `[REDACTED]` in it; so does a record that names them only by a form of their name in its text, that form alone rewritten.
 In each row that names them, an amount, an address or a date of birth is written `[REDACTED]` where it is theirs alone, or where it is
 given to no one. A value shared with other persons stays with them, and a value marked as no person's stays. A value that no brief, type
 or model gives to anyone belongs to the row's person where the row names one person, and to no one where it names several: such a value

@@ -15,10 +15,11 @@ import { REDACTED, TIER12_TYPES, parseTags, tagAt, tier12Tag } from '../../../..
 import { MAX_CONTENT_UNITS, STEP_PART_BYTES, alone, recordLines, type TextInPlace } from '../../../../packages/masker-wire/src/index.ts';
 import { DESCRIPTION_MAX, NAME_MAX } from '../../../../packages/surface/src/schemas/projects.ts';
 import {
-    API_KEY_NAME_MAX, APP_NAME_MAX, conversationMessages, documents, erasureMarks, ingestJobs, memories, passageLexicon, passages, projects, recordParticipants, recordTypes,
+    API_KEY_NAME_MAX, APP_NAME_MAX, conversationMessages, documents, entityIdentity, erasureMarks, ingestJobs, memories, passageLexicon, passages, projects, recordParticipants, recordTypes,
     recordVectors, tableLines, urlWritings, vocabularyUnits, writtenAsOne,
 } from '../schema/index.ts';
 import { UNIT_MOST_ENTRIES } from '../schema/clear-vocabulary.ts';
+import { NAME_TYPES } from '../schema/columns.ts';
 import { cellsOf, placesOf } from '../ingest/document/cut.ts';
 import { typedAttribution } from '../ingest/document/subjects.ts';
 import { lexicalText, spaceKeyOf } from '../search/lexical.ts';
@@ -309,13 +310,27 @@ type Reattributed = {
     readonly hers: readonly string[]; readonly unowned: readonly string[]; readonly nobody: readonly string[]; readonly redacted: readonly string[];
 };
 
+/** The types of the names that are a subject: a person's and an organization's, and no place's. */
+const SUBJECT_TYPES: readonly string[] = NAME_TYPES.filter((type) => type !== 'LOCATION');
+
 /**
- * A subject a record keeps, beside her: a person -- a person's tag, or the erasure key of a person left in clear -- or an organization
- * (the row goes where she is its only subject, a person or an organization). A place, an e-mail address, a phone, an identifier or a
- * domain is no subject: a locator, or a value, which may well be hers.
+ * A subject a record keeps, beside her: a person -- a person's tag, or the erasure key of a person left in clear -- or an organization (the row
+ * goes where she is its only subject, a person or an organization), and the tag of a place that is the name of one (`asPlaces`, subjectsAsPlaces).
+ * A place, an e-mail address, a phone, an identifier or a domain is no subject: a locator, or a value, which may well be hers.
  */
-function isSubject(handle: string): boolean {
-    return handle.startsWith('[PERSON_') || handle.startsWith('[ORGANIZATION_') || handle.startsWith('ek1_');
+function isSubject(handle: string, asPlaces: ReadonlySet<string>): boolean {
+    return SUBJECT_TYPES.some((type) => handle.startsWith(`[${type}_`)) || handle.startsWith('ek1_') || asPlaces.has(handle);
+}
+
+/**
+ * Of the tags of places that `texts` hold, those whose name the project's registry holds as a person's or an organization's: a name has one id
+ * whatever its type, and a row written off a card's words alone keeps the type they gave it (nameTags.ts).
+ */
+async function subjectsAsPlaces(tx: Transaction, projectId: string, texts: readonly string[]): Promise<ReadonlySet<string>> {
+    const places = new Set(texts.flatMap((text) => parseTags(text).flatMap((tag) => (tag.kind === 'tier12' && tag.type === 'LOCATION' ? [tag.id] : []))));
+    const subjects = await tx.select({ id: entityIdentity.entityId }).from(entityIdentity).where(and(eq(entityIdentity.projectId, projectId),
+        anyOf(entityIdentity.entityId, [...places]), inArray(entityIdentity.entityType, [...SUBJECT_TYPES])));
+    return new Set(subjects.map(({ id }) => tier12Tag('LOCATION', id)));
 }
 
 /**
@@ -604,11 +619,13 @@ function clearOf(row: { readonly erasureKeys: readonly string[] } & FoundByText,
  * handles name, by its CHECKs and its writer's contract, and its participant rows', read too in case its tags left one out.
  */
 function partition<R extends { clusterId: string; memoryId: string; tags: string[]; erasureKeys: string[] } & FoundByText,
-    P extends { clusterId: string; memoryId: string; participant: string }>(records: readonly R[], participants: readonly P[], handles: ReadonlySet<string>) {
+    P extends { clusterId: string; memoryId: string; participant: string }>(records: readonly R[], participants: readonly P[], handles: ReadonlySet<string>,
+    asPlaces: ReadonlySet<string>) {
     const byRecord = new Map<string, P[]>();
     for (const p of participants) gather(byRecord, recordKey(p), [p]);
     const of = (r: R): readonly P[] => byRecord.get(recordKey(r)) ?? [];
-    const goes = (r: R): boolean => r.byText !== 'alone' && [...r.tags, ...r.erasureKeys, ...of(r).map((p) => p.participant)].filter(isSubject).every((subject) => handles.has(subject));
+    const goes = (r: R): boolean => r.byText !== 'alone' && [...r.tags, ...r.erasureKeys, ...of(r).map((p) => p.participant)]
+        .filter((handle) => isSubject(handle, asPlaces)).every((subject) => handles.has(subject));
     const alone = records.filter(goes);
     return { alone, kept: records.filter((r) => !goes(r)), withAlone: alone.flatMap(of), theirs: (r: R) => of(r).filter((p) => !handles.has(p.participant)) };
 }
@@ -634,7 +651,7 @@ type PassageMarks = { readonly personalTags: readonly string[]; readonly erasure
  * keys name her alone (records.ts, typedRows) --; one that names her not keeps its values; and each record's lines, its version's fields in order.
  */
 function inFlightValues(records: ReadonlyArray<{ readonly fields?: unknown; readonly passage?: unknown }>, typedOf: TypedOf | null,
-    marks: ReadonlyMap<number, PassageMarks>, erasure: PersonErasure) {
+    marks: ReadonlyMap<number, PassageMarks>, erasure: PersonErasure, asPlaces: ReadonlySet<string>) {
     const hers = new Set<string>();
     const unowned = new Set<string>();
     const fieldsInOrder = (typedOf?.fields ?? []).map((name) => ({ name }));
@@ -652,7 +669,7 @@ function inFlightValues(records: ReadonlyArray<{ readonly fields?: unknown; read
         for (const v of after.hers) hers.add(v);
         for (const v of after.unowned) unowned.add(v);
         const subjects = [...texts.flatMap((text) => parseTags(text).filter((tag) => tag.kind === 'tier12').map((tag) => text.slice(tag.start, tag.end))),
-            ...cited?.erasureKeys ?? []].filter(isSubject);
+            ...cited?.erasureKeys ?? []].filter((handle) => isSubject(handle, asPlaces));
         const alone = subjects.every((subject) => erasure.tags.includes(subject) || erasure.erasureKeys.includes(subject));
         return { passage, lines, holds, goes: new Set(after.redacted), alone, nobody: alone ? after.nobody : [], named };
     });
@@ -670,11 +687,11 @@ type TypedOf = { readonly personalValues: unknown; readonly fields: readonly str
 async function documentAfter(d: {
     brief: unknown; documentPeriodLabel: string | null; tags: string[]; erasureKeys: string[]; pieceKeys: string[]; valueSubjects: unknown; personalTags: string[];
     typedRecords: unknown; typedOf: TypedOf | null; typedMarks: ReadonlyMap<number, PassageMarks>;
-} & FoundByText, erasure: PersonErasure, handles: ReadonlySet<string>, rewriteClear: ClearFormsRewrite) {
+} & FoundByText, erasure: PersonErasure, handles: ReadonlySet<string>, asPlaces: ReadonlySet<string>, rewriteClear: ClearFormsRewrite) {
     const typed = typedRecordsOf(d);
     const own = reattributed(d, [...stringsOf(d.brief, BELOW_ROOT), d.documentPeriodLabel ?? ''], erasure);
     // A row found by its text alone names her by no tag, and so does none of its records: nothing is read of them as hers.
-    const flight = typed === null ? null : inFlightValues(typed.records, d.typedOf, d.typedMarks, erasure);
+    const flight = typed === null ? null : inFlightValues(typed.records, d.typedOf, d.typedMarks, erasure, asPlaces);
     const hers = [...new Set([...own.hers, ...flight?.hers ?? []])];
     const unowned = [...new Set([...own.unowned, ...flight?.unowned ?? []])].filter((value) => !hers.includes(value));
     const after: Reattributed = { ...own, hers, unowned, redacted: [...hers, ...unowned] };
@@ -721,10 +738,10 @@ function typedRecordsOf(d: { readonly typedRecords: unknown }): { readonly recor
 
 /** Each document's typed records in flight, as its erasure reads them (inFlightValues), by its id. */
 function flightsOf(docs: ReadonlyArray<{ readonly documentId: string; readonly typedRecords: unknown; readonly typedOf: TypedOf | null;
-    readonly typedMarks: ReadonlyMap<number, PassageMarks> }>, erasure: PersonErasure): ReadonlyMap<string, readonly InFlight[]> {
+    readonly typedMarks: ReadonlyMap<number, PassageMarks> }>, erasure: PersonErasure, asPlaces: ReadonlySet<string>): ReadonlyMap<string, readonly InFlight[]> {
     return new Map(docs.flatMap((d) => {
         const typed = typedRecordsOf(d);
-        return typed === null ? [] : [[d.documentId, inFlightValues(typed.records, d.typedOf, d.typedMarks, erasure).each] as const];
+        return typed === null ? [] : [[d.documentId, inFlightValues(typed.records, d.typedOf, d.typedMarks, erasure, asPlaces).each] as const];
     }));
 }
 
@@ -2041,7 +2058,9 @@ async function herRows(tx: Transaction, erasure: PersonErasure, handles: readonl
         typed: sql<boolean>`(${memories.recordMac} IS NOT NULL)`,
     }).from(memories).where(and(eq(memories.projectId, erasure.projectId), pairIn(memories.documentId, memories.passageOrdinal, 'int4',
         found.map((p): readonly [string, number] => [p.documentId, p.ordinal]))));
-    return { docs, found, lines, records, participants, citing };
+    // Who else her records name, written or in flight, by the tag of a place (partition, inFlightValues).
+    const asPlaces = await subjectsAsPlaces(tx, erasure.projectId, [...records.flatMap((r) => r.tags), ...participants.map((p) => p.participant), ...docs.flatMap(typedStringsOf)]);
+    return { docs, found, lines, records, participants, citing, asPlaces };
 }
 
 /** A passage by its document and its ordinal, as the erasure keys it apart. */
@@ -2129,7 +2148,7 @@ async function hersAmong(rows: Awaited<ReturnType<typeof herRows>>, whole: reado
     const asHers = <R extends Handled>(row: R, said: boolean): Array<R & FoundByText> => (holding.has(row) ? [{ ...row, byText: said ? 'beside' : 'alone' }] : said ? [row] : []);
     // A passage a record of hers cites with values of hers there -- by its quote, its lines, or a piece of them its long record's cut left apart,
     // naming her not (citedIn, piecesOf) --, its occurrences told by the records that cite it.
-    const flights = flightsOf(rows.docs, erasure);
+    const flights = flightsOf(rows.docs, erasure, rows.asPlaces);
     const citedByHer = (p: (typeof rows.found)[number]) => citedIn(p, rows.citing, flights.get(p.documentId) ?? [], erasure).some((c) => c.goes.size > 0);
     return {
         docs: rows.docs.flatMap((d) => asHers(d, holdsHer(d) || typedHolds(d))), found: rows.found.flatMap((p) => asHers(p, holdsHer(p) || citedByHer(p))), lines,
@@ -2154,11 +2173,11 @@ async function readAhead(db: Database, erasure: PersonErasure, unkeyed: FoundUnk
     const { followed } = await catalogAfter(db, erasure, types, rewriteClear);
     const { docs, found, lines, records, rewriteIn, placeOf } = await hersAmong(rows, whole, erasure, handles, rewriteClear);
     // What the transaction asks of each row that holds her, by the rewrites it makes there, nothing written of them here.
-    for (const d of docs) await documentAfter(d, erasure, handles, rewriteIn(d.documentId));
-    const flights = flightsOf(docs, erasure);
+    for (const d of docs) await documentAfter(d, erasure, handles, rows.asPlaces, rewriteIn(d.documentId));
+    const flights = flightsOf(docs, erasure, rows.asPlaces);
     for (const p of found) await passageAfter(p, placeOf(p), lines.get(passageKey(p)) ?? [], citedIn(p, rows.citing, flights.get(p.documentId) ?? [], erasure), erasure,
         rewriteIn(p.documentId));
-    const { kept, theirs } = partition(records, rows.participants, handles);
+    const { kept, theirs } = partition(records, rows.participants, handles, rows.asPlaces);
     for (const r of kept) await recordAfter(r, theirs(r), erasure, handles, rewriteIn(r.documentId), noCatalog());
     for (const [i, m] of messages.naming.entries()) await messageAfter(m, messages.values[i]!, messages.went, erasure, rewriteClear);
     return followed;
@@ -2309,7 +2328,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 const locked = new Set(ids);
                 const late = (await documentsHolding(tx, erasure, handles, catalog.followed)).filter((id) => !locked.has(id));
                 if (late.length > 0) throw new LateDocuments(late);
-                const { participants } = rows;
+                const { participants, asPlaces } = rows;
                 const { docs, found, lines, records, shown: shownAsRead, rewriteIn, placeOf } = await hersAmong(rows, whole, erasure, handleSet, rewriteClear);
                 // Her held pages -- of a document that holds her, or their masked request naming an identity of hers by its id, under whatever
                 // type it spells it (a key of its type map, a tag of its anchors or its text), a key of hers, or read with a name of hers -- ended as their first stage
@@ -2339,7 +2358,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
 
                 // The records of which she is the only subject go, their participants with them, what they held of the others counted, and
                 // the writes they named where no row names them any more; her participant rows and her forms go.
-                const { alone, kept, withAlone, theirs: othersOf } = partition(records, participants, handleSet);
+                const { alone, kept, withAlone, theirs: othersOf } = partition(records, participants, handleSet, asPlaces);
                 for (const r of alone) {
                     const values = reattributed(r, recordTexts(r), erasure);
                     count(values);
@@ -2375,7 +2394,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 let keysMerged = 0;
                 let takenInFlight = 0;
                 for (const d of docs) {
-                    const after = await documentAfter(d, erasure, handleSet, rewriteIn(d.documentId));
+                    const after = await documentAfter(d, erasure, handleSet, asPlaces, rewriteIn(d.documentId));
                     count(after.values);
                     keysMerged += after.keysMerged;
                     takenInFlight += after.taken;
@@ -2408,7 +2427,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                     }
                     return space;
                 };
-                const flights = flightsOf(docs, erasure);
+                const flights = flightsOf(docs, erasure, asPlaces);
                 for (const p of found) {
                     const cited = citedIn(p, rows.citing, flights.get(p.documentId) ?? [], erasure);
                     const after = await passageAfter(p, placeOf(p), lines.get(passageKey(p)) ?? [], cited, erasure, rewriteIn(p.documentId));

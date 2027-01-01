@@ -756,6 +756,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   minutes.
 - **A name an administrator writes after an erasure's last reading stays**: a Space's, an app's or a key's name.
 - **An erasure by account ends its sign-ins only where no live project still holds it** as an owner, an administrator or a member.
+- **A record that a person shares with nobody but a name held as a place goes with their erasure**: a shop that the project has read on
+  cards' lines alone is held as one until a text names it in a sentence
+  ([above](#what-is-masked-that-names-no-one-or-as-another-kind)), and a place keeps no record.
 - **A person's request names identities, and nothing ties them to the person**: the administrator who acts on it decides whose they are.
 - **What a deletion or an erasure took stays in the installation's copies for their days, where it keeps them**: the copies are
   optional; where they are on, it stays in them for the copies' days, 30 unless the installation sets others, and as far past them as

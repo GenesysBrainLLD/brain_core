@@ -132,6 +132,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **No index keeps whom a deletion took.** An index copies some of its keys where no clean-up of the database reaches, so the identifier of an
   erased account, or of a deleted end user, could stay there until somebody rebuilt that index by hand. The worker now rebuilds each index
   that may hold one, after the deletion and by itself, while everybody goes on writing.
+- **A record that a person shared with a company stays when the person is erased, though it writes the company as a place**, as one read off
+  a card's line does: it loses the person alone, `[REDACTED]` where they stood. It went whole, unlike the same record with the company's own
+  tag. A person written so keeps it too. What an earlier erasure took does not come back.
 - Making a Space while the database clears up after a deletion no longer holds every other write of the installation until the clearing ends.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another

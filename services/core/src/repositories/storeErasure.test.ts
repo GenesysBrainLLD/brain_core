@@ -26,6 +26,7 @@ import { runStageThree } from '../ingest/document/stageThree.ts';
 import { API_KEY_NAME_MAX, APP_NAME_MAX, recordTypes } from '../schema/index.ts';
 import { lexicalText, spaceKeyOf } from '../search/lexical.ts';
 import { updateApp } from './apps.ts';
+import { tagsOfIdentity } from './nameTags.ts';
 import { postgresError } from './postgresError.ts';
 import {
     ERASURE_COLUMNS, NOTHING_FOUND, eraseDocument, erasePerson, erasePersonRows, inCalls, narrowedOthers, reportsMerged, type ClearFormsRewrite, type FoundUnkeyed,
@@ -55,6 +56,8 @@ const STAGED = 'prj-erasure-stage';
 const FIRST_ERASURE = 'prj-erasure-first';
 const COMMITTED = 'prj-erasure-commit';
 const ROLES = 'prj-erasure-roles';
+/** A project whose records write a company's name, and a person's, as a place's. */
+const PLACED = 'prj-erasure-placed';
 /** Projects of the lock order, each a document of Bo's naming her in one passage: a commit first, a write between, a stage first. */
 const ORDER_A = 'prj-erasure-order-a';
 const ORDER_B = 'prj-erasure-order-b';
@@ -468,7 +471,7 @@ async function stagedDocument(project: string, documentId: string, rows: (tx: im
 /** The projects of the fixture, each with its Space and the base vocabulary's catalog. */
 const PROJECTS = [P, OTHER, THIRD, STAGED, FIRST_ERASURE, COMMITTED, ROLES, ORDER_A, ORDER_B, ORDER_C, ORDER_D, ROLE_VALUES, MAP, MARK_SAME, MARK_SAME_CONTROL,
     MARK_VERSION, MARK_FIRST, MARK_QUIET, LABEL_200, LABEL_190, BOUNDS, LATE, SUBJECTS, CATALOG, HELD, MAP_ORDER, DELETING, CATALOG_ONLY, KEYS_BELOW,
-    RECORD_COLUMNS, CATALOG_UNITS, SESSION_ONLY, AHEAD, COPIES];
+    RECORD_COLUMNS, CATALOG_UNITS, SESSION_ONLY, AHEAD, COPIES, PLACED];
 
 before(async () => {
     s = await createScratchDatabase();
@@ -1531,6 +1534,54 @@ test('every bound of a field the erasure rewrites holds for the rewritten value:
         passage: 20008, cells: 200, first: REDACTED, evidence: 2008, label: 208, keyless: true, subjects: 15, role: 208, role_label: 208,
     });
     assert.equal(await named(BOUNDS, Za), 0);
+});
+
+// @lesson -- red with a record's subjects told by their tags' text alone (storeErasure.ts, isSubject, subjectsAsPlaces): a record she shared with a
+// company that a card's line had first shown as a place went whole, the company's part with it.
+test('@lesson a record that writes a company or a person as a place stays where the registry holds them so, in its tags or as a participant alone; one whose place is a place\'s, or nobody\'s, goes', async () => {
+    const placed = (c: string) => `[LOCATION_${c.repeat(8)}]`;
+    const [company, person, inPart, place, elsewhere] = ['d1', 'd2', 'd3', 'd4', 'd5'].map(placed) as [string, string, string, string, string];
+    const held = (project: string, tag: string, type: string, partsOnly = false) => s.sql`INSERT INTO core.entity_identity ${s.sql({
+        project_id: project, entity_id: tag.slice(-17, -1), entity_class: 'name', entity_type: type, commitment: tag.slice(-17, -1).repeat(4), parts_only: partsOnly })}`;
+    await held(PLACED, AVERY, 'PERSON');
+    await held(PLACED, company, 'ORGANIZATION');
+    await held(PLACED, person, 'PERSON');
+    await held(PLACED, inPart, 'ORGANIZATION', true);
+    await held(PLACED, place, 'LOCATION');
+    await held(PLACED, ORG, 'LOCATION');
+    await held(OTHER, elsewhere, 'ORGANIZATION');
+    const avery = placed('a1');
+    // Each record's other name, as its tags write it, and whether it is a participant of it.
+    const records = {
+        company: { tags: [company], roles: [company] }, person: { tags: [person], roles: [] }, inPart: { tags: [inPart], roles: [inPart] },
+        participant: { tags: [], roles: [company] }, organization: { tags: [ORG], roles: [ORG] },
+        place: { tags: [place], roles: [place] }, elsewhere: { tags: [elsewhere], roles: [elsewhere] }, herself: { tags: [avery], roles: [avery] },
+    };
+    const ids = Object.fromEntries(Object.keys(records).map((name, i) => [name, memoryId(`c${i}`)]));
+    const evidence = (who: string, tags: readonly string[]) => `${[who, ...tags].join(' and ')} confirmed the fit-out for stand B.`;
+    await s.sql.begin(async (tx) => {
+        await tx`INSERT INTO core.documents ${tx({ project_id: PLACED, cluster_id: SPACE, document_id: MEETING, owner_kind: 'subject', owner_id: WRITER,
+            source_doc: `pdf_${'3'.repeat(16)}`, ...atThirdStage })}`;
+        await tx`INSERT INTO core.passages ${tx({ project_id: PLACED, space_key: spaceKeyOf(PLACED, SPACE), document_id: MEETING, version: 1, ordinal: 1, page: 1, is_table: false,
+            text: `${AVERY} confirmed it.`, tags: [AVERY] })}`;
+        await recordsWrite(tx, PLACED, MEETING);
+        for (const [name, r] of Object.entries(records)) {
+            await tx`INSERT INTO core.memories ${tx({ project_id: PLACED, cluster_id: SPACE, memory_id: ids[name], owner_kind: 'subject', owner_id: WRITER,
+                memory_type: 'event', type_version: 1, document_id: MEETING, document_version: 1, source_fingerprint: F, passage_ordinal: 1, erasure_mark: 0,
+                evidence: evidence(AVERY, r.tags), tags: [AVERY, ...r.tags], tier3_ns: recordsNs(PLACED, MEETING) })}`;
+            for (const [i, participant] of [AVERY, ...r.roles].entries()) {
+                await tx`INSERT INTO core.record_participants ${tx({ project_id: PLACED, cluster_id: SPACE, memory_id: ids[name], ordinal: i + 1, participant, role: 'party' })}`;
+            }
+        }
+    });
+    const report = await erasePerson(s.db, { projectId: PLACED, tags: tagsOfIdentity('PERSON', HER_ID), erasureKeys: [], pieceKeys: [] }, rewriteClear);
+    const left = await s.sql<{ memory_id: string; evidence: string; tags: string[]; participants: string[] }[]>`SELECT memory_id, evidence, tags, ARRAY(
+        SELECT p.participant FROM core.record_participants p WHERE p.project_id = m.project_id AND p.memory_id = m.memory_id) AS participants
+        FROM core.memories m WHERE project_id = ${PLACED} ORDER BY memory_id`;
+    assert.deepEqual(left.map((r) => [r.memory_id, r.evidence, r.tags, r.participants]),
+        (['company', 'person', 'inPart', 'participant', 'organization'] as const).map((name) => [ids[name], evidence(REDACTED, records[name].tags), records[name].tags, records[name].roles]));
+    assert.deepEqual([report.deleted.records, report.rewritten.records], [3, 5]);
+    for (const tag of [AVERY, avery]) assert.equal(await named(PLACED, tag), 0, tag);
 });
 
 test('a record that keeps another subject, a person or an organization, stays, her written [REDACTED]; one whose other names are a place or an e-mail address goes', async () => {
