@@ -22,7 +22,7 @@ import { boundOf, deleteDocuments, documentsWalked, heldWithBinders } from './st
 import { NOTHING_TAKEN, caughtUp, retireDerived, walkCounting, walkOf, type Behind } from './derivedAnswers.ts';
 import { tagEntity } from './clearMaterial.ts';
 import { instant } from './administration.ts';
-import { upkeepAsk, WRITER_TAKEN } from './upkeep.ts';
+import { askUpkeep, upkeepAsk, WRITER_TAKEN } from './upkeep.ts';
 import { mintedOwner } from './changeOwners.ts';
 import { readWriterLeft, WRITER_PARTS, WRITER_ROOTS } from './writerRows.ts';
 
@@ -271,21 +271,14 @@ export const SPACE_ROWS: { readonly [table: string]: Rows<SpaceKey> } = {
 
 /**
  * The rows of a project its Spaces' deletions leave, deleted once its Spaces are gone, each table before every table it names, so that no step's cascade
- * reaches another table's rows: its keys and its apps, its audit, its identities, its closing grants of a type, the names kept past their Spaces and the
- * archives, its catalog and its vocabulary, its namespaces of no Space. projectDeletion.test.ts holds the list to the catalog's keys from core.projects.
+ * reaches another table's rows: its keys, its audit, its identities, its closing grants of a type, the names kept past their Spaces and the archives,
+ * its catalog and its vocabulary, its namespaces of no Space, its apps and their end users. projectDeletion.test.ts holds the list to the catalog's keys
+ * from core.projects.
  */
 export const PROJECT_ROWS: { readonly [table: string]: Rows<string> } = {
     api_keys: {
         left: sql`EXISTS (SELECT 1 FROM core.api_keys o WHERE o.project_id = p.project_id)`,
         purged: (id, n) => sql`DELETE FROM core.api_keys x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.api_keys o WHERE o.project_id = ${id} LIMIT ${n}))`,
-    },
-    end_users: {
-        left: sql`EXISTS (SELECT 1 FROM core.end_users o WHERE o.project_id = p.project_id)`,
-        purged: (id, n) => sql`DELETE FROM core.end_users x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.end_users o WHERE o.project_id = ${id} LIMIT ${n}))`,
-    },
-    apps: {
-        left: sql`EXISTS (SELECT 1 FROM core.apps o WHERE o.project_id = p.project_id)`,
-        purged: (id, n) => sql`DELETE FROM core.apps x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.apps o WHERE o.project_id = ${id} LIMIT ${n}))`,
     },
     audit_logs: {
         left: sql`EXISTS (SELECT 1 FROM core.audit_logs o WHERE o.project_id = p.project_id)`,
@@ -406,6 +399,15 @@ export const PROJECT_ROWS: { readonly [table: string]: Rows<string> } = {
     vocabulary_parts: {
         left: sql`EXISTS (SELECT 1 FROM core.vocabulary_parts o WHERE o.project_id = p.project_id)`,
         purged: (id, n) => sql`DELETE FROM core.vocabulary_parts x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.vocabulary_parts o WHERE o.project_id = ${id} LIMIT ${n}))`,
+    },
+    // Once no row of the project names one, in an index that keeps whoever wrote it (writerIndexes.ts): the step that takes them asks those indexes.
+    end_users: {
+        left: sql`EXISTS (SELECT 1 FROM core.end_users o WHERE o.project_id = p.project_id)`,
+        purged: (id, n) => sql`DELETE FROM core.end_users x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.end_users o WHERE o.project_id = ${id} LIMIT ${n}))`,
+    },
+    apps: {
+        left: sql`EXISTS (SELECT 1 FROM core.apps o WHERE o.project_id = p.project_id)`,
+        purged: (id, n) => sql`DELETE FROM core.apps x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.apps o WHERE o.project_id = ${id} LIMIT ${n}))`,
     },
 };
 
@@ -564,7 +566,8 @@ SELECT s.project_id AS "projectId", s.cluster_id AS "spaceId", s.purge_attempts 
 /**
  * A step of the project marked longest ago, due and not put off, FOR NO KEY UPDATE SKIP LOCKED, which a write holding it FOR KEY SHARE does
  * not stop, its put-off cleared and its upkeep owed as a Space's: a step of its first Space left; none, `rows` rows of the first table of
- * PROJECT_ROWS holding some; none, its row, its upkeep asked last. A failure after the take names the project (PurgeStepFailure).
+ * PROJECT_ROWS holding some, the indexes that keep an end user asked with those it takes; none, its row, its upkeep asked last. A failure after the
+ * take names the project (PurgeStepFailure).
  */
 export async function purgeProjectStep(db: Database, at: number, rows: number): Promise<PurgeStep | null> {
     let claim: Claim | null = null;
@@ -592,7 +595,9 @@ FROM p LEFT JOIN s ON true`);
             const table = taken.left === null ? undefined : PROJECT_ROWS[taken.left];
             if (taken.left !== null && table !== undefined) {
                 const purged = table.purged;
-                return { projectId: taken.projectId, spaceId: null, deleted: taken.left, rows: await rowsPurged(tx, purged(taken.projectId, rows)) };
+                const gone = await rowsPurged(tx, purged(taken.projectId, rows));
+                if (taken.left === 'end_users') await askUpkeep(tx, { roots: [WRITER_TAKEN.endUser], spaces: [] });
+                return { projectId: taken.projectId, spaceId: null, deleted: taken.left, rows: gone };
             }
             const upkeep = upkeepAsk({ roots: PROJECT_ROOTS, spaces: [] });
             const [gone] = await rowsOf<{ readonly purged: number }>(tx, sql`WITH gone AS (
@@ -612,9 +617,9 @@ SELECT (SELECT pg_catalog.count(*) FROM gone)::pg_catalog.int4 AS "purged", ${up
 
 /**
  * What a project's deletion writes, the upkeep's roots, asked at its last step: its row, whose delete reaches every table its steps and its
- * Spaces' emptied; the vocabulary's counts and parts, which its units' trigger counts down at each step's commit; and its apps' end users, who go with it.
+ * Spaces' emptied; and the vocabulary's counts and parts, which its units' trigger counts down at each step's commit.
  */
-const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts', WRITER_TAKEN.endUser];
+const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts'];
 
 /**
  * What an end user's deletion writes, the upkeep's roots, asked at its last step, newer than every step before it, or where one is put off: her row and what she
