@@ -24,6 +24,7 @@ import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../
 import {
     AT, laterDoubles, laterPorts, receive, stageKey, stageWorld, threadOf, throughStages, upkeepServed, type Received, type StageKey, type StageWorld, type StageWrite,
 } from '../repositories/testing/stageWorld.ts';
+import { WRITER_TAKEN } from '../repositories/upkeep.ts';
 import { UNTOLD } from '../masker/testing/untold.ts';
 import { kindOf, WRITER_KINDS } from '../schema/columns.ts';
 import * as schema from '../schema/index.ts';
@@ -184,6 +185,7 @@ test('an end user deleted: after the life of any request begun before, the worke
     assert.deepEqual({ ...diaryType }, { description: REDACTED, fields: [{ name: 'place', type: 'string', description: REDACTED, required: false }], created_by: null }, 'the type the other\'s record names, with none of the text her diary gave it');
     const requests = await s.sql`SELECT request_id, state, owner_kind, owner_id FROM core.person_requests WHERE project_id = ${w.projectId} ORDER BY request_id`;
     assert.deepEqual(requests.map((r) => [r.request_id.slice(4, 5), r.state, r.owner_kind, r.owner_id]), [['1', 'open', 'app_end_user', null], ['2', 'open', 'app_end_user', other.as.owner.id]], 'her request stays, who asked gone');
+    assert.equal((await s.sql`SELECT 1 FROM core.upkeep_asks WHERE kind = 'root' AND target = ${WRITER_TAKEN.endUser} AND asked > served`).length, 1, 'the indexes that may keep her asked');
     assert.ok(await upkeepServed(t, s) > 0, 'the upkeep served');
     await s.sql.unsafe('ANALYZE');
     assert.deepEqual(await statisticsHolding(s, [her.id, HER_WORD, diary.memoryId]), []);

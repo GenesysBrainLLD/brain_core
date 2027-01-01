@@ -27,10 +27,9 @@ const LEFTOVER_NAME = '_cc(new|old)[0-9]*$';
  */
 export const isLeftover = (x: SQL, i: SQL): SQL => sql`(NOT ${i}.indisvalid AND ${x}.relname::pg_catalog.text ~ ${sql.raw(`'${LEFTOVER_NAME}'`)})`;
 
-/** The names of those left in core, a Space's partitions' aside, whose own rebuild tidies them (spaceLexicons.ts), in a statement of the owner's (process/schema.ts). */
+/** The names of those left in core, in a statement of the owner's (process/schema.ts). */
 export const LEFTOVER_INDEXES = `SELECT x.relname AS name FROM pg_catalog.pg_class x JOIN pg_catalog.pg_index i ON i.indexrelid = x.oid
-    JOIN pg_catalog.pg_class t ON t.oid = i.indrelid
-WHERE t.relnamespace = 'core'::pg_catalog.regnamespace AND NOT t.relispartition AND x.relkind = 'i' AND NOT i.indisvalid AND x.relname ~ '${LEFTOVER_NAME}' ORDER BY 1`;
+WHERE x.relnamespace = 'core'::pg_catalog.regnamespace AND NOT i.indisvalid AND x.relname ~ '${LEFTOVER_NAME}' ORDER BY 1`;
 
 /** What a rebuild came to: the index rebuilt; gone since, its table or its own; or not begun, something it would wait for still there, or what one cut short left beside it. */
 export type IndexRebuild = 'rebuilt' | 'gone' | 'others_held' | 'leftover';

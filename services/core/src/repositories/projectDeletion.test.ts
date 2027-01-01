@@ -17,6 +17,7 @@ import { apiKeyWorld } from './testing/apiKeyWorld.ts';
 import { held } from './testing/held.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { laterDoubles, laterPorts, lockWaits, receive, stageKey, stageWorld, throughStages, WAITS, type StageWorld } from './testing/stageWorld.ts';
+import { WRITER_TAKEN } from './upkeep.ts';
 import { within } from '../../../../tools/tests/testing/within.ts';
 
 let s: ScratchDatabase;
@@ -284,7 +285,7 @@ test('every table the keys reach from a project but through its Spaces is taken 
 });
 
 /** The roots a project's deletion asks the upkeep of (deletions.ts, PROJECT_ROOTS). */
-const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts'];
+const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts', WRITER_TAKEN.endUser];
 
 /** The asks of each root of a project's deletion and of a Space's since the lesson emptied the asks, by root; none where none was made. */
 async function rootsAsked(): Promise<Record<string, number>> {

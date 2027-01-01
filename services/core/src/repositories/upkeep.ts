@@ -105,7 +105,7 @@ const anIndex = (ask: string): SQL => sql.raw(`(${ask}.kind = 'table' AND EXISTS
 /**
  * The due upkeep asked longest ago that no runner holds, taken under the lease `leaseId` to `at + leaseMs`, with the asks its run serves: the
  * count and the newest asking transaction its first claim read, kept by a claim after a put-off or a lease taken over; of an index, every ask made so
- * far, its rebuild waiting for none of their snapshots. No index while a runner holds another: of two rebuilds of one table at once Postgres ends the
+ * far, its rebuild begun after them all. No index while a runner holds another: of two rebuilds of one table at once Postgres ends the
  * one it finds waiting, as a deadlock, and leaves its index beside. The indexes' rows are locked to read that, so that of two runners that claim at once
  * the second reads what the first has taken. None where none is due.
  */
@@ -113,7 +113,7 @@ export async function claimUpkeep(db: Executor, at: number, leaseId: string, lea
     const [row] = await db.execute<{ kind: UpkeepClaim['kind']; target: string; index: boolean; asked: string; horizon: string; attempts: number }>(sql`UPDATE core.upkeep_asks a
     SET lease_id = ${leaseId}::pg_catalog.uuid, lease_expires_at = ${iso(at + leaseMs)}::pg_catalog.timestamptz,
         run_asked = CASE WHEN a.run_asked IS NULL OR ${anIndex('a')} THEN a.asked ELSE a.run_asked END,
-        run_horizon = CASE WHEN a.run_horizon IS NULL OR ${anIndex('a')} THEN a.horizon ELSE a.run_horizon END
+        run_horizon = COALESCE(a.run_horizon, a.horizon)
     WHERE (a.kind, a.target) = (SELECT d.kind, d.target FROM core.upkeep_asks d
         WHERE d.asked > d.served AND d.available_at <= ${iso(at)}::pg_catalog.timestamptz
             AND (d.lease_expires_at IS NULL OR d.lease_expires_at <= ${iso(at)}::pg_catalog.timestamptz)
@@ -208,8 +208,8 @@ export async function boundMaintenance(maintenance: Database, bounds: { readonly
 }
 
 /**
- * The upkeep `claim` holds, on the maintenance's client `maintenance`: a root's reach asked; an index rebuilt (indexRebuild.ts); once no snapshot older
- * than its asks is there, a table vacuumed by the upkeep's vacuum (UPKEEP_VACUUM), or a Space's words' index rebuilt and its two partitions so vacuumed;
+ * The upkeep `claim` holds, on the maintenance's client `maintenance`: a root's reach asked; once no snapshot older than its asks is there, an index
+ * rebuilt (indexRebuild.ts), a table vacuumed by the upkeep's vacuum (UPKEEP_VACUUM), or a Space's words' index rebuilt and its two partitions so vacuumed;
  * a table, an index or a Space gone since served; a lock held (55P03), a statement past its bound, or a transaction older than a Space's kept leftover
  * put off.
  */
@@ -218,7 +218,7 @@ export async function runUpkeep(maintenance: Database, claim: UpkeepClaim): Prom
         await askReach(maintenance, claim);
         return 'served';
     }
-    if (!claim.index && await snapshotsBefore(maintenance, claim.horizon)) return 'snapshot_held';
+    if (await snapshotsBefore(maintenance, claim.horizon)) return 'snapshot_held';
     try {
         if (claim.index) {
             const rebuild = await rebuildIndex(maintenance, claim.target);

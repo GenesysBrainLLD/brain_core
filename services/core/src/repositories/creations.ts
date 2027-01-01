@@ -139,20 +139,19 @@ export async function makeSpace(db: Database, made: SpaceMade, lasts: (ms: numbe
 export async function writeSpace(tx: Transaction, input: SpaceMade): Promise<Written> {
     const admin = administratorOf(tx, input.proof, input.projectId);
     const [row] = await orFailure(tx.execute<WriteRow & { readonly upkept: boolean }>(sql`WITH admin AS ${admin},
-upkept AS (SELECT ${UPKEPT} AS held),
 made AS (
     INSERT INTO core.clusters (project_id, cluster_id, cluster_name, description, created_by, creation_key_digest, creation_fingerprint)
-    SELECT ${input.projectId}, ${input.spaceId}, ${input.name}, ${input.description}, admin.subject, ${input.operation.keyDigest}, ${input.operation.fingerprint} FROM admin, upkept
-    WHERE NOT upkept.held AND NOT ${receipted('space', sql`admin.subject`, input.operation.keyDigest)}
+    SELECT ${input.projectId}, ${input.spaceId}, ${input.name}, ${input.description}, admin.subject, ${input.operation.keyDigest}, ${input.operation.fingerprint} FROM admin
+    WHERE NOT ${receipted('space', sql`admin.subject`, input.operation.keyDigest)}
     ON CONFLICT (created_by, creation_key_digest) WHERE creation_key_digest IS NOT NULL DO NOTHING
     RETURNING cluster_id, created_at
 ),
 ${keptAt('space', input.operation.keyDigest)}
 SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.cluster_id FROM made) AS made, (SELECT made.created_at FROM made) AS created_at,
-    (SELECT held FROM upkept) AS upkept, pg_catalog.set_config('lock_timeout', ${String(LOCK_WAIT_MS)}, true) AS waits`));
-    if (row?.admitted === true && row.upkept) throw new CreationFailure(LOCK_REFUSED);
+    ${UPKEPT} AS upkept, pg_catalog.set_config('lock_timeout', ${String(LOCK_WAIT_MS)}, true) AS waits`));
     const written = writtenOf(row);
     if (written.kind === 'created') {
+        if (row!.upkept) throw new CreationFailure(LOCK_REFUSED);
         await insertEpochWrap(tx, { projectId: input.projectId, clusterId: input.spaceId, epoch: 0, keyId: input.epochKey.keyId, ciphertext: input.epochKey.ciphertext });
     }
     return written;

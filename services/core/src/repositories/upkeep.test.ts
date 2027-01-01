@@ -707,6 +707,29 @@ test('of the indexes one is claimed at a time, by however many runners at once, 
     await s.sql`UPDATE core.upkeep_asks SET served = asked, lease_id = NULL, lease_expires_at = NULL, run_asked = NULL, run_horizon = NULL`;
 });
 
+// @lesson -- red with the indexes' rows read and not locked (upkeep.ts, claimUpkeep, FOR UPDATE): a runner that claimed while another's claim was not committed read no lease there, and
+// took a second index.
+test('of two runners that claim an index at once the second waits for the first\'s claim, and takes none', WAITS, async (t) => {
+    const at = Date.now();
+    await s.sql`UPDATE core.upkeep_asks SET served = asked`;
+    for (const index of ['audit_logs_pk', 'cluster_members_pk']) await askedTable(index);
+    let claimedFirst!: (claim: UpkeepClaim | null) => void;
+    const first = new Promise<UpkeepClaim | null>((resolve) => { claimedFirst = resolve; });
+    let commit!: () => void;
+    const committed = new Promise<void>((resolve) => { commit = resolve; });
+    const claiming = s.db.transaction(async (tx) => {
+        claimedFirst(await claimUpkeep(tx, at, randomUUID(), 60_000));
+        await committed;
+    });
+    assert.equal((await first)?.target, 'audit_logs_pk');
+    const second = claimUpkeep(s.db, at, randomUUID(), 60_000);
+    await lockWaits(t, s, 1, 'the second claim, on the first\'s', second);
+    commit();
+    await claiming;
+    assert.equal(await second, null);
+    await s.sql`UPDATE core.upkeep_asks SET served = asked, lease_id = NULL, lease_expires_at = NULL, run_asked = NULL, run_horizon = NULL`;
+});
+
 // @lesson -- red with an index rebuilt beside what a rebuild cut short left (indexRebuild.ts, rebuildIndex, isLeftover): each further cut leaves one more, of the index's whole size; red
 // with a put-off that ends the ask, or that keeps an index whose leftover is gone.
 test('an index beside which a rebuild cut short left another is put off, nothing more made, and rebuilt once that is gone', WAITS, async (t) => {

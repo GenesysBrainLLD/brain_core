@@ -100,8 +100,8 @@ const LOCK_KEY = "pg_catalog.hashtext('genesysbrain schema')";
 const LEFTOVER_WAIT = '2s';
 
 /**
- * Each index a rebuild cut short left beside another (repositories/indexRebuild.ts) dropped, no write of its table held; one that what is running
- * holds longer than LEFTOVER_WAIT, or that is gone by then, passed over: a start waits for no upkeep and never fails for one.
+ * Each index a rebuild cut short left beside another (repositories/indexRebuild.ts) dropped, no write of its table held; one whose drop is refused, what
+ * is running holding its table past LEFTOVER_WAIT above all, left to the next start: a start waits for no upkeep and never fails for one.
  */
 async function leftoversDropped(installer: Installer): Promise<void> {
     const left = await installer.rows<{ readonly name: string }>(LEFTOVER_INDEXES);
@@ -109,15 +109,10 @@ async function leftoversDropped(installer: Installer): Promise<void> {
     await installer.run(`SET lock_timeout = '${LEFTOVER_WAIT}'`);
     for (const { name } of left) {
         // A name of Postgres's own making, of a name of the schema's: nothing in it to quote but what the quotes hold.
-        await installer.run(`DROP INDEX CONCURRENTLY IF EXISTS core."${name}"`).catch((error: unknown) => {
-            if (!PASSED_OVER.has(failureCode(error) ?? '')) throw error;
-        });
+        await installer.run(`DROP INDEX CONCURRENTLY IF EXISTS core."${name}"`).catch(() => undefined);
     }
     await installer.run('RESET lock_timeout');
 }
-
-/** What passes a leftover over: its table held past the wait, and its name another's by then. */
-const PASSED_OVER: ReadonlySet<string> = new Set(['55P03', '42704', '42P01']);
 
 /**
  * The tree's schema on the installer's database: made where it holds neither the schema nor a mark; kept; or evolved; the service's

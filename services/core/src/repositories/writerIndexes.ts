@@ -51,7 +51,7 @@ INSERT INTO core.upkeep_asks AS a (kind, target, horizon, available_at)
 SELECT DISTINCT 'table', x.relname::pg_catalog.text, ${claim.horizon}::pg_catalog.int8, ${dueAt(claim.at)} FROM reached r
 JOIN pg_catalog.pg_class t ON t.oid = r.rel JOIN pg_catalog.pg_index i ON i.indrelid = t.oid JOIN pg_catalog.pg_class x ON x.oid = i.indexrelid
 JOIN says s ON s.tab = t.relname JOIN pg_catalog.pg_attribute c ON c.attrelid = t.oid AND c.attname = s.col
-WHERE t.relkind = 'r' AND NOT t.relispartition AND NOT ${isLeftover(sql`x`, sql`i`)} AND (c.attnum = ANY (i.indkey::pg_catalog.int2[])
+WHERE NOT ${isLeftover(sql`x`, sql`i`)} AND (c.attnum = ANY (i.indkey::pg_catalog.int2[])
     OR (i.indexprs IS NOT NULL AND EXISTS (SELECT 1 FROM pg_catalog.pg_depend d WHERE d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objid = x.oid
         AND d.refclassid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.refobjid = t.oid AND d.refobjsubid = c.attnum)))
 ORDER BY 2

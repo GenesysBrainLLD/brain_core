@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { is } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { connectDatabase, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
-import { kindOf } from '../schema/columns.ts';
+import { kindOf, WRITER_KINDS } from '../schema/columns.ts';
 import * as schema from '../schema/index.ts';
 import { createUpkeepRunner } from '../worker/upkeepRunner.ts';
 import { ACCOUNT_ROOTS } from './accountErasure.ts';
@@ -28,12 +28,12 @@ const declared = (kinds: readonly unknown[]): ReadonlySet<string> => new Set(Obj
     return columns.filter((column) => kinds.includes(kindOf(column))).map((column) => `${name}.${column.name}`);
 }));
 
-/** Every index of core, a Space's partitions' aside: its table, and the words of its key as its definition writes each part of it. */
-const indexes = async () => (await s.sql<Array<{ name: string; table: string; key: string[] }>>`SELECT x.relname AS name, t.relname AS table,
-        ARRAY(SELECT pg_catalog.pg_get_indexdef(x.oid, k, true) FROM pg_catalog.generate_series(1, i.indnkeyatts) AS k) AS key
+/** Every index of core: its table, whether that is parted or a part, whether the index is valid, and the words of its key as its definition writes each part of it. */
+const indexes = async () => (await s.sql<Array<{ name: string; table: string; parted: boolean; valid: boolean; key: string[] }>>`SELECT x.relname AS name, t.relname AS table,
+        t.relkind = 'p' OR t.relispartition AS parted, i.indisvalid AS valid, ARRAY(SELECT pg_catalog.pg_get_indexdef(x.oid, k, true) FROM pg_catalog.generate_series(1, i.indnkeyatts) AS k) AS key
     FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class x ON x.oid = i.indexrelid JOIN pg_catalog.pg_class t ON t.oid = i.indrelid
-    WHERE t.relnamespace = 'core'::pg_catalog.regnamespace AND t.relkind = 'r' AND NOT t.relispartition ORDER BY 1`)
-    .map(({ name, table, key }) => ({ name, table, words: key.flatMap((part) => part.match(/[a-z_][a-z0-9_]*/g) ?? []) }));
+    WHERE t.relnamespace = 'core'::pg_catalog.regnamespace ORDER BY 1`)
+    .map(({ key, ...index }) => ({ ...index, words: key.flatMap((part) => part.match(/[a-z_][a-z0-9_]*/g) ?? []) }));
 
 /** The asks the database holds, each with how many of it were asked and served: a target by its kind and its name. */
 const asks = async () => new Map((await s.sql<Array<{ kind: string; target: string; asked: number; served: number }>>`SELECT kind, target, asked::int AS asked, served::int AS served
@@ -62,14 +62,16 @@ for (const [whose, mark, kinds, own] of [
     ['an app\'s end user', WRITER_TAKEN.endUser, ['owner', 'end_user'], 'end_users'],
 ] as const) {
     // @lesson -- red with an index whose key may hold the writer left out (writerIndexes.ts, askWriterIndexes, TAKEN), an expression's or one added since among them, or with one
-    // asked of a table no such deletion takes rows from.
+    // asked of a table no such deletion takes rows from; and red with what a rebuild cut short left asked too, which a rebuild of its own would make valid for good.
     test(`where ${whose} is taken, every index whose key reads a column that may hold one is asked and rebuilt once, one added since among them, of the tables the deletion takes rows from and of no other`, WAITS, async (t) => {
         await forgotten();
         await s.sql.unsafe('CREATE INDEX lesson_added_idx ON core.memories (memory_type, owner_id)');
         await s.sql.unsafe('CREATE INDEX lesson_expression_idx ON core.documents ((pg_catalog.md5(owner_id)))');
-        t.after(() => s.sql.unsafe('DROP INDEX core.lesson_added_idx, core.lesson_expression_idx'));
+        await s.sql.unsafe('CREATE INDEX lesson_cut_idx_ccnew ON core.memories (owner_id)');
+        await s.sql`UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'core.lesson_cut_idx_ccnew'::pg_catalog.regclass`;
+        t.after(() => s.sql.unsafe('DROP INDEX core.lesson_added_idx, core.lesson_expression_idx, core.lesson_cut_idx_ccnew'));
         const holds = declared(kinds);
-        const reading = (await indexes()).filter(({ table, words }) => words.some((word) => holds.has(`${table}.${word}`)));
+        const reading = (await indexes()).filter(({ table, valid, words }) => valid && words.some((word) => holds.has(`${table}.${word}`)));
         const files = async () => new Map((await s.sql<Array<{ name: string; file: string }>>`SELECT relname AS name, pg_catalog.pg_relation_filenode(oid)::text AS file FROM pg_catalog.pg_class
             WHERE relnamespace = 'core'::pg_catalog.regnamespace AND relkind = 'i'`).map(({ name, file }) => [name, file]));
         const before = await files();
@@ -79,7 +81,7 @@ for (const [whose, mark, kinds, own] of [
         const names = await asked();
         const tables = new Set((await indexes()).filter(({ name }) => names.includes(name)).map(({ table }) => table));
         assert.deepEqual(names, reading.filter(({ table }) => tables.has(table)).map(({ name }) => name), 'every one of a table asked, by its own definition');
-        for (const table of ['documents', 'memories', 'ingest_jobs', 'conversations', own]) assert.ok(tables.has(table), `${table}: a table the deletion takes rows from`);
+        for (const table of ['documents', 'memories', 'ingest_jobs', 'conversations', 'vocabulary_counts', own]) assert.ok(tables.has(table), `${table}: a table the deletion takes rows from`);
         for (const table of ['audit_logs', 'projects', 'cluster_members', 'api_keys']) assert.ok(!tables.has(table), `${table}: a table it leaves`);
         assert.deepEqual(['lesson_added_idx', 'lesson_expression_idx'].filter((name) => !names.includes(name)), [], 'the two added since');
         assert.deepEqual([...await asks()].filter(([, [n, served]]) => n !== served), [], 'every ask served');
@@ -121,6 +123,11 @@ test('the worker\'s start asks the indexes of a writer a release before took, on
     await left(['documents', 'end_users']);
     await started();
     assert.ok((await asked()).includes('end_users_pk') && !(await asked()).includes('logout_epochs_pk'), 'an end user\'s indexes alone');
+    await forgotten();
+    // A project's deletion, whose apps' end users went with it.
+    await left(['projects']);
+    await started();
+    assert.ok((await asked()).includes('end_users_pk') && !(await asked()).includes('logout_epochs_pk'), 'an end user\'s indexes alone');
     const once = await asks();
     await left(ACCOUNT_ROOTS);
     await started();
@@ -135,6 +142,15 @@ test('the worker\'s start asks the indexes of a writer a release before took, on
     await left(ACCOUNT_ROOTS);
     await Promise.all([1, 2, 3, 4].map(() => askWritersTakenBefore(s.db)));
     assert.deepEqual(await marks(), [['root:writer_account', [1, 0]], ['root:writer_end_user', [1, 1]]]);
+});
+
+// @lesson -- red with an index that may hold a writer on a table in parts, as a Space's are: its upkeep is its Space's (spaceLexicons.ts), and the index of the whole, which has no file of
+// its own, is no index that the upkeep rebuilds (upkeep.ts, anIndex).
+test('no index of a table in parts, nor of a part, reads a column that may hold a writer', async () => {
+    const holds = declared(Object.values(WRITER_KINDS).flat());
+    const all = await indexes();
+    assert.ok(all.some(({ parted }) => parted), 'the control: there are such tables');
+    assert.deepEqual(all.filter(({ parted, table, words }) => parted && words.some((word) => holds.has(`${table}.${word}`))), []);
 });
 
 // @lesson -- red with an index or a table of the schema named as a rebuild names what it leaves, or too long for the name it would leave (indexRebuild.ts, isLeftover), or a table named as a

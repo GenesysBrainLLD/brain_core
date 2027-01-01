@@ -95,6 +95,9 @@ export async function foreignIn(read: () => Promise<readonly CatalogObject[]>, i
     return found.length === 0 ? found : foreignObjects(await read(), isLive);
 }
 
+/** A name for a scratch database of this process's. Drawn by randomInt, which the two worlds' seeded draws leave the machine's (tools/sealed/testing/twoWorlds.ts): each world its own. */
+const scratchName = (): string => `${SCRATCH_PREFIX}${process.pid}_${randomInt(0x1_0000_0000).toString(16).padStart(8, '0')}`;
+
 /**
  * The roles a suite gave its database's name that nothing depends on any more, dropped: the delivered service role, which every Space made
  * in the cluster while it is there grants to (services/core/db/space_lexicon.sql), so that it goes with the last database that held a grant.
@@ -159,8 +162,7 @@ function repositoriesClient(url: string, which: 'scratch' | 'product'): { db: Da
  */
 export async function createScratchDatabase(options: { install?: boolean; client?: 'scratch' | 'product' } = {}): Promise<ScratchDatabase> {
     const admin = postgres(maintenanceUrl(), { max: 1, onnotice: () => {} });
-    // Drawn by randomInt, which the two worlds' seeded draws leave the machine's (tools/sealed/testing/twoWorlds.ts): each world its own.
-    const name = `${SCRATCH_PREFIX}${process.pid}_${randomInt(0x1_0000_0000).toString(16).padStart(8, '0')}`;
+    const name = scratchName();
     let repositories: { db: Database; close: () => Promise<void> } | undefined;
     try {
         const foreign = await foreignIn(() => catalogObjects(admin), processIsLive);
@@ -206,4 +208,27 @@ export async function createScratchDatabase(options: { install?: boolean; client
         throw error;
     }
     return { db, name, sql: raw, drop };
+}
+
+/**
+ * A copy of the scratch database `s`, its relations under the same ids, as CREATE DATABASE makes one of a template: nobody may be connected to that meanwhile, so
+ * the sessions of `s` are ended, and its clients open others at their next statement.
+ */
+export async function twinOf(s: ScratchDatabase): Promise<Pick<ScratchDatabase, 'name' | 'sql' | 'drop'>> {
+    const admin = postgres(maintenanceUrl(), { max: 1, onnotice: () => {} });
+    const name = scratchName();
+    const sql = postgres(urlFor(name), { max: 2, onnotice: () => {} });
+    const drop = async () => {
+        await sql.end({ timeout: 5 });
+        await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+        await admin.end({ timeout: 5 });
+    };
+    try {
+        await admin`SELECT pg_catalog.pg_terminate_backend(pid) FROM pg_catalog.pg_stat_activity WHERE datname = ${s.name}`;
+        await admin.unsafe(`CREATE DATABASE "${name}" TEMPLATE "${s.name}"`);
+    } catch (error) {
+        await drop();
+        throw error;
+    }
+    return { name, sql, drop };
 }
