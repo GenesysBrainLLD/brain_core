@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PAGES, atMasking, documentsKept, ingestsAnswered, jobsOf, maskerGoneAt, problemOf, stateOf, versionsOf, type KeptPlan } from './testing/documents.ts';
 import { ok, personMakesAgent } from './testing/person.ts';
-import { DOCUMENT, LINE, fileOf, linesOf, numbers, planKept, planWritten, postsFrom, read, received, setting, stagesOf, staysOpen, type WholeDone } from './testing/wholeDocuments.ts';
+import { DOCUMENT, LINE, fileOf, linesOf, numbers, pagesConfirmed, planKept, planWritten, postsFrom, read, received, setting, stagesOf, type WholeDone } from './testing/wholeDocuments.ts';
 import { clientsWorld } from './testing/world.ts';
 
 // @lesson -- red with a document's pages sent alone whatever its line asks (apps/cli/src/commands/memories.ts): each is a version of its own, read as
@@ -52,7 +52,7 @@ test('@lesson a document sent whole is one version: read once its last page has 
 
 // @lesson -- red with the version minted at a run's own start and not kept in the plan: the run again opens a version of its own, which holds
 // the pages left alone or every page anew, the version of the run before left open, its pages written and never read. And red with a stop that says
-// nothing of the version it leaves open (apps/cli/src/commands/memories.ts, sayLeftOpen): only the page's own refusal was printed.
+// nothing of the pages that went (apps/cli/src/commands/memories.ts, sayConfirmed): only the page's own refusal was printed.
 test('@lesson a run of a document sent whole that stops -- refused, by a signal, killed before the core has its page and after -- leaves the plan that holds its version, and the runs after it complete that version, no page sent twice where its stop is known, none lost', async (t) => {
     // By an agent's key, as the others by a person's session: the plan is its writer's either way.
     const world = await clientsWorld(t);
@@ -65,7 +65,7 @@ test('@lesson a run of a document sent whole that stops -- refused, by a signal,
     assert.equal(refused.status, 7, refused.stdout + refused.stderr);
     const { plan } = planKept(world);
     assert.deepEqual([plan.version?.pages, plan.stop?.page, plan.stop?.version], ['1-5', 2, plan.version], 'the version, and the stop of it');
-    assert.ok(linesOf(refused).includes(staysOpen(1, 5, plan.sourceDoc)), refused.stderr);
+    assert.ok(linesOf(refused).includes(pagesConfirmed(1, 5, plan.sourceDoc)), refused.stderr);
     assert.deepEqual(await received(world, projectId), [plan.version!.id]);
     // By a signal while page three is with the masker, its answer not waited for: the page is sent again as it was, whichever the core has.
     const signalled = world.start([...LINE, file, '--whole'], agent);
@@ -75,7 +75,7 @@ test('@lesson a run of a document sent whole that stops -- refused, by a signal,
     unhook();
     await three;
     assert.deepEqual([interrupted.status, problemOf(interrupted).document?.page], [130, 3], interrupted.stdout + interrupted.stderr);
-    assert.ok(linesOf(interrupted).includes(staysOpen(2, 5, plan.sourceDoc)), interrupted.stderr);
+    assert.ok(linesOf(interrupted).includes(pagesConfirmed(2, 5, plan.sourceDoc)), interrupted.stderr);
     assert.deepEqual([planKept(world).plan.version, planKept(world).plan.stop?.page], [plan.version, 3], 'the same version');
     // Killed as page four is about to be sent, page three with the core: the stop stands at page three, which is sent again as it was.
     const before = world.h.answered.length;
@@ -166,10 +166,7 @@ test('@lesson a plan whose version does not hold together with the document is r
         ['its stop of a list of its own', holds, (p) => { p.stop!.version = { id: p.version!.id, pages: '2-3' }; }],
         ['its stop of none', holds, (p) => { p.stop!.version = null; }],
         ['its stop closing one', holds, (p) => { p.stop!.closes = other.id; }],
-        ['the version its stop names not its own', holds, (p) => { delete p.version; delete p.quietSince; }],
-        ['no instant since when it is quiet', reads, (p) => { delete p.quietSince; }],
-        ['that instant no date', reads, (p) => { p.quietSince = 'TEST-yesterday'; }],
-        ['that instant in a plan with no version', reads, (p) => { delete p.version; p.stop!.version = null; }],
+        ['the version its stop names not its own', holds, (p) => { delete p.version; }],
         ['a member more in it', later, (p) => { Object.assign(p.version!, { zone: 'TEST-zone' }); }],
     ];
     for (const [what, why, edit] of cases) {

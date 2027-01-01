@@ -1,26 +1,26 @@
-// A version that a run of `gb memories ingest --document <path> --whole` left open (apps/cli/src/commands/memories.ts), on the real CLI and core: who may go
-// on with it, and what the CLI says to whoever may not. Another key of the app completes it; a page sent alone is refused while it is open, and what `gb` says to do
-// is a line it takes; and once it has ended -- a newer version came, its document was deleted, or a week passed -- no run completes it, and none takes for ended one
-// that nothing says is (testing/wholeDocuments.ts, as wholeDocuments.test.ts).
+// A version that a run of `gb memories ingest --document <path> --whole` left short of its last page (apps/cli/src/commands/memories.ts), on the real CLI and core:
+// who may go on with it, and what the CLI says to whoever may not. Another key of the app completes it; a page sent alone is refused while it is open, and what `gb`
+// says to do is a line it takes; and where it is over -- a newer edition came, a page sent alone closed it, or a week went by -- a run again stops at the first page
+// that the core takes into no version, and the same line sends the file anew (testing/wholeDocuments.ts, as wholeDocuments.test.ts). Which versions are over is the
+// core's to say (services/core/src/repositories/documentReceipt.test.ts, documentStageEnds.test.ts).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { endHeldPastHorizon } from '../../services/core/src/repositories/documentStages.ts';
 import { sweepIngestJobs } from '../../services/core/src/repositories/ingestJobs.ts';
 import { eraseDocument } from '../../services/core/src/repositories/storeErasure.ts';
 import { HELD_PAGE_HORIZON_MS } from '../../services/core/src/worker/ingestWorker.ts';
-import { OPEN_VERSION_LASTS_MS } from '../../apps/cli/src/commands/memories.ts';
-import { exportClientKey, generateClientKey } from '../../packages/client/src/index.ts';
-import { GenesysBrainError } from '../../packages/sdk/src/index.ts';
+import { generateClientKey } from '../../packages/client/src/index.ts';
+import type { Credential } from '../../packages/sdk/src/index.ts';
 import { PAGES, atMasking, documentsKept, ingestsAnswered, jobsOf, maskerGoneAt, problemOf, versionsOf, type KeptPlan } from './testing/documents.ts';
 import { ok, personMakesAgent, signedInAgain } from './testing/person.ts';
-import { DOCUMENT, LINE, fileOf, linesOf, numbers, planKept, planWritten, postsFrom, read, received, setting, staysOpen, type WholeDone } from './testing/wholeDocuments.ts';
-import { PERSON, clientsWorld, type GbOptions } from './testing/world.ts';
+import { DOCUMENT, LINE, fileOf, linesOf, numbers, pagesConfirmed, planKept, postsFrom, read, received, setting, type WholeDone } from './testing/wholeDocuments.ts';
+import { PERSON, clientsWorld, type CliRun } from './testing/world.ts';
 
-// @lesson -- red with a job that the core does not show a key taken for one that has ended (apps/cli/src/commands/memories.ts, endedWithoutItsPages):
-// another key's of the app is answered so, and the app's own version is refused its last pages.
+// @lesson -- red with the plan of a version one key's alone (apps/cli/src/commands/memories.ts, writerOf): another key of the app sends the file as another
+// document, and the first key's version waits for its last pages.
 test('@lesson another key of the app completes the version that the first one left open, by the app\'s plan', async (t) => {
     const world = await clientsWorld(t);
     const { agent, projectId } = await personMakesAgent(world);
@@ -39,7 +39,7 @@ test('@lesson another key of the app completes the version that the first one le
     assert.deepEqual(await read(world, projectId, plan.sourceDoc), { version: 1, pages: [1, 2, 3] });
 });
 
-// @lesson -- red with a stop at a page that another key sent told as any other (apps/cli/src/commands/memories.ts, sayLeftOpen): to run the line again, which the core refuses
+// @lesson -- red with a stop at a page that another key sent told as any other (apps/cli/src/commands/memories.ts, sayConfirmed): to run the line again, which the core refuses
 // again, beside the word that only the other key resumes it.
 test('@lesson a run stopped at a page that another key of the app sent, and was killed before it kept it, is told to resume with that key, and not to run its line again; that key completes the version', async (t) => {
     const world = await clientsWorld(t);
@@ -58,7 +58,7 @@ test('@lesson a run stopped at a page that another key of the app sent, and was 
     const second = join(world.home, 'second.env');
     ok(await world.gb(['--admin', 'keys', 'create', '--operations', 'ingest', '--out', second]), 'a second key of the app, in a file');
     const other = await world.gb([...LINE, file, '--whole'], { env: { GB_CREDENTIALS: second } });
-    assert.deepEqual([problemOf(other).code, problemOf(other).document?.page, /resume the document with that key/u.test(other.stderr), other.stderr.includes('stays open')],
+    assert.deepEqual([problemOf(other).code, problemOf(other).document?.page, /resume the document with that key/u.test(other.stderr), other.stderr.includes('pages confirmed')],
         ['memory_id_taken', 2, true, false], other.stderr);
     const again = await world.gb([...LINE, file, '--whole'], agent);
     assert.deepEqual([again.status, numbers(again), await jobsOf(world, projectId)], [0, [1, 2, 3], 3], again.stdout + again.stderr);
@@ -76,7 +76,7 @@ test('@lesson a page sent alone while a version is open is refused with a line t
         const file = fileOf(s, PAGES, DOCUMENT);
         const back = maskerGoneAt(world, world.calls.mask + 2);
         const stopped = await world.gb([...LINE, file, '--whole'], as);
-        assert.deepEqual([stopped.status, linesOf(stopped).includes(staysOpen(1, 3))], [7, true], stopped.stderr);
+        assert.deepEqual([stopped.status, linesOf(stopped).includes(pagesConfirmed(1, 3))], [7, true], stopped.stderr);
         back();
         return file;
     };
@@ -104,9 +104,10 @@ test('@lesson a page sent alone while a version is open is refused with a line t
 });
 
 // @lesson -- red with that step said alike of a file that does not name its document (apps/cli/src/commands/memories.ts, pastOpenVersion): sent
-// whole it is a document of its own, the pages admitted before the stop left beside it; with its plan forgotten, which alone holds the id; and with
-// its stop kept there: once the open version was complete, the run again sent the pages left alone, and its first page was read no more, exit 0.
-test('@lesson a version opened, under its id, on a document whose file names none: the pages left are refused with the id to put in the file, and the plan keeps that id alone, so that a run again sends every page', async (t) => {
+// whole it is a document of its own, the pages admitted before the stop left beside it; with nothing said of the pages that go again; with its plan
+// forgotten, which alone holds the id; and with its stop kept there: once the open version was complete, the run again sent the pages left alone, and
+// its first page was read no more, exit 0.
+test('@lesson a version opened, under its id, on a document whose file names none: the pages left are refused with the id to put in the file and how many pages go again, and the plan keeps that id alone, so that a run again sends every page', async (t) => {
     const s = await setting(t);
     const { world, as, projectId } = s;
     const file = fileOf(s, PAGES);
@@ -119,13 +120,14 @@ test('@lesson a version opened, under its id, on a document whose file names non
     away();
     const refused = await world.gb([...LINE, file], as);
     const said = JSON.parse(refused.stdout) as { readonly code: string; readonly nextStep: string };
-    assert.deepEqual([said.code, said.nextStep.includes(`put "sourceDoc": "${stopped.sourceDoc}" in it, or its pages are a new document's, and run this line with --whole: `)], ['version_open', true], said.nextStep);
+    assert.deepEqual([said.code, said.nextStep.includes(`put "sourceDoc": "${stopped.sourceDoc}" in it, or its pages are a new document's, and run this line with --whole: `),
+        said.nextStep.endsWith(' Either way all 3 pages of this file are sent, the 1 that had gone among them.')], ['version_open', true, true], said.nextStep);
     assert.equal(documentsKept(world).length, 2, 'its plan kept, beside the open version\'s');
     // The first way: the open version completed, four pages of it, and then this line, whose three pages take their places.
     const worker = await world.worker(t);
     ok(await world.gb([...LINE, elsewhere, '--whole'], as), 'the line that completes it');
     const alone = await world.gb([...LINE, file], as);
-    assert.match(alone.stderr, new RegExp(`^gb: resuming ${stopped.sourceDoc} by the plan of `, 'mu'), 'under the id, and from no page');
+    assert.match(alone.stderr, new RegExp(`^gb: resuming ${stopped.sourceDoc} from its first page by the plan of .*: a page that the core has by it is not written twice$`, 'mu'));
     assert.deepEqual(ok<WholeDone>(alone, 'and then the line refused').pages.map((page) => page.number), [1, 2, 3]);
     await worker.settled();
     const lecture = await world.h.scratch.sql<Array<{ page: number }>>`SELECT page FROM core.passages WHERE project_id = ${projectId} AND text LIKE '%lecture%'`;
@@ -141,174 +143,176 @@ test('@lesson a version opened, under its id, on a document whose file names non
     assert.deepEqual([version?.pages, (await read(world, projectId, stopped.sourceDoc)).pages], ['1-3', [1, 2, 3]]);
 });
 
-// @lesson -- red with a version completed by the pages its stop left, whatever became of those before it (apps/cli/src/commands/memories.ts,
-// endedWithoutItsPages): past its week the document is read without its first page, exit 0; under a newer version its pages are read by nobody. And red
-// with the same of a run killed before it wrote a stop: its line printed the version whole, exit 0, its pages read by nobody, and forgot its plan.
-test('@lesson a version whose first pages have ended -- a week passed with none of its own, its jobs kept or no longer, a newer version came, or its document was deleted -- is completed by no run: refused before any page, with what to do, which sends every page as a newer version', async (t) => {
+/** What the same line does next where its version is over. */
+const SENT_ANEW = 'Where this file is the edition to be read, run the same line again: it sends every page of the file, as a newer edition of the document.';
+
+/** A run of a file of three pages whose version is over, ended at its page `page`: refused, exit 1, in the words that say so. */
+function assertOver(run: CliRun, sourceDoc: string, page: number): void {
+    const said = JSON.parse(run.stdout) as { readonly code: string; readonly title: string; readonly detail: string; readonly nextStep: string };
+    assert.deepEqual([run.status, said.code, said.title, said.detail, said.nextStep], [1, 'document_incomplete', 'The version of the document that this file had begun is over',
+        `a newer edition of ${sourceDoc} came, or a week went by before the last page of this one: nobody reads what was sent of it, up to page ${page} of 3, and no page after that was sent`, SENT_ANEW],
+    run.stdout + run.stderr);
+    assert.ok(linesOf(run).includes(`gb: next step: ${SENT_ANEW}`) && !run.stderr.includes('pages confirmed'), run.stderr);
+}
+
+// @lesson -- red with a run that goes on past a page taken into no version (apps/cli/src/commands/memories.ts, versionOver): each page after it is masked, and paid for, for
+// nobody, and the line prints the document whole, exit 0. And red with its plan kept as it was, or forgotten where it alone holds the document's id: the same line is stopped
+// again, or makes a second document.
+test('@lesson a version that is over -- a week went by, its jobs kept or no longer, a newer edition came, a page sent alone closed it -- ends the run that goes on with it at the first page the core takes into no version, nothing sent after it; the same line, nothing removed by hand, then sends every page as a newer edition of the same document', async (t) => {
     const s = await setting(t);
-    const { world, projectId } = s;
+    const { world, projectId, spaceId } = s;
     let { as } = s;
     const worker = await world.worker(t);
-    const WEEK = 7 * 86_400_000;
-    /** A version left open at its second page, of a file that names its document or none. */
-    const leftOpen = async (sourceDoc?: string): Promise<string> => {
-        const file = fileOf(s, PAGES, sourceDoc);
-        const back = maskerGoneAt(world, world.calls.mask + 2);
-        assert.equal((await world.gb([...LINE, file, '--whole'], as)).status, 7);
-        back();
-        return file;
-    };
     /** A week and a day with no page of it: its page ended by the queue's own sweep, and the person signed in again. */
     const weekPassed = async (): Promise<void> => {
-        world.h.clock.advance(WEEK + 86_400_000);
-        assert.equal((await endHeldPastHorizon(world.h.database.db, new Date(world.h.clock.now()), WEEK, 10)).found, 1);
+        world.h.clock.advance(HELD_PAGE_HORIZON_MS + 86_400_000);
+        assert.equal((await endHeldPastHorizon(world.h.database.db, new Date(world.h.clock.now()), HELD_PAGE_HORIZON_MS, 10)).found, 1);
         as = await signedInAgain(world);
     };
-    const refused = async (file: string, step: string, posts = 0): Promise<void> => {
-        const { path, plan } = planKept(world);
+    const ends: ReadonlyArray<readonly [string, string | undefined, (plan: KeptPlan) => Promise<void>]> = [
+        ['a week, of a file that names no document', undefined, weekPassed],
+        ['a week, and its jobs swept since', DOCUMENT, async () => {
+            await weekPassed();
+            assert.ok(await sweepIngestJobs(world.h.database.db, new Date(world.h.clock.now() + 1), 100) > 0);
+        }],
+        ['a newer edition, read', DOCUMENT, async () => {
+            ok(await world.gb([...LINE, fileOf(s, PAGES.slice(0, 2), DOCUMENT), '--whole'], as), 'the newer edition');
+            await worker.settled();
+            assert.deepEqual((await read(world, projectId)).pages, [1, 2]);
+        }],
+        ['a page sent alone that closed it', DOCUMENT, async (plan) => {
+            const key = await generateClientKey();
+            const { bearer } = await world.h.signIn(PERSON, { key });
+            const credential: Credential = { kind: 'session', bearer, clientKey: key, use: 'data' };
+            await world.sdk(credential).ingestDocument({ projectId, spaceId, sourceDoc: DOCUMENT, closes: plan.version!.id, pages: ['TEST page one: another draft.'] });
+        }],
+    ];
+    for (const [what, sourceDoc, end] of ends) {
+        const file = fileOf(s, PAGES, sourceDoc);
+        const back = maskerGoneAt(world, world.calls.mask + 2);
+        assert.equal((await world.gb([...LINE, file, '--whole'], as)).status, 7, what);
+        back();
+        const { plan } = planKept(world);
+        await end(plan);
+        world.h.clock.advance(30_000);
         const from = world.h.answered.length;
-        const run = await world.gb([...LINE, file, '--whole'], as);
-        const said = JSON.parse(run.stdout) as { readonly code: string; readonly detail: string; readonly nextStep: string };
-        assert.deepEqual([run.status, said.code, said.nextStep, postsFrom(world, from)], [1, 'document_plan_invalid', step, posts], run.stdout + run.stderr);
-        assert.match(said.detail, /a newer version of the document came, the document was deleted, or a week passed with no page of that version/);
-        assert.deepEqual(planKept(world).plan, plan, 'the plan as it was');
-        rmSync(path);
-    };
+        assertOver(await world.gb([...LINE, file, '--whole'], as), plan.sourceDoc, 2);
+        assert.equal(postsFrom(world, from), 1, `${what}: page three not sent`);
+        if (sourceDoc !== undefined) {
+            assert.deepEqual(documentsKept(world), [], `${what}: the plan forgotten, the file naming its document`);
+        } else {
+            const { plan: left } = planKept(world);
+            assert.deepEqual([left.sourceDoc, left.stop, left.version?.pages], [plan.sourceDoc, null, '1-3'], what);
+            const named = [plan, left].flatMap((each) => [each.version!.id, ...each.pages.flatMap((page) => [page.memoryId, page.idempotencyKey])]);
+            assert.equal(new Set(named).size, named.length, `${what}: the document's id kept, and no other name`);
+        }
+        const again = await world.gb([...LINE, file, '--whole'], as);
+        assert.deepEqual([ok<WholeDone>(again, `${what}: the same line`).sourceDoc, numbers(again), postsFrom(world, from)], [plan.sourceDoc, [1, 2, 3], 4], what);
+        await worker.settled();
+        assert.deepEqual((await read(world, projectId, plan.sourceDoc)).pages, [1, 2, 3], `${what}: read whole`);
+        assert.deepEqual(documentsKept(world), []);
+    }
 
-    // A week: the file names no document, and the plan alone holds its id.
-    const unnamed = await leftOpen();
-    const { sourceDoc } = planKept(world).plan;
-    await weekPassed();
-    await refused(unnamed, `Remove that plan, put "sourceDoc": "${sourceDoc}" in the file, or its pages are a new document's, and run the line again: it sends every page of the file, as a newer version of the document.`);
-    writeFileSync(unnamed, JSON.stringify({ sourceDoc, pages: PAGES }));
-    ok(await world.gb([...LINE, unnamed, '--whole'], as), 'the line the step gives');
-    await worker.settled();
-    assert.deepEqual(await read(world, projectId, sourceDoc), { version: 2, pages: [1, 2, 3] });
-
-    // A week, and its jobs swept since: a file that names its document.
-    const step = 'Remove that plan and run the line again: it sends every page of the file, as a newer version of the document.';
-    const named = await leftOpen(DOCUMENT);
-    await weekPassed();
-    assert.ok(await sweepIngestJobs(world.h.database.db, new Date(world.h.clock.now() + 1), 100) > 0);
-    await refused(named, step);
-
-    // A newer version, read before the older one is run again.
-    const older = await leftOpen(DOCUMENT);
-    ok(await world.gb([...LINE, fileOf(s, ['TEST page one: another draft.', 'TEST page two: its end.'], DOCUMENT), '--whole'], as), 'the newer version');
-    await worker.settled();
-    assert.deepEqual(await read(world, projectId), { version: 3, pages: [1, 2] });
-    await refused(older, step);
-    ok(await world.gb([...LINE, older, '--whole'], as), 'the line the step gives');
-    await worker.settled();
-    assert.deepEqual(await read(world, projectId), { version: 4, pages: [1, 2, 3] });
-
-    // The same of a run killed as its second page is masked, which wrote no stop: its first page, sent again, names the job that tells it.
-    const lost = fileOf(s, ['TEST page one: a third draft.', 'TEST page two: longer.', 'TEST page three: its end.'], DOCUMENT);
-    const first = ingestsAnswered(world, 1);
-    const run = world.start([...LINE, lost, '--whole'], as);
-    const unhook = atMasking(world, world.calls.mask + 2, () => { run.child.kill('SIGKILL'); });
-    assert.equal((await run.done).signal, 'SIGKILL');
-    unhook();
-    await first;
-    assert.equal(planKept(world).plan.stop, null);
-    ok(await world.gb([...LINE, fileOf(s, PAGES.slice(0, 2), DOCUMENT), '--whole'], as), 'the newer version');
-    await worker.settled();
-    await refused(lost, step, 3);
-    ok(await world.gb([...LINE, lost, '--whole'], as), 'the line the step gives');
-    await worker.settled();
-    assert.deepEqual((await read(world, projectId)).pages, [1, 2, 3]);
-
-    // Its document deleted.
-    const deleted = await leftOpen(DOCUMENT);
+    // Its document deleted: what the core refuses its next page with is the deletion, and the same line makes the document anew.
+    const deleted = fileOf(s, PAGES, DOCUMENT);
+    const back = maskerGoneAt(world, world.calls.mask + 2);
+    assert.equal((await world.gb([...LINE, deleted, '--whole'], as)).status, 7);
+    back();
     const [row] = await world.h.scratch.sql<Array<{ id: string }>>`SELECT document_id AS id FROM core.documents WHERE project_id = ${projectId} AND source_doc = ${DOCUMENT}`;
     assert.deepEqual(await eraseDocument(world.h.database.db, { projectId, documentId: row!.id }), { erased: true });
-    await refused(deleted, step);
-    ok(await world.gb([...LINE, deleted, '--whole'], as), 'the line the step gives');
+    const from = world.h.answered.length;
+    const refused = await world.gb([...LINE, deleted, '--whole'], as);
+    assert.deepEqual([refused.status, problemOf(refused).code, postsFrom(world, from), documentsKept(world)], [1, 'document_deleted', 1, []], refused.stdout + refused.stderr);
+    ok(await world.gb([...LINE, deleted, '--whole'], as), 'the same line');
     await worker.settled();
     assert.deepEqual(await read(world, projectId), { version: 1, pages: [1, 2, 3] });
 });
 
-// @lesson -- red with the core's word alone asked of a version left open (apps/cli/src/commands/memories.ts, OPEN_VERSION_LASTS_MS): a key is told nothing
-// of a page ended more than a day before, nor any credential of a version opened by a run killed before it wrote its stop, and either is completed
-// without its first pages, exit 0; and with that instant kept as the plan was made, or moved by a stop that no page came before.
-test('@lesson a version of which the plan knows no page come for as long as the core keeps one open is completed by no run, whatever the core can still say: a key\'s whose jobs are gone, and one whose run was killed before it wrote its stop; short of that it is completed; and a stop moves that instant only where a page came', async (t) => {
-    assert.equal(OPEN_VERSION_LASTS_MS, HELD_PAGE_HORIZON_MS, 'the week the core gives a version');
-    const world = await clientsWorld(t);
-    const { person, agent } = await personMakesAgent(world);
-    const s = { world, next: 0 };
-    const quietFor = (ms: number) => (plan: KeptPlan): void => { plan.quietSince = new Date(Date.now() - ms).toISOString(); };
-    /** A line that stops at its page `page`, counted from the first it sends. */
-    const stoppedAt = async (page: number, file: string, by: GbOptions): Promise<void> => {
-        const back = maskerGoneAt(world, world.calls.mask + page);
-        assert.equal((await world.gb([...LINE, file, '--whole'], by)).status, 7);
-        back();
-    };
-    for (const [what, by, edit] of [
-        ['a key', agent, () => {}],
-        ['a run killed before its stop', person, (plan: KeptPlan) => { plan.stop = null; }],
-    ] as const) {
-        const file = fileOf(s, PAGES);
-        await stoppedAt(2, file, by);
-        const kept = planKept(world);
-        const past = planWritten(world, kept, (plan) => { edit(plan); quietFor(OPEN_VERSION_LASTS_MS)(plan); });
-        const from = world.h.answered.length;
-        const run = await world.gb([...LINE, file, '--whole'], by);
-        assert.deepEqual([run.status, problemOf(run).code, world.h.answered.length - from], [1, 'document_plan_invalid', 0], `${what}: ${run.stdout}${run.stderr}`);
-        assert.deepEqual(planKept(world).plan, past, `${what}: the plan as it was`);
-        planWritten(world, kept, (plan) => { edit(plan); quietFor(OPEN_VERSION_LASTS_MS - 60_000)(plan); });
-        world.h.clock.advance(30_000);
-        const completed = await world.gb([...LINE, file, '--whole'], by);
-        assert.deepEqual([completed.status, numbers(completed)], [0, [1, 2, 3]], `${what}, a minute short of it: ${completed.stderr}`);
-    }
+// @lesson -- red with the same of a run killed before it wrote a stop (apps/cli/src/commands/memories.ts, versionOver): its first page, asked again, is answered as it was
+// received, and the line printed the version whole, exit 0. And red with any page of no version ending a run: of pages sent alone the ones after it were left unsent.
+test('@lesson what a page is answered tells its run where its version is over, whenever that came: after a kill, no stop written, past the pages the core has; at the first page of a first run, overtaken while it was masked; and a page sent alone that was overtaken so ends nothing, the others being versions of their own', async (t) => {
+    const s = await setting(t);
+    const { world, as, projectId } = s;
+    const worker = await world.worker(t);
+    const newer = async (): Promise<void> => { ok(await world.gb([...LINE, fileOf(s, PAGES.slice(0, 2), DOCUMENT), '--whole'], as), 'the newer edition'); };
 
-    // The instant: the plan's making; then the stop's, where a page came since the last.
-    const file = fileOf(s, PAGES);
-    await stoppedAt(2, file, person);
-    const hour = (): string => planWritten(world, planKept(world), quietFor(3_600_000)).quietSince!;
-    const before = hour();
-    await stoppedAt(1, file, person);
-    assert.equal(planKept(world).plan.quietSince, before, 'a stop no page came before');
-    await stoppedAt(2, file, person);
-    const { plan } = planKept(world);
-    assert.deepEqual([plan.stop!.page, Date.now() - Date.parse(plan.quietSince!) < 60_000], [3, true], 'a stop past a page');
+    const lost = fileOf(s, PAGES, DOCUMENT);
+    const both = ingestsAnswered(world, 2);
+    const killed = world.start([...LINE, lost, '--whole'], as);
+    const unhook = atMasking(world, world.calls.mask + 2, () => { killed.child.kill('SIGKILL'); });
+    assert.equal((await killed.done).signal, 'SIGKILL');
+    unhook();
+    await both;
+    // Page two as the core took it once the run was gone: with it, or not.
+    const held = await jobsOf(world, projectId);
+    assert.deepEqual([planKept(world).plan.stop, held === 1 || held === 2], [null, true], `page one admitted: ${held}`);
+    await newer();
+    await worker.settled();
+    world.h.clock.advance(30_000);
+    const from = world.h.answered.length;
+    assertOver(await world.gb([...LINE, lost, '--whole'], as), DOCUMENT, held + 1);
+    assert.equal(postsFrom(world, from), held + 1, 'the pages the core has, asked again, and the first it had not');
+
+    /** A line whose first page is overtaken: held at its masking until a newer edition has come. */
+    const overtaken = async (flags: readonly string[]): Promise<CliRun> => {
+        const channel = world.channel as { ingestMask: typeof world.channel.ingestMask };
+        const { ingestMask } = channel;
+        let go = () => {};
+        const gone = new Promise<void>((resolve) => { go = resolve; });
+        const reached = new Promise<void>((resolve) => {
+            channel.ingestMask = async (...args) => {
+                channel.ingestMask = ingestMask;
+                resolve();
+                await gone;
+                return ingestMask(...args);
+            };
+        });
+        const run = world.start([...LINE, fileOf(s, PAGES, DOCUMENT), ...flags], as);
+        await reached;
+        await newer();
+        go();
+        return run.done;
+    };
+    const before = world.h.answered.length;
+    assertOver(await overtaken(['--whole']), DOCUMENT, 1);
+    assert.deepEqual([postsFrom(world, before), documentsKept(world)], [3, []], 'its first page, and the two of the newer edition');
+    const alone = await overtaken([]);
+    assert.deepEqual(ok<{ pages: Array<{ version: number }> }>(alone, 'pages sent alone').pages.map((page) => page.version > 0), [false, true, true], alone.stdout);
+    await worker.settled();
+    const texts = await world.h.scratch.sql<Array<{ text: string }>>`SELECT p.text FROM core.passages p JOIN core.documents d USING (project_id, document_id, version) WHERE p.project_id = ${projectId} ORDER BY p.page`;
+    assert.equal(texts.length, 3, `the newer edition's first page, and the two that came after it: ${JSON.stringify(texts)}`);
 });
 
-// @lesson -- red with any other answer taken for a version that has ended (apps/cli/src/commands/memories.ts, endedWithoutItsPages): at a stop at the first page, or while the core refused
-// the question for a moment, the person was told to remove the plan, and to send again the pages it had. And red with the same asked of pages sent alone: the ones left were refused once
-// the first one's job was kept no longer.
-test('@lesson a run again goes on wherever nothing says that its version has ended: stopped at its first page, none of it with the core; the job of its first page asked past the person\'s rate; and pages sent alone, the first one\'s job kept no longer, of which nothing is asked', async (t) => {
+// @lesson -- red with a job read, or any other question asked, as a document is sent (apps/cli/src/commands/memories.ts): each is a round trip of every upload for what the pages'
+// own answers say, and a question refused for a moment told a person to send again the pages that had gone.
+test('@lesson a document is sent by its pages alone: a fresh upload sends each page once, whole or page by page, and a run again the pages left, whatever became of the jobs of those that had gone; beside them a run asks for nothing but the masker\'s certificates', async (t) => {
     const s = await setting(t);
-    const { world, projectId } = s;
-    // The person's session in a file, for the CLI and for the lesson alike: the core counts the reads of a session and its key together.
-    const key = await generateClientKey({ extractable: true });
-    const { bearer } = await world.h.signIn(PERSON, { key });
-    const as = { env: { GB_CREDENTIALS: join(world.home, 'signed-in.env') } };
-    writeFileSync(as.env.GB_CREDENTIALS, `GB_SESSION=${bearer}\nGB_CLIENT_KEY=${await exportClientKey(key)}\nGB_PERSON=${'e'.repeat(64)}\n`, { mode: 0o600 });
-    const data = world.sdk({ kind: 'session', bearer, clientKey: key, use: 'data' }, { retries: 0 });
-    /** A document stopped at its page `n`, sent to its end by a run again after `meanwhile`: the statuses of the jobs' reads which that run made. */
-    const goesOn = async (n: number, flags: readonly string[], meanwhile: (plan: KeptPlan) => Promise<void>): Promise<number[]> => {
-        const file = fileOf(s, PAGES);
-        const back = maskerGoneAt(world, world.calls.mask + n);
-        const stopped = await world.gb([...LINE, file, ...flags], as);
-        assert.deepEqual([stopped.status, stopped.stderr.includes('stays open')], [7, n > 1 && flags.includes('--whole')], 'a version is left open where a page of one is with the core');
-        back();
-        const { plan } = planKept(world);
-        await meanwhile(plan);
+    const { world, as, projectId } = s;
+    /** What a run asked of the core beside the masker's certificates, in its order: each request's method, and its path past its Space's. */
+    const askedBy = async (line: readonly string[], status: number): Promise<readonly string[]> => {
         const from = world.h.answered.length;
-        const again = await world.gb([...LINE, file, ...flags], as);
-        assert.deepEqual([ok<WholeDone>(again, `stopped at page ${n}, and run again`).version, numbers(again)], [plan.version ?? null, [1, 2, 3]]);
-        return world.h.answered.slice(from).filter((a) => a.method === 'GET' && a.path?.includes('/jobs/') === true).map((a) => a.status);
+        const run = await world.gb(line, as);
+        assert.equal(run.status, status, run.stdout + run.stderr);
+        return world.h.answered.slice(from).map(({ method, path }) => `${String(method)} ${String(path).replace(/^.*\/spaces\/[^/]+/u, '')}`).filter((asked) => asked !== 'GET /v1/masker/certificates');
     };
-    assert.deepEqual(await goesOn(1, ['--whole'], async (plan) => { assert.deepEqual(plan.stop?.ingested, []); }), [], 'no page with the core: nothing to ask');
-    assert.deepEqual(await goesOn(2, ['--whole'], async (plan) => {
-        // The person's reads of the jobs' states spent, which come back with the world's clock: it stands still.
-        const read = () => data.getJob({ projectId, jobId: plan.stop!.ingested[0]!.jobId }).then(() => null, (error: unknown) => (error instanceof GenesysBrainError ? error.code : String(error)));
-        let refused = await read();
-        for (let reads = 1; refused === null && reads < 1_000; reads += 1) refused = await read();
-        assert.equal(refused, 'rate_limited');
-    }), [429], 'asked once, and refused');
-    assert.deepEqual(await goesOn(2, [], async () => {
-        await (await world.worker(t)).settled();
-        assert.ok(await sweepIngestJobs(world.h.database.db, new Date(world.h.clock.now() + 1), 100) > 0);
-    }), [], 'pages sent alone: nothing asked');
+    const PAGE = 'POST /memories';
+    // The worker, once the first stops are past: a page sent alone has its stages at once, which would meet the masker gone. A version left open has none.
+    let worker: Awaited<ReturnType<typeof world.worker>> | null = null;
+    for (const flags of [[], ['--whole']]) {
+        assert.deepEqual(await askedBy([...LINE, fileOf(s, PAGES), ...flags], 0), [PAGE, PAGE, PAGE], `a fresh upload ${flags.join()}`);
+        await worker?.settled();
+        // Stopped at its first page, none of it with the core; then at the next, one of them with it, its job ended and swept since.
+        const file = fileOf(s, PAGES);
+        for (const [stop, sent] of [[1, 1], [2, 2]] as const) {
+            const back = maskerGoneAt(world, world.calls.mask + stop);
+            assert.deepEqual(await askedBy([...LINE, file, ...flags], 7), Array.from({ length: sent }, () => PAGE), `stopped ${flags.join()}`);
+            back();
+        }
+        worker ??= await world.worker(t);
+        await worker.settled();
+        await sweepIngestJobs(world.h.database.db, new Date(world.h.clock.now() + 1), 100);
+        world.h.clock.advance(30_000);
+        assert.deepEqual(await askedBy([...LINE, file, ...flags], 0), [PAGE, PAGE], `run again ${flags.join()}`);
+    }
+    assert.equal(await versionsOf(world, projectId), 2 + 6, 'one version of each document sent whole, and one of each page sent alone');
 });

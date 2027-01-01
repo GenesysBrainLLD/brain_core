@@ -141,6 +141,11 @@ export type DocumentIngest = {
     readonly source?: Source | null;
     /** The caller's transport: one request, its answer. */
     readonly send: (request: DocumentRequest) => Promise<DocumentAnswer>;
+    /**
+     * Told each page as it was accepted, before the next is sealed: what it throws ends the document there, and is the caller's own, no stop.
+     * The CLI's alone (packages/sdk/src/client.ts, ingestDocumentTold), which the Python twin has none of.
+     */
+    readonly accepted?: (page: PageIngested) => void;
     /** The caller's wait, in milliseconds, before a retry. */
     readonly wait: (ms: number) => Promise<void>;
     /** The client's clock, in epoch milliseconds: each envelope's `iat` is its second when the envelope is sealed. */
@@ -547,10 +552,12 @@ export async function ingestDocument(request: DocumentIngest): Promise<DocumentI
             }
             const next = nextOf(answer, retryDelayMs);
             if (next.kind === 'accepted') {
-                ingested.push(Object.freeze({
+                const accepted: PageIngested = Object.freeze({
                     number: page.number, memoryId: page.memoryId, idempotencyKey: page.idempotencyKey, jobId: next.jobId, repeated: next.repeated, attempts,
                     ...(next.received ?? {}),
-                }));
+                });
+                ingested.push(accepted);
+                request.accepted?.(accepted);
                 break;
             }
             if (next.kind === 'refused') throw new PageRefused(stop, answer.status, next.code, next.openVersion);

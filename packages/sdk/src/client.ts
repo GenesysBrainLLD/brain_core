@@ -14,7 +14,7 @@
 import {
     DocumentStopped, PageAttemptsSpent, PageUnsendable, envelopeProof, exchangeProof, generateReplyKey, ingestDocument, keyProof, newDocumentId, newMemoryId, openReply,
     originProblem, requestProof, rotationProofs, sealEnvelope,
-    type DocumentAnswer, type DocumentIngested, type DocumentPage, type DocumentVersion, type EnvelopeRequest, type IngressKey, type KeyHeld, type PublicKeyJwk, type ReplyRefusal,
+    type DocumentAnswer, type DocumentIngested, type DocumentPage, type DocumentVersion, type EnvelopeRequest, type IngressKey, type KeyHeld, type PageIngested, type PublicKeyJwk, type ReplyRefusal,
 } from '../../client/src/index.ts';
 import {
     AnchorRefused, ReplyKeyDirectory, SharedRereads, acceptRevocation, compileAnchor, memoryAnchorState, parseCertificate, unraisedState, verifyCertificate, withinDepth,
@@ -503,6 +503,13 @@ function heldDocument(input: DocumentInput): HeldDocument {
     return { pages: Object.freeze(pages) as DocumentInput['pages'], resume: Object.freeze(held) as DocumentStop };
 }
 
+/**
+ * ingestDocument that tells `accepted` each page as the core took it, before the next is sent: what it throws ends the document there, and is the
+ * caller's own. The CLI's (apps/cli/src/commands/memories.ts), and nothing the package exports: a program reads each page's version in what
+ * ingestDocument gives back.
+ */
+export let ingestDocumentTold: (client: GenesysBrain, input: DocumentInput, options: CallOptions, accepted: (page: PageIngested) => void) => Promise<DocumentIngested>;
+
 // The class and its methods by declaration merging: an instance has a method for each operation, made in the constructor from the table.
 export interface GenesysBrain extends OperationMethods {}
 
@@ -716,6 +723,14 @@ export class GenesysBrain {
      * `resume`; a certificate refreshed or a clock corrected resumes it once, as a single ingest is sealed again.
      */
     async ingestDocument(input: DocumentInput, options: CallOptions = {}): Promise<DocumentIngested> {
+        return this.#document(input, options, null);
+    }
+
+    static {
+        ingestDocumentTold = (client, input, options, accepted) => client.#document(input, options, accepted);
+    }
+
+    async #document(input: DocumentInput, options: CallOptions, accepted: ((page: PageIngested) => void) | null): Promise<DocumentIngested> {
         const operation = OPERATIONS.ingestMemory;
         const credential = this.#credentialFor(operation, credentialOfCall(options, this.#credential));
         if (credential === null) throw missingCredential();
@@ -792,7 +807,7 @@ export class GenesysBrain {
                         if (!corrected && clock.corrected) throw new ClockCorrected();
                         return read;
                     },
-                    wait: this.#sleep, now: () => this.now(),
+                    wait: this.#sleep, now: () => this.now(), ...(accepted === null ? {} : { accepted }),
                 });
                 const admitted = [...(stop?.ingested ?? []), ...done.pages];
                 // No success but the document whole: every page given admitted once, in its order, under the memory id given for it.

@@ -1,6 +1,6 @@
 // A document sent whole through `gb memories ingest --document --whole`, as its suites send, stop and read one on the real core (tools/clients/wholeDocuments.test.ts,
 // openVersions.test.ts): a file of pages; the plan that the CLI keeps, read, and written again under the CLI's own MAC; the versions and stages of the core's own tables,
-// and what a reader sees; and what a stopped run says of the version it leaves open.
+// and what a reader sees; and what a stopped run says of the pages that went.
 
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,12 +21,12 @@ export const LINE = ['--no-retry', 'memories', 'ingest', '--document'] as const;
 export type WholeDone = DocumentDone & { readonly version: DocumentVersion | null };
 
 /** A world and the person who made its project, and how many files the suite has written there. */
-export type Setting = { readonly world: ClientsWorld; readonly as: GbOptions; readonly projectId: string; next: number };
+export type Setting = { readonly world: ClientsWorld; readonly as: GbOptions; readonly projectId: string; readonly spaceId: string; next: number };
 
 export async function setting(t: TestContext): Promise<Setting> {
     const world = await clientsWorld(t);
-    const { person, projectId } = await personMakesWorkspace(world);
-    return { world, as: person, projectId, next: 0 };
+    const { person, projectId, spaceId } = await personMakesWorkspace(world);
+    return { world, as: person, projectId, spaceId, next: 0 };
 }
 
 /** A file of `pages`, under `sourceDoc` where it names one; the world's clock moved on, a burst's sealed ingests refilled with it. */
@@ -77,8 +77,8 @@ export const postsFrom = (world: ClientsWorld, from: number) => world.h.answered
 /** The pages that a run printed, by their numbers. */
 export const numbers = (run: CliRun) => (JSON.parse(run.stdout) as WholeDone).pages.map((page) => page.number);
 
-/** What a run stopped with `sent` of its `pages` pages in says of the version it leaves open, as a line of its stderr; without `sourceDoc` where the file names its document. */
-export const staysOpen = (sent: number, pages: number, sourceDoc?: string): string => `gb: the version stays open, ${sent} of its ${pages} pages sent: run this line again to complete it. `
+/** What a run stopped with `confirmed` of its `pages` pages known to be with the core says of them, as a line of its stderr; without `sourceDoc` where the file names its document. */
+export const pagesConfirmed = (confirmed: number, pages: number, sourceDoc?: string): string => `gb: pages confirmed: ${confirmed} of ${pages}. Run this line again within a week to complete the document. `
     + `A corrected file, sent the same way, takes its place${sourceDoc === undefined ? '' : ` if it holds "sourceDoc": "${sourceDoc}"; else its pages are a new document's`}`;
 /** What a run printed on its stderr, a line each. */
 export const linesOf = (run: CliRun): readonly string[] => run.stderr.split('\n');

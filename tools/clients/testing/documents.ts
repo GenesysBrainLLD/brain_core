@@ -32,8 +32,6 @@ export type KeptPlan = {
     pages: Array<{ number: number; memoryId: string; idempotencyKey: string }>;
     /** The version its pages are, sent whole (`--whole`): none of pages sent alone. */
     version?: { id: string; pages: string };
-    /** Since when the plan knows no page of that version come. */
-    quietSince?: string;
     stop: null | {
         sourceDoc: string; version: unknown; closes: unknown; page: number; memoryId: string; idempotencyKey: string; attempts: number;
         ingested: Array<{ number: number; memoryId: string; idempotencyKey: string; jobId: string; repeated: boolean; attempts: number }>;
