@@ -269,6 +269,36 @@ test('a unit key past its bounds refuses its record, never cut; an empty key is 
     assert.equal(result.records[2]?.typeVersion, 2);
 });
 
+/** A type an app declares for its tickets, each keyed by its reference; and one of their payments, each an occurrence with a number of its own. */
+const TICKET: TypeContract = {
+    typeName: 'test_ticket', version: 1, origin: 'declared', standard: null, description: 'TEST A ticket and where it stands.',
+    fields: [{ name: 'ticket_ref', type: 'identifier', description: 'TEST its reference', required: true }, { name: 'title', type: 'string', description: 'TEST what it is about', required: false },
+        { name: 'watchers', type: 'list', description: 'TEST who follows it', required: false }],
+    unitKey: ['ticket_ref'], personalValues: [], period: null, succession: 'state', subject: [['ticket_ref']], reference: null, commonOrder: false,
+};
+
+// @lesson -- red with a key's value as the model copied it (records.ts, named): the text's [LB-1042] is a unit beside the one the app's typed writes hold,
+// LB-1042, with a value of its own in front; red with every field of the record so read: the title loses the brackets its text gives it.
+test('@lesson a value of a key read in a text is its thing\'s name, in the field, the key and a correction\'s wrong value alike; a field of no key and the evidence stay as the text writes them, and a typed write\'s value as its writer sent it', async () => {
+    const text = `TEST The ticket [LB-1042], "(Gate)", follows „LB-1041“. ${TENANT} paid receipt (R-7).`;
+    const { result } = await extract([
+        { ...record('test_ticket', { ticket_ref: '[LB-1042]', title: '"(Gate)"' }), passage: 1, evidence: 'The ticket [LB-1042], "(Gate)"' },
+        { ...record('test_ticket', { ticket_ref: 'LB-1042.' }), passage: 1, mark: { asserts: 'corrects', fields: [{ field: 'ticket_ref', wrong: '„LB-1041“' }, { field: 'title', wrong: '"(Gate)"' }] } },
+        record('lease_payment', { payer: `(${TENANT})`, label: '"first"', receipt: '(R-7)', note: '(none)' }, { passage: 1 }),
+    ], { section: [passage(1, 1, text)], types: [TICKET, PAYMENT] });
+    const [first, corrected, paid] = result.records;
+    assert.deepEqual([first!.fields, first!.unitKey], [{ ticket_ref: 'LB-1042', title: '"(Gate)"' }, ['test_ticket', [], { ticket_ref: 'LB-1042' }]]);
+    assert.equal(first!.evidence, 'The ticket [LB-1042], "(Gate)"');
+    assert.deepEqual(corrected!.unitKey, first!.unitKey, 'one thing, one unit');
+    assert.deepEqual(corrected!.markFields, { ticket_ref: 'LB-1041', title: '"(Gate)"' });
+    assert.deepEqual(paid!.fields, { payer: TENANT, label: 'first', receipt: 'R-7', note: '(none)' });
+    assert.deepEqual(paid!.unitKey, ['lease_payment', [TENANT], { payer: TENANT, receipt: 'R-7' }], 'a tag to the character, and the occurrence\'s own number');
+    assert.deepEqual(paid!.participants.map((p) => [p.participant, p.role]), [[TENANT, 'payer']]);
+    const typed = typedRecordRead(TICKET, { ticket_ref: '[LB-1042]' }, [], null);
+    assert.ok('unitKey' in typed);
+    assert.deepEqual(typed.unitKey, ['test_ticket', [], { ticket_ref: '[LB-1042]' }], 'the control: a typed write\'s value is its writer\'s own');
+});
+
 // @lesson -- an event of 2020 in a statement of 2022 keeps its own period, never the document's nor the dates its passage's heading
 // names, and a role from 2019 to 2021 is no role in 2023. Red with an undated record given the first year its passage names: the
 // finding of the lease's heading is dated 2021; red with an end the record's fields write read as open: the handover of 11 March

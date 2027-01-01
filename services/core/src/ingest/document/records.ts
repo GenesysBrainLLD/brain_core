@@ -23,6 +23,7 @@ import {
     maskBatches, rebuild, retypingOf, storable, textsOf, wellFormed, type GeneratingModel,
 } from './derived.ts';
 import { pastItsTime } from './derivedWrite.ts';
+import { nameOfThing } from './keyName.ts';
 import { boundOn, dateOn, daterangeText, daysOf, periodOf, type Period } from './periods.ts';
 import { attribute, byTypeOf, modelAttribution, typedAttribution, type Attributed, type AttributionCounts, type Said, type ValueSubjects } from './subjects.ts';
 import { DerivedPastBounds, type DerivedResult, type DerivedSource, type DerivedWrite, type MaskDerived, type SourcePassage } from './types.ts';
@@ -505,6 +506,12 @@ function valueOf(type: FieldType, value: unknown): FieldValue | null | undefined
     return scalar(value);
 }
 
+/** A value of a type's field as its record holds it: one of its key, or of the occurrence's own identifier, by its thing's name alone (keyName.ts). */
+function named<Value extends FieldValue>(type: TypeContract, field: string, value: Value): Value {
+    if (type.unitKey.length === 0 || (!type.unitKey.includes(field) && type.reference !== field)) return value;
+    return (typeof value === 'string' ? nameOfThing(value) : Array.isArray(value) ? value.map(nameOfThing) : value) as Value;
+}
+
 /** An ordinal as the answer writes it: an integer, or its digits as a text. */
 const ordinalOf = (value: unknown): number | null => {
     const n = typeof value === 'number' ? value : typeof value === 'string' && /^[0-9]{1,9}$/u.test(value.trim()) ? Number(value) : NaN;
@@ -547,7 +554,7 @@ function markOf(value: unknown, type: TypeContract): { readonly asserts: Asserts
         if (field === null || !names.has(field) || fields.includes(field)) continue;
         fields.push(field);
         const written = asserts === 'corrects' ? textOf((entry as Record<string, unknown>).wrong, FIELD_TEXT) : null;
-        if (written !== null) wrong[field] = written;
+        if (written !== null) wrong[field] = named(type, field, written);
     }
     return { asserts, fields, wrong };
 }
@@ -881,7 +888,7 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
             const fieldType = declared.get(name);
             const taken = fieldType === undefined ? undefined : valueOf(fieldType, value);
             if (taken === undefined) counts.fieldsDropped += 1;
-            else if (taken !== null) fields[name] = taken;
+            else if (taken !== null) fields[name] = named(type, name, taken);
         }
         const participants: Array<{ tag: string; role: string; from: string | null; to: string | null }> = [];
         for (const p of Array.isArray(raw.participants) ? raw.participants : []) {
