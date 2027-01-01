@@ -1,20 +1,23 @@
 // What ./tools/up refuses, each run ending by itself with its reason and what to do of it, and leaving nothing of its own: a command line
 // that is none, a settings' file others may read, a folder others may write in; an environment that lacks what a process needs; a folder
-// that lacks a key, or whose certificates have ended or are not its anchor's, each with the command that renews them; and a folder whose
-// mark says that a run may be there. On the folder one start leaves, on the NER's double and the judge's (testing/upWorld.ts). Needs a
-// server: DATABASE_URL, or the pinned one (tools/db-up). TEST MATERIAL ONLY.
+// that lacks a key, or whose certificates have ended or are not its anchor's, each with the command that renews them; a file of the folder's
+// that it may not read, and a disk that fills as it writes one; and a folder whose mark says that a run may be there. On the folder one
+// start leaves, on the NER's double and the judge's (testing/upWorld.ts). Needs a server: DATABASE_URL, or the pinned one (tools/db-up).
+// TEST MATERIAL ONLY.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { EVERY_MODEL } from '../../packages/model-client/src/testing/models.ts';
 import { CORE_SETTINGS, IDENTITY_SETTINGS } from '../../services/core/src/process/names.ts';
 import { provisionDev } from '../../services/masker/src/custody/testing/provision.ts';
 import { MASKER_ENV } from '../../services/masker/src/server/compose.ts';
 import { REPO } from '../clients/testing/world.ts';
 import { DATABASE_NAME_VARIABLE } from './database.ts';
+import { CUT_SHORT, type CutShort } from './testing/cutShort.ts';
 import { renewMaterial } from './testing/material.ts';
 import { KEPT, WAITS, inShell, upWorld, type UpWorld } from './testing/upWorld.ts';
 
@@ -42,7 +45,7 @@ test('refused before anything is started: no folder, or another command line; a 
     symlinkSync(REPO, join(root, 'a-link'));
     await quiet(t, 'a folder of the repository\'s', turnedOn(t, environment, [join(root, 'a-link', '..a-folder')]), 1, /^up: the folder is in the repository, /);
     assert.ok(!existsSync(join(REPO, '..a-folder')));
-    await quiet(t, 'a file for a folder', turnedOn(t, environment, [settings]), 1, /^up: the folder cannot be made, or written in: EEXIST\n$/);
+    await quiet(t, 'a file for a folder', turnedOn(t, environment, [settings]), 1, /^up: the folder cannot be made, or written in: EEXIST: give a folder, or the path of one where it can be made, then run this again\n$/);
     const open = join(root, 'open');
     mkdirSync(open);
     chmodSync(open, 0o770);
@@ -131,6 +134,48 @@ test('refused by what the folder lacks: its material gone, or a file of it, no k
     writeFileSync(anchor, own);
 });
 
+test('refused by a file of the folder\'s that the command may not read, by its path and what opens it, and by a disk that fills as a file is written, its own or a first run\'s keys: one line each, no stack, and the folder as it was; once that is done, it starts', WAITS, async (t) => {
+    const { root, folder, settings, environment, turnedOn, quiet, kept } = world;
+    const lines = (text: string) => text.replace(/^up: the (database|identity provider|models|release's destination)[ :].*\n/gm, '');
+    const ports = readFileSync(join(folder, 'ports.json'), 'utf8');
+    if (process.getuid?.() !== 0) {
+        for (const file of ['database', 'database-url', 'ports.json', 'material/masker/test-secrets.json', 'material/channel/masker.key', 'material/localhost/provider.key']) {
+            chmodSync(join(folder, file), 0);
+            const closed = turnedOn(t, environment);
+            // One that came up all the same is told to stop: it ends by its own word, which is not the one below.
+            void closed.until(/^up: Ctrl-C ends all of it; the next run finds it$/m).then(() => process.kill(closed.pid, 'SIGTERM'), () => {});
+            const { code } = await closed.ended;
+            assert.deepEqual([code, lines(closed.text()), kept()], [1, `up: ${join(folder, file)} cannot be read or written: EACCES: chmod -R u+rwX '${folder}', as the folder's owner, then run this again\n`, KEPT], file);
+            assert.equal((await inShell(`chmod -R u+rwX '${folder}'`)).code, 0);
+        }
+    }
+    // What the keeper writes of a folder that has come up: its marks, the number of the database's step, then its ports, and their move.
+    const filling = (at: number, argv?: readonly string[]) => {
+        const cut: CutShort = { at, how: 'full', log: join(root, `filling-${at}.log`) };
+        return turnedOn(t, { ...environment, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${pathToFileURL(join(import.meta.dirname, 'testing', 'cutShort.ts')).href}`.trim(), [CUT_SHORT]: JSON.stringify(cut) }, argv);
+    };
+    const FULL = 'up: the disk is full, and nothing can be written in the folder: make room, then run this again\n';
+    for (const [at, change] of [[4, 'write running'], [5, 'write ports.json.making'], [6, 'move ports.json']] as const) {
+        const full = filling(at);
+        const { code } = await full.ended;
+        assert.ok(readFileSync(join(root, `filling-${at}.log`), 'utf8').includes(`${change.split(' ')[0]} ${join(folder, change.split(' ')[1]!)}\n`), change);
+        assert.deepEqual([code, lines(full.text()), kept(), readFileSync(join(folder, 'ports.json'), 'utf8')], [1, FULL, KEPT, ports], change);
+    }
+    const first = filling(5, [join(root, 'a first run'), '--settings', settings]);
+    assert.deepEqual([(await first.ended).code, first.text(), readdirSync(join(root, 'a first run'))], [1, FULL, ['material.making']]);
+    const again = turnedOn(t, environment);
+    await again.until(/^up: Ctrl-C ends all of it; the next run finds it$/m);
+    if (process.getuid?.() === 0) return;
+    // The folder closed while it is on, as it ends: what it held of its own is not taken away, and it says so as it does of any file.
+    chmodSync(folder, 0o500);
+    process.kill(again.pid, 'SIGTERM');
+    const { code: closing } = await again.ended;
+    chmodSync(folder, 0o700);
+    const last = again.text().trimEnd().split('\n').at(-1);
+    assert.deepEqual([closing, last], [1, `up: ${join(folder, 'running')} cannot be read or written: EACCES: chmod -R u+rwX '${folder}', as the folder's owner, then run this again`]);
+    await quiet(t, 'the next', turnedOn(t, environment, [folder, '--settings', join(root, 'none')]), 1, /^up: \S+\/none cannot be read\n$/);
+});
+
 test('refused by the folder\'s mark, which is left as it is: a process that a killed run left, by its number and how to tell that it is this folder\'s; a mark that cannot be read; and any mark, where the system does not list its processes', WAITS, async (t) => {
     const { root, folder, environment, turnedOn } = world;
     const running = join(folder, 'running');
@@ -149,11 +194,10 @@ test('refused by the folder\'s mark, which is left as it is: a process that a ki
     // The two in the order the system lists them.
     const [, pids = ''] = /^up: a run of the folder was killed, and processes it named are there still: (\d+ \d+)\. /.exec(killed.text()) ?? [];
     assert.deepEqual(pids.split(' ').sort(), [left.pid, another.pid].map(String).sort(), killed.text());
-    const shows = `ps eww ${pids}`;
-    assert.equal(killed.text(), `up: a run of the folder was killed, and processes it named are there still: ${pids}. ${shows} prints this folder's path beside each that is its own: kill those, and run this again; `
-        + `where it prints it beside none, other runs took their numbers: ${byHand}\n`);
-    const lines = (await inShell(shows)).text.split('\n').filter((line) => line.includes(folder));
-    assert.deepEqual(lines.map((line) => Number.parseInt(line, 10)), [left.pid]);
+    const shows = `for p in ${pids}; do ps eww $p | grep -qF '${folder}/' && echo $p; done`;
+    assert.equal(killed.text(), `up: a run of the folder was killed, and processes it named are there still: ${pids}. ${shows} prints the numbers of those that are its own: kill those, and run this again; `
+        + `where it prints none, other runs took their numbers: ${byHand}\n`);
+    assert.equal((await inShell(shows)).text, `${left.pid}\n`, 'its own by its number, and nothing of what its environment holds');
     // Its list tells nothing: no more of who is there than where it has none.
     const bin = join(root, 'bin');
     mkdirSync(bin);

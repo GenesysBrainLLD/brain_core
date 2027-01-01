@@ -7,11 +7,14 @@
 import { CLEAR_NAMES_MOST, CLEAR_NAME_BYTES, CLEAR_WIDTH } from '../../../../packages/seal/src/index.ts';
 import type { MarkRefusal } from '../../../../packages/masker-wire/src/index.ts';
 import { detectAll } from '../detectors/index.ts';
-import { refused } from './refusal.ts';
+import { MaskerRefused, refused } from './refusal.ts';
 
 /** What no name writes: a control character, which a client's JSON would escape past its width, or half a surrogate pair. */
 const UNWRITTEN = /[\p{Cc}\p{Cs}]/u;
 const LETTER = /\p{L}/u;
+
+/** A mark refused for its pad, at the pad's place: its names are of their form, and no form of theirs says what is wrong. */
+const offPad = (): never => { throw new MaskerRefused('clear_invalid', null, [{ path: '/pad', code: 'payload_invalid' }]); };
 
 /**
  * The mark's names as written, each once, or `clear_invalid`: 1 to CLEAR_NAMES_MOST texts, each well formed, of no control character, of
@@ -20,15 +23,15 @@ const LETTER = /\p{L}/u;
  */
 export function readMark(clear: unknown, pad: unknown, padded: boolean): readonly string[] | undefined {
     if (clear === undefined) {
-        if (pad !== undefined) refused('clear_invalid');
+        if (pad !== undefined) offPad();
         return undefined;
     }
     if (!Array.isArray(clear) || clear.length < 1 || clear.length > CLEAR_NAMES_MOST || new Set(clear).size !== clear.length) refused('clear_invalid');
     for (const name of clear) {
         if (typeof name !== 'string' || UNWRITTEN.test(name) || name.trim() === '' || Buffer.byteLength(name, 'utf8') > CLEAR_NAME_BYTES) refused('clear_invalid');
     }
-    if (padded !== (pad !== undefined)) refused('clear_invalid');
-    if (padded && (typeof pad !== 'string' || !/^0*$/u.test(pad) || Buffer.byteLength(JSON.stringify(clear), 'utf8') + pad.length !== CLEAR_WIDTH)) refused('clear_invalid');
+    if (padded !== (pad !== undefined)) offPad();
+    if (padded && (typeof pad !== 'string' || !/^0*$/u.test(pad) || Buffer.byteLength(JSON.stringify(clear), 'utf8') + pad.length !== CLEAR_WIDTH)) offPad();
     return Object.freeze([...clear as string[]]);
 }
 

@@ -374,16 +374,16 @@ test('a TLS client sees a TLS 1.3 connection and the certificate the core verifi
     });
 });
 
-test('what the channel answers itself: a refusal of the closed set at 422 with no word of content; a call of no shape an empty failure of the channel', async () => {
+test('what the channel answers itself: a refusal of the closed set at 422 with no word of content, the place of what is off its form beside it alone; a call of no shape an empty failure of the channel', async () => {
     await withServer(async (h) => {
-        const refusal = async (body: string) => {
+        const refusal = async (body: string, places?: ReadonlyArray<Readonly<Record<string, unknown>>>) => {
             const answer = await h.call({ path: MASKER_PATHS.ingestMask, body });
             assert.ok(!answer.refused);
             const code = readRefusal(JSON.parse(answer.body));
-            assert.deepEqual(JSON.parse(answer.body), { refusal: code }, 'the code, and not a word beside it');
+            assert.deepEqual(JSON.parse(answer.body), { refusal: code, ...(places === undefined ? {} : { issues: places }) }, 'the code and a place, and not a word beside them');
             return [answer.status, code];
         };
-        assert.deepEqual(await refusal(h.body({ header: { consent: { mode: 'clear' } } })), [422, 'consent_not_given']);
+        assert.deepEqual(await refusal(h.body({ header: { consent: { mode: 'clear' } } }), [{ path: '/consent', code: 'consent_invalid' }]), [422, 'consent_not_given']);
         assert.deepEqual(await refusal(h.body({ header: { iat: NOW_S - 300, exp: NOW_S - 250 } })), [422, 'envelope_expired']);
         assert.deepEqual(await refusal(h.body({ request: { proof: 'x' } })), [422, 'client_proof_invalid']);
         assert.deepEqual(await refusal(h.body({ request: { roots: [] } })), [422, 'wrap_key_unknown']);

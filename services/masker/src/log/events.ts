@@ -12,6 +12,7 @@ import { ENVS, USES } from '../../../../packages/anchor/src/index.ts';
 import { OWNED_FAILURES } from '../../../../packages/line-writer/src/index.ts';
 import { MASKER_REFUSALS, RELEASED_TAGS_MOST, RELEASE_DESTINATION } from '../../../../packages/masker-wire/src/index.ts';
 import { FILE_REASONS } from '../../../../packages/masker-wire/src/settingFiles.ts';
+import { PAYLOAD_PLACES } from '../../../../packages/surface/src/payloadForms.ts';
 import { PROBLEMS } from '../../../../packages/surface/src/problems.ts';
 
 /** A name's tag, as a release's line gives it. */
@@ -89,9 +90,9 @@ export const MASKER_EVENTS = Object.freeze({
     masker_peer_refused: Object.freeze({ why: code(['handshake', 'not_the_core'] as const), peers: COUNT }),
     /** The cache's sweep, each minute: what it dropped, how many wraps were opened for real and how many the cache answered. */
     masker_keys_swept: Object.freeze({ dropped: COUNT, opened: COUNT, cached: COUNT }),
-    /** A call answered: which, its status, the budget it was given, its refusal or its failure, how long, and what its masking counted. */
+    /** A call answered: which, its status, the budget it was given, its refusal, and the place of a payload off its form, or its failure, how long, and what its masking counted. */
     masker_call_answered: Object.freeze({
-        call: code(CALLS), status: COUNT, durationMs: DURATION, budgetMs: DURATION, refusal: code(MASKER_REFUSALS), failure: code(CALL_FAILURES),
+        call: code(CALLS), status: COUNT, durationMs: DURATION, budgetMs: DURATION, refusal: code(MASKER_REFUSALS), place: code(PAYLOAD_PLACES), failure: code(CALL_FAILURES),
         identities: COUNT, tier3: COUNT, forms: COUNT, pieces: COUNT, proposed: COUNT, known: COUNT, redactedLarge: COUNT, residue: COUNT, emptyCanonical: COUNT,
         // The keys of the names in clear and the personal values, counted, never a key; the second reading's texts, and those its session's cache answered not.
         erasureKeys: COUNT, pieceKeys: COUNT, personalValues: COUNT, secondTexts: COUNT, secondSent: COUNT,
@@ -131,12 +132,12 @@ export const MASKER_EVENTS = Object.freeze({
     /** The edge's listener is up, on its own port. */
     masker_edge_started: Object.freeze({ port: COUNT }),
     /**
-     * A request of the edge answered: its route, its status, the problem's code of a refusal, the masker's own refusal behind it, how many calls
-     * it made to the core, how long; and where its rendering in clear failed after the core wrote its audit line, that line's id, which stays.
+     * A request of the edge answered: its route, its status, the problem's code of a refusal, the place of a payload off its form, the masker's
+     * own refusal behind it, how many calls it made to the core, how long; and where its rendering in clear failed after the core wrote its audit line, that line's id, which stays.
      * Never its bearer, a digest, its address or its content.
      */
     masker_edge_answered: Object.freeze({
-        route: code(EDGE_ROUTES), status: COUNT, problem: code(PROBLEM_CODES), refusal: code(EDGE_REFUSALS), coreCalls: COUNT, durationMs: DURATION, released: AUDIT_LINE,
+        route: code(EDGE_ROUTES), status: COUNT, problem: code(PROBLEM_CODES), place: code(PAYLOAD_PLACES), refusal: code(EDGE_REFUSALS), coreCalls: COUNT, durationMs: DURATION, released: AUDIT_LINE,
     }),
     /** A request released to be rendered in clear whose answer did not reach its client: its route, the audit line the core wrote, which stays, how long. */
     masker_edge_undelivered: Object.freeze({ route: code(EDGE_ROUTES), released: AUDIT_LINE, durationMs: DURATION }),

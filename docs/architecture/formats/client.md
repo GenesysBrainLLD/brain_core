@@ -260,11 +260,14 @@ payload schema (`RecordsPayload` and its siblings) publishes the forms -- a fiel
 texts --, and both SDKs and the local MCP host hold a call to it, refusing one off it by its member (`invalid_request`) before it is
 sealed; the masker holds a cursor's Space closer, to one the call names, and the tool refuses any other text in its place. At most 16 texts in clear, all together within one question's
 length, or 413 `content_too_long`. The reply is `ToolResult` (`gbcrep/1`, below): `data`, the tool's reply masked as stored -- or
-`{ error }`, the call refused by the tool by the name of what it cannot read --, and `presentation`; asked in clear, masked all the
-same (`MODE_UNSUPPORTED`), but a plan's.
+`{ error, code, nextStep }`, the call refused by the tool --, and `presentation`; asked in clear, masked all the same (`MODE_UNSUPPORTED`),
+but a plan's. `error` is the sentence the product's own agent reads, and reads alone: what the tool cannot read, by its name. `code` and
+`nextStep` are a program's (`TOOL_REFUSALS`, `packages/surface/src/problems.ts`; `toolRefusal`, `services/core/src/search/tools.ts`):
+`document_not_found`, `type_not_found` and `record_not_found` for what the memory does not hold or the reader may not read, and
+`invalid_request` for a call to be written otherwise, a plan's step's among them.
 
 `private`'s payload is `{ spaces, steps }`: 1 to 16 steps (`PLAN_MOST_STEPS`), each the agent's computation by its form
-(`packages/masker-wire/src/plan.ts`, `planHolds`) -- an operation and the keys it reads, an operand an amount's tag, a plain number or
+(`packages/masker-wire/src/plan.ts`, `planFault`) -- an operation and the keys it reads, an operand an amount's tag, a plain number or
 `{"step": n}`, an earlier step's result, n below the step's own; rows listed, an earlier step's, or a table's lines --, a handle nowhere.
 The masker holds the plan to that form, `envelope_invalid` otherwise, and masks its listed rows' ids and labels and its lines' words,
 columns' names and cells' texts as a question's, at most 256 texts (`PLAN_MOST_TEXTS`), all together within one question's length. The
@@ -272,6 +275,37 @@ reply's `data` is `{ steps, note }`: each step's `result`, a handle `[RESULT_<na
 a value, or its `value` or `rows` with `public: true`; a handle names the result of its call alone, and no later call opens it. Asked
 in clear and let out, the masker's rendering beside the reply (`gbreply/1`, below) gives each handle's value, or why it stays a handle, in
 the section `steps` of its frame.
+
+### A payload off its form
+
+The masker alone opens a payload, and its reader (`services/masker/src/envelope/payload.ts`) refuses one off its form, `payload_invalid`, at
+the first place that is wrong. The core answers `400 envelope_invalid` with that place in `issues`, as any refusal names one: `path`, a JSON
+Pointer into what the client gives; `code`; `message`, the form that stands there; and `position` where a name is the request's own. The
+words are one table's, by operation and place (`PAYLOAD_FORMS`, `packages/surface/src/payloadForms.ts`), which the edge, whose reader is the
+same, and both SDKs, for what they hold before they seal, say it from too: one fault reads alike at each. They say every condition that the
+reader holds at that place -- what goes with it or never beside it, the unit a length counts, where a count starts, how a number is
+written --, so that nobody is told a form their value has already; a lesson breaks each alone (`tools/clients/testing/readerConditions.ts`).
+
+| `code` | What is wrong at `path` |
+| --- | --- |
+| `payload_invalid` | A member missing or off its form, or an item of its list; `position`, the member under a name that is the request's own |
+| `unrecognized_keys` | A member its object does not take, by its `position` |
+| `fields_invalid` | A search's `fields`, `payload_invalid` at the edge |
+| `consent_invalid` | The consent, at `/consent`: none, one of no form, or one the operation does not take |
+| `space_mismatch` | `/spaces/0`, not the Space the envelope binds |
+| `mask_input_refused` | A text holding half of a surrogate pair, which the masking cannot take |
+
+**A path holds the names the operation declares, and no other.** The members of a tool's `where`, `contains` and `cell`, a record's fields and
+any member an object does not take are names the client wrote, and may be anybody's: such a member is said by `position`, its place from 0 in
+the order `JSON.parse` lists its object's, and what is under it is said of that member. What was written is never said, nor its length. So
+what the core learns of a payload it cannot open is which place is off its form, and the form; on the core's line, the masker's and the
+edge's the place is one of a closed set (`PAYLOAD_PLACES`), a list's place written `*` and a member of the request's own naming `{}`.
+
+The consent is the one of these that the core reads by itself, in the envelope's header, which is in the clear (`readEnvelope`,
+`packages/seal/src/gbenv.ts`): one of no form is refused before the masker is asked anything. An envelope that does not open, one malformed or
+of another algorithm, and one with no reply key or no operation's key name no place: its sealing is wrong, and not what it says. What has a
+code of its own keeps it: a mark's `clear_refused`, at `/clear`, or at `/pad` where its names hold and its pad does not; `zone_invalid`,
+`memory_id_reserved`, a copied tag's `tag_not_readable`, a typed record's `records_invalid`.
 
 The content key is RFC 7518, section 4.6.2's Concat KDF for direct agreement, one round of SHA-256:
 

@@ -324,7 +324,7 @@ type Behaviour = {
         readonly expected: {
             readonly requests: number; readonly certificateReads?: number; readonly waits: readonly number[]; readonly clockOffsetMs: number; readonly iats?: readonly number[];
             readonly sameIdempotencyKey?: true; readonly sameMemoryId?: true; readonly outcome: Outcome; readonly canary?: string; readonly requestId?: string | null;
-            readonly detail?: string; readonly cause?: ClientCause; readonly nextStep?: string; readonly answer?: Json; readonly problem?: Json;
+            readonly detail?: string; readonly cause?: ClientCause; readonly nextStep?: string; readonly answer?: Json; readonly problem?: Json; readonly write?: readonly string[];
         };
     }>;
     readonly heads: ReadonlyArray<{
@@ -338,7 +338,7 @@ type Behaviour = {
     readonly refusals: ReadonlyArray<{
         readonly name: string; readonly operationId: string; readonly credential: CredentialVector | null; readonly input: Record<string, Json>; readonly paginate?: true;
         readonly options?: Json; readonly typescript?: true; readonly unanchored?: true; readonly certificates?: true;
-        readonly expected: { readonly code: string; readonly action: string }; readonly canary?: string; readonly detail?: string; readonly cause?: ClientCause;
+        readonly expected: { readonly code: string; readonly action: string }; readonly canary?: string; readonly detail?: string; readonly issues?: Json; readonly cause?: ClientCause;
         readonly text?: string;
     }>;
     readonly clients: ReadonlyArray<{
@@ -606,6 +606,14 @@ async function checkRetry(c: (typeof behaviour.retries)[number]): Promise<void> 
     if (e.sameIdempotencyKey === true) assert.equal(new Set(sent.map((r) => r.headers['idempotency-key'])).size, 1, 'one Idempotency-Key');
     if (e.sameIdempotencyKey === true) assert.ok(sent.every((r) => typeof r.headers['idempotency-key'] === 'string'));
     if (e.sameMemoryId === true) assert.equal(new Set(sent.map((r) => opened(r.body as string).payload.memoryId)).size, 1, 'one memory id');
+    const write = error instanceof GenesysBrainError ? error.write : null;
+    assert.deepEqual(write === null ? undefined : Object.keys(write).sort(), e.write === undefined ? undefined : [...e.write].sort(), 'what its refusal says the write was sent under');
+    if (write === null) return;
+    const request = sent.at(-1)!;
+    const { header, payload } = 'gb-envelope-proof' in request.headers ? opened(request.body as string) : { header: {} as Record<string, Json>, payload: {} as Record<string, Json> };
+    const under = { idempotencyKey: request.headers['idempotency-key'], memoryId: payload.memoryId, message: header.msg, zone: payload.zone ?? header.zone };
+    assert.deepEqual(write, Object.fromEntries(Object.entries(under).filter(([, value]) => value !== undefined)), 'each what the requests carried');
+    assert.deepEqual((error as GenesysBrainError).toProblem().write, write);
 }
 
 for (const c of behaviour.retries) test(`retries: ${c.name}`, () => checkRetry(c));
@@ -721,6 +729,7 @@ for (const c of behaviour.refusals) {
             assert.ok(error instanceof GenesysBrainError, `the SDK's own refusal: ${String(error)}`);
             assert.deepEqual({ code: error.code, action: error.action, status: error.status }, { ...c.expected, status: null });
             if (c.detail !== undefined) assert.equal(error.detail, c.detail, 'the detail, as the other language says it');
+            if (c.issues !== undefined) assert.deepEqual(error.problem, { issues: c.issues }, 'the issue, as the other language and the masker say it');
             assert.equal(error.nextStep, stepOf(error, c.cause), 'its cause\'s step, or its code\'s where that one holds');
             assertSaysItsStep(error);
             assert.equal(sent.length + certificateReads(), 0, 'refused before any request');

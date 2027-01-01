@@ -15,6 +15,7 @@ import { otherValues, useDictionaries, valueIn, type Dictionaries } from './test
 import { documentOf } from './testing/toolRows.ts';
 import { PROJECT, SEARCH_TARGET, SPACE, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
 import { answerWritten, callWritten } from '../../packages/masker-wire/src/testing/steps.ts';
+import { TOOL_REFUSALS } from '../../packages/surface/src/problems.ts';
 
 const WAITS = { timeout: 600_000 };
 // Each lot names its fee as often as its number: no two lots score alike, so that a Space's K never chooses among ties.
@@ -117,6 +118,8 @@ async function summedByTheAgent(world: SealedWorld, session: Session, values: re
 /** What an opened plan naming `n` writes past the bound is told, at the step that passes it. */
 const planPast = (n: number) => `step 1: the values the steps name are of ${n} writes (a tag's 16 hex digits after its type name its write), past the `
     + `${MAX_COMPUTE_WRITES} one plan reads: narrow the steps' values or rows`;
+/** A plan refused, as its opened door says it. */
+const refusal = (error: string) => ({ error, code: 'invalid_request', nextStep: TOOL_REFUSALS.invalid_request });
 
 // @lesson -- red with the writes a plan names read and sent whole (services/core/src/answer/private.ts, writesWithin): the lots' writes
 // read and handed to the masker, its own bound's 413 in place of the plan's reply.
@@ -135,9 +138,9 @@ test('@lesson an opened plan names at most MAX_COMPUTE_WRITES writes: past them 
     }
     assert.deepEqual(runs[1], runs[0], 'the same bytes and the same costs in both maps');
     const [run] = runs;
-    assert.deepEqual(JSON.parse(run!.two!.plaintext!).data, { error: planPast(80).replace('step 1', 'step 2') });
+    assert.deepEqual(JSON.parse(run!.two!.plaintext!).data, refusal(planPast(80).replace('step 1', 'step 2')));
     for (const [what, n] of [['past', PAST], ['one', MAX_COMPUTE_WRITES + 1]] as const) {
-        assert.deepEqual(JSON.parse(run![what]!.plaintext!).data, { error: planPast(n) }, what);
+        assert.deepEqual(JSON.parse(run![what]!.plaintext!).data, refusal(planPast(n)), what);
         // Counted on the socket: the route's first statement and the plan's opening, no read of a write and no computation.
         assert.deepEqual([run![what]!.statements, run![what]!.roundTrips, run![what]!.maskerCalls], [1, 2, 1], what);
     }
@@ -190,10 +193,8 @@ test('@lesson an opened plan\'s call counted before the masker, each write as st
         runs.push(await planned(world, session, steps));
     }
     assert.deepEqual(runs[1], runs[0], 'the same bytes and the same costs in both maps');
-    assert.deepEqual(JSON.parse(runs[0]!.plaintext!).data, {
-        error: `the steps that depend on a value, and the ${MAX_COMPUTE_WRITES} writes they name each counted as stored, are past what one call of `
-            + 'the computation carries: narrow their rows',
-    });
+    assert.deepEqual(JSON.parse(runs[0]!.plaintext!).data, refusal(`the steps that depend on a value, and the ${MAX_COMPUTE_WRITES} writes they name each counted as stored, `
+        + 'are past what one call of the computation carries: narrow their rows'));
     assert.equal(runs[0]!.maskerCalls, 1, 'the opening alone: no computation');
     // The control: the same lines in six steps, within the body, computed.
     await useDictionaries(world, maps[1]!);

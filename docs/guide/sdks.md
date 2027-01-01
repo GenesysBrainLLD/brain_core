@@ -286,9 +286,10 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   lowercase UUIDv4 is `malformed_idempotency_key`), a sealed read's 1 to 50 Spaces, the members of a sealed payload (all of them, but in
   part for an ingest's, a search's and a turn's) and of a JSON body that names a Space, a closed list's `fields`, a key the client does not
   hold, a document's page beside an end user --, each refused `invalid_request` (a mark's `clear_refused`), with no status; and a body past
-  its declared bound, `body_too_large`. The Python SDK also refuses a `float` where the declaration wants an integer, a whole one such as
-  `540.0` among them, since `json` writes it with its point: `invalid_request`, naming the member by its place, never its value; pass an
-  `int`. An ingest's `content` that copies no tag, with no `type` and no `records` beside it, is counted as the masker counts it, in UTF-16
+  its declared bound, `body_too_large`. Of a payload's member the refusal says the place and the form that stands there, in its `detail`
+  and as an issue of its `problem`, in the words the server refuses it with ([Refusals](promises.md#refusals)). Where the declaration wants
+  an integer, the Python SDK takes a `float` of a whole number, `540.0`, and sends it as `540`: in JSON the two are one number. An ingest's
+  `content` that copies no tag, with no `type` and no `records` beside it, is counted as the masker counts it, in UTF-16
   code units, a character outside the BMP counting two: past the masker's bound, 20,000, it is refused before it is sealed,
   `content_too_long` with no status, its detail naming its length and the bound. A text that copies a tag, and a typed write, are not
   counted here: the masker counts them once it has made them, and its refusal names neither number ([Limits](limits.md#writes)). A sealed
@@ -313,8 +314,9 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   TypeScript, `transport` in Python.
 - **What it mints**: where the operation requires an Idempotency-Key and the call gives none, the call mints one, the same for each of its
   tries; a write's memory id likewise; and a reply key for each call whose answer comes encrypted, its private half never leaving the
-  call. So a second call is another write: a program that must send one write again, after a crash or a refused answer, gives its own
-  Idempotency-Key and memory id and sends them again ([What an operation promises](promises.md)).
+  call. So a second call is another write, unless it gives what the first was sent under: a refusal after which the write may have been
+  made holds it, `write` ([After an answer the client refuses](#what-a-call-does), below). A program that must send one write again after it
+  has itself ended gives its own Idempotency-Key and memory id from the start ([What an operation promises](promises.md)).
 - **Sending again**: a read, a write under its Idempotency-Key, and a write its operation declares repeatable are sent again where the
   answer is `retryable` or none came, up to three times after the first unless the client's `retries` says otherwise, each after the
   answer's Retry-After -- 60 seconds at the most, a longer one ending the call -- or a wait from half a second to ten. Whatever `retries`
@@ -331,24 +333,32 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   and Node's inspection prints `Secret [redacted]`; in Python, `repr` and `str` are redacted, and `json` and pickling refuse it. Once a
   value of 16 characters or more is wrapped, it is redacted from the client's refusals.
 - **A refusal** is one class, `GenesysBrainError`: its `code`, `status`, `action`, `retryable`, `detail`, `requestId`, and `nextStep`
-  (`request_id` and `next_step` in Python), the core's words, else its code's step, or its cause's, by the clients' tables. A refusal's
-  body is read as the core's problem only where it is a JSON object holding what the declaration asks of a problem, with the answer's
-  status in its `status`. The client's own refusals, before the request or of an answer it cannot take, carry a code of their own and no
-  status: any other JSON object is `response_invalid`, not retryable, none of its members kept. A body that is no JSON object -- a front's
-  HTML page, an empty body -- is read by its status alone, and these two refusals carry the answer's status: `unavailable`, retryable, for
-  a 5xx, and `unexpected_answer` for any other status.
-  `requestId` is read from an answer's `GB-Request-Id`, which no component of the product writes: it is none on every refusal, though some
-  next steps ask to report it.
+  (`request_id` and `next_step` in Python), the core's words, else its code's step, or its cause's, by the clients' tables; `problem`, what
+  the core answered, or the `issues` that the client found by itself in what it was given -- the `status` tells the two apart, null of a
+  refusal made before any request --; and `write`, of a write that may have been made, what it was sent under. A refusal's body is read as
+  the core's problem only where it is a JSON object holding what the declaration asks of a problem, with the answer's status in its
+  `status`. The client's own refusals, before the request or of an answer it cannot take, carry a code of their own and no status: any other
+  JSON object is `response_invalid`, not retryable, none of its members kept. A body that is no JSON object -- a front's HTML page, an empty
+  body -- is read by its status alone, and these two refusals carry the answer's status: `unavailable`, retryable, for a 5xx, and
+  `unexpected_answer` for any other status.
+  `requestId` is what the answer's `GB-Request-Id` names, the id of that one HTTP request, by which whoever runs the installation finds its
+  line in the log ([the installation's guide](../../deploy/README.md), section 7): give it with what you report. Every answer of the core and
+  of the edge has one from 1.1 on, a success too. It is none on a refusal made before a request, where no answer came, and before a core of
+  1.0.x. A person's request (`askErasure`, `askVeto`) has an id of its own under the same name, `requestId`, in the answer's body: that one
+  names the person's request for as long as it lives, and is what `getPersonRequest` takes.
 - **After an answer the client refuses, or none**, the core may have done what the call asked, and the refusal's next step says how to go
   on: a write's says so whichever of its tries it was, whatever the last one was refused with, and so it does where a try before the last
   met the core's `deadline_exceeded` or `unavailable`, which do not say whether the write was made: `unavailable` is what a turn of the chat
   asked in clear may meet once it is written ([A 503 to be sent again](promises.md#a-503-to-be-sent-again)). A read is asked again where
   the step says so; some say to report the refusal, or to take a client of the core's release. A write that takes an
   Idempotency-Key is sent again under the one it had, with the id it had, a memory's or a message's: it is then the same write ([A request
-  sent twice](promises.md#a-request-sent-twice)). Where the call gave none, the client minted them, and no refusal carries them but a
-  document's, in its stop: look first at what is there, since the same call made again is another write. No search finds a memory that still
-  waits to be indexed, so one that is not found may be there all the same: look again later. Look first too where the write takes no key, as
-  a deletion.
+  sent twice](promises.md#a-request-sent-twice), which says for how long). The refusal holds them, given by the call or minted by it, in
+  `write`, by the names the operation takes, with the speaker's zone, which is part of a write and a turn: `client.ingestMemory({ ...input,
+  ...error.write })`, and in Python `client.ingest_memory(**{**given, **error.write})`. A document's are in its stop. Where the write takes no
+  key, as a deletion, there is no `write`: look first at what is there. No search finds a memory that still waits to be indexed, so one that
+  is not found may be there all the same: look again later. A write refused before it was sent, as where the masker's certificates could not
+  be read, has no `write` either, and its next step says that it was not made. Nor has a call that your own `signal` aborts, which ends with
+  the signal's reason and no refusal: give the key and the ids yourself to a write that you may abort.
 
 - **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.3` or
   `genesysbrain-python/1.0.3`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
@@ -405,8 +415,8 @@ The other tools answer masked, even asked in clear.
   its first stage retires the writer's pages its list leaves out: a document sent whole is sent with all its pages, and an update of some
   pages alone is sent without `whole`. Without it, each page is sent alone, supersedes its own page alone, and becomes a version of its own,
   with its own brief ([The memory](memory.md)). Where a page stops it -- a refusal that lasts, or its attempts spent --, the refusal's
-  `document` says where, and given back as `resume` the pages admitted are not sent again. A stop the SDKs hand back holds whole numbers;
-  one written by hand with a page `2.0` is refused by the Python SDK as no whole number and taken by the TypeScript SDK as page 2.
+  `document` says where, and given back as `resume` the pages admitted are not sent again. It may come back from another program that
+  writes a whole number with its point: a page `2.0` is page 2 to both SDKs.
   A page sent alone while a version of the document is open is refused, `409 version_open`, naming that version in `openVersion`. Given
   back as `closes` (`closes=` in Python), with the pages sent alone, the first page closes that version with the pages it holds, and is
   admitted. `closes` is given only with pages sent alone, never with `whole` or a `version`. A page that names another version than the

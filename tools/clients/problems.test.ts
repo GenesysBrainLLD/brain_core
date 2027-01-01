@@ -191,7 +191,7 @@ test('a valid problem quoting the bearer the client called with: in no message, 
         assert.equal(error.detail, 'TEST: the credential [redacted] is not valid here', held);
         // Of the problem, the members the declaration names alone: `echo` is the peer's own.
         assert.deepEqual(Object.keys(error.problem ?? {}).sort(), ['action', 'code', 'detail', 'instance', 'issues', 'retryable', 'status', 'title', 'type'], held);
-        assert.equal(error.requestId, null, `${held}: the request's id quoting the bearer, of no person request's form, carried by no refusal`);
+        assert.equal(error.requestId, null, `${held}: a request's id quoting the bearer, of another form than an id's, carried by no refusal`);
     }
 });
 
@@ -423,7 +423,8 @@ test('the CLI\'s process and its MCP server\'s, on a loopback peer: the bearer r
         const run = await gb(t, ['--no-retry', '--format', format, 'auth', 'status'], where);
         assert.equal(run.status, 3, `${format}: reauthenticate is exit 3: ${run.stdout}${run.stderr}`);
         assert.ok(!run.stdout.includes(bearer) && !run.stderr.includes(bearer), `${format}: the bearer on a stream:\n${run.stdout}\n${run.stderr}`);
-        assert.match(run.stderr, /^gb: credential_invalid: TEST: the credential \[redacted\] is not valid here\n$/, `${format}: the stderr line, the detail kept around the redaction`);
+        assert.match(run.stderr, /^gb: credential_invalid: TEST: the credential \[redacted\] is not valid here\ngb: issue: body \/token: TEST: TEST \[redacted\]\n$/,
+            `${format}: the stderr's lines, the detail and the issue kept around the redaction`);
     }
     const mcp = await gb(t, ['mcp', 'serve'], where, `${JSON.stringify({
         jsonrpc: '2.0', id: 'TEST-call', method: 'tools/call',

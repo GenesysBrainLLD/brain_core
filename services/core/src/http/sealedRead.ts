@@ -197,7 +197,7 @@ export function createSealedRead(options: SealedReadOptions, reads: SealedReadOf
         const replyKey = member?.present === true ? readReplyKey(member.value, kid) : null;
         if (member?.present === true && replyKey === null) return notEntered(refused('reply_key_invalid'));
         const envelope = readEnvelope(compact, options.ingress);
-        if (!envelope.ok) return notEntered(refusedEnvelope(envelope.code));
+        if (!envelope.ok) return notEntered(refusedEnvelope(envelope.code, reads.operation));
         const { header } = envelope;
         // The envelope's operation is the route's: one sealed for another route never reaches the masker through this one; a turn's, its
         // conversation and its Space the path's.

@@ -37,6 +37,7 @@ import { resolverOf, validate, type Json } from '../../packages/surface/src/json
 import { MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { RELEASE } from '../../packages/surface/src/release.ts';
 import { standsWhole } from '../sealed/testing/needles.ts';
+import { PAYLOAD_FORMS, payloadIssue } from '../../packages/surface/src/payloadForms.ts';
 
 /** What a reply asked in clear says under `policy`, as the masker answers it where no family is let out: masked, why, and each family's exit. */
 const clearAsked = (degradedReason: string, policy: Parameters<typeof familyExits>[0]) => ({ requested: 'tls_clear', effective: 'masked', degradedReason, families: familyExits(policy) });
@@ -177,14 +178,21 @@ test('@lesson tools/call of genesysbrain_get_job names its fields of the job\'s 
 });
 
 // @lesson -- red with the hosted MCP naming a refusal by its path as the whole arguments (services/masker/src/edge/mcp/server.ts, placesOf):
-// a host's model hears that its call was refused, and not which argument.
-test('@lesson an argument the masking refuses is named by its place in the hosted MCP\'s result, $.question and $.content, never by what it holds', WAITS, async (t) => {
+// a host's model hears that its call was refused, and not which argument. And with its line telling no place (toldLine): whoever runs the
+// installation finds the request by its id, and not what was wrong in it.
+test('@lesson an argument the masking or the edge\'s reader refuses is named by its place in the hosted MCP\'s result, $.question and $.content, and on the edge\'s line, never by what it holds', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
+    const ILL_FORMED = payloadIssue('search', { path: '/question', code: 'mask_input_refused' })!.message;
     const asked = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_search', arguments: { projectId: PROJECT, question: 'Where is TEST \ud800 the lease?', spaces: [SPACE] } });
-    assert.deepEqual([toolSaid(asked), toolDetail(asked)], ['invalid_request', "the tool's arguments: $.question: mask_input_refused"], JSON.stringify(asked.body));
+    assert.deepEqual([toolSaid(asked), toolDetail(asked)], ['invalid_request', `the tool's arguments: $.question: mask_input_refused (${ILL_FORMED})`], JSON.stringify(asked.body));
+    const told = () => { const { refusal, place } = lastLine(world); return [refusal, place]; };
+    assert.deepEqual(told(), ['mask_input_refused', '/question']);
     const wrote = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: 'A TEST note \udc00 of a lease.' } });
-    assert.deepEqual([toolSaid(wrote), toolDetail(wrote)], ['invalid_request', "the tool's arguments: $.content: mask_input_refused"], JSON.stringify(wrote.body));
+    assert.deepEqual([toolSaid(wrote), toolDetail(wrote)], ['invalid_request', `the tool's arguments: $.content: mask_input_refused (${ILL_FORMED})`], JSON.stringify(wrote.body));
+    assert.deepEqual(told(), ['mask_input_refused', '/content']);
+    const empty = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: '' } });
+    assert.deepEqual([toolSaid(empty), toolDetail(empty), told()], ['invalid_request', `the tool's arguments: $.content: payload_invalid (${PAYLOAD_FORMS.ingest['/content']})`, [undefined, '/content']], JSON.stringify(empty.body));
     assert.ok(!JSON.stringify([asked.body, wrote.body]).includes('lease'), 'never what the arguments hold');
 });
 
@@ -824,7 +832,7 @@ type RpcRead = { readonly status: number; readonly fields: Readonly<Record<strin
 
 /** The step of a refusal at /mcp the same request may be sent again after, and of a failure's, in the server's own words: its host holds no Idempotency-Key (hostedWrites.test.ts). */
 const SENT_AGAIN = `Send the request again in ${EDGE_RETRY_AFTER_SECONDS} seconds: if it was a write, nothing was written.`;
-const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.';
+const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId.';
 const stepAt = (code: keyof typeof PROBLEMS): string => (code === 'unavailable' || code === 'deadline_exceeded' ? SENT_AGAIN : code === 'internal' ? FAILED : PROBLEMS[code].nextStep);
 
 /**
@@ -851,7 +859,13 @@ function answersIn(bytes: Buffer): RpcRead[] {
         const fields = Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf(':')).toLowerCase(), line.slice(line.indexOf(':') + 1).trim()]));
         const length = Number(fields['content-length'] ?? 0);
         const text = bytes.subarray(end + 4, end + 4 + length).toString('utf8');
-        answers.push({ status: Number(statusLine.split(' ')[1]), fields, body: text === '' ? undefined : JSON.parse(text) });
+        // A refusal's own request, the answer's: held to its header and left out, as the world's request leaves it out.
+        const body = text === '' ? undefined : JSON.parse(text, function (name, value: unknown) {
+            if (name !== 'requestId') return value;
+            assert.equal(value, fields['gb-request-id'], text);
+            return undefined;
+        }) as unknown;
+        answers.push({ status: Number(statusLine.split(' ')[1]), fields, body });
         at = end + 4 + length;
     }
     return answers;

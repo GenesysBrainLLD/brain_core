@@ -143,7 +143,7 @@ test('@lesson unit_history\'s record by its places, a Space\'s id then a record\
 
 // @lesson -- red with the field's name form or the cursor's text form left unpublished (packages/surface/src/schemas/tools.ts), or with
 // an SDK sealing a payload's member it did not hold to its schema (packages/sdk/src/client.ts, heldToSchema): it holds that a call the
-// masker would refuse as an envelope, naming no member, is refused before it is sealed, by its member.
+// masker would refuse is refused before it is sealed, by its member.
 test('@lesson a call off the published forms is refused by the SDK before it is sealed, invalid_request naming its member, no request made; the local MCP host refuses it by its input schema; a call on them goes on', async () => {
     const sent: string[] = [];
     const fetch = (async (url: string | URL | Request) => { sent.push(String(url)); throw new TypeError('TEST: the request stops here'); }) as typeof globalThis.fetch;

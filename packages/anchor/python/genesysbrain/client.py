@@ -42,14 +42,15 @@ from genesysbrain_client.document import CLIENT_MEMORY_ID, DOCUMENT_VERSION, MAX
 from genesysbrain_client.envelope import CONVERSATION_FORMS, CONVERSATION_HEADERS, CONVERSATION_OPTIONS
 from genesysbrain_anchor import within_depth
 from genesysbrain_client.formats import (
-    ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, COPIES_MOST, IDEMPOTENCY_KEY, MINTED_SPACE_ID, at_place, copied_tags, member_order, payload_texts,
+    ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, COPIES_MOST, IDEMPOTENCY_KEY, MINTED_SPACE_ID, at_place, copied_tags, member_order, payload_texts, whole_number,
 )
 from genesysbrain_client.reply import parse_json
 
 from .errors import ACTIONS, GenesysBrainError, refused_here
 from .generated import CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS
+from .payload_forms import payload_issue, payload_place
 from .secret import Secret, know_secret
-from .validate import pattern_finds, resolver_of, validate
+from .validate import fault_in, pattern_finds, resolver_of, validate
 
 # What a refusal of an encrypted reply says, by its code: a code of the client's, after the answer, which the core made.
 _REPLY_TITLES = {
@@ -436,18 +437,59 @@ def _transport_failed(error, exhausted, document=None):
 _ASKED_ANEW = ("retry", "use_new_idempotency_key", "use_new_memory_id", "ask_rows")
 
 
-def _perhaps_written(refusal):
-    """The refusal of a write one of whose tries was left open, saying once that the write may have been made and how it is sent again
-    (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as another. Such a
-    step is true of the try it answers, and whoever followed it would write twice where the core had taken a try before. The twin of the
-    TypeScript SDK's perhapsWritten."""
-    own, said = refusal.next_step or "", CLIENT_STEPS["perhaps_written"]
-    # A refusal of the client's own of an answer says it already, at the start of a sentence or inside one.
-    if said[1:] in own:
-        return refusal
+def _sent_under(operation, values):
+    """What a call's write is sent under, by the operation's keywords: its key, and what the call mints or adds; None for one that takes no key."""
+    if values.get("idempotencyKey") is None:
+        return None
+    return {
+        entry["python"]: values[entry["name"]] for entry in operation["inputs"]
+        if entry["name"] == "idempotencyKey" or (entry["in"] in ("payload", "envelope") and (entry["minted"] or entry["name"] == "zone"))
+    }
+
+
+def _left_open(refusal):
+    """Whether the core's last answer leaves its own write perhaps made: its deadline, what it needs down, a failure inside it, each of whose
+    steps has it asked again under the same key. A refusal that has the caller do anything else, whatever its status, was made before the
+    write."""
+    return refusal.status is not None and (refusal.retryable or refusal.status == 500) and refusal.code not in _NOTHING_WRITTEN
+
+
+def _said_instead(step, instead):
+    """A refusal's step with what it says of a write (CLIENT_STEPS, perhaps_written), at a sentence's start or inside one, said as `instead`;
+    None where it says none of it. The twin of the TypeScript SDK's saidInstead."""
+    step, said = step or "", CLIENT_STEPS["perhaps_written"]
+    at = step.find(said[1:]) - 1
+    return None if at < 0 else step[:at] + (instead if step[at] == said[0] else instead[0].lower() + instead[1:])
+
+
+# What no try tells of: a write none was sent of, or its dry run, which makes none whatever became of its answer.
+_UNSENT = {"open": False, "own": False}
+
+
+def _of_its_write(refusal, tries, write):
+    """The refusal of a write, saying what became of it. Of one that may have been made, with what it was sent under, `write`: where a try was
+    left open, or the client refused the answer, it says so once, and how the write is made again -- with what the refusal holds, or, of a
+    write with no key, by looking first (CLIENT_STEPS, written_under, perhaps_written) --, after its own step, or in the place of one that
+    has the write asked again or made as another, which is true of the try it answers, and whoever followed it would write twice where the
+    core had taken a try before. Of one that no try sent, or whose every try the core refused before it wrote, that it was not made. The
+    twin of the TypeScript SDK's ofItsWrite."""
+    if not tries["open"] and not tries["own"]:
+        next_step, write = _said_instead(refusal.next_step, CLIENT_STEPS["not_written"]), None
+        if next_step is None:
+            return refusal
+    else:
+        said = CLIENT_STEPS["perhaps_written"] if write is None else CLIENT_STEPS["written_under"]
+        # A refusal of the client's own of an answer says it already.
+        next_step = _said_instead(refusal.next_step, said)
+        if next_step is None and not tries["open"] and not _left_open(refusal):
+            return refusal
+        if next_step is None:
+            next_step = refusal.next_step if not tries["open"] else said if not refusal.next_step or refusal.action in _ASKED_ANEW else f"{refusal.next_step} {said}"
+        if write is None and next_step == refusal.next_step:
+            return refusal
     return GenesysBrainError(
         refusal.code, refusal.action, refusal.retryable, refusal.title, refusal.status, detail=refusal.detail, request_id=refusal.request_id, problem=refusal.problem,
-        exhausted=refusal.exhausted, document=refusal.document, next_step=said if not own or refusal.action in _ASKED_ANEW else f"{own} {said}",
+        exhausted=refusal.exhausted, document=refusal.document, next_step=next_step, write=write,
     )
 
 
@@ -493,6 +535,15 @@ def _stop_of(source_doc, stop, error):
     }
 
 
+def _whole_members(held, names):
+    """A stop's numbers as the ints they are, 2.0 as 2, as the TypeScript SDK reads the same JSON; any other value as it was given."""
+    for name in names:
+        number = whole_number(held.get(name))
+        if number is not None:
+            held[name] = number
+    return held
+
+
 _STOP_MEMBERS = frozenset(("sourceDoc", "version", "closes", "page", "memoryId", "idempotencyKey", "attempts", "ingested", "speaker", "source"))
 _ADMITTED_MEMBERS = frozenset(("number", "memoryId", "idempotencyKey", "jobId", "repeated", "attempts", "documentId", "version"))
 
@@ -505,6 +556,7 @@ def _held_stop(stop):
     if not isinstance(stop, Mapping):
         raise ValueError("a stop of ingest_document is a mapping, as the SDK gives it")
     held = {name: stop[name] for name in stop}
+    _whole_members(held, ("page", "attempts"))
     # A member it does not take named by its place among the stop's, as JSON.parse lists them, never as written.
     stray = next((place for place, name in enumerate(member_order(held)) if name not in _STOP_MEMBERS), None)
     if stray is not None:
@@ -512,7 +564,7 @@ def _held_stop(stop):
     if isinstance(held.get("version"), Mapping):
         held["version"] = {name: held["version"][name] for name in held["version"]}
     if isinstance(held.get("ingested"), (list, tuple)):
-        admitted = [{name: page[name] for name in page} if isinstance(page, Mapping) else page for page in tuple(held["ingested"])]
+        admitted = [_whole_members({name: page[name] for name in page}, ("number", "attempts", "version")) if isinstance(page, Mapping) else page for page in tuple(held["ingested"])]
         stray = next(((at, place) for at, page in enumerate(admitted) if isinstance(page, dict) for place, name in enumerate(member_order(page)) if name not in _ADMITTED_MEMBERS),
                      None)
         if stray is not None:
@@ -547,8 +599,8 @@ def _numbered(pages):
 
 # A job's id, as the declaration's answers name one.
 _JOB_ID = re.compile(SCHEMAS["Job"]["properties"]["jobId"]["pattern"])
-# The form of the one request id the core mints, a person request's (the declaration's PersonRequest requestId): req_ and 24 lowercase hex.
-# No answer's GB-Request-Id carries one today: no component writes that header.
+# The form of a request's id, req_ and 24 lowercase hex: an HTTP request's, which the core and the edge name in every answer's GB-Request-Id,
+# and a person's request's, whose form the declaration writes (PersonRequest requestId).
 _REQUEST_ID = SCHEMAS["PersonRequest"]["properties"]["requestId"]["pattern"]
 
 
@@ -593,23 +645,18 @@ def _malformed_page_key(pages, stop):
     return None
 
 
-def _whole_number(value):
-    """Whether a value is a whole number JSON and TypeScript read as one: an int, no truth value, within 2^53 - 1."""
-    return isinstance(value, int) and not isinstance(value, bool) and abs(value) <= 2**53 - 1
-
-
 def _unwhole_number(pages, stop):
     """Why a number a stop or its pages name is no whole number, by where it stands -- the stop's page, a page it admitted, a page given its
     number --, or None: each held whole before any is compared, a comparison of a text with a number a TypeError. The twin of the
     TypeScript SDK's unwholeNumber."""
     if stop is not None:
-        if not _whole_number(stop.get("page")):
+        if whole_number(stop.get("page")) is None:
             return "the stop's page is no whole number"
         ingested = stop.get("ingested") if isinstance(stop.get("ingested"), list) else []
-        admitted = next((at for at, page in enumerate(ingested) if not (isinstance(page, dict) and _whole_number(page.get("number")))), None)
+        admitted = next((at for at, page in enumerate(ingested) if not (isinstance(page, dict) and whole_number(page.get("number")) is not None)), None)
         if admitted is not None:
             return f"the stop's page admitted {at_place(admitted)}: its number is no whole number"
-    at = next((at for at, page in enumerate(pages) if isinstance(page, DocumentPage) and page.number is not None and not _whole_number(page.number)), None)
+    at = next((at for at, page in enumerate(pages) if isinstance(page, DocumentPage) and page.number is not None and whole_number(page.number) is None), None)
     return None if at is None else f"the page {at_place(at)}: its number is no whole number"
 
 
@@ -809,22 +856,25 @@ def _inputs_of(operation, given):
     # ingest's, a turn's and a history's is their path's.
     spaces = values.get("spaces")
     if operation["body"] == "sealed" and operation.get("envelopeOp") not in ("ingest", "chat", "history") and not (isinstance(spaces, (list, tuple)) and len(spaces) > 0):
-        raise refused_here("invalid_request", "fix_request", "A sealed read names its Spaces",
-                           f"{operation['operationId']}'s spaces: a list or a tuple of 1 to 50 Spaces' ids, in their order, the envelope's own first", next_step=CLIENT_STEPS["spaces_missing"])
+        issue = payload_issue(operation["envelopeOp"], {"path": "/spaces", "code": "payload_invalid"})
+        raise refused_here(
+            "invalid_request", "fix_request", "A sealed read names its Spaces", f"{operation['operationId']}'s spaces: {issue['message']}", next_step=CLIENT_STEPS["spaces_missing"],
+            problem={"issues": [issue]},
+        )
     # Held to their published schema before they are sealed: an ingest's writing, publication, replacement and type; a search's Spaces, its
     # size, its fields, a closed list, and what it narrows to; an opened tool's call, every member of its payload; every member of the
     # envelope's own. Each as it is sealed: a tuple of Spaces, which the line above admits, the list it holds. Any other member is the
-    # masker's to hold, its JSON and its integers aside.
+    # masker's to hold, its JSON aside.
     if operation["body"] == "sealed":
         held = _SEALED_MEMBERS_HELD.get(operation.get("envelopeOp") or "")
         for entry in operation["inputs"]:
             if entry["in"] in ("payload", "envelope") and entry["name"] in values:
-                hold = _held_to_schema if entry["in"] == "envelope" or held is None or entry["name"] in held else _held_integers
+                hold = _held_to_schema if entry["in"] == "envelope" or held is None or entry["name"] in held else _as_json
                 values[entry["name"]] = hold(operation, entry, values[entry["name"]])
     # A JSON body that names a Space, every member given held to its published schema as it is sent: a Space's id of another form than
-    # the server mints reaches no transport, as no sealed read's does. Any other body is the core's to hold, its JSON and its integers aside.
+    # the server mints reaches no transport, as no sealed read's does. Any other body is the core's to hold, its JSON aside.
     if operation["body"] == "json":
-        hold = _held_to_schema if _names_space(operation) else _held_integers
+        hold = _held_to_schema if _names_space(operation) else _as_json
         for entry in operation["inputs"]:
             if entry["in"] == "body" and entry["name"] in values:
                 values[entry["name"]] = hold(operation, entry, values[entry["name"]])
@@ -942,19 +992,21 @@ def _padded(operation, payload):
         return payload
     room = CLEAR_WIDTH - len(_json_text(payload["clear"]).encode("utf-8"))
     if room < 0 or any(len(name.encode("utf-8", "surrogatepass")) > CLEAR_NAME_BYTES or _UNWRITTEN.search(name) for name in payload["clear"]):
+        issue = _mark_issue(operation["envelopeOp"])
         raise refused_here(
-            "clear_refused", "fix_request", "A mark past its width",
-            f"{operation['operationId']}'s clear, invalid: names of {CLEAR_NAME_BYTES} bytes of UTF-8 at the most, of no control character", next_step=CLIENT_STEPS["mark_past_width"])
+            "clear_refused", "fix_request", "A mark past its width", f"{operation['operationId']}'s clear: {issue['message']}", next_step=CLIENT_STEPS["mark_past_width"],
+            problem={"issues": [issue]},
+        )
     return {**payload, "pad": "0" * room}
 
 
 def _as_json(operation, entry, value, code="invalid_request"):
     """A member of a JSON body or a sealed payload handed back as it will be sent: its JSON, read once, which no subclass's iteration
-    moves; one json does not write as itself -- a NaN or an infinity, a set, bytes, a cycle, a key of no text nor number, two names it
-    writes as one text, 3 and "3" -- refused by its name and the cause's step, never its value, before any request, as the TypeScript SDK
-    refuses one."""
+    moves, a whole number an int whatever its type, 540.0 as 540, which is what JSON.stringify writes; one json does not write as itself --
+    a NaN or an infinity, a set, bytes, a cycle, a key of no text nor number, two names it writes as one text, 3 and "3" -- refused by its
+    name and the cause's step, never its value, before any request, as the TypeScript SDK refuses one."""
     try:
-        return parse_json(_json_text(value), names_once=True)
+        return parse_json(_json_text(value), names_once=True, whole=True)
     except (TypeError, ValueError, RecursionError):
         raise refused_here(
             code, "fix_request", "An input that is not JSON", f"{operation['operationId']}'s {entry['python']}: a JSON value", next_step=CLIENT_STEPS["input_not_json"],
@@ -962,32 +1014,35 @@ def _as_json(operation, entry, value, code="invalid_request"):
 
 
 def _held_to_schema(operation, entry, value):
-    """A member held to its published schema before it is sealed or sent, and handed back as it will be (_as_json). A sealed read's
-    payload, which the masker refuses off its forms as the envelope's (envelope_invalid), naming no member, and a body naming a Space; here
-    the refusal names it and its form, never a name it was given: a search's mark by the code the core refuses it with, clear_refused."""
+    """A member held to its published schema before it is sealed or sent, and handed back as it will be (_as_json): a sealed payload's and a
+    body's naming a Space. The refusal names where it is off and the form that stands there, never a name it was given: of a sealed payload by
+    the issue, and in the words, that the masker refuses the same with (payload_forms.py), a mark's by the core's code, clear_refused."""
     code = "clear_refused" if entry["name"] == "clear" else "invalid_request"
     sent = _as_json(operation, entry, value, code)
     errors = validate(sent, entry["schema"], _RESOLVE, f"$.{entry['name']}", 0, client=True)
-    if errors:
-        raise refused_here(
-            code, "fix_request", "An input off its declared schema", f"{operation['operationId']}'s {entry['python']}: {'; '.join(errors[:3])}", next_step=CLIENT_STEPS["input_off_schema"],
-        )
-    return sent
+    if not errors:
+        return sent
+    issue = _sealed_issue(operation["envelopeOp"], entry["name"], sent, entry["schema"]) if operation["body"] == "sealed" else None
+    words = "; ".join(errors[:3]) if issue is None else issue["message"] if issue["path"] == f"/{entry['name']}" and "position" not in issue else f"{issue['path']}: {issue['message']}"
+    raise refused_here(
+        code, "fix_request", "An input off its declared schema", f"{operation['operationId']}'s {entry['python']}: {words}", next_step=CLIENT_STEPS["input_off_schema"],
+        problem=None if issue is None else {"issues": [issue]},
+    )
 
 
-def _held_integers(operation, entry, value):
-    """A member the core or the masker holds, sent as given but for its integers: a float where its schema declares an integer, a whole
-    one among them, which json writes with its point and the core would read as an integer, refused by its place, as a held member's is;
-    every other fault left to the core, as the TypeScript SDK leaves it. Handed back as it will be (_as_json)."""
-    sent = _as_json(operation, entry, value)
-    at = f"$.{entry['name']}"
-    errors = validate(sent, entry["schema"], _RESOLVE, at, 0, client=True)
-    if errors and not validate(sent, entry["schema"], _RESOLVE, at):
-        raise refused_here(
-            "invalid_request", "fix_request", "An input off its declared schema", f"{operation['operationId']}'s {entry['python']}: {'; '.join(errors[:3])}",
-            next_step=CLIENT_STEPS["input_off_schema"],
-        )
-    return sent
+def _mark_issue(of):
+    """A mark off its form, as every door says it, by the core's reason and the form a mark takes."""
+    return payload_issue(of, {"path": "/clear", "code": "invalid"})
+
+
+def _sealed_issue(of, name, sent, schema):
+    """Where a sealed payload's member is off its published schema, as the masker's reader says it, a consent whole, of two forms and no
+    other; None for an input no payload holds, the header's own. The twin of the TypeScript SDK's sealedIssue."""
+    at, stray = ((), False) if name == "consent" else fault_in(sent, schema, _RESOLVE)
+    place = payload_place(of, {name: sent}, ((name, *at), stray))
+    if place["path"] == "":
+        return None
+    return _mark_issue(of) if name == "clear" else payload_issue(of, place)
 
 
 def _target_of(operation, values):
@@ -1184,7 +1239,8 @@ class GenesysBrain:
                 raise _off_form(refused)
         if anchor is not None and environment is None:
             raise _off_form("an anchor verifies certificates of one environment, which the client names")
-        if not isinstance(retries, int) or isinstance(retries, bool) or retries < 0:
+        retries = whole_number(retries)
+        if retries is None or retries < 0:
             raise _off_form("retries is a whole number from 0")
         if credential is not None and not isinstance(credential, Credential):
             raise _off_form("a credential is a Credential")
@@ -1274,20 +1330,22 @@ class GenesysBrain:
                 values[entry["name"]] = generate_reply_key()
         reply_key = next((values[entry["name"]] for entry in operation["inputs"] if entry["in"] == "reply"), None)
         header = _sealed_header(operation, values)
-        tries = {"open": False}
+        tries = {"open": False, "own": False}
         try:
             return self._tried(operation, values, credential, header, reply_key, answered, tries)
         except GenesysBrainError as error:
-            # The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
-            if not tries["open"] or operation["safe"]:
+            # The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so. A dry run
+            # made none.
+            if operation["safe"]:
                 raise
-            raise _perhaps_written(error) from None
+            raise _of_its_write(error, _UNSENT if values.get("dryRun") is True else tries, _sent_under(operation, values)) from None
 
     def _tried(self, operation, values, credential, header, reply_key, answered, tries):
         """A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries`
         whether one was left open, its write perhaps made: no answer came, or a success the client refuses, or, another try following it, a
-        retryable refusal whose code is none of _NOTHING_WRITTEN. The last one's own refusal is told by its code's step. The twin of the
-        TypeScript SDK's #tried."""
+        retryable refusal whose code is none of _NOTHING_WRITTEN; and, `own`, whether the last was sent, so that what it ended with is of the
+        write itself, and not of what came before it, as the read of the certificates it is sealed to. The last one's own refusal is told by
+        its code's step. The twin of the TypeScript SDK's #tried."""
         repeatable = operation["safe"] or operation["repeatable"] or values.get("idempotencyKey") is not None
         attempt = 0
         corrected = False
@@ -1295,6 +1353,7 @@ class GenesysBrain:
         while True:
             attempt += 1
             prepared = self._prepare(operation, values, credential, header)
+            tries["own"] = True
             try:
                 answer = self._send(prepared)
             except Exception as error:
@@ -1327,6 +1386,7 @@ class GenesysBrain:
                 continue
             if refusal["action"] == "refresh_certificates" and operation["body"] == "sealed" and not refreshed:
                 refreshed = True
+                tries["own"] = False
                 self.refresh_certificates()
                 continue
             if refusal["retryable"] and repeatable and attempt <= self._retries:

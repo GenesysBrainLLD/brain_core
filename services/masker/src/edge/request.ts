@@ -5,20 +5,19 @@
 // whether it names an end user, which an API key alone does and no edge credential; the body's media, JSON in UTF-8 alone,
 // application/jose 415 before the body; the operation's key in the channel's grammar (packages/masker-wire, IDEMPOTENCY_KEY), its quotes
 // off as the core reads it. The ingest's body and the search's: the consent split off -- none masked, { mode: masked } masked, the
-// search's { mode: clear } too, anything else 400 consent_invalid --, then the payload read by the envelope's own reader, its rules the
-// same (envelope/payload.ts), before any call. A list's: its consent, as the search's, and its pairs; its page's size and cursor off its query.
+// search's { mode: clear } too, anything else 400 consent_invalid --, then the payload read by the envelope's own reader, its rules and the
+// place it refuses one at the same (envelope/payload.ts), before any call. A list's: its consent, as the search's, and its pairs; its page's
+// size and cursor off its query.
 
 import { createHash } from 'node:crypto';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import {
-    BEARER_AUTHORIZATION, BEARER_PREFIXES, BEARER_SECRET, IDEMPOTENCY_KEY, IDENTITY_CURSOR, LIST_PAIRS_MOST, MEMORY_ID, PAGE_CURSOR_MOST, PAGE_MOST, SEARCH_MOST_SPACES, SOURCES,
-    REPLACES_BECAUSE, SPEAKERS, WRITER, WRITERS_MOST, isReplaces, isSource, namesPage, provenanceTravels,
+    BEARER_AUTHORIZATION, BEARER_PREFIXES, BEARER_SECRET, IDEMPOTENCY_KEY, IDENTITY_CURSOR, LIST_PAIRS_MOST, PAGE_CURSOR_MOST, PAGE_MOST, placesOf, type PayloadRefusal,
 } from '../../../../packages/masker-wire/src/index.ts';
-import { MINTED_SPACE_ID } from '../../../../packages/seal/src/index.ts';
-import { unknownMember } from '../../../../packages/surface/src/problems.ts';
+import { payloadIssue, placeLogged, type PayloadName } from '../../../../packages/surface/src/payloadForms.ts';
 import { MaskerRefused } from '../calls/refusal.ts';
 import { readIngestPayload, readQuestionPayload, type IngestPayload, type QuestionPayload } from '../envelope/payload.ts';
-import { invalidRequest, markRefused, problem, type EdgeAnswer, type EdgeIssue } from './answers.ts';
+import { invalidRequest, markRefused, problem, type EdgeAnswer } from './answers.ts';
 
 /** A field the edge takes once: two of it, or none of Host, is the request's issue. */
 export function repeatedField(req: IncomingMessage): EdgeAnswer | null {
@@ -81,83 +80,49 @@ export function idempotencyKeyOf(headers: IncomingHttpHeaders): { readonly ok: t
     return match === null ? { ok: false, answer: problem('malformed_idempotency_key') } : { ok: true, key: (match[1] ?? match[2]) as string };
 }
 
-/** A body's first member its operation does not take, by its place among the body's members alone, never its name; null where none is. */
-function strangerOf(body: Readonly<Record<string, unknown>>, takes: (member: string) => boolean): EdgeIssue | null {
-    const position = Object.keys(body).findIndex((member) => !takes(member));
-    return position === -1 ? null : { path: '', code: 'unrecognized_keys', position, message: unknownMember(position) };
-}
-
 const EDGE_MEMBERS: ReadonlySet<string> = new Set(['memoryId', 'content', 'provenance', 'publishToSpace', 'speaker', 'source', 'zone', 'replaces', 'consent']);
 
-/** The forms of an ingest's own members an issue names: its publication, its writing, its memory id, its provenance and its content. */
-const PUBLICATION_FORM = 'true, published to its Space for its members to read; false or none, its writer\'s alone';
-const SPEAKER_FORM = `One of ${SPEAKERS.join(', ')}`;
-const MEMORY_ID_FORM = '32 lowercase hex';
-const PROVENANCE_FORM = 'A document\'s page alone, each member a string as the PDF client writes it: sourceDoc, pageNumber, docType, pages, version, closes';
-const CONTENT_FORM = 'A string, empty only on a document\'s page, whose provenance names its sourceDoc and pageNumber';
-const REPLACES_FORM = `A memory's write alone, no provenance: {document: doc_ and 32 lowercase hex, because: ${REPLACES_BECAUSE.join(' or ')}, version: a whole number from 1, if you name the one you read}`;
+/** A body whole, and a consent the operation does not take, by their places. */
+const WHOLE: PayloadRefusal = { path: '', code: 'payload_invalid' };
+const CONSENT: PayloadRefusal = { path: '/consent', code: 'consent_invalid' };
 
-/** Why an ingest's payload was refused, where its publication or its writing is why, by its place with the form it takes; else the payload whole. */
-function ingestIssue(rest: Readonly<Record<string, unknown>>): EdgeIssue {
-    if (rest.publishToSpace !== undefined && typeof rest.publishToSpace !== 'boolean') return { path: '/publishToSpace', code: 'payload_invalid', message: PUBLICATION_FORM };
-    if (rest.speaker !== undefined && !(SPEAKERS as readonly unknown[]).includes(rest.speaker)) return { path: '/speaker', code: 'payload_invalid', message: SPEAKER_FORM };
-    if (rest.source !== undefined && !isSource(rest.source)) return { path: '/source', code: 'payload_invalid', message: SOURCE_FORM };
-    if (typeof rest.memoryId !== 'string' || !MEMORY_ID.test(rest.memoryId)) return { path: '/memoryId', code: 'payload_invalid', message: MEMORY_ID_FORM };
-    if (rest.provenance !== undefined && !provenanceTravels(rest.provenance)) return { path: '/provenance', code: 'payload_invalid', message: PROVENANCE_FORM };
-    if (rest.replaces !== undefined && (!isReplaces(rest.replaces) || rest.provenance !== undefined)) return { path: '/replaces', code: 'payload_invalid', message: REPLACES_FORM };
-    const page = namesPage(rest.provenance as Readonly<Record<string, unknown>> | undefined);
-    if (typeof rest.content !== 'string' || (rest.content === '' && !page)) return { path: '/content', code: 'payload_invalid', message: CONTENT_FORM };
-    return { path: '', code: 'payload_invalid' };
+/** The 400 of a body refused at a place, said in the table's words (packages/surface/src/payloadForms.ts), the sealed door's own, and under `code` where the edge has one of its own. */
+const offForm = (of: PayloadName, place: PayloadRefusal, code: string = place.code): EdgeAnswer =>
+    ({ ...invalidRequest([payloadIssue(of, place)].flatMap((issue) => (issue === null ? [] : [{ ...issue, code }]))), place: placeLogged(place) });
+
+/** A body as an object of the members its operation takes; or the 400: no object, or its first member of another name, by its place alone. */
+function membersOf(of: PayloadName, value: unknown, takes: ReadonlySet<string>): { readonly ok: true; readonly body: Readonly<Record<string, unknown>> } | { readonly ok: false; readonly answer: EdgeAnswer } {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return { ok: false, answer: offForm(of, WHOLE, 'invalid_type') };
+    const position = Object.keys(value).findIndex((member) => !takes.has(member));
+    return position === -1 ? { ok: true, body: value as Readonly<Record<string, unknown>> } : { ok: false, answer: offForm(of, { path: '', code: 'unrecognized_keys', position }) };
+}
+
+/** What the envelope's reader refused of a payload, as the edge answers it: a code of its own, a mark's, or its place; a throw of anything else thrown on. */
+function payloadRefused(of: PayloadName, error: unknown): EdgeAnswer {
+    if (!(error instanceof MaskerRefused)) throw error;
+    if (error.code === 'memory_id_reserved' || error.code === 'zone_invalid') return problem(error.code);
+    if (error.code === 'clear_invalid') return markRefused(error.code);
+    // Whatever is wrong with a member, the edge says it under one code.
+    return offForm(of, placesOf(error.issues)?.[0] ?? WHOLE, WHOLE.code);
 }
 
 /** The edge's ingest body read: its payload, the envelope's rules but the consent, which is the edge's; or the 400. */
 export function readEdgeIngest(value: unknown): { readonly ok: true; readonly payload: IngestPayload } | { readonly ok: false; readonly answer: EdgeAnswer } {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) return { ok: false, answer: invalidRequest([{ path: '', code: 'invalid_type' }]) };
-    const body = value as Readonly<Record<string, unknown>>;
-    const stranger = strangerOf(body, (member) => EDGE_MEMBERS.has(member));
-    if (stranger !== null) return { ok: false, answer: invalidRequest([stranger]) };
-    const { consent, ...rest } = body;
+    const read = membersOf('ingest', value, EDGE_MEMBERS);
+    if (!read.ok) return read;
+    const { consent, ...rest } = read.body;
     // None is masked: at the edge no SDK writes one. { mode: masked } is; anything else is the edge's 400.
     const masked = consent === undefined || (consent !== null && typeof consent === 'object' && !Array.isArray(consent)
         && Object.keys(consent).length === 1 && (consent as { readonly mode?: unknown }).mode === 'masked');
-    if (!masked) return { ok: false, answer: invalidRequest([{ path: '/consent', code: 'consent_invalid' }]) };
+    if (!masked) return { ok: false, answer: offForm('ingest', CONSENT) };
     try {
         return { ok: true, payload: readIngestPayload(Buffer.from(JSON.stringify(rest), 'utf8')) };
     } catch (error) {
-        if (error instanceof MaskerRefused && (error.code === 'memory_id_reserved' || error.code === 'zone_invalid')) return { ok: false, answer: problem(error.code) };
-        if (error instanceof MaskerRefused) return { ok: false, answer: invalidRequest([ingestIssue(rest)]) };
-        throw error;
+        return { ok: false, answer: payloadRefused('ingest', error) };
     }
 }
 
 const SEARCH_MEMBERS: ReadonlySet<string> = new Set(['question', 'spaces', 'want', 'limit', 'fields', 'writers', 'source', 'clear', 'consent']);
-
-/** A Space's form as an issue says it, and the list's. */
-const SPACE_FORM = "A Space's id, space_ and 24 lowercase hex, as the server mints it";
-const SPACES_FORM = `A list of 1 to ${SEARCH_MOST_SPACES} Spaces' ids, each once, each space_ and 24 lowercase hex, as the server mints it`;
-/** A writer's form, the list's and the source's, as an issue says them. */
-const WRITER_FORM = "mine, for your own rows, or an app's id, app_ and 24 lowercase hex";
-const WRITERS_FORM = `A list of 1 to ${WRITERS_MOST} writers, each once, each ${WRITER_FORM}`;
-const SOURCE_FORM = `One of ${SOURCES.join(', ')}`;
-
-/** Why a list of names was refused, by its place: the list, or its first name off `form`; none where the list holds. */
-function listIssue(path: string, list: unknown, most: number, form: RegExp, forms: { readonly list: string; readonly one: string }): EdgeIssue | null {
-    if (!Array.isArray(list) || list.length < 1 || list.length > most) return { path, code: 'payload_invalid', message: forms.list };
-    const off = list.findIndex((name) => typeof name !== 'string' || !form.test(name));
-    if (off >= 0) return { path: `${path}/${off}`, code: 'payload_invalid', message: forms.one };
-    return new Set(list).size === list.length ? null : { path, code: 'payload_invalid', message: forms.list };
-}
-
-/**
- * Why a search's payload was refused, read once the reader refused it: its Spaces, its writers or its source, each by its place with the
- * form it takes and never its text; the payload whole where none of them is why.
- */
-function payloadIssue(rest: Readonly<Record<string, unknown>>): EdgeIssue {
-    return listIssue('/spaces', rest.spaces, SEARCH_MOST_SPACES, MINTED_SPACE_ID, { list: SPACES_FORM, one: SPACE_FORM })
-        ?? (rest.writers === undefined ? null : listIssue('/writers', rest.writers, WRITERS_MOST, WRITER, { list: WRITERS_FORM, one: WRITER_FORM }))
-        ?? (rest.source === undefined || isSource(rest.source) ? null : { path: '/source', code: 'payload_invalid', message: SOURCE_FORM })
-        ?? { path: '', code: 'payload_invalid' };
-}
 
 /** A read's consent, a search's or a list's: none masked, { mode: masked } or { mode: clear }; anything else none of them. */
 function consentOf(consent: unknown): 'masked' | 'clear' | null {
@@ -168,39 +133,29 @@ function consentOf(consent: unknown): 'masked' | 'clear' | null {
 
 /** The edge's search body read: its consent, masked or clear, and the question's payload by the envelope's reader; or the 400. */
 export function readEdgeSearch(value: unknown): { readonly ok: true; readonly consent: 'masked' | 'clear'; readonly payload: QuestionPayload } | { readonly ok: false; readonly answer: EdgeAnswer } {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) return { ok: false, answer: invalidRequest([{ path: '', code: 'invalid_type' }]) };
-    const body = value as Readonly<Record<string, unknown>>;
-    const stranger = strangerOf(body, (member) => SEARCH_MEMBERS.has(member));
-    if (stranger !== null) return { ok: false, answer: invalidRequest([stranger]) };
-    const { consent, ...rest } = body;
+    const read = membersOf('search', value, SEARCH_MEMBERS);
+    if (!read.ok) return read;
+    const { consent, ...rest } = read.body;
     const mode = consentOf(consent);
-    if (mode === null) return { ok: false, answer: invalidRequest([{ path: '/consent', code: 'consent_invalid' }]) };
+    if (mode === null) return { ok: false, answer: offForm('search', CONSENT) };
     try {
         return { ok: true, consent: mode, payload: readQuestionPayload(Buffer.from(JSON.stringify(rest), 'utf8'), 'edge') };
     } catch (error) {
-        if (error instanceof MaskerRefused && error.code === 'fields_invalid') return { ok: false, answer: invalidRequest([{ path: '/fields', code: 'payload_invalid' }]) };
-        if (error instanceof MaskerRefused && error.code === 'clear_invalid') return { ok: false, answer: markRefused(error.code) };
-        if (error instanceof MaskerRefused) return { ok: false, answer: invalidRequest([payloadIssue(rest)]) };
-        throw error;
+        return { ok: false, answer: payloadRefused('search', error) };
     }
 }
 
-/** The form a list's pairs take, as an issue says it. */
-const PAIRS_FORM = `A whole number of 0 to ${LIST_PAIRS_MOST}, the pairs the judge is unsure of the rendering holds, read asked in clear alone`;
+const LIST_MEMBERS: ReadonlySet<string> = new Set(['consent', 'pairs']);
 
 /** The edge's list body read: its consent, masked or clear, and how many pairs, none where it names none; any other member the 400. */
 export function readEdgeIdentityList(value: unknown):
     { readonly ok: true; readonly consent: 'masked' | 'clear'; readonly pairs: number } | { readonly ok: false; readonly answer: EdgeAnswer } {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) return { ok: false, answer: invalidRequest([{ path: '', code: 'invalid_type' }]) };
-    const body = value as Readonly<Record<string, unknown>>;
-    const stranger = strangerOf(body, (member) => member === 'consent' || member === 'pairs');
-    if (stranger !== null) return { ok: false, answer: invalidRequest([stranger]) };
-    const mode = consentOf(body.consent);
-    if (mode === null) return { ok: false, answer: invalidRequest([{ path: '/consent', code: 'consent_invalid' }]) };
-    const { pairs = 0 } = body;
-    if (!Number.isSafeInteger(pairs) || (pairs as number) < 0 || (pairs as number) > LIST_PAIRS_MOST) {
-        return { ok: false, answer: invalidRequest([{ path: '/pairs', code: 'payload_invalid', message: PAIRS_FORM }]) };
-    }
+    const read = membersOf('identities', value, LIST_MEMBERS);
+    if (!read.ok) return read;
+    const mode = consentOf(read.body.consent);
+    if (mode === null) return { ok: false, answer: offForm('identities', CONSENT) };
+    const { pairs = 0 } = read.body;
+    if (!Number.isSafeInteger(pairs) || (pairs as number) < 0 || (pairs as number) > LIST_PAIRS_MOST) return { ok: false, answer: offForm('identities', { path: '/pairs', code: 'payload_invalid' }) };
     return { ok: true, consent: mode, pairs: pairs as number };
 }
 

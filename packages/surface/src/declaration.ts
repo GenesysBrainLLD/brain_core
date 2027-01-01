@@ -9,7 +9,7 @@
 // built: the document the core serves, and the routes its boundary serves, are the declaration projected on them. A
 // unit that lands adds itself here, and its operations stop being planned.
 
-import type { Declaration } from './model.ts';
+import type { Declaration, Headers, Operation } from './model.ts';
 import { z, components } from './zod.ts';
 import { PARAMETERS } from './parameters.ts';
 import { MCP_REVISION, MCP_REVISIONS } from './mcp.ts';
@@ -83,6 +83,14 @@ const LOCAL_WRITING_SAID = {
     speaker: `${MCP_WRITING_SAID.speaker} person is refused under a key alone, which writes as its app's agent: 400 invalid_request at /speaker `
         + '(speaker_undeclarable), which says the next step.',
 };
+
+/** The header every answer carries, whatever its operation and its status: its request's id. */
+const REQUEST_NAMED: Headers = { 'GB-Request-Id': { $ref: '#/components/headers/RequestId' } };
+/** An operation with that header on each answer it declares itself; a common one's is declared with it. */
+const requestNamed = (operation: Operation): Operation => ({
+    ...operation,
+    responses: Object.fromEntries(Object.entries(operation.responses).map(([status, answer]) => [status, '$ref' in answer ? answer : { ...answer, headers: { ...REQUEST_NAMED, ...answer.headers } }])),
+});
 
 export const SURFACE: Declaration = {
     format: 'gb-surface/1',
@@ -176,8 +184,26 @@ export const SURFACE: Declaration = {
             maskerService: { type: 'mutualTLS', description: "The masker's service identity, its client certificate on the internal channel: no client's." },
         },
         parameters: PARAMETERS,
+        headers: {
+            RequestId: {
+                description: 'The id of this HTTP request, on every answer: what its caller reports a refusal by, and whoever runs the installation finds its line '
+                    + "in the log by (deploy/README.md, section 7). Of the form of the id a person's request has (askErasure, askVeto: requestId in their answers), and never one.",
+                schema: z.string().regex(common.REQUEST_ID),
+            },
+        },
         responses: {
-            Problem: { description: 'A refusal: application/problem+json (RFC 9457).', content: { 'application/problem+json': { schema: common.Problem } } },
+            Problem: {
+                description: 'A refusal: application/problem+json (RFC 9457).',
+                headers: {
+                    ...REQUEST_NAMED,
+                    'Retry-After': {
+                        description: 'With a refusal whose nextStep names it, as 429 rate_limited, 409 space_rekeying and a 503 to be asked again: the seconds to wait before the same '
+                            + 'request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.',
+                        schema: z.number().int().min(0),
+                    },
+                },
+                content: { 'application/problem+json': { schema: common.Problem } },
+            },
             // The boundary's common response, its codes the problem table's list itself: never typed again. The core's
             // boundary alone: the edge is the masker's, whose common errors are EdgeProblem's below.
             BoundaryProblem: {
@@ -188,9 +214,10 @@ export const SURFACE: Declaration = {
                     + 'internal planes names it by a $ref at its default, beside its own codes (its x-gb-errors) '
                     + "at its own statuses, whose responses hold a boundary's code of the same status as well. An edge "
                     + "operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
-                // The two headers a client reads of a refusal of the boundary's, Retry-After the one the SDKs read: their
-                // values, the deadline's seconds above all, the final benchmark's.
+                // The headers a client reads of a refusal of the boundary's, its request's id and Retry-After those the SDKs read: the
+                // seconds the deadline's has it wait, the final benchmark's.
                 headers: {
+                    ...REQUEST_NAMED,
                     Allow: {
                         description: "With 405 method_not_allowed: the methods the path's route takes (RFC 9110, 10.2.1), a GET's with HEAD, and OPTIONS.",
                         schema: z.string(),
@@ -212,6 +239,7 @@ export const SURFACE: Declaration = {
                     + 'unavailable, a deadline passed, a failure of its own. application/problem+json, its code one of x-gb-errors, the problem '
                     + "table's codes of the edge. Every operation of the edge's plane names it by a $ref at its default, beside its own codes.",
                 headers: {
+                    ...REQUEST_NAMED,
                     Allow: {
                         description: "With 405 method_not_allowed: the methods the path's route takes (RFC 9110, 10.2.1).",
                         schema: z.string(),
@@ -240,7 +268,7 @@ export const SURFACE: Declaration = {
         revokeKeysHeldBy, edgeIngestMemory, edgeGetJob, edgeSearch, getProtectedResourceMetadata, getEdgeSurface, internalEdgeAdmit, internalEdgeGetJob,
         internalEdgeCredential, internalEdgeAdmitSearch, internalEdgeSearch, listSpaces, edgeListSpaces, internalEdgeListSpaces, edgeListIdentities,
         internalEdgeListIdentities, ...TOOL_OPERATIONS,
-    ],
+    ].map(requestNamed),
     cli: {
         description: "The gb CLI: JSON by default, data on stdout and diagnostics on stderr; each command an operation's "
             + '(x-gb-cli), but the local commands, a closed set. A local command calls no operation, but gb --admin, which opens '

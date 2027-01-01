@@ -12,6 +12,7 @@ import { canonicalJson } from '../../packages/anchor/src/index.ts';
 import { envelopeProof, generateReplyKey, type KeyHeld } from '../../packages/client/src/index.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { SEARCH_TARGET, SPACE, sealedWorld, type SealedWorld } from './testing/world.ts';
+import { PAYLOAD_FORMS } from '../../packages/surface/src/payloadForms.ts';
 
 const WAITS = { timeout: 60_000 };
 const INPUTS = Object.freeze({ name: 'Tessa Coppervale', amount: '12,500.00 EUR', padded: 'TessaCoppervale'.padEnd(43, 'A') });
@@ -60,7 +61,7 @@ test('@lesson a field the search\'s list does not name, a name, an amount or a p
         const { seen, kept, answer } = await counted(world, text, async () => world.post({ bearer: session.bearer, envelope, proof: await envelopeProof(session.key, envelope, { origin: ORIGIN, target: SEARCH_TARGET }), target: SEARCH_TARGET, idempotencyKey: null }));
         t.diagnostic(`${kind}: ${JSON.stringify(seen)}`);
         assert.deepEqual(seen, [400, 'envelope_invalid', 1, 1], `${kind}: the masker opened it and refused it`);
-        assert.deepEqual((answer.body as { issues?: unknown }).issues, [{ path: '/fields', code: 'fields_invalid' }], `${kind}: the member named, never its value`);
+        assert.deepEqual((answer.body as { issues?: unknown }).issues, [{ path: '/fields', code: 'fields_invalid', message: PAYLOAD_FORMS.search['/fields'] }], `${kind}: the member named, never its value`);
         assert.deepEqual(kept, [], `${kind}: kept nowhere`);
     }
 });

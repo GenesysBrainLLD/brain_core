@@ -18,7 +18,7 @@ import { parseSecrets, secretsText } from '../../../services/masker/src/custody/
 import { checkCertified } from '../../../services/masker/src/custody/start.ts';
 import { PROVISION_NOTE, provisionDev, renewDev, writeDevProvision } from '../../../services/masker/src/custody/testing/provision.ts';
 import { invokedAsScript } from '../../script.ts';
-import { CERTIFIED, UpRefused, certifiedIn, certifiedUntil, materialIn, notWhole, renewingOf } from '../folder.ts';
+import { CERTIFIED, UpRefused, certifiedIn, certifiedUntil, endedBy, materialIn, notWhole, renewingOf } from '../folder.ts';
 
 const SECRET = 0o600;
 
@@ -113,8 +113,13 @@ export function renewMaterial(folder: string, now: number): number {
 if (invokedAsScript(import.meta.filename)) {
     const folder = process.argv[2] ?? '';
     const making = join(folder, 'material.making');
-    rmSync(making, { recursive: true, force: true });
-    mkdirSync(making, { mode: 0o700 });
-    await make(making);
-    renameSync(making, join(folder, 'material'));
+    try {
+        rmSync(making, { recursive: true, force: true });
+        mkdirSync(making, { mode: 0o700 });
+        await make(making);
+        renameSync(making, join(folder, 'material'));
+    } catch (error) {
+        process.stderr.write(`${endedBy(error, folder)}\n`);
+        process.exitCode = 1;
+    }
 }

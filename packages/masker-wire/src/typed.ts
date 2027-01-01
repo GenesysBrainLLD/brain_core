@@ -39,6 +39,9 @@ export function selectorParts(selector: unknown): { readonly typeId: string; rea
  */
 export const TYPED_RECORDS_MOST = 480;
 
+/** The highest version of a type a typed write names. */
+export const TYPE_VERSION_MOST = 999_999;
+
 /** A day as a date field writes it: a year, its month, or a day of that month. */
 const DATE = /^([0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?$/;
 

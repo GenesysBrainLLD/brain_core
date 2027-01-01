@@ -168,11 +168,12 @@ keyed, and [the request's path](request-path.md) gives their key, as it does the
 
 An opened tool's call is held by two readers: the JSON Schemas the surface publishes (`packages/surface/src/schemas/tools.ts`), which both
 SDKs and the local MCP check before sealing, refusing by member (`invalid_request`); and the masker's reader of the sealed payload
-(`ToolPayload`, `toolMemberHolds` in `services/masker/src/envelope/payload.ts`). A JSON Schema cannot tie a cursor's Space to the call's
-Spaces (`CURSOR_TEXT` admits any Space id), so the masker alone refuses a cursor that names a Space the call does not (`cursorText`,
-`payload_invalid`), and the request is answered `400 envelope_invalid`, naming no member (`services/core/src/masker/refusals.ts`). The
-schemas refuse an empty identity, role or question; the masker's reader takes an empty text, and what a member means is the tool's to read
-in the core, by name.
+(`ToolPayload`, `toolMemberFault` in `services/masker/src/envelope/payload.ts`), whose refusal says the same place in the same words ([A
+payload off its form](formats/client.md#a-payload-off-its-form)). A JSON Schema cannot tie a cursor's Space to the call's Spaces
+(`CURSOR_TEXT` admits any Space id), so the masker alone refuses a cursor that names a Space the call does not (`cursorText`,
+`payload_invalid`), and the request is answered `400 envelope_invalid`, its issue that Space's place in the cursor
+(`services/core/src/masker/refusals.ts`). The schemas refuse an empty identity, role or question; the masker's reader takes an empty text,
+and what a member means is the tool's to read in the core, by name.
 
 ## Widths: what the core is shown
 

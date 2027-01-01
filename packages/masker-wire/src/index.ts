@@ -26,6 +26,8 @@ import { isWordKeys } from './wordKeys.ts';
 import type { MaskingProfile } from './profile.ts';
 import { isFamilies, isPresentation, type ExitFamily, type ExitPolicy, type SealedPresentation } from './policy.ts';
 import { CLEAR_NAMES_MOST } from '../../seal/src/formats.ts';
+import { firstMember, isPayloadRefusal, strangerIn, unless, type FormFault, type PayloadRefusal } from './formFault.ts';
+import { TYPE_READINGS_MOST, isTypeReading, type TypeReading } from './typeReadings.ts';
 import { RECORD_ISSUES, RECORD_ISSUES_MOST, RECORD_MAC, RECORD_PATH, TYPED_ID, TYPED_RECORDS_MOST, type RecordBinding, type RecordIssue, type RecordRefusal, type TypedContract, type TypedRecords } from './typed.ts';
 import type { CopiedMaterial } from './edge.ts';
 
@@ -245,6 +247,11 @@ export const MAX_URL_WRITINGS = MAX_ENTITY_ANCHORS;
  */
 export const MAX_CONTENT_UNITS = 20_000;
 
+/** The most levels a payload holds: the object and its provenance, and a margin for a refusal to come from its reader. */
+export const PAYLOAD_MAX_DEPTH = 32;
+/** The most objects and lists a payload holds: a provenance is one. Its content is one string, whatever its length. */
+export const PAYLOAD_MAX_CONTAINERS = 4_096;
+
 /**
  * The most tags a content within MAX_CONTENT_UNITS shows, each name or value a character and a separator at the least: what sizes the
  * densest page's dictionary (services/masker/src/codec/gbc1.ts, MAX_PIECES), the keys and the Tier 3 marks a write names (the core's contract).
@@ -416,7 +423,7 @@ export function pageListOf(pages: readonly number[]): string | null {
 }
 
 /**
- * What is wrong with a page's members taken together, or null: the one reading of the rule, the masker's (provenanceTravels) and the core's
+ * What is wrong with a page's members taken together, or null: the one reading of the rule, the masker's (provenanceFault) and the core's
  * contract's, in both shapes of its metadata, so that the masker refuses what the core would -- half a page, one of `sourceDoc` and
  * `pageNumber` or `docType` alone -- before the model reads the page. Each member's own grammar is its reader's.
  */
@@ -437,19 +444,24 @@ export function pageMembersIssue(members: Readonly<Record<string, unknown>>): { 
     return null;
 }
 
+/** A page's members, each with its own grammar: what a payload's provenance may hold. */
+const PAGE_MEMBERS: Readonly<Record<string, (text: string) => boolean>> = Object.freeze({
+    sourceDoc: (text) => PDF_DOCUMENT_ID.test(text), pageNumber: isPageNumber, docType: (text) => text === 'pdf', pages: (text) => parsePageList(text) !== null,
+    version: (text) => DOCUMENT_VERSION.test(text), closes: (text) => DOCUMENT_VERSION.test(text),
+});
+
 /**
- * Whether a payload's provenance can come back to the core: a page's members alone, each of its closed grammar, read together by
- * pageMembersIssue (docs/architecture/formats/client.md). A connector's item is text a client wrote, which the columns would hold as it came and no
- * detector reads: refused inside the envelope, payload_invalid.
+ * Where a payload's provenance cannot come back to the core, null where it can: a page's members alone, each of its closed grammar, read
+ * together by pageMembersIssue (docs/architecture/formats/client.md). A connector's item is text a client wrote, which the columns would hold as it
+ * came and no detector reads: refused inside the envelope, payload_invalid.
  */
-export function provenanceTravels(provenance: unknown): boolean {
-    if (provenance === null || typeof provenance !== 'object' || Array.isArray(provenance)) return false;
+export function provenanceFault(provenance: unknown): FormFault | null {
+    if (provenance === null || typeof provenance !== 'object' || Array.isArray(provenance)) return unless(false);
     const members = provenance as Readonly<Record<string, unknown>>;
-    const each = Object.entries(members).every(([member, value]) => typeof value === 'string' && (
-        (member === 'sourceDoc' && PDF_DOCUMENT_ID.test(value)) || (member === 'pageNumber' && isPageNumber(value))
-        || (member === 'docType' && value === 'pdf') || (member === 'pages' && parsePageList(value) !== null)
-        || ((member === 'version' || member === 'closes') && DOCUMENT_VERSION.test(value))));
-    return each && pageMembersIssue(members) === null;
+    const off = strangerIn(members, (member) => Object.hasOwn(PAGE_MEMBERS, member)) ?? firstMember(members, (value, member) => unless(typeof value === 'string' && PAGE_MEMBERS[member]!(value)));
+    if (off !== null) return off;
+    const issue = pageMembersIssue(members);
+    return issue === null ? null : { at: [issue.member] };
 }
 
 /** Whether a provenance that travels names a page: its document and its number. */
@@ -463,7 +475,7 @@ export const MCP_WRITING = Object.freeze({ speaker: 'agent', source: 'said' } as
 /** What the client sent that is no secret and the core carries to the job: the family, and its provenance as the contract reads it. */
 export type WireRequest = {
     readonly memoryId: string;
-    /** The provenance as the client sent it in the envelope's payload, held to provenanceTravels: metadata the core's contract reads, never the content. */
+    /** The provenance as the client sent it in the envelope's payload, held to its form (provenanceFault): metadata the core's contract reads, never the content. */
     readonly metadata?: Readonly<Record<string, unknown>>;
     /** The writer's option to publish the family to its Space, present when the payload asked for it. */
     readonly publishToSpace?: true;
@@ -647,8 +659,11 @@ export type TypeMaskRequest = {
     readonly derived: readonly DerivedText[];
 };
 
-/** Each text in order, as derived.mask answers one: where any holds masked material or a name in clear, the core refuses the type. */
-export type TypeMaskAnswer = { readonly derived: DerivedMaskAnswer['derived'] };
+/**
+ * Each text in order, as derived.mask answers one: where any holds masked material or a name in clear, the core refuses the type; and what
+ * was read so, by where its words stand, TYPE_READINGS_MOST at the most.
+ */
+export type TypeMaskAnswer = { readonly derived: DerivedMaskAnswer['derived']; readonly read: readonly TypeReading[] };
 
 /** What binds a completion to the request it serves: the question's continuation (ph `answer`) and the masked question it bound (`qd`). */
 export type DerivedRequest = { readonly continuation: string; readonly question: string };
@@ -1360,15 +1375,21 @@ export function refusalAsks(body: unknown): number | null {
     return typeof asks === 'number' && Number.isSafeInteger(asks) && asks >= 1 ? asks : null;
 }
 
+/** What a refusal is about, as a payload's places, by the codes they stand under; or null where it is about none: of a typed write's records, or of nothing it says. */
+export const placesOf = (issues: ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null): ReadonlyArray<PayloadRefusal> | null =>
+    (issues !== null && (issues as readonly unknown[]).every(isPayloadRefusal) ? issues as ReadonlyArray<PayloadRefusal> : null);
+
 /**
- * Of a typed write's records refused, the paths of each value its contract refuses -- `/records/<n>/<field>`, a list's item by its place
- * after; a member the contract does not hold by its record's path and its place (RecordRefusal) --, each with why (RECORD_ISSUES),
- * RECORD_ISSUES_MOST at most; none of any other refusal. A path names a place, never a value, and never a name the contract does not hold.
+ * What a refusal is about in the payload, where it says: of a typed write's records, the paths of each value its contract refuses --
+ * `/records/<n>/<field>`, a list's item by its place after; a member the contract does not hold by its record's path and its place
+ * (RecordRefusal) --, each with why (RECORD_ISSUES), RECORD_ISSUES_MOST at most; of a payload off its form, the place of it (PayloadRefusal).
+ * None of any other refusal. A path names a place, never a value, and never a name the contract or the operation does not hold.
  */
-export function refusalIssues(body: unknown): ReadonlyArray<RecordRefusal> | null {
+export function refusalIssues(body: unknown): ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null {
     if (body === null || typeof body !== 'object') return null;
-    const issues = (body as { readonly issues?: unknown }).issues;
+    const { issues } = body as { readonly issues?: unknown };
     if (!Array.isArray(issues) || issues.length === 0 || issues.length > RECORD_ISSUES_MOST) return null;
+    if (issues.every(isPayloadRefusal)) return issues;
     const read: RecordRefusal[] = [];
     for (const issue of issues as unknown[]) {
         if (issue === null || typeof issue !== 'object') return null;
@@ -1482,9 +1503,10 @@ export function isDerivedMaskAnswer(body: unknown): body is DerivedMaskAnswer {
         && isValues(body.values)
         && isCount(body.epoch) && isText(body.maskedBy) && provenance(body.provenance) && isCount(body.redactedLarge);
 }
-/** A type's masking: its texts alone, each as a derived text's answer. */
+/** A type's masking: its texts, each as a derived text's answer, and what was read in them. */
 export function isTypeMaskAnswer(body: unknown): body is TypeMaskAnswer {
-    return isRecord(body) && holdsExactly(body, ['derived']) && Array.isArray(body.derived) && body.derived.every(isDerivedText);
+    return isRecord(body) && holdsExactly(body, ['derived', 'read']) && Array.isArray(body.derived) && body.derived.every(isDerivedText)
+        && Array.isArray(body.read) && body.read.length <= TYPE_READINGS_MOST && body.read.every(isTypeReading);
 }
 const QUESTION_ANSWER_MEMBERS = ['masked', 'anchors', 'nameKeys', 'continuation', 'epoch', 'maskedBy', 'counts', 'options', 'presentation', 'marks'];
 const OPTIONS_MEMBERS = ['spaces', 'want', 'limit', 'fields', 'writers', 'source'];
@@ -1669,6 +1691,12 @@ export * from './tools.ts';
 
 /** The computation's forms: a plan as the masker computes it, and a step as a call writes it (plan.ts). */
 export * from './plan.ts';
+
+/** Where a value is off its form, as its reader says it (formFault.ts). */
+export * from './formFault.ts';
+
+/** What was read in a declared type's texts as a name or a value, by its place (typeReadings.ts). */
+export * from './typeReadings.ts';
 
 /** The identity step's calls: a slice of a project's step, an operation's classes, an erasure's rows of the archives (identity.ts). */
 export * from './identity.ts';

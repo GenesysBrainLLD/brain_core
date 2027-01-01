@@ -188,6 +188,14 @@ def _index_of(name):
     return int(text) if text[:1].isdigit() and _ARRAY_INDEX.fullmatch(text) is not None and int(text) <= _ARRAY_INDEX_MOST else None
 
 
+def whole_number(value):
+    """A whole number a program hands, as an int: an int, or a float whole by its value, 2.0, which in JSON is the number 2 is and
+    TypeScript reads as one; None for any other value, a truth value, and one past 2^53 - 1, which no double holds apart."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not abs(value) <= 2**53 - 1:
+        return None
+    return int(value) if isinstance(value, int) or value.is_integer() else None
+
+
 def member_order(names):
     """A mapping's names in the order JSON.parse lists an object's members, which the TypeScript SDK and the core place a member by: the
     names of an array index first, ascending, then the others as given, each read as json writes it -- so that each SDK names a member at
@@ -205,5 +213,5 @@ __all__ = [
     "CLIENT_MEMORY_ID", "COMMITMENT_DOMAIN", "COMMITMENT_PREFIX", "EFFECT_HEADERS", "ENVELOPE_PROOF_TYP", "EXCHANGE_CLOSURE", "EXCHANGE_PROOF_TYP", "IDEMPOTENCY_KEY", "KEY_PROOF_TYP", "MINTED_CONVERSATION_ID", "MINTED_PROJECT_ID", "MINTED_SPACE_ID", "NONCE_SALT_BYTES",
     "RENDERED_HEAD_MAX_BYTES", "RENDERED_PAYLOAD_MEMBERS", "RENDERED_PROFILE", "RENDERED_PROTECTED_MEMBERS", "RENDERED_REFUSALS", "RENDERED_TYP",
     "REPLY_HEADER_MAX_BYTES", "REPLY_HEADER_MEMBERS", "REPLY_PROFILE", "REPLY_REFUSALS", "REPLY_TYP", "REQUEST_PROOF_TYP", "ROTATION_PROOF_TYP", "commitment_bytes",
-    "at_place", "htu_of", "member_order", "new_nonce_salt", "nonce_commitment", "origin_problem",
+    "at_place", "htu_of", "member_order", "new_nonce_salt", "nonce_commitment", "origin_problem", "whole_number",
 ]

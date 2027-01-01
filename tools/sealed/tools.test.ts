@@ -18,6 +18,8 @@ import { LINES_PAGE, PASSAGES_PAGE, RECORDS_PAGE, RECORD_SEARCH_BEST, REPLY_CHAR
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { catalogOf, documentOf, idIn, publishedOver } from './testing/toolRows.ts';
 import { PROJECT, SPACE, SUBJECT, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
+import { payloadIssue } from '../../packages/surface/src/payloadForms.ts';
+import { TOOL_REFUSALS } from '../../packages/surface/src/problems.ts';
 
 /** What a reply asked in clear says where no level forbids a family: each family on request, masked until the clear is rendered. */
 const CLEAR_ASKED = Object.freeze({ requested: 'app_encrypted.v1', effective: 'masked', degradedReason: 'MODE_UNSUPPORTED', families: familyExits({ forbidden: [], key: null, app: null, host: null }) });
@@ -211,7 +213,7 @@ test('@lesson every opened tool: a Space past the envelope\'s own that the reade
         world.h.log.clear();
         const answered = world.answers.length;
         const { answer } = await called(world, session, tool, { spaces: [SPACE, snake], ...payload });
-        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], `${tool} naming ${snake}: ${JSON.stringify(answer.body)}`);
+        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/spaces/*' }], `${tool} naming ${snake}: ${JSON.stringify(answer.body)}`);
         assert.ok(![answer, statements(world), world.h.log.details(), world.answers.slice(answered)].some((place) => JSON.stringify(place).includes(snake)),
             `${tool}: no word of ${snake} in a statement, its parameters or the answer`);
     }
@@ -250,7 +252,7 @@ test('@lesson a page is the tool\'s page and the next starts at its cursor: 25 r
 test('@lesson a cursor of the replies\' form no key holds is refused by the tool by name, in its reply as the agent reads it, and one of no such form by the masker; asked in clear, the reply stays masked and says each family\'s exit, by the project\'s switch and a key\'s level', WAITS, async (t) => {
     const { world, session, person } = await withTheRows(t);
     const refused = await data(world, session, 'records', { spaces: [SPACE], type: 'agreement', cursor: [SPACE] });
-    assert.deepEqual(refused, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it' });
+    assert.deepEqual(refused, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it', code: 'invalid_request', nextStep: TOOL_REFUSALS.invalid_request });
     assert.equal(world.answers.at(-1)?.outcome?.toolRefused, true);
     // A Space's id a client writes in a cursor is compared with the read's own, and reaches no statement: a form the masker takes for a record's id among them.
     const [elsewhere, record] = ['f'.repeat(32), '1'.repeat(32)];
@@ -272,7 +274,7 @@ test('@lesson a cursor of the replies\' form no key holds is refused by the tool
     }
     assert.ok(!('error' in await data(world, session, 'records', { spaces: [SPACE], type: 'agreement', cursor: page.next_cursor })), 'records: the control, the cursor a reply gave');
     const free = await called(world, session, 'records', { spaces: [SPACE], type: 'agreement', cursor: ['nothing a reply gave'] });
-    assert.deepEqual([free.answer.status, free.answer.body.code, free.answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }]);
+    assert.deepEqual([free.answer.status, free.answer.body.code, free.answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/cursor/*' }]);
     const { result } = await called(world, session, 'entity', { spaces: [SPACE], tag: NAME }, { consent: { mode: 'clear' } });
     assert.deepEqual(result?.presentation, CLEAR_ASKED);
     assert.equal(result?.data.tag, person, 'masked all the same');
@@ -287,11 +289,40 @@ test('@lesson a cursor of the replies\' form no key holds is refused by the tool
     assert.deepEqual((await called(world, key, 'entity', { spaces: [SPACE], tag: NAME })).result?.presentation, { requested: 'masked', effective: 'masked' }, 'asked masked');
 });
 
+// @lesson -- red with a tool's refusal answered its words alone at the opened door, or a plan's step's code lost on its way (toolRoute.ts;
+// answer/private.ts, planTool): a document that is gone, a cursor cut short and a field the type has not come back alike, a sentence.
+test('@lesson an opened tool refuses a call in its reply, 200, with its words, its code and its next step: a document, a type and a record the memory does not hold each its own code, a plan\'s step\'s among them; asked in clear the same, and no name written in clear in it', WAITS, async (t) => {
+    const { world, session } = await withTheRows(t);
+    const [gone, unheld] = [`doc_${'e'.repeat(32)}`, 'e'.repeat(32)];
+    const cases: ReadonlyArray<readonly [keyof typeof TOOL_REFUSALS, OpenedToolName, Record<string, unknown>, RegExp]> = [
+        ['document_not_found', 'read', { doc: gone, page: 1 }, /^"doc" names no document/],
+        ['document_not_found', 'records', { type: 'agreement', where: { doc: gone, participant: NAME } }, /^"doc" names no document/],
+        ['document_not_found', 'private', { steps: [{ op: 'sum', values: ['1', '2'] }, { op: 'count', rows: { doc: gone, value: 'Role' } }] }, /^step 2: "doc" names no document/],
+        ['type_not_found', 'records', { type: 'no_type_of_the_catalog' }, /^"type" names no type of the catalog: its types are /],
+        ['record_not_found', 'unit_history', { record: [SPACE, unheld] }, /^"record" names no record/],
+        ['invalid_request', 'records', { type: 'agreement', where: { field: { no_such_field: NAME } } }, /^"field" names a field the type/],
+        ['invalid_request', 'entity', { tag: 'Odile Brecknell' }, /^"tag" takes one tag of an identity/],
+        ['invalid_request', 'record_search', { query: '' }, /^record_search takes "query"/],
+        ['invalid_request', 'private', { steps: [{ op: 'sum', values: ['1'] }, { op: 'sum', values: [`[AMOUNT_${'0a'.repeat(8)}_1]`] }] }, /^step 2: .* holds a tag that stands in nothing this reader may read$/],
+    ];
+    for (const [code, tool, call, words] of cases) {
+        for (const mode of ['masked', 'clear'] as const) {
+            const { answer, result } = await called(world, session, tool, { spaces: [SPACE], ...call }, { consent: { mode } });
+            const at = `${tool}, ${code}, ${mode}`;
+            assert.deepEqual([answer.status, (answer.outcome as { readonly toolRefused?: unknown }).toolRefused], [200, true], `${at}: ${JSON.stringify(result ?? answer.body)}`);
+            assert.deepEqual(result!.data, { error: result!.data.error, code, nextStep: TOOL_REFUSALS[code] }, at);
+            assert.match(String(result!.data.error), words, at);
+            assert.deepEqual(clearOf(result), [], `${at}: no name`);
+        }
+    }
+});
+
 test('@lesson a payload a tool does not read is refused by the masker, envelope_invalid, and a call of more texts in clear than it masks 413, none masked', WAITS, async (t) => {
     const { world, session } = await withTheRows(t);
-    for (const payload of [{ spaces: [SPACE], type: 'agreement', self: NAME }, { spaces: [SPACE], where: {} }]) {
+    for (const [payload, path, position] of [[{ spaces: [SPACE], type: 'agreement', self: NAME }, '', 2], [{ spaces: [SPACE], where: {} }, '/type', undefined]] as const) {
         const odd = await called(world, session, 'records', payload);
-        assert.deepEqual([odd.answer.status, odd.answer.body.code, odd.answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], JSON.stringify(payload));
+        const issue = payloadIssue('records', position === undefined ? { path, code: 'payload_invalid' } : { path, code: 'unrecognized_keys', position });
+        assert.deepEqual([odd.answer.status, odd.answer.body.code, odd.answer.body.issues, odd.answer.outcome], [400, 'envelope_invalid', [issue], { refusal: 'payload_invalid', place: path }], JSON.stringify(payload));
     }
     const many = Array.from({ length: TOOL_MOST_TEXTS + 1 }, (_, i) => `word ${i}`);
     const over = await called(world, session, 'records', { spaces: [SPACE], type: 'table_line', where: { contains_any: many } });
@@ -397,13 +428,13 @@ test('@lesson a name written in a role is masked, and one where a document\'s id
     const role = await data(world, session, 'records', { spaces: [SPACE], type: 'agreement', where: { role: NAME } });
     assert.deepEqual([seen.at(-1)!.answer.call.where, role.total], [{ role: person }, 0], 'a role is words: masked, and no record holds her tag as a role');
     const ran = seen.length;
-    for (const [what, tool, payload] of [
-        ['a document of the filter', 'records', { type: 'agreement', where: { doc: NAME } }], ['a type', 'records', { type: NAME }],
-        ['the document read', 'read', { doc: NAME, page: 1 }], ['an identity as a list', 'entity', { tag: [NAME] }],
-        ['a participant as an object', 'records', { type: 'agreement', where: { participant: { name: NAME } } }],
+    for (const [what, tool, payload, path] of [
+        ['a document of the filter', 'records', { type: 'agreement', where: { doc: NAME } }, '/where/doc'], ['a type', 'records', { type: NAME }, '/type'],
+        ['the document read', 'read', { doc: NAME, page: 1 }, '/doc'], ['an identity as a list', 'entity', { tag: [NAME] }, '/tag'],
+        ['a participant as an object', 'records', { type: 'agreement', where: { participant: { name: NAME } } }, '/where/participant'],
     ] as const) {
         const { answer } = await called(world, session, tool, { spaces: [SPACE], ...payload });
-        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], what);
+        assert.deepEqual([answer.status, answer.body.code, answer.body.issues, answer.outcome], [400, 'envelope_invalid', [payloadIssue(tool, { path, code: 'payload_invalid' })], { refusal: 'payload_invalid', place: path }], what);
     }
     assert.equal(seen.length, ran, 'the core ran none of them');
     for (const word of [NAME, ...NAME.split(' ')]) assert.deepEqual(await world.holding(word), [], word);

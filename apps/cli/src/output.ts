@@ -12,12 +12,14 @@
 
 import { deref, isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../../packages/surface/src/jsonSchema.ts';
 import { opened } from '../../../packages/surface/src/opened.ts';
+import { wordsHeld } from '../../../packages/surface/src/heldWords.ts';
 import { nesting } from '../../../packages/client/src/anchor.ts';
 import { SEARCH_BESIDE } from '../../../packages/masker-wire/src/edge.ts';
 import { EXIT_LEVELS } from '../../../packages/masker-wire/src/policy.ts';
-import { CLEAR_STEPS } from '../../../packages/surface/src/problems.ts';
+import { CLEAR_STEPS, CLIENT_STEPS, FAILED_HERE } from '../../../packages/surface/src/problems.ts';
 import { ANSWER_MOST_DEPTH } from '../../../packages/seal/src/formats.ts';
 import { GenesysBrainError, SCHEMAS, Secret, redact, refusedHere, shownText, type CliOutput, type TagValue } from '../../../packages/sdk/src/index.ts';
+import { saidInstead } from '../../../packages/sdk/src/errors.ts';
 import type { Stored } from './store.ts';
 import { platformCodeOf } from '../../../packages/sdk/src/client.ts';
 
@@ -318,6 +320,9 @@ export function failureOf(error: unknown): string | null {
     return null;
 }
 
+/** A failure that is none of the client's refusals, as the refusal that says it: by what failureOf admits of it, and the step of a failure of the CLI's own. */
+export const failedHere = (error: unknown): GenesysBrainError => refusedHere('internal', 'none', 'The CLI failed', failureOf(error) ?? undefined, { nextStep: FAILED_HERE });
+
 /**
  * A failure a diagnostic names: a refusal by its code and its words, the CLI's or the core's, its step the outcome's, said apart; any other
  * as failureOf says it, or as the CLI's own.
@@ -336,12 +341,40 @@ export function stepSaid({ nextStep, problem }: GenesysBrainError): string | nul
     return nextStep === null || typeof core !== 'string' || !nextStep.startsWith(core) ? nextStep : `${cut(core, PRINTED_TEXT_MAX)}${nextStep.slice(core.length)}`;
 }
 
+/** What a command line says of a write it may have made: what to do, and whether the line given again so is the same write; where it is another, that alone is the step. */
+export type Written = { readonly said: string; readonly again: boolean };
+
+/**
+ * A refusal on its way to where it is printed, with what printing it takes (printRefusal): what its line sent, and what is said of a write it
+ * may have made. Thrown where the command knows both, and printed past the command's end, once all it opened is closed: a refusal is the last
+ * thing said, its next step the last line.
+ */
+export class Refusal extends Error {
+    readonly error: GenesysBrainError;
+    readonly sent: unknown;
+    readonly written: Written | null;
+
+    constructor(error: GenesysBrainError, sent: unknown = undefined, written: Written | null = null) {
+        super(error.message);
+        this.error = error;
+        this.sent = sent;
+        this.written = written;
+    }
+}
+
+/** Whether what was thrown is a refusal, whether or not its command says more of it: anything else is a failure. */
+export const isRefusal = (thrown: unknown): thrown is GenesysBrainError | Refusal => thrown instanceof Refusal || thrown instanceof GenesysBrainError;
+
 /**
  * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, the one
- * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say.
+ * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say. `written`, of a write that
+ * may have been made: said where the SDK says what its error holds, or after the core's own step; of a line that is another write, alone, since
+ * any other step has the same one asked again.
  */
-export function stepOf(error: GenesysBrainError, given: string): string | null {
-    return error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : stepSaid(error);
+export function stepOf(error: GenesysBrainError, given: string, written: Written | null = null): string | null {
+    if (written?.again === false) return written.said;
+    const step = error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : stepSaid(error);
+    return written === null ? step : saidInstead(step, CLIENT_STEPS.written_under, written.said) ?? (step === null ? written.said : `${step} ${written.said}`);
 }
 
 /**
@@ -357,33 +390,58 @@ export function printStepOf(streams: Pick<Streams, 'err'>, error: unknown): void
 const lineGiven = (command: string | null): string => (command === null ? 'gb --help lists every command, and gb <command> --help prints what each takes: give the line again by them.'
     : `${command} --help prints what the command takes: give the line again by it.`);
 
+/** What a JSON Pointer leads to in what was sent, or nothing. */
+function sentAt(sent: unknown, pointer: string): unknown {
+    return pointer.split('/').slice(1).reduce<unknown>((held, name) => (held !== null && typeof held === 'object' ? (held as Readonly<Record<string, unknown>>)[name.replaceAll('~1', '/').replaceAll('~0', '~')] : undefined), sent);
+}
+
 /**
  * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and in the JSON and on a line of its own,
- * past that bound where the client's own words are, the command that recovers, which no peer writes and a person runs, and the next step of
- * its cause (stepOf); `command` the one the refused line names, as its help is asked, or null.
+ * past that bound where the client's own words are, the command that recovers, which no peer writes and a person runs, and last the next step
+ * of its cause (stepOf); `command` the one the refused line names, as its help is asked, or null. Of what the line sent the stderr alone says,
+ * to the person who wrote it, the words a declared type is refused for; and the key and the ids of a write perhaps made are held only where
+ * they make the line the same write again.
  */
-export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null): number {
-    const step = stepOf(error, lineGiven(command));
-    const problem: Readonly<Record<string, unknown>> = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
+export function printRefusal(streams: Streams, format: Format, refused: GenesysBrainError | Refusal, command: string | null = null): number {
+    const { error, sent, written } = refused instanceof Refusal ? refused : new Refusal(refused);
+    const step = stepOf(error, lineGiven(command), written);
+    const { write, ...said } = printedProblem(error);
+    const problem: Readonly<Record<string, unknown>> = { ...said, ...(write === undefined || written?.again === false ? {} : { write }), ...(step === null ? {} : { nextStep: step }) };
     streams.out(format === 'text' ? `${textOf(problem, PRINTED_TEXT_MAX)}\n` : `${jsonText(problem)}\n`);
     const say = printDiagnostic(streams);
     say`gb: ${error.code}: ${error.detail ?? error.title}`;
-    // Each issue of a 400, or of the client's own refusal before the request, by where it stands -- a parameter's name, a body's pointer; a
-    // name the operation does not declare by its place, which its message says -- its code and its message, the schema's or the core's
-    // words, its next step where it says one: what a person fixes, whatever the command.
-    const issues = (error.status === 400 || error.status === null) && Array.isArray(problem.issues) ? problem.issues : [];
+    // Each issue, whatever the status, by where it stands -- a parameter's name, a body's pointer; a name the operation does not declare by
+    // its place, which its message says -- its code and its message, the schema's or the core's words, and the words of the person's own it is
+    // about where it tells their place in a text: what a person fixes, whatever the command.
+    const issues = Array.isArray(problem.issues) ? problem.issues : [];
     for (const issue of issues as ReadonlyArray<Readonly<Record<string, unknown>>>) {
         if (issue === null || typeof issue !== 'object' || typeof issue.code !== 'string') continue;
         const message = typeof issue.message === 'string' ? `: ${issue.message}` : '';
         // A later release's issue may say its place otherwise than by either: its code and its words, no place.
         const place = typeof issue.name === 'string' ? [issue.in, issue.name].filter((part) => typeof part === 'string' && part !== '').join(' ')
             : typeof issue.path === 'string' ? `body ${issue.path}` : '';
-        say`gb: issue: ${place === '' ? '' : `${place}: `}${issue.code}${message}`;
+        // Of a version declared by its type's id, the name read is the catalog's, which the line did not write: the id is none of the words.
+        const words = error.code === 'type_holds_data' && typeof issue.path === 'string' && issue.path !== '/typeId' ? wordsHeld(issue.message, sentAt(sent, issue.path)) : null;
+        say`gb: issue: ${place === '' ? '' : `${place}: `}${issue.code}${message}${words === null ? '' : `: "${words}"`}`;
     }
+    // The request it answers, whose line whoever runs the installation finds by this id: the SDK's reading of GB-Request-Id.
+    if (error.requestId !== null) say`gb: to report it, this request's id: ${error.requestId}`;
     if (typeof problem.recovery === 'string') say`gb: to recover: ${whole(problem.recovery)}`;
     else if (typeof problem.recoveryTemplate === 'string') say`gb: to recover, <path> a new file of yours: ${whole(problem.recoveryTemplate)}`;
     if (step !== null) say`gb: next step: ${whole(step)}`;
     return exitStatusOf(error);
+}
+
+/**
+ * A call an opened tool refused (packages/surface, TOOL_REFUSALS), said on the stderr as a refusal is, its code, its words and its next step,
+ * beside the reply the stdout holds whole; one of a core of 1.0.x, which says neither code nor step, by its words alone.
+ */
+export function printToolRefusal(streams: Pick<Streams, 'err'>, data: unknown): void {
+    const { error, code, nextStep } = (data ?? {}) as { readonly error?: unknown; readonly code?: unknown; readonly nextStep?: unknown };
+    if (typeof error !== 'string') return;
+    const say = printDiagnostic(streams);
+    say`gb: the tool refused the call: ${typeof code === 'string' ? `${code}: ` : ''}${error}`;
+    if (typeof nextStep === 'string') say`gb: next step: ${nextStep}`;
 }
 
 /** A schema's forms: itself, or a union's, each of theirs in turn. */

@@ -20,7 +20,7 @@ import {
     LINES_AS_ROWS_MOST, readLinesAsRows, readNamedWrites, type ColumnRef, type LineFilter, type LinesAsRows, type StatedLine,
 } from '../repositories/storeReads.ts';
 import {
-    LINE_KEYS, REPLY_CHARACTERS, answer, headThatFits, isObject, lineFilterOf, numbersOf, quoted, refuse, textOf, textsOf, todayOf, weigh, type ReadSet, type ToolError,
+    LINE_KEYS, REPLY_CHARACTERS, answer, headThatFits, isObject, lineFilterOf, numbersOf, quoted, refuse, textOf, textsOf, todayOf, weigh, type OpenedToolError, type ReadSet, type ToolError,
 } from '../search/tools.ts';
 import { saidInOf, type Fragment, type Writer } from '../search/written.ts';
 import type { MadeOf, PlanDeps, PrivateDeps, ResultLedger } from './contract.ts';
@@ -601,7 +601,8 @@ const bodyPast = (writes: number, what: string, narrow: string): string => `${wh
 /**
  * The tool `private`: a call read whole, its rows of table lines read, a public result answered in clear, or the masker's computation on
  * the writes the plan's tags name and the earlier results it names, its sealed result into the ledger and its handle, kind and size in
- * the reply. A call it cannot read is `{ error }`, saying only what the form says; the masker's refusal or absence is thrown, never a reply.
+ * the reply. A call it cannot read is `{ error }`, saying only what the form says, with its code where it is an opened plan's step; the masker's
+ * refusal or absence is thrown, never a reply.
  */
 export function privateTool(deps: PrivateDeps, ledger: ResultLedger, call: unknown, onLines?: OnLines): Promise<PrivateReply | ToolError> {
     return answer(async () => {
@@ -663,7 +664,7 @@ export function privateTool(deps: PrivateDeps, ledger: ResultLedger, call: unkno
         ledger.documents.set(answered.handle, [...documents]);
         linesShown();
         return { result: answered.handle, kind, of, ...(lines === undefined ? {} : { lines }), note: NOTE } satisfies SealedReply;
-    });
+    }, deps.deferred === undefined ? {} : { opened: true });
 }
 
 // ------------------------------------------------------------------------------------------------------------- a plan
@@ -770,7 +771,7 @@ export function planTool(deps: PlanDeps, call: { readonly steps?: unknown }): Pr
                     tags,
                 },
             }, ledger, writtenIn(raw, at, outcomes));
-            if ('error' in reply) return refuse(`step ${at}: ${reply.error}`);
+            if ('error' in reply) return refuse(`step ${at}: ${reply.error}`, (reply as OpenedToolError).code);
             if ('result' in reply) {
                 const sealed = ledger.results.get(reply.result)!;
                 outcomes.push({ sealed });
@@ -818,6 +819,6 @@ export function planTool(deps: PlanDeps, call: { readonly steps?: unknown }): Pr
             if (sealed !== undefined && text !== undefined) sealed = { ...sealed, text, ...(computed.rendered === undefined ? {} : { rendered: computed.rendered }) };
         }
         return plan;
-    });
+    }, { opened: true });
     return replied.then((reply) => ({ reply, maskerCalls, ...(sealed === undefined ? {} : { sealed }) }));
 }

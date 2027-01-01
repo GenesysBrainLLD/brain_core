@@ -1,18 +1,20 @@
 // The opened tools' schemas (packages/masker-wire/src/tools.ts): each tool's sealed payload, its Spaces and its call's members as
 // its entry writes them, and the one reply every tool answers, the tool's data beside the presentation. The payload's members are read by
-// the masker for what it masks and by the tool, in the core, for what they mean: a call the tool cannot read is refused by name in its reply.
+// the masker for what it masks and by the tool, in the core, for what they mean: a call the tool cannot read is refused by name in its reply,
+// with its code and its next step (problems.ts, TOOL_REFUSALS).
 
 import {
-    AMOUNT_OPERAND, COMPARATORS, COMPUTE_MOST_VALUES, CURSOR_MOST, CURSOR_TEXT, DAY, DOCUMENT_ID, FIELD_NAME, MEMORY_ID, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAIN_NUMBER, PLAN_MOST_STEPS,
+    AMOUNT_OPERAND, COLUMN_MOST, COMPARATORS, COMPUTE_MOST_VALUES, CURSOR_MOST, CURSOR_TEXT, DAY, DOCUMENT_ID, FIELD_NAME, MEMORY_ID, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAIN_NUMBER, PLAN_MOST_STEPS,
     ROW_ID_MOST_UNITS, ROW_LABEL_MOST_UNITS, STEP_OPS, TYPE_NAME, WHOLE_LEAST, WHOLE_MOST, WRITER, WRITERS_MOST, type OpenedToolName, type ToolMember,
 } from '../../../masker-wire/src/index.ts';
 import { MINTED_SPACE_ID } from '../../../seal/src/formats.ts';
 import { z, annotate, component, exclusive } from '../zod.ts';
+import { TOOL_REFUSALS } from '../problems.ts';
 import { Presentation } from './common.ts';
 import { writtenMembers } from './content.ts';
 
 /**
- * A plan's steps in the forms the masker holds them to (packages/masker-wire/src/plan.ts, planHolds): an operation and the keys it may read,
+ * A plan's steps in the forms the masker holds them to (packages/masker-wire/src/plan.ts, planFault): an operation and the keys it may read,
  * each of its form, an earlier step named {"step": n}. Which keys each operation reads, and that a step names only steps before it, are the
  * masker's to hold, and the core's to refuse by name.
  */
@@ -23,7 +25,7 @@ function planSchema(): z.ZodType {
     const words = () => exclusive([word(), z.array(word()).min(1)]);
     const whole = () => z.number().int().min(1).max(WHOLE_MOST);
     const wholes = () => exclusive([whole(), z.array(whole()).min(1)]);
-    const place = () => z.number().int().min(-199).max(199);
+    const place = () => z.number().int().min(-COLUMN_MOST).max(COLUMN_MOST);
     const column = () => exclusive([word(), z.array(word()).min(1), place()]);
     const lines = () => z.strictObject({
         doc: exclusive([z.string().regex(DOCUMENT_ID), z.array(z.string().regex(DOCUMENT_ID)).min(1)]).optional(), page: wholes().optional(), table: wholes().optional(),
@@ -81,6 +83,10 @@ function memberSchema(member: ToolMember): z.ZodType {
     return annotate(schema, { description: member.description, ...names });
 }
 
+/** What is said of a tool's filters beside its words, masked as a question's: nothing of a tool that takes none. */
+export const filtersAsRows = (name: OpenedToolName): string => (Object.values<ToolMember>(OPENED_TOOLS[name].members).some(({ kind }) => kind === 'filters')
+    ? ", a filter's value, of a field or of a column, as its rows write it" : '');
+
 /** A tool's payload's component id: its name in PascalCase, `Payload` after it, which names its envelope's operation. */
 export const toolPayloadId = (name: OpenedToolName): string => `${name.split('_').map((word) => word[0]!.toUpperCase() + word.slice(1)).join('')}Payload`;
 
@@ -92,7 +98,7 @@ export const TOOL_PAYLOADS: Readonly<Record<OpenedToolName, z.ZodType>> = Object
     };
     for (const [member, spec] of Object.entries(members)) shape[member] = spec.required === true ? memberSchema(spec) : memberSchema(spec).optional();
     return [name, component(toolPayloadId(name), annotate(z.strictObject(shape), {
-        description: `The payload in clear inside the envelope of ${name}, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's.`,
+        description: `The payload in clear inside the envelope of ${name}, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's${filtersAsRows(name)}.`,
     }))];
 })) as unknown as Record<OpenedToolName, z.ZodType>);
 
@@ -113,10 +119,13 @@ export const ToolResult = component('ToolResult', annotate(z.looseObject({
     data: annotate(z.looseObject({
         ...writingMembers(),
         rows: z.array(RowWriting).optional(), tables: z.array(RowWriting).optional(), passages: z.array(RowWriting).optional(), records: z.array(RowWriting).optional(),
+        error: annotate(z.string(), { description: 'The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.' }).optional(),
+        code: annotate(z.string().regex(/^[a-z][a-z0-9_]*$/), { description: `Beside error alone, for a program: ${Object.keys(TOOL_REFUSALS).join(', ')}.` }).optional(),
+        nextStep: annotate(z.string(), { description: 'Beside error alone: what its caller does next, one sentence.' }).optional(),
     }), {
         description: "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read "
-            + 'with its page\'s, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what '
-            + 'it cannot read.',
+            + 'with its page\'s, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by '
+            + 'the name of what it cannot read.',
     }),
     presentation: Presentation,
 }), { description: "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation." }));

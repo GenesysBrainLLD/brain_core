@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
     CLIENT_MEMORY_ID, DOCUMENT_VERSION, MAX_CONTENT_UNITS as MASKER_BOUND, MAX_PAGE_LIST_RUNS as WIRE_MAX_PAGE_LIST_RUNS, MEMORY_ID, PAGE_LIST_MAX_CHARACTERS, PAGE_NUMBER, PDF_DOCUMENT_ID,
-    inPageList, pageListOf, parsePageList, provenanceTravels,
+    inPageList, pageListOf, parsePageList, provenanceFault,
 } from '../../masker-wire/src/index.ts';
 import { envelopeContentOf, envelopeProofVerifies, htuNames, IDEMPOTENCY_KEY, readEnvelope, readEnvelopeProof, type EnvelopeHeader } from '../../seal/src/index.ts';
 import { PROBLEMS } from '../../surface/src/problems.ts';
@@ -278,7 +278,7 @@ function readSent(c: VectorCase, at: number, request: DocumentRequest): Sent {
         assert.ok(list !== null && inPageList(list, Number(read.provenance.pageNumber)), `${c.name}: page ${read.provenance.pageNumber} among its version's pages`);
     }
     assert.deepEqual([read.provenance.sourceDoc, read.provenance.docType], [R.sourceDoc, 'pdf'], c.name);
-    assert.ok(provenanceTravels(read.provenance), `${c.name}: the provenance as the masker reads a page's members, each and together`);
+    assert.equal(provenanceFault(read.provenance), null, `${c.name}: the provenance as the masker reads a page's members, each and together`);
     assert.match(read.provenance.pageNumber, PAGE_NUMBER, c.name);
     assert.match(read.memoryId, CLIENT_MEMORY_ID, `${c.name}: a memory id sent is of a client's form`);
     assert.equal(typeof read.content, 'string', c.name);

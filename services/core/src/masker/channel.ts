@@ -19,7 +19,7 @@ import {
     type ReleaseAdmitAnswer, type TurnFingerprintAnswer, type TurnFingerprintRequest, type TurnMaskAnswer, type TurnMaskRequest,
     type ReleaseAdmitRequest, type ReleaseAnswer, type ReleaseRequest, type CompletionAnswer, type CompletionRequest, type ComputeAnswer, type ComputeRequest, type DerivedMaskAnswer, type DerivedMaskRequest, type TypeMaskAnswer, type TypeMaskRequest, type EpochResealAnswer,
     type EpochResealRequest, type ErasureForgetAnswer, type ErasureForgetRequest, type ErasureHandlesAnswer, type ErasureHandlesRequest, type ErasureKeepAnswer, type ErasureKeepRequest,
-    type ErasureKeepPartRequest, type ErasureOthersRequest, type RecordRefusal, type ErasurePartAnswer, type ErasureResealAnswer, type ErasureResealRequest, type ErasureRewriteAnswer, type ErasureRewriteRequest,
+    type ErasureKeepPartRequest, type ErasureOthersRequest, type PayloadRefusal, type RecordRefusal, type ErasurePartAnswer, type ErasureResealAnswer, type ErasureResealRequest, type ErasureRewriteAnswer, type ErasureRewriteRequest,
     type IngestFingerprintAnswer, type IngestFingerprintRequest, type IngestMaskAnswer, type IngestMaskRequest, type KeyMintAnswer,
     type KeyMintRequest, type MaskerRefusal, type PlanComputeAnswer, type PlanComputeRequest, type QuestionMaskAnswer, type QuestionMaskRequest, type ReplyRenderAnswer,
     type HistoryRenderRequest, type ReplyRenderRequest, type ToolMaskAnswer, type ToolMaskRequest, isIdentityArchivesAnswer, isIdentityClassesAnswer, isIdentityRuntimeAnswer, isIdentityStepAnswer,
@@ -32,9 +32,12 @@ import {
 export class MaskerRefused extends Error {
     readonly refusal: MaskerRefusal;
     readonly asks: number | null;
-    /** Of a typed write's records refused, the paths of the values its contract refuses, each with why (RecordRefusal); none of any other refusal. */
-    readonly issues: ReadonlyArray<RecordRefusal> | null;
-    constructor(refusal: MaskerRefusal, asks: number | null = null, issues: ReadonlyArray<RecordRefusal> | null = null) {
+    /**
+     * What it is about, where the masker says: of a typed write's records, the paths of the values its contract refuses, each with why
+     * (RecordRefusal); of a payload off its form, the place of it (PayloadRefusal), all that the core learns of one. None of any other refusal.
+     */
+    readonly issues: ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null;
+    constructor(refusal: MaskerRefusal, asks: number | null = null, issues: ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null = null) {
         super(`the masker refused: ${refusal}`);
         this.name = 'MaskerRefused';
         this.refusal = refusal;
@@ -80,7 +83,7 @@ export type MaskerChannel = {
     turnFingerprint(request: TurnFingerprintRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<TurnFingerprintAnswer>;
     /** An operation on Tier 3 values, by its form, under a request's continuation: its handle, kind and public size, and its result sealed. */
     compute(request: ComputeRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<ComputeAnswer>;
-    /** An opened tool's call, sealed by its client: opened and handed back with its clear texts masked as a question's, which the tool then reads. */
+    /** An opened tool's call, sealed by its client: opened and handed back with its clear texts masked, a filter's as its rows write it and any other as a question's, which the tool then reads. */
     toolMask(request: ToolMaskRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<ToolMaskAnswer>;
     /** An opened `private` call's steps that depend on a value, in one call under its continuation: each step's handle, kind and public size. */
     planCompute(request: PlanComputeRequest, signal: AbortSignal, traceId?: string, budgetMs?: CallBudget): Promise<PlanComputeAnswer>;

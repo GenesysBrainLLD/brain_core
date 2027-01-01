@@ -119,11 +119,11 @@ test('@lesson a turn the core accepted, whose reply needs certificates the core 
     const client = new GenesysBrain({ endpoint: originOf(), connect: core.connect, environment: 'dev', anchor: roots.spec, credential, now: () => NOW_MS, retries: 0 });
     await client.ingressKey();
     state.failing = true;
-    const stepOf = (asked: Promise<unknown>) => asked.then(() => 'answered', (error: unknown) => (error instanceof GenesysBrainError ? [error.code, error.status, error.nextStep] : String(error)));
+    const stepOf = (asked: Promise<unknown>) => asked.then(() => 'answered', (error: unknown) => (error instanceof GenesysBrainError ? [error.code, error.status, error.nextStep, error.write === null ? null : Object.keys(error.write).sort()] : String(error)));
     const consent = { mode: 'clear' } as const;
     assert.deepEqual(await stepOf(client.sendMessage({ projectId: PROJECT, spaceId: SPACE, conversationId: `conv_${'3'.repeat(24)}`, text: 'TEST who signed?', want: 'rows', consent })),
-        ['unavailable', 503, CLIENT_STEPS.perhaps_written]);
-    assert.deepEqual(await stepOf(client.search({ projectId: PROJECT, spaces: [SPACE], question: 'TEST who signed?', consent })), ['unavailable', 503, PROBLEMS.unavailable!.nextStep]);
+        ['unavailable', 503, CLIENT_STEPS.written_under, ['idempotencyKey', 'message', 'zone']]);
+    assert.deepEqual(await stepOf(client.search({ projectId: PROJECT, spaces: [SPACE], question: 'TEST who signed?', consent })), ['unavailable', 503, PROBLEMS.unavailable!.nextStep, null]);
     assert.equal(core.counts.reads, 3, 'the control: the certificates read for the seal, then for each reply');
 });
 

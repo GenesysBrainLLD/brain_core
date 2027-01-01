@@ -444,7 +444,7 @@ lesson('a Space a client writes is in no statement, parameter, line, row or prob
                 const said = JSON.stringify([answered.answer.body, answered.answer.outcome, answered.statements, world.h.log.details(), world.h.lines.slice(-4)]);
                 assert.ok(!said.includes(space), `${space}: ${said.slice(0, 600)}`);
                 if (!text) assert.deepEqual(positionsOf(answered.answer), [spaces.length - 1], space);
-                else assert.deepEqual([answered.answer.body.code, answered.answer.outcome, positionsOf(answered.answer)], ['envelope_invalid', { refusal: spaces.length === 1 ? 'envelope_malformed' : 'payload_invalid' }, undefined], space);
+                else assert.deepEqual([answered.answer.body.code, answered.answer.outcome, positionsOf(answered.answer)], ['envelope_invalid', spaces.length === 1 ? { refusal: 'envelope_malformed' } : { refusal: 'payload_invalid', place: '/spaces/*' }, undefined], space);
             }
         }
     }

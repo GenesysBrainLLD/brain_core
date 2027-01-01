@@ -82,6 +82,12 @@ const TAG_OR_KEY = /\[[A-Z][A-Z0-9]*_[^\]]*\]|(?:ml1|ek1|ec1)_[a-f0-9]{64}/u;
 /** A key of the masker's lane anywhere in a text: a lookup key, an erasure key, a piece's key. */
 const KEY = /(?:ml1|ek1|ec1)_[a-f0-9]{64}/u;
 
+/** Where a text writes a key of the masker's lane, from where to where; null where it writes none. */
+export function keyIn(text: string): { readonly start: number; readonly end: number } | null {
+    const key = KEY.exec(text);
+    return key === null ? null : { start: key.index, end: key.index + key[0].length };
+}
+
 /** Whether a masked text of a type holds a tag -- a strict one, REDACTED, or the CHECK's reading of one -- or a key; null when neither. */
 export function heldInType(text: string): 'holds_tag' | 'holds_key' | null {
     if (KEY.test(text)) return 'holds_key';

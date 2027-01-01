@@ -236,7 +236,7 @@ test('@lesson a name where a document\'s id, a type\'s or a field\'s name, a day
     assert.deepEqual(word.answer.call.where, { role: 'tenant' }, 'the control: a role\'s word, no name in it');
 });
 
-// @lesson -- red with a record's member read as any list (envelope/payload.ts, toolMemberHolds, `record`): it holds that a call names a
+// @lesson -- red with a record's member read as any list (envelope/payload.ts, toolMemberFault, `record`): it holds that a call names a
 // record by a Space of its own and a record's id alone, so that a name written there never reaches the core.
 test('@lesson unit_history: a record is a Space the call names and a record\'s id, as a reply writes it; any other value refused before the model, the call\'s payload refusal; the control as written', async () => {
     const world = await sealedWorld();
@@ -253,7 +253,7 @@ test('@lesson unit_history: a record is a Space the call names and a record\'s i
     assert.deepEqual([answered.answer.call, answered.counts.texts, calls.length], [{ record: [SPACE, id], cursor: [19_000, id, 1] }, 0, 0], 'the control: as written, nothing masked');
 });
 
-// @lesson -- red with an identity's member read by its items (envelope/payload.ts, toolMemberHolds): it holds that an identity is one text,
+// @lesson -- red with an identity's member read by its items (envelope/payload.ts, toolMemberFault): it holds that an identity is one text,
 // so that a name the model misses reaches the core as no text, whatever shape the call writes it in.
 test('@lesson an identity is one text: written as a list or an object, refused before the model', async () => {
     const world = await sealedWorld();

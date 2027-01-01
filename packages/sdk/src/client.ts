@@ -21,13 +21,14 @@ import {
     type AnchorSpec, type AnchorState, type AnchorStateSnapshot, type CertificateDocument, type CompiledAnchor, type Env, type VerifiedKey,
 } from '../../client/src/anchor.ts';
 import { rendered } from '../../client/src/rendering.ts';
-import { CLIENT_MEMORY_ID, COPIES_MOST, DOCUMENT_VERSION, MAX_CONTENT_UNITS, PDF_DOCUMENT_ID, REPLACES_HEADER, copiedTags, inPageList, parsePageList, payloadTexts, selectorOf } from '../../masker-wire/src/index.ts';
+import { CLIENT_MEMORY_ID, COPIES_MOST, DOCUMENT_VERSION, MAX_CONTENT_UNITS, PDF_DOCUMENT_ID, REPLACES_HEADER, copiedTags, inPageList, inside, parsePageList, payloadTexts, selectorOf } from '../../masker-wire/src/index.ts';
 import { CONVERSATION_HEADERS, CONVERSATION_OPTIONS, conversationMemberHolds, type ConversationMember } from '../../seal/src/conversation.ts';
 import { ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, IDEMPOTENCY_KEY, MINTED_SPACE_ID } from '../../seal/src/formats.ts';
 import { ACTIONS, NOTHING_WRITTEN } from '../../surface/src/actions.ts';
-import { atPlace, resolverOf, validate, type Json } from '../../surface/src/jsonSchema.ts';
+import { atPlace, faultIn, resolverOf, validate, type Json } from '../../surface/src/jsonSchema.ts';
+import { markIssue, payloadIssue, payloadPlace, type PayloadName } from '../../surface/src/payloadForms.ts';
 import { USER_AGENT, userAgentOf } from '../../surface/src/userAgent.ts';
-import { GenesysBrainError, refusedHere, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode } from './errors.ts';
+import { GenesysBrainError, refusedHere, saidInstead, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode, type WriteSent } from './errors.ts';
 import { CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS, type Certificates, type Inputs, type OperationId, type OperationMethodsOf, type Outputs } from './generated.ts';
 import { Secret, knowSecret } from './secret.ts';
 import type { ClientInput, ClientOperation, ClientResponse } from './table.ts';
@@ -605,22 +606,23 @@ export class GenesysBrain {
         // The reply key, the call's own: never exported, gone with the call.
         for (const input of operation.inputs) if (input.in === 'reply') values.set(input.name, await generateReplyKey());
         const header = sealedHeader(operation, values);
-        const tries = { open: false };
+        const tries: Tries = { open: false, own: false };
         try {
             return await this.#tried(operation, values, credential, header, options, tries) as Outputs[K];
         } catch (error) {
-            // The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
-            throw tries.open && !operation.safe && error instanceof GenesysBrainError ? perhapsWritten(error) : error;
+            // The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so. A dry run made none.
+            throw !operation.safe && error instanceof GenesysBrainError ? ofItsWrite(error, values.get('dryRun') === true ? UNSENT : tries, sentUnder(operation, values)) : error;
         }
     }
 
     /**
      * A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries` whether
      * one was left open, its write perhaps made: no answer came, or a success the client refuses, or, another try following it, a retryable
-     * refusal whose code is none of NOTHING_WRITTEN. The last one's own refusal is told by its code's step.
+     * refusal whose code is none of NOTHING_WRITTEN; and whether what is thrown is of the request itself, sent, or of what came before it. The
+     * last one's own refusal is told by its code's step.
      */
     async #tried(operation: ClientOperation, values: ReadonlyMap<string, unknown>, credential: Credential | null, header: SealedHeader, options: CallOptions,
-        tries: { open: boolean }): Promise<unknown> {
+        tries: Tries): Promise<unknown> {
         const repeatable = operation.safe || operation.repeatable || values.get('idempotencyKey') !== undefined;
         let attempt = 0;
         let corrected = false;
@@ -628,6 +630,7 @@ export class GenesysBrain {
         for (;;) {
             attempt += 1;
             const prepared = await this.#prepare(operation, values, credential, header);
+            tries.own = true;
             let answer: Answer;
             try {
                 answer = await this.#send(prepared, options.signal);
@@ -663,6 +666,7 @@ export class GenesysBrain {
             if (refusal.action === 'reseal' && operation.body === 'sealed' && attempt <= this.#retries) continue;
             if (refusal.action === 'refresh_certificates' && operation.body === 'sealed' && !refreshed) {
                 refreshed = true;
+                tries.own = false;
                 await this.refreshCertificates();
                 continue;
             }
@@ -1189,17 +1193,65 @@ function transportFailed(error: unknown, exhausted: boolean, document: DocumentS
 /** The actions whose step has a call asked again, or made as another. */
 const ASKED_ANEW: ReadonlySet<ProblemAction> = new Set<ProblemAction>(['retry', 'use_new_idempotency_key', 'use_new_memory_id', 'ask_rows']);
 
-/**
- * The refusal of a write one of whose tries was left open, saying once that the write may have been made and how it is sent again
- * (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as another. Such a step
- * is true of the try it answers, and whoever followed it would write twice where the core had taken a try before.
- */
-function perhapsWritten(refusal: GenesysBrainError): GenesysBrainError {
-    const [own, said] = [refusal.nextStep ?? '', CLIENT_STEPS.perhaps_written];
-    // A refusal of the client's own of an answer says it already, at the start of a sentence or inside one.
-    if (own.includes(said.slice(1))) return refusal;
-    return new GenesysBrainError({ ...refusal, nextStep: own === '' || ASKED_ANEW.has(refusal.action) ? said : `${own} ${said}` });
+/** What a call's write is sent under (WriteSent): its key, and what the call mints or adds, by its operation's names; null for one that takes no key. */
+function sentUnder(operation: ClientOperation, values: ReadonlyMap<string, unknown>): WriteSent | null {
+    if (values.get('idempotencyKey') === undefined) return null;
+    const names = operation.inputs.filter((input) => input.name === 'idempotencyKey' || (input.minted && (input.in === 'payload' || input.in === 'envelope')) || isZoneInput(input));
+    return Object.fromEntries(names.map(({ name }) => [name, values.get(name)])) as WriteSent;
 }
+
+/**
+ * What a call's tries tell of its write: `open`, one of them left it perhaps made; `own`, the last was sent, so that what it ended with is of the
+ * write itself, and not of what came before it, as the read of the certificates it is sealed to.
+ */
+type Tries = { open: boolean; own: boolean };
+
+/** What no try tells of: a write none was sent of, or its dry run, which makes none whatever became of its answer. */
+const UNSENT: Tries = Object.freeze({ open: false, own: false });
+
+/**
+ * Whether the core's last answer leaves its own write perhaps made: its deadline, what it needs down, a failure inside it, each of whose steps
+ * has it asked again under the same key. A refusal that has the caller do anything else, whatever its status, was made before the write.
+ */
+const leftOpen = ({ status, code, retryable }: GenesysBrainError): boolean => status !== null && (retryable || status === 500) && !NOTHING_WRITTEN.has(code);
+
+/**
+ * The refusal of a write, saying what became of it. Of one that may have been made, with what it was sent under, `write`: where a try was left
+ * open, or the client refused the answer, it says so once, and how the write is made again -- with what the refusal holds, or, of a write with no
+ * key, by looking first (CLIENT_STEPS, written_under, perhaps_written) --, after its own step, or in the place of one that has the write asked
+ * again or made as another, which is true of the try it answers, and whoever followed it would write twice where the core had taken a try before.
+ * Of one that no try sent, or whose every try the core refused before it wrote, that it was not made.
+ */
+function ofItsWrite(refusal: GenesysBrainError, { open, own }: Tries, write: WriteSent | null): GenesysBrainError {
+    const looked = CLIENT_STEPS.perhaps_written;
+    if (!open && !own) {
+        const nextStep = saidInstead(refusal.nextStep, looked, CLIENT_STEPS.not_written);
+        return nextStep === null ? refusal : new GenesysBrainError({ ...refusal, nextStep } as GenesysBrainErrorInit);
+    }
+    const said = write === null ? looked : CLIENT_STEPS.written_under;
+    // A refusal of the client's own of an answer says it already.
+    const already = saidInstead(refusal.nextStep, looked, said);
+    if (already === null && !open && !leftOpen(refusal)) return refusal;
+    const step = refusal.nextStep ?? '';
+    const nextStep = already ?? (!open ? refusal.nextStep : step === '' || ASKED_ANEW.has(refusal.action) ? said : `${step} ${said}`);
+    return write === null && nextStep === refusal.nextStep ? refusal : new GenesysBrainError({ ...refusal, nextStep: nextStep ?? undefined, write } as GenesysBrainErrorInit);
+}
+
+/**
+ * The refusal of a read that a command makes before its write (apps/cli/src/commands/keys.ts): the write was not sent, and it says so in the place
+ * of what a step that serves reads and writes says of one perhaps made.
+ */
+export const beforeWrite = (refusal: GenesysBrainError): GenesysBrainError => ofItsWrite(refusal, UNSENT, null);
+
+/** Whether a refusal says that its write may have been made, with what it was sent under or, of one that takes no key, without. */
+const saysPerhapsMade = ({ write, nextStep }: GenesysBrainError): boolean => write !== null || saidInstead(nextStep, CLIENT_STEPS.perhaps_written, '') !== null;
+
+/**
+ * The refusal that ended a write made by more calls than one, after `before`, an earlier one's: where that one left the write perhaps made, this
+ * says so too, with what it was sent under. For who makes a call again by itself, as the CLI does once it signed in anew (apps/cli/src/againClient.ts).
+ */
+export const afterCall = (refusal: GenesysBrainError, before: GenesysBrainError): GenesysBrainError =>
+    (saysPerhapsMade(before) && !saysPerhapsMade(refusal) ? ofItsWrite(refusal, { open: true, own: true }, before.write) : refusal);
 
 /**
  * The pages of a document from where a stop left it: each numbered as the flow numbers it, the stopped page given its memory id and its
@@ -1229,8 +1281,8 @@ function numbered(pages: ReadonlyArray<string | DocumentPage>): Array<DocumentPa
 const JOB_ID = new RegExp((SCHEMAS.Job as unknown as { readonly properties: { readonly jobId: { readonly pattern: string } } }).properties.jobId.pattern, 'u');
 
 /**
- * The form of the one request id the core mints, a person request's (the declaration's PersonRequest requestId): req_ and 24 lowercase
- * hex. No answer's GB-Request-Id carries one today: no component writes that header.
+ * The form of a request's id, req_ and 24 lowercase hex: an HTTP request's, which the core and the edge name in every answer's
+ * GB-Request-Id, and a person's request's, whose form the declaration writes (PersonRequest requestId).
  */
 const REQUEST_ID = new RegExp((SCHEMAS.PersonRequest as unknown as { readonly properties: { readonly requestId: { readonly pattern: string } } }).properties.requestId.pattern, 'u');
 
@@ -1470,8 +1522,8 @@ function inputsOf(operation: ClientOperation, given: Readonly<Record<string, unk
     // A sealed read's envelope binds the first Space its payload names: one that names none is refused here, before any key is used.
     const spaces = values.get('spaces');
     if (operation.body === 'sealed' && !['ingest', 'chat', 'history'].includes(operation.envelopeOp ?? '') && !(Array.isArray(spaces) && spaces.length > 0)) {
-        throw refusedHere('invalid_request', 'fix_request', 'A sealed read names its Spaces', `${operation.operationId}'s spaces: a list of 1 to 50 Spaces' ids, the envelope's own first`,
-            { nextStep: CLIENT_STEPS.spaces_missing });
+        const issue = payloadIssue(operation.envelopeOp as PayloadName, { path: '/spaces', code: 'payload_invalid' })!;
+        throw refusedHere('invalid_request', 'fix_request', 'A sealed read names its Spaces', `${operation.operationId}'s spaces: ${issue.message}`, { nextStep: CLIENT_STEPS.spaces_missing, problem: { issues: [issue] } });
     }
     // Held to their published schema before they are sealed: an ingest's writing, publication, replacement and type; a search's Spaces, its
     // size, its fields, a closed list, and what it narrows to; a turn's speaker and its mark; every member of any other sealed payload, an
@@ -1542,8 +1594,8 @@ function padded(operation: ClientOperation, payload: Record<string, unknown>): R
     const bytes = (text: string) => new TextEncoder().encode(text).length;
     const room = CLEAR_WIDTH - bytes(JSON.stringify(payload.clear));
     if (room < 0 || (payload.clear as readonly string[]).some((name) => bytes(name) > CLEAR_NAME_BYTES || /[\p{Cc}\p{Cs}]/u.test(name))) {
-        throw refusedHere('clear_refused', 'fix_request', 'A mark past its width', `${operation.operationId}'s clear, invalid: names of ${CLEAR_NAME_BYTES} bytes of UTF-8 at the most, of no control character`,
-            { nextStep: CLIENT_STEPS.mark_past_width });
+        const issue = markIssue('invalid');
+        throw refusedHere('clear_refused', 'fix_request', 'A mark past its width', `${operation.operationId}'s clear: ${issue.message}`, { nextStep: CLIENT_STEPS.mark_past_width, problem: { issues: [issue] } });
     }
     return { ...payload, pad: '0'.repeat(room) };
 }
@@ -1586,18 +1638,26 @@ function asJson(operation: ClientOperation, input: ClientInput, value: unknown, 
 }
 
 /**
- * A member held to its published schema before it is sealed or sent, and handed back as it will be (asJson). A sealed read's payload (the
- * masker refuses it as `envelope_invalid`, naming no member) and a body naming a Space; the refusal names it and its form, never a value: a
- * mark's by the code the core refuses it with, clear_refused.
+ * A member held to its published schema before it is sealed or sent, and handed back as it will be (asJson): a sealed payload's and a body's
+ * naming a Space. The refusal names where it is off and the form that stands there, never a value: of a sealed payload by the issue, and in
+ * the words, that the masker refuses the same with (packages/surface/src/payloadForms.ts), a mark's by the core's code, clear_refused.
  */
 function heldToSchema(operation: ClientOperation, input: ClientInput, value: unknown): Json {
     const code = input.name === 'clear' ? 'clear_refused' : 'invalid_request';
     const sent = asJson(operation, input, value, code);
     const errors = validate(sent, input.schema as Json, resolveSchema, `$.${input.name}`, 0, false);
-    if (errors.length > 0) {
-        throw refusedHere(code, 'fix_request', 'An input off its declared schema', `${operation.operationId}'s ${input.name}: ${errors.slice(0, 3).join('; ')}`, { nextStep: CLIENT_STEPS.input_off_schema });
-    }
-    return sent;
+    if (errors.length === 0) return sent;
+    const issue = operation.body === 'sealed' ? sealedIssue(operation.envelopeOp as PayloadName, input.name, sent, input.schema as Json) : null;
+    const words = issue === null ? errors.slice(0, 3).join('; ') : issue.path === `/${input.name}` && issue.position === undefined ? issue.message : `${issue.path}: ${issue.message}`;
+    throw refusedHere(code, 'fix_request', 'An input off its declared schema', `${operation.operationId}'s ${input.name}: ${words}`,
+        { nextStep: CLIENT_STEPS.input_off_schema, ...(issue === null ? {} : { problem: { issues: [issue] } }) });
+}
+
+/** Where a sealed payload's member is off its published schema, as the masker's reader says it, a consent whole, of two forms and no other; null for an input no payload holds, the header's own. */
+function sealedIssue(of: PayloadName, name: string, sent: Json, schema: Json): { readonly path: string; readonly code: string; readonly message: string; readonly position?: number } | null {
+    const place = payloadPlace(of, { [name]: sent }, (name === 'consent' ? null : inside(name, faultIn(sent, schema, resolveSchema))) ?? { at: [name] });
+    if (place.path === '') return null;
+    return name === 'clear' ? { message: '', ...markIssue('invalid') } : payloadIssue(of, place);
 }
 
 /**

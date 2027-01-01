@@ -329,7 +329,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                     }),
                 }, signal, traceId, read.budgetMs);
             } catch (error) {
-                return readFailure(error, now);
+                return readFailure(error, now, 'chat');
             }
             const { question, write } = masked;
             // The gesture's copy, masked as its speaker's write: none is the masker's refusal of its words, the turn refused with it.
@@ -338,7 +338,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
             // A masked text no row could hold, a NUL or a lone surrogate, as the search's question is refused; one its tags make longer than a
             // thread holds, as the masker refuses a text past its bound, before its search and its model.
             if (holdsUnstorableCharacter(question.masked) || holdsUnstorableCharacter(write.masked)) return refused('unstorable_text');
-            if (erasableLength(write.masked) > THREAD_TEXT_MOST) return readFailure(new MaskerRefused('content_too_long'), now);
+            if (erasableLength(write.masked) > THREAD_TEXT_MOST) return readFailure(new MaskerRefused('content_too_long'), now, 'chat');
             // Who the turn says spoke, as its credential may declare it: a key alone never a person, refused before its search and its model;
             // and its zone, its header's, which the reader of the header held to its bounds, every fact it remembers written with it.
             const writing = writingOf(actor, null, { speaker: write.speaker, source: 'said', ...(header.zone === undefined ? {} : { zone: header.zone }) });
@@ -490,7 +490,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                         },
                     });
                 } catch (error) {
-                    return withReleased(answerFailure(error, now), releasing.line);
+                    return withReleased(answerFailure(error, now, 'chat'), releasing.line);
                 }
                 material = answered.rendering?.material ?? null;
             }
@@ -499,7 +499,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
             // met answering 503, nothing written. An answer its masking made longer than a thread holds -- a value its model wrote in clear
             // masked again under its tag -- is refused as the turn would be, before the write.
             if (answered !== null && !('released' in answered.member) && erasableLength(answered.member.text) > THREAD_TEXT_MOST) {
-                return withReleased(readFailure(new MaskerRefused('content_too_long'), now), released);
+                return withReleased(readFailure(new MaskerRefused('content_too_long'), now, 'chat'), released);
             }
             // Each fact as the mark the first statement read decides it, and whether the mark the write holds keeps it private all the same: a mark
             // set is never cleared, so only a thread unmarked when read may be marked by then.
@@ -589,7 +589,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
                         ...(second === undefined ? {} : { handles: second.handles }), ...(thread === null ? {} : { kept: thread }),
                     }, signal, traceId, budget);
                 } catch (error) {
-                    return withReleased(readFailure(error, now, writtenAlready), released);
+                    return withReleased(readFailure(error, now, 'chat', writtenAlready), released);
                 }
             }
             const reply = read.reply(plaintext);
@@ -633,7 +633,7 @@ async function replayed({ masker, read, header, again, signal, traceId, timeLeft
     try {
         asked = await masker.turnFingerprint({ envelope: call.envelope, proof: call.proof, context: call.context, roots: call.roots }, signal, traceId, read.budgetMs);
     } catch (error) {
-        return readFailure(error, now, writtenAlready);
+        return readFailure(error, now, 'chat', writtenAlready);
     }
     if (asked.fingerprint !== again.fingerprint) return refused('idempotency_key_reused');
     const decided = read.spacesOf([header.csp!]);
@@ -658,7 +658,7 @@ async function replayed({ masker, read, header, again, signal, traceId, timeLeft
         try {
             second = await readAnswerMaterial(read.db, store, replayNames(again, member ?? null), clear);
         } catch (error) {
-            return readFailure(error, now);
+            return readFailure(error, now, 'chat');
         }
         rows = stillRead(shown, second);
         const policy = narrowedPolicy(read.policy, second.material.policy);
@@ -704,7 +704,7 @@ async function replayed({ masker, read, header, again, signal, traceId, timeLeft
                 envelope: call.envelope, context: call.context, replyKey: read.replyKey, proof: call.proof, operationId: 'sendMessage', result: plaintext, ...rendering,
             }, signal, traceId, budget);
         } catch (error) {
-            return readFailure(error, now, writtenAlready);
+            return readFailure(error, now, 'chat', writtenAlready);
         }
     }
     return {
@@ -933,7 +933,7 @@ export function createHistoryRoute(options: HistoryRouteOptions): Handler {
             try {
                 second = await readAnswerMaterial(read.db, { reader: read.reader, scope: decided.scope }, names, clear);
             } catch (error) {
-                return readFailure(error, now);
+                return readFailure(error, now, 'history');
             }
             const policy = narrowedPolicy(read.policy, second.material.policy);
             const exits = exitsOf('clear', policy, SEALED_CLEAR, true).presentation;
@@ -965,7 +965,7 @@ export function createHistoryRoute(options: HistoryRouteOptions): Handler {
                     rendering: { policy: second.material.policy, writings: material.writings, wraps, names: material.names, released: second.material.released, messages: rendered },
                 }, signal, traceId, budget);
             } catch (error) {
-                return withReleased(readFailure(error, now), second.material.released ?? undefined);
+                return withReleased(readFailure(error, now, 'history'), second.material.released ?? undefined);
             }
             return {
                 status: 200, headers: { 'cache-control': 'no-store' }, body: { reply: read.reply(plaintext), rendered: answer },

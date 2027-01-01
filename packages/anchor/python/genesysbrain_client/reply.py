@@ -23,7 +23,7 @@ from genesysbrain_anchor.gbkey import canonical_json, decode_base64url, ec_publi
 from .envelope import concat_kdf
 from .formats import (
     ANSWER_MOST_DEPTH, RENDERED_HEAD_MAX_BYTES, RENDERED_PAYLOAD_MEMBERS, RENDERED_PROFILE, RENDERED_PROTECTED_MEMBERS, RENDERED_TYP, REPLY_HEADER_MAX_BYTES,
-    REPLY_HEADER_MEMBERS, REPLY_PROFILE, REPLY_TYP,
+    REPLY_HEADER_MEMBERS, REPLY_PROFILE, REPLY_TYP, whole_number,
 )
 from .frame import decode_frame
 from .keys import sha256_base64url
@@ -61,11 +61,19 @@ def _names_once(members):
     return held
 
 
-def parse_json(text, *, names_once=False):
+def parse_json(text, *, names_once=False, whole=False):
     """A JSON text as JSON.parse reads it, so that the two readers give one value for each number: the double nearest its digits, one
     written in digits alone as that double's int -- 1000000000000000100 is 1000000000000000128 --, and no NaN or Infinity; with
-    names_once, an object of two members of one name a ValueError, where JSON.parse keeps the last."""
-    return json.loads(text, parse_int=_integer, parse_constant=_no_constant, object_pairs_hook=_names_once if names_once else None)
+    names_once, an object of two members of one name a ValueError, where JSON.parse keeps the last; with whole, a number whole by its value
+    an int however it is written, 540.0 as 540, which is how JSON.stringify writes it again."""
+    return json.loads(text, parse_int=_integer, parse_float=_whole_or_double if whole else None, parse_constant=_no_constant, object_pairs_hook=_names_once if names_once else None)
+
+
+def _whole_or_double(text):
+    """A number written with a point or an exponent: its int where it is whole, else its double."""
+    value = float(text)
+    number = whole_number(value)
+    return value if number is None else number
 
 
 def _segment_json(segment):

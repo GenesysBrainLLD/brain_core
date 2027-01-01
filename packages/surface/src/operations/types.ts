@@ -45,7 +45,8 @@ export const declareType: Operation = {
         + "version, 409 type_not_declarable; a new name a type holds, or a base type's whether or not the catalog holds it yet, 409 type_name_taken. "
         + "The contract is held to the catalog's rule before any statement, 400 invalid_request. "
         + "The caller read first, with the type it names; then the masker reads the type's names and texts, and a type that names a person or "
-        + "holds a value is 422 type_holds_data, its paths named, never a value; then one statement writes the version, open, behind the caller's "
+        + 'holds a value is 422 type_holds_data, an issue for each of the words read so, by its text\'s path, where in it they stand and as what '
+        + "they were read, never the words; then one statement writes the version, open, behind the caller's "
         + 'own lock, with its audit line, where the type stands as the first statement read it, else 409 type_moved. Asked again with the newest '
         + "version's own declaration, 200 and that version, nothing written. Its body is 256 KiB at the most, a transport's choice a contract within "
         + 'its own bounds may pass, 413 body_too_large, which every client refuses before it sends it.',

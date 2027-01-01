@@ -17,7 +17,7 @@ import {
 } from '../../../../packages/masker-wire/src/index.ts';
 import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
-import { refusalAnswer } from '../masker/refusals.ts';
+import { refusalKind } from '../masker/refusals.ts';
 import { readClasses, type FoundSource } from '../repositories/passageSearch.ts';
 import type { ClearMaterial, ClearRead } from '../repositories/clearMaterial.ts';
 import { readAgentContext, readAnswerMaterial, type AnswerRows, type ClassRead, type KeptResult, type ReadDocument, type SaidIn, type StoreRead } from '../repositories/storeReads.ts';
@@ -472,7 +472,7 @@ export const REMEMBER_UNUSABLE = 'model_unusable';
  */
 function keepsNothing(refusal: MaskerRefusal | 'masker_unavailable'): boolean {
     if (refusal === 'masker_unavailable' || refusal === 'model_refused' || refusal === 'model_stopped' || refusal === 'model_unavailable' || refusal === 'model_deferred') return true;
-    const kind = refusalAnswer(refusal).kind;
+    const kind = refusalKind(refusal).kind;
     return kind === 'unavailable' || kind === 'deadline';
 }
 

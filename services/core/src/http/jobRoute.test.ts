@@ -12,6 +12,7 @@
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { REQUEST_ID_HEADER } from '../../../../packages/line-writer/src/index.ts';
 import { ADMISSION_TICKET_HEADER, SERVICE_IDENTITY } from '../../../../packages/masker-wire/src/index.ts';
 import { connectDatabase } from '../../../../packages/db/src/index.ts';
 import { projectIdOf } from '../../../../packages/seal/src/testing/ids.ts';
@@ -92,10 +93,10 @@ async function read(bearer: string | null, path: string, signal?: AbortSignal) {
 
 const path = (projectId: string, jobId: string) => `/v1/projects/${projectId}/jobs/${jobId}`;
 
-/** What a refusal's answer shows a client: its status, its body, and the headers of ours. */
+/** What a refusal's answer shows a client: its status, its body, and the headers of ours but the request's own id. */
 const shown = (reply: { status: number; headers: Headers; body: unknown }) => ({
     status: reply.status, body: reply.body,
-    headers: Object.fromEntries([...reply.headers].filter(([name]) => !['date', 'connection', 'keep-alive'].includes(name))),
+    headers: Object.fromEntries([...reply.headers].filter(([name]) => !['date', 'connection', 'keep-alive', REQUEST_ID_HEADER].includes(name))),
 });
 
 // @lesson -- red with the later stages answered, or read, where nobody asked for them (jobRoute.ts, asksLaterStages; ingestJobs.ts,

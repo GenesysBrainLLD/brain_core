@@ -6,6 +6,8 @@
 // it reads what the declaration emits, not what zod meant. In the surface's package, which the clients import, so that the gate's
 // reading and the clients' are one copy (tools/surface/jsonSchema.ts re-exports it).
 
+import { firstItem, firstMember, inside, unless, type FormFault } from '../../masker-wire/src/formFault.ts';
+
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type JsonObject = { [key: string]: Json };
 
@@ -314,6 +316,9 @@ export class TooDeep extends Error {
  */
 export const atPlace = (position: number): string => `at place ${position}, from 0`;
 
+/** What a refusal says of a member its object does not declare: the member by its place among the object's, never its name. */
+export const unknownMember = (position: number): string => `the member ${atPlace(position)}, is none the object declares`;
+
 /**
  * The errors of `instance` against `schema`, in the vocabulary of checkSchema; throws TooDeep past VALIDATE_DEPTH levels. With `names`
  * false, a client's refusal: a member's name no property declares is said by its place among the members (atPlace), never written.
@@ -386,4 +391,43 @@ export function validate(instance: Json | undefined, schema: Json | undefined, r
         else if (n !== 1) errors.push(`${at}: matches ${n} branches of oneOf, not one`);
     }
     return errors;
+}
+
+/** Of a union's forms, the one that reads a value of this kind: a list's, or the object's that names most of its members; none for a plain value. */
+function formOf(instance: Json, forms: readonly JsonObject[]): JsonObject | undefined {
+    if (Array.isArray(instance)) return forms.find((form) => form.type === 'array');
+    if (!isObject(instance)) return undefined;
+    const names = (form: JsonObject) => Object.keys(isObject(form.properties) ? form.properties : {});
+    const named = (form: JsonObject) => names(form).filter((name) => has(instance, name)).length;
+    return forms.filter((form) => form.type === 'object').sort((a, b) => named(b) - named(a) || names(b).length - names(a).length)[0];
+}
+
+/**
+ * Where `instance` is first off `schema`, as a payload's reader says where one is (packages/masker-wire/src/formFault.ts): what leads to the
+ * value off its form, or to the name no property declares, a name's fault before a missing member's and that before a value's; null where it
+ * holds. Of a union, the place inside the form that reads a value of its kind (formOf). The twin of the Python SDK's fault_in.
+ */
+export function faultIn(instance: Json, schema: Json | undefined, resolve: Resolver): FormFault | null {
+    if (validate(instance, schema, resolve, '$', 0, false).length === 0) return null;
+    const node = deref(schema, resolve);
+    if (!isObject(node)) return unless(false);
+    const forms = [node.oneOf, node.anyOf].flatMap((union) => (Array.isArray(union) ? union : [])).map((form) => deref(form, resolve)).filter(isObject);
+    if (forms.length > 0) {
+        const form = formOf(instance, forms);
+        return (form === undefined ? null : faultIn(instance, form, resolve)) ?? unless(false);
+    }
+    if (Array.isArray(instance) && !(isInt(node.maxItems) && instance.length > node.maxItems) && !(isInt(node.minItems) && instance.length < node.minItems)) {
+        const places = Array.isArray(node.prefixItems) ? node.prefixItems : [];
+        return firstItem(instance, (item, place) => faultIn(item, place < places.length ? places[place] : own(node, 'items'), resolve)) ?? unless(false);
+    }
+    if (isObject(instance)) {
+        const declared = isObject(node.properties) ? node.properties : {};
+        const stranger = Object.keys(instance).find((name) => (!has(declared, name) && node.additionalProperties === false)
+            || ('propertyNames' in node && validate(name, node.propertyNames, resolve, '$', 0, false).length > 0));
+        if (stranger !== undefined) return { at: [stranger], stranger: true };
+        const missing = (Array.isArray(node.required) ? node.required as string[] : []).find((name) => !has(instance, name));
+        if (missing !== undefined) return inside(missing, unless(false));
+        return firstMember(instance, (held, name) => faultIn(held as Json, has(declared, name) ? declared[name] : own(node, 'additionalProperties'), resolve)) ?? unless(false);
+    }
+    return unless(false);
 }

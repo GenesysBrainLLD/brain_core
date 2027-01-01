@@ -8,14 +8,14 @@
 // that the command hears a signal while it waits: what it made or found, as JSON, or why not.
 
 import { createHmac, randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { connectInstaller, scramVerifier } from '../../packages/db/src/installer.ts';
 import { SERVICE_ROLE } from '../../services/core/src/process/names.ts';
 import { AnotherSchema, ensureSchema } from '../../services/core/src/process/schema.ts';
 import { maintenanceUrl } from '../db/check.ts';
 import { invokedAsScript } from '../script.ts';
-import { UpRefused, certifiedIn, inShell, unwritable } from './folder.ts';
+import { UpRefused, certifiedIn, endedBy, inShell, keepIn, refusalOf } from './folder.ts';
 
 /** Names the database a first run makes, where it is not to be drawn: one already there is taken where it is empty, or holds nothing wrapped, or something the folder's own keys wrapped. */
 export const DATABASE_NAME_VARIABLE = 'GENESYSBRAIN_UP_DATABASE';
@@ -63,18 +63,6 @@ const namedBy = (address: string): string => (URL.canParse(address) ? new URL(ad
 
 /** The line a file of the folder's holds, '' where it is empty or not there. */
 const lineOf = (file: string): string => (existsSync(file) ? readFileSync(file, 'utf8').trim() : '');
-
-/** Keeps a line in a file of the folder's, its owner's alone: a run cut short, or a full disk, leaves the one that was there. */
-function keepIn(file: string, line: string): void {
-    const making = `${file}.making`;
-    try {
-        writeFileSync(making, `${line}\n`, { mode: 0o600 });
-        renameSync(making, file);
-    } catch (error) {
-        rmSync(making, { force: true });
-        throw unwritable(error);
-    }
-}
 
 /** The folder's database's name: its file's; where that is lost or empty, the one in the address of the database it came up on; and before it has either, the environment's or one drawn. */
 function nameOf(file: string, urlFile: string): string {
@@ -136,7 +124,7 @@ export async function ensureDatabase(folder: string, urlFile: string): Promise<E
         if (lineOf(file) !== name) keepIn(file, name);
         if (found?.n === 0) await maintenance.run(`CREATE DATABASE ${quoted(name)}`);
     } catch (error) {
-        throw error instanceof UpRefused ? error : new DatabaseRefused(`the server refused a step of the database's: ${said(error)}`);
+        throw refusalOf(error, folder) ?? new DatabaseRefused(`the server refused a step of the database's: ${said(error)}`);
     } finally {
         await maintenance.close();
     }
@@ -171,7 +159,7 @@ if (invokedAsScript(import.meta.filename)) {
     try {
         process.stdout.write(`${JSON.stringify(await ensureDatabase(String(process.argv[2]), String(process.argv[3])))}\n`);
     } catch (error) {
-        process.stderr.write(`${error instanceof UpRefused ? error.message : (error as Error).stack}\n`);
+        process.stderr.write(`${endedBy(error, String(process.argv[2]))}\n`);
         process.exitCode = 1;
     }
 }

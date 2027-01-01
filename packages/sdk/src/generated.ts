@@ -2990,7 +2990,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   ],
   "safe": false,
   "sessionUse": "data",
-  "summary": "A turn deleted with its answer, the facts it remembered, and every answer derived from them, its thread's later answers among them: its conversation's author's, or an administrator's of the project."
+  "summary": "A turn deleted with its answer and the facts it remembered, every later answer of its thread retired with every answer derived from them in any thread: its conversation's author's, or an administrator's of the project."
  },
  "deleteProject": {
   "body": null,
@@ -14585,7 +14585,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     ]
    },
    "requestId": {
-    "description": "Its id, the server's: req_ and 24 lowercase hex.",
+    "description": "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these.",
     "pattern": "^req_[a-f0-9]{24}$",
     "type": "string"
    },
@@ -14701,7 +14701,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     ]
    },
    "requestId": {
-    "description": "Its id, the server's: req_ and 24 lowercase hex.",
+    "description": "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these.",
     "pattern": "^req_[a-f0-9]{24}$",
     "type": "string"
    },
@@ -16285,7 +16285,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
          "type": "string"
         },
         "position": {
-         "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name.",
+         "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name; beside another code of a payload, that of a member under a name of the request's own. Of type_holds_data, whose path is a text: the place, from 0, of the first code point of the words the message says, which says the one after their last too: never the words.",
          "minimum": 0,
          "type": "integer"
         }
@@ -16763,7 +16763,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "RecordsPayload": {
   "additionalProperties": false,
-  "description": "The payload in clear inside the envelope of records, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's.",
+  "description": "The payload in clear inside the envelope of records, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's, a filter's value, of a field or of a column, as its rows write it.",
   "properties": {
    "cursor": {
     "description": "The \\"next_cursor\\" a reply gave, as it gave it: where the next page starts.",
@@ -18798,7 +18798,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
   "properties": {
    "data": {
-    "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what it cannot read.",
+    "description": "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read with its page's, its counts, whether it is complete and where the next page starts; or { error, code, nextStep }, the call refused by the name of what it cannot read.",
     "properties": {
      "app": {
       "description": "An agent's row: the app whose key, or whose end user's agent, wrote it. null for a person's row, and on an end user's record whose document the reader does not read.",
@@ -18807,6 +18807,15 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "string",
        "null"
       ]
+     },
+     "code": {
+      "description": "Beside error alone, for a program: invalid_request, document_not_found, type_not_found, record_not_found.",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+     },
+     "error": {
+      "description": "The call refused by the tool, in words a model reads: what it cannot read, by its name, and never a value.",
+      "type": "string"
      },
      "host": {
       "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
@@ -18819,6 +18828,10 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
      "mine": {
       "description": "Whether the read admitted it as the reader's own: its namespace, in a Space where the reader reads its own rows.",
       "type": "boolean"
+     },
+     "nextStep": {
+      "description": "Beside error alone: what its caller does next, one sentence.",
+      "type": "string"
      },
      "order": {
       "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
@@ -22372,6 +22385,13 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "null"
       ]
      },
+     "code": {
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+     },
+     "error": {
+      "type": "string"
+     },
      "host": {
       "pattern": "^[a-f0-9]{6}$",
       "type": [
@@ -22381,6 +22401,9 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
      },
      "mine": {
       "type": "boolean"
+     },
+     "nextStep": {
+      "type": "string"
      },
      "order": {
       "type": [
@@ -23088,7 +23111,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "envelope_invalid": {
   "action": "fix_request",
-  "nextStep": "Seal the request again as the clients seal it, its header and its payload the operation's.",
+  "nextStep": "Where its issues name a place, give what stands there in the form they say, and seal the request again; where they name none, seal it as the clients seal it, its header and its payload the operation's.",
   "retryable": false,
   "status": 400
  },
@@ -23190,7 +23213,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "internal": {
   "action": "none",
-  "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one.",
+  "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, the id its answer's GB-Request-Id names.",
   "retryable": false,
   "status": 500
  },
@@ -23334,7 +23357,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "person_request_not_found": {
   "action": "none",
-  "nextStep": "Name a request by the requestId its asking gave: its asker's own, or one the project's open requests list (listPersonRequests).",
+  "nextStep": "Name a person's request by the requestId the answer to its asking holds (askErasure, askVeto), never an answer's GB-Request-Id: its asker's own, or one the project's open requests list (listPersonRequests).",
   "retryable": false,
   "status": 404
  },
@@ -23364,7 +23387,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "records_invalid": {
   "action": "fix_request",
-  "nextStep": "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes), and write them again.",
+  "nextStep": "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes); where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten the values of the type's unit key, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most as whose that value is; then write them again.",
   "retryable": false,
   "status": 400
  },
@@ -23466,7 +23489,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "type_holds_data": {
   "action": "fix_request",
-  "nextStep": "Write the type's texts at the paths it names in general words, with no person's name and no value.",
+  "nextStep": "Write the words its issues point to otherwise, in general ones: no name and no value, nor a word that is read as one.",
   "retryable": false,
   "status": 422
  },
@@ -23807,6 +23830,7 @@ export type ClientCause =
     | "mark_past_width"
     | "no_operation"
     | "no_page"
+    | "not_written"
     | "option_off_form"
     | "page_beside_end_user"
     | "path_off_grammar"
@@ -23814,7 +23838,8 @@ export type ClientCause =
     | "spaces_missing"
     | "stop_declared_otherwise"
     | "stop_of_another_document"
-    | "stop_off";
+    | "stop_off"
+    | "written_under";
 
 /** Each of those causes' next step, which the SDK gives its refusal of it. */
 export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
@@ -23834,6 +23859,7 @@ export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
  "mark_past_width": "Mark each name within the bytes the detail says, of no control character, or ask without the mark.",
  "no_operation": "Call an operation the client's table holds (OPERATIONS), by its operationId.",
  "no_page": "Walk an operation whose answer is a page of data and nextCursor, by its operationId, and call any other once.",
+ "not_written": "The write was not made: make it again.",
  "option_off_form": "Make the client, or the value the detail names, again with that value in the form the detail says, as its help lists it.",
  "page_beside_end_user": "Call the operation with a document's page or an end user, never both: a document is its app's.",
  "path_off_grammar": "Give the id the detail names as the core minted it, of the form the detail says.",
@@ -23841,7 +23867,8 @@ export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
  "spaces_missing": "Name the Spaces the read reads, 1 to 50 Spaces' ids, the one its envelope binds first.",
  "stop_declared_otherwise": "Give the speaker and the source the stop names, or none.",
  "stop_of_another_document": "Give back the stop with the sourceDoc it names, or with no sourceDoc.",
- "stop_off": "Give back the stop as the SDK gave it (the refusal's document), with the document's pages as they were first given."
+ "stop_off": "Give back the stop as the SDK gave it (the refusal's document), with the document's pages as they were first given.",
+ "written_under": "The write may have been made: make it again soon as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write; much later, look first at what is there."
 };
 
 export type AbandonedOutcome = {
@@ -25119,8 +25146,11 @@ export type TokenResponse = {
 export type ToolResult = {
     readonly data: {
         readonly app?: string | null;
+        readonly code?: string;
+        readonly error?: string;
         readonly host?: string | null;
         readonly mine?: boolean;
+        readonly nextStep?: string;
         readonly order?: number | null;
         readonly passages?: readonly RowWriting[];
         readonly records?: readonly RowWriting[];
@@ -26137,7 +26167,7 @@ export interface OperationMethodsOf<Options> {
      */
     readonly deleteEndUser: (input: Inputs["deleteEndUser"], options?: Options) => Promise<Outputs["deleteEndUser"]>;
     /**
-     * A turn deleted with its answer, the facts it remembered, and every answer derived from them, its thread's later answers among them: its conversation's author's, or an administrator's of the project. (deleteMessage: DELETE /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId})
+     * A turn deleted with its answer and the facts it remembered, every later answer of its thread retired with every answer derived from them in any thread: its conversation's author's, or an administrator's of the project. (deleteMessage: DELETE /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId})
      *
      * Next step: Ask again in a new turn (sendMessage) what its retired answers said that still matters.
      */

@@ -21,7 +21,7 @@ export const VetoRequest = component('VetoRequest', annotate(z.strictObject({
 }), { description: 'Two identities of the project, another each: what she asks the administrators to veto, that they are not one entity.' }));
 
 const requestFields = {
-    requestId: annotate(z.string().regex(PERSON_REQUEST_ID), { description: "Its id, the server's: req_ and 24 lowercase hex." }),
+    requestId: annotate(z.string().regex(PERSON_REQUEST_ID), { description: "The person's request's id, the server's: req_ and 24 lowercase hex. An HTTP request's, which its answer's GB-Request-Id names, is of the same form and is none of these." }),
     kind: annotate(z.enum(['erasure', 'veto', 'account']), { description: 'erasure, of one identity; veto, between two; account, of what she wrote by her account.' }),
     identity: annotate(z.string().nullable(), { description: "The identity it names, a veto's smaller one; null for an account's, and once her erasure took it." }),
     other: annotate(z.string().nullable(), { description: "A veto's other identity; null for an erasure, and once her erasure took it." }),

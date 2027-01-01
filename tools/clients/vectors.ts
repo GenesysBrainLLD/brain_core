@@ -18,6 +18,7 @@ import { OTHER_PROJECT_IDS, OTHER_SPACE_IDS, projectIdOf } from '../../packages/
 import { PROBLEMS, SCHEMAS } from '../../packages/sdk/src/generated.ts';
 import { CLIENT_PROBLEMS, CLIENT_STEPS } from '../../packages/surface/src/index.ts';
 import type { Json } from '../../packages/surface/src/jsonSchema.ts';
+import { PAYLOAD_FORMS } from '../../packages/surface/src/payloadForms.ts';
 import { invokedAsScript } from '../script.ts';
 import { WORKER_OUTCOMES } from '../surface/workerOutcomes.ts';
 
@@ -77,7 +78,7 @@ const NONCE_SALT = 'AAECAwQFBgcICQoLDA0ODw';
 const CREATED_AT = '2027-01-15T08:00:00.000Z';
 /** An edge credential's end, its 15 minutes from the file's instant. */
 const EDGE_EXPIRES_AT = new Date(NOW_MS + 900_000).toISOString();
-/** A request's id an answer names in its GB-Request-Id, of a person request's form, the one request id the core mints: req_ and 24 lowercase hex. */
+/** A request's id as an answer names it in its GB-Request-Id, of a person's request's form: req_ and 24 lowercase hex. */
 const requestIdOf = (n: number): string => `req_${String(n).padStart(24, '0')}`;
 
 // ------------------------------------------------------------------ validation
@@ -962,7 +963,18 @@ type RetryCase = {
         readonly answer?: Json;
         /** What the refusal keeps of the problem the core answered. */
         readonly problem?: Json;
+        /** What the refusal's `write` names, each what its requests were sent under, where the write may have been made; none where the case gives none. */
+        readonly write?: readonly string[];
     };
+};
+
+/** What a write's refusal says it was sent under, by its operation: its key, and the id and the zone its client sends with it. */
+const SENT_UNDER = { createProject: ['idempotencyKey'], ingestMemory: ['idempotencyKey', 'memoryId', 'zone'], sendMessage: ['idempotencyKey', 'message', 'zone'] } as const;
+/** A step that says of any write that it may have been made, as a refusal says it of one whose key it holds: made again with what the refusal holds. */
+const keyed = (step: string): string => {
+    const at = step.indexOf(CLIENT_STEPS.perhaps_written.slice(1)) - 1;
+    const said = CLIENT_STEPS.written_under;
+    return `${step.slice(0, at)}${step[at] === 'A' ? said : `t${said.slice(1)}`}`;
 };
 
 function retryCases(): RetryCase[] {
@@ -1015,12 +1027,12 @@ function retryCases(): RetryCase[] {
         },
         {
             name: 'an answer in clear nested a level past ANSWER_MOST_DEPTH: response_invalid', ...project, options: { random: 0 },
-            answers: [answerOf(201, { ...(PROJECT_ANSWER as Record<string, Json>), deep: nested(ANSWER_MOST_DEPTH) })], expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: replyRefused('response_invalid') },
+            answers: [answerOf(201, { ...(PROJECT_ANSWER as Record<string, Json>), deep: nested(ANSWER_MOST_DEPTH) })], expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: replyRefused('response_invalid'), nextStep: keyed(CLIENT_PROBLEMS.response_invalid.nextStep), write: SENT_UNDER.createProject },
         },
         // A member written twice, the first a level past the bound: counted where each is written, never as the last one the parse keeps.
         {
             name: 'an answer in clear with a member written twice, the first nested a level past ANSWER_MOST_DEPTH: response_invalid', ...project, options: { random: 0 },
-            answers: [{ ...answerOf(201, null), text: twice(PROJECT_ANSWER, ANSWER_MOST_DEPTH) }], expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: replyRefused('response_invalid') },
+            answers: [{ ...answerOf(201, null), text: twice(PROJECT_ANSWER, ANSWER_MOST_DEPTH) }], expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: replyRefused('response_invalid'), nextStep: keyed(CLIENT_PROBLEMS.response_invalid.nextStep), write: SENT_UNDER.createProject },
         },
         {
             name: 'an edge token\'s reply with a member written twice, the first nested a level past ANSWER_MOST_DEPTH: response_invalid', ...edge, options: { random: 0 },
@@ -1029,7 +1041,7 @@ function retryCases(): RetryCase[] {
         {
             name: 'a refusal\'s problem with a member written twice, the first nested a level past ANSWER_MOST_DEPTH: no problem, read by its status alone', ...project,
             options: { random: 0 }, answers: [{ ...problemAnswer(409, 'idempotency_key_reused', 'none', false), text: twice((problemAnswer(409, 'idempotency_key_reused', 'none', false) as { body: Json }).body, ANSWER_MOST_DEPTH) }],
-            expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'unexpected_answer', action: 'none', status: 409, exhausted: false } },
+            expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'unexpected_answer', action: 'none', status: 409, exhausted: false }, nextStep: keyed(CLIENT_PROBLEMS.unexpected_answer.nextStep), write: SENT_UNDER.createProject },
         },
         // A byte-order mark before an answer's text: one dropped, as UTF-8's decoder drops one; a second is a character no JSON text starts with.
         {
@@ -1038,7 +1050,7 @@ function retryCases(): RetryCase[] {
         },
         {
             name: 'an answer in clear after two byte-order marks: response_invalid', ...project, options: { random: 0 },
-            answers: [{ ...answerOf(201, null), text: `﻿﻿${JSON.stringify(PROJECT_ANSWER)}` }], expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: replyRefused('response_invalid') },
+            answers: [{ ...answerOf(201, null), text: `﻿﻿${JSON.stringify(PROJECT_ANSWER)}` }], expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: replyRefused('response_invalid'), nextStep: keyed(CLIENT_PROBLEMS.response_invalid.nextStep), write: SENT_UNDER.createProject },
         },
         {
             name: 'a stale proof with a Date two minutes ahead after two byte-order marks: no problem, no correction, read by its status alone', ...job, options: { random: 0 },
@@ -1051,7 +1063,8 @@ function retryCases(): RetryCase[] {
         },
         {
             name: 'a refusal\'s problem nested a level past ANSWER_MOST_DEPTH: no problem, read by its status alone', ...project, options: { random: 0 },
-            answers: [reusedDeep(ANSWER_MOST_DEPTH)], expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'unexpected_answer', action: 'none', status: 409, exhausted: false } },
+            answers: [reusedDeep(ANSWER_MOST_DEPTH)],
+            expected: { requests: 1, waits: [], clockOffsetMs: 0, outcome: { code: 'unexpected_answer', action: 'none', status: 409, exhausted: false }, nextStep: keyed(CLIENT_PROBLEMS.unexpected_answer.nextStep), write: SENT_UNDER.createProject },
         },
         {
             name: 'an edge token answered in clear where its profile wants it encrypted: reply_malformed, no downgrade, the request not sent again', ...edge,
@@ -1301,11 +1314,20 @@ type RefusalCase = {
     readonly canary?: string;
     /** The refusal's detail, the same in both languages. */
     readonly detail?: string;
+    /** The issues its problem holds: a sealed payload's member off its form, as the masker refuses the same. */
+    readonly issues?: Json;
     /** The cause whose step the refusal says (the clients' CLIENT_STEPS), where its code's step reads what it does not carry; else its code's. */
     readonly cause?: string;
     /** The input as a JSON text, each language reading it with its own parser: its members in the order its text writes them. */
     readonly text?: string;
 };
+
+/** What an issue says of a member its object does not declare. */
+const notDeclared = (position: number): string => `the member at place ${position}, from 0, is none the object declares`;
+/** What a refusal of a sealed payload's member says: its issue, and its place and words in the detail, the member's own place left unsaid. */
+const memberOff = (operationId: string, member: string, issue: { readonly path: string; readonly code: string; readonly message: string; readonly position?: number }): Pick<RefusalCase, 'detail' | 'issues' | 'cause'> => ({
+    detail: `${operationId}'s ${member}: ${issue.path === `/${member}` && issue.position === undefined ? '' : `${issue.path}: `}${issue.message}`, issues: [{ ...issue }], cause: 'input_off_schema',
+});
 
 /** A name in each of four scripts, of no input and no operation of the surface: what a refusal names by its place, never as written. */
 const FOUR_SCRIPTS = [['Latin', 'velmorande'], ['Cyrillic', 'тевашорн'], ['Han', '泽瓦洛岚'], ['Arabic', 'زيفالورن']] as const;
@@ -1388,7 +1410,28 @@ function refusalCases(): RefusalCase[] {
         // A member a sealed input's schema does not declare, by its place among the object's members, as both SDKs' validators name it.
         ...FOUR_SCRIPTS.map(([script, name]): RefusalCase => ({
             name: `a replacement's member its schema does not declare, named in ${script}`, ...ingest({ replaces: { document: `doc_${'ab'.repeat(16)}`, because: 'changed', [name]: `${name}-TEST-value` } }),
-            expected: invalid, canary: name, detail: 'ingestMemory\'s replaces: $.replaces: the member at place 2, from 0, is not allowed', cause: 'input_off_schema',
+            expected: invalid, canary: name, ...memberOff('ingestMemory', 'replaces', { path: '/replaces', code: 'unrecognized_keys', message: notDeclared(2), position: 2 }),
+        })),
+        // A sealed payload's member off its form, by the place and in the words the masker refuses it with: an item of a list, one under a name
+        // of the caller's own, one of a union's forms, and the number a text stands for.
+        ...([
+            ['a search\'s Space of no form, the second', 'search', { spaces: [SPACE_ID, 'velmorande'], question: 'TEST' }, 'spaces', { path: '/spaces/1', message: PAYLOAD_FORMS.search['/spaces/*']! }],
+            ['a search\'s size past its bound', 'search', { spaces: [SPACE_ID], question: 'TEST', limit: 11 }, 'limit', { path: '/limit', message: PAYLOAD_FORMS.search['/limit']! }],
+            ['a search\'s field none names', 'search', { spaces: [SPACE_ID], question: 'TEST', fields: ['text', 'velmorande'] }, 'fields', { path: '/fields', code: 'fields_invalid', message: PAYLOAD_FORMS.search['/fields']! }],
+            ['a tool\'s document of no form, the second of a filter\'s list', 'toolRecords', { spaces: [SPACE_ID], type: 'agreement', where: { doc: [`doc_${'ab'.repeat(16)}`, 'velmorande'] } }, 'where',
+                { path: '/where/doc/1', message: PAYLOAD_FORMS.records['/where/doc/*']! }],
+            ['a filter\'s value under a name of the caller\'s own', 'toolRecords', { spaces: [SPACE_ID], type: 'agreement', where: { role: 'TEST', velmorande: ['TEST'] } }, 'where',
+                { path: '/where', position: 1, message: `the member at place 1, from 0: ${PAYLOAD_FORMS.records['/where/{}']!}` }],
+            ['a cell\'s text under a column\'s name of the caller\'s own', 'toolRecords', { spaces: [SPACE_ID], type: 'table_line', where: { cell: { velmorande: null } } }, 'where',
+                { path: '/where/cell', position: 0, message: `the member at place 0, from 0: ${PAYLOAD_FORMS.records['/where/cell/{}']!}` }],
+            ['a plan\'s operand of no form', 'toolPrivate', { spaces: [SPACE_ID], steps: [{ op: 'sum', values: ['1', 'velmorande'] }] }, 'steps', { path: '/steps/0/values/1', message: PAYLOAD_FORMS.private['/steps/*/values/*']! }],
+            ['a listed row with no label', 'toolPrivate', { spaces: [SPACE_ID], steps: [{ op: 'count', rows: [{ id: 'velmorande', value: '1' }] }] }, 'steps', { path: '/steps/0/rows/0/label', message: PAYLOAD_FORMS.private['/steps/*/rows/*/label']! }],
+            ['a name of the caller\'s own among the lines of a plan\'s step, which are one of its rows\' forms', 'toolPrivate', { spaces: [SPACE_ID], steps: [{ op: 'count', rows: { value: 'TEST', velmorande: 'TEST' } }] }, 'steps',
+                { path: '/steps/0/rows', position: 1, code: 'unrecognized_keys', message: notDeclared(1) }],
+            ['a turn\'s speaker of no name', 'sendMessage', { spaceId: SPACE_ID, conversationId: CONVERSATION_ID, want: 'rows', text: 'TEST', speaker: 'velmorande' }, 'speaker', { path: '/speaker', message: PAYLOAD_FORMS.chat['/speaker']! }],
+        ] as const).map(([what, operationId, input, member, issue]): RefusalCase => ({
+            name: `${what}: refused at its place and in the masker's words`, operationId, credential: apiKey, input: { projectId: PROJECT, ...input } as Readonly<Record<string, Json>>, expected: invalid, canary: 'velmorande',
+            ...memberOff(operationId, member, { code: 'payload_invalid', ...issue }),
         })),
         // An input the operation requires, missing; one the client mints for the call, given; a key the client holds, given as a JWK alone; a
         // sealed read naming no Space: each refused by its cause's step.
@@ -1397,7 +1440,17 @@ function refusalCases(): RefusalCase[] {
             expected: invalid, cause: 'input_minted' },
         { name: 'a new client key given as a JWK alone, never a key the client holds', operationId: 'rotateClientKey', credential: session, input: { newClientKey: jwkAlone },
             expected: invalid, cause: 'key_not_held' },
-        { name: 'a search naming no Space', operationId: 'search', credential: apiKey, input: { projectId: PROJECT, spaces: [], question: 'TEST' }, expected: invalid, cause: 'spaces_missing' },
+        { name: 'a search naming no Space', operationId: 'search', credential: apiKey, input: { projectId: PROJECT, spaces: [], question: 'TEST' }, expected: invalid,
+            ...memberOff('search', 'spaces', { path: '/spaces', code: 'payload_invalid', message: PAYLOAD_FORMS.search['/spaces']! }), cause: 'spaces_missing' },
+        { name: 'a tool\'s Spaces given as a text', operationId: 'toolRecords', credential: apiKey, input: { projectId: PROJECT, spaces: SPACE_ID, type: 'agreement' }, expected: invalid,
+            ...memberOff('toolRecords', 'spaces', { path: '/spaces', code: 'payload_invalid', message: PAYLOAD_FORMS.records['/spaces']! }), cause: 'spaces_missing' },
+        { name: 'a plan\'s step whose operation stands under another name', operationId: 'toolPrivate', credential: apiKey, input: { projectId: PROJECT, spaces: [SPACE_ID], steps: [{ velmorande: 'sum', values: ['1'] }] },
+            expected: invalid, canary: 'velmorande', ...memberOff('toolPrivate', 'steps', { path: '/steps/0', position: 0, code: 'unrecognized_keys', message: notDeclared(0) }) },
+        { name: 'a filter by a field named in capitals, which no field is: told by its place, and by the form of a name, before any request', operationId: 'toolRecords', credential: apiKey,
+            input: { projectId: PROJECT, spaces: [SPACE_ID], type: 'agreement', where: { Velmorande: 'TEST' } }, expected: invalid, canary: 'Velmorande',
+            ...memberOff('toolRecords', 'where', { path: '/where', position: 0, code: 'unrecognized_keys', message: `${notDeclared(0)}: ${PAYLOAD_FORMS.records['/where/{}']!}` }) },
+        { name: 'a mark that names one name twice', operationId: 'search', credential: apiKey, input: { projectId: PROJECT, spaces: [SPACE_ID], question: 'TEST', clear: ['velmorande', 'velmorande'] }, canary: 'velmorande',
+            expected: { code: 'clear_refused', action: 'fix_request' }, ...memberOff('search', 'clear', { path: '/clear', code: 'invalid', message: PAYLOAD_FORMS.search['/clear']! }) },
         // No credential, or one of another kind or use than the operation takes; a job's fields off their closed list, which a refusal names
         // in its issue; a client with no anchor, which seals nothing and verifies no certificate: each refused by its code, its step its code's.
         { name: 'no credential, where the operation takes one', operationId: 'getJob', credential: null, input: { projectId: PROJECT, jobId: JOB_ID },
@@ -1441,17 +1494,23 @@ function refusalCases(): RefusalCase[] {
             ...ingest({ content: unitsLong(MAX_CONTENT_UNITS + 1) }), expected: { code: 'content_too_long', action: 'fix_request' },
             detail: `ingestMemory's content is ${MAX_CONTENT_UNITS + 1} UTF-16 code units, past the bound of ${MAX_CONTENT_UNITS}` },
         { name: 'a typed write\'s type off its schema, which its selector restates: refused by its name before any request', ...ingest({ type: { id: 'TEST-type', version: 1 } }),
-            expected: invalid, detail: 'ingestMemory\'s type: $.type.id: does not match ^typ_[a-f0-9]{24}$', cause: 'input_off_schema' },
+            expected: invalid, ...memberOff('ingestMemory', 'type', { path: '/type', code: 'payload_invalid', message: PAYLOAD_FORMS.ingest['/type']! }) },
         ...([
             ['want', 'sendMessage', { want: 'TEST' }, '$.want: not one of [\'rows\', \'answer\', \'reason\']'], ['publish', 'sendMessage', { want: 'rows', publish: 'TEST' }, '$.publish: does not match ^[89a-f][0-9a-f]{31}$'],
             ['zone', 'sendMessage', { want: 'rows', zone: 841 }, '$.zone: above 840'], ['message', 'sendMessage', { want: 'rows', message: 'TEST' }, '$.message: does not match ^[0-7][a-f0-9]{31}$'],
             ['limit', 'readHistory', { limit: 0 }, '$.limit: below 1'], ['cursor', 'readHistory', { cursor: 'TEST' }, '$.cursor: does not match ^[1-9][0-9]{0,9}$'],
-            ['consent', 'readHistory', { consent: { mode: 'clear', velmorande: 'TEST' } }, '$.consent: the member at place 1, from 0, is not allowed'],
         ] as const).map(([member, operationId, over, said]): RefusalCase => ({
             name: `a conversation's ${member} off its schema: refused by its name before any request, never the header's member`, operationId, credential: apiKey,
             input: { projectId: PROJECT, spaceId: SPACE_ID, conversationId: CONVERSATION_ID, ...(operationId === 'sendMessage' ? { text: 'TEST' } : {}), ...over },
-            expected: invalid, detail: `${operationId}'s ${member}: ${said}`, cause: 'input_off_schema', ...(member === 'consent' ? { canary: 'velmorande' } : {}),
+            expected: invalid, detail: `${operationId}'s ${member}: ${said}`, cause: 'input_off_schema',
         })),
+        // A read's consent, of two forms and no other: whatever is off in it, the form it takes, as every door says it.
+        ...([['a search', 'search', { spaces: [SPACE_ID], question: 'TEST' }], ['a history', 'readHistory', { spaceId: SPACE_ID, conversationId: CONVERSATION_ID }], ['a tool', 'toolRecords', { spaces: [SPACE_ID], type: 'agreement' }]] as const)
+            .map(([what, operationId, input]): RefusalCase => ({
+                name: `${what}'s consent with a member beside its mode: refused by the form it takes, before any request`, operationId, credential: apiKey, expected: invalid, canary: 'velmorande',
+                input: { projectId: PROJECT, ...input, consent: { mode: 'clear', velmorande: 'TEST' } } as Readonly<Record<string, Json>>,
+                ...memberOff(operationId, 'consent', { path: '/consent', code: 'consent_invalid', message: PAYLOAD_FORMS.search['/consent']! }),
+            })),
         { name: 'a history\'s cursor its schema holds and its header does not, past THREAD_POSITION_MOST: refused by its name before any request', operationId: 'readHistory',
             credential: apiKey, input: { projectId: PROJECT, spaceId: SPACE_ID, conversationId: CONVERSATION_ID, cursor: String(THREAD_POSITION_MOST + 1) }, expected: invalid,
             detail: 'readHistory\'s cursor: not of the form its envelope\'s header holds', cause: 'input_not_sealed' },
@@ -1468,8 +1527,7 @@ function refusalCases(): RefusalCase[] {
                     cause: 'input_unknown' },
                 { name: `a replacement's members its schema does not declare, one named in ${script} before one named by an array index, read from a JSON text`,
                     operationId: 'ingestMemory', credential: apiKey, input: JSON.parse(replacing) as Readonly<Record<string, Json>>, text: replacing, expected: invalid, canary: name,
-                    detail: 'ingestMemory\'s replaces: $.replaces: the member at place 0, from 0, is not allowed; $.replaces: the member at place 3, from 0, is not allowed',
-                    cause: 'input_off_schema' },
+                    ...memberOff('ingestMemory', 'replaces', { path: '/replaces', code: 'unrecognized_keys', message: notDeclared(0), position: 0 }) },
             ];
         }),
         // An object's own names, which no table of operations holds: refused as any name it does not hold, never thrown past the SDK.
@@ -2142,8 +2200,8 @@ function problemCases(): RetryCase[] {
             options: { random: 0 }, answers: [answerOf(200, { jobId: 'job_not-a-job', state: 'queued' }, { 'gb-request-id': requestIdOf(2) })],
             expected: { ...once, outcome: invalid, requestId: requestIdOf(2), detail: 'getJob 200: an answer off its declared schema, 1 error' },
         },
-        // An answer off its declared schema said by its errors' count, never a text a peer wrote; a GB-Request-Id of no person request's form,
-        // the one request id the core mints, carried by no refusal, never printed.
+        // An answer off its declared schema said by its errors' count, never a text a peer wrote; a GB-Request-Id of another form than a
+        // request's id, carried by no refusal, never printed.
         {
             name: 'a 200 of two texts of another form, its GB-Request-Id a request\'s id with a text after it: response_invalid, two errors counted, no request\'s id carried', ...job,
             options: { random: 0 }, answers: [answerOf(200, { jobId: 'velmorande', state: 'queued', documentId: FOUR_SCRIPTS[1][1] }, { 'gb-request-id': `${requestIdOf(6)} velmorande` })],
@@ -2172,12 +2230,12 @@ function problemCases(): RetryCase[] {
             expected: { requests: 2, waits: [backoffWait(1, 0)], clockOffsetMs: 0, outcome: { ok: true } },
         },
         {
-            name: 'a 404 whose GB-Request-Id is of no person request\'s form, the one request id the core mints: its problem read, no request\'s id carried', ...job, options: { random: 0 },
+            name: 'a 404 whose GB-Request-Id is of another form than a request\'s id: its problem read, no request\'s id carried', ...job, options: { random: 0 },
             answers: [{ ...problemAnswer(404, 'job_not_found', 'none', false), headers: { 'content-type': 'application/problem+json', 'gb-request-id': 'velmorande TEST request 42' } }],
             expected: { ...once, outcome: { code: 'job_not_found', action: 'none', status: 404, exhausted: false }, requestId: null, canary: 'velmorande' },
         },
         {
-            name: 'a 404 whose GB-Request-Id is of a person request\'s form: carried', ...job, options: { random: 0 },
+            name: 'a 404 whose GB-Request-Id is a request\'s id: carried', ...job, options: { random: 0 },
             answers: [{ ...problemAnswer(404, 'job_not_found', 'none', false), headers: { 'content-type': 'application/problem+json', 'gb-request-id': requestIdOf(5) } }],
             expected: { ...once, outcome: { code: 'job_not_found', action: 'none', status: 404, exhausted: false }, requestId: requestIdOf(5) },
         },
@@ -2196,7 +2254,8 @@ function problemCases(): RetryCase[] {
             .map(([what, call]): RetryCase => ({
                 name: `${what} answered by a front's page, a 502 of no problem: unavailable, its step the client's own`, ...call, options: { random: 0, retries: 0 },
                 answers: [{ status: 502, headers: { 'content-type': 'text/html' }, body: null, text: '<html><body>TEST: Bad Gateway</body></html>' }],
-                expected: { ...once, outcome: { code: 'unavailable', action: 'retry', status: 502, exhausted: false }, cause: 'front_unavailable', canary: 'Bad Gateway', detail: 'status 502' },
+                expected: { ...once, outcome: { code: 'unavailable', action: 'retry', status: 502, exhausted: false }, canary: 'Bad Gateway', detail: 'status 502',
+                    ...(what === 'a write' ? { nextStep: keyed(CLIENT_STEPS.front_unavailable), write: SENT_UNDER.ingestMemory } : { cause: 'front_unavailable' }) },
             })),
         {
             name: 'a valid problem quoting the bearer the client called with: read as its code and action, the bearer in no printable form of the refusal', ...job,
@@ -2212,10 +2271,12 @@ function problemCases(): RetryCase[] {
  * take, or one the core answered with no word that nothing was written, its deadline's or its database's. A write's: that it may have been
  * made, and how it is sent again, once, whatever refused the last try -- the core, the certificates' read between two tries, or the client
  * itself --, after that refusal's own step, or in the place of one that has the write asked again or made as another. Beside them those that
- * say their own step alone: a read's, and a write's each of whose tries before the last the core refused before it wrote.
+ * say their own step alone: a read's, and a write's each of whose tries the core refused before it wrote; and one that was never sent, which
+ * says that it was not made.
  *
  * @lesson -- red with the last refusal's own step alone (call, packages/sdk/src/client.ts and packages/anchor/python/genesysbrain/client.py):
- * "nothing was written", or to ask again, true of the try it answers, of a write the first try had made.
+ * "nothing was written", or to ask again, true of the try it answers, of a write the first try had made; and with a write said to have been
+ * perhaps made that was not (ofItsWrite, leftOpen): refused before it was written, or its certificates' read refused, and none of it sent.
  */
 function openCases(): RetryCase[] {
     const apiKey: CredentialVector = { kind: 'apiKey', bearer: API_KEY_BEARER, key: 'client' };
@@ -2230,11 +2291,15 @@ function openCases(): RetryCase[] {
     const page: Scripted = { status: 502, headers: { 'content-type': 'text/html' }, body: null, text: '<html><body>TEST: Bad Gateway</body></html>' };
     const limited = problemAnswer(429, 'rate_limited', 'retry', true, { 'retry-after': '61' });
     const rotated = problemAnswer(400, 'ingress_key_rotated', 'refresh_certificates', false);
-    const perhaps = CLIENT_STEPS.perhaps_written;
-    const after = (step: string): string => `${step} ${perhaps}`;
+    // Of a write with a key, that it is made again with what the refusal holds; of one with none, that it is looked for first.
+    const [perhaps, unkeyed] = [CLIENT_STEPS.written_under, CLIENT_STEPS.perhaps_written];
+    const after = (step: string, said = perhaps): string => `${step} ${said}`;
     const stepOf = (code: string): string => (PROBLEMS[code] ?? CLIENT_PROBLEMS[code as keyof typeof CLIENT_PROBLEMS]).nextStep;
     const ended = (code: string, action: string, status: number | null, exhausted: boolean): RetryOutcome => ({ code, action, status, exhausted });
     const twice = { requests: 2, waits: [backoffWait(1, 0)], clockOffsetMs: 0, canary } as const;
+    const once = { requests: 1, waits: [], clockOffsetMs: 0 } as const;
+    /** A client's own step that says of a write that it may have been made, as it is said of one that was not sent. */
+    const unmade = (code: keyof typeof CLIENT_PROBLEMS): string => `${stepOf(code).slice(0, stepOf(code).indexOf(CLIENT_STEPS.perhaps_written))}${CLIENT_STEPS.not_written}`;
     const answered = { requests: 2, waits: [1_000], clockOffsetMs: 0 } as const;
     const refusedForNow = (code: string): Scripted => problemAnswer(PROBLEMS[code]?.status ?? 503, code, 'retry', true, { 'retry-after': '1' });
     const kept = { sameIdempotencyKey: true } as const;
@@ -2242,104 +2307,147 @@ function openCases(): RetryCase[] {
         {
             name: 'an ingest whose first try had no answer, then masker_unavailable: the write may have been made, never that nothing was written', ...ingest,
             options: { random: 0, retries: 1 }, answers: [lost, problemAnswer(503, 'masker_unavailable', 'retry', true)],
-            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('masker_unavailable', 'retry', 503, true), nextStep: perhaps },
+            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('masker_unavailable', 'retry', 503, true), nextStep: perhaps, write: SENT_UNDER.ingestMemory },
         },
         {
             name: 'an ingest whose first try a front answered, a page, then a Retry-After past a minute: the write may have been made', ...ingest,
             options: { random: 0 }, answers: [page, limited],
-            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('rate_limited', 'retry', 429, true), nextStep: perhaps },
+            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('rate_limited', 'retry', 429, true), nextStep: perhaps, write: SENT_UNDER.ingestMemory },
         },
         {
             name: 'an ingest whose first try had no answer, then a key that named another request: never to be sent under a new one', ...ingest,
             options: { random: 0 }, answers: [lost, problemAnswer(422, 'idempotency_key_reused', 'use_new_idempotency_key', false)],
-            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('idempotency_key_reused', 'use_new_idempotency_key', 422, false), nextStep: perhaps },
+            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('idempotency_key_reused', 'use_new_idempotency_key', 422, false), nextStep: perhaps, write: SENT_UNDER.ingestMemory },
         },
         {
             name: 'an ingest whose first try had no answer, then a memory id taken: never to be written under another', ...ingest,
             options: { random: 0 }, answers: [lost, problemAnswer(409, 'memory_id_taken', 'use_new_memory_id', false)],
-            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('memory_id_taken', 'use_new_memory_id', 409, false), nextStep: perhaps },
+            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('memory_id_taken', 'use_new_memory_id', 409, false), nextStep: perhaps, write: SENT_UNDER.ingestMemory },
         },
         {
             name: 'a turn whose first try had no answer, then no model to answer it: never to ask for the rows alone, another turn', ...turn,
             options: { random: 0 }, answers: [lost, problemAnswer(503, 'answer_unavailable', 'ask_rows', false)],
-            expected: { ...twice, ...kept, certificateReads: 1, outcome: ended('answer_unavailable', 'ask_rows', 503, false), nextStep: perhaps },
+            expected: { ...twice, ...kept, certificateReads: 1, outcome: ended('answer_unavailable', 'ask_rows', 503, false), nextStep: perhaps, write: SENT_UNDER.sendMessage },
         },
         {
             name: 'a project whose creation\'s first try had no answer, then a credential ended: its step, then that the write may have been made', ...project,
             options: { random: 0 }, answers: [lost, problemAnswer(401, 'unauthorized', 'reauthenticate', false)],
-            expected: { ...twice, ...kept, outcome: ended('unauthorized', 'reauthenticate', 401, false), nextStep: after(stepOf('unauthorized')) },
+            expected: { ...twice, ...kept, outcome: ended('unauthorized', 'reauthenticate', 401, false), nextStep: after(stepOf('unauthorized')), write: SENT_UNDER.createProject },
         },
         {
             name: 'a project whose creation\'s first try a front answered, a page, then the core\'s own failure: its step, then that the write may have been made', ...project,
             options: { random: 0 }, answers: [page, problemAnswer(500, 'internal', 'none', false)],
-            expected: { ...twice, ...kept, outcome: ended('internal', 'none', 500, false), nextStep: after(stepOf('internal')) },
+            expected: { ...twice, ...kept, outcome: ended('internal', 'none', 500, false), nextStep: after(stepOf('internal')), write: SENT_UNDER.createProject },
         },
         {
             name: 'a write declared repeatable, with no key, whose first try had no answer, then what it names is not there: its step, then that the write may have been made', ...revocation,
             options: { random: 0 }, answers: [lost, problemAnswer(404, 'key_not_found', 'none', false)],
-            expected: { ...twice, outcome: ended('key_not_found', 'none', 404, false), nextStep: after(stepOf('key_not_found')) },
+            expected: { ...twice, outcome: ended('key_not_found', 'none', 404, false), nextStep: after(stepOf('key_not_found'), unkeyed) },
         },
         {
             name: 'an ingest whose first try had no answer, then a stale epoch, its retries spent: its step, then that the write may have been made', ...ingest,
             options: { random: 0, retries: 1 }, answers: [lost, problemAnswer(409, 'stale_epoch', 'reseal', false)],
-            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('stale_epoch', 'reseal', 409, true), nextStep: after(stepOf('stale_epoch')) },
+            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('stale_epoch', 'reseal', 409, true), nextStep: after(stepOf('stale_epoch')), write: SENT_UNDER.ingestMemory },
         },
         {
             name: 'an ingest whose first try had no answer, then the masker\'s key rotated twice: the certificates read again once, its step, then that the write may have been made', ...ingest,
             options: { random: 0 }, answers: [lost, rotated, rotated],
-            expected: { ...twice, ...kept, requests: 3, sameMemoryId: true, certificateReads: 2, outcome: ended('ingress_key_rotated', 'refresh_certificates', 400, true), nextStep: after(stepOf('ingress_key_rotated')) },
+            expected: { ...twice, ...kept, requests: 3, sameMemoryId: true, certificateReads: 2, outcome: ended('ingress_key_rotated', 'refresh_certificates', 400, true), nextStep: after(stepOf('ingress_key_rotated')), write: SENT_UNDER.ingestMemory },
         },
         {
             name: 'an ingest whose first try had no answer, then the masker\'s key rotated and the certificates\' read refused: the write may have been made, the read\'s own refusal kept', ...ingest,
             options: { random: 0 }, answers: [lost, rotated], certificates: [null, limited],
-            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 2, outcome: ended('rate_limited', 'retry', 429, false), nextStep: perhaps },
+            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 2, outcome: ended('rate_limited', 'retry', 429, false), nextStep: perhaps, write: SENT_UNDER.ingestMemory },
         },
         {
             name: 'an ingest whose first try had no answer, then the masker\'s key rotated and no certificate served: the client\'s own refusal, its step, then that the write may have been made', ...ingest,
             options: { random: 0 }, answers: [lost, rotated], certificates: [null, answerOf(200, { certificates: [], rootRevocations: [] })],
-            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 2, outcome: ended('anchor_malformed', 'none', null, false), nextStep: after(stepOf('anchor_malformed')) },
+            expected: { ...twice, ...kept, sameMemoryId: true, certificateReads: 2, outcome: ended('anchor_malformed', 'none', null, false), nextStep: after(stepOf('anchor_malformed')), write: SENT_UNDER.ingestMemory },
         },
         {
             name: 'a write whose first try had no answer, then a code no table names, its step the core\'s: that step, then that the write may have been made', ...project,
             options: { random: 0 }, answers: [lost, problemAnswer(403, 'test_unlisted_code', 'ask_admin', false, {}, { nextStep: 'TEST: the step the core carries.' })],
-            expected: { ...twice, ...kept, outcome: ended('test_unlisted_code', 'ask_admin', 403, false), nextStep: after('TEST: the step the core carries.') },
+            expected: { ...twice, ...kept, outcome: ended('test_unlisted_code', 'ask_admin', 403, false), nextStep: after('TEST: the step the core carries.'), write: SENT_UNDER.createProject },
         },
         {
             name: 'a write whose first try had no answer, then a code no table names, with no step: that the write may have been made', ...project,
             options: { random: 0 }, answers: [lost, problemAnswer(403, 'test_unlisted_code', 'ask_admin', false)],
-            expected: { ...twice, ...kept, outcome: ended('test_unlisted_code', 'ask_admin', 403, false), nextStep: perhaps },
+            expected: { ...twice, ...kept, outcome: ended('test_unlisted_code', 'ask_admin', 403, false), nextStep: perhaps, write: SENT_UNDER.createProject },
         },
         // The step that says it already, of a last try with no answer the client could take either: said once.
         {
             name: 'a write none of whose tries had an answer: transport_failed, its own step', ...project,
             options: { random: 0, retries: 1 }, answers: [lost, lost],
-            expected: { ...twice, ...kept, outcome: ended('transport_failed', 'retry', null, true), nextStep: stepOf('transport_failed') },
+            expected: { ...twice, ...kept, outcome: ended('transport_failed', 'retry', null, true), nextStep: keyed(stepOf('transport_failed')), write: SENT_UNDER.createProject },
+        },
+        {
+            name: 'a dry run none of whose tries had an answer: that nothing was made, and no key to make it again under', operationId: 'createApp', credential: admin,
+            input: { projectId: PROJECT, name: 'TEST-app', kind: 'agent', dryRun: true }, options: { random: 0, retries: 1 }, answers: [lost, lost],
+            expected: { ...twice, ...kept, outcome: ended('transport_failed', 'retry', null, true), nextStep: unmade('transport_failed') },
         },
         {
             name: 'a write whose first try had no answer, then a front\'s page: unavailable, the client\'s own step', ...project,
             options: { random: 0, retries: 1 }, answers: [lost, page],
-            expected: { ...twice, ...kept, outcome: ended('unavailable', 'retry', 502, true), cause: 'front_unavailable' },
+            expected: { ...twice, ...kept, outcome: ended('unavailable', 'retry', 502, true), nextStep: keyed(CLIENT_STEPS.front_unavailable), write: SENT_UNDER.createProject },
         },
         {
             name: 'a write whose first try had no answer, then a 201 off its declared schema: response_invalid, its own step', ...project,
             options: { random: 0 }, answers: [lost, answerOf(201, { projectId: 17 })],
-            expected: { ...twice, ...kept, outcome: ended('response_invalid', 'none', null, false), nextStep: stepOf('response_invalid') },
+            expected: { ...twice, ...kept, outcome: ended('response_invalid', 'none', null, false), nextStep: keyed(stepOf('response_invalid')), write: SENT_UNDER.createProject },
+        },
+        // An answer the client takes for none of the core's, a front's page or a gateway's own JSON: what was behind it may have written.
+        ...([302, 403, 404, 408, 429] as const).map((status): RetryCase => ({
+            name: `a write a front answered ${status}, a page: that it may have been made, and under what`, ...project,
+            options: { random: 0 }, answers: [{ ...page, status }],
+            expected: { ...once, outcome: ended('unexpected_answer', 'none', status, false), nextStep: keyed(stepOf('unexpected_answer')), write: SENT_UNDER.createProject },
+        })),
+        {
+            name: 'a write a gateway answered 504 in a JSON of its own: that it may have been made, and under what', ...ingest,
+            options: { random: 0 }, answers: [answerOf(504, { message: 'TEST: Endpoint request timed out' })],
+            expected: { ...once, certificateReads: 1, outcome: ended('response_invalid', 'none', null, false), nextStep: keyed(stepOf('response_invalid')), write: SENT_UNDER.ingestMemory },
+        },
+        // A refusal the core makes before it writes, whatever its status: its code's step alone, and no word of a write.
+        ...([['answer_unavailable', 'ask_rows'], ['model_provider_refused', 'ask_admin']] as const).map(([code, action]): RetryCase => ({
+            name: `a turn refused ${code}, 503, before it was written: its code's step, and nothing of a write`, ...turn,
+            options: { random: 0 }, answers: [problemAnswer(503, code, action, false)],
+            expected: { ...once, certificateReads: 1, outcome: ended(code, action, 503, false) },
+        })),
+        // What is refused before the write is sent: the certificates it is sealed to, at its first try or once the masker's key was rotated.
+        {
+            name: 'an ingest whose certificates\' read had no answer: the write was not made', ...ingest,
+            options: { random: 0, retries: 0 }, answers: [], certificates: [lost],
+            expected: { ...once, requests: 0, canary, certificateReads: 1, outcome: ended('transport_failed', 'retry', null, true), nextStep: unmade('transport_failed') },
+        },
+        {
+            name: 'an ingest whose certificates\' read a front answered, a page: the write was not made', ...ingest,
+            options: { random: 0, retries: 0 }, answers: [], certificates: [page],
+            expected: { ...once, requests: 0, certificateReads: 1, outcome: ended('unavailable', 'retry', 502, false), nextStep: 'Ask a read again later; the write was not made: make it again.' },
+        },
+        {
+            name: 'an ingest whose certificates\' read the core failed in: its code\'s step, and nothing of a write', ...ingest,
+            options: { random: 0, retries: 0 }, answers: [], certificates: [problemAnswer(500, 'internal', 'none', false)],
+            expected: { ...once, requests: 0, certificateReads: 1, outcome: ended('internal', 'none', 500, false) },
+        },
+        {
+            name: 'an ingest sealed to a key rotated meanwhile, then the certificates\' read with no answer: the write was not made', ...ingest,
+            options: { random: 0, retries: 0 }, answers: [rotated], certificates: [null, lost],
+            expected: { ...once, canary, certificateReads: 2, outcome: ended('transport_failed', 'retry', null, true), nextStep: unmade('transport_failed') },
         },
         // A try the core answered with no word that nothing was written: the answer after it is another try's.
         ...(['deadline_exceeded', 'unavailable', 'test_unlisted_code'] as const).map((code): RetryCase => ({
             name: `an ingest whose first try ended ${code}, then masker_unavailable: the write may have been made, never that nothing was written`, ...ingest,
             options: { random: 0, retries: 1 }, answers: [refusedForNow(code), refusedForNow('masker_unavailable')],
-            expected: { ...answered, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('masker_unavailable', 'retry', 503, true), nextStep: perhaps },
+            expected: { ...answered, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('masker_unavailable', 'retry', 503, true), nextStep: perhaps, write: SENT_UNDER.ingestMemory },
         })),
         {
             name: 'a project whose creation\'s first try met the core\'s deadline, then a credential ended: its step, then that the write may have been made', ...project,
             options: { random: 0 }, answers: [refusedForNow('deadline_exceeded'), problemAnswer(401, 'unauthorized', 'reauthenticate', false)],
-            expected: { ...answered, ...kept, outcome: ended('unauthorized', 'reauthenticate', 401, false), nextStep: after(stepOf('unauthorized')) },
+            expected: { ...answered, ...kept, outcome: ended('unauthorized', 'reauthenticate', 401, false), nextStep: after(stepOf('unauthorized')), write: SENT_UNDER.createProject },
         },
         {
-            name: 'a write each of whose tries the core\'s way to its database failed: that it may have been made, whoever holds no key of it told to look first', ...project,
+            name: 'a write each of whose tries the core\'s way to its database failed: that it may have been made, and under what', ...project,
             options: { random: 0, retries: 1 }, answers: [refusedForNow('unavailable'), refusedForNow('unavailable')],
-            expected: { ...answered, ...kept, outcome: ended('unavailable', 'retry', 503, true), nextStep: perhaps },
+            expected: { ...answered, ...kept, outcome: ended('unavailable', 'retry', 503, true), nextStep: perhaps, write: SENT_UNDER.createProject },
         },
         // The controls: a read writes nothing, and a write each of whose tries before the last was refused before it wrote is what its last says.
         {
@@ -2358,7 +2466,7 @@ function openCases(): RetryCase[] {
         {
             name: 'a write whose last try met the core\'s deadline, the one before it refused before it wrote: its code\'s step, of the request it answers', ...project,
             options: { random: 0, retries: 1 }, answers: [refusedForNow('rate_limited'), refusedForNow('deadline_exceeded')],
-            expected: { ...answered, ...kept, outcome: ended('deadline_exceeded', 'retry', 503, true) },
+            expected: { ...answered, ...kept, outcome: ended('deadline_exceeded', 'retry', 503, true), write: SENT_UNDER.createProject },
         },
     ];
 }

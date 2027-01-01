@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import { oneWriting, parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { LINES_TYPE, LINE_FILTERS, TYPE_ID, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
-import { atPlace } from '../../../../packages/surface/src/index.ts';
+import { TOOL_REFUSALS, atPlace, type ToolRefusalCode } from '../../../../packages/surface/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import {
     RECORD_SEARCH_K, SAID_BY_SHOWN, TRAVERSAL_STEPS_MOST, dayAt, readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readUnitHistory,
@@ -61,7 +61,10 @@ export type Id = readonly [space: string, record: string];
 /** A period as a row states it: its first and last day, either open, and how the row names it. */
 export type Span = { readonly from: string | null; readonly to: string | null; readonly label: string | null };
 export type ParticipantShown = { readonly tag: string; readonly role: string; readonly period?: Span };
+/** A call refused, in words a model reads: what the product's own agent reads of a refusal, and no more. */
 export type ToolError = { readonly error: string };
+/** The same at an opened tool's door (ToolOptions, opened): beside its words, for a program, its code and its next step (packages/surface, TOOL_REFUSALS). */
+export type OpenedToolError = ToolError & { readonly code: ToolRefusalCode; readonly nextStep: string };
 /** Where the next call starts, as a reply gives it: a row's key, or, inside a row given in parts, its key, where its text resumes and a digest. */
 export type Cursor = readonly (string | number)[];
 /**
@@ -219,6 +222,8 @@ export type ToolOptions = {
     readonly onShown?: (fragments: readonly Fragment[]) => void;
     /** The agent's: each row's writing as the model reads it, one label, which names no app, client or instant. */
     readonly forModel?: true;
+    /** An opened tool's route asks: a refusal says its code and its next step beside its words, which the agent's own reads alone. */
+    readonly opened?: true;
     /** What a filter of what holds may spend on a page's fronts: WALK_US_MOST unless the call gives a smaller bound, a walk of few units a page. */
     readonly walkMost?: number;
 };
@@ -281,9 +286,15 @@ const standingOf = (standing: Standing | null): StandingShown => (standing === n
 
 // ------------------------------------------------------------------------------------------------------------- reading a call
 
-/** A call that cannot be read whole: the reason names the key or the value it cannot read. */
-class Refused extends Error {}
-export const refuse = (reason: string): never => { throw new Refused(reason); };
+/** A call that cannot be read whole, or that names what the memory does not hold: the reason names the key or the value it cannot read. */
+class Refused extends Error {
+    readonly code: ToolRefusalCode;
+    constructor(reason: string, code: ToolRefusalCode) {
+        super(reason);
+        this.code = code;
+    }
+}
+export const refuse = (reason: string, code: ToolRefusalCode = 'invalid_request'): never => { throw new Refused(reason, code); };
 export const quoted = (xs: readonly string[]) => xs.map((x) => `"${x}"`).join(', ');
 export const isObject = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === 'object' && !Array.isArray(x);
 
@@ -388,7 +399,7 @@ async function documentsOf(db: Executor, read: StoreRead, value: unknown, key: s
     const found = await everyRow((after) => readDocuments(db, { ...read, documentIds: ids, take: { after, rows: WHOLE } }));
     const held = new Set(found.map((row) => row.documentId));
     const missing = ids.find((id) => !held.has(id));
-    if (missing !== undefined) refuse(`"${key}" names no document this reader may read${narrowedBy(read)}: give each document's id as a search's row or a tool's reply names it`);
+    if (missing !== undefined) refuse(`"${key}" names no document this reader may read${narrowedBy(read)}: give each document's id as a search's row or a tool's reply names it`, 'document_not_found');
     return { ids, rows: found };
 }
 
@@ -511,15 +522,20 @@ type Forms = { readonly forms: readonly string[]; readonly writers: ReadonlyMap<
 const formFragments = ({ forms, writers, saidIn }: Forms, shown: number): Fragment[] =>
     forms.slice(0, shown).flatMap((form) => [...saidIn.get(form) ?? [], ...(form.startsWith('[') ? [] : writers.get(form) ?? [])]);
 
-/** What a tool answers: its reply, or the refusal of a call it cannot read whole -- a refusal that echoes more than a reply holds, cut to fit. */
-export async function answer<R>(run: () => Promise<R>): Promise<R | ToolError> {
+/** A tool's refusal: its words, cut to fit where they echo more than a reply holds, and at an opened door its code and its next step. */
+export function toolRefusal(words: string, code: ToolRefusalCode, opened: boolean | undefined): ToolError | OpenedToolError {
+    const said = (error: string) => (opened === true ? { error, code, nextStep: TOOL_REFUSALS[code] } : { error });
+    if (weigh(said(words)) <= REPLY_CHARACTERS) return said(words);
+    return said(headThatFits([...words], (head) => weigh(said(head.join('') + CUT_MARK)) <= REPLY_CHARACTERS).join('') + CUT_MARK);
+}
+
+/** What a tool answers: its reply, or the refusal of a call it cannot read whole. */
+export async function answer<R>(run: () => Promise<R>, { opened }: Pick<ToolOptions, 'opened'>): Promise<R | ToolError | OpenedToolError> {
     try {
         return await run();
     } catch (error) {
-        if (!(error instanceof Refused)) throw error;
-        if (weigh({ error: error.message }) <= REPLY_CHARACTERS) return { error: error.message };
-        const kept = headThatFits([...error.message], (head) => weigh({ error: head.join('') + CUT_MARK }) <= REPLY_CHARACTERS);
-        return { error: kept.join('') + CUT_MARK };
+        if (error instanceof Refused) return toolRefusal(error.message, error.code, opened);
+        throw error;
     }
 }
 
@@ -549,13 +565,13 @@ const noFilter = (type: string, fields: readonly string[]) => (type === LINES_TY
  * The refusal of an opened call the masker marked: the members, by their path, that name what the catalog does not hold, and the call's
  * type where the catalog holds it, answered from the catalog the route's first statement read, before any other statement.
  */
-export function unknownNames(members: readonly string[], type: unknown, catalog: ToolCatalog): Promise<ToolError> {
+export function unknownNames(members: readonly string[], type: unknown, catalog: ToolCatalog): Promise<ToolError | OpenedToolError> {
     return answer(async () => {
         const named = catalog.find((t) => t.type === type);
-        if (members.includes('type') || (type !== LINES_TYPE && named === undefined)) return refuse(noType(catalog.map((t) => t.type)));
+        if (members.includes('type') || (type !== LINES_TYPE && named === undefined)) return refuse(noType(catalog.map((t) => t.type)), 'type_not_found');
         const fields = named?.fields ?? [];
         return refuse(members.map((member) => (member === 'where' ? noFilter(type as string, fields) : noField(member.slice('where.'.length), type as string, fields))).join('; '));
-    });
+    }, { opened: true });
 }
 
 /** The writers of the versions of the types a reply names: the writes that created them, where any did. */
@@ -695,7 +711,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         if (typed === null) {
             const versions = await everyRow((after) => readTypes(db, { ...read, take: { after, rows: WHOLE } }));
             options.onShown?.(creatorsOf(versions));
-            return refuse(noType([...new Set(versions.map((row) => row.typeName))]));
+            return refuse(noType([...new Set(versions.map((row) => row.typeName))]), 'type_not_found');
         }
         const { fields } = typed;
         // A refusal that lists the type's fields shows what its creators wrote.
@@ -816,7 +832,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
                 options.onVersions?.(page.units.slice(0, n).flatMap((unit) => unit.told?.ending ?? []));
             },
             page.next === null ? undefined : [typed.typeId, page.next, generation]);
-    });
+    }, options);
 }
 
 /**
@@ -885,7 +901,7 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
         const document = textOf(asked.doc, 'doc');
         if ((asked.page === undefined) === (asked.passage === undefined)) refuse('a read of a page takes "page", a page\'s number, or "passage", a passage\'s: one of them');
         const [row] = (await readDocuments(db, { ...read, documentIds: [document] })).rows;
-        if (row === undefined) return refuse(`"doc" names no document this reader may read${narrowedBy(read)}: give a document's id as a search's row or a tool's reply names it`);
+        if (row === undefined) return refuse(`"doc" names no document this reader may read${narrowedBy(read)}: give a document's id as a search's row or a tool's reply names it`, 'document_not_found');
         let page = asked.page === undefined ? null : numbersOf(asked.page, 'page');
         if (page !== null && page.length !== 1) refuse('"page" takes one page\'s number');
         if (asked.passage !== undefined) {
@@ -916,7 +932,7 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
             // A reply of no passage, past the page's last, still gives the document's writing, its day among it.
             options.onVersions?.([...some, passages[0]!, ...lines.filter((line) => some.some((p) => p.ordinal === line.ordinal))].map((p) => [p.documentId, p.version] as const));
         });
-    });
+    }, options);
 }
 
 // ------------------------------------------------------------------------------------------------------------- an identity
@@ -1121,7 +1137,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
         const shownRoles = headThatFits(listed, (head) => weigh(summary(head)) <= REPLY_CHARACTERS);
         options.onShown?.([...rolesFragments(roles.roles, shownRoles.length), ...formFragments(written, FORMS_SHOWN), ...shownCandidates.flatMap((c) => c.saidIn)]);
         return summary(shownRoles);
-    });
+    }, options);
 }
 
 // ------------------------------------------------------------------------------------------------------------- the graph
@@ -1217,7 +1233,7 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
             ...cuts.slice(0, CUT_SHOWN).flatMap((c) => (c.saidIn === undefined ? [] : [c.saidIn]))]);
         options.onVersions?.(markedVersions(shown));
         return envelope(hops, hidden);
-    });
+    }, options);
 }
 
 // ------------------------------------------------------------------------------------------------------------- a unit's history
@@ -1280,7 +1296,7 @@ export function unitHistory(db: Executor, read: StoreRead & ClassRead, call: Too
         const place = at === undefined ? {} : resume?.part === undefined ? { after: at } : { at };
         const page = await readUnitHistory(db, { ...read, ...saidFor(options), day: today, generation: read.generation ?? 0, record, rows: RECORDS_PAGE, ...place,
             ...(resume === undefined ? {} : { cursorAt: resume.key[2] }) });
-        if (!page.found) return refuse('"record" names no record of a type this reader may read: give a record\'s id as a reply gives it, [its Space, its id]');
+        if (!page.found) return refuse('"record" names no record of a type this reader may read: give a record\'s id as a reply gives it, [its Space, its id]', 'record_not_found');
         const rows = page.statements.map((s) => historyRowOf(s, options));
         const keys = new Map(rows.map((row, n): [HistoryRow, Cursor] => [row, [dayNumberOf(page.statements[n]!.day), page.statements[n]!.memoryId, page.generation]]));
         // A cursor whose generation is gone reads on at the request's from its place, and says so: its place is where the page resumes.
@@ -1290,7 +1306,7 @@ export function unitHistory(db: Executor, read: StoreRead & ClassRead, call: Too
             unit: page.words, day: today, total: page.total, returned: some.length, complete: !left, ...(cursor === undefined ? {} : { next_cursor: cursor }),
             ...(changed ? { unit_changed: true as const, changed_note: CHANGED_NOTE } : {}), rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
         }), (n) => options.onShown?.([...(page.wordsIn === null ? [] : [page.wordsIn]), ...page.statements.slice(0, n).flatMap((s) => [s.saidIn, ...s.marksIn ?? []])]));
-    });
+    }, options);
 }
 
 // ------------------------------------------------------------------------------------------------------------- the nearest records
@@ -1322,7 +1338,7 @@ export function recordSearch(db: Executor, read: StoreRead & ClassRead, call: Re
         options.onShown?.(shown.flatMap((row) => recordFragments(row, row)));
         options.onVersions?.(markedVersions(shown));
         return reply(fitting.filter((record) => record !== null));
-    });
+    }, options);
 }
 
 /** The tools by the names an agent calls them by. */

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import { spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
+import { TOOL_REFUSALS } from '../../../../packages/surface/src/index.ts';
 import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
 import type { Executor } from '../../../../packages/db/src/index.ts';
@@ -30,7 +31,7 @@ import { contextDocumentOf, contextTypeOf } from '../answer/serve.ts';
 import { setKeyOf } from '../answer/reads.ts';
 import { seeded } from '../answer/testing/interference.ts';
 import {
-    GRAPH_CAP, PARTICIPANTS_SHOWN, RECORD_SEARCH_BEST, REPLY_CHARACTERS, entity, graph, readPage, recordSearch, records,
+    GRAPH_CAP, PARTICIPANTS_SHOWN, RECORD_SEARCH_BEST, REPLY_CHARACTERS, entity, graph, readPage, recordSearch, records, unitHistory,
     type Edge, type EntityReply, type GraphReply, type Id, type PageReply, type ReadSet, type RecordSearchReply, type RecordsReply, type RowPart, type UnitRow,
     type TableLinesReply, type ToolOptions,
 } from './tools.ts';
@@ -433,6 +434,38 @@ test('@lesson records: a cursor read at another generation of the classes is ans
     assert.deepEqual([again.reread, again.rows.map(recordsOfRow)], [undefined, page1.rows.map(recordsOfRow)]);
     const same = await answered<RecordsReply>(records(s.db, AS_QUILL, { type: 'agreement', cursor: page1.next_cursor }));
     assert.deepEqual([same.reread, same.returned > 0], [undefined, true]);
+});
+
+// @lesson -- red with a refusal's code left out of its throw, or its code and its step given to the agent's own call too (tools.ts, answer): a
+// program tells a document gone from a call written wrong by a sentence, or the product's agent reads words its prompts were never measured with.
+test('@lesson every tool\'s refusal says, asked by an opened door, its code and its next step beside the very words the agent\'s own call reads alone: a document, a type and a record the memory does not hold each its own code, a call that cannot be read invalid_request', async () => {
+    const [gone, unheld] = [`doc_${'e'.repeat(32)}`, 'e'.repeat(32)];
+    type Asked = (options: ToolOptions) => Promise<unknown>;
+    const cases: ReadonlyArray<readonly [keyof typeof TOOL_REFUSALS, string, Asked]> = [
+        ['document_not_found', 'records, its filter\'s document', (o) => records(s.db, AS_QUILL, { type: 'agreement', where: { doc: [D1, gone] } }, o)],
+        ['document_not_found', 'records, the lines\' document', (o) => records(s.db, AS_QUILL, { type: 'table_line', where: { doc: gone } }, o)],
+        ['document_not_found', 'read', (o) => readPage(s.db, AS_QUILL, { doc: gone, page: 1 }, o)],
+        ['type_not_found', 'records', (o) => records(s.db, AS_QUILL, { type: 'no_such_type' }, o)],
+        ['record_not_found', 'unit_history', (o) => unitHistory(s.db, AS_QUILL, { record: [AS_QUILL.scope.clusterIds[0]!, unheld] }, o)],
+        ['invalid_request', 'records, a field it does not have', (o) => records(s.db, AS_QUILL, { type: 'agreement', where: { field: { no_such_field: 'x' } } }, o)],
+        ['invalid_request', 'records, a filter of no such name', (o) => records(s.db, AS_QUILL, { type: 'agreement', where: { since: 'x' } }, o)],
+        ['invalid_request', 'records, a day of no calendar', (o) => records(s.db, AS_QUILL, { type: 'agreement', where: { event_in: '2023-02-30' } }, o)],
+        ['invalid_request', 'records, a cursor cut short', (o) => records(s.db, AS_QUILL, { type: 'agreement', cursor: ['typ_'] }, o)],
+        ['invalid_request', 'read, neither a page nor a passage', (o) => readPage(s.db, AS_QUILL, { doc: D1 }, o)],
+        ['invalid_request', 'read, a page past the last', (o) => readPage(s.db, AS_QUILL, { doc: D1, page: 999 }, o)],
+        ['invalid_request', 'entity, a list of no such name', (o) => entity(s.db, AS_QUILL, { tag: HUB, list: 'everything' }, o)],
+        ['invalid_request', 'entity, a name in clear', (o) => entity(s.db, AS_QUILL, { tag: 'Quill' }, o)],
+        ['invalid_request', 'unit_history, a record of no such form', (o) => unitHistory(s.db, AS_QUILL, { record: ['x'] }, o)],
+        ['invalid_request', 'record_search, no vector', (o) => recordSearch(s.db, AS_QUILL, { query: 'x' }, o)],
+        ['invalid_request', 'records, a refusal longer than a reply', (o) => records(s.db, AS_QUILL, { type: 'agreement', [`quarry${'q'.repeat(24_000)}`]: 1 } as never, o)],
+    ];
+    for (const [code, what, asked] of cases) {
+        const [agents, opened] = [await asked({ forModel: true }), await asked({ opened: true })] as [{ readonly error: string }, { readonly error: string }];
+        assert.deepEqual(Object.keys(agents), ['error'], `${what}: the agent's, its words alone`);
+        assert.deepEqual(opened, { error: opened.error, code, nextStep: TOOL_REFUSALS[code] }, what);
+        assert.ok(weight(opened) <= REPLY_CHARACTERS && weight(agents) <= REPLY_CHARACTERS, `${what}: within a reply`);
+        if (!what.endsWith('longer than a reply')) assert.equal(opened.error, agents.error, `${what}: the same words`);
+    }
 });
 
 // @lesson -- red with periodOf quoting the day a call wrote (tools.ts): what a caller wrote came back in the refusal, through the opened door too.

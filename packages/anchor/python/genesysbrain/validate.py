@@ -335,8 +335,7 @@ def pattern_finds(pattern, text):
 def validate(instance, schema, resolve, at="$", depth=0, client=False):
     """The errors of `instance` against `schema` in the vocabulary of the surface's schemas, each a line; none when it holds.
     Raises TooDeep past VALIDATE_DEPTH levels. With `client`, a client's input: a member's name no property declares is said by its
-    place among the members, never written; and a float is a number however whole, which json writes with its point, so that no
-    integer is sent as 540.0 for the core to read as 540."""
+    place among the members, never written."""
     if depth > VALIDATE_DEPTH:
         raise TooDeep(f"{at}: the schema is deeper than {VALIDATE_DEPTH} levels")
     if schema is True or (is_object(schema) and len(schema) == 0):
@@ -354,7 +353,7 @@ def validate(instance, schema, resolve, at="$", depth=0, client=False):
     if "type" in schema:
         declared = schema["type"]
         types = declared if isinstance(declared, list) else [declared]
-        actual = "number" if client and isinstance(instance, float) else json_type(instance)
+        actual = json_type(instance)
         if not (actual in types or (actual == "integer" and "number" in types)):
             return [f"{at}: a {actual}, not {declared!r}"]
     if "const" in schema and not jeq(instance, schema["const"]):
@@ -431,7 +430,69 @@ def validate(instance, schema, resolve, at="$", depth=0, client=False):
     return errors
 
 
+def _form_of(instance, forms):
+    """Of a union's forms, the one that reads a value of this kind: a list's, or the object's that names most of its members; None for a
+    plain value."""
+    if isinstance(instance, list):
+        return next((form for form in forms if form.get("type") == "array"), None)
+    if not is_object(instance):
+        return None
+    named = lambda form: form["properties"] if is_object(form.get("properties")) else {}
+    objects = [form for form in forms if form.get("type") == "object"]
+    return max(objects, key=lambda form: (sum(1 for name in named(form) if name in instance), len(named(form))), default=None)
+
+
+def _deref(schema, resolve):
+    """A schema with its `$ref`s followed to the node they name, each once; None where one does not resolve or comes back to itself."""
+    followed = set()
+    while is_object(schema) and isinstance(schema.get("$ref"), str):
+        if schema["$ref"] in followed:
+            return None
+        followed.add(schema["$ref"])
+        schema = resolve(schema["$ref"])
+    return None if schema is MISSING else schema
+
+
+def fault_in(instance, schema, resolve):
+    """Where `instance` is first off `schema`, as a payload's reader says where one is: the members' names and the lists' places that lead to
+    the value off its form, and whether the last name is what is wrong, one no property declares -- a name's fault before a missing member's
+    and that before a value's; None where it holds. Of a union, the place inside the form that reads a value of its kind (_form_of). The twin
+    of the TypeScript SDK's faultIn (packages/surface/src/jsonSchema.ts)."""
+    if not validate(instance, schema, resolve, client=True):
+        return None
+    node = _deref(schema, resolve)
+    if not is_object(node):
+        return (), False
+    forms = [form for union in ("oneOf", "anyOf") for form in (node[union] if isinstance(node.get(union), list) else [])]
+    forms = [form for form in (_deref(form, resolve) for form in forms) if is_object(form)]
+    if forms:
+        form = _form_of(instance, forms)
+        return (None if form is None else fault_in(instance, form, resolve)) or ((), False)
+    under = None
+    if isinstance(instance, list):
+        within = not (is_int(node.get("maxItems")) and len(instance) > node["maxItems"]) and not (is_int(node.get("minItems")) and len(instance) < node["minItems"])
+        places = node["prefixItems"] if isinstance(node.get("prefixItems"), list) else []
+        for index, item in enumerate(instance if within else ()):
+            under = fault_in(item, places[index] if index < len(places) else node.get("items", True), resolve)
+            if under is not None:
+                return (index, *under[0]), under[1]
+    if is_object(instance):
+        declared = node["properties"] if is_object(node.get("properties")) else {}
+        names = member_order(instance)
+        for name in names:
+            if (name not in declared and node.get("additionalProperties") is False) or ("propertyNames" in node and validate(name, node["propertyNames"], resolve, client=True)):
+                return (name,), True
+        for name in node["required"] if isinstance(node.get("required"), list) else []:
+            if name not in instance:
+                return (name,), False
+        for name in names:
+            under = fault_in(instance[name], declared[name] if name in declared else node.get("additionalProperties", True), resolve)
+            if under is not None:
+                return (name, *under[0]), under[1]
+    return (), False
+
+
 __all__ = [
-    "MISSING", "VALIDATE_DEPTH", "TooDeep", "is_int", "is_num", "is_object", "jeq", "js_pattern", "json_type", "pattern_finds", "pointer_get", "resolver_of",
+    "MISSING", "VALIDATE_DEPTH", "TooDeep", "fault_in", "is_int", "is_num", "is_object", "jeq", "js_pattern", "json_type", "pattern_finds", "pointer_get", "resolver_of",
     "validate",
 ]

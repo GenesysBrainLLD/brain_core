@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
 import { generateClientKey } from '../../packages/client/src/index.ts';
 import { CLIENT_STEPS, GenesysBrain, GenesysBrainError, Secret, render, shownText, type ClientCause, type Credential, type SearchAnswer } from '../../packages/sdk/src/index.ts';
+import { markIssue } from '../../packages/surface/src/payloadForms.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { PERSON, clientsWorld, type ClientsWorld } from './testing/world.ts';
 import { answerWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
@@ -102,14 +103,14 @@ test('@lesson a search\'s mark sealed one width: marks of other names and counts
     // Refused here by the code the core refuses a mark with, clear_refused, as every surface reads it, and by its cause's step: the mark's own
     // for a name past its bytes or of a character JSON writes long, its schema's for one off the published schema.
     const stepOf = (clear: readonly string[]) => agent.search({ projectId, question: 'Did Orsolya Thrennick sign the lease?', spaces: [spaceId], want: 'answer', consent: { mode: 'clear' }, clear: [...clear] })
-        .then(() => null, (error: unknown) => (error instanceof GenesysBrainError ? error.nextStep : String(error)));
+        .then(() => null, (error: unknown) => (error instanceof GenesysBrainError ? [error.nextStep, error.problem?.issues] : String(error)));
     for (const [clear, cause, what] of [
         [[`${'é'.repeat(64)}e`], 'mark_past_width', 'a name of 129 bytes'], [['Orsolya\u0007Thrennick'], 'mark_past_width', 'a control character'],
         [['Orsolya \ud800'], 'mark_past_width', 'half a surrogate pair'], [Array.from({ length: 9 }, (_, i) => `N${i}`), 'input_off_schema', 'past the most names, held to the published schema'],
         [['Qxv', 'Qxv'], 'input_off_schema', 'one name twice'], [[''], 'input_off_schema', 'an empty name'],
     ] as ReadonlyArray<readonly [readonly string[], ClientCause, string]>) {
         assert.equal(await ask(clear), 'clear_refused', what);
-        assert.equal(await stepOf(clear), CLIENT_STEPS[cause], what);
+        assert.deepEqual(await stepOf(clear), [CLIENT_STEPS[cause], [markIssue('invalid')]], `${what}: its step, and the issue the core answers`);
     }
     assert.equal(sealed.length, 3, 'refused before anything is sealed');
 });
@@ -124,12 +125,12 @@ test('@lesson an envelope\'s member off its schema is refused by its name before
     const answered = world.h.answered.length;
     await assert.rejects(agent.search({ projectId, question: 'What did I sign?', spaces: [spaceId], consent: { mode: 'clear', model: 'tessa-coppervale' } } as never), (error: unknown) =>
         error instanceof GenesysBrainError && error.code === 'invalid_request' && error.action === 'fix_request' && error.nextStep === CLIENT_STEPS.input_off_schema
-        && error.detail === "search's consent: $.consent: the member at place 1, from 0, is not allowed" && !/coppervale|model/.test(`${error.message} ${JSON.stringify(error)}`));
+        && error.detail === "search's consent: {mode: masked} or {mode: clear}, and no other member" && !/coppervale|model/.test(`${error.message} ${JSON.stringify(error)}`));
     assert.equal(world.h.answered.length, answered, 'no request reaches the core, the certificates\' read among them');
 });
 
-// @lesson -- red with a search's fields sealed as given: a name off the search's closed list, or one twice, reaches the masker, whose
-// refusal is the envelope's, naming no member. Held to the published schema, the refusal names the argument and its form, never the name.
+// @lesson -- red with a search's fields sealed as given: a name off the search's closed list, or one twice, is refused by the masker alone,
+// once the question is sealed and sent. Held to the published schema, the refusal names the argument and its form, never the name.
 test('@lesson a search\'s fields off their closed list, or one twice, are the SDK\'s invalid_request naming fields, never the name; nothing sealed reaches the core', async (t) => {
     const world = await clientsWorld(t);
     const { projectId, spaceId, credential } = await workspace(world, ['search']);
@@ -143,7 +144,7 @@ test('@lesson a search\'s fields off their closed list, or one twice, are the SD
 });
 
 // @lesson -- red with an ingest's writing or publication, or a search's writers or source, sealed as given (packages/sdk/src/client.ts,
-// SEALED_MEMBERS_HELD): a value off its form reaches the masker, whose refusal is the envelope's, naming no member.
+// SEALED_MEMBERS_HELD): a value off its form is refused by the masker alone, once it is sealed and sent.
 // @lesson -- red without the SDK's ingest taking replaces (packages/surface's IngestPayload, the SDK's generated table), naming its document in
 // GB-Replaces (packages/sdk/src/client.ts) or the masker reading it (services/masker/src/envelope/payload.ts): a memory that replaces another
 // refused, or written as though it replaced none.
@@ -183,7 +184,8 @@ test('@lesson an ingest\'s speaker, source, publication or replacement, or a sea
     ];
     for (const [member, call] of cases) {
         await assert.rejects(call(), (error: unknown) => error instanceof GenesysBrainError && error.code === 'invalid_request' && error.action === 'fix_request'
-            && error.message.includes(`'s ${member}: $.${member}`) && !/Coppervale/.test(`${error.message} ${JSON.stringify(error)}`), member);
+            && (error.problem?.issues as ReadonlyArray<{ readonly path: string }>)[0]!.path.startsWith(`/${member}`) && error.detail!.includes(`'s ${member}: `)
+            && !/Coppervale/.test(`${error.message} ${JSON.stringify(error)}`), member);
     }
     assert.deepEqual(world.h.answered.filter((a) => /\/(search|memories)$/u.test(a.path ?? '')), [], 'nothing sealed reaches the core');
 });
@@ -209,7 +211,7 @@ test('@lesson an opened tool through the SDK: entity from a name in clear, its p
     assert.ok(!JSON.stringify([found, passages, page]).includes('Orsolya'), 'no clear name in a reply');
     // A cursor of the replies' form that no key holds: the tool's refusal by name.
     const refused = await agent.toolRecords({ projectId, spaces: [spaceId], type: 'agreement', cursor: [spaceId] });
-    assert.deepEqual(refused.data, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it' });
+    assert.deepEqual(refused.data, { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it', code: 'invalid_request', nextStep: "Change the call as the refusal's words say, and make it again." });
     // A tool's call that names no Space is refused before any key is used, as a search's.
     await assert.rejects(agent.toolRead({ projectId, spaces: [], doc: first!.document, page: 1 }), (error: unknown) => error instanceof GenesysBrainError && error.code === 'invalid_request');
 });

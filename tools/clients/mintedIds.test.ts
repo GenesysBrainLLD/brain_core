@@ -18,6 +18,7 @@ import { TOOL_PAYLOADS } from '../../packages/surface/src/schemas/tools.ts';
 import { openEnvelopeContent } from '../../services/masker/src/envelope/open.ts';
 import { ok, personMakesAgent } from './testing/person.ts';
 import { clientsWorld, type CliRun } from './testing/world.ts';
+import { payloadIssue } from '../../packages/surface/src/payloadForms.ts';
 
 const codeOf = (run: CliRun) => (JSON.parse(run.stdout) as { code?: string }).code;
 
@@ -150,8 +151,8 @@ test('@lesson a cursor whose Space\'s place holds another form than the server m
                 assert.equal(schema.safeParse({ spaces: [space], ...call, cursor }).success, false, `${operationId}, the public schema, ${what}`);
                 const refused = await sdk.call(operationId, { projectId: project, spaces: [space], ...call, cursor } as never).then(() => null, (error: unknown) => error as GenesysBrainError);
                 const detail = refused?.detail ?? '';
-                const form = /: matches 0 branches of oneOf, not one: does not match \^\(\?:space_\[a-f0-9\]\{24\}\|/.test(detail);
-                assert.deepEqual([refused?.code, detail.startsWith(`${operationId}'s cursor: $.cursor[0]`), form, detail.includes(id)], ['invalid_request', true, true, false], `${operationId}, the SDK, ${what}: ${detail}`);
+                const issue = payloadIssue(operationId === 'toolRecords' ? 'records' : 'entity', { path: '/cursor/0', code: 'payload_invalid' })!;
+                assert.deepEqual([refused?.code, detail, refused?.problem, detail.includes(id)], ['invalid_request', `${operationId}'s cursor: /cursor/0: ${issue.message}`, { issues: [issue] }, false], `${operationId}, the SDK, ${what}`);
             }
         }
         for (const cursor of [[space, record], [space, record, 1, '0123456789abcdef']]) assert.equal(schema.safeParse({ spaces: [space], ...call, cursor }).success, true, `${operationId}, the control`);

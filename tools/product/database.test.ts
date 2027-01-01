@@ -5,13 +5,13 @@
 //
 // @lesson -- red where a folder that has come up on no database comes up on one that holds what other keys than its own have wrapped, or is
 // kept from its own; where one whose database's name or address is lost comes up on another; where what is refused is left changed; or where
-// a full disk is told as another's refusal, or a run cut short keeps the next one from its end.
+// a full disk, or a file that cannot be read, is told as another's refusal or by a stack, or a run cut short keeps the next one from its end.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { DELIVERED_ROLES, clusterLock, createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
 import { DATABASE_NAME_VARIABLE, DatabaseRefused, ensureDatabase, type EnsuredDatabase } from './database.ts';
@@ -172,7 +172,7 @@ test('refused by the name it is given, by what gives it, no secret said, and whe
     await refused(folderWith({}), is(DATABASE_NAME_VARIABLE, 'No-Name'), { [DATABASE_NAME_VARIABLE]: 'No-Name' });
 });
 
-test('its disk full, or itself killed, at any file it writes, a run leaves of each file what was there or the whole of its line, a full disk said as that; and the next run goes on to its end', WAITS, async () => {
+test('its disk full, or itself killed, at any file it writes, a run leaves of each file what was there or the whole of its line, a full disk said as that, and a file it may not read by its path and what opens it; and the next run goes on to its end', WAITS, async () => {
     await wrappedBy();
     const at = (folder: string, given: Omit<CutShort, 'log'>) => {
         const log = join(folders.root, `${basename(folder)}-${given.how}-${given.at}.log`);
@@ -201,6 +201,17 @@ test('its disk full, or itself killed, at any file it writes, a run leaves of ea
                 assert.equal(await ensured(folder), 'found', `${made}, ${how}, ${change}: the next run`);
             }
         }
+    }
+    if (process.getuid?.() === 0) return;
+    for (const file of ['database', 'database-url']) {
+        const folder = folderWith({});
+        await ensured(folder);
+        const there = saysOf(folder);
+        chmodSync(join(folder, file), 0);
+        const { ended, stderr } = at(folder, { at: 0, how: 'full' });
+        assert.deepEqual([ended, stderr], [1, `${join(folder, file)} cannot be read or written: EACCES: chmod -R u+rwX '${folder}', as the folder's owner, then run this again\n`], file);
+        chmodSync(join(folder, file), 0o600);
+        assert.deepEqual(saysOf(folder), there, file);
     }
 });
 

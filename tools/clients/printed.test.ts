@@ -490,6 +490,22 @@ test('@lesson an issue the core names by its place -- a query\'s pair, a body\'s
     assert.deepEqual(printed(elsewhere, 'json').err.split('\n').filter((line) => line.startsWith('gb: issue: ')), ['gb: issue: later_code: TEST of a page', 'gb: issue: limit: later_code']);
 });
 
+// @lesson -- red with the issues of a 400 alone printed on the stderr (apps/cli/src/output.ts, printRefusal): a content too long, 413, and a
+// type refused for what its text holds, 422, told no place on the line a person reads.
+test('@lesson the CLI prints each issue of a refusal on the stderr whatever its status: a 413\'s and a 422\'s as a 400\'s, its place, its code and its message', async () => {
+    const identities = { path: '/content', code: 'too_many_identities' };
+    const held = { path: '/fields/3/description', code: 'holds_tag', position: 4, message: "from code point 4 up to 12, counted from 0: read as an organization's name" };
+    for (const [status, code, issue, line] of [
+        [400, 'invalid_request', identities, 'gb: issue: body /content: too_many_identities'], [413, 'content_too_long', identities, 'gb: issue: body /content: too_many_identities'],
+        [422, 'type_holds_data', held, "gb: issue: body /fields/3/description: holds_tag: from code point 4 up to 12, counted from 0: read as an organization's name"],
+    ] as const) {
+        const error = await refusalOf(problemOf(status, code, 'fix_request', { issues: [issue] }), status);
+        for (const format of ['json', 'text'] as const) {
+            assert.deepEqual(printed(error, format).err.split('\n').filter((said) => said.startsWith('gb: issue: ')), [line], `${status}, ${format}`);
+        }
+    }
+});
+
 test('a refusal keeps no list of a member the declaration does not name, and prints a declared one\'s first PRINTED_ITEMS_MAX items, however many a peer wrote, its detail cut; the longest list the core answers, 50 positions, and one past it, printed whole', async () => {
     const listed = Array.from({ length: 5_000 }, (_, i) => `TEST-space-${i}-${'s'.repeat(480)}`);
     const body = problemOf(403, 'space_write_forbidden', 'ask_admin', { detail: `TEST ${'d'.repeat(10_000)}`, spaces: listed });

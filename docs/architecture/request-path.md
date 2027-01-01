@@ -64,9 +64,10 @@ declaration, and fails its generation the same way.
 
 ### Before a route runs
 
-Node's parser answers some requests before the listener sees them: 400 for a malformed request, 431 for headers past `maxHeaderBytes`,
-413 for chunk extensions past Node's bound, 408 for headers that never finish. Those answers carry no problem and no `no-store`: the
-core sets no `clientError` handler.
+Node's parser refuses some requests before the listener sees them: 400 for a malformed request, 431 for headers past `maxHeaderBytes`,
+413 for chunk extensions past Node's bound, 408 for headers that never finish. The core answers them, and so does the edge, as Node would
+(`clientError`; `answerUnread`, `packages/line-writer/src/requestId.ts`), with the request's id beside and its line in the log: they carry
+no problem and no `no-store`.
 
 Then the listener, in this order:
 1. A connection's requests reach their routes one at a time. No request read behind an answer that closes the connection reaches one.
@@ -511,9 +512,9 @@ recognition missed crosses as text. The idempotency fingerprint is an HMAC under
 never written to a line.
 
 A sealed write's provenance holds a page's members alone -- `sourceDoc`, `pageNumber`, `docType` `pdf`, `version`, `pages`, `closes`
-(`provenanceTravels`, `packages/masker-wire/src/index.ts`). The masker refuses any other member inside the envelope, and the edge in its
-body: `payload_invalid` (`services/masker/src/envelope/payload.ts`, `services/masker/src/edge/request.ts`). The core's ingest contract
-has members for a connector's item -- `source`, `externalId`, `container`, `sourceUrl`, `titleBlob`, `connectorKind`
+(`provenanceFault`, `packages/masker-wire/src/index.ts`). The masker refuses any other member, inside the envelope and in the edge's
+body by the one reader: `payload_invalid`, at its place under `/provenance` (`services/masker/src/envelope/payload.ts`). The core's ingest
+contract has members for a connector's item -- `source`, `externalId`, `container`, `sourceUrl`, `titleBlob`, `connectorKind`
 (`services/core/src/ingest/contract.ts`) -- which no sealed write carries: they are text a client wrote, and no detector reads them.
 
 ### The write's one door

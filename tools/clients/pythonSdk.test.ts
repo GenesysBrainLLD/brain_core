@@ -314,7 +314,7 @@ test('@lesson the Python SDK calls the opened tools sealed: an identity by a nam
     for (const secret of [apiKey, clientKey.slice(0, 40), 'Orsolya', 'Thrennick']) assert.ok(!printed.includes(secret), 'a secret, or the name, printed');
     assert.deepEqual(JSON.parse(run.stdout), {
         tagMasked: true, found: true, presentation: { requested: 'masked', effective: 'masked' }, replyMembers: ['data', 'presentation'], pageMasked: [true],
-        refused: { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it' },
+        refused: { error: '"cursor" takes the value a reply gave as "next_cursor", as it gave it', code: 'invalid_request', nextStep: "Change the call as the refusal's words say, and make it again." },
     });
     assert.equal(world.calls.tool, 4, 'each call opened by the masker');
 });
