@@ -64,7 +64,8 @@ const NONE = [null, null, null, null, null];
 /** What is asked first of whoever is to take a mark away. */
 const byHand = (mark: string) => `make sure that no product runs on the folder, in any terminal, then remove '${mark}', and run this again`;
 /** How to tell whether the run a mark names is this folder's. */
-const whose = (pid: number, mark: string) => `ps eww ${pid} prints the folder it was given, a relative one from its PWD: where that is not this one, another folder's run took the number: ${byHand(mark)}`;
+const whose = (pid: number, mark: string) => `ps -ww -p ${pid} -o command= prints the folder it was given, and ${process.platform === 'linux' ? `readlink /proc/${pid}/cwd` : `lsof -a -p ${pid} -d cwd`} where it runs, `
+    + `which a relative one starts from: where that is not this one, another folder's run took the number: ${byHand(mark)}`;
 const anothers = (mark: string) => `the folder is another run's, process 4194301's: stop it, with Ctrl-C in its terminal, and run this again. ${whose(4194301, mark)}`;
 
 test('@lesson a folder is held by one run alone, whom its mark names: refused, by its process, where a mark is of a run that is there, whichever it is, and left as it was; and kept from nobody by the marks of runs that are gone, however many, by one cut short as it was made, or by a link to nothing', (t) => {
@@ -97,8 +98,8 @@ test('@lesson a folder is held by one run alone, whom its mark names: refused, b
     // The run and its keeper gone, processes that a mark names there still, their numbers perhaps another folder's by now: how to tell.
     for (const level of [0, 1]) {
         leave(level, `${GONE}4194301\n17\n`);
-        refused('a run of the folder was killed, and processes it named are there still: 4194301. ps eww 4194301 prints this folder\'s path beside each that is its own: kill those, and run this again; '
-            + `where it prints it beside none, other runs took their numbers: ${byHand(at(level))}`);
+        refused(`a run of the folder was killed, and processes it named are there still: 4194301. for p in 4194301; do ps eww $p | grep -qF '${folder}/' && echo $p; done prints the numbers of those that are its own: kill those, and run this again; `
+            + `where it prints none, other runs took their numbers: ${byHand(at(level))}`);
         leave(level, null);
     }
 

@@ -94,6 +94,17 @@ const OURS = /tools\/product\/|services\/core\/src\/process\/|services\/masker\/
 /** What a person is told where nothing but a mark in the way says that a run holds the folder, and only they can tell. */
 const byHand = (mark: string): string => `make sure that no product runs on the folder, in any terminal, then remove ${inShell(mark)}, and run this again`;
 
+/** The command that prints where a process runs: what a folder it was given by a relative path is relative to. */
+const whereItRuns = (pid: number): string => (process.platform === 'linux' ? `readlink /proc/${pid}/cwd` : `lsof -a -p ${pid} -d cwd`);
+
+/**
+ * How a person tells whose a process is, by commands that show nothing it holds of its environment, where a database's password may be: of a
+ * run's own two, what it was given and where it runs; of the processes it starts, not every one of which is given the folder on its command
+ * line, those whose environment names `folder`, by their numbers alone.
+ */
+const givenTo = (pid: number): string => `ps -ww -p ${pid} -o command= prints the folder it was given, and ${whereItRuns(pid)} where it runs, which a relative one starts from`;
+const ownOf = (folder: string, pids: readonly number[]): string => `for p in ${pids.join(' ')}; do ps eww $p | grep -qF ${inShell(`${folder}/`)} && echo $p; done`;
+
 /**
  * The processes `mark` names, as it holds them, that the system lists among ours: a number it has given since to a process of another command
  * is none of them, one given to another folder's run is. Refused where its list tells nothing: no ps, one that fails, or whose list lacks
@@ -154,13 +165,12 @@ export function held(path: string, run: number): { readonly folder: string; read
         const there = stillThere(of, named);
         const [holder, keeper] = named.split('\n').map((line) => Number.parseInt(line, 10)) as [number, number];
         // A number outlives its process: the run of another folder may have it by now.
-        const whose = (pid: number) => `ps eww ${pid} prints the folder it was given, a relative one from its PWD: where that is not this one, another folder's run took the number: ${byHand(of)}`;
+        const whose = (pid: number) => `${givenTo(pid)}: where that is not this one, another folder's run took the number: ${byHand(of)}`;
         if (there.includes(holder)) throw new UpRefused(`the folder is another run's, process ${holder}'s: stop it, with Ctrl-C in its terminal, and run this again. ${whose(holder)}`);
         if (there.includes(keeper)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has. ${whose(keeper)}`);
-        const left = there.join(' ');
         if (there.length > 0) {
-            throw new UpRefused(`a run of the folder was killed, and processes it named are there still: ${left}. ps eww ${left} prints this folder's path beside each that is its own: kill those, and run this again; `
-                + `where it prints it beside none, other runs took their numbers: ${byHand(of)}`);
+            throw new UpRefused(`a run of the folder was killed, and processes it named are there still: ${there.join(' ')}. ${ownOf(folder, there)} prints the numbers of those that are its own: kill those, and run this again; `
+                + `where it prints none, other runs took their numbers: ${byHand(of)}`);
         }
     };
     const others = () => new UpRefused('other runs take the folder and leave it, one after the other: run again once they have ended');

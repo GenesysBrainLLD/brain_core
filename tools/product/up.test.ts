@@ -260,12 +260,16 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
 
     // A second run on the folder is refused while the first holds it, whatever number the system gave each process, and takes nothing of it away.
     appendFileSync(join(folder, 'running'), `${process.pid}\n`);
-    const whose = (pid: number) => `ps eww ${pid} prints the folder it was given, a relative one from its PWD: where that is not this one, another folder's run took the number: make sure that no product runs on `
-        + `the folder, in any terminal, then remove '${join(folder, 'running')}', and run this again`;
+    const shows = (pid: number) => [`ps -ww -p ${pid} -o command=`, process.platform === 'linux' ? `readlink /proc/${pid}/cwd` : `lsof -a -p ${pid} -d cwd`] as const;
+    const whose = (pid: number) => `${shows(pid)[0]} prints the folder it was given, and ${shows(pid)[1]} where it runs, which a relative one starts from: where that is not this one, another folder's run took the number: make sure that no product `
+        + `runs on the folder, in any terminal, then remove '${join(folder, 'running')}', and run this again`;
     const ANOTHERS = `the folder is another run's, process ${up.pid}'s: stop it, with Ctrl-C in its terminal, and run this again. ${whose(up.pid)}`;
     const beside = turnedOn(t, environment);
     assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: ${ANOTHERS}\n`]);
-    assert.ok((await inShell(`ps eww ${up.pid}`)).text.includes(`tools/product/up.ts ${folder} `), 'what it says is printed is printed');
+    // What it says is printed is printed, and the password that the run's environment holds of its database is not.
+    const [given, runs] = await Promise.all(shows(up.pid).map(async (line) => (await inShell(line)).text)) as [string, string];
+    assert.ok(given.includes(`tools/product/up.ts ${folder} `) && /\/\S+/u.test(runs), `${given}${runs}`);
+    assert.ok(!/DATABASE_URL|postgres(?:ql)?:\/\//u.test(`${given}${runs}`), 'nothing of its environment');
     // Its certificates' term, and the command that renews them as it is printed: refused while the product is on, where the system lists its
     // processes and where its list tells nothing, nothing of the folder changed.
     const TERM = /^up: the masker's certificates hold until (\d{4}-\d\d-\d\d at [\d:]{8}) UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run (.+)$/m;

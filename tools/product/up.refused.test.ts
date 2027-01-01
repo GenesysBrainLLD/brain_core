@@ -194,11 +194,10 @@ test('refused by the folder\'s mark, which is left as it is: a process that a ki
     // The two in the order the system lists them.
     const [, pids = ''] = /^up: a run of the folder was killed, and processes it named are there still: (\d+ \d+)\. /.exec(killed.text()) ?? [];
     assert.deepEqual(pids.split(' ').sort(), [left.pid, another.pid].map(String).sort(), killed.text());
-    const shows = `ps eww ${pids}`;
-    assert.equal(killed.text(), `up: a run of the folder was killed, and processes it named are there still: ${pids}. ${shows} prints this folder's path beside each that is its own: kill those, and run this again; `
-        + `where it prints it beside none, other runs took their numbers: ${byHand}\n`);
-    const lines = (await inShell(shows)).text.split('\n').filter((line) => line.includes(folder));
-    assert.deepEqual(lines.map((line) => Number.parseInt(line, 10)), [left.pid]);
+    const shows = `for p in ${pids}; do ps eww $p | grep -qF '${folder}/' && echo $p; done`;
+    assert.equal(killed.text(), `up: a run of the folder was killed, and processes it named are there still: ${pids}. ${shows} prints the numbers of those that are its own: kill those, and run this again; `
+        + `where it prints none, other runs took their numbers: ${byHand}\n`);
+    assert.equal((await inShell(shows)).text, `${left.pid}\n`, 'its own by its number, and nothing of what its environment holds');
     // Its list tells nothing: no more of who is there than where it has none.
     const bin = join(root, 'bin');
     mkdirSync(bin);
