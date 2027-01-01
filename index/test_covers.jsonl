@@ -3993,6 +3993,7 @@
 {"test_file":"tools/clients/localCommands.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/lostWrites.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/cuttingFront.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/keptSession.ts","kind":"lesson"}
 {"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
