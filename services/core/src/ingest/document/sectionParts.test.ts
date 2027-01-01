@@ -234,9 +234,19 @@ test('@lesson a part the provider could not take is asked again whole, after the
     const pauses = doubled.calls.filter((call) => call.section === 1).map((call, k, all) => (k === 0 ? 0 : call.at - all[k - 1]!.at - 1_000)).slice(1);
     assert.deepEqual(pauses, [1, 2, 4, 8, 16, 32, 64].map((n) => Math.min(PART_LONGEST_PAUSE_MS, PART_PAUSE_MS * n)));
     assert.deepEqual([doubled.read, doubled.value!.unread], [factsIn(sections), []]);
-    // A connection dropped twice under one part is a call cut: its halves are asked.
-    const dropped = await reading(sections, { of: (call) => (call.section === 1 && call.facts.length > 3 ? { fails: new ModelCallRetryable({}, { cause: new Error('TEST reset') }), seconds: 1 } : null) });
+    // A connection dropped twice under one part, a minute into the call, is a call cut: its halves are asked.
+    const dropped = await reading(sections, { of: (call) => (call.section === 1 && call.facts.length > 3 ? { fails: new ModelCallRetryable({}, { cause: new Error('TEST reset') }), seconds: 60 } : null) });
     assert.deepEqual([dropped.read, dropped.calls.filter((call) => call.section === 1).map((call) => call.facts.length)], [factsIn(sections), [5, 5, 3, 2]]);
+});
+
+// @lesson -- red with a connection refused at once read as a call cut (failed, `tookMs`): a provider out of reach for two minutes of the reading has every part
+// halved to its lines and left, within a minute, and the document is written with what had come before, never tried again.
+test('@lesson a provider out of reach for two minutes of a long document\'s reading is waited for, and every part is read once it is back', async () => {
+    const sections = Array.from({ length: 4 }, (_, k) => section(String(k), [10, 10, 10, 10, 10, 10], 290));
+    const away = new ModelCallRetryable({}, { cause: new Error('TEST refused') });
+    const { read, value, calls, seconds } = await reading(sections, { of: (call) => (call.at > 0 && call.at < 140_000 ? { fails: away, seconds: 0.5 } : call.at === 0 && Number(call.facts[0]!.split('.')[1]) > 1 ? { fails: away, seconds: 20 } : null) });
+    assert.deepEqual([read, value!.unread, value!.inPart, value!.failure], [factsIn(sections), [], [], null]);
+    assert.ok(seconds > 140 && seconds < 220, `${seconds} s, ${calls.length} calls`);
 });
 
 // @lesson -- red with the calls the provider could not take counted among those the version is asked in (failed, `calls`): an account of few requests a

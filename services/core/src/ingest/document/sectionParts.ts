@@ -5,7 +5,7 @@
 // the words one rests on may state another, so they are read again, and a record that begins there is the later answer's, once it comes. WHAT
 // DOES NOT ANSWER costs its own part alone: one cut -- by its budget, by what stands between, or with an answer no JSON reads -- is asked again
 // in halves, each for half as many; one refused for good is left unread; one the provider could not take -- a rate, an overload, a connection
-// dropped -- is asked again whole after the wait it said, or a pause that doubles; and no answer that came is asked for twice. What ends the
+// refused -- is asked again whole after the wait it said, or a pause that doubles; and no answer that came is asked for twice. What ends the
 // version's other calls too ends the reading, as it ends any work: a quota spent, a key refused, a deletion, a worker that closes, the masker
 // failing. So does a failure where nothing came and nothing is left that may: the job is then the queue's, to try again or to fail.
 // A SECTION'S ANSWERS ARE MASKED TOGETHER, as they come: once they are half of what one write of the masker's holds, or once no call of the
@@ -237,16 +237,17 @@ export function readInParts(parts: readonly ToRead[], ports: ReadingPorts, bound
             }
         };
 
-        /** What comes of a part whose call did not answer. */
-        const failed = async (ask: Ask, error: unknown): Promise<void> => {
+        /** What comes of a part whose call did not answer, after the `tookMs` it lasted. */
+        const failed = async (ask: Ask, error: unknown, tookMs: number): Promise<void> => {
             if (over !== null) return;
             if (endsAll(error)) return ends(error);
             coming -= 1;
             if (binds(error, worst)) worst = { error };
             if (error instanceof ModelCallRefused) return void left.push(ask);
             if (binds(error, passing)) passing = { error };
-            // A connection dropped again under one part is a call cut too: what drops it does so for how long it lasts.
-            if (!(error instanceof ModelCallFailure) || wasCut(error) || (error.status === null && ask.failed > 0)) {
+            // A connection dropped again under one part, the call as long as the longest pause, is a call cut too: what drops it does so for how long it
+            // lasts. One dropped sooner is a provider out of reach for a while, and is waited for as any that could not take the call.
+            if (!(error instanceof ModelCallFailure) || wasCut(error) || (error.status === null && ask.failed > 0 && tookMs >= PART_LONGEST_PAUSE_MS)) {
                 const halves = halvesOf(ask.part);
                 if (halves === null) left.push(ask);
                 else waiting.push(...halves.map((part) => ({ ...ask, part, most: Math.ceil(ask.most / 2), failed: 0, half: true, again: ask.after === null ? 0 : beginningIn(ask.after.answered, part) })));
@@ -280,9 +281,10 @@ export function readInParts(parts: readonly ToRead[], ports: ReadingPorts, bound
             underWay.add(ask);
             calls += 1;
             coming += 1;
+            let began = ports.leftMs();
             try {
                 await led(at);
-                const began = ports.leftMs();
+                began = ports.leftMs();
                 const answer = await ports.ask(ask, Math.max(1, Math.floor(half ? began : began * FIRST_SHARE)));
                 coming -= 1;
                 heard += 1;
@@ -300,7 +302,7 @@ export function readInParts(parts: readonly ToRead[], ports: ReadingPorts, bound
                 records += answer.read.length - ask.again;
                 unmasked.set(at, [...unmasked.get(at) ?? [], one]);
             } catch (error) {
-                await failed(ask, error).catch(ends);
+                await failed(ask, error, began - ports.leftMs()).catch(ends);
             } finally {
                 underWay.delete(ask);
                 next();

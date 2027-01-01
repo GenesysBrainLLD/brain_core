@@ -669,10 +669,12 @@ of each a part at a time: a call is shown the section whole and asked for the re
   is asked for from where their words end, and the section is counted read in part;
 - each part first for as many records as leave room for every other's within `MAX_VERSION_RECORDS` (480); near that bound what is left of the
   parts waits for the calls under way, then shares the room there is;
-- a part whose call was cut, or whose answer no JSON reads, in two halves, each for half as many records, and so on down to one line;
-- a part the provider could not take -- a rate, an overload, a connection dropped --, whole, after the wait its answer said or a pause that
-  doubles, from 1 s to 30 s, for as long as the calls' time lasts. A wait past that time leaves the part unread, for another attempt would
-  meet the same rate; but one longer than the stage has been reading ends the attempt, where the job has another, and the queue waits it;
+- a part whose call was cut, or whose connection was dropped again when the call had lasted `PART_LONGEST_PAUSE_MS` (30 s), or whose answer
+  no JSON reads, in two halves, each for half as many records, and so on down to one line;
+- a part the provider could not take -- a rate, an overload, a connection refused or dropped --, whole, after the wait its answer said or a
+  pause that doubles, from 1 s to 30 s, for as long as the calls' time lasts. A wait past that time leaves the part unread, for another
+  attempt would meet the same rate; but one longer than the stage has been reading ends the attempt, where the job has another, and the
+  queue waits it;
 - a part refused for good, no more.
 
 A section's answers are masked together, once they are half of what one write of the masker's holds or once none of its calls may answer
