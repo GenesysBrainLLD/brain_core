@@ -524,6 +524,7 @@
 {"test_file":"services/core/src/http/ingestWrite.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"spec"}
 {"test_file":"services/core/src/http/ingestWrite.test.ts","module":"services/core/src/repositories/testing/searchWorld.ts","kind":"spec"}
 {"test_file":"services/core/src/http/jobRoute.test.ts","module":"packages/db/src/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/jobRoute.test.ts","module":"packages/line-writer/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/jobRoute.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/jobRoute.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/jobRoute.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
@@ -5326,6 +5327,7 @@
 {"test_file":"tools/sealed/computeBound.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/computeBound.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/computeBound.test.ts","module":"packages/masker-wire/src/testing/steps.ts","kind":"lesson"}
+{"test_file":"tools/sealed/computeBound.test.ts","module":"packages/surface/src/problems.ts","kind":"lesson"}
 {"test_file":"tools/sealed/computeBound.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
 {"test_file":"tools/sealed/computeBound.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
 {"test_file":"tools/sealed/computeBound.test.ts","module":"tools/sealed/testing/otherValues.ts","kind":"lesson"}

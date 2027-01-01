@@ -5,6 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { generateClientKey } from '../../packages/client/src/index.ts';
 import { CLIENT_STEPS, GenesysBrainError, OPERATIONS, Secret, type OperationId, type WriteSent } from '../../packages/sdk/src/index.ts';
 import { cuttingFront } from './testing/cuttingFront.ts';
@@ -78,7 +79,7 @@ test('@lesson each write that takes a key, its answer lost once the core made it
     assert.deepEqual(keyed.filter((id) => !asked.has(id)).sort(), ['adoptKey', 'confirmErasure', 'createClosingGrant']);
 });
 
-// @lesson -- red with the flags of a lost write left unsaid (apps/cli/src/main.ts, flagsAgain), or said again where the line gives them: the line is
+// @lesson -- red with the flags of a lost write left unsaid (apps/cli/src/main.ts, writtenBy), or said again where the line gives them: the line is
 // given again as another write, or refused for a flag given twice.
 test('@lesson `gb` says of a write whose answer was lost the flags that make the same line the same write, and holds their values in `write`; the line given again with them is the first write, not a row more', async (t) => {
     const world = await clientsWorld(t);
@@ -108,5 +109,38 @@ test('@lesson `gb` says of a write whose answer was lost the flags that make the
         front.cuts = () => false;
         ok(await world.gb([...line, ...again.split(' ')], options), `${line.join(' ')} ${again}`);
         assert.deepEqual(await rowsOf(world), before, `${line.join(' ')}: not a row more`);
+    }
+});
+
+// @lesson -- red with a key's line said to be the same write again (apps/cli/src/commands/keys.ts, SECRET_LOST): each run makes its client key anew, so
+// that the line is another request under the first one's key, refused, while a key nobody can use lives on.
+test('@lesson `gb` says of a key whose making had no answer, issued or adopted, that its secret went with it, and how to end it: the key its list names rotated with no overlap by the line it says, its heir stored; no key of the request in `write`, which the same line would not be', async (t) => {
+    const world = await clientsWorld(t);
+    const { projectId, spaceId, appId } = await personMakesAgent(world);
+    const colleague = await world.h.signIn('colleague', { use: 'admin' });
+    const person = await world.h.signIn(PERSON, { use: 'admin' });
+    await world.sdk({ kind: 'session', bearer: person.bearer, clientKey: person.key, use: 'admin' }).addAdministrator({ projectId, subject: 'colleague' });
+    const theirs = await world.sdk({ kind: 'session', bearer: colleague.bearer, clientKey: colleague.key, use: 'admin' })
+        .createKey({ projectId, appId, spaces: [spaceId], operations: ['ingest'], clientKey: await generateClientKey() }) as { readonly keyId: string };
+    const front = await cuttingFront(world.connect);
+    t.after(() => front.close());
+    ok(await world.gb([...world.profileArgs().map((word) => (word === world.connect ? front.url : word)), '--force']), 'the profile, through the front');
+    type Key = { readonly keyId: string; readonly revokedAt: string | null; readonly expiresAt: string | null };
+    const keys = async (): Promise<readonly Key[]> => ok<{ data: readonly Key[] }>(await world.gb(['--admin', 'keys', 'list', '--all']), 'gb keys list').data;
+    const scope = ['--app', appId, '--spaces', spaceId, '--operations', 'ingest'];
+    for (const [what, line] of [['issued', ['keys', 'create', ...scope]], ['adopted', ['keys', 'adopt', theirs.keyId]]] as const) {
+        const there = new Set((await keys()).map(({ keyId }) => keyId));
+        front.cuts = ({ method, path }) => method === 'POST' && /\/(?:keys|adoptions)$/u.test(path);
+        const run = await world.gb(['--no-retry', '--admin', ...line, '--out', join(world.home, `${what}-lost.env`)]);
+        front.cuts = () => false;
+        const problem = JSON.parse(run.stdout) as { readonly code: string; readonly nextStep: string; readonly write?: unknown };
+        assert.deepEqual([run.status, problem.code, problem.write], [7, 'transport_failed', undefined], `${what}: ${run.stdout}${run.stderr}`);
+        const said = /its secret went with the answer: gb --admin keys list names it where it is there\. Rotate it then with no overlap, gb (--admin keys create --replaces) <keyId> (--overlap 0) with its app/u.exec(problem.nextStep);
+        assert.ok(said !== null && !problem.nextStep.includes('the same write'), `${what}: ${problem.nextStep}`);
+        const made = (await keys()).filter(({ keyId }) => !there.has(keyId));
+        assert.equal(made.length, 1, `${what}: the key the core made`);
+        const heir = ok<Key>(await world.gb([...said[1]!.split(' '), made[0]!.keyId, ...said[2]!.split(' '), ...scope, '--out', join(world.home, `${what}.env`)]), `${what}: the line it says`);
+        assert.ok((await keys()).find(({ keyId }) => keyId === made[0]!.keyId)!.expiresAt !== null, `${what}: the key nobody holds ended`);
+        ok(await world.gb(['memories', 'ingest', '--project', projectId, '--space', spaceId, '--content', `TEST: ${what}.`], { env: { GB_CREDENTIALS: join(world.home, `${what}.env`) } }), `${what}: its heir ${heir.keyId}, which writes`);
     }
 });

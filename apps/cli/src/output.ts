@@ -338,16 +338,18 @@ export function stepSaid({ nextStep, problem }: GenesysBrainError): string | nul
     return nextStep === null || typeof core !== 'string' || !nextStep.startsWith(core) ? nextStep : `${cut(core, PRINTED_TEXT_MAX)}${nextStep.slice(core.length)}`;
 }
 
+/** What a command line says of a write it may have made: what to do, and whether the line given again so is the same write. */
+export type Written = { readonly said: string; readonly again: boolean };
+
 /**
  * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, the one
- * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say. `again`, of a write that may
- * have been made, the flags that make its line the same write again, '' where the line has each: said where the SDK says what its error holds.
+ * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say. `written`, of a write that
+ * may have been made: said where the SDK says what its error holds.
  */
-export function stepOf(error: GenesysBrainError, given: string, again: string | null = null): string | null {
+export function stepOf(error: GenesysBrainError, given: string, written: Written | null = null): string | null {
     const step = error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : stepSaid(error);
-    if (error.write === null || again === null) return step;
-    const said = `The write may have been made: give the same line again${again === '' ? '' : ` with ${again}`}, and it is the same write.`;
-    return saidInstead(step, CLIENT_STEPS.written_under, said) ?? [step, said].filter((part) => part !== null).join(' ');
+    if (written === null) return step;
+    return saidInstead(step, CLIENT_STEPS.written_under, written.said) ?? [step, written.said].filter((part) => part !== null).join(' ');
 }
 
 /**
@@ -372,11 +374,13 @@ function sentAt(sent: unknown, pointer: string): unknown {
  * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable; and in the JSON and on a line of its own,
  * past that bound where the client's own words are, the command that recovers, which no peer writes and a person runs, and the next step of
  * its cause (stepOf); `command` the one the refused line names, as its help is asked, or null; `sent` what it sent, of which the stderr alone
- * says, to the person who wrote it, the words a declared type is refused for; `again` the flags that make a write perhaps made the same one again.
+ * says, to the person who wrote it, the words a declared type is refused for; `written` what is said of a write perhaps made, whose key and ids are
+ * held only where they make the line the same write again.
  */
-export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null, sent: unknown = undefined, again: string | null = null): number {
-    const step = stepOf(error, lineGiven(command), again);
-    const problem: Readonly<Record<string, unknown>> = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
+export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null, sent: unknown = undefined, written: Written | null = null): number {
+    const step = stepOf(error, lineGiven(command), written);
+    const { write, ...said } = printedProblem(error);
+    const problem: Readonly<Record<string, unknown>> = { ...said, ...(write === undefined || written?.again === false ? {} : { write }), ...(step === null ? {} : { nextStep: step }) };
     streams.out(format === 'text' ? `${textOf(problem, PRINTED_TEXT_MAX)}\n` : `${jsonText(problem)}\n`);
     const say = printDiagnostic(streams);
     say`gb: ${error.code}: ${error.detail ?? error.title}`;

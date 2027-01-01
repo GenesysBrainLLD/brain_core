@@ -38,7 +38,7 @@ import { sayChosen, sayGone, sayNextPage } from './done.ts';
 import { noEmptyKey } from './emptyKeys.ts';
 import { columnsOf, listForPerson } from './help.ts';
 import { nextLine } from './nextLine.ts';
-import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format } from './output.ts';
+import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printLines, printRefusal, printResult, type Format, type Written } from './output.ts';
 import { placesOf, readManifest, selectProfile } from './profile.ts';
 import { systemKeychain } from './store.ts';
 import { textOf } from './text.ts';
@@ -151,20 +151,24 @@ async function runOperation(ctx: Context, line: CommandLine, command: string | n
     } catch (error) {
         // An issue that tells the place of words in what was sent shows them to the person who wrote them.
         if (!(error instanceof GenesysBrainError)) throw error;
-        return printRefusal(ctx.io.streams, ctx.format, error, command, prepared, flagsAgain(line, error.write));
+        return printRefusal(ctx.io.streams, ctx.format, error, command, prepared, writtenBy(line, error.write));
     }
 }
 
 /**
- * The flags that make a line whose write may have been made the same write again, by what it was sent under (WriteSent): of each, the one that
- * gives it, with its value, but for what the line gives already; null for no such write.
+ * What is said of a write a line may have made, by what it was sent under (WriteSent): the flags that make the line the same write again, of each
+ * thing the one that gives it, with its value, but for what the line gives already; or its command's own words, where the same line is another
+ * write. Null for no such write.
  */
-function flagsAgain({ parsed }: CommandLine, write: WriteSent | null): string | null {
+function writtenBy({ pattern, parsed }: CommandLine, write: WriteSent | null): Written | null {
     if (write === null) return null;
-    return Object.entries(write).flatMap(([name, value]) => {
+    const unrepeatable = handlerOf(pattern)?.unrepeatable;
+    if (unrepeatable !== undefined) return { said: unrepeatable, again: false };
+    const flags = Object.entries(write).flatMap(([name, value]) => {
         const giving = [...parsed.spec].filter(([, spec]) => spec.input === name).map(([flag]) => flag);
         return giving.some((flag) => parsed.flags.has(flag)) ? [] : [`--${giving[0] ?? kebab(name)} ${value}`];
     }).join(' ');
+    return { said: `The write may have been made: give the same line again${flags === '' ? '' : ` with ${flags}`}, and it is the same write.`, again: true };
 }
 
 /** A command's call and its output, its credential and its client made: its handler's, or its operation's. */

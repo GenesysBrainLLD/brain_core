@@ -263,11 +263,17 @@ async function issueTo(ctx: Context, run: CommandRun, adoption: boolean, input: 
     return EXIT.ok;
 }
 
+/** Of a key whose making had no answer: its secret is in no store, and a run makes its client key anew, so that the line is another request under the same key. */
+const SECRET_LOST = 'The key may have been made, and its secret went with the answer: gb --admin keys list names it where it is there. Rotate it then with no overlap, '
+    + 'gb --admin keys create --replaces <keyId> --overlap 0 with its app, its Spaces and its operations, which ends it and stores the one in its place. '
+    + 'Where no new key is there, give the line again.';
+
 /** `gb keys create --spaces s --operations ingest,... [--app a] [--replaces k --overlap 1h] [--keychain | --out <path>]`. */
 export const createKey: Handler<Record<string, unknown>> = {
     flags: { out: { kind: 'value' }, keychain: { kind: 'switch' }, overlap: { kind: 'value' } },
     prepare: prepareIssue,
     run: (ctx, run, input) => issue(ctx, run, false, input),
+    unrepeatable: SECRET_LOST,
 };
 
 /** `gb keys adopt <keyId> [--keychain | --out <path>]`. */
@@ -275,4 +281,5 @@ export const adoptKey: Handler<Record<string, unknown>> = {
     flags: { out: { kind: 'value' }, keychain: { kind: 'switch' } },
     prepare: prepareIssue,
     run: (ctx, run, input) => issue(ctx, run, true, input),
+    unrepeatable: SECRET_LOST,
 };
