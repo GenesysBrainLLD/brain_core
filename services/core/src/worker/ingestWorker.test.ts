@@ -4603,7 +4603,14 @@ test('@lesson an attempt whose provider took one call and refused the next count
     ] as const).entries()) {
         await emptyQueue();
         const left: Answer[] = [...answers];
-        const { w } = await onAProvider(t, (asked) => (asked === schema ? left.shift() : undefined) ?? stageAnswerTo(asked), 2);
+        // A records' call that the provider did not take is made again while their time lasts: here it is over with the last of them.
+        let past = () => {};
+        const { w } = await onAProvider(t, (asked) => {
+            const met = asked === schema ? left.shift() : undefined;
+            if (asked === 'document_records' && left.length === 0) past();
+            return met ?? stageAnswerTo(asked);
+        }, 2);
+        past = () => w.setNow(INGEST_JOB_DEADLINE_MS);
         await w.worker.start();
         const waiting = await triedOnce(w, job(await project(), 4_860 + n), stage);
         const row = await jobRow(waiting);
@@ -4653,7 +4660,7 @@ test('@lesson whatever a provider answers, cuts and refuses, in whatever order, 
     for (let seed = 1; seed <= 24; seed += 1) {
         await emptyQueue();
         const draw = drawnFrom(seed);
-        const [refused, cut] = [0.3 + 0.6 * draw(), 0.25 * draw()];
+        const [refused, cut] = [0.3 + 0.6 * draw(), 0.6 * draw()];
         // The attempts that had a request taken, each by how many had ended before it: one write's stages run one after the other.
         const paid = new Set<number>();
         let endings: readonly JobEnded[] = [];
