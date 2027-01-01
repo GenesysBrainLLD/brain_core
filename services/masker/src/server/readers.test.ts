@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { MalformedCall } from '../calls/refusal.ts';
 import { identify } from '../tags/identity.ts';
 import { TEST_KEYS } from '../tags/testing/testKeys.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, vocabularyBytes, vocabularyKeysRoom } from '../../../../packages/gbtag/src/index.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_KEYS, VOCABULARY_NAMES_FIRST, vocabularyBytes, vocabularyKeysRoom } from '../../../../packages/gbtag/src/index.ts';
 import {
     AGENT_MOST_STEPS, CONTEXT_DOCUMENTS, LISTED_SET, LIST_BODY_MOST_BYTES, LIST_PAIRS_MOST, MASKED_ALWAYS, MASKING_CATEGORIES, MAX_ERASURE_IDENTITIES, NAME_ERASURE_KEYS,
     KEY_VALUES_MOST, PROFILE_VERSION_MOST, SWITCHABLE_CATEGORIES, alone, MAX_TEXT_ENTRIES, shownKey,
@@ -94,7 +94,7 @@ test('@lesson a session or a generation of no grammar is a malformed call, never
 });
 
 const QUESTION = {
-    envelope: 'e', proof: 'p', roots: [], knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: { entries: ['1AAAAAAAAAAAAAAAAAAAA'], keys: ['2wordAAAAAAAAAAAAAAAA'], ids: ['0123456789abcdef'] },
+    envelope: 'e', proof: 'p', roots: [], knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: { entries: ['1AAAAAAAAAAAAAAAAAAAA'], keys: ['2wordAAAAAAAAAAAAAAAA'], ids: ['0123456789abcdef'], types: 'O' },
     context: { ...INGEST.context, operation: 'search', policy: { locale: 'en', forbidden: [], released: [], key: null, app: null, host: null } },
 };
 /** An entry of the grammar from a number: a word count, then 20 base64url characters. */
@@ -109,32 +109,32 @@ test('@lesson question.mask carries no asker: a request naming one, whatever it 
 });
 
 test('@lesson a question\'s summary is read within every bound its contract states: its entries\', its keys\' and its ids\' counts, and so its bytes; one past any count refused', () => {
-    const at = { entries: Array.from({ length: VOCABULARY_MOST_ENTRIES }, (_, n) => entry(n)), keys: Array.from({ length: VOCABULARY_MOST_KEYS }, (_, n) => entry(n)), ids: Array.from({ length: VOCABULARY_MOST_IDS }, (_, n) => id(n)) };
+    const at = { entries: Array.from({ length: VOCABULARY_MOST_ENTRIES }, (_, n) => entry(n)), keys: Array.from({ length: VOCABULARY_MOST_KEYS }, (_, n) => entry(n)), ids: Array.from({ length: VOCABULARY_MOST_IDS }, (_, n) => id(n)), types: '-'.repeat(VOCABULARY_MOST_IDS) };
     const read = readQuestionMask({ ...QUESTION, vocabulary: at });
     assert.deepEqual([read.vocabulary.entries.size, read.vocabulary.keys.size, read.vocabulary.ids.size], [VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_KEYS, VOCABULARY_MOST_IDS]);
     // Every entry and id of one length, the summary at its bounds is vocabularyBytes of JSON: its bytes follow from the counts read.
-    const bytes = [at.entries, at.keys, at.ids].reduce((sum, list) => sum + new TextEncoder().encode(JSON.stringify(list)).length, 0);
+    const bytes = [at.entries, at.keys, at.ids, at.types].reduce((sum, list) => sum + new TextEncoder().encode(JSON.stringify(list)).length, 0);
     assert.equal(bytes, vocabularyBytes(VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_KEYS, VOCABULARY_MOST_IDS));
     assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...at, entries: [...at.entries, entry(VOCABULARY_MOST_ENTRIES)] } }), MalformedCall, 'an entry past its count');
     assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...at, keys: [...at.keys, entry(VOCABULARY_MOST_KEYS)] } }), MalformedCall, 'a key\'s entry past its count');
     const few = { ...at, entries: at.entries.slice(0, 7), keys: Array.from({ length: vocabularyKeysRoom(7) }, (_, n) => entry(n)) };
     assert.equal(readQuestionMask({ ...QUESTION, vocabulary: few }).vocabulary.keys.size, VOCABULARY_MOST_KEYS + VOCABULARY_MOST_ENTRIES - 7, 'and what fewer phrases leave of their count');
     assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...few, keys: [...few.keys, entry(few.keys.length)] } }), MalformedCall);
-    assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...at, ids: [...at.ids, id(VOCABULARY_MOST_IDS)] } }), MalformedCall, 'an id past its count');
+    assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { ...at, ids: [...at.ids, id(VOCABULARY_MOST_IDS)], types: `${at.types}-` } }), MalformedCall, 'an id past its count');
     // A summary past the bytes the bounds allow, in long phrases where the entries go: no entry of the grammar, refused whatever its count.
     const phrases = Array.from({ length: 12_000 }, (_, n) => `${'q'.repeat(250)}${String(n).padStart(5, '0')}`);
     assert.ok(new TextEncoder().encode(JSON.stringify(phrases)).length > vocabularyBytes(VOCABULARY_MOST_ENTRIES, 0, 0));
-    assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { entries: phrases, keys: [], ids: [] } }), MalformedCall, 'phrases in place of entries');
+    assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary: { entries: phrases, keys: [], ids: [], types: '' } }), MalformedCall, 'phrases in place of entries');
 });
 
 test('@lesson a question\'s summary of another form is a malformed call: an entry or an id of another grammar or twice, phrases, a member more or missing; a well-formed one read', () => {
-    const { entries, keys, ids } = readQuestionMask(QUESTION).vocabulary;
-    assert.deepEqual([[...entries], [...keys], [...ids]], [['1AAAAAAAAAAAAAAAAAAAA'], ['2wordAAAAAAAAAAAAAAAA'], ['0123456789abcdef']]);
-    const none = { entries: [], keys: [], ids: [] };
+    const { entries, keys, ids, names } = readQuestionMask(QUESTION).vocabulary;
+    assert.deepEqual([[...entries], [...keys], [...ids], [...names!.types]], [['1AAAAAAAAAAAAAAAAAAAA'], ['2wordAAAAAAAAAAAAAAAA'], ['0123456789abcdef'], [['0123456789abcdef', 'ORGANIZATION']]]);
+    const none = { entries: [], keys: [], ids: [], types: '' };
     const lists = [['1AAAAAAAAAAAAAAAAAAAA', '1AAAAAAAAAAAAAAAAAAAA'], ['0AAAAAAAAAAAAAAAAAAAA'], ['4AAAAAAAAAAAAAAAAAAAA'], ['1AAAAAAAAAAAAAAAAAAA'], ['1AAAAAAAAAAAAAAAAAAAAA'], ['1AAAAAAAAAAAAAAAAAAA+'], ['depot'], [7]];
     const odd: unknown[] = [
-        ...(['entries', 'keys'] as const).flatMap((member) => lists.map((list) => ({ ...none, [member]: list }))), { ...none, ids: ['0123456789ABCDEF'] }, { ...none, ids: [id(1), id(1)] },
-        { phrases: ['depot'], keys: [], ids: [] }, { ...none, phrases: [] }, { entries: [], keys: [] }, { entries: [], ids: [] }, { keys: [], ids: [] }, [], 'depot', null,
+        ...(['entries', 'keys'] as const).flatMap((member) => lists.map((list) => ({ ...none, [member]: list }))), { ...none, ids: ['0123456789ABCDEF'], types: '-' }, { ...none, ids: [id(1), id(1)], types: '--' },
+        { ...none, entries: undefined, phrases: ['depot'] }, { ...none, phrases: [] }, ...['entries', 'keys', 'ids', 'types'].map((member) => Object.fromEntries(Object.entries(none).filter(([name]) => name !== member))), [], 'depot', null,
     ];
     for (const vocabulary of odd) assert.throws(() => readQuestionMask({ ...QUESTION, vocabulary }), MalformedCall, JSON.stringify(vocabulary));
     assert.throws(() => readQuestionMask({ ...QUESTION, extra: 1 }), MalformedCall, 'a member the call does not name');
@@ -617,10 +617,19 @@ test('@lesson a known name\'s word keys are read as a person\'s alone, eight of 
     }
 });
 
-// @lesson -- red with the names of a turn's asker's view read loosely, or left out (readers.ts, readTurnMask): the masker would be told of none, or of a value.
-test('@lesson a turn\'s names of its asker\'s view are read where they stand, as the known ones are, and nothing where they do not', () => {
-    const TURN = { ...QUESTION, epochKeys: [], anchors: [], context: { ...QUESTION.context, operation: 'chat' } };
-    const shownIdentities = [{ id: 'a'.repeat(16), type: 'LOCATION' }];
-    assert.deepEqual([readTurnMask({ ...TURN, shownIdentities }).shownIdentities, 'shownIdentities' in readTurnMask(TURN)], [shownIdentities, false]);
-    for (const odd of [null, [{ id: 'a'.repeat(16), type: 'EMAIL' }], [{ id: 'a', type: 'PERSON' }], [{ id: 'a'.repeat(16) }]]) assert.throws(() => readTurnMask({ ...TURN, shownIdentities: odd }), MalformedCall, JSON.stringify(odd));
+// @lesson -- red with a letter read beside another id than its own, or as a type of no name's (readers.ts, vocabularyOfCall): a word would be written under a
+// tag whose type is another name's, and shown, or kept, by that type's exit; red with an id that is no name's counted among the first names (tags/vocabulary.ts,
+// heldNamesOf): a name that few texts show would be read before the tags it must leave alone.
+test('@lesson a summary\'s letters say the type of each id that is a name\'s, in the ids\' order, and nothing of any other, and which names come first; of another count or of no such letter, the core\'s defect', () => {
+    const TURN = { ...QUESTION, epochKeys: [], anchors: [], context: { ...QUESTION.context, operation: 'chat' } }, some = [id(1), id(2), id(3), id(4)];
+    const of = (types: unknown) => ({ entries: [], keys: [], ids: some, types });
+    for (const read of [readQuestionMask({ ...QUESTION, vocabulary: of('L-PO') }), readTurnMask({ ...TURN, vocabulary: of('L-PO') })]) {
+        assert.deepEqual([[...read.vocabulary.ids], [...read.vocabulary.names!.types]], [some, [[id(1), 'LOCATION'], [id(3), 'PERSON'], [id(4), 'ORGANIZATION']]]);
+        assert.deepEqual([...read.vocabulary.names!.first], [id(1), id(3), id(4)]);
+    }
+    // The first of them, those that more texts show, are told apart here, once for the call: of the ids that are names, as many as VOCABULARY_NAMES_FIRST.
+    const many = Array.from({ length: VOCABULARY_NAMES_FIRST + 3 }, (_, n) => id(n + 1)), letters = `-${'P'.repeat(VOCABULARY_NAMES_FIRST + 2)}`;
+    const { types, first } = readQuestionMask({ ...QUESTION, vocabulary: { ...of(letters), ids: many } }).vocabulary.names!;
+    assert.deepEqual([types.size, [...first]], [VOCABULARY_NAMES_FIRST + 2, many.slice(1, VOCABULARY_NAMES_FIRST + 1)]);
+    for (const odd of ['L-P', 'L-PO-', 'L-PX', 'l-po', ['L', '-', 'P', 'O'], 4, null]) assert.throws(() => readTurnMask({ ...TURN, vocabulary: of(odd) }), MalformedCall, JSON.stringify(odd));
 });

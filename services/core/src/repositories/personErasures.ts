@@ -1,9 +1,9 @@
 // A person's erasure, proposed and confirmed, in Postgres: given one of her identities, what is hers is proposed at the project's current
 // generation -- the identities of her class, those an administrator's links reach and those the identity step linked; a writing inside a
 // page's URL that stands for one of them (core.url_writings); the identifiers, domains, e-mails and phones a write holds beside one of
-// them (core.seen_together); and the identities the step read beside her class and did not link, which the masker alone finds
-// (identity.unlinked): candidates never erased unconfirmed --, each with the masked passage it stands in (storeErasure.ts,
-// candidatePassages). An administrator confirms the exact ids and the generation that showed them, each one the proposal holds at that
+// them (core.seen_together), or a passage that names one of them under another type than a person's; and the identities the step read
+// beside her class and did not link, which the masker alone finds (identity.unlinked): candidates never erased unconfirmed --, each with
+// the masked passage it stands in (storeErasure.ts, candidatePassages). An administrator confirms the exact ids and the generation that showed them, each one the proposal holds at that
 // generation and at the current one, her account where what she wrote goes too, or both, and the erasure's record is written with its
 // audit line, the erasure acting on those alone whatever generation is published since (the worker's erasureRunner.ts runs its steps).
 // The record names her until its last step; the audit line never does.
@@ -16,11 +16,13 @@ import {
     type AdministrationCallerRow, type WriteCallerRow,
 } from './administration.ts';
 import type { ErasureRecipient } from './identityClasses.ts';
+import { tagsOfRow } from './nameTags.ts';
 import { errorChain } from './postgresError.ts';
 import { SEEN_TYPES, textList } from './registryWrite.ts';
 import { carried, carriedParts, type WrapRow } from './sealedIngestFacts.ts';
 import { PERSON_ERASURE_IDENTITIES_MOST, PERSON_ERASURE_IDENTITY_STEPS } from '../schema/person-erasures.ts';
 import type { ChangeOwners } from './changeOwners.ts';
+import { passagesNaming } from './storeErasure.ts';
 import { writerLeft, writerOf } from './writerRows.ts';
 import type { WireWrap } from '../../../../packages/masker-wire/src/index.ts';
 
@@ -60,11 +62,13 @@ export type ErasureCandidate = { readonly id: string; readonly type: string; rea
 const VALUE_TYPES = SEEN_TYPES.filter((type) => type !== 'PERSON');
 
 /**
- * The candidates of an erasure of `identityId`, CTEs of a `WITH RECURSIVE` ending in `candidates (relation, id, type, ns)`: her class at
+ * The candidates of an erasure of `identityId`, CTEs of a `WITH RECURSIVE` ending in `candidates (relation, id, type, ns, rank)`: her class at
  * `shown` and at `current`, by an administrator's links within it or the step's; each writing standing for one of them, each value seen
- * beside one, and each of `unlinked` outside her class; none where the project holds no such identity, nor another's.
+ * beside one in a write whose page said together who stands in it, as persons, and each of `unlinked` outside her class; none where the project
+ * holds no such identity, nor another's. Then, of a person whom a passage names under another type, as a card's line does before a sentence says who
+ * she is, the values of that very passage, by its own tags: past every other in `rank`, so that they take the place of none where the list is cut.
  */
-function candidatesCtes(projectId: string, identityId: string, shown: SQL, current: SQL, unlinked: readonly string[] = []): SQL {
+function candidatesCtes(db: Pick<Executor, 'select'>, projectId: string, identityId: string, shown: SQL, current: SQL, unlinked: readonly string[] = []): SQL {
     return sql`asked AS (
     SELECT e.entity_id FROM core.entity_identity e WHERE e.project_id = ${projectId} AND e.entity_id = ${identityId}
 ),
@@ -100,15 +104,24 @@ beside AS (
     WHERE p.project_id = ${projectId} AND p.entity_id IN (SELECT id FROM class) AND e.entity_type = ANY(${textList(VALUE_TYPES)})
         AND v.entity_id NOT IN (SELECT id FROM class)
 ),
+in_passage AS (
+    SELECT pg_catalog.substr(pg_catalog.right(t.tag, 17), 1, 16) AS id, pg_catalog.min(g.tier3_ns) AS ns
+    FROM core.entity_identity e CROSS JOIN LATERAL ${passagesNaming(db, projectId, sql`pg_catalog.array_remove(${tagsOfRow(sql`e.entity_type`, sql`e.entity_id`)}, '[PERSON_' || e.entity_id || ']')`)} AS g
+    CROSS JOIN LATERAL pg_catalog.unnest(g.tags) AS t(tag)
+    WHERE e.project_id = ${projectId} AND e.entity_id IN (SELECT id FROM class) AND e.entity_type = 'PERSON'
+        AND pg_catalog.substr(t.tag, 2, pg_catalog.length(t.tag) - 19) = ANY(${textList(VALUE_TYPES)})
+    GROUP BY 1
+),
 related AS (
-    SELECT 'class'::pg_catalog.text AS relation, c.id, NULL::pg_catalog.text AS ns FROM manual c
-    UNION ALL SELECT 'step', c.id, NULL FROM class c WHERE c.id NOT IN (SELECT id FROM manual)
-    UNION ALL SELECT 'url', w.id, w.ns FROM writings w
-    UNION ALL SELECT 'seen', b.id, b.ns FROM beside b
-    UNION ALL SELECT 'unlinked', u.id, NULL FROM pg_catalog.unnest(${textList(unlinked)}) AS u(id) WHERE u.id NOT IN (SELECT id FROM class)
+    SELECT 'class'::pg_catalog.text AS relation, c.id, NULL::pg_catalog.text AS ns, 0 AS rank FROM manual c
+    UNION ALL SELECT 'step', c.id, NULL, 1 FROM class c WHERE c.id NOT IN (SELECT id FROM manual)
+    UNION ALL SELECT 'url', w.id, w.ns, 2 FROM writings w
+    UNION ALL SELECT 'seen', b.id, b.ns, 3 FROM beside b
+    UNION ALL SELECT 'unlinked', u.id, NULL, 3 FROM pg_catalog.unnest(${textList(unlinked)}) AS u(id) WHERE u.id NOT IN (SELECT id FROM class)
+    UNION ALL SELECT 'seen', i.id, i.ns, 4 FROM in_passage i
 ),
 candidates AS (
-    SELECT r.relation, r.id, e.entity_type AS type, r.ns FROM related r JOIN core.entity_identity e ON e.project_id = ${projectId} AND e.entity_id = r.id
+    SELECT r.relation, r.id, e.entity_type AS type, r.ns, r.rank FROM related r JOIN core.entity_identity e ON e.project_id = ${projectId} AND e.entity_id = r.id
 )`;
 }
 
@@ -146,7 +159,7 @@ export async function unlinkedTypes(db: Executor, projectId: string, ids: readon
 export type ErasureProposalRead = {
     readonly caller: AdministrationCaller;
     readonly generation: number;
-    /** One for each id, by its strongest relation, at most as many as a confirmation takes: the cut keeps her class, then the writings, then the values. */
+    /** One for each id, by its strongest relation, at most as many as a confirmation takes: the cut keeps her class, then the writings, then the values, those of a write first. */
     readonly candidates: readonly ErasureCandidate[];
     /** Whether more ids stand than a confirmation takes, the candidates cut at PERSON_ERASURE_IDENTITIES_MOST. */
     readonly truncated: boolean;
@@ -172,14 +185,12 @@ const currentGeneration = (projectId: string): SQL => sql`current AS (
 export async function readErasureProposal(db: Executor, proof: SessionProof, projectId: string, identityId: string): Promise<ErasureProposalRead> {
     const [row] = await erasureRows<AdministrationCallerRow & { generation: string; found: boolean; candidates: ErasureCandidate[]; truncated: boolean; unlinked: UnlinkedRow }>(db, sql`WITH RECURSIVE ${administrationCallerCte(db, proof, projectId)},
 ${currentGeneration(projectId)},
-${candidatesCtes(projectId, identityId, sql`(SELECT generation FROM current)`, sql`(SELECT generation FROM current)`)},
+${candidatesCtes(db, projectId, identityId, sql`(SELECT generation FROM current)`, sql`(SELECT generation FROM current)`)},
 each_id AS (
-    SELECT DISTINCT ON (c.id) c.relation, c.id, c.type, c.ns FROM candidates c WHERE (SELECT administers FROM caller)
-    ORDER BY c.id, CASE c.relation WHEN 'class' THEN 0 WHEN 'step' THEN 1 WHEN 'url' THEN 2 ELSE 3 END, c.ns
+    SELECT DISTINCT ON (c.id) c.* FROM candidates c WHERE (SELECT administers FROM caller) ORDER BY c.id, c.rank, c.ns
 ),
 ranked AS (
-    SELECT e.*, pg_catalog.row_number() OVER (ORDER BY CASE e.relation WHEN 'class' THEN 0 WHEN 'step' THEN 1 WHEN 'url' THEN 2 ELSE 3 END, e.id) AS n
-    FROM each_id e
+    SELECT e.*, pg_catalog.row_number() OVER (ORDER BY e.rank, e.id) AS n FROM each_id e
 )
 SELECT ${CALLER_COLUMNS}, (SELECT generation FROM current)::pg_catalog.text AS generation, EXISTS (SELECT 1 FROM asked) AS found,
     (SELECT COALESCE(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('relation', r.relation, 'id', r.id, 'type', r.type, 'ns', r.ns)), '[]'::pg_catalog.jsonb)
@@ -247,7 +258,7 @@ export async function confirmErasure(db: Executor, proof: SessionProof, confirma
 ${administrationCallerCte(db, proof, projectId)},
 ${callerAgain(db, proof, projectId)},
 ${currentGeneration(projectId)},
-${by === null ? sql`` : sql`${candidatesCtes(projectId, by.identity, by.generation, current, confirmation.unlinked ?? [])},
+${by === null ? sql`` : sql`${candidatesCtes(db, projectId, by.identity, by.generation, current, confirmation.unlinked ?? [])},
 kept AS (
     SELECT 1 FROM core.identity_generations g WHERE g.project_id = ${projectId} AND g.generation = ${by.generation}
 ),`}

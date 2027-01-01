@@ -12,6 +12,7 @@ import {
     MAX_ENTITY_ANCHORS, NAME_KEYS_MOST, SEALED_CLEAR, type ExitFamily, type ExitPolicy, type QuestionMaskAnswer, type QuestionMaskRequest, type QuestionWant,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { thumbprint } from '../../../../packages/anchor/src/index.ts';
+import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import type { Random } from '../codec/gbc1.ts';
 import { MAX_EPOCH } from '../codec/gbc1.ts';
 import type { Clock } from '../custody/cache.ts';
@@ -116,20 +117,18 @@ async function maskedQuestion(input: QuestionMasking, deps: QuestionCallDeps, si
 }
 
 /**
- * A port that sends the texts of the detect calls made before its next microtask in one call of the model, and hands each call its own
- * answers: texts masked together read the model once where each would have read it alone.
+ * A port that sends the texts of the detect calls made before its next microtask in one call of the model, each text once, and hands each call
+ * its own answers: texts masked together read the model once where each would have read it alone.
  */
 function together(port: NerPort): NerPort {
     let waiting: Array<{ readonly texts: readonly string[]; readonly resolve: (answers: readonly (readonly NerSpan[])[]) => void; readonly reject: (error: unknown) => void }> = [];
     const send = (signal: AbortSignal) => {
         const calls = waiting;
         waiting = [];
-        port.detect(calls.flatMap((call) => call.texts), signal).then((answers) => {
-            let at = 0;
-            for (const call of calls) {
-                call.resolve(answers.slice(at, at + call.texts.length));
-                at += call.texts.length;
-            }
+        const texts = [...new Set(calls.flatMap((call) => call.texts))];
+        port.detect(texts, signal).then((answers) => {
+            const of = new Map(texts.map((text, at) => [text, answers[at]!]));
+            for (const call of calls) call.resolve(call.texts.map((text) => of.get(text)!));
         }, (error: unknown) => { for (const call of calls) call.reject(error); });
     };
     return {
@@ -141,13 +140,14 @@ function together(port: NerPort): NerPort {
     };
 }
 
-/** A clear text of a tool's call, and the field of a type that a filter asks it of, where one does. */
-export type ToolText = { readonly text: string; readonly of?: AskedField };
+/** A clear text of a tool's call, the field of a type that a filter asks it of, where one does, and whether the store looks for it inside what a row holds (calls/toolMembers.ts). */
+export type ToolText = { readonly text: string; readonly of?: AskedField; readonly within?: true };
 
 /**
  * Texts masked each as a question is, one asked of a field as the field's rows write it, in one interactive turn and under one opening of the
  * root, the model's readings of all of them asked together: an opened tool's clear words (calls/toolMask.ts), whose bound, every text's
- * together, is one question's. What each became, in order, and the readings counted.
+ * together, is one question's. One that the store looks for `within` a row's text asks a rare name by its letters, and so does every other text of
+ * the call that writes that name: beside the letters its tag would tell the core whose it is. What each became, in order, and the readings counted.
  */
 export async function maskQuestionTexts(texts: readonly ToolText[], input: Omit<QuestionMasking, 'question'>, deps: QuestionCallDeps, signal: AbortSignal): Promise<{
     readonly masked: readonly string[]; readonly readings: number; readonly tagged: number;
@@ -162,9 +162,16 @@ export async function maskQuestionTexts(texts: readonly ToolText[], input: Omit<
             const maskDeps = questionDeps(productMaskDeps({
                 keys, ner, random: deps.random, rootGeneration: generation, knownTypes, vetoes: input.vetoes, registryGeneration: input.registryGeneration, profile: input.profile,
             }), input.knownIdentities, input.vocabulary);
-            const results = await Promise.all(texts.map(({ text, of }): Promise<MaskedText> => (of === undefined
-                ? maskQuestion(text, maskDeps, { vocabulary: input.vocabulary }, signal).then(({ masked, counts }) => ({ masked, readings: counts.readings, tagged: counts.masked }))
-                : maskFieldValue(of, text, maskDeps, input.vocabulary, signal)).catch((error: unknown) => maskRefusal(error, signal))));
+            const read = ({ text, of }: ToolText, vocabulary: QuestionVocabulary): Promise<MaskedText> => (of === undefined
+                ? maskQuestion(text, maskDeps, { vocabulary }, signal).then(({ masked, counts }) => ({ masked, readings: counts.readings, tagged: counts.masked }))
+                : maskFieldValue(of, text, maskDeps, vocabulary, signal)).catch((error: unknown) => maskRefusal(error, signal));
+            const { names: _, ...unnamed } = input.vocabulary;
+            const both = new Set(texts.map(({ within }) => within === true)).size > 1;
+            const [byTag, byLetters] = await Promise.all([Promise.all(texts.map((one) => (both || one.within !== true ? read(one, input.vocabulary) : undefined))),
+                Promise.all(texts.map((one) => (both || one.within === true ? read(one, unnamed) : undefined)))]);
+            const idsOf = (one: MaskedText | undefined) => parseTags(one?.masked ?? '').flatMap((tag) => (tag.kind === 'tier12' ? [tag.id] : []));
+            const lettered = new Set(both ? texts.flatMap(({ within }, at) => (within === true ? idsOf(byTag[at]).filter((id) => !idsOf(byLetters[at]).includes(id)) : [])) : []);
+            const results = texts.map(({ within }, at) => (within === true || idsOf(byTag[at]).some((id) => lettered.has(id)) ? byLetters[at]! : byTag[at]!));
             return {
                 masked: results.map((result) => result.masked),
                 readings: results.reduce((n, result) => n + result.readings, 0), tagged: results.reduce((n, result) => n + result.tagged, 0),

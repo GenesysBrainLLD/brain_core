@@ -105,6 +105,32 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - The declared command line (`packages/surface/emitted/cli.json`) names no keychain on Windows any more, which `gb` has never had.
 - On Linux, where the keychain's tool failed at once, `gb mcp serve` gave its host the list of tools to keep for five minutes, as where
   there is no key: the host may now ask for it again at once.
+- A name is counted once whichever of its tags a row writes. Since 1.0.3 a shop first read on a card's line keeps a place's tag there, and
+  takes a company's in the contract that comes after. These reads took it for two: sums and filters on a table's lines, by a column or a
+  unit; the values of a fact and its history; paths among records; an identity's roles and forms; who takes part in a record; and equal
+  passages in a search. Of the two tags a read gives the one by which its reader is shown the name in clear. Nothing stored changes, and
+  nothing has to be done.
+- The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
+  company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
+  contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.
+- A rare name is asked by its tag. The masker was told which kind of name each of the 2,048 most shown is, and asked any other by its word,
+  which no row that hides it holds. It is told every one's now, up to the 65,536 tags that it is told at all. A question, a turn of the
+  chat, a tool's words, a participant, a role and a field's whole value take the tag; a new turn keeps the name under it, and the turns
+  stored before stay as they are. Where a text is looked for inside another the name is asked by its letters, as in 1.0.3, so that `pay`
+  finds `payment` beside a firm called Pay: `contains`, `contains_any`, a `cell`'s text, and the same in a computation. A call that writes
+  one name both ways asks it by its letters in both.
+- A filter by a part of a value, `contains`, looks for it in what a row shows. It read the letters of a tag too, so that `698`, or `ada`, met
+  the digits of `[IDENTIFIER_0a698ada…]`, and rows came back that show no such thing. A card is still found by its last digits, and a part that
+  holds a tag looks for that tag, as before. A program that asked `AMOUNT` or `PERSON` for whatever row hides one finds none that way: it reads
+  the type's records and looks at their tags.
+- The last prompt of an answer, where a request marks a name to be shown to its model in clear, no longer says which other tag is that name.
+  It left out the question's tags, but kept what the agent's own steps had read. What ties the two goes: a step may stand there shortened,
+  with a mark where a part of it is left out, or be left out whole. Its rows, how many there are and what a read left out stay. A row's or a
+  page's own words may still say both names.
+- `not_output` is told as it is, in the API's description and in the guide: a level keeps the value's family masked, or, of a name, that of the
+  kind of name that its project holds it under, where a row writes another.
+- The `records` tool says that a filter asks its value one way, by the word or by its tag, so that a count that must be whole reads the type's
+  records without it.
 - Where a version of the document is open, `gb memories ingest --document` says which line to run. Its refusal, `version_open`, said to
   name the version closed in the page's provenance, which that line does not take. It now says to complete that version, or to send the
   file with `--whole`, as a newer one. And `gb` forgets how far it had come: a run again sends every page of the file, for the version once

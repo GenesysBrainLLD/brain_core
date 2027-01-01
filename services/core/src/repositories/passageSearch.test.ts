@@ -414,6 +414,29 @@ test('@lesson one writer\'s equal texts are one row, its latest stated at the be
     assert.ok(rows.every((r, i) => Math.abs(r.score - expected[i]!.score) < 1e-12), `${JSON.stringify(rows.map((r) => r.score))} for ${JSON.stringify(expected.map((e) => e.score))}`);
 });
 
+// @lesson -- red with two texts told apart by the type of a name's tag (passageSearch.ts, sameWords): what a card's line said and a sentence said again takes
+// two places, neither beside the other. Red with the two one row where the latest writes the name under another type than the registry holds it under (nameTags.ts, asRegistered): whoever may
+// be shown the name by the other's tag alone is shown it no more.
+test('@lesson one writer\'s texts that differ by the tag under which they write one name are one text, where the latest writes it as the registry holds it; else, and by another name, two', WAITS, async () => {
+    const w = await stageWorld(s);
+    const [shop, other] = [hex(8), hex(8)];
+    const text = (tag: string) => `TEST The dunlin count of ${tag}.`;
+    const line = await receive(s, w, { content: text(`[LOCATION_${shop}]`), inPart: [shop], publish: true });
+    const [job] = await claimed(s, [stageJob(line, 1)]);
+    assert.equal((await runStageOne(firstPorts(w, s.db, embedder()), job!)).kind, 'committed');
+    await claimed(s, [stageJob(line, 2)]);
+    const [again, apart] = [await written(w, text(`[ORGANIZATION_${shop}]`)), await written(w, text(`[ORGANIZATION_${other}]`))];
+    const rows = await searchPassages(s.db, asked(w, subject(w.member), 'dunlin count', text('a shop')));
+    const folded = (found: typeof rows) => new Map(found.map((row) => [row.documentId, row.alsoSaid.map((also) => also.documentId)]));
+    assert.deepEqual(folded(rows), new Map([[again.documentId, [line.documentId]], [apart.documentId, []]]));
+    const held = async (type: string, partsOnly: boolean) => {
+        await s.sql`UPDATE core.entity_identity SET entity_type = ${type}, parts_only = ${partsOnly} WHERE project_id = ${w.projectId} AND entity_id = ${shop}`;
+        return folded(await searchPassages(s.db, asked(w, subject(w.member), 'dunlin count', text('a shop'))));
+    };
+    assert.deepEqual(await held('LOCATION', false), new Map([[again.documentId, []], [line.documentId, []], [apart.documentId, []]]), 'a place to the registry, and the latest writes a firm');
+    assert.deepEqual(await held('LOCATION', true), new Map([[again.documentId, [line.documentId]], [apart.documentId, []]]), 'of no type yet: neither says more than the other');
+});
+
 // @lesson -- red with the places taken before the fold (passageSearch.ts, fusedOf): a writer's copies of one text took every place, the
 // other texts read nowhere.
 test('@lesson a writer\'s copies of one text take one place: the fold reads every candidate of both channels before the ten places, and the other texts keep theirs', WAITS, async () => {

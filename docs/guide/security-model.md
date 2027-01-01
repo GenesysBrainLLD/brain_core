@@ -29,10 +29,11 @@ Each Space's values are sealed under a key of that Space.
 A core running an attacker's code opens no sealed envelope, but it can learn more than its stores hold through the masker:
 - For any text the core hands over -- a write the core seals itself, a model's text, a text it asks an erasure to rewrite --, the masker
   answers the text masked and the entries of the phrases it shows in clear, so the core can test which words a text leaves in clear, and
-  which tag hides a word it knows. A question's masking takes from the core what the project's stores show and hold. So a core that keeps
-  an erased text's entries can make a question leave in clear a phrase its stores once showed; and one that leaves out an entry, or a
-  tag's id, can have one question answered in two ways, by a word and by the tag that hides it, or by two tags of one word, and learn that
-  the two are one. And the core can present an honest sealed envelope again while the envelope is still valid.
+  which tag hides a word it knows. A question's masking takes from the core, as given, what the project's stores show and hold, and which
+  kind of name each tag of a name stands for. So a core that keeps an erased text's entries can make a question leave in clear a phrase its
+  stores once showed; and one that leaves out an entry, a tag's id or a name's kind can have one question answered in two ways, by a word and
+  by the tag that hides it, or by two tags of one word, and learn that the two are one. And the core can present an honest sealed envelope
+  again while the envelope is still valid.
 - Before it masks a model's text against its sources, the masker checks that the core did not change them (`source_unauthentic`): every
   phrase of one to three words and every longer word of a source text must carry an entry the masker made for it, and a typed record must
   carry its own digest. The entries do not cover word order beyond a phrase, repetitions, case, white space, tags or ids, so a core that

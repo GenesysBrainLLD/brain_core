@@ -26,7 +26,7 @@ import { planMask, tagSpans, writeMasked, type MaskDeps, type MaskPlan, type Pla
 import { identitiesOf } from './recordKeys.ts';
 
 /** The version of the question's rules: the reconciliation's two, and the tags the stores hold (heldTags.ts). Another version is another masker of questions. */
-export const QUESTION_RULES = 'question/3';
+export const QUESTION_RULES = 'question/4';
 
 export type QuestionCounts = {
     /** The spans the masking would mask. */
@@ -501,15 +501,15 @@ type ReadingsOver = { readonly floor: boolean; readonly values: readonly string[
 const valueKey = (value: string): string => value.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
 
 /**
- * The digest of the summary a question was read against: SHA-256 of its three lists in their order, 'none' where none came. The stamp names
- * it, so that what decided a question's tags can be told afterwards.
+ * The digest of the summary a question was read against: SHA-256 of its three lists in their order, each name's id with its type, 'none' where none
+ * came. The stamp names it, so that what decided a question's tags can be told afterwards.
  */
 function summaryDigest(vocabulary: QuestionVocabulary | null): string {
     if (vocabulary === null) return 'none';
     const hash = createHash('sha256');
-    for (const list of ['entries', 'keys', 'ids'] as const) {
-        hash.update(`${list} ${vocabulary[list].size}\n`);
-        hash.update([...vocabulary[list], ''].join('\n'));
+    const { entries, keys, ids, names } = vocabulary;
+    for (const [name, list] of Object.entries({ entries: [...entries], keys: [...keys], ids: Array.from(ids, (id) => (names?.types.has(id) === true ? `${id} ${names.types.get(id)!}` : id)) })) {
+        hash.update(`${name} ${list.length}\n${[...list, ''].join('\n')}`);
     }
     return `sha256:${hash.digest('hex')}`;
 }

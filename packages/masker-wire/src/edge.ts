@@ -10,7 +10,7 @@
 // (packages/seal, MINTED_PROJECT_ID and MINTED_SPACE_ID), and the channel carries them in its wider grammars, PROJECT_ID and SPACE_ID.
 
 import { TIER12_TYPES, type Tier12Type } from '../../gbtag/src/grammar.ts';
-import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, vocabularyKeysRoom } from '../../gbtag/src/vocabulary.ts';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, isVocabularyEntry, isVocabularyId, isVocabularyTypes, vocabularyKeysRoom } from '../../gbtag/src/vocabulary.ts';
 import { CLEAR_NAMES_MOST, UUID_V4, holdsRendered } from '../../seal/src/formats.ts';
 import {
     CONTINUATION_FORM, QUESTION_WANTS, RESULT_KINDS, RESULT_TAG, isReleasedAnswerMember, isSearchAnswerMember, type QuestionWant, type ReleasedAnswerMember, type ResultKind,
@@ -314,8 +314,8 @@ export type EdgeIdentityListAnswer = EdgeCaller & {
 /** The search's admission: the bearer's SHA-256, the audience its route admits, the project and the Spaces the question reads, in its order. */
 export type EdgeSearchAdmitRequest = { readonly credentialDigest: string; readonly audience: EdgeAudience; readonly projectId: string; readonly spaceIds: readonly string[] };
 
-/** A project's vocabulary summary, as index.ts's VocabularySummary: the entries, their keys' and the ids its stored texts show. */
-export type EdgeVocabulary = { readonly entries: readonly string[]; readonly keys: readonly string[]; readonly ids: readonly string[] };
+/** A project's vocabulary summary, as index.ts's VocabularySummary: the entries, their keys' and the ids its stored texts show, and the ids' letters. */
+export type EdgeVocabulary = { readonly entries: readonly string[]; readonly keys: readonly string[]; readonly ids: readonly string[]; readonly types: string };
 
 /** The search's admission answered: its caller, the ticket that names the read the gate admitted, and what the question's masking carries. */
 export type EdgeSearchAdmitAnswer = EdgeCaller & {
@@ -706,9 +706,9 @@ export function isEdgeSearchAdmitAnswer(body: unknown): body is EdgeSearchAdmitA
     return isCaller(body) && isText(body.ticket) && isCount(body.ticketExpiresAt) && isCount(body.currentEpoch) && isCount(body.registryGeneration) && isMaskingProfile(body.profile)
         && Array.isArray(body.roots) && body.roots.every(isWrap)
         && Array.isArray(body.knownIdentities) && body.knownIdentities.every((k) => isRecord(k) && isText(k.id) && isText(k.type)) && isVetoes(body.vetoes)
-        && isExitPolicy(body.policy) && isRecord(vocabulary) && holdsExactly(vocabulary, ['entries', 'keys', 'ids'])
+        && isExitPolicy(body.policy) && isRecord(vocabulary) && holdsExactly(vocabulary, ['entries', 'keys', 'ids', 'types'])
         && isVocabularyList(vocabulary.entries, VOCABULARY_MOST_ENTRIES, isVocabularyEntry) && isVocabularyList(vocabulary.keys, vocabularyKeysRoom(vocabulary.entries.length), isVocabularyEntry)
-        && isVocabularyList(vocabulary.ids, VOCABULARY_MOST_IDS, isVocabularyId);
+        && isVocabularyList(vocabulary.ids, VOCABULARY_MOST_IDS, isVocabularyId) && isVocabularyTypes(vocabulary.types, vocabulary.ids.length);
 }
 
 const NAME_TYPES: ReadonlySet<unknown> = new Set(['PERSON', 'ORGANIZATION', 'LOCATION']);

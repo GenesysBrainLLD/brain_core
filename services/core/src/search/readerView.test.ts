@@ -136,7 +136,7 @@ function reading(sizes: { entries?: number; keys?: number; ids?: number } = {}) 
         calls.push(projectId);
         at += 1;
         const entriesOf = (length: number, words: number) => Array.from({ length }, (_, i) => `${words}${String(at).padStart(10, '0')}${String(i).padStart(10, '0')}`);
-        const summary = { entries: entriesOf(sizes.entries ?? 1, 1), keys: entriesOf(sizes.keys ?? 0, 2), ids: Array.from({ length: sizes.ids ?? 0 }, (_, i) => i.toString(16).padStart(16, '0')) };
+        const summary = { entries: entriesOf(sizes.entries ?? 1, 1), keys: entriesOf(sizes.keys ?? 0, 2), ids: Array.from({ length: sizes.ids ?? 0 }, (_, i) => i.toString(16).padStart(16, '0')), types: '-'.repeat(sizes.ids ?? 0) };
         return { parts: parts.map((p) => ({ ...p, generation: '1' })), summary, known: [] };
     };
     return { calls, read };

@@ -453,12 +453,13 @@ Who asks:
   each holder of a tag a write copies (below).
 
 A write's copied tags are read as a read naming their Spaces would. The write's first statement finds, for each tag it copies, the first
-writing that holds it of a row its writer reads in clear in a live Space, a Space marked deleted left out before the statement's limit,
-and reads beside it the facts the gate reads of that Space (`services/core/src/repositories/copiedMaterial.ts`). `copiedOf` asks
-`decideRequestRead` on each holder's Space for the write's caller as a read of its request takes it, a key's asked for a search, or for a
-chat where it may not search (`keyReadOperation`), so that a key that may do neither copies no tag in clear; then it decides the
-holder's row in the scope admitted (`decideMemoryRead`, `readInClear`). The masker is handed those holders' material alone. A sealed
-write that copies costs its two statements and four round trips all the same (`tools/sealed/copiedTags.test.ts`).
+writing that holds it of a row its writer reads in clear in a live Space, a Space marked deleted left out before the statement's limit -- of
+a name's tag that no such writing holds, one that holds it under another of its types, which stands for the copy where the exit of that type
+too lets it out --, and reads beside it the facts the gate reads of that Space (`services/core/src/repositories/copiedMaterial.ts`).
+`copiedOf` asks `decideRequestRead` on each holder's Space for the write's caller as a read of its request takes it, a key's asked for a
+search, or for a chat where it may not search (`keyReadOperation`), so that a key that may do neither copies no tag in clear; then it
+decides the holder's row in the scope admitted (`decideMemoryRead`, `readInClear`). The masker is handed those holders' material alone. A
+sealed write that copies costs its two statements and four round trips all the same (`tools/sealed/copiedTags.test.ts`).
 
 The codemap invariant `search-reached-through-its-doors` (`index/invariant.jsonl`) holds the store reads and the search to six doors:
 `searchRoute.ts`, `toolRoute.ts` and `turnRoute.ts` through their one entry, `sealedRead.ts`; `edgeSearchRoutes.ts`;
@@ -777,18 +778,20 @@ the request's time (`services/core/src/http/erasureRoutes.ts`).
 the registry read and never written, no session and no cache. Then it reads the question by the summary of the reader's view of the
 project's clear vocabulary, which the core hands in: the entries that the masker answered for the texts of that view, counted by the core,
 the most shown first, in three lists of their own bounds -- the phrases', 65,536, one-word entries first; the records' keys', 32,768 and
-what the phrases leave of theirs, those that say how a value is written first; and the ids of the tags, 65,536
+what the phrases leave of theirs, those that say how a value is written first; and the ids of the tags, 65,536, a letter beside each, the
+type under which the registry holds it where it is a name's, without which a rare name would be asked by the word that no row shows
 (`services/core/src/repositories/vocabularySummary.ts`, held to `summaryOf` in `packages/gbtag/src/testing/summary.ts`; the bounds in
 `packages/gbtag/src/vocabulary.ts`). A reading, but one of the floor, whose words the stores show and whose tag they do not hold leaves the
 question. Then a writing of one to three words that the stores hold and show nowhere in clear takes its tag there, whether nothing covers it
 or a reading of the model's does whose own tag they do not hold (`services/masker/src/pipeline/heldTags.ts`): words become tags, never a tag
-words. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a day, but for one that a
-typed write's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and, where nothing covers
-them, words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among words that the stores do
-not show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag, the word would tell what
-it hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in [the security
-model](../guide/security-model.md). Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose words is missing
-where every word is told; an entry left out keeps its reading masked.
+words. The names past the 2,048 most shown (`VOCABULARY_NAMES_FIRST`), told apart where the summary is read (`heldNamesOf`), are read last, of
+the words that every other tag leaves, so that a rare one takes no other's place. Words stay as the question reads them where they may be its own: a number, read as nothing or as a sum or a
+day, but for one that a typed write's key writes with a sign, which its tag hides too and which makes no quantity of it, as `#78938`; and,
+where nothing covers them, words that a space parts, of a value's tag, as `in 2026` beside a code `IN-2026`, and a word of letters among
+words that the stores do not show, another language's. An identity takes its tag at every place that writes it, or at none: beside the tag,
+the word would tell what it hides. The core is not told which phrase a question holds; what one that changes the summary may learn is in
+[the security model](../guide/security-model.md). Of a list cut at its bound a missing entry tells nothing, but for a phrase one of whose
+words is missing where every word is told; an entry left out keeps its reading masked.
 
 `tool.mask` masks a tool's names and words the same way, but for a value asked of a field -- `field`, `contains` by field, `cell` --, which
 takes the writing of that field's rows where their entries say one (`maskFieldValue`, `services/masker/src/pipeline/question.ts`): the tag,
@@ -797,7 +800,10 @@ two tags, or another spelling's, where the stores hold not all of that question'
 phrases is a row's that says nothing of its key, as those of 1.0.2 and before are: beside one, where the entries say both, or where they
 are of rows not told to the end, the value is asked as a question of it alone, unless the stores hold no tag of that question's and show
 the value, or hold a tag of the whole of it and show not even the words it begins with. So is a part of a value, in `contains`, that the
-stores show anywhere.
+stores show anywhere. Where the store looks for a text inside another -- `contains`, `contains_any`, a cell's text, in a filter and in a
+computation's lines --, a name past the 2,048 most shown is asked by its letters (`within`, `services/masker/src/calls/toolMembers.ts`): its
+tag would take the place of letters that longer words hold too. So is it in every other text of that call, where its tag beside the letters
+would tell the core what it hides (`maskQuestionTexts`, `services/masker/src/calls/questionMask.ts`).
 
 The masker keeps no summary between requests. The core keeps each reader's view's summary in its process, bounded by bytes, the least
 recently used out, and reads it again only where a commit moved one of the view's parts (`services/core/src/search/readerView.ts`).
@@ -857,7 +863,14 @@ shows them, by those tags alone and no other of their class. The classes are tho
 in the search's own statement (`classesShown` in `passageSearch.ts`), those of a name that a tool's reply shows an agent first by one small
 statement at its next step (`readClasses`). None of it stands in a reply. A request that marks a name is told it at no prompt, and its
 release's prompt lists no entities of the question, whose summaries say as much (`contextText`): the release shows the name in its tag's
-place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name.
+place, and whoever read that prompt, or a masked one beside it, would hold another tag for the name. So where that prompt leaves another
+tag of the name or of its class, whose identities the statement before the release reads (`releasedNames` in `readAnswerMaterial`), it is
+composed again without what of the agent's steps ties the two (`stepsUntied` in `answer/releasedSteps.ts`). Each member of each tool's reply
+has its rule there (`RULES`), held to the reply's own type, so that one added to a reply compiles only with a rule. What says whose a row is
+goes: the part of a call that names one of the two, a key's member, an entry of a list of tags, the documents where a tag stands, a step's
+place in a path and what it was reached through; and, in a row or a call, the address of a record, a document or a line that the prompt writes
+by the other. The rows, how many there are, what a read left out and a computation's result stay; `"..."` stands in the place of what a call,
+a key or a row lost; and a step of which nothing stays is left out. A row's or a page's own words are no step's doing, and are not touched.
 
 That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
 read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its
@@ -1011,7 +1024,16 @@ score, which of them reach the fusion is the index's choice, and it can change w
 The search expands a question's identity tags to their classes by the id alone (`expansionOf`). The store's tools expand a tag where its
 id is saved in the tag's class, and read any other as written (`askedClassCte`, `services/core/src/repositories/storeReads.ts`). Both look
 for a name under each type a name takes, since a row may keep a type that a card's line gave it before a context gave it its own
-(`nameTags.ts`, [the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)).
+(`nameTags.ts`, [the masked registry](data.md#the-masked-registry-and-the-codes-of-raise_gb)). For the same reason what compares two rows'
+texts -- two values of a field, a line's unit, a path's identities, one writer's equal passages -- compares them with each name's tag in
+one writing (`inOneWriting`, `oneWriting` in `packages/gbtag/src/grammar.ts`). Of a name that they write two ways a reply gives one
+(`asShown`): the tag of the type that the registry holds, where one of them writes it, else one of a kind that the request may show its
+reader (`leaves` of a `StoreRead`), since a name leaves in clear only where its tag's kind and the registry's both may. Equal passages whose
+latest writes a name otherwise than the registry holds it stay each a row (`passageSearch.ts`, `asRegistered`). And of two columns of a
+table headed by two tags of one name, the one that writes the tag asked is read (`columnAt`, `cellHolds`).
+
+A filter by a part of a value looks for it in what a row shows, a tag's letters none of it but a card's last digits; for one that holds a
+tag, in what the row stores (`holds` in `storeReads.ts`).
 
 ## The model provider
 

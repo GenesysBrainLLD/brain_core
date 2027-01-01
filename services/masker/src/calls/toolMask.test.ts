@@ -139,6 +139,53 @@ test('@lesson a name that a key\'s rows hold under a tag, and other texts show, 
     assert.deepEqual(answer.call.where, { field: { terms: tag }, terms: tag, contains: { terms: name } });
 });
 
+/** A world whose summary holds two names that no text shows and no model reads, past those it shows most: their tags, and `ask`, a tool's call masked. */
+async function rareNames() {
+    const world = await sealedWorld(), keys = world.custody.openRoot(WORKSPACE, world.root), calls: NerDoubleCall[] = [];
+    const held = (['Quill Bay', 'Rose Quay'] as const).map((name) => identify(keys, 'LOCATION', canonicalName(name, 'LOCATION')).id) as [string, string];
+    const vocabulary = { entries: new Set<string>(), keys: new Set<string>(), ids: new Set(held), names: { types: new Map(held.map((id) => [id, 'LOCATION' as const])), first: new Set<string>() } };
+    const ask = async (tool: OpenedToolName, call: Readonly<Record<string, unknown>>) =>
+        (await toolMask({ ...toolCall(world, tool, { spaces: [SPACE], ...call }), vocabulary }, deps(world, calls), new AbortController().signal)).answer.call;
+    return { bay: `[LOCATION_${held[0]}]`, quay: `[LOCATION_${held[1]}]`, ask, calls };
+}
+
+// @lesson -- red with a text that the store looks for inside another told the rare names (toolMembers.ts, walk and stepMember, `within`; questionMask.ts, maskQuestionTexts): beside
+// a firm called Pay, `contains` with `pay` asks the firm's tag, and loses `payment`; red with a whole value, or a column's name, asked by the letters too, which its rows hide.
+test('@lesson a rare name is asked by its letters where the store looks for a text inside another -- a part of a field, words of a line, a cell\'s --, by a filter and in a computation alike; by its tag where it is asked whole', async () => {
+    const { bay, quay, ask } = await rareNames();
+    const where = async (type: string, filter: Readonly<Record<string, unknown>>) => (await ask('records', { type, where: filter })).where;
+    for (const filter of [{ contains: { terms: 'quill bay' } }, { contains: { terms: 'the Quill Bay lease' } }]) assert.deepEqual(await where('agreement', filter), filter);
+    for (const filter of [{ contains: 'Quill Bay' }, { contains: ['Quill Bay', 'rent'] }, { contains_any: 'Quill Bay' }, { contains_any: ['quill bay', 'rent'] }]) assert.deepEqual(await where('table_line', filter), filter);
+    assert.deepEqual(await where('table_line', { cell: { 'Rose Quay': 'Quill Bay', Place: ['Quill Bay', 'depot'] } }), { cell: { [quay]: 'Quill Bay', Place: ['Quill Bay', 'depot'] } });
+    const lines = { contains: 'Quill Bay', contains_any: ['Quill Bay', 'rent'], cell: { 'Rose Quay': 'Quill Bay' }, value: 'Rose Quay', label: ['Rose Quay', 1], distinct: 'Rose Quay' };
+    for (const step of [{ op: 'sum', rows: lines }, { op: 'match', left: lines, right: lines }]) {
+        const { op, ...of } = step, asked = { ...lines, cell: { [quay]: 'Quill Bay' }, value: quay, label: [quay, 1], distinct: quay };
+        assert.deepEqual((await ask('private', { steps: [step] })).steps, [{ op, ...Object.fromEntries(Object.keys(of).map((key) => [key, asked])) }]);
+    }
+    assert.deepEqual((await ask('private', { steps: [{ op: 'sum', rows: { cell: { 'Rose Quay': ['Quill Bay', 'rent'] } } }] })).steps, [{ op: 'sum', rows: { cell: { [quay]: ['Quill Bay', 'rent'] } } }]);
+    for (const [name, text] of [['participant', 'Quill Bay'], ['mentions', 'Quill Bay'], ['role', 'Quill Bay'], ['terms', 'Quill Bay'], ['terms', 'the Quill Bay lease']] as const) {
+        assert.deepEqual(await where('agreement', { [name]: text }), { [name]: text.replace('Quill Bay', bay) }, name);
+    }
+    assert.deepEqual(await where('agreement', { field: { terms: 'Quill Bay' } }), { field: { terms: bay } });
+    assert.deepEqual([(await ask('entity', { tag: 'Quill Bay' })).tag, (await ask('record_search', { query: 'Is Quill Bay open?' })).query], [bay, `Is ${bay} open?`]);
+    const row = { id: 'Quill Bay', label: 'rent of Rose Quay', value: '12' };
+    assert.deepEqual((await ask('private', { steps: [{ op: 'sum', rows: [row] }] })).steps, [{ op: 'sum', rows: [{ id: bay, label: `rent of ${quay}`, value: '12' }] }]);
+});
+
+// @lesson -- red with a rare name's tag sent beside its letters (questionMask.ts, maskQuestionTexts, `lettered`): a call that asks one field to be the name and another to hold it
+// would tell the core which word the tag hides; red with the tag of another name of that call given up with it, or with the model reading each text twice (questionMask.ts, together).
+test('@lesson a call that asks a rare name whole and within another text asks it by its letters in both, and any other name by its tag; the model reads each text once', async () => {
+    const { bay, quay, ask, calls } = await rareNames();
+    const where = { field: { terms: 'Quill Bay', object: 'Rose Quay' }, contains: { object: 'quill bay' }, holder: 'the Quill Bay lease', role: 'Rose Quay' };
+    assert.deepEqual((await ask('records', { type: 'agreement', where })).where, { ...where, field: { terms: 'Quill Bay', object: quay }, role: quay });
+    assert.deepEqual(calls.map(({ texts }) => [...texts!].sort()), [['Quill Bay', 'Rose Quay', 'quill bay', 'the Quill Bay lease']]);
+    // An identity asked by letters is no whole tag: the tool refuses it by name.
+    assert.deepEqual((await ask('records', { type: 'agreement', where: { participant: 'Quill Bay', contains: { terms: 'Quill Bay' } } })).where, { participant: '', contains: { terms: 'Quill Bay' } });
+    const steps = [{ op: 'sum', rows: { contains: 'Quill Bay', value: 'Rent' } }, { op: 'sum', rows: [{ id: 'Quill Bay', label: 'Rose Quay', value: '12' }] }];
+    assert.deepEqual((await ask('private', { steps })).steps, [steps[0], { op: 'sum', rows: [{ id: 'Quill Bay', label: quay, value: '12' }] }]);
+    assert.deepEqual((await ask('records', { type: 'agreement', where: { field: { terms: 'Quill Bay' }, contains: { object: 'rent' } } })).where, { field: { terms: bay }, contains: { object: 'rent' } });
+});
+
 // @lesson -- red with tool.mask walking a clear call's families more than once for its presentation (toolMask.ts, exit.ts).
 test('@lesson a clear call\'s presentation decided once: a read, and a call of records that names what the catalog does not hold, each walk the families once', async () => {
     const world = await sealedWorld();
@@ -248,7 +295,7 @@ test('the channel\'s body of a tool: its operation an opened tool\'s, its vocabu
     const catalog = [{ type: 'agreement', fields: ['object', 'terms'] }];
     const wire = (call: ToolMaskCall): Record<string, unknown> => ({
         envelope: call.envelope, proof: call.proof, context: { ...call.context, policy: { locale: 'en', forbidden: [], released: [], key: null, app: null, host: null } }, roots: call.roots.map(wireWrap),
-        knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: call.vocabulary === null ? null : { entries: [], keys: [], ids: [] }, catalog: call.catalog === null ? null : catalog,
+        knownIdentities: [], vetoes: { pairs: [], past: false }, registryGeneration: 0, profile: { version: 0, off: [] }, vocabulary: call.vocabulary === null ? null : { entries: [], keys: [], ids: [], types: '' }, catalog: call.catalog === null ? null : catalog,
     });
     for (const tool of OPENED_TOOL_NAMES) {
         const body = wire(toolCall(world, tool, { spaces: [SPACE] }));
@@ -256,7 +303,7 @@ test('the channel\'s body of a tool: its operation an opened tool\'s, its vocabu
         // The project's profile, read as every masking call reads it; none, or one of another form, the core's defect.
         assert.deepEqual(readToolMask({ ...body, profile: { version: 2, off: ['person'] } }).profile, { version: 2, off: ['person'] }, tool);
         for (const odd of [undefined, { version: 0, off: ['person'] }]) assert.throws(() => readToolMask({ ...body, profile: odd }), MalformedCall, `${tool}: ${JSON.stringify(odd)}`);
-        const flipped = { ...body, vocabulary: body.vocabulary === null ? { entries: [], keys: [], ids: [] } : null };
+        const flipped = { ...body, vocabulary: body.vocabulary === null ? { entries: [], keys: [], ids: [], types: '' } : null };
         assert.throws(() => readToolMask(flipped), MalformedCall, `${tool}: its vocabulary ${toolMasks(tool) ? 'missing' : 'sent'}`);
         assert.throws(() => readToolMask({ ...body, catalog: body.catalog === null ? catalog : null }), MalformedCall, `${tool}: its catalog ${namesTheCatalog(tool) ? 'missing' : 'sent'}`);
     }
@@ -352,7 +399,7 @@ test('@lesson a call\'s clear texts read the model once, together, each masked a
     const calls: NerDoubleCall[] = [];
     const where = { participant: 'Corvina Haldane', role: 'clerk', contains: { terms: 'Varnholt Mills' }, cell: { Party: 'Corvina Haldane' } };
     const together = await toolMask(toolCall(world, 'records', { spaces: [SPACE], type: 'agreement', where }), deps(world, calls), new AbortController().signal);
-    assert.deepEqual([together.counts.texts, calls.length, calls[0]?.texts.length], [5, 1, 5], 'five texts, one reading of the model');
+    assert.deepEqual([together.counts.texts, calls.map(({ texts }) => texts.length)], [5, [4]], 'five texts, two of them the same, one reading of the model');
     for (const [name, held] of Object.entries(where)) {
         const alone = await toolMask(toolCall(world, 'records', { spaces: [SPACE], type: 'agreement', where: { [name]: held } }), deps(world), new AbortController().signal);
         assert.deepEqual((alone.answer.call.where as Record<string, unknown>)[name], (together.answer.call.where as Record<string, unknown>)[name], name);

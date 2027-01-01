@@ -260,10 +260,10 @@ test('@lesson a reader\'s view\'s summary is read by its rule, proven on the vie
     });
     // A world's read: its text, and a summary as the core writes it of `units` (summaryOf: the most shown first, then by bytes), the counts
     // read beside it, at each place one crosses: handed the masker's question, turn and tool, answered by the edge's admission.
-    const summarized = (ids: readonly string[], units: readonly number[], over: { readonly target?: string; readonly generation?: number; readonly given?: readonly string[] } = {}) => {
+    const summarized = (ids: readonly string[], units: readonly number[], over: { readonly target?: string; readonly generation?: number; readonly given?: readonly string[]; readonly of?: Readonly<Record<string, string>> } = {}) => {
         const counts = new Map(ids.map((id, i) => [id, units[i]!]));
         const written = over.given ?? [...counts].filter(([, n]) => n > 0).sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1)).map(([id]) => id);
-        const body = { registryGeneration: over.generation ?? 1, vocabulary: { entries: [], keys: [], ids: written } };
+        const body = { registryGeneration: over.generation ?? 1, vocabulary: { entries: [], keys: [], ids: written, types: written.map((id) => over.of?.[id] ?? '-').join('') } };
         const target = over.target ?? MASKER_PATHS.turnMask;
         return {
             ...(readOf({ text: `[PERSON_${ids[0]}] paid [ORGANIZATION_${ids[1]}], [ORGANIZATION_${ids[2]}] and [LOCATION_${ids[3] ?? v}].` }) as Record<string, unknown>),
@@ -273,7 +273,7 @@ test('@lesson a reader\'s view\'s summary is read by its rule, proven on the vie
     for (const target of [MASKER_PATHS.questionMask, MASKER_PATHS.turnMask, MASKER_PATHS.toolMask, EDGE_CORE_PATHS.searchAdmission]) {
         // Ids that tie, ordered by each world's bytes -- the second world's other way round --, held alike, their tags' ids apart; a rank of
         // one id paired as any place is.
-        const tied = compared(summarized([x, y, z, v], [2, 1, 1, 1], { target }), summarized([x2, y2, z2, v2], [2, 1, 1, 1], { target }));
+        const tied = compared(summarized([x, y, z, v], [2, 1, 1, 1], { target, of: { [y]: 'O', [z]: 'L' } }), summarized([x2, y2, z2, v2], [2, 1, 1, 1], { target, of: { [y2]: 'O', [z2]: 'L' } }));
         assert.deepEqual(tied.partings, [], `${target}: ids that tie, in each world's order of their bytes`);
         assert.ok((tied.apart.get('a tag\'s id') ?? 0) > 4, `${target}: the control, the summary's ids apart`);
         // An identity in another rank, both worlds' lists ascending by their bytes; a rank of other units; of another width; the other
@@ -283,6 +283,7 @@ test('@lesson a reader\'s view\'s summary is read by its rule, proven on the vie
             [summarized([x, y, z, v], [3, 1, 1, 1], { target }), summarized([x2, y2, z2, v2], [2, 1, 1, 1], { target }), 'a rank of other units'],
             [summarized([x, y, z, v], [2, 2, 1, 1], { target }), summarized([x2, y2, z2, v2], [2, 1, 1, 1], { target }), 'a rank of another width'],
             [summarized([x, y, z, v], [2, 1, 1, 0], { target }), summarized([x2, y2, z2, v2], [2, 1, 0, 1], { target }), 'the other identity of its world in a tie'],
+            [summarized([x, y, z, v], [2, 1, 1, 1], { target, of: { [y]: 'O' } }), summarized([x2, y2, z2, v2], [2, 1, 1, 1], { target, of: { [y2]: 'P' } }), 'another type among those that tie'],
             [summarized([x, y, z, v], [2, 1, 1, 1], { target, generation: 1 }), summarized([x2, y2, z2, v2], [2, 1, 1, 1], { target, generation: 2 }), 'another generation'],
         ] as const) {
             assert.ok(compared(first, second).partings.length > 0, `${target}: ${what}`);
@@ -292,7 +293,7 @@ test('@lesson a reader\'s view\'s summary is read by its rule, proven on the vie
     // fault, thrown. A tool's call handed no summary needs none.
     assert.throws(() => summarized([x, y, z, v], [1, 1, 0, 0], { given: [x, y] }), /its view's counts do not give/u, 'ids that tie written otherwise than by their bytes');
     assert.throws(() => summarized([x, y, z, v], [1, 0, 0, 0], { given: [x, y] }), /its view's counts do not give/u, 'an id the counts do not show');
-    assert.throws(() => exchangesRead([exchange(EDGE_CORE_PATHS.searchAdmission, { vocabulary: { entries: [], keys: [], ids: [x] } }, 'answer')], SEALED), /without its view's counts/u);
+    assert.throws(() => exchangesRead([exchange(EDGE_CORE_PATHS.searchAdmission, { vocabulary: { entries: [], keys: [], ids: [x], types: '-' } }, 'answer')], SEALED), /without its view's counts/u);
     assert.doesNotThrow(() => exchangesRead([exchange(MASKER_PATHS.toolMask, { vocabulary: null })], SEALED));
 });
 

@@ -198,6 +198,40 @@ test('@lesson a request that marks a name is told at no prompt which of its tags
     }
 });
 
+// @lesson -- red with a release handed its agent's steps as they were (services/core/src/answer/agent.ts, stepsReleased), or with its names' classes not read
+// beside its line (services/core/src/repositories/storeReads.ts, readAnswerMaterial, `releasedNames`): beside the name in clear, the reply to the step that asked
+// who it is names the tag of its other writing, which the asker marked nowhere.
+test('@lesson an agent\'s release, its steps having asked who the marked name is and what the memory holds of it: no step ties the name in clear to the tag of its other writing, whose rows stand; with no such class, its steps as they were', WAITS, async (t) => {
+    const OTHER = 'Lettings of Halvercombe';
+    const release = releaseDouble(() => ({ answer: releaseWritten(`${ORG} signed it.`, [1]), json: true }));
+    const { world, session, org, worker } = await pagedWorld(t, release, [OTHER]);
+    assert.equal((await world.ingest(session, `${OTHER} keeps the key of the boathouse and its lease.`)).status, 202);
+    await worker.ended(6);
+    const [row] = await world.h.scratch.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE text LIKE '%keeps the key%'`;
+    const other = /\[ORGANIZATION_[0-9a-f]{16}\]/u.exec(row!.text)![0];
+    const calls = [callWritten('entity', { tag: org }), callWritten('entity', { tag: org, list: 'passages' }), callWritten('read', { doc: 'doc_none', page: 1 })];
+    const asked = async () => {
+        let steps = 0;
+        world.model.script = () => ({ text: JSON.stringify(calls[(steps += 1) - 1] ?? valuesWritten()) });
+        await world.searched(session, { question: QUESTION, spaces: [SPACE], want: 'reason', ...markOf([ORG]) });
+        const [masked, shown] = [world.model.attempts.at(-1)!.prompt, release.calls.at(-1)!.prompt];
+        const stepsOf = (prompt: string) => prompt.slice(prompt.indexOf('\nThe steps so far:') + 1).split('\n').filter((line) => /^(?:Step \d|Its reply)/u.test(line));
+        return { masked: stepsOf(masked), shown: stepsOf(shown), prompt: shown };
+    };
+    const apart = await asked();
+    assert.deepEqual(apart.shown, apart.masked.map((line) => line.split(org).join(ORG)), 'of no class: each step as it was, the name in its tag\'s place');
+    await asOneClass(world, PROJECT, [org, other]);
+    const { masked, shown, prompt } = await asked();
+    assert.ok(masked.some((line) => line.startsWith('Its reply: {"tag"') && line.includes(org) && line.includes(other)), 'the control: a masked step\'s reply ties the two');
+    assert.ok(prompt.includes(other) && prompt.includes(ORG) && !prompt.includes(org), 'the name shown, its other tag in its own row');
+    assert.deepEqual(shown.map((line) => line.slice(0, 20)), ['Step 1. Your call: {', 'Its reply: {"tag":"H', 'Step 2. Your call, l', 'Its reply, to the wh', 'Step 3. Your call: {', 'Its reply: {"error":'], JSON.stringify(shown));
+    const { places, places_total: placesTotal } = JSON.parse(shown[1]!.slice('Its reply: '.length)) as { readonly places: readonly unknown[]; readonly places_total: number };
+    assert.ok(!shown[1]!.includes(other) && places.length === 1 && placesTotal === 2, `who it is, without its other writing nor the document that writes it so, how many there are said: ${shown[1]}`);
+    const { passages, total } = JSON.parse(shown[3]!.slice('Its reply, to the whole call: '.length)) as { readonly passages: ReadonlyArray<{ readonly text: string }>; readonly total: number };
+    assert.equal(total, passages.length);
+    assert.deepEqual(passages.map(({ text }) => [text.includes(ORG), text.includes(other)]).sort(), [[false, true], [true, false]], 'the rows of both, no word of whose they are');
+});
+
 test('@lesson a name marked for a reason: the agent offered answer_with_values, its last answer the release, no tool after it, read as its model wrote it; a mark of no tag of the request unused and counted', WAITS, async (t) => {
     const { world, session, release } = await markedWorld(t, () => ({ answer: releaseWritten(`${ORG} signed it.`, [1]), json: true }));
     let steps = 0;

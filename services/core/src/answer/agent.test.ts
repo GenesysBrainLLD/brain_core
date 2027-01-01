@@ -1377,7 +1377,8 @@ function releasing(answer: 'released' | 'none') {
     const asked: Array<{ readonly prompt: string; readonly steps: number; readonly amountsAt?: number }> = [];
     const served = { member: { want: 'reason', reasoned: true, steps: 0, marksUnused: 0, released: { tags: [], restsOn: [], partialReads: [], unitsStatedTwice: [], handles: [] } },
         counts: { chat: 0, vectors: 0, masker: 0, steps: 0, toolCalls: 0 } } as const;
-    const release: Released = async ({ prompt, amountsAt }, _reads, steps) => {
+    const release: Released = async (asks, _reads, steps) => {
+        const { prompt, amountsAt } = asks();
         asked.push({ prompt, steps, ...(amountsAt === undefined ? {} : { amountsAt }) });
         return answer === 'released' ? served : null;
     };
@@ -1414,7 +1415,7 @@ test('@lesson the agent\'s release says where its thread stands in its prompt, w
         const model = scripted(() => ({ kind: 'values' }));
         const seen: Array<readonly { readonly from: number; readonly to: number }[] | undefined> = [];
         const prompts: string[] = [];
-        const release: Released = async ({ prompt, maskedAt }) => { prompts.push(prompt); seen.push(maskedAt); return null; };
+        const release: Released = async (asks) => { const { prompt, maskedAt } = asks(); prompts.push(prompt); seen.push(maskedAt); return null; };
         await runAgent(input({ model, tools: tools(), values: true, release, context }));
         const read = (seen[0] ?? []).map((part) => prompts[0]!.slice(part.from, part.to));
         assert.equal(read.length, parts, `${parts} parts said`);
@@ -1439,6 +1440,51 @@ test('@lesson a release\'s prompt holds none of the question\'s entities, whose 
     const [from, to] = [step.indexOf(`The question: ${CONTEXT.question}`), step.indexOf('The tools, each called as {"tool": its name, "call": its keys as one JSON object written as a text, "answer": null}:')];
     assert.ok(from > 0 && to > at, 'the fixture: where the first context stands');
     assert.deepEqual(last.slice(last.indexOf(step[from]!), last.indexOf('The steps so far:')), [...step.slice(from, at), ...step.slice(at + 3, to)], 'all the rest of it');
+});
+
+// @lesson -- red with the steps handed to a release whole (agent.ts, stepsReleased; releasedSteps.ts): beside the name in clear the provider reads, in the
+// reply to a step that asked who it is, which tag left in the prompt is another writing of it; red with a tag left in a step's own words passed by; red with a step that says nothing of that sort changed, or
+// placed elsewhere than its line, or one of which nothing stays standing there; with what is left out of a call said by nothing, so that its reply's counts read as another call's; and with the prompt of a request that leaves no such tag, or whose names
+// are not tied yet, composed otherwise than whole.
+test('@lesson a release\'s prompt holds each step with nothing that ties a name it shows to a tag that it leaves, and the rest of it to the byte; where it leaves none, the whole', async () => {
+    const other = '[PERSON_9f8e7d6c5b4a3928]', id = (tag: string) => tag.slice(tag.lastIndexOf('_') + 1, -1);
+    const [asks, rows] = [toolCall('entity', { tag: PERSON }), toolCall('entity', { tag: PERSON, list: 'passages' })];
+    const summary = { tag: PERSON, found: true, places: [{ document: DOC, passages: 1, records: 0 }], places_total: 1, roles: [], roles_total: 0, written_as_one_with: [{ tag: other, passages: 1, records: 0 }], note: 'TEST' };
+    const passages = { tag: PERSON, list: 'passages', total: 2, returned: 2, complete: true, passages: [{ document: DOC, passage: 1, text: `${PERSON} paid.` }, { document: DOC, passage: 2, text: `${other} keeps the key.` }] };
+    // Whom a tag that is left is: its summary, of which nothing stays, the number of its step passed by.
+    const theirs = { ...summary, tag: other, written_as_one_with: [] };
+    const steps = [recordsCall, asks, rows, answer(`${PERSON}, whom the memory also writes ${other}, paid.`, []), toolCall('read', { doc: DOC, page: 1 }), toolCall('entity', { tag: other })];
+    const model = scripted((_call, n) => steps[n - 1] ?? { kind: 'values' });
+    const composed: Array<{ readonly prompt: string; readonly written: ReadonlyArray<{ readonly at: number; readonly step: string }> }> = [];
+    const release: Released = async (asked) => {
+        const shown = (tags: readonly string[], identities: readonly string[]) => asked([{ tags, identities }]);
+        composed.push(...[asked(), shown([PERSON], [id(PERSON), id(other)]), shown([PERSON], [id(PERSON)]), shown([PERSON, other], [id(PERSON), id(other)])].map(({ prompt, written = [] }) => ({ prompt, written })));
+        return null;
+    };
+    await runAgent(input({ model, tools: tools((name, call) => (name !== 'entity' ? WHOLE_READ : call.tag === other ? theirs : call.list === undefined ? summary : passages)), values: true, release }));
+    const [whole, tied, alone, both] = composed as [typeof composed[0], typeof composed[0], typeof composed[0], typeof composed[0]];
+    assert.ok(alone === composed[2] && alone.prompt === whole.prompt && both.prompt === whole.prompt, 'none left: the whole');
+    const said = ({ prompt }: typeof whole) => { const lines = prompt.split('\n'); return lines.slice(lines.indexOf('The steps so far:') + 1, lines.findIndex((line) => line.startsWith('This is your last answer')) - 1); };
+    const reply = (value: unknown) => `Its reply: ${JSON.stringify(value)}`;
+    const [read, back] = [reply(WHOLE_READ), said(whole).find((line) => line.startsWith('It was sent back: '))!];
+    assert.deepEqual(said(whole), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply(summary), 'Step 3. Your call: ', reply(passages), 'Step 4. Your answer: ', back, 'Step 5. Your call: ', read, 'Step 6. Your call: ', reply(theirs)], 'the control');
+    const { note, ...kept } = summary, whole_ = (value: unknown) => `Its reply, to the whole call: ${JSON.stringify(value)}`;
+    assert.deepEqual(said(tied), ['Step 1. Your call: ', read, 'Step 2. Your call: ', reply({ ...kept, written_as_one_with: [], written_as_one_with_total: 1, note }),
+        'Step 3. Your call, left out here.', whole_({ total: 2, returned: 2, complete: true, passages: passages.passages }), 'Step 4. Your words, left out here.', back, 'Step 5. Your call: ', read]);
+    assert.deepEqual(tied.written.map(({ at }) => tied.prompt.slice(tied.prompt.lastIndexOf('\n', at - 1) + 1, at)), ['Step 1. Your call: ', 'Step 2. Your call: ', 'Step 5. Your call: '], 'each step its model wrote, that stays, at its place');
+    assert.deepEqual(tied.written.map(({ step }) => step), [0, 1, 4].map((n) => whole.written[n]!.step));
+    const [before, after] = [whole.prompt, tied.prompt].map((prompt) => [prompt.slice(0, prompt.indexOf('The steps so far:')), prompt.slice(prompt.indexOf('This is your last answer'))]);
+    assert.deepEqual(after, before, 'what stands before the steps and past them');
+    // Its other tag in a call alone, which the prompt holds sealed, at a place where nothing stands: a sum over both, which keeps its result.
+    const ofBoth = { op: 'sum', rows: { where: { contains_any: [PERSON, other] }, value: 'Amount' } };
+    const asked = scripted((_call, n) => (n === 1 ? toolCall('private', ofBoth) : { kind: 'values' })), sent: string[] = [];
+    await runAgent(input({ model: asked, tools: tools(() => WHOLE_READ), values: true, release: async (prompts) => {
+        sent.push(prompts().prompt, prompts([{ tags: [PERSON], identities: [id(PERSON), id(other)] }]).prompt);
+        return null;
+    } }));
+    const inPart = { tool: 'private', op: 'sum', rows: { where: { contains_any: [PERSON, '...'] }, value: 'Amount' } };
+    assert.deepEqual([sent[0]!.includes(other), ...sent.map((prompt) => said({ prompt, written: [] }))], [false, ['Step 1. Your call: ', read],
+        [`Step 1. Your call, "..." where a part of it is left out: ${JSON.stringify(inPart)}`, whole_(WHOLE_READ)]], 'the call without it, the reply whole');
 });
 
 // @lesson -- red with the agent ending where its release ties no name, or offering it again (agent.ts, runAgent): the request answers no

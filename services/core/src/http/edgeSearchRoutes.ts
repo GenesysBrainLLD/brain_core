@@ -181,7 +181,7 @@ export function createEdgeSearchRoutes(options: EdgeSearchRoutesOptions): { read
             if (!isVector(vector)) return noVector(vector);
             const db = database.forRequest(signal, timeLeft);
             const searched = { reader: { kind: 'subject', subject: ticket.sub } as const, scope: { projectId: ticket.ws, clusterIds: ticket.sps }, filters: filtersOf(body) };
-            const search = { ...searched, question: body.question, vector, embeddingModel: options.embeddingModel, generation: ticket.rg, nameKeys: body.nameKeys, day: dayAt(now()) };
+            const search = { ...searched, ...(body.clear === null ? {} : { leaves: body.clear }), question: body.question, vector, embeddingModel: options.embeddingModel, generation: ticket.rg, nameKeys: body.nameKeys, day: dayAt(now()) };
             const limit = Math.min(body.limit ?? ANSWER_K, ANSWER_K);
             // Who the clear is released to: the edge credential the ticket names, its audience and an MCP host's client.
             const recipient = { kind: 'edge', credential: ticket.cred, audience: ticket.aud, hostClient: ticket.cl } as const;

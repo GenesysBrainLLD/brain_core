@@ -119,7 +119,8 @@ export const OPENED_TOOLS = frozen({
             + '"reread" where the classes moved since. Names and words are written in clear where '
             + 'the memory holds them masked: "participant" and "mentions" a name, or a tag as a reply writes it; a role; the values of "field", '
             + '"contains", "contains_any" and "cell", and a column\'s name. The masker masks them as it masks a question, the value of a field or of a '
-            + 'column as its rows write it, and the core reads the call masked. A type\'s name, a field\'s as "field" and "contains" key it, and any other name of "where" pass where the catalog holds them -- '
+            + 'column as its rows write it, and the core reads the call masked. A filter asks its value one way, by the word or by its tag, and misses '
+            + 'the rows that hold it the other way: for a count that must be whole, read the type\'s records without it. A type\'s name, a field\'s as "field" and "contains" key it, and any other name of "where" pass where the catalog holds them -- '
             + 'a type of it or "table_line", the type\'s own fields --, and a call naming any other is refused by the tool naming the member it stands '
             + 'in and listing the catalog, never the name; a document\'s id, a number, a day and a cursor pass as written, each held to its form first.',
         roundTrips: `${GATE}, the catalog's names among what it carries; a page of a type's units 3 statements and 6 round trips, the tool's 2 `
@@ -150,7 +151,8 @@ export const OPENED_TOOLS = frozen({
                 },
                 description: 'The filters. A type\'s: "doc" (documents\' ids), "participant" and "mentions" (a name or a tag), "role", "field" ({a field: its '
                     + 'value in front, or a key\'s}), "contains" ({a field: a part of it}), "held_in", "event_in", "document_in", "role_in" (a day "YYYY-MM-DD" '
-                    + 'or ["YYYY-MM-DD", "YYYY-MM-DD"]). '
+                    + 'or ["YYYY-MM-DD", "YYYY-MM-DD"]). "field" and "contains" ask a value one way, by the word or by its tag: for a count that must be '
+                    + 'whole, read the type without them. '
                     + 'The lines\': "doc", "page", "table" (numbers), "contains" (words every line holds), "contains_any" (words one of which it holds), "cell" '
                     + '({a column\'s name: the text its cell holds}). Any other name is a field\'s, which the tool names.',
             },

@@ -119,7 +119,8 @@ test('@lesson a page\'s entries travel from its held request to its unit at its 
     await firstStage(w, written);
     assert.deepEqual(await unitsOf(w.projectId), [{ page: 1, memoryId: null, typeName: null, entries: [...vocabulary].sort(), ids: ['a1'.repeat(8), 'b2'.repeat(8)] }]);
     const counted = await countsHold(w.projectId, 'after the first stage');
-    assert.deepEqual(await writerSummary(w), summaryOf(new Map([...counted].filter(([v]) => v.length === 21)), new Map([...counted].filter(([v]) => v.length === 16))));
+    const both = new Map((['a1', 'b2'] as const).map((byte) => [byte.repeat(8), 'PERSON'] as const));
+    assert.deepEqual(await writerSummary(w), summaryOf(new Map([...counted].filter(([v]) => v.length === 21)), new Map([...counted].filter(([v]) => v.length === 16)), both));
     assert.ok(vocabulary.every((e) => counted.get(e) === 1), 'each entry shown once');
 });
 
@@ -572,8 +573,8 @@ test('@lesson an erasure that rewrites a version of the catalog whose text held 
 
 // @lesson -- red with the summary ranked by its counts alone, its one-word entries not first, or the records' keys' in the phrases' room, which a
 // project's pages fill; with the least shown first; with the code-unit order of the server's collation; and with no bound: the summary is
-// summaryOf's, read in one statement.
-test('@lesson the summary is summaryOf over the counts, read in one statement: one-word entries first, the records\' keys\' in a room of their own and in what the phrases leave of theirs, those of a value first, then the most shown, then by code unit, each list cut at its bound', WAITS, async () => {
+// summaryOf's, read in one statement. Red with the type of the names' first 2,048 told alone (vocabularySummary.ts, `types`), or a letter beside another id.
+test('@lesson the summary is summaryOf over the counts, read in one statement: one-word entries first, the records\' keys\' in a room of their own and in what the phrases leave of theirs, those of a value first, then the most shown, then by code unit, each list cut at its bound, and beside every id the type of a name that the registry holds', WAITS, async () => {
     const w = await stageWorld(s);
     const document = (n: number) => ({ documentId: `doc_${hex(16)}`, sourceDoc: `mem_${inClientForm(hex(16))}`, n });
     const docs = [document(1), document(2), document(3)];
@@ -598,6 +599,15 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
     const entries = new Map([...counted].filter(([v]) => v.length === 21));
     const idCounts = new Map([...counted].filter(([v]) => v.length === 16));
     assert.deepEqual(summary, summaryOf(entries, idCounts));
+    // Of the ids that the registry holds, a name's letter is its type's, whatever the mark of one born of its parts; a value's says nothing.
+    const types = ['PERSON', 'ORGANIZATION', 'LOCATION'] as const, [person, mail, place] = ids(1) as [string, string, string], names = new Map([[person, 'PERSON'], [place, 'LOCATION']] as const);
+    const registered = (rows: ReadonlyArray<readonly [string, string, string]>) => s.sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment, parts_only)
+        SELECT ${w.projectId}, i.id, i.class, i.type, i.id || pg_catalog.repeat('0', 48), i.type = 'LOCATION' FROM ROWS FROM (pg_catalog.unnest(${rows.map(([id]) => id)}::text[]),
+            pg_catalog.unnest(${rows.map(([, of]) => of)}::text[]), pg_catalog.unnest(${rows.map(([, , type]) => type)}::text[])) AS i(id, class, type)`;
+    await registered([...[...names].map(([id, type]) => [id, 'name', type] as const), [mail, 'email', 'EMAIL']]);
+    const typed = await writerSummary(w);
+    assert.deepEqual(typed, summaryOf(entries, idCounts, names));
+    assert.deepEqual(typed.types, 'P-L', 'the control: a person, a value, a place');
     assert.ok(summary.entries.indexOf(words(1)) < summary.entries.indexOf(words(2)), 'the control: one word before two');
     assert.deepEqual(summary.keys, [...keys.toSorted(), ...fields], 'the control: the keys\' apart, by code unit where every unit shows them');
     // More keys' than their own room holds, where the phrases leave of theirs: all there, those of no value last, however many units show them.
@@ -619,11 +629,14 @@ test('@lesson the summary is summaryOf over the counts, read in one statement: o
         await s.sql`INSERT INTO core.vocabulary_units (project_id, document_id, page, ids, audience_space, audience_owner_kind, audience_owner_id, audience_published)
             VALUES (${w.projectId}, ${docs[1]!.documentId}, ${2 + at / 512}, ${idsMany.slice(at, at + 512)}::text[], ${w.clusterId}, 'subject', ${w.writer}, false)`;
     }
+    // Every third of them a name past the names' bound, the last ones among them: each told its type all the same.
+    const more = idsMany.filter((id, i) => i % 3 === 0 && !ids(1).includes(id)).map((id, i) => [id, types[i % 3]!] as const);
+    await registered(more.map(([id, type]) => [id, 'name', type] as const));
     const full = await countsHold(w.projectId, 'past the bounds');
     const cut = await writerSummary(w);
     assert.deepEqual([cut.keys.length, cut.keys.slice(0, keys.length), cut.keys.at(-1)], [VOCABULARY_MOST_KEYS, keys.toSorted(), keysMany[VOCABULARY_MOST_KEYS - keys.length - 1]], 'the pages\' words push no key\'s entry out of their room, nor do other keys\' the most shown');
-    assert.deepEqual(cut, summaryOf(new Map([...full].filter(([v]) => v.length === 21)), new Map([...full].filter(([v]) => v.length === 16))));
-    assert.deepEqual([cut.entries.length, cut.ids.length], [VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS], 'each list at its bound');
+    assert.deepEqual(cut, summaryOf(new Map([...full].filter(([v]) => v.length === 21)), new Map([...full].filter(([v]) => v.length === 16)), new Map([...names, ...more])));
+    assert.deepEqual([cut.entries.length, cut.ids.length, cut.types.length], [VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS, VOCABULARY_MOST_IDS], 'each list at its bound');
 });
 
 // @lesson -- red with the summary's read failing as the driver's error (vocabularySummary.ts): the search's routes could not tell a

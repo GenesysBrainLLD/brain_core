@@ -714,7 +714,7 @@ export type ViewCounts = ReadonlyMap<string, number>;
 export type CountsOf = (exchange: Exchange) => ViewCounts | string | undefined;
 
 /** The summary a body carries, where it carries one, of the wire's shape (packages/masker-wire): a tool's call that masks nothing is handed none. */
-type Summary = { readonly entries: readonly string[]; readonly keys: readonly string[]; readonly ids: readonly string[] };
+type Summary = { readonly entries: readonly string[]; readonly keys: readonly string[]; readonly ids: readonly string[]; readonly types: string };
 const summaryIn = (body: Buffer): Summary | null => {
     try {
         const vocabulary = (JSON.parse(body.toString('utf8')) as { vocabulary?: unknown }).vocabulary;
@@ -726,22 +726,23 @@ const summaryIn = (body: Buffer): Summary | null => {
 
 /**
  * A summary read by the rule that orders it (vocabularySummary.ts), proven on the view's counts read beside it: its ids in ranks, each the
- * run of ids one count of units shows, its units, place and width kept and its ids each world's own -- one identity's at every place --, so
- * that ids that tie are the set their bytes order. Counts that do not give the summary as written throw: the lesson's fault, no parting.
+ * run of ids one count of units shows, its units, place and width kept, how many of its ids are of each letter, and its ids each world's own -- one
+ * identity's at every place --, so that ids that tie are the set their bytes order. Counts that do not give the summary as written throw: the lesson's fault, no parting.
  */
 function summaryRead(read: unknown, summary: Summary, counts: ViewCounts | string | undefined, target: string): unknown {
     if (counts === undefined || typeof counts === 'string') throw new Error(`a summary at ${target} without its view's counts: ${counts ?? 'none read beside it'}`);
     const kept = (entry: boolean) => new Map([...counts].filter(([value]) => (value.length === VOCABULARY_ENTRY_LENGTH) === entry));
-    const given = summaryOf(kept(true), kept(false));
-    if (JSON.stringify(given) !== JSON.stringify({ entries: summary.entries, keys: summary.keys, ids: summary.ids })) {
+    const { types: _, ...given } = summaryOf(kept(true), kept(false));
+    if (JSON.stringify(given) !== JSON.stringify({ entries: summary.entries, keys: summary.keys, ids: summary.ids }) || summary.types.length !== summary.ids.length) {
         throw new Error(`a summary at ${target} its view's counts do not give: ${JSON.stringify({ ids: summary.ids, given: given.ids })}`);
     }
-    const ranks: Array<{ readonly units: number; readonly ids: string[] }> = [];
-    for (const id of summary.ids) {
+    const ranks: Array<{ readonly units: number; readonly ids: string[]; letters: string }> = [];
+    summary.ids.forEach((id, at) => {
         const units = counts.get(id)!;
-        if (ranks.at(-1)?.units === units) ranks.at(-1)!.ids.push(id);
-        else ranks.push({ units, ids: [id] });
-    }
+        if (ranks.at(-1)?.units !== units) ranks.push({ units, ids: [], letters: '' });
+        ranks.at(-1)!.ids.push(id);
+        ranks.at(-1)!.letters = [...ranks.at(-1)!.letters, summary.types[at]!].sort().join('');
+    });
     const { json } = read as { readonly json: { readonly vocabulary: { readonly entries: unknown; readonly keys: unknown } } };
     return { ...(read as object), json: { ...json, vocabulary: { entries: json.vocabulary.entries, keys: json.vocabulary.keys, ranks } } };
 }

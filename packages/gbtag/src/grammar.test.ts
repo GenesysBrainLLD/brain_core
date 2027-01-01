@@ -4,7 +4,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIER12_TYPES, TIER3_TYPES, cardTag, parseTags, tagAt, tier12Tag, tier3Tag } from './grammar.ts';
+import { escapeLiterals } from './escape.ts';
+import { CARD_OPENS, REDACTED, TIER12_TYPES, TIER3_TYPES, VALUE_HIDDEN_ANYWHERE, cardTag, oneWriting, parseTags, tagAt, tier12Tag, tier3Tag } from './grammar.ts';
 
 const ID = 'c3178abc5bb4c827';
 const NS = '051bdf696870ec9e';
@@ -51,6 +52,26 @@ test('a tag is found wherever its bracket is, next to other brackets or text', (
     assert.equal(tagAt(`ab${tag}`, 2)?.kind, 'tier12');
     assert.equal(tagAt(`ab${tag}`, 1), null);
     assert.deepEqual(parseTags('[A_1][B_2][CARD_*1234]').map((t) => t.kind), ['card']);
+});
+
+// @lesson -- red with a name's tag kept by its type (oneWriting), another kind's tag read as a name's, or what is no tag changed.
+test('@lesson a text with each name in one writing: a name\'s tag the same under its three types and another\'s under any, in a form that no tag has; every other tag, and what looks like one, as it is', () => {
+    const [person, firm, place] = (['PERSON', 'ORGANIZATION', 'LOCATION'] as const).map((type) => oneWriting(`Rent of ${tier12Tag(type, ID)}, paid.`));
+    assert.deepEqual([firm, place, parseTags(person!)], [person, person, []]);
+    assert.notEqual(oneWriting(tier12Tag('PERSON', ID)), oneWriting(tier12Tag('PERSON', NS)));
+    for (const text of ['', 'Rent, paid.', tier12Tag('EMAIL', ID), tier3Tag('AMOUNT', NS, 3), cardTag('1234'), REDACTED, `[PERSON_${ID}`, `[PERSON_${ID}_1]`, `[person_${ID}]`]) assert.equal(oneWriting(text), text);
+    assert.equal(oneWriting(oneWriting(tier12Tag('PERSON', ID))), oneWriting(tier12Tag('PERSON', ID)));
+});
+
+// @lesson -- red with a kind of tag left out of what stands for a value hidden, a card, which shows its last digits, taken for one of them, or a text of a user's own.
+test('@lesson what stands in a masked text for a value and shows nothing of it is each stored tag, whole, a card not, nor REDACTED, which a reader reads as it is; and nothing that a user writes, a tag\'s form among it, once escaped', () => {
+    const shown = (text: string) => text.replace(new RegExp(VALUE_HIDDEN_ANYWHERE, 'gu'), '<>');
+    const tags = [...TIER12_TYPES.map((type) => tier12Tag(type, ID)), ...TIER3_TYPES.flatMap((type) => [tier3Tag(type, NS, 1), tier3Tag(type, NS, 999_999)])];
+    for (const tag of tags) assert.equal(shown(`x${tag}${tag}y`), 'x<><>y', tag);
+    const card = cardTag('1234');
+    assert.deepEqual([shown(`x${card}y`), card.startsWith(CARD_OPENS), card.slice(CARD_OPENS.length)], [`x${card}y`, true, '1234]']);
+    const own = ['', 'Rent [draft]', '[12]', '[ada]', '[A 1]', '[redacted]', REDACTED, ...tags, card, '[AMOUNT_1]', '[REF_2026]', '[A_]', `[PERSON_${ID}`, `[PERSON_${ID}_1]`].map(escapeLiterals);
+    for (const text of own) assert.deepEqual([shown(text), oneWriting(text), text.includes(CARD_OPENS), /\[(?:PERSON|ORGANIZATION|LOCATION)_/u.test(text)], [text, text, false, false], text);
 });
 
 test('the builders refuse what the format does not write', () => {

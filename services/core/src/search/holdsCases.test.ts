@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { delegatedNamespace, spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
-import { REDACTED } from '../../../../packages/gbtag/src/index.ts';
+import { REDACTED, oneWriting } from '../../../../packages/gbtag/src/index.ts';
 import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { erasePersonRows, NOTHING_FOUND } from '../repositories/storeErasure.ts';
@@ -1782,7 +1782,7 @@ async function worldOf(c: HoldsCase, n: number) {
                         .map((f) => [f, r.wrong?.[f] === undefined || r.wrong[f] === null ? null : amountOf(r.wrong[f]!)])) : null;
                 const memoryId = md5(`${c.name}/${r.id}`);
                 const content = `${r.type} ${JSON.stringify(fields)}`;
-                const tags = [...new Set(`${content} ${JSON.stringify(key)}`.match(TAGS) ?? [])].sort();
+                const tags = [...new Set(`${content} ${JSON.stringify([key, marks])}`.match(TAGS) ?? [])].sort();
                 const ns = memoryId.slice(-16);
                 await tx`INSERT INTO core.tier3_namespaces ${tx({ project_id: project, ns, owner_kind: 'family', cluster_id: SPACE, memory_id: memoryId, masked_by: 'TEST' })}`;
                 await tx`INSERT INTO core.memories ${tx({ project_id: project, cluster_id: SPACE, memory_id: memoryId, owner_kind: d.owner.ownerKind, owner_id: d.owner.ownerId,
@@ -2032,14 +2032,14 @@ async function followed(c: HoldsCase, docs: ReadonlyMap<string, { readonly id: s
 const daysOf = (c: HoldsCase, m: Memory, records: readonly Rec[]): string[] => [m.stated, ...m.covers ?? [],
     ...records.flatMap((r) => (periodOf(r, fieldsOf(r), m) ?? '').match(/\d{4}-\d{2}-\d{2}/gu) ?? [])];
 /**
- * What a unit's row says that no memory told says (`told`): the unit's words, by a statement of the unit; a value, by one that gives it in its field; a day,
+ * What a unit's row says that no memory told says (`told`): the unit's words, by a statement of the unit; a value, by one that gives it in its field, a name by any tag of it; a day,
  * by a memory whose own it is or whose records state it, the last a value held on by one of the day after; none of a window's own ends.
  */
 function unsaid(c: HoldsCase, type: string, row: UnitRow, told: ReadonlySet<string>, window?: readonly [string, string]): string[] {
     const wordsOf = (words: unknown) => rootedIn(c)(JSON.stringify(sortedKeys(words)));
     const of = c.records.filter((r) => told.has(r.memory) && r.type === type && (row.unit === null || wordsOf(unitKeyOf(r, fieldsOf(r))?.[2]) === wordsOf(row.unit)));
     const said = c.memories.filter((m) => told.has(m.id)).flatMap((m) => daysOf(c, m, of.filter((r) => r.memory === m.id)));
-    const gives = (field: string, value: string) => (field === '_state' ? of.length > 0 : of.some((r) => fieldsOf(r)[field] === value));
+    const gives = (field: string, value: string) => (field === '_state' ? of.length > 0 : of.some((r) => oneWriting(String(fieldsOf(r)[field] ?? '')) === oneWriting(value)));
     const day = (of: string, which: string | null | undefined, days: readonly string[] = said) => (which === null || which === undefined || days.includes(which) ? [] : [`${of} ${which}`]);
     return [
         ...(of.length > 0 ? [] : [`the words ${JSON.stringify(row.unit)}`]),
@@ -2223,6 +2223,69 @@ CASES.forEach((c, n) => {
         // What a model's reply shows of the case, whichever tool shows it, is said by a memory the reply is told of: no answer outlives what it gives.
         assert.deepEqual(await outliving(c, project, recordOf, docs), [], 'each thing shown said by a memory told');
     });
+});
+
+/** The kinds of name that a card's line, a sentence and a page may read one name as, by turns as a case's records come. */
+const KINDS = ['LOCATION', 'ORGANIZATION', 'PERSON'] as const;
+/** The case with each value of words, and each found wrong, a name's tag: under the kind of its record's turn, or of one kind for all. */
+function namedCase(c: HoldsCase, turn: (at: number) => number): HoldsCase {
+    const words = (r: Rec) => new Set(CONTRACTS.get(r.type)!.fields.filter((f) => f.type === 'string' || f.type === 'entity').map((f) => f.name));
+    const named = (value: string, at: number) => `[${KINDS[turn(at) % KINDS.length]!}_${md5(`value/${value}`).slice(0, 16)}]`;
+    const under = <V extends string | null>(values: Readonly<Record<string, V>>, r: Rec, at: number) => Object.fromEntries(Object.entries(values)
+        .map(([field, value]) => [field, value === null || !words(r).has(field) || /\[/u.test(value) ? value : named(value, at)])) as Record<string, V>;
+    return { ...c, records: c.records.map((r, at) => ({ ...r, values: under(r.values, r, at), ...(r.wrong === undefined ? {} : { wrong: under(r.wrong, r, at) }) })) };
+}
+
+/** Whether two records of a case give one value, or find one wrong that the other gives. */
+const saysAgain = (c: HoldsCase): boolean => {
+    const all = c.records.flatMap((r) => [...new Set([...Object.values(r.values), ...Object.values(r.wrong ?? {})].filter((value) => value !== null))]);
+    return new Set(all).size < all.length;
+};
+/** The case as it is written, then, where it says a value again, with its values names that its records write by one tag or another of theirs, by turns: what it is expected to say, it says of both. */
+const asWrittenAndNamed = (c: HoldsCase): ReadonlyArray<readonly [HoldsCase, string]> => [[c, c.name], ...(saysAgain(c) ? [[namedCase(c, (at) => at), `${c.name}, its values names`] as const] : [])];
+/** Cases that say a value again after another: changed back, ended, corrected, planned, replaced, in a ring. */
+const SAID_AGAIN = ['a-b-a', 'correction-names-only-the-wrong-value', 'correction-of-a-past-value', 'year-report-after-the-move', 'undo-of-an-undo',
+    'lesson: a covered period whose value a correction finds wrong proves the right value: the same value as one attested before it, it closes nothing',
+    'lesson: a correction finds wrong nothing stated after it: a later replacement of its wrong value holds',
+    'moved: a value a later word dated back: what holds now told by the word that dates it', 'moved: by a correction of one field',
+    'moved: a value a correction found wrong, which a plan says again: never held', 'moved: a value ended and planned to come back: the day it ended',
+    'ring: once a ring is found its statements find each other wrong no more, in the rounds after too', 'ring: in a field that holds a ring, one that corrections alone make is one too'];
+
+// @lesson -- red with any comparison of two statements' values made by a name's tag (storeReads.ts, frontOfUnit's values and those found wrong, writesSame): two that say
+// one thing under two tags of it are told as two, as one that took the other's place, or with no word of who said the day that the first held from.
+test('@lesson a case whose values are names is read alike whichever of its tags each record writes a name by: its units, over a window too, their histories, the nearest records and a search\'s rows, what a model is told beside them and of whom', async () => {
+    const cases = CASES.filter((c) => SAID_AGAIN.includes(c.name));
+    assert.deepEqual([cases.length, cases.every(saysAgain)], [SAID_AGAIN.length, true], 'the control: each says a value again');
+    let differ = 0;
+    const read = async (c: HoldsCase, { project, recordOf }: Awaited<ReturnType<typeof worldOf>>) => {
+        const store = readOf(c, project), now = () => Date.parse(`${c.day}T12:00:00Z`), days = c.memories.map((m) => m.stated).sort();
+        // A tool's reply to the model, with every fragment and version it is told of.
+        const forModel = async (ask: (options: ToolOptions) => Promise<unknown>) => { const told: string[] = [];
+            return [await ask({ now, forModel: true, onShown: (fragments) => { told.push(...fragments.map((one) => JSON.stringify(one))); }, onVersions: (versions) => { told.push(...versions.map((one) => JSON.stringify(one))); } }), told.sort()]; };
+        const units = [...new Set(c.records.map((r) => r.type))].flatMap((type) => [{}, { held_in: [days[0]!, days.at(-1)!] }].map((where) => forModel((options) => records(s.db, store, { type, where }, options))));
+        const histories = [...recordOf.keys()].slice(0, 2).map(async (record) => { const reply = await forModel((options) => unitHistory(s.db, store, { record: [SPACE, record] }, options));
+            return [reply, 'error' in (reply[0] as object) ? null : (await readUnitHistory(s.db, { ...store, saidIn: true, day: c.day, record: [SPACE, record], rows: RECORDS_PAGE })).statements.map((one) => [one.saidIn, one.marksIn])]; });
+        const found = searchPassages(s.db, { ...store, question: c.memories.map((m) => `${m.text ?? `The memory ${m.id}.`} ${m.body ?? ''}`).join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day, forModel: true })
+            .then((rows) => rows.map((row) => [modelRowOf(row), foundFragments([row])]));
+        const text = JSON.stringify(await Promise.all([...units, ...histories, forModel((options) => recordSearch(s.db, store, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options)), found])).replaceAll(project, 'the project');
+        return { text: oneWriting(text), kinds: new Set(KINDS.filter((kind) => text.includes(`[${kind}_`))).size };
+    };
+    // Each world written after the one before, since a Space's own tables are made with it; their reads beside each other.
+    const queue: Array<readonly [string, readonly [HoldsCase, Awaited<ReturnType<typeof worldOf>>], readonly [HoldsCase, Awaited<ReturnType<typeof worldOf>>]]> = [];
+    for (const [n, c] of cases.entries()) {
+        const [one, turns] = [namedCase(c, () => 1), namedCase(c, (at) => at)];
+        queue.push([c.name, [one, await worldOf(one, 100_000 + 2 * n)], [turns, await worldOf(turns, 100_001 + 2 * n)]]);
+    }
+    const apart: Array<readonly [string, string, string]> = [];
+    await Promise.all(Array.from({ length: 4 }, async () => {
+        for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+            const [name, first, second] = next, [one, turns] = await Promise.all([read(...first), read(...second)]);
+            if (turns.text !== one.text) apart.push([name, one.text, turns.text]);
+            differ += +(turns.kinds > 1);
+        }
+    }));
+    assert.deepEqual(apart.map(([name]) => name), [], JSON.stringify(apart[0]));
+    assert.ok(differ >= 8, `the control: ${differ} cases whose replies write names by more than one kind`);
 });
 
 test('@lesson a person\'s erasure leaves the read nothing of her: a statement whose key held her stands alone, proving nothing of what it ended', async () => {
@@ -3445,7 +3508,8 @@ test('@lesson of worlds drawn at random, no row of any tool shows what no memory
 
 // @lesson -- red with what a unit's row says beside the records it names followed by no statement that says it (storeReads.ts, frontOfUnit's `toldOf`, `heldBy`;
 // search/tools.ts, records): the day a value holds since or is attested until, the day the front next changes, a value of a window asked and the days it held
-// there, the unit's words -- an answer that gives one outlives its statement --; or with more of them told than give it, statements that a row shows nothing of.
+// there, the unit's words -- an answer that gives one outlives its statement --; or with more of them told than give it, statements that a row shows nothing of. And red with
+// the statement that gives a value looked for by the tag that it writes a name by.
 test('@lesson the records tool is told, beside the records a row names, one statement of each thing the row says that none of them does -- since when and until when a value holds, the next change, each value of a window by those that held it and the word that closed it, the unit\'s words, what closed, found wrong or challenges a record its lists name --, and of no other', async () => {
     const H = PIER_C;
     // Five values from February on, each closing the one before: the last in front, three more in the row's places of the newest, and the first of them, which
@@ -3548,9 +3612,9 @@ test('@lesson the records tool is told, beside the records a row names, one stat
             fact('mn', '2040-06-15', 40, { status: 'to come' }, ['2040-08-15', null], {}, { kind: 'changes' })], []],
         ['the next change, by a memory that takes a statement\'s place on a day to come', [open('m1', '01', 1), [said('m2', H, '2040-08-15', 2, 'It moves then.', { replaces: { memory: 'm1', because: 'changed' } })] as const], ['m2']],
     ];
-    for (const [n, [name, facts, beside, window, type = 'survey_item']] of cases.entries()) {
-        const c: HoldsCase = { name: `what a row says beside its records: ${name}`, reader: 'r', day: '2040-07-01', expect: {}, memories: facts.map(([memory]) => memory), records: facts.flatMap(([, ...records]) => records) };
-        const { project, docs, recordOf } = await worldOf(c, 9 * CASES.length + 100 + n);
+    for (const [n, [of, facts, beside, window, type = 'survey_item']] of cases.entries()) for (const [k, [c, name]] of asWrittenAndNamed({ name: `what a row says beside its records: ${of}`, reader: 'r', day: '2040-07-01', expect: {},
+        memories: facts.map(([memory]) => memory), records: facts.flatMap(([, ...records]) => records) }).entries()) {
+        const { project, docs, recordOf } = await worldOf(c, 9 * CASES.length + 100 + n + k * 200_000);
         const { reply, told, named } = await followed(c, docs, recordOf, (options) => records(s.db, readOf(c, project), { type, ...(window === undefined ? {} : { where: { held_in: window } }) }, options));
         const row = (reply as RecordsReply).rows[0]!;
         assert.deepEqual([(reply as RecordsReply).rows.length, unsaid(c, type, row, told, window)], [1, []], `${name}: ${JSON.stringify(row)}`);
@@ -3625,7 +3689,7 @@ test('@lesson a page of a unit\'s history is told of the record asked, whose wor
 
 // @lesson -- red with a mark that a record's own words do not say told of no memory that says it, by a unit's history, by a list, by the records nearest a question or by a search's
 // row (storeReads.ts, frontOfUnit's `begun`, `stood` and `over`; markOf; displacementsOf's `valueIn` and `moved`), an answer that gives it outliving that memory; or told of one that says
-// none of it; or with a value a line gives told in no write of its record.
+// none of it; or with a value a line gives told in no write of its record; or, of a name, by the tag that its row writes it by alone.
 test('@lesson each statement of a unit\'s history, each record of a list or nearest a question, and each row of a search is told of what says its marks where its own words do not, and of no other', async () => {
     const [H, state] = [PIER_C, { type: 'survey_note' }];
     // One writer's value, and another's change of it with no mandate to close it.
@@ -3643,10 +3707,17 @@ test('@lesson each statement of a unit\'s history, each record of a list or near
         ['the day a covered period holds from, by the change within it', [fact('d1', '2040-01-05', 1, { status: 'shut' }, undefined, { said: false, covers: ['2040-01-01', '2041-01-01'] }), fact('m0', '2040-01-01', 2, { status: 'open' }, ['2040-01-01', null]),
             fact('m2', '2040-03-01', 3, { status: 'shut' }, ['2040-03-01', null], {}, { kind: 'changes' })],
             { d1: 'd1 m2', m0: 'm0 m2', m2: 'm2' }, { d1: 'd1', m0: 'm0 m2', m2: 'm2' }, { d1: 'd1', m0: 'm0 m2', m2: 'm2' }],
+        ['the same, by the change to its value, said again since, not by another\'s value of that day', [fact('d1', '2040-01-05', 1, { status: 'shut' }, undefined, { said: false, covers: ['2040-01-01', '2041-01-01'] }), fact('m0', '2040-01-01', 2, { status: 'open' }, ['2040-01-01', null]),
+            fact('m2', '2040-03-01', 3, { status: 'shut' }, ['2040-03-01', null], {}, { kind: 'changes' }), fact('m3', '2040-03-02', 4, { status: 'mended' }, ['2040-03-01', null], { writer: PIER_A }), fact('m4', '2040-04-01', 5, { status: 'shut' }, ['2040-04-01', null])],
+            { d1: 'd1 m2', m0: 'm0 m3', m2: 'm2', m3: 'm3 m4', m4: 'm4' }, { d1: 'd1', m0: 'm0 m2 m3', m2: 'm2', m3: 'm2 m3 m4', m4: 'm4' }, { d1: 'd1', m0: 'm0 m3 m4', m2: 'm2', m3: 'm3 m4', m4: 'm4' }],
         ['the value of a challenger found wrong, by what took its place, closed since', [...challenged, fact('m3', '2040-01-08', 3, { status: 'mended' }, undefined, { writer: PIER_B, replaces: { memory: 'm2', because: 'wrong' } }, state),
             fact('m4', '2040-01-12', 4, { status: 'sold' }, undefined, { writer: PIER_B }, { ...state, kind: 'changes' })],
             { m1: 'm1 m2 m3 m4', m2: 'm1 m2 m3', m3: 'm2 m3 m4', m4: 'm1 m4' }, { m1: 'm1 m2 m3 m4', m2: 'm1 m2 m3 m4', m3: 'm1 m3 m4', m4: 'm1 m4' },
             { m1: 'm1 m2 m3 m4', m2: 'm1 m2 m3 m4', m3: 'm1 m3 m4', m4: 'm1 m4' }],
+        ['the value of a challenger found wrong, by what took its place, not by one that gives it again', [...challenged, fact('m3', '2040-01-08', 3, { status: 'mended' }, undefined, { writer: PIER_B, replaces: { memory: 'm2', because: 'wrong' } }, state),
+            fact('m4', '2040-01-12', 4, { status: 'sold' }, undefined, { writer: PIER_B }, { ...state, kind: 'changes' }), fact('m5', '2040-01-16', 5, { status: 'mended' }, undefined, { writer: PIER_B }, { ...state, kind: 'changes' })],
+            { m1: 'm1 m2 m3 m5', m2: 'm1 m2 m3', m3: 'm2 m3 m4', m4: 'm4 m5', m5: 'm1 m5' }, { m1: 'm1 m2 m3 m5', m2: 'm1 m2 m3 m5', m3: 'm3 m4', m4: 'm1 m4 m5', m5: 'm1 m5' },
+            { m1: 'm1 m2 m3 m5', m2: 'm1 m2 m3 m4 m5', m3: 'm1 m3 m4 m5', m4: 'm1 m4 m5', m5: 'm1 m5' }],
         ['the same corrected twice, by the correction that holds, not by the one that closed it', [...challenged, fact('m3', '2040-01-08', 3, { status: 'mended' }, undefined, { writer: PIER_B }, { ...state, kind: 'corrects', wrong: { status: 'shut' } }),
             fact('m4', '2040-01-10', 4, { status: 'sold' }, undefined, { writer: PIER_B }, { ...state, kind: 'corrects', wrong: { status: 'mended' } }), fact('m5', '2040-01-12', 5, { status: 'let' }, undefined, { writer: PIER_B }, { ...state, kind: 'changes' })],
             { m1: 'm1 m2 m4 m5', m2: 'm1 m2 m3', m3: 'm3 m4', m4: 'm2 m4 m5', m5: 'm1 m5' }, { m1: 'm1 m2 m4 m5', m2: 'm1 m2 m3 m5', m3: 'm1 m3 m4 m5', m4: 'm1 m4 m5', m5: 'm1 m5' },
@@ -3668,9 +3739,9 @@ test('@lesson each statement of a unit\'s history, each record of a list or near
         ['nothing of an occurrence one report of which was found wrong', [reported('m1', PIER_A, '2040-01-05', 1), reported('m2', PIER_B, '2040-01-06', 2), instead('m3', PIER_B, '2040-01-15', 3, 'm2', 'wrong')],
             { m1: 'm1', m2: 'm2 m3' }, { m1: 'm1', m2: 'm2 m3' }, { m1: 'm1', m2: 'm2 m3', m3: 'm3' }],
     ];
-    for (const [n, [name, facts, history, listed, found]] of cases.entries()) {
-        const c: HoldsCase = { name: `what marks a statement: ${name}`, reader: 'r', day: '2040-07-01', expect: {}, memories: facts.map(([memory]) => memory), records: facts.flatMap(([, ...records]) => records) };
-        const { project, docs, recordOf } = await worldOf(c, 9 * CASES.length + 260 + n);
+    for (const [n, [titled, facts, history, listed, found]] of cases.entries()) for (const [k, [c, name]] of asWrittenAndNamed({ name: `what marks a statement: ${titled}`, reader: 'r', day: '2040-07-01', expect: {},
+        memories: facts.map(([memory]) => memory), records: facts.flatMap(([, ...records]) => records) }).entries()) {
+        const { project, docs, recordOf } = await worldOf(c, 9 * CASES.length + 260 + n + k * 200_000);
         const [read, memoryOf] = [readOf(c, project), memoriesOf(docs)];
         const memory = (id: string) => c.records.find((r) => r.id === recordOf.get(id))!.memory;
         const of = (told: ReadonlyArray<readonly SaidIn[]>) => [...new Set(told.flat().map(([document]) => memoryOf.get(document)!))].sort().join(' ');
@@ -3690,7 +3761,7 @@ test('@lesson each statement of a unit\'s history, each record of a list or near
             const [document, , write] = line.saidIn!;
             assert.deepEqual([written.get(write!), memoryOf.get(document) === memoryOf.get(documentId)], [memoryOf.get(document), !line.displacing], `${name}: the record of the value ${line.value}, on the row of ${memoryOf.get(documentId)}`);
         }
-        if (name.startsWith('a value of a record')) assert.deepEqual(rows.flatMap((row) => row.moved.map((line) => [memoryOf.get(row.documentId), line.displacing, line.value])).sort(), [['m1', false, 'open'], ['m3', true, 'a leak'], ['m4', false, 'a leak']], 'the control: the lines');
+        if (k === 0 && titled.startsWith('a value of a record')) assert.deepEqual(rows.flatMap((row) => row.moved.map((line) => [memoryOf.get(row.documentId), line.displacing, line.value])).sort(), [['m1', false, 'open'], ['m3', true, 'a leak'], ['m4', false, 'a leak']], 'the control: the lines');
     }
 });
 

@@ -19,6 +19,7 @@ import type { AnswerMember, RestingRow, ResultLedger } from './contract.ts';
 import type { Complete } from './direct.ts';
 import { agentPrompt, contextText, directLength, handlesIn, tagFormsIn, tagsIn, threadLength, writesAmount, type AnswerPrompt, type Classes, type FirstContext } from './prompts.ts';
 import { identitiesOf } from '../search/lexical.ts';
+import { leavesATag, stepsUntied, type NameShown, type ShownBefore, type ToolStep } from './releasedSteps.ts';
 import { RESTS_ON_NO_READ, ReadLedger, type Completeness, type PartialRead, type ReadSets, type Resting, type ShownRows } from './reads.ts';
 
 /** The characters of the steps so far a step's prompt holds at most: the oldest left out past them, a line saying how many. */
@@ -93,12 +94,16 @@ export function memberOf(want: AnswerMember['want'], agent: AgentAnswer): Answer
 }
 
 /**
- * The release at the agent's last answer, `model` its prompt with the marked names' tags in place, its steps as written and its amounts'
- * place, `reads` the agent's reads and `steps` its steps with it: the release, which the request serves, or none where no marked name ties
- * or it could not answer, the agent asking its last step on.
+ * What a release asks its model, the marked names' tags in place: its prompt, its steps as written, its amounts' place. Whole, as its names are tied
+ * by; and once they are, for the release itself, its steps with nothing that ties one of them to a tag it leaves (releasedSteps.ts).
  */
-export type Released<R = unknown> = (model: Pick<CompletionModelCall, 'prompt' | 'written' | 'amountsAt'> & Pick<AnswerPrompt, 'maskedAt'>, reads: ReadLedger, steps: number)
-    => Promise<R | null>;
+export type ReleaseModel = Pick<CompletionModelCall, 'prompt' | 'written' | 'amountsAt'> & Pick<AnswerPrompt, 'maskedAt'>;
+export type ReleaseAsked = (shown?: readonly NameShown[]) => ReleaseModel;
+/**
+ * The release at the agent's last answer, `asked` what it asks its model, `reads` the agent's reads and `steps` its steps with it: the release,
+ * which the request serves, or none where no marked name ties or it could not answer, the agent asking its last step on.
+ */
+export type Released<R = unknown> = (asked: ReleaseAsked, reads: ReadLedger, steps: number) => Promise<R | null>;
 
 export type AgentInput<R = unknown> = {
     /** A step's completion, its source the rows shown so far (serve.ts). */
@@ -134,17 +139,18 @@ function heldError(step: Extract<CompletionStep, { kind: 'held' }>): string {
 
 /**
  * A step of the history: its line as a prompt holds it; its size, a step its model wrote counted as its masked form, which the core reads;
- * and where that step stands, its place in the line and its index among the steps sealed, the line holding nothing there.
+ * where that step stands, its place in the line and its index among the steps sealed, the line holding nothing there; and what the line is made of,
+ * its number, the step masked and, of a tool's, the tool and its reply.
  */
-type HistoryLine = { readonly line: string; readonly size: number; readonly place?: { readonly at: number; readonly step: number } };
+type HistoryLine = { readonly line: string; readonly size: number; readonly place?: { readonly at: number; readonly step: number };
+    readonly of?: { readonly step: number; readonly masked: string; readonly read?: ToolStep } };
+type HeldSteps = { readonly lines: readonly string[]; readonly places: ReadonlyArray<{ readonly line: number; readonly at: number; readonly step: number }>; readonly whole: boolean; readonly kept: readonly HistoryLine[] };
 
 /**
  * The steps so far as a prompt holds them, a line each: the newest whole, the oldest left out past the bound, a line saying how many; and
  * whether none is left out, for a step left out moves every one after it, and no later prompt repeats them where they stood.
  */
-function keptSteps(history: readonly HistoryLine[]): {
-    readonly lines: readonly string[]; readonly places: ReadonlyArray<{ readonly line: number; readonly at: number; readonly step: number }>; readonly whole: boolean;
-} {
+function keptSteps(history: readonly HistoryLine[]): HeldSteps {
     const kept: HistoryLine[] = [];
     let size = 0;
     for (const line of [...history].reverse()) {
@@ -153,11 +159,32 @@ function keptSteps(history: readonly HistoryLine[]): {
         size += line.size + 1;
     }
     const dropped = history.length - kept.length;
-    const first = dropped === 0 ? 0 : 1;
-    return {
-        lines: [...(dropped === 0 ? [] : [`(${dropped} earlier step${dropped === 1 ? ' is' : 's are'} left out here, the oldest first)`]), ...kept.map(({ line }) => line)],
-        places: kept.flatMap(({ place }, i) => (place === undefined ? [] : [{ line: first + i, ...place }])), whole: dropped === 0,
-    };
+    return heldAs(kept, dropped === 0 ? [] : [`(${dropped} earlier step${dropped === 1 ? ' is' : 's are'} left out here, the oldest first)`]);
+}
+
+/** The steps `kept`, a line each past `head`, which says how many before them are left out. */
+const heldAs = (kept: readonly HistoryLine[], head: readonly string[]): HeldSteps => ({
+    lines: [...head, ...kept.map(({ line }) => line)], places: kept.flatMap(({ place }, i) => (place === undefined ? [] : [{ line: head.length + i, ...place }])), whole: head.length === 0, kept,
+});
+
+const replied = (reply: unknown): string => `\nIts reply: ${JSON.stringify(reply)}`;
+/**
+ * The steps a release's prompt holds once its names are tied (releasedSteps.ts): a tool's as it ties none, its reply told to answer the whole of a call that stands
+ * there in part or not at all; and an answer that its model wrote before, whose words name a tag of theirs left, by why it was sent back. `before`, what the prompt shows before them.
+ */
+function stepsReleased(held: HeldSteps, names: readonly NameShown[], before: ShownBefore): HeldSteps {
+    const read = held.kept.flatMap(({ of }) => of?.read ?? []), untied = stepsUntied(read, names, before);
+    const lines = held.kept.flatMap((line): HistoryLine[] => {
+        if (line.of === undefined) return [line];
+        const { step, masked, read: asked } = line.of, tail = line.line.slice(line.place!.at);
+        if (asked === undefined) return leavesATag(masked, names) ? [{ line: `Step ${step}. Your words, left out here.${tail}`, size: 0 }] : [line];
+        const told = untied[read.indexOf(asked)]!;
+        if (told === null) return [];
+        const { call, reply } = told;
+        if (call === 'as written') return [reply === asked.reply ? line : { ...line, line: `${line.line.slice(0, line.place!.at)}${replied(reply)}` }];
+        return [{ line: `Step ${step}. ${call === null ? 'Your call, left out here.' : `Your call, "..." where a part of it is left out: ${JSON.stringify(call)}`}\nIts reply, to the whole call: ${JSON.stringify(reply)}`, size: 0 }];
+    });
+    return heldAs(lines, held.lines.slice(0, held.lines.length - held.kept.length));
 }
 
 /**
@@ -184,10 +211,12 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
     // the masker writes it there as its model wrote it before the model reads the prompt, so that no form of it tells the model of the memory.
     const written: string[] = [];
     let sealed: string | undefined;
-    const placed = (head: string, masked: string, tail: string) => {
+    const placed = (step: number, head: string, masked: string, tail: string, read?: ToolStep) => {
         if (sealed === undefined) throw new MaskerUnavailable();
         written.push(sealed);
-        history.push({ line: `${head}${tail}`, size: head.length + masked.length + tail.length, place: { at: head.length, step: written.length - 1 } });
+        const start = `Step ${step}. ${head}`;
+        history.push({ line: `${start}${tail}`, size: start.length + masked.length + tail.length, place: { at: start.length, step: written.length - 1 },
+            of: { step, masked, ...(read === undefined ? {} : { read }) } });
     };
     /** The steps a prompt shows, each sealed at its place: where its line starts in the prompt, and its place in the line. */
     const placedIn = (held: ReturnType<typeof keptSteps>, stepsAt: readonly number[]): PlacedStep[] =>
@@ -263,15 +292,21 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
         if (answered.kind === 'values' && values) {
             // The agent's last answer, its request's marked names shown in clear in place of their tags: a release, which ends the agent
             // where it answers; where no name ties, or it could not answer, the next step is the last, asked as any.
-            const shown = keptSteps(history);
-            const final = agentPrompt({
-                context: contextText(input.context, true), steps: shown.lines, whole: true, notes: [], last: true, amounts, released: true, remembers: input.remember === true, threadLength: threadLength(input.context.thread ?? []),
-                directLength: directLength(input.context),
-            });
-            const released = await input.release!({
-                prompt: final.prompt, written: placedIn(shown, final.stepsAt), ...(final.amountsAt === undefined ? {} : { amountsAt: final.amountsAt }),
-                ...(final.maskedAt === undefined ? {} : { maskedAt: final.maskedAt }),
-            }, ledger, steps + 1);
+            const shown = keptSteps(history), opening = contextText(input.context, true);
+            const asking = (held: HeldSteps): ReleaseModel => {
+                const final = agentPrompt({
+                    context: opening, steps: held.lines, whole: true, notes: [], last: true, amounts, released: true, remembers: input.remember === true, threadLength: threadLength(input.context.thread ?? []),
+                    directLength: directLength(input.context),
+                });
+                return {
+                    prompt: final.prompt, written: placedIn(held, final.stepsAt), ...(final.amountsAt === undefined ? {} : { amountsAt: final.amountsAt }),
+                    ...(final.maskedAt === undefined ? {} : { maskedAt: final.maskedAt }),
+                };
+            };
+            const whole = asking(shown);
+            // Where no tag of theirs is left, in the prompt or in a step's own words, which stand in it sealed, nothing of it can tie one.
+            const all = [whole.prompt, ...shown.kept.map((line) => line.of?.masked ?? '')].join('\n');
+            const released = await input.release!((names) => (names === undefined || !leavesATag(all, names) ? whole : asking(stepsReleased(shown, names, input.context))), ledger, steps + 1);
             if (released !== null) return { ...ended('no_usable_step'), steps: steps + 1, released };
             values = false;
             lastAsked = true;
@@ -281,7 +316,7 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
             const { text, from } = answered;
             const masked = JSON.stringify({ tool: 'answer', call: null, answer: { text, rows: answered.rows, from } });
             if (text.trim() === '') {
-                placed(`Step ${step}. Your answer: `, masked, '\nIt was refused: an answer has a "text".');
+                placed(step, 'Your answer: ', masked, '\nIt was refused: an answer has a "text".');
                 continue;
             }
             const memory = from === 'memory';
@@ -337,7 +372,7 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
             if (back !== null) {
                 if (said !== null && clean) kept = { text, stated: true, from, ...said, restsOn, handles };
                 if (from === 'knowledge' && clean) keptBeyond = { text, stated: false, from, ...RESTS_ON_NO_READ, restsOn: [], handles };
-                placed(`Step ${step}. Your answer: `, masked, `\nIt was sent back: ${back}`);
+                placed(step, 'Your answer: ', masked, `\nIt was sent back: ${back}`);
                 notes = [back];
                 continue;
             }
@@ -352,7 +387,7 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
         if (last || answered.kind === 'values') break;
         if (answered.kind === 'unknown_tool') {
             const why = `unknown tool "${answered.tool}": the tools are ${AGENT_TOOL_NAMES.map((t) => `"${t}"`).join(', ')}, and "answer"`;
-            placed(`Step ${step}. Your call: `, JSON.stringify({ tool: answered.tool }), `\nIts reply: ${JSON.stringify({ error: why })}`);
+            placed(step, 'Your call: ', JSON.stringify({ tool: answered.tool }), replied({ error: why }));
             continue;
         }
         const name = answered.tool;
@@ -367,7 +402,7 @@ async function stepsOf<R>(input: AgentInput<R>, ledger: ReadLedger): Promise<Age
         // The guards count the calls that read the memory; a tag the reply's data writes is read, though the call named it too.
         const { data } = ledger.keep(step, name, asked, reply, sets);
         for (const tag of tagsIn(JSON.stringify(data) ?? '')) read.add(tag);
-        placed(`Step ${step}. Your call: `, JSON.stringify({ tool: name, ...asked }), `\nIts reply: ${JSON.stringify(reply)}`);
+        placed(step, 'Your call: ', JSON.stringify({ tool: name, ...asked }), replied(reply), { tool: name, call: asked, reply });
     }
     if (kept === null && keptBeyond === null && failed !== null) throw failed;
     return ended(cause);
