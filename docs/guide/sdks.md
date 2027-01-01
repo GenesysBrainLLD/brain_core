@@ -333,13 +333,12 @@ python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["
   and Node's inspection prints `Secret [redacted]`; in Python, `repr` and `str` are redacted, and `json` and pickling refuse it. Once a
   value of 16 characters or more is wrapped, it is redacted from the client's refusals.
 - **A refusal** is one class, `GenesysBrainError`: its `code`, `status`, `action`, `retryable`, `detail`, `requestId`, and `nextStep`
-  (`request_id` and `next_step` in Python), the core's words, else its code's step, or its cause's, by the clients' tables; and `write`,
-  of a write that may have been made, what it was sent under. A refusal's
-  body is read as the core's problem only where it is a JSON object holding what the declaration asks of a problem, with the answer's
-  status in its `status`. The client's own refusals, before the request or of an answer it cannot take, carry a code of their own and no
-  status: any other JSON object is `response_invalid`, not retryable, none of its members kept. A body that is no JSON object -- a front's
-  HTML page, an empty body -- is read by its status alone, and these two refusals carry the answer's status: `unavailable`, retryable, for
-  a 5xx, and `unexpected_answer` for any other status.
+  (`request_id` and `next_step` in Python), the core's words, else its code's step, or its cause's, by the clients' tables; and `write`, of
+  a write that may have been made, what it was sent under. A refusal's body is read as the core's problem only where it is a JSON object
+  holding what the declaration asks of a problem, with the answer's status in its `status`. The client's own refusals, before the request or
+  of an answer it cannot take, carry a code of their own and no status: any other JSON object is `response_invalid`, not retryable, none of
+  its members kept. A body that is no JSON object -- a front's HTML page, an empty body -- is read by its status alone, and these two
+  refusals carry the answer's status: `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status.
   `requestId` is what the answer's `GB-Request-Id` names, the id of that one HTTP request, by which whoever runs the installation finds its
   line in the log ([the installation's guide](../../deploy/README.md), section 7): give it with what you report. Every answer of the core and
   of the edge has one from 1.1 on, a success too. It is none on a refusal made before a request, where no answer came, and before a core of

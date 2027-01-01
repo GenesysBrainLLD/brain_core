@@ -89,6 +89,7 @@ GB_CREDENTIALS=triage.env gb memories ingest --space $TICKETS --type $TICKET@1 -
 ```text
 gb: tag_not_readable: A write holds a tag its writer reads in clear nowhere: write the value
 gb: issue: body /records/0/customer: copied_tag
+gb: to report it, this request's id: req_8c1f20b7e4d95a3c6f01e2ab
 gb: next step: Write the value itself in place of the tag: its writer reads that tag in clear nowhere.
 ```
 

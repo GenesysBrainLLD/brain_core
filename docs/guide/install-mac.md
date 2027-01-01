@@ -343,8 +343,8 @@ After a renewal, once the product is on, by who reads the anchor:
 **Where a reply was refused, `reply_signing_key_unknown`, the core has done what the call asked**: a `sendMessage` so refused may have
 written its turn, and asked anew would write it a second time. So read the anchor's file again, make the client anew, and look at what is
 there, as the conversation's messages for a turn; then send again only the same request, under the Idempotency-Key and the message's id it
-had, which answers its first outcome and writes nothing more. A call that gave neither cannot be sent again so, since the client mints new
-ones for each ([The two SDKs](sdks.md#what-a-call-does)): what is there says whether anything is left to ask.
+had, which answers its first outcome and writes nothing more. A call that gave neither had those its client minted, which the refusal holds
+in `write` ([The two SDKs](sdks.md#what-a-call-does)): made again without them, it is another request.
 
 ## 9. Signing in
 

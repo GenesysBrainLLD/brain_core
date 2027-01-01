@@ -56,8 +56,8 @@ request with, and only an envelope wrong in its sealing names none. A path holds
 the request's own, as a field's under `where`, is said by `position`, its place from 0 among the members beside it, and never by its name.
 
 **`retryable`** says whether the same request, asked again, may succeed -- after its `Retry-After`, which each of its refusals carries, but
-`request_timeout`'s, whose step is to send the body whole. It is true of six codes, all of the action `retry`. A refusal that must change to succeed is not retryable, even where the change is mechanical, as
-sealing again.
+`request_timeout`'s, whose step is to send the body whole. It is true of six codes, all of the action `retry`. A refusal that must change to
+succeed is not retryable, even where the change is mechanical, as sealing again.
 
 | Action | What to do | Its codes |
 |---|---|---|

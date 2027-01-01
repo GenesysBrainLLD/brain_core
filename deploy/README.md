@@ -1248,14 +1248,14 @@ nothing of them changed (`schema_refused`).
   kubectl -n genesysbrain logs -l app.kubernetes.io/name=core-api --tail=-1 | grep -F 4f1c09d2a7b85e6310fc92de
   ```
 
-  For an answer of the edge's, the masker's lines: `-l app.kubernetes.io/name=masker -c masker`. The SDKs give the id in their refusal as `requestId` (`request_id` in
-  Python), `gb` prints it, and a refusal at an MCP server holds it. An answer that is the front's, as a 503 of its own, has none. A person's
-  request, as `gb requests list` shows it, has an id of the same form, and is in the database, not on a line. The trace is never read from a
-  client's or a balancer's header -- `traceparent`, `X-Cloud-Trace-Context` --, so a trace a proxy starts does not join these lines. An
-  answer's line, `http_answered`, is ERROR for a 5xx, WARNING for a 4xx and INFO otherwise; a client gone before its answer gives
-  `http_unanswered`, at NOTICE. A request that Node's own HTTP server answers before the listener reads it -- a 400 of its parser, a 408, a
-  431 -- has its line too, `http_answered` with the operation `no_route` and no method. The worker's lines carry no trace id: a write's 202
-  line names its job's id, and each attempt's `job_attempt_ended` names the same.
+  For an answer of the edge's, the masker's lines: `-l app.kubernetes.io/name=masker -c masker`. The SDKs give the id in their refusal as
+  `requestId` (`request_id` in Python), `gb` prints it, and a refusal at an MCP server holds it. An answer that is the front's, as a 503 of
+  its own, has none. A person's request, as `gb requests list` shows it, has an id of the same form, and is in the database, not on a line.
+  The trace is never read from a client's or a balancer's header -- `traceparent`, `X-Cloud-Trace-Context` --, so a trace a proxy starts does
+  not join these lines. An answer's line, `http_answered`, is ERROR for a 5xx, WARNING for a 4xx and INFO otherwise; a client gone before its
+  answer gives `http_unanswered`, at NOTICE. A request that Node's own HTTP server answers before the listener reads it -- a 400 of its
+  parser, a 408, a 431 -- has its line too, `http_answered` with the operation `no_route` and no method. The worker's lines carry no trace id:
+  a write's 202 line names its job's id, and each attempt's `job_attempt_ended` names the same.
 - **What the lines count.** A search's line counts in `modelCalls` the model requests its answer asked for, a step asked again for JSON
   as two; it leaves out the model client's second attempt after a failure, so the provider may receive more requests than the line
   says. The masker's line for each call it answers, `masker_call_answered`, counts what the call read -- a write's identities, the
