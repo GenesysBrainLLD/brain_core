@@ -77,7 +77,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A write whose answer never came can be made again as the same write.** Where the step of an SDK's refusal says that the write may have
   been made, the refusal holds in `write` what it was sent under, given by the call or made by the client: its Idempotency-Key, the memory's
   or the message's id, the zone. Made again with them it is the first write, and no second. `gb` prints them, and the flags to add to the
-  same line.
+  same line; of an API key made or adopted, whose secret was in the answer that never came, it says how to find the key and end it.
 
 ### Changed
 
