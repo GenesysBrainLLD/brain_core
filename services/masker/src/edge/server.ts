@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import https from 'node:https';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ANSWER_REQUEST_MS, JOB_FIELDS_MAX_CHARACTERS, JOB_ID } from '../../../../packages/masker-wire/src/index.ts';
+import { ANSWER_REQUEST_MS, JOB_FIELDS_MAX_CHARACTERS, JOB_ID, PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH } from '../../../../packages/masker-wire/src/index.ts';
 import { MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../../packages/seal/src/index.ts';
 import { readMessage } from '../../../../packages/surface/src/mcp.ts';
 import { EDGE_CODES, unknownParameter } from '../../../../packages/surface/src/problems.ts';
@@ -21,7 +21,6 @@ import { answerUnread, mintTraceId, requestIdOf, type UnreadConnection } from '.
 import type { IngestCallDeps } from '../calls/ingestMask.ts';
 import type { QuestionCallDeps } from '../calls/questionMask.ts';
 import { structureWithin } from '../calls/structure.ts';
-import { PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH } from '../envelope/payload.ts';
 import type { EdgeRoute } from '../log/events.ts';
 import type { MaskerLogger } from '../log/maskerLogger.ts';
 import type { DeadlineTimer } from '../server/scheduler.ts';

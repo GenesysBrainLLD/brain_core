@@ -6,7 +6,7 @@
 import {
     ANSWER_FROM, CLIENT_MEMORY_ID, DAY, DOCUMENT_ID, FACT_NOT_KEPT, RESERVED_MEMORY_ID, NO_ANSWER_ACTIONS, NO_ANSWER_CAUSES, PARTIAL_READ_TOOLS, PARTIAL_READ_WHYS, REPLACES_BECAUSE, RESULT_TAG,
     SEARCH_FIELDS, SEARCH_MOST_FIELDS, SHOWN_ID, SOURCES, THREAD_POSITION_MOST, VERSION_MOST, WRITER, WRITERS_MOST, ZONE_LEAST, ZONE_MOST,
-    FIELD_NAME, TYPED_RECORDS_MOST,
+    FIELD_NAME, TYPED_RECORDS_MOST, TYPE_VERSION_MOST,
 } from '../../../masker-wire/src/index.ts';
 import { CLEAR_NAMES_MOST, CLEAR_NAME_BYTES, CLEAR_WIDTH, MINTED_SPACE_ID } from '../../../seal/src/formats.ts';
 import { z, annotate, annotatedRef, component, exclusive } from '../zod.ts';
@@ -119,7 +119,7 @@ export const IngestPayload = component('IngestPayload', annotate(z.strictObject(
     publishToSpace: publishToSpace(),
     ...writingAsked,
     replaces: replaces(),
-    type: annotate(z.strictObject({ id: z.string().regex(TYPE_ID), version: z.int().min(1).max(999_999) }), {
+    type: annotate(z.strictObject({ id: z.string().regex(TYPE_ID), version: z.int().min(1).max(TYPE_VERSION_MOST) }), {
         description: "A typed write's type, a declared version of the catalog by its id and number (listTypes), which the envelope's header names too "
             + '(sel): one the catalog does not hold 404 type_not_found, one no administrator declared 409 type_not_declared, a closed one 409 type_closed, '
             + 'each before the masker. With records, never with content or provenance.',
@@ -322,7 +322,7 @@ export const RestingRow = component('RestingRow', annotate(exclusive([
     z.strictObject({ spaceId: z.string(), recordId: z.string() }),
     z.strictObject({ documentId: z.string(), table: z.number().int().min(1), line: z.number().int().min(1) }),
     z.strictObject({ documentId: z.string() }),
-    z.strictObject({ typeId: z.string().regex(TYPE_ID), version: z.number().int().min(1).max(999_999) }),
+    z.strictObject({ typeId: z.string().regex(TYPE_ID), version: z.number().int().min(1).max(TYPE_VERSION_MOST) }),
     z.strictObject({ step: z.number().int().min(1) }),
 ]), {
     description: "A row an answer rests on: a passage by its document and ordinal, a record by its Space and id, a table's line by its document, table and line; a "

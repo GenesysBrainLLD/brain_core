@@ -24,6 +24,8 @@ export const COMPUTE_MOST_VALUES = 2_000;
 /** A listed row's public id, 1 to 120 UTF-16 units, and its label, at most 400: what a plan lists of a row beside its value. */
 export const ROW_ID_MOST_UNITS = 120;
 export const ROW_LABEL_MOST_UNITS = 400;
+/** The furthest cell of a line a column's place names, from the line's first or from its last. */
+export const COLUMN_MOST = 199;
 
 /** A row a plan lists or the core read of a table's lines: its public id and label, and its value's operand. */
 export type ListedRow = { readonly id: string; readonly label: string; readonly value: Operand };
@@ -95,7 +97,7 @@ const operandFault = (value: unknown, earlier: Earlier): FormFault | null => (op
 const whole = (value: unknown): boolean => Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= WHOLE_MOST;
 const word = (value: unknown): boolean => isText(value) && value !== '';
 /** A column: its name as a table's first line writes it, a list of names, or a cell's place, 1 the first after the line's first, -1 the last. */
-const columnPlace = (value: unknown): boolean => Number.isSafeInteger(value) && value !== 0 && Math.abs(value as number) < 200;
+const columnPlace = (value: unknown): boolean => Number.isSafeInteger(value) && value !== 0 && Math.abs(value as number) <= COLUMN_MOST;
 const document = (value: unknown): boolean => isText(value) && DOCUMENT_ID.test(value);
 
 /** One value of a form, or a list of them, one at the least: off as a whole, or at the first item off the form. */

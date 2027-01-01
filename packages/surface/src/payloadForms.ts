@@ -7,8 +7,9 @@
 // no other: a member whose name is the client's is said by its place among its object's (payloadPlace). Pure: no schema library.
 
 import {
-    COMPARATORS, COMPUTE_MOST_VALUES, CURSOR_MOST, LINE_FILTERS, LIST_PAIRS_MOST, OPENED_TOOLS, PAYLOAD_PATH, PLAN_MOST_STEPS, REPLACES_BECAUSE, ROW_ID_MOST_UNITS, ROW_LABEL_MOST_UNITS,
-    SEARCH_FIELDS, SEARCH_MOST_FIELDS, SEARCH_MOST_ROWS, SEARCH_MOST_SPACES, SOURCES, SPEAKERS, STEP_OPS, TYPED_RECORDS_MOST, QUESTION_WANTS, WHOLE_MOST, WRITERS_MOST,
+    COLUMN_MOST, COMPARATORS, COMPUTE_MOST_VALUES, CURSOR_MOST, LINE_FILTERS, LIST_PAIRS_MOST, OPENED_TOOLS, PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH, PAYLOAD_PATH, PLAN_MOST_STEPS, REPLACES_BECAUSE,
+    ROW_ID_MOST_UNITS, ROW_LABEL_MOST_UNITS, SEARCH_FIELDS, SEARCH_MOST_FIELDS, SEARCH_MOST_ROWS, SEARCH_MOST_SPACES, SOURCES, SPEAKERS, STEP_OPS, TYPED_RECORDS_MOST, TYPE_VERSION_MOST, QUESTION_WANTS,
+    VERSION_MOST, WHOLE_MOST, WRITERS_MOST,
     type FormFault, type OpenedToolName, type PayloadIssueCode, type PayloadRefusal, type ToolMember,
 } from '../../masker-wire/src/index.ts';
 import { CLEAR_NAMES_MOST, CLEAR_NAME_BYTES } from '../../seal/src/formats.ts';
@@ -30,7 +31,7 @@ const writers = (at: string): Forms => ({ [at]: `A list of 1 to ${WRITERS_MOST} 
 const SPEAKER = oneOf(SPEAKERS);
 const SOURCE = oneOf(SOURCES);
 const CONSENT = '{mode: masked} or {mode: clear}';
-const MARK = `1 to ${CLEAR_NAMES_MOST} names, each once, each of at most ${CLEAR_NAME_BYTES} bytes of UTF-8 and of no control character`;
+const MARK = `1 to ${CLEAR_NAMES_MOST} names, each once and none blank, each of at most ${CLEAR_NAME_BYTES} bytes of UTF-8 and of no control character`;
 const TEXT = 'A text, not empty';
 const DOCUMENT = "A document's id, doc_ and 32 lowercase hex, as a reply names it";
 
@@ -41,8 +42,8 @@ const INGEST: Forms = {
     '/speaker': SPEAKER,
     '/source': SOURCE,
     '/provenance': "A document's page alone, each member a string as the PDF client writes it: sourceDoc, pageNumber, docType, pages, version, closes",
-    '/replaces': `A memory's write alone, no provenance: {document: doc_ and 32 lowercase hex, because: ${REPLACES_BECAUSE.join(' or ')}, version: a whole number from 1, if you name the one you read}`,
-    '/type': "{id: typ_ and 24 lowercase hex, version: a whole number from 1}, a typed write's: its records beside it, and neither content nor provenance",
+    '/replaces': `A memory's write alone, no provenance: {document: doc_ and 32 lowercase hex, because: ${REPLACES_BECAUSE.join(' or ')}, version: a whole number from 1 to ${number(VERSION_MOST)}, if you name the one you read}`,
+    '/type': `{id: typ_ and 24 lowercase hex, version: a whole number from 1 to ${number(TYPE_VERSION_MOST)}}, a typed write's: its records beside it, and neither content nor provenance`,
     '/records': `A list of 1 to ${TYPED_RECORDS_MOST} records, a typed write's: its type beside it, each an object of the type's fields by name`,
     '/records/*': "An object of the type's fields by name, each name in snake case",
     '/records/*/{}': "A field's value, of the kind its type declares",
@@ -69,7 +70,7 @@ const whole = (least = 1): string => `A whole number from ${least} to ${WHOLE_MO
 const orList = (at: string, one: string): Forms => ({ [at]: `${one}; or a list of them, one at least`, [`${at}/*`]: one });
 
 const OPERAND = 'An amount\'s tag as a reply writes it, - before it allowed; a plain number; or {step: n}, a step before this one';
-const COLUMN = "A column: its name as the table's first line writes it, a list of names, or a cell's place, 1 the first after the line's first, -1 the last";
+const COLUMN = `A column: its name as the table's first line writes it, a list of names, or a cell's place, 1 to ${COLUMN_MOST} after the line's first, -1 to -${COLUMN_MOST} from the last`;
 
 /** A step's rows, at each of the keys an operation reads them by. */
 const rowsForms = (at: string): Forms => ({
@@ -101,7 +102,7 @@ const STEPS: Forms = {
 /** A tool's member's forms, by its kind (packages/masker-wire/src/tools.ts), at its place in the call. */
 function memberForms(member: ToolMember, at: string): Forms {
     switch (member.kind) {
-        case 'identity': return { [at]: "An identity, one text: its name as written, or its tag as a reply writes it" };
+        case 'identity': return { [at]: "An identity, one text, not empty: its name as written, or its tag as a reply writes it" };
         case 'words': return { [at]: TEXT };
         case 'wordsOrList': return orList(at, TEXT);
         case 'document': return { [at]: DOCUMENT };
@@ -118,7 +119,7 @@ function memberForms(member: ToolMember, at: string): Forms {
         case 'record': return { [at]: "A record's id as a reply gives it, [its Space, its id], the Space one the call names" };
         case 'fieldValues': return { [at]: "{a field: its value}, each field's name in snake case, each value a text or a number", [`${at}/{}`]: 'A text or a number' };
         case 'contains': return {
-            [at]: "A text, a list of texts, or {a field: a part of its value}, each field's name in snake case", [`${at}/*`]: 'A text', [`${at}/{}`]: 'A text or a number',
+            [at]: "A text, not empty, a list of them, or {a field: a part of its value}, each field's name in snake case", [`${at}/*`]: TEXT, [`${at}/{}`]: 'A text or a number',
         };
         case 'cells': return { [at]: "{a column's name: the text its cell holds, a list of texts, or a number}", [`${at}/{}`]: 'A text, a list of texts, one at least, or a number' };
         case 'filters': return Object.assign({

@@ -247,6 +247,11 @@ export const MAX_URL_WRITINGS = MAX_ENTITY_ANCHORS;
  */
 export const MAX_CONTENT_UNITS = 20_000;
 
+/** The most levels a payload holds: the object and its provenance, and a margin for a refusal to come from its reader. */
+export const PAYLOAD_MAX_DEPTH = 32;
+/** The most objects and lists a payload holds: a provenance is one. Its content is one string, whatever its length. */
+export const PAYLOAD_MAX_CONTAINERS = 4_096;
+
 /**
  * The most tags a content within MAX_CONTENT_UNITS shows, each name or value a character and a separator at the least: what sizes the
  * densest page's dictionary (services/masker/src/codec/gbc1.ts, MAX_PIECES), the keys and the Tier 3 marks a write names (the core's contract).

@@ -10,7 +10,8 @@
 // (isZone), `zone_invalid`; a memory id of the core's reserved form (CLIENT_MEMORY_ID), `memory_id_reserved`, refused again by the core's
 // reader (services/core/src/http/ingestBody.ts).
 import {
-    CLIENT_MEMORY_ID, CURSOR_MOST, DAY, DOCUMENT_ID, FIELD_NAME, MEMORY_ID, TYPED_ID, TYPED_RECORDS_MOST, type TypedSelector, OPENED_TOOLS, QUESTION_WANTS, SEARCH_FIELDS, SEARCH_MOST_FIELDS, SEARCH_MOST_ROWS, TYPE_ID,
+    CLIENT_MEMORY_ID, CURSOR_MOST, DAY, DOCUMENT_ID, FIELD_NAME, MEMORY_ID, PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH, TYPED_ID, TYPED_RECORDS_MOST, TYPE_VERSION_MOST, type TypedSelector, OPENED_TOOLS, QUESTION_WANTS,
+    SEARCH_FIELDS, SEARCH_MOST_FIELDS, SEARCH_MOST_ROWS, TYPE_ID,
     SEARCH_MOST_SPACES, SOURCES, SPEAKERS, TYPE_NAME, WHOLE_LEAST, WHOLE_MOST, WRITER, WRITERS_MOST, fieldsOf, firstItem, firstMember, inside, isReplaces, isSource, isZone, namesPage, planFault,
     provenanceTravels, strangerIn, textsFault, unless, type FormFault, type MaskerRefusal, type OpenedToolName, type PayloadIssueCode, type QuestionWant, type Replaces, type Source, type Speaker, type ToolMember,
 } from '../../../../packages/masker-wire/src/index.ts';
@@ -112,7 +113,7 @@ const closedFault = (value: unknown, takes: readonly string[], holds: (value: un
 /** A typed write's selector as its payload restates it: its type's id and version, exactly. */
 const isSelector = (value: unknown): value is TypedSelector => isRecord(value)
     && Object.keys(value).sort().join() === 'id,version' && typeof value.id === 'string' && TYPED_ID.test(value.id)
-    && Number.isSafeInteger(value.version) && (value.version as number) >= 1 && (value.version as number) <= 999_999;
+    && Number.isSafeInteger(value.version) && (value.version as number) >= 1 && (value.version as number) <= TYPE_VERSION_MOST;
 
 /** A payload's bytes as the contract reads them, or the refusal. */
 export function readIngestPayload(bytes: Uint8Array): IngestPayload {

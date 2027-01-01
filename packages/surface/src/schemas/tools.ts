@@ -4,7 +4,7 @@
 // with its code and its next step (problems.ts, TOOL_REFUSALS).
 
 import {
-    AMOUNT_OPERAND, COMPARATORS, COMPUTE_MOST_VALUES, CURSOR_MOST, CURSOR_TEXT, DAY, DOCUMENT_ID, FIELD_NAME, MEMORY_ID, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAIN_NUMBER, PLAN_MOST_STEPS,
+    AMOUNT_OPERAND, COLUMN_MOST, COMPARATORS, COMPUTE_MOST_VALUES, CURSOR_MOST, CURSOR_TEXT, DAY, DOCUMENT_ID, FIELD_NAME, MEMORY_ID, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAIN_NUMBER, PLAN_MOST_STEPS,
     ROW_ID_MOST_UNITS, ROW_LABEL_MOST_UNITS, STEP_OPS, TYPE_NAME, WHOLE_LEAST, WHOLE_MOST, WRITER, WRITERS_MOST, type OpenedToolName, type ToolMember,
 } from '../../../masker-wire/src/index.ts';
 import { MINTED_SPACE_ID } from '../../../seal/src/formats.ts';
@@ -25,7 +25,7 @@ function planSchema(): z.ZodType {
     const words = () => exclusive([word(), z.array(word()).min(1)]);
     const whole = () => z.number().int().min(1).max(WHOLE_MOST);
     const wholes = () => exclusive([whole(), z.array(whole()).min(1)]);
-    const place = () => z.number().int().min(-199).max(199);
+    const place = () => z.number().int().min(-COLUMN_MOST).max(COLUMN_MOST);
     const column = () => exclusive([word(), z.array(word()).min(1), place()]);
     const lines = () => z.strictObject({
         doc: exclusive([z.string().regex(DOCUMENT_ID), z.array(z.string().regex(DOCUMENT_ID)).min(1)]).optional(), page: wholes().optional(), table: wholes().optional(),

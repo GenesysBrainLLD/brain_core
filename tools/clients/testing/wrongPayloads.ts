@@ -101,6 +101,7 @@ const STEPS: readonly Off[] = [
     step('a name for a row\'s value', { op: 'count', rows: [{ ...row, value: NAME }] }, '/rows/0/value'), step('a row\'s member of no name', { op: 'count', rows: [{ ...row, [NAME]: HAN }] }, '/rows/0', 3),
     step('a name for the lines\' document', { op: 'count', rows: { doc: NAME, value: 'Price' } }, '/rows/doc'), step('the lines\' member of no name', { op: 'count', rows: { value: 'Price', [NAME]: HAN } }, '/rows', 1),
     step('a cell under a name of the caller\'s', { op: 'count', rows: { value: 'Price', cell: { [NAME]: null } } }, '/rows/cell', 0), step('no column', { op: 'count', rows: { value: 0 } }, '/rows/value'),
+    step('a column past a line\'s furthest', { op: 'count', rows: { value: 200 } }, '/rows/value'),
     step('the right of a match, a name', { op: 'match', left: [row], right: NAME }, '/right'),
 ];
 
@@ -122,9 +123,12 @@ export const PAYLOADS: readonly Payload[] = [
         { what: 'a page that replaces a memory', payload: { ...write, provenance: page, replaces: replaced }, path: '/replaces' },
     ]),
     payloadOf('ingest', 'a typed write', 'ingestMemory', { memoryId: MEMORY, type: TYPE, records: [{ berth: 'Berth 5' }] }, {
-        type: [['a text', NAME], ['null', null], ['a name for its id', { ...TYPE, id: NAME }], ['version 0', { ...TYPE, version: 0 }], ['no version', { id: TYPE.id }], ['a member it does not take', { ...TYPE, [NAME]: HAN }, '', 2]],
+        type: [['a text', NAME], ['null', null], ['a name for its id', { ...TYPE, id: NAME }], ['version 0', { ...TYPE, version: 0 }], ['a version past its bound', { ...TYPE, version: 1_000_000 }], ['no version', { id: TYPE.id }], ['a member it does not take', { ...TYPE, [NAME]: HAN }, '', 2]],
         records: [...NO_LIST, ['481', many(481, () => ({ berth: 'a' }))], ['a text among them', [{ berth: 'a' }, NAME], '/1'], ['a field of no name\'s form', [{ berth: 'a' }, { status: 'b', [NAME]: HAN }], '/1', 1]],
-    }, ['type', 'records'], [{ what: 'a content beside its records', payload: { memoryId: MEMORY, content: 'a', type: TYPE, records: [{ berth: 'a' }] }, path: '/type' }]),
+    }, ['type', 'records'], [
+        { what: 'a content beside its records', payload: { memoryId: MEMORY, content: 'a', type: TYPE, records: [{ berth: 'a' }] }, path: '/type' },
+        { what: 'more lists than a payload holds', payload: { memoryId: MEMORY, type: TYPE, records: many(480, () => Object.fromEntries(many(9, (i) => [`berths_${i}`, [HAN]]) as Array<[string, unknown]>)) }, path: '' },
+    ]),
     payloadOf('search', 'a search', 'search', { question: 'Where is the depot?', spaces: [SPACE] }, {
         question: [...NO_TEXT, ['an empty text', '']], spaces: SPACES, want: SOURCE, limit: [...NO_NUMBER, ['zero', 0], ['past its bound', 11]],
         fields: [...NO_LIST, ['a name among them', ['text', NAME]], ['one twice', ['text', 'text']]], writers: WRITERS, source: SOURCE,
