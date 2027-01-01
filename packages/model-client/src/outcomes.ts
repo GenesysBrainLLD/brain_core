@@ -4,10 +4,12 @@
 // stop (`tenant_offboarded`), a deferral (`budget_exhausted`), a retry (`idempotency_key_replayed`) and two refusals it relays. A stop
 // ends the work that meets it, another work of the tenant meeting it at its own next call; a configuration's refusal only the
 // deployment's configuration changes; after a final replay a queue's next attempt is a new call, which a provider may answer and charge
-// again where the first answer was lost. No failure's message holds anything an answer said in words, nor a header: an answer's message
-// can repeat the request's content back, and a header carries the credential. The status and the codes are kept, each held to an
-// identifier's closed form and dropped where it holds a run of the key (failureOfAnswer, ApiKey.appearsIn): the form keeps out the key's
-// `sk-` and its capitals, never a run of its other characters, which an answer can put in a code as anywhere else.
+// again where the first answer was lost. Beside its outcome a failure says whether its provider took the call, and whether it was away
+// (FailureFacts), by which a queue knows what it may ask again without paying for it twice. No failure's message holds anything an answer
+// said in words, nor a header: an answer's message can repeat the request's content back, and a header carries the credential. The status
+// and the codes are kept, each held to an identifier's closed form and dropped where it holds a run of the key (failureOfAnswer,
+// ApiKey.appearsIn): the form keeps out the key's `sk-` and its capitals, never a run of its other characters, which an answer can put in a
+// code as anywhere else.
 
 /** The five outcomes of a call that did not answer. */
 export const OUTCOMES = Object.freeze(['retry', 'deferred', 'refused', 'configuration', 'stop'] as const);

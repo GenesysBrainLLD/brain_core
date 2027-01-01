@@ -72,8 +72,8 @@ export const INGEST_JOB_DEFERRAL_LEAST_MS = 1_000;
 /**
  * The deferrals, a busy masker's aside, within which a later stage waits uncounted for a provider that took no call of it where its own text may be why: a 500,
  * which does not say whether the provider is failing or this request fails it, or a connection made and dropped. Past them such a failure counts its attempt, so
- * that a text that always meets one ends, failed, at its 39th try: at the pauses between them (awayPauseMs) the 36 last twelve and a half hours at the least, a
- * provider's night, and a day at the most. Provisional.
+ * that a text that always meets one ends, failed, at its 39th try. At the pauses between them (awayPauseMs) the 36 last from twelve and a half hours, so that a
+ * provider's night of 500s is waited for, to twenty-five. Provisional.
  */
 export const INGEST_JOB_DOUBTFUL_DEFERRALS = 36;
 
@@ -369,8 +369,8 @@ export const pauseMs = (base: number, count: number): number => Math.min(INGEST_
 
 /**
  * The pause before a later stage asks again a provider that took none of its calls, after `count` deferrals but a busy masker's: from a retry's first, doubling to an
- * hour, and drawn in its upper half by `draw`, a number in [0, 1). So the stages that one outage or one rate put off together come back apart: all at one instant, those
- * past the provider's rate would be refused together each time they came, and wait on while it stood idle between.
+ * hour, and drawn in its upper half by `draw`, a number in [0, 1). So the stages that one outage or one rate put off together come back apart: all at one instant,
+ * those past the provider's rate would be refused together each time they came, and it would stand idle between.
  */
 export const awayPauseMs = (count: number, draw: number): number => Math.ceil(pauseMs(INGEST_JOB_RETRY_PAUSES_MS[0]!, count) * (1 + draw) / 2);
 

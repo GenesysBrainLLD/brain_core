@@ -487,8 +487,8 @@ export async function retryIngestJob(db: Executor, lease: IngestJobLease, wait: 
 }
 
 /**
- * Puts a job its lease holds back in the queue, available `wait.waitMs` past `wait.at`, its deferral counted and not its attempt: a
- * refusal that resolves later -- a quota, a budget, a busy masker -- waited for without spending an attempt, as long as its horizon lets
+ * Puts a job its lease holds back in the queue, available `wait.waitMs` past `wait.at`, its deferral counted and not its attempt: what
+ * resolves later -- a quota, a budget, a provider that is away -- waited for without spending an attempt, as long as its horizon lets
  * it; or ends it, failed, its counts as they were, when that wait would carry it past (waitOrEnd). One statement.
  */
 export async function deferIngestJob(db: Executor, lease: IngestJobLease, wait: IngestJobWait): Promise<IngestJobWaited> {
