@@ -11,7 +11,7 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { connect, createServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -23,7 +23,7 @@ import type { MASKER_ENV as MaskerEnv } from '../../services/masker/src/server/c
 import { RUNTIME_READY_MS, identityOnceReady } from '../../services/masker/src/server/runtimeIdentity.ts';
 import { invokedAsScript } from '../script.ts';
 import type { EnsuredDatabase } from './database.ts';
-import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, saidDaily, termSaid, uncertifiedSaid } from './folder.ts';
+import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, endedBy, held, inShell, isFirstRun, keepIn, materialIn, refuseMissing, saidDaily, termSaid, uncertifiedSaid } from './folder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const at = (...path: string[]) => join(REPO, ...path);
@@ -238,8 +238,9 @@ async function portsOf(folder: string): Promise<Ports> {
     let kept: Partial<Record<string, unknown>> | null = null;
     try {
         kept = JSON.parse(readFileSync(file, 'utf8')) as typeof kept;
-    } catch {
-        // none kept, or not whole: each drawn
+    } catch (error) {
+        // None kept, or not whole: each drawn. Ports that are there and cannot be read are not drawn anew: a profile of gb's names them.
+        if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
     const ports: Partial<Ports> = {};
     for (const name of PORT_NAMES) {
@@ -247,8 +248,7 @@ async function portsOf(folder: string): Promise<Ports> {
         while (!(port >= PORTS.least && port < PORTS.most) || Object.values(ports).includes(port) || !await portFree(port)) port = PORTS.least + Math.floor(Math.random() * (PORTS.most - PORTS.least));
         ports[name] = port;
     }
-    writeFileSync(`${file}.making`, `${JSON.stringify(ports)}\n`, { mode: 0o600 });
-    renameSync(`${file}.making`, file);
+    keepIn(file, JSON.stringify(ports));
     return ports as Ports;
 }
 
@@ -451,10 +451,14 @@ export async function keep(path: string, settings: string | undefined): Promise<
         // Told while what it starts is not ready, it waits for none of it: the end takes what there is.
         failed = await Promise.race([whenTold, untold, up(own.folder, settingsFile, processes).then(() => new Promise<never>(() => {}))]);
     } catch (error) {
-        if (!told.signal.aborted) failed = error instanceof UpRefused ? error.message : (error as Error).stack ?? String(error);
+        if (!told.signal.aborted) failed = endedBy(error, path);
     }
     await processes.end();
-    free();
+    try {
+        free();
+    } catch (error) {
+        failed ??= endedBy(error, path);
+    }
     process.stdin.destroy();
     if (failed === null && told.signal.reason !== 'stdout') return 0;
     process.stderr.write(`up: ${failed ?? 'its stdout\'s reader has gone'}\n`);

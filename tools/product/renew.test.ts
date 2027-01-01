@@ -251,7 +251,8 @@ test('@lesson what the command refuses, saying why and what to do, the folder le
             ['another text served', rewrite(CERTIFIED.served, () => '{"certificates":["TEST"]}'), notWhole(CERTIFIED.served, 'cannot be read as what it is')],
         ];
         const others: readonly Refusal[] = [
-            ['in use', (folder) => writeFileSync(join(folder, 'running'), `${start.pid}\n1\n`), () => `the folder is another run's, process ${start.pid}'s: stop it, with Ctrl-C in its terminal, and run this again`],
+            ['in use', (folder) => writeFileSync(join(folder, 'running'), `${start.pid}\n1\n`), (folder) => `the folder is another run's, process ${start.pid}'s: stop it, with Ctrl-C in its terminal, and run this again. ps eww ${start.pid} `
+                + `prints the folder it was given, a relative one from its PWD: where that is not this one, another folder's run took the number: make sure that no product runs on the folder, in any terminal, then remove '${join(folder, 'running')}', and run this again`],
             ['others may write in it', (folder) => chmodSync(folder, 0o770), (folder) => `others may write in the folder, where its keys are: chmod 700 '${folder}'`],
             ['another environment', secretsWith(() => ({ env: 'staging' })), otherKeys],
             ['another maker', secretsWith(() => ({ note: 'the keys of a ceremony' })), otherKeys],

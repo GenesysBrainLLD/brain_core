@@ -2,7 +2,8 @@
 // held by one run at a time, whichever of the two. ITS KEYS, TEST material made once, at its first run (testing/material.ts): they alone open
 // what its database holds, so a folder that lacks one is refused, and none is made beside that database. THE TERM of the masker's
 // certificates, VALIDITY_DAYS from when they were made (services/masker/src/custody/testing/provision.ts): what is said of it before its end,
-// near it and past it, each time with the command that certifies the same keys again. No line of these holds a key, or a secret.
+// near it and past it, each time with the command that certifies the same keys again. And WHAT THE SYSTEM REFUSES of its files, told by the
+// file and what to do, by whichever process of a run meets it. No line of these holds a key, or a secret.
 
 import { spawnSync } from 'node:child_process';
 import { accessSync, appendFileSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -22,11 +23,6 @@ export const inShell = (text: string): string => (/^[\w@%+=:,./-]+$/.test(text) 
 /** The command that renews a folder's certificates, as a shell of any directory takes it. */
 const renewalOf = (folder: string): string => `${inShell(join(REPO, 'tools', 'renew-certificates'))} ${inShell(folder)}`;
 
-// ---------------------------------------------------------------- held
-
-/** A folder's permissions by which its group or others may put another's file in the place of one of its own. */
-const WRITTEN_BY_OTHERS = 0o022;
-
 /** A path as it is once its links are followed, what of it is not there yet left as it is written. */
 function followed(path: string): string {
     try {
@@ -35,6 +31,62 @@ function followed(path: string): string {
         return dirname(path) === path ? path : join(followed(dirname(path)), basename(path));
     }
 }
+
+/** Whether a path, its links followed, is a place's or the place itself. */
+function isIn(place: string, path: string): boolean {
+    const within = relative(place, path);
+    return within !== '..' && !within.startsWith(`..${sep}`);
+}
+
+// ---------------------------------------------------------------- what the system refuses of its files
+
+/** The codes of a disk with no room, or of a person's share of one. */
+const FULL: readonly string[] = ['ENOSPC', 'EDQUOT'];
+/** Those of a file whose permissions keep it from whoever asks. */
+const CLOSED: readonly string[] = ['EACCES', 'EPERM'];
+
+const full = (where: string) => new UpRefused(`the disk is full, and nothing can be written in ${where}: make room, then run this again`);
+
+/** The refusal of a folder that cannot be made, or in which nothing can be written. */
+function unwritable(error: unknown): UpRefused {
+    const { code = '' } = error as NodeJS.ErrnoException;
+    return FULL.includes(code) ? full('the folder') : new UpRefused(`the folder cannot be made, or written in: ${code}: ${CLOSED.includes(code)
+        ? 'where it is there, chmod 700 it as its owner, else give the path of one where you may make it' : 'give a folder, or the path of one where it can be made'}, then run this again`);
+}
+
+/**
+ * The refusal of what ends a command of a folder's: its own, or the system's of a file of the folder, by the file's path and its code; null
+ * for anything else. A full disk is one wherever it is met: the system names no file where it is a text that has no room.
+ */
+export function refusalOf(error: unknown, folder: string): UpRefused | null {
+    if (error instanceof UpRefused) return error;
+    const { code = '', path } = error as NodeJS.ErrnoException;
+    const elsewhere = path !== undefined && !isIn(followed(resolve(folder)), path);
+    if (FULL.includes(code)) return full(elsewhere ? inShell(dirname(path)) : 'the folder');
+    if (path === undefined || elsewhere) return null;
+    return new UpRefused(`${path} cannot be read or written: ${code}: ${CLOSED.includes(code)
+        ? `chmod -R u+rwX ${inShell(folder)}, as the folder's owner` : 'put that right, or put the folder back from its latest copy'}, then run this again`);
+}
+
+/** What a command of a folder's says of what ended it: its refusal, or the stack of what is none. */
+export const endedBy = (error: unknown, folder: string): string => refusalOf(error, folder)?.message ?? (error as Error).stack ?? String(error);
+
+/** Keeps a line in a file of the folder's, its owner's alone: a run cut short, or a full disk, leaves the one that was there. */
+export function keepIn(file: string, line: string): void {
+    const making = `${file}.making`;
+    try {
+        writeFileSync(making, `${line}\n`, { mode: 0o600 });
+        renameSync(making, file);
+    } catch (error) {
+        rmSync(making, { force: true });
+        throw error;
+    }
+}
+
+// ---------------------------------------------------------------- held
+
+/** A folder's permissions by which its group or others may put another's file in the place of one of its own. */
+const WRITTEN_BY_OTHERS = 0o022;
 
 /** What a process that a run starts, or a run itself, is told by in a list of processes, whatever the checkout's path and the locale. */
 const OURS = /tools\/product\/|services\/core\/src\/process\/|services\/masker\//;
@@ -65,12 +117,6 @@ function namedIn(mark: string, read: (mark: string) => string): string | null {
     }
 }
 
-/** The refusal of a folder that cannot be made, or in which nothing can be written, by the system's code; of a full disk, in words. */
-export function unwritable(error: unknown): UpRefused {
-    const { code } = error as NodeJS.ErrnoException;
-    return new UpRefused(code === 'ENOSPC' ? 'the disk is full, and nothing can be written in the folder: make room, then run this again' : `the folder cannot be made, or written in: ${code}`);
-}
-
 /** How often a run tries a mark that others make and take away as it does. */
 const TRIES = 5;
 
@@ -80,8 +126,7 @@ const TRIES = 5;
  * of a mark, or of what a renewal was writing, is taken away.
  */
 export function held(path: string, run: number): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
-    const within = relative(REPO, followed(resolve(path)));
-    if (within !== '..' && !within.startsWith(`..${sep}`)) throw new UpRefused('the folder is in the repository, whose gates and commits would take its TEST keys: give one elsewhere');
+    if (isIn(REPO, followed(resolve(path)))) throw new UpRefused('the folder is in the repository, whose gates and commits would take its TEST keys: give one elsewhere');
     let folder: string;
     try {
         mkdirSync(path, { recursive: true, mode: 0o700 });
@@ -107,9 +152,11 @@ export function held(path: string, run: number): { readonly folder: string; read
     /** Refuses the folder where one of those a mark names, as it holds them, is there still. */
     const refuseThere = (of: string, named: string): void => {
         const there = stillThere(of, named);
-        const [holder, keeper] = named.split('\n').map((line) => Number.parseInt(line, 10));
-        if (there.includes(holder as number)) throw new UpRefused(`the folder is another run's, process ${holder}'s: stop it, with Ctrl-C in its terminal, and run this again`);
-        if (there.includes(keeper as number)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has`);
+        const [holder, keeper] = named.split('\n').map((line) => Number.parseInt(line, 10)) as [number, number];
+        // A number outlives its process: the run of another folder may have it by now.
+        const whose = (pid: number) => `ps eww ${pid} prints the folder it was given, a relative one from its PWD: where that is not this one, another folder's run took the number: ${byHand(of)}`;
+        if (there.includes(holder)) throw new UpRefused(`the folder is another run's, process ${holder}'s: stop it, with Ctrl-C in its terminal, and run this again. ${whose(holder)}`);
+        if (there.includes(keeper)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has. ${whose(keeper)}`);
         const left = there.join(' ');
         if (there.length > 0) {
             throw new UpRefused(`a run of the folder was killed, and processes it named are there still: ${left}. ps eww ${left} prints this folder's path beside each that is its own: kill those, and run this again; `
@@ -194,10 +241,15 @@ function listed(certificates: readonly string[]): readonly string[] {
 export const notWhole = (folder: string, file: string, why: string) => new UpRefused(`the folder's material is not as ./tools/up made it: ${materialIn(folder, file)} ${why}. Its keys alone open what the folder's `
     + `database holds, so none are made anew: put ${materialIn(folder)} back from the latest copy of the folder, then make its core/ticket-key anew, as docs/guide/install-mac.md says; a new installation takes another folder`);
 
-/** Refuses a folder whose material lacks one of these files. */
+/** Refuses a folder whose material lacks one of these files, or keeps one from the processes that read it. */
 export function refuseMissing(folder: string, files: readonly string[] = HANDED): void {
-    const missing = files.find((file) => !existsSync(materialIn(folder, file)));
-    if (missing !== undefined) throw notWhole(folder, missing, 'is not there');
+    for (const file of files) {
+        try {
+            accessSync(materialIn(folder, file), constants.R_OK);
+        } catch (error) {
+            throw CLOSED.includes((error as NodeJS.ErrnoException).code ?? '') ? error : notWhole(folder, file, 'is not there');
+        }
+    }
 }
 
 /** What certifies the masker's keys in a folder's material; or its refusal, where a file every start hands its processes is missing, or one of these three is no such file. */

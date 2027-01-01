@@ -299,8 +299,12 @@ until when the masker's certificates hold, with the command that renews them.
 **Ctrl-C** in its terminal stops it all: the API and the worker first, then the masker, then the runtimes, each given its time to end, and
 what is left 90 seconds after is killed (`tools/product/up.ts`); wait for the command to end before you stop the server. So does the
 terminal's end, however it comes. A run killed outright can leave its processes: the next start refuses until they are gone, `a run of the
-folder was killed, and processes it named are there still: …`, and says how to tell which are this folder's. The same command starts it
-again, on the same folder and the same database.
+folder was killed, and processes it named are there still: …`, and says how to tell which are this folder's, as it does of a run that is
+still on, `the folder is another run's, process …`. The same command starts it again, on the same folder and the same database.
+
+A start that cannot go on ends with one last line, `up: …`, which says why and what to do: of a file of the folder it may not read, as after
+a start under `sudo`, the file and the command that opens it; of a disk with no room, to make some. The folder is left as it was, and the
+same command starts it once that is done.
 
 The server itself stops with `pg_ctl -D "$GB/postgres-data" stop`, and starts again with `pg_ctl -D "$GB/postgres-data" -l
 "$GB/postgres.log" -w start` before the next start of the product.

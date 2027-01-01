@@ -4,18 +4,21 @@
 // up.ends.test.ts, renew.test.ts). Needs no server. TEST MATERIAL ONLY.
 //
 // @lesson -- red where two runs hold one folder, or one that was cut short keeps the next out of it; where a list of processes that tells
-// nothing is read as nobody there; where new keys are made beside a database, or a folder without one of its own is taken for whole; or where
-// a start, or a product that is on, says nothing, or no command, of an end that is near or past.
+// nothing is read as nobody there; where new keys are made beside a database, or a folder without one of its own is taken for whole; where
+// what the system refuses of a file ends in a stack, or in nothing to do; or where a start, or a product that is on, says nothing, or no
+// command, of an end that is near or past.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import fs, { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { delimiter, join, sep } from 'node:path';
 import { VALIDITY_DAYS, provisionDev, renewDev } from '../../services/masker/src/custody/testing/provision.ts';
 import { createMaskerLogger } from '../../services/masker/src/log/maskerLogger.ts';
-import { CERTIFIED, HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, saidDaily, termSaid, uncertifiedSaid } from './folder.ts';
+import {
+    CERTIFIED, HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, endedBy, held, inShell, isFirstRun, materialIn, refusalOf, refuseMissing, saidDaily, termSaid, uncertifiedSaid,
+} from './folder.ts';
 import { filesOf, startedFolders, type StartedFolders } from './testing/startedFolder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
@@ -57,16 +60,18 @@ function marked(t: TestContext) {
 const LISTED = 'echo "$PPID node"; echo "4194301 node tools/product/up.ts"';
 /** This run's own, those of a run that is gone, and of the one that is there. */
 const [OURS, GONE, THERE] = [`${process.pid}\n${process.pid}\n`, `${process.pid + 1_000_000}\n1\n`, '4194301\n4194302\n'];
-const ANOTHERS = 'the folder is another run\'s, process 4194301\'s: stop it, with Ctrl-C in its terminal, and run this again';
 const NONE = [null, null, null, null, null];
 /** What is asked first of whoever is to take a mark away. */
 const byHand = (mark: string) => `make sure that no product runs on the folder, in any terminal, then remove '${mark}', and run this again`;
+/** How to tell whether the run a mark names is this folder's. */
+const whose = (pid: number, mark: string) => `ps eww ${pid} prints the folder it was given, a relative one from its PWD: where that is not this one, another folder's run took the number: ${byHand(mark)}`;
+const anothers = (mark: string) => `the folder is another run's, process 4194301's: stop it, with Ctrl-C in its terminal, and run this again. ${whose(4194301, mark)}`;
 
 test('@lesson a folder is held by one run alone, whom its mark names: refused, by its process, where a mark is of a run that is there, whichever it is, and left as it was; and kept from nobody by the marks of runs that are gone, however many, by one cut short as it was made, or by a link to nothing', (t) => {
     const { folder, at, marks, leave, refused } = marked(t);
     for (const left of [[THERE], [GONE, THERE], [null, THERE], ['', THERE], [GONE, GONE, THERE]]) {
         left.forEach((named, level) => leave(level, named));
-        refused(ANOTHERS, JSON.stringify(left));
+        refused(anothers(at(left.length - 1)), JSON.stringify(left));
         assert.deepEqual(marks(), [...left, ...NONE].slice(0, 5), 'each as it was');
         left.forEach((_, level) => leave(level, null));
     }
@@ -85,6 +90,10 @@ test('@lesson a folder is held by one run alone, whom its mark names: refused, b
     writeFileSync(at(1), GONE);
     refused(`the folder's mark cannot be made or read: ${byHand(at(1))}`);
     rmSync(at(1));
+    // The run gone, and its keeper, which ends what it started, there still.
+    leave(0, `${process.pid + 1_000_000}\n4194301\n`);
+    refused(`the folder's run is ending, its keeper process 4194301's: run again once it has. ${whose(4194301, at(0))}`);
+    leave(0, null);
     // The run and its keeper gone, processes that a mark names there still, their numbers perhaps another folder's by now: how to tell.
     for (const level of [0, 1]) {
         leave(level, `${GONE}4194301\n17\n`);
@@ -152,7 +161,7 @@ test('@lesson whatever another run does between two steps of this one\'s, the fo
     // The second mark another has made, in the place of the one that was read there: the folder is that run's.
     [GONE, GONE].forEach((named, level) => leave(level, named));
     const taken = as('symlinkSync', 2, (call) => { leave(1, THERE); return call(); });
-    refused(ANOTHERS);
+    refused(anothers(at(1)));
     taken.end();
     assert.deepEqual(marks(), [GONE, THERE, null, null, null], 'the other\'s, as it made it');
 
@@ -228,6 +237,53 @@ test('@lesson keys are made for a folder that has none and names no database, an
     assert.doesNotThrow(() => certifiedIn(without), 'what no process of a start reads may be kept elsewhere');
     rmSync(materialIn(without, 'localhost/ca.pem'));
     assert.doesNotThrow(() => { certifiedIn(without); refuseMissing(without, [...HANDED_FOR.identity, ...HANDED_FOR.models]); }, 'a product that comes up is not kept from it');
+});
+
+test('@lesson what the system refuses of a file of the folder\'s is told by that file, its code and what to do, whichever it is; a full disk as that, wherever it is met; what is of no file of the folder\'s keeps its stack; and a file of the material kept from its readers is said before any reads it, never told as missing', (t) => {
+    const folder = folders.startedAt(NOW);
+    const link = join(folders.root, 'a link to it');
+    symlinkSync(folder, link);
+    const failure = (code: string, path?: string) => Object.assign(new Error(`${code}: TEST`), { code, ...(path === undefined ? {} : { path }) });
+    const file = join(folder, 'ner', 'hf');
+    const opened = (given: string) => `chmod -R u+rwX '${given}', as the folder's owner, then run this again`;
+    const ROOM = 'make room, then run this again';
+    for (const [error, given, said] of [
+        [failure('EACCES', file), folder, `${file} cannot be read or written: EACCES: ${opened(folder)}`],
+        [failure('EPERM', file), link, `${file} cannot be read or written: EPERM: ${opened(link)}`],
+        [failure('EISDIR', join(folder, 'database')), folder, `${join(folder, 'database')} cannot be read or written: EISDIR: put that right, or put the folder back from its latest copy, then run this again`],
+        [failure('ENOSPC'), folder, `the disk is full, and nothing can be written in the folder: ${ROOM}`],
+        [failure('EDQUOT', file), folder, `the disk is full, and nothing can be written in the folder: ${ROOM}`],
+        [failure('ENOSPC', join(folders.root, 'gb-up-1')), folder, `the disk is full, and nothing can be written in ${folders.root}: ${ROOM}`],
+        [new UpRefused('its own words'), folder, 'its own words'],
+    ] as const) assert.deepEqual([refusalOf(error, given)?.message, endedBy(error, given)], [said, said]);
+    for (const error of [failure('EACCES', `${folder} too`), failure('ECONNREFUSED'), new TypeError('TEST')]) assert.deepEqual([refusalOf(error, folder), endedBy(error, folder)], [null, error.stack]);
+    // The folder itself, by whether it is there to be opened.
+    const made = (code: string) => {
+        const { mock } = t.mock.method(fs, 'accessSync', () => { throw failure(code, folder); });
+        syncBuiltinESMExports();
+        try {
+            held(folder, process.pid).free();
+        } catch (error) {
+            return error instanceof UpRefused ? error.message : error;
+        } finally {
+            mock.restore();
+            syncBuiltinESMExports();
+        }
+        return null;
+    };
+    const cannot = (code: string, what: string) => `the folder cannot be made, or written in: ${code}: ${what}, then run this again`;
+    assert.deepEqual(['EACCES', 'EROFS', 'ENOSPC'].map(made), [
+        cannot('EACCES', 'where it is there, chmod 700 it as its owner, else give the path of one where you may make it'), cannot('EROFS', 'give a folder, or the path of one where it can be made'),
+        `the disk is full, and nothing can be written in the folder: ${ROOM}`,
+    ]);
+    if (process.getuid?.() === 0) return;
+    for (const [name, asked] of [['channel/core.key', () => certifiedIn(folder)], [CERTIFIED.anchor, () => certifiedIn(folder)], ['core/models-key', () => refuseMissing(folder, HANDED_FOR.models)]] as const) {
+        const path = materialIn(folder, name);
+        chmodSync(path, 0);
+        assert.throws(asked, (error) => endedBy(error, folder) === `${path} cannot be read or written: EACCES: ${opened(folder)}`, name);
+        execFileSync('sh', ['-c', `chmod -R u+rwX '${folder}'`]);
+        assert.doesNotThrow(asked, `${name}, once what the line says is done`);
+    }
 });
 
 test('@lesson until when the certificates hold is the first end of a key in service, by its last certificate, in the masker\'s file or in what the core serves', () => {

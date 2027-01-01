@@ -260,9 +260,12 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
 
     // A second run on the folder is refused while the first holds it, whatever number the system gave each process, and takes nothing of it away.
     appendFileSync(join(folder, 'running'), `${process.pid}\n`);
-    const ANOTHERS = `the folder is another run's, process ${up.pid}'s: stop it, with Ctrl-C in its terminal, and run this again`;
+    const whose = (pid: number) => `ps eww ${pid} prints the folder it was given, a relative one from its PWD: where that is not this one, another folder's run took the number: make sure that no product runs on `
+        + `the folder, in any terminal, then remove '${join(folder, 'running')}', and run this again`;
+    const ANOTHERS = `the folder is another run's, process ${up.pid}'s: stop it, with Ctrl-C in its terminal, and run this again. ${whose(up.pid)}`;
     const beside = turnedOn(t, environment);
     assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: ${ANOTHERS}\n`]);
+    assert.ok((await inShell(`ps eww ${up.pid}`)).text.includes(`tools/product/up.ts ${folder} `), 'what it says is printed is printed');
     // Its certificates' term, and the command that renews them as it is printed: refused while the product is on, where the system lists its
     // processes and where its list tells nothing, nothing of the folder changed.
     const TERM = /^up: the masker's certificates hold until (\d{4}-\d\d-\d\d at [\d:]{8}) UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run (.+)$/m;
@@ -379,7 +382,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     for (const until = performance.now() + ENDS_WITHIN_MS; await listens(port) && performance.now() < until;) await new Promise((resolve) => { setTimeout(resolve, 10); });
     // A run beside it while its keeper ends what it started: refused, the run named as ending, nothing of it taken away.
     const besideTheEnd = turnedOn(t, environment);
-    assert.deepEqual([(await besideTheEnd.ended).code, besideTheEnd.text()], [1, `up: the folder's run is ending, its keeper process ${keeper}'s: run again once it has\n`]);
+    assert.deepEqual([(await besideTheEnd.ended).code, besideTheEnd.text()], [1, `up: the folder's run is ending, its keeper process ${keeper}'s: run again once it has. ${whose(keeper)}\n`]);
     inFlight.release();
     assert.equal(ok<Found>(await killedSearch, 'the search in flight as the command was killed').answer?.text, 'The models the file names.');
     // Nothing waits for the keeper once the command is killed: it may still be ending as its last line comes, so each process is awaited,
