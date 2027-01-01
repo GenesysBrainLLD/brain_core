@@ -427,7 +427,7 @@
 {"path":"services/core/src/ingest/document/derivedWrite.test.ts","service":"core","layer":"service","owner":"core/service","loc":190,"is_test":true}
 {"path":"services/core/src/ingest/document/derivedWrite.ts","service":"core","layer":"service","owner":"core/service","loc":171,"is_test":false}
 {"path":"services/core/src/ingest/document/fingerprint.ts","service":"core","layer":"service","owner":"core/service","loc":24,"is_test":false}
-{"path":"services/core/src/ingest/document/keyName.test.ts","service":"core","layer":"service","owner":"core/service","loc":95,"is_test":true}
+{"path":"services/core/src/ingest/document/keyName.test.ts","service":"core","layer":"service","owner":"core/service","loc":99,"is_test":true}
 {"path":"services/core/src/ingest/document/keyName.ts","service":"core","layer":"service","owner":"core/service","loc":55,"is_test":false}
 {"path":"services/core/src/ingest/document/periods.test.ts","service":"core","layer":"service","owner":"core/service","loc":74,"is_test":true}
 {"path":"services/core/src/ingest/document/periods.ts","service":"core","layer":"service","owner":"core/service","loc":131,"is_test":false}
@@ -435,7 +435,7 @@
 {"path":"services/core/src/ingest/document/records.ts","service":"core","layer":"service","owner":"core/service","loc":1275,"is_test":false}
 {"path":"services/core/src/ingest/document/schemaStep.test.ts","service":"core","layer":"service","owner":"core/service","loc":444,"is_test":true}
 {"path":"services/core/src/ingest/document/schemaStep.ts","service":"core","layer":"service","owner":"core/service","loc":500,"is_test":false}
-{"path":"services/core/src/ingest/document/sectionParts.test.ts","service":"core","layer":"service","owner":"core/service","loc":410,"is_test":true}
+{"path":"services/core/src/ingest/document/sectionParts.test.ts","service":"core","layer":"service","owner":"core/service","loc":448,"is_test":true}
 {"path":"services/core/src/ingest/document/sectionParts.ts","service":"core","layer":"service","owner":"core/service","loc":313,"is_test":false}
 {"path":"services/core/src/ingest/document/stageOne.ts","service":"core","layer":"service","owner":"core/service","loc":507,"is_test":false}
 {"path":"services/core/src/ingest/document/stageThree.ts","service":"core","layer":"service","owner":"core/service","loc":498,"is_test":false}
