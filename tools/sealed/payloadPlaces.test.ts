@@ -111,8 +111,8 @@ test('@lesson a sealed request off its form is refused 400 envelope_invalid at t
 });
 
 // @lesson -- red with a consent that is no mode alone answered as an envelope of no form (packages/seal/src/gbenv.ts): whoever seals by hand is told to
-// seal as the clients do, where the edge names their consent. The header that holds it is in the clear: the core reads it as it always did, and
-// the masker is asked nothing. Red too with a mark's pad told the form of its names, which is theirs already.
+// seal as the clients do, where the edge names their consent. The header that holds it is in the clear: the core reads it there, and the
+// masker is asked nothing. Red too with a mark's pad told the form of its names, which is theirs already.
 test('@lesson a consent of no form in a sealed request\'s header is named as the edge names it, whatever it asks, the envelope not opened for it; and a mark refused for its pad is said at the pad, in words of its own', WAITS, async (t: TestContext) => {
     const world = await sealedWorld(t);
     const session = await world.signIn();

@@ -61,7 +61,7 @@ const WRITES: readonly Condition[] = [
         ['a number for its number', { ...page, pageNumber: 2 }, /in digits, a string/u, page, '/pageNumber'], ['page 0', { ...page, pageNumber: '0' }, /from 1 to/u, page, '/pageNumber'], ['a 0 before it', { ...page, pageNumber: '02' }, /no 0 before it/u, page, '/pageNumber'],
         ['a page past the most', { ...page, pageNumber: '2147483648' }, /to 2,147,483,647/u, { ...page, pageNumber: '2147483647' }, '/pageNumber'], ['another kind', { ...page, docType: 'docx' }, /^pdf,/u, page, '/docType'],
         ['its version\'s pages in no runs', { ...whole, pages: '1 to 3' }, /in runs, 1-3,5,7-9/u, whole, '/pages'], ['runs in no order', { ...whole, pages: '5,1-3' }, /in order/u, { ...whole, pages: '1-3,5' }, '/pages'],
-        ['two runs that are one', { ...whole, pages: '1-3,4' }, /a page left out between two/u, { ...whole, pages: '1-4' }, '/pages'], ['257 runs', { ...whole, pages: many(257, (i) => 2 * (i as number) + 2).join(',') }, /256 at most/u, { ...whole, pages: many(256, (i) => 2 * (i as number) + 2).join(',') }, '/pages'],
+        ['a page alone written as a run', { ...whole, pages: '2-2' }, /a page alone as 5/u, { ...whole, pages: '2' }, '/pages'], ['two runs that are one', { ...whole, pages: '1-3,4' }, /a page left out between two/u, { ...whole, pages: '1-4' }, '/pages'], ['257 runs', { ...whole, pages: many(257, (i) => 2 * (i as number) + 2).join(',') }, /256 at most/u, { ...whole, pages: many(256, (i) => 2 * (i as number) + 2).join(',') }, '/pages'],
         ['a page past the most among them', { ...whole, pages: '1-2147483648' }, /none past 2,147,483,647/u, { ...whole, pages: '1-2147483647' }, '/pages'], ['this page not among them', { ...whole, pages: '3-5' }, /this one among them/u, { ...whole, pages: '2-5' }, '/pages'],
         ['pages and no version', { ...page, pages: '1-3' }, /its version beside it, both or neither/u, whole, '/pages'], ['a version and no pages', { ...page, version: HEX }, /^The version's pages.*its version beside it, both or neither/u, whole, '/pages'],
         ['a version of another form', { ...whole, version: 'v1' }, /32 lowercase hex/u, whole, '/version'], ['a version closed, of another form', { ...page, closes: 'v1' }, /32 lowercase hex/u, { ...page, closes: HEX }, '/closes'],
@@ -160,11 +160,11 @@ const row = { id: 'a', label: 'b', value: '1' };
 const plan = (steps: unknown): unknown => ({ spaces: [SPACE], steps });
 /** A step after a first one that holds, which it may name. */
 const second = (step: unknown): unknown => plan([sum, step]);
-const AS_TEXT = /a number nearer 0 than 0\.000001 or from 1e21 as a text/u;
+const AS_TEXT = /one nearer 0 than 0\.000001 or from 1e21 as a text of digits/u;
 const EARLIER = /\{step: n\}, a step before this one, the first 1/u;
 const operandBroken: readonly Broken[] = [
     ['a word', 'five', /^An amount's tag as a reply writes it or plain digits/u, '5'], ['a plus before it', '+5', /- before either allowed/u, '5'], ['a number JavaScript writes with an exponent', 0.00000001, AS_TEXT, '0.00000001'],
-    ['a large one', 1e21, AS_TEXT, '1000000000000000000000'], ['step 0', { step: 0 }, EARLIER, { step: 1 }], ['a step not before it', { step: 2 }, EARLIER, { step: 1 }],
+    ['a large one', 1e21, AS_TEXT, '1000000000000000000000'], ['an exponent in a text', '1e-8', AS_TEXT, '0.00000001'], ['step 0', { step: 0 }, EARLIER, { step: 1 }], ['a step not before it', { step: 2 }, EARLIER, { step: 1 }],
 ];
 const columnBroken: readonly Broken[] = [['place 0', 0, /1 to 199 after the line's first, -1 to -199 from the last/u, 1], ['place 200', 200, /1 to 199/u, 199], ['an empty text', '', /its name as the table's first line writes it/u, 'Price'], ['an empty list', [], /a list of names, one at least/u, ['Price']]];
 const lines = (name: string) => (value: unknown): unknown => second({ op: 'count', rows: { value: 'Price', ...(value === undefined ? {} : { [name]: value }) } });
@@ -196,8 +196,8 @@ const PLANS: readonly Condition[] = [
     ...['contains', 'contains_any'].flatMap((name) => at('private', `/steps/1/rows/${name}`, lines(name), [...textBroken, ['empty', '', /^A text, not empty/u, 'a'], ...listBroken('a')])),
     ...['value', 'distinct', 'label'].flatMap((name) => at('private', `/steps/1/rows/${name}`, lines(name), columnBroken)),
     ...at('private', '/steps/1/rows/cell', lines('cell'), [
-        ['no object', 'Price', /^\{a column's name: /u, { Price: 'a' }], ['none', {}, /one at least$/u, { Price: 'a' }], ['an empty name', { '': 'a' }, /a column's name, .*none of the three empty/u, { Price: 'a' }, '', 0], ['an empty text', { Price: '' }, /none of the three empty/u, { Price: 'a' }, '', 0],
-        ['an empty list', { Price: [] }, /a list of texts, none of the three empty/u, { Price: ['a'] }, '', 0], ['a number JavaScript writes with an exponent', { Price: 0.00000001 }, /a number, nearer 0 than 0\.000001 or from 1e21 as a text/u, { Price: '0.00000001' }, '', 0],
+        ['no object', 'Price', /^\{a column's name: /u, { Price: 'a' }], ['none', {}, /one at least$/u, { Price: 'a' }], ['an empty name', { '': 'a' }, /a column's name; .*none empty/u, { Price: 'a' }, '', 0], ['an empty text', { Price: '' }, /none empty/u, { Price: 'a' }, '', 0],
+        ['an empty list', { Price: [] }, /a list of texts or a number, none empty/u, { Price: ['a'] }, '', 0], ['a number JavaScript writes with an exponent', { Price: 0.00000001 }, AS_TEXT, { Price: '0.00000001' }, '', 0],
     ]),
 ];
 

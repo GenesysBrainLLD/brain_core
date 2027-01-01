@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OpenedToolName, PayloadRefusal } from '../../packages/masker-wire/src/index.ts';
 import { GenesysBrain, GenesysBrainError, OPERATIONS, SCHEMAS, generateClientKey, type OperationId } from '../../packages/sdk/src/index.ts';
-import { deref, isObject, resolverOf, type Json } from '../../packages/surface/src/jsonSchema.ts';
+import { deref, isObject, resolverOf, unknownMember, type Json } from '../../packages/surface/src/jsonSchema.ts';
 import { PAYLOAD_FORMS, PAYLOAD_PLACES, markIssue, payloadIssue, payloadPlace, placeLogged, type PayloadName } from '../../packages/surface/src/payloadForms.ts';
 import { MaskerRefused } from '../../services/masker/src/calls/refusal.ts';
 import { CLEAR_WIDTH } from '../../packages/seal/src/formats.ts';
@@ -173,8 +173,8 @@ test('@lesson each bound that the published schema holds a payload\'s member to 
             // A number the product gave, handed back, or a step before this one: its bound is what it is.
             const named = /as the next_cursor gave it|a step before this one/.test(words);
             for (const value of (node.enum ?? []) as readonly unknown[]) holds(`one of ${String(value)}`, words.includes(String(value)));
-            if (typeof node.minLength === 'number' && node.pattern === undefined) holds('not empty', /not empty|none blank|1 to|none of the three empty/.test(words));
-            for (const bound of ['maxLength', 'minimum', 'maximum', 'maxItems'] as const) if (typeof node[bound] === 'number') holds(`${bound} ${node[bound]}`, named || written(words, node[bound]) || (node[bound] === 2 && /a list of two|\[its Space, its id\]/.test(words)));
+            if (typeof node.minLength === 'number' && node.pattern === undefined) holds('not empty', /not empty|none blank|1 to|none empty/.test(words));
+            for (const bound of ['maxLength', 'minimum', 'maximum', 'maxItems'] as const) if (typeof node[bound] === 'number') holds(`${bound} ${node[bound]}`, named || written(words, node[bound]) || (node[bound] === 2 && /a list of two/.test(words)));
             for (const one of [node.oneOf, node.anyOf, node.allOf].flatMap((union) => (union ?? []) as readonly Json[])) walk(one, place, words);
             for (const one of [...((node.prefixItems ?? []) as readonly Json[]), ...(node.items === undefined ? [] : [node.items])]) walk(one, `${place}/*`, words);
             for (const [name, one] of Object.entries((node.properties ?? {}) as Readonly<Record<string, Json>>)) walk(one, `${place}/${name}`, words);
@@ -191,8 +191,8 @@ test('a place of the table is a pointer of declared names, its words fit an issu
     for (const [of, forms] of Object.entries(PAYLOAD_FORMS)) {
         for (const [place, words] of Object.entries(forms)) {
             assert.match(place, /^(?:\/(?:[A-Za-z][A-Za-z_]*|\*|\{\}))+$/, `${of}: ${place}`);
-            // Said of a member by its place among its object's, it stands behind that place, within an issue's bound.
-            assert.ok(words.length > 0 && words.length <= (place.endsWith('/{}') ? 170 : 200), `${of}: ${place}: ${words.length}`);
+            // Said of a member by its place among its object's, it stands behind that place, however far, within an issue's bound: past it the core's own answer is none it declares.
+            assert.ok(words.length > 0 && (place.endsWith('/{}') ? `${unknownMember(999_999)}: ${words}` : words).length <= 200, `${of}: ${place}: ${words.length}`);
         }
     }
     const at = (payload: unknown, ...segments: ReadonlyArray<string | number>) => payloadPlace('records', payload, { at: segments });

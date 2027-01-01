@@ -55,7 +55,7 @@ const INGEST: Forms = {
     '/provenance/sourceDoc': "pdf_ and 16 lowercase hex: its page's pageNumber beside it, and docType, pages, version and closes only beside the two",
     '/provenance/pageNumber': `The page's number in digits, a string, from 1 to ${number(MAX_PAGE_NUMBER)}, no 0 before it`,
     '/provenance/docType': 'pdf, the one kind of document whose pages are written so',
-    '/provenance/pages': `The version's pages, this one among them, in runs, 1-3,5,7-9: in order, a page left out between two, ${MAX_PAGE_LIST_RUNS} at most, none past ${number(MAX_PAGE_NUMBER)}; its version beside it, both or neither`,
+    '/provenance/pages': `The version's pages, this one among them, in runs, 1-3,5,7-9, a page alone as 5: in order, a page left out between two, ${MAX_PAGE_LIST_RUNS} at most, none past ${number(MAX_PAGE_NUMBER)}; its version beside it, both or neither`,
     '/provenance/version': "The version's id, 32 lowercase hex, the same on each of its pages",
     '/provenance/closes': 'The id of the version that a page sent alone closes, 32 lowercase hex: never beside pages and version',
     '/replaces': `A memory's write alone, no provenance: {document: doc_ and 32 lowercase hex, because: ${REPLACES_BECAUSE.join(' or ')}, version: a whole number from 1 to ${number(VERSION_MOST)}, if you name the one you read}`,
@@ -85,10 +85,10 @@ const whole = (least = 1): string => `A whole number from ${least} to ${WHOLE_MO
 /** One value of a form or a list of them, and an item of the list. */
 const orList = (at: string, one: string): Forms => ({ [at]: `${one}; or a list of them, one at least`, [`${at}/*`]: one });
 
-/** The numbers a plan writes as a text: those JavaScript would write with an exponent, which its reader takes for none. */
-const AS_TEXT = 'nearer 0 than 0.000001 or from 1e21 as a text';
+/** The numbers a plan takes as a text of their digits alone: JavaScript would write them with an exponent, which its reader takes for none. */
+const AS_TEXT = 'nearer 0 than 0.000001 or from 1e21 as a text of digits';
 const EARLIER = '{step: n}, a step before this one, the first 1';
-const OPERAND = `An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, a number ${AS_TEXT}; or ${EARLIER}`;
+const OPERAND = `An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, one ${AS_TEXT}; or ${EARLIER}`;
 const COLUMN = `A column: its name as the table's first line writes it, a list of names, one at least, or a cell's place, 1 to ${COLUMN_MOST} after the line's first, -1 to -${COLUMN_MOST} from the last`;
 /** A text's length as its reader counts it. */
 const UNITS = 'UTF-16 units, an emoji two or more of them';
@@ -104,7 +104,7 @@ const rowsForms = (at: string): Forms => ({
     [`${at}/from`]: whole(), [`${at}/to`]: whole(),
     ...orList(`${at}/contains`, TEXT), ...orList(`${at}/contains_any`, TEXT),
     [`${at}/cell`]: "{a column's name: the text its cell holds, a list of texts, or a number}, one at least",
-    [`${at}/cell/{}`]: `a column's name, its value a text or a list of texts, none of the three empty, or a number, ${AS_TEXT}`,
+    [`${at}/cell/{}`]: `a column's name; its value a text, a list of texts or a number, none empty, one ${AS_TEXT}`,
     [`${at}/value`]: COLUMN, [`${at}/distinct`]: COLUMN, [`${at}/label`]: `${COLUMN}; or a list of columns`,
 });
 
