@@ -1,6 +1,6 @@
-// The reading of a version's records in parts (sectionParts.ts), on a clock of its own and a provider a lesson scripts: a fact is a line of its
-// passage, and a call answers once it is whole, after the seconds its records take to be written. What each way of not answering costs, what is
-// asked again and how, when nothing more is asked, and what is told unread.
+// The reading of a version's records in parts (sectionParts.ts), on a clock of its own and a provider a lesson scripts: a line of a passage states
+// a fact, or several with a plus between them, each resting on the whole line; and a call answers once it is whole, after the seconds its records
+// take to be written. What each way of not answering costs, what is asked again and how, when nothing more is asked, and what is told unread.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -46,8 +46,19 @@ class Clock {
     }
 }
 
-/** The lines a part's stretches hold, each a fact of the text. */
-const factsOf = ({ part }: Pick<ToRead, 'part'>): string[] => part.flatMap(({ passage: p, start, end }) => p.text.slice(start, end).split('\n').filter((line) => line !== ''));
+/** A fact of the text, and where the words it rests on stand: its line's. */
+type Fact = { readonly statement: string; readonly passage: SourcePassage; readonly at: number; readonly end: number };
+const statedBy = (line: string): string[] => (line === '' ? [] : line.split(' + '));
+/** The facts that the lines of a part's stretches state. */
+const heldBy = ({ part }: Pick<ToRead, 'part'>): Fact[] => part.flatMap(({ passage: p, start, end }) => {
+    let next = start;
+    return p.text.slice(start, end).split('\n').flatMap((line) => {
+        const at = next;
+        next += line.length + 1;
+        return statedBy(line).map((statement) => ({ statement, passage: p, at, end: at + line.length }));
+    });
+});
+const factsOf = (asked: Pick<ToRead, 'part'>): string[] => heldBy(asked).map(({ statement }) => statement);
 
 /** A call a lesson's provider was asked: the facts it was shown, the most records, the time it was given, and when it began. */
 type Call = { readonly facts: readonly string[]; readonly most: number; readonly timeoutMs: number; readonly at: number; readonly section: number };
@@ -56,17 +67,19 @@ type Fails = { readonly fails: unknown; readonly seconds?: number };
 
 /** An answer as a call gives it: a fact a record, resting on its words, how far they reach told; each of `units` of the masker's. */
 function given(asked: PartAsked, units: number): Answered {
-    const facts = factsOf(asked).slice(0, asked.most);
+    const facts = heldBy(asked).slice(0, asked.most);
     const last = facts.at(-1);
-    const on = last === undefined ? undefined : asked.part.find(({ passage: p, start, end }) => p.text.slice(start, end).includes(last));
     return {
-        part: asked.part, read: facts, reach: on === undefined ? null : { ordinal: on.passage.ordinal, at: on.passage.text.indexOf(last!) + last!.length },
+        part: asked.part, read: facts,
+        reach: last === undefined ? null : { last: { ordinal: last.passage.ordinal, at: last.at }, end: { ordinal: last.passage.ordinal, at: last.end } },
         counts: { answered: facts.length, kept: 0 }, passages: [], typed: new Map(), units: units * facts.length,
     } as unknown as Answered;
 }
 /** Its records as the masking gives them. */
-const shaped = ({ read, counts, reach }: Answered): SectionRecords =>
-    ({ records: read.map((statement) => ({ statement })), reach, counts: { ...counts, kept: read.length }, passageSubjects: new Map(), writes: [], typed: new Map() }) as unknown as SectionRecords;
+const shaped = ({ read, counts }: Answered): SectionRecords => ({
+    records: (read as unknown as readonly Fact[]).map(({ statement, passage: p, at, end }) => ({ statement, memoryType: 'fact', passageOrdinal: p.ordinal, evidenceSpan: { start: at, end } })),
+    counts: { ...counts, kept: read.length }, passageSubjects: new Map(), writes: [], typed: new Map(),
+}) as unknown as SectionRecords;
 
 /** A reading of sections of passages of facts: 200 tokens a fact, `speed` of them a second, past two seconds; `of` scripts what does not answer. */
 async function reading(sections: ReadonlyArray<readonly SourcePassage[]>, options: {
@@ -111,7 +124,7 @@ async function reading(sections: ReadonlyArray<readonly SourcePassage[]>, option
 /** A section of passages of `facts` lines each, of `chars` characters a line. */
 const section = (name: string, facts: readonly number[], chars = 60): SourcePassage[] =>
     facts.map((n, k) => passage(k + 1, 1, Array.from({ length: n }, (_, line) => `${name}.${k}.${line} `.padEnd(chars, '.')).join('\n')));
-const factsIn = (sections: ReadonlyArray<readonly SourcePassage[]>): string[] => sections.flatMap((of) => of.flatMap((p) => p.text.split('\n')));
+const factsIn = (sections: ReadonlyArray<readonly SourcePassage[]>): string[] => sections.flatMap((of) => of.flatMap((p) => p.text.split('\n').flatMap(statedBy)));
 const [LEFT, RATE] = [new ModelCallRetryable({}, { cause: new ModelCallTimedOut(1) }), new ModelCallRetryable({ status: 429, code: 'rate_limit_exceeded' })];
 
 // @lesson -- red with a section asked whole: the longest answer is the time of 120 records; red with a part read on before every part was asked once
@@ -226,14 +239,42 @@ test('@lesson a part the provider could not take is asked again whole, after the
     assert.deepEqual([dropped.read, dropped.calls.filter((call) => call.section === 1).map((call) => call.facts.length)], [factsIn(sections), [5, 5, 3, 2]]);
 });
 
-// @lesson -- red with a wait held past the job's time (failed, `wait >= leftMs`): the attempt ends with nothing written, where the other parts had come.
-test('@lesson a wait past the time left leaves the part unread on a job\'s last try, and before it ends the try with the failure, whose wait the queue keeps', async () => {
+// @lesson -- red with the calls the provider could not take counted among those the version is asked in (failed, `calls`): an account of few requests a
+// minute spends them on refusals, and the rest of a long document is left unread with most of its time to come.
+test('@lesson a provider that takes ten calls a minute, whatever wait it says, is asked for every part of a long document, within the job\'s time', async () => {
+    const sections = Array.from({ length: 8 }, (_, k) => section(String(k), [5, 5, 5, 5, 5, 5], 500));
+    const parts = partsOf(sections, MOST_PARTS).flat().length;
+    for (const retryAfterMs of [null, 1_000, 6_000, 20_000]) {
+        const taken: number[] = [];
+        const { read, value, calls, seconds } = await reading(sections, { of: (call) => {
+            while (taken.length > 0 && taken[0]! <= call.at - 60_000) taken.shift();
+            if (taken.length < 10) { taken.push(call.at); return null; }
+            return { fails: new ModelCallRetryable({ status: 429, code: 'rate_limit_exceeded', ...(retryAfterMs === null ? {} : { retryAfterMs }) }), seconds: 0.2 };
+        } });
+        assert.deepEqual([read, value!.unread, value!.inPart], [factsIn(sections), [], []], `a wait of ${retryAfterMs} ms: ${calls.length} calls in ${seconds} s`);
+        assert.ok(parts > 40 && calls.length > parts && seconds < 400, `${parts} parts, ${calls.length} calls, ${seconds} s`);
+    }
+});
+
+// @lesson -- red with a wait held past the job's time (failed, `wait >= leftMs`): the attempt ends with nothing written, where the other parts had come; red with
+// a short wait at the time's end failing the try (`said > given - leftMs`): an account of five calls a minute has each try of a long document fail at its
+// end, everything it read paid for and lost, and the last write what the first had.
+test('@lesson a wait past the time left leaves the part unread on a job\'s last try, and before it, where it is longer than the reading has lasted, ends the try with the failure, whose wait the queue keeps', async () => {
     const sections = [section('a', [5]), section('b', [5])];
     const late = new ModelCallRetryable({ status: 429, retryAfterMs: 900_000 });
     const of = (call: Call) => (call.section === 1 ? { fails: late } : null);
     const last = await reading(sections, { triedAgain: false, of });
     assert.deepEqual([last.read, last.value!.unread, last.value!.failure], [factsIn([sections[0]!]), [1], late]);
     assert.equal((await reading(sections, { of })).error, late);
+    // Five calls a minute, each refusal saying twenty seconds: what came in the time is given at the first try, and the rest told.
+    const long = Array.from({ length: 8 }, (_, k) => section(String(k), [5, 5, 5, 5, 5, 5], 500));
+    const taken: number[] = [];
+    const few = await reading(long, { of: (call) => {
+        while (taken.length > 0 && taken[0]! <= call.at - 60_000) taken.shift();
+        if (taken.length < 5) { taken.push(call.at); return null; }
+        return { fails: new ModelCallRetryable({ status: 429, retryAfterMs: 20_000 }), seconds: 0.2 };
+    } });
+    assert.ok(few.error === undefined && few.read.length >= 180 && few.read.length < 240 && few.value!.inPart.length > 0, `${few.read.length} facts of 240 at the first try, ${String(few.error)}`);
 });
 
 // @lesson -- red with the parts tried while nothing comes of any (failed, `read.length === 0`): a provider that is down is asked for the whole of the job's
@@ -246,6 +287,19 @@ test('@lesson where no part\'s call answers and each was tried, the reading ends
     assert.ok(down.seconds < 10, `${down.seconds} s`);
     const cut = await reading([section('a', [1])], { of: () => ({ fails: LEFT }) });
     assert.deepEqual([cut.error, cut.calls.length], [LEFT, 1], 'a part of one line, cut: nothing is left to ask');
+});
+
+// @lesson -- red with the most binding failure the try's whatever it is (next, failed, `passing`): one section the provider refuses for good, the others put off
+// for a moment, fail the document for good, where its next try reads the others.
+test('@lesson where one part is refused for good and the others were only put off or cut, none having come, the try ends with what another try may get past', async () => {
+    const sections = [section('a', [5]), section('b', [5]), section('c', [5])];
+    const refused = new ModelCallRefused({ status: 400, code: 'content_filter' });
+    const busy = new ModelCallRetryable({ status: 429, retryAfterMs: 2_000 });
+    const off = await reading(sections, { of: (call) => ({ fails: call.section === 0 ? refused : busy, seconds: 1 }) });
+    assert.deepEqual([off.error, off.calls.length], [busy, 3]);
+    const one = [passage(1, 1, 'f0')];
+    const cut = await reading([section('a', [1]), one], { of: (call) => ({ fails: call.section === 0 ? refused : LEFT }) });
+    assert.equal(cut.error, LEFT);
 });
 
 // @lesson -- red with the first share of the time taken whole (FIRST_SHARE): a part cut at the job's end leaves its halves none; red with a part begun that
@@ -279,14 +333,49 @@ test('@lesson a version\'s bound is shared by its parts: every one is asked for 
 
 // @lesson -- red with the room that is left taken by whoever comes first (next, `share`): near the bound what is left of each part waits for the answer of
 // the one before it, and a version as full as its bound comes long after one that is fuller; red with a part's rest asked before another part's first.
-test('@lesson near the bound what is left of the parts is asked at once, once the calls under way have ended, each for its share of the room: a version whose records just fit comes an answer after one that states more', async () => {
+test('@lesson near the bound what is left of the parts is asked at once, once the calls under way have ended, each for its share of the room: a version whose records just fit comes a few short answers after one that states more', async () => {
     // Forty-eight parts, each asked for ten records first: sixteen of them state twelve.
-    const fitting = Array.from({ length: 8 }, (_, k) => section(String(k), [12, 12, 9, 9, 9, 9], 240));
+    const fitting = Array.from({ length: 8 }, (_, k) => section(String(k), [12, 12, 9, 9, 9, 8], 240));
     const fuller = Array.from({ length: 8 }, (_, k) => section(String(k), [12, 12, 12, 12, 12, 12], 240));
     const [just, more] = [await reading(fitting), await reading(fuller)];
-    assert.deepEqual([just.read.length, just.value!.inPart, more.read.length, more.calls.length], [480, [], 480, 48]);
-    assert.ok(just.calls.length === 48 + 16 && just.seconds < more.seconds + 2 + 200 * 2 / 90 + 1, `${just.calls.length} calls, ${just.seconds} s and ${more.seconds} s`);
+    assert.deepEqual([just.read, just.value!.inPart, more.read.length, more.calls.length], [factsIn(fitting), [], 480, 48]);
+    // Each rest asked for its two records and the one it gives again; then, of the line each stopped at, whether it states more, as many at once as there is room.
+    assert.deepEqual(just.calls.slice(48).map(({ most }) => most), [...Array.from({ length: 16 }, () => 3), ...Array.from({ length: 16 }, () => 2)]);
+    assert.ok(just.seconds < more.seconds + (2 + 200 * 3 / 90) + 2 * (2 + 200 / 90) + 1, `${just.seconds} s and ${more.seconds} s`);
     assert.deepEqual(more.calls.map(({ most }) => most), Array.from({ length: 48 }, () => 10), 'every part\'s first call, and no part\'s rest before it');
+});
+
+// @lesson -- red with what is left asked for from where the last record's words end (leftOf): of a line that states two facts, and of which an answer that
+// stopped gave the first, the other is in no record, and nobody is told; red with the records given twice both kept (settled).
+test('@lesson a line on which a full answer stops is read again with what follows it, its records the later answer\'s: of lines of one to four facts each fact is read once, whatever line an answer stops on', async () => {
+    const two = [passage(1, 1, Array.from({ length: 20 }, (_, line) => `a${line} + b${line}`).join('\n'))];
+    const { read, calls, value } = await reading([two]);
+    assert.deepEqual([read, value!.inPart], [factsIn([two]), []]);
+    assert.deepEqual(calls[1]!.facts.slice(0, 3), ['a12', 'b12', 'a13'], 'the twenty-fifth record was the thirteenth line\'s first');
+    // Lines of one to four facts, by a generator of its own, in one to three sections.
+    let seed = 7;
+    const drawn = (n: number): number => { seed = (seed * 48_271) % 2_147_483_647; return seed % n; };
+    for (let round = 0; round < 60; round += 1) {
+        const text = (name: string) => Array.from({ length: 5 + drawn(60) }, (_, line) => Array.from({ length: 1 + drawn(4) }, (_fact, k) => `${name}.${line}.${k}`).join(' + ')).join('\n');
+        const sections = Array.from({ length: 1 + drawn(3) }, (_, at) => [passage(1, 1, text(`s${at}p1`)), passage(2, 1, text(`s${at}p2`))]);
+        const drawnRound = await reading(sections, { bound: 2_000 });
+        assert.deepEqual([drawnRound.read, drawnRound.value!.inPart, drawnRound.value!.unread], [factsIn(sections), [], []], `round ${round}`);
+    }
+});
+
+// @lesson -- red with an answer whose records are for the most part of its last line read again for ever, or given up: the line is asked for again and again,
+// each time to the same record; red with what it may leave unread not told; red with the records of that line lost where what was left did not answer.
+test('@lesson a line of more facts than an answer holds is read as far as one goes, and told; and where what an answer left is not read, its records of that line stay', async () => {
+    const wide = [passage(1, 1, [Array.from({ length: 40 }, (_, k) => `w${k}`).join(' + '), 'x1', 'x2'].join('\n'))];
+    const { read, calls, value } = await reading([wide]);
+    assert.deepEqual([read, value!.inPart, calls.length], [[...Array.from({ length: PART_RECORDS }, (_, k) => `w${k}`), 'x1', 'x2'], [0], 2]);
+    const two = [passage(1, 1, Array.from({ length: 20 }, (_, line) => `a${line} + b${line}`).join('\n'))];
+    const refused = await reading([two], { of: (_, nth) => (nth > 1 ? { fails: new ModelCallRefused({ status: 400, code: 'content_filter' }) } : null) });
+    assert.deepEqual([refused.read, refused.value!.inPart], [factsIn([two]).slice(0, PART_RECORDS), [0]]);
+    // So too where it was read, and no time was left to mask what came of it.
+    let maskings = 0;
+    const late = await reading([two], { units: MASKED_TOGETHER, masked: () => (++maskings === 2 ? new PartTooLate() : undefined) });
+    assert.deepEqual([late.read, late.value!.inPart, late.calls.length], [factsIn([two]).slice(0, PART_RECORDS), [0], 2]);
 });
 
 // @lesson -- red with the parts of a section asked together: the provider holds nothing of what they share yet, and each pays for the whole section.

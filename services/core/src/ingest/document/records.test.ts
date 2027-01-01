@@ -9,11 +9,11 @@ import { REDACTED, tier12Tag, tier3Tag } from '../../../../../packages/gbtag/src
 import { MAX_CONTENT_UNITS, derivedProse } from '../../../../../packages/masker-wire/src/index.ts';
 import { BASE_VOCABULARY, type TypeContract } from '../../catalog/typeContract.ts';
 import type { DocumentBrief } from './brief.ts';
-import { MASKED_TEXT_RULES, byCodePoint, textsOf } from './derived.ts';
+import { MASKED_TEXT_RULES, byCodePoint, textsOf, type GeneratingModel } from './derived.ts';
 import type { Period } from './periods.ts';
 import {
-    MAX_RECORDS, PART_CHARS, PART_RECORDS, PART_ROWS, RECORDS_CALLER, SECTION_CHARS, TYPES_AS_DATA, askForRecords, coverageOf, extractRecords, halvesOf, inRuns, maskRecords,
-    partsOf, restOf, sectionsOf, spanOf, typedRecordRead, unitKeyOctets, upTo, withEveryValue, type Asked, type Part, type RecordRow,
+    MAX_RECORDS, PART_CHARS, PART_RECORDS, PART_ROWS, RECORDS_CALLER, SECTION_CHARS, TYPES_AS_DATA, askForRecords, beginningIn, coverageOf, halvesOf, inRuns, lessThoseIn, maskRecords,
+    partsOf, restOf, sectionsOf, spanOf, typedRecordRead, unitKeyOctets, upTo, withEveryValue, type Answered, type Asked, type CallInput, type Part, type RecordRow, type SectionRecords,
 } from './records.ts';
 import { recordChk, valueSubjectsOk } from './testing/checks.ts';
 import { MaskerRefused } from '../../masker/channel.ts';
@@ -57,6 +57,12 @@ function record(type: string, fields: Record<string, unknown>, more: Record<stri
         type, fields: { ...all, ...fields }, participants: [], statement: `A record of ${type}.`, evidence: '', passage: 2,
         event: { from: null, to: null, label: null }, attribution: [], ...more,
     };
+}
+
+/** The records of one call of a section, or of the part of it asked for: asked, then masked and shaped. */
+async function extractRecords(ports: { readonly model: GeneratingModel; readonly maskDerived: MaskDerived }, input: CallInput): Promise<SectionRecords & Pick<Answered, 'reach'>> {
+    const answered = await askForRecords(ports.model, input);
+    return { ...(await maskRecords(ports.maskDerived, input, [answered]))[0]!, reach: answered.reach };
 }
 
 async function extract(records: readonly unknown[], options: {
@@ -119,6 +125,33 @@ test('@lesson a section\'s parts hold the whole of it, in its order, each of no 
     assert.equal(partsOf([section], parts.length - 1)[0]!.flat().filter((stretch) => stretch.passage.ordinal === 3).length, 1, 'the table whole');
 });
 
+// @lesson -- red with a passage's runs that follow one another left apart in a part (cutInParts, joined): a part holds a passage once to whoever reads it, by
+// its last run, and the records on the rows of the others are dropped, counted among those that rest on nothing and told to nobody.
+test('@lesson a part holds each passage once, in one stretch, whatever the lengths of a table\'s rows; and a record on each row of it is kept', async () => {
+    let seed = 11;
+    const drawn = (n: number): number => { seed = (seed * 48_271) % 2_147_483_647; return seed % n; };
+    let several = 0;
+    for (let round = 0; round < 200; round += 1) {
+        // Rows of a few characters and rows of hundreds, in a table of its own between two passages of prose.
+        const rows = Array.from({ length: 4 + drawn(40) }, (_, k) => [`row ${k}`, drawn(3) === 0 ? 'long '.repeat(20 + drawn(120)).trim() : 'short']);
+        const table = tablePassage(2, 1, 1, rows);
+        const section = [passage(1, 1, 'Before the table.'), table, passage(3, 1, 'After it.')];
+        const parts = partsOf([section], 48)[0]!;
+        for (const part of parts) assert.equal(new Set(part.map((stretch) => stretch.passage.ordinal)).size, part.length, `round ${round}: a passage once`);
+        assert.equal(parts.flat().filter((stretch) => stretch.passage === table).map(({ start, end }) => table.text.slice(start, end)).join('\n'), table.text, `round ${round}: every row`);
+        for (const part of parts) {
+            const own = part.find((stretch) => stretch.passage === table);
+            const lines = own === undefined ? [] : table.text.slice(own.start, own.end).split('\n');
+            if (lines.length > 1 && lines.some((line) => line.length > 400) && lines.some((line) => line.length < 20)) several += 1;
+            if (lines.length === 0 || round % 20 !== 0) continue;
+            const answer = lines.map((line) => record('finding', { topic: 'rows', finding: line.slice(0, 20) }, { evidence: line, passage: 2 }));
+            const { result } = await extract(answer, { section, asked: { part } });
+            assert.deepEqual([result.records.map((row) => row.evidence), result.counts.noPassage], [lines, 0], `round ${round}`);
+        }
+    }
+    assert.ok(several > 20, `the control: ${several} parts of long rows and short ones`);
+});
+
 test('a part in two halves, in runs, and up to and past a place of it, holds what the part held, none of it twice; a part of one line is not cut', () => {
     const table = rowsOf(3, 40);
     const part: Part = [{ passage: prose(1, 300), start: 0, end: 300 }, { passage: table, start: table.lines[11]!.start, end: table.text.length }];
@@ -137,7 +170,7 @@ test('a part in two halves, in runs, and up to and past a place of it, holds wha
     assert.equal(restOf(part, { ordinal: 3, at: table.text.length }), null, 'nothing is left past the end');
 });
 
-// @lesson -- red with the words of a part looked for from its passage's start (extractRecords, `at`): a line the table writes twice rests on the first
+// @lesson -- red with the words of a part looked for from its passage's start (askForRecords, `at`): a line the table writes twice rests on the first
 // for both parts; red with the rest of the section's facts kept: the fact on 2021 is written by the part that holds it and by the one that does not.
 test('@lesson a call asked for a part is shown the section whole and the part after it, the same to the character for every part but what follows the break; its records rest on the part\'s own words, another part\'s dropped, counted; and how far they reach is told', async () => {
     const table = tablePassage(4, 2, 1, [['Year', 'Note'], ['2021', 'kept'], ['again', 'same'], ['2022', 'kept'], ['again', 'same']], 'Notes');
@@ -155,7 +188,7 @@ test('@lesson a call asked for a part is shown the section whole and the part af
     assert.equal(asked.result.counts.noPassage, 2, 'of the other part\'s line, and of a passage of none of the part');
     assert.deepEqual(asked.result.records.map((row) => at(row, section)), ['2022 | kept', 'again | same'], 'the span locates the words');
     assert.ok(asked.result.records[1]!.evidenceSpan!.start > table.lines[3]!.start, 'in the part, not where the table first writes them');
-    assert.deepEqual(asked.result.reach, { ordinal: 4, at: table.lines[4]!.end });
+    assert.deepEqual(asked.result.reach, { last: { ordinal: 4, at: table.lines[4]!.start }, end: { ordinal: 4, at: table.lines[4]!.end } });
     const other = await extract([note('2021 | kept')], { section, asked: { part: [{ passage: LEASE[2]!, start: 0, end: LEASE[2]!.text.length }, ...early], most: 7 } });
     assert.equal(other.result.records.length, 1, 'the control: a part of two passages');
     const [one, two] = [other.model.calls[0]!, asked.model.calls[0]!];
@@ -171,7 +204,35 @@ test('@lesson a call asked for a part is shown the section whole and the part af
     assert.equal((await extract([], { section })).result.reach, null);
 });
 
-// @lesson -- red with a part's values the passage's alone (extractRecords, passageSubjects over the whole text): the parts of one passage give a value of the
+// @lesson -- red with what is left read on from the last record's words in a table (askForRecords, `last`): a row that states two facts is shown from its
+// second cell; red with a record read again kept beside the later answer's (lessThoseIn), or counted as dropped.
+test('@lesson where the last record of an answer begins is told, its row\'s start in a table and its own words\' in prose; and the records from there on are those a later answer takes the place of', async () => {
+    const table = tablePassage(4, 2, 1, [['Year', 'Note'], ['2021', 'kept'], ['2022', 'lost']], 'Notes');
+    const said = passage(5, 2, 'The roof was mended in May. The gate was painted in June and in July.');
+    const section = [...LEASE, table, said];
+    const note = (text: string, ordinal: number) => record('finding', { topic: 'notes', finding: text }, { evidence: text, passage: ordinal });
+    const part: Part = [table, said].map((one) => ({ passage: one, start: 0, end: one.text.length }));
+    const inTable = await extract([note('2021 | kept', 4), note('lost', 4)], { section, asked: { part } });
+    assert.deepEqual(inTable.result.reach, { last: { ordinal: 4, at: table.lines[2]!.start }, end: { ordinal: 4, at: table.lines[2]!.end } });
+    const answer = [note('2021 | kept', 4), note('The roof was mended in May.', 5), note('The gate was painted in June', 5), note('painted in June and in July', 5)];
+    const inProse = await extract(answer, { section, asked: { part } });
+    const from = said.text.indexOf('painted');
+    assert.deepEqual(inProse.result.reach, { last: { ordinal: 5, at: from }, end: { ordinal: 5, at: said.text.length - 1 } });
+    // The words of one record may begin before those of the one before it: where the last begins, and where the furthest of them all end.
+    const back = await extract([answer[3]!, answer[2]!], { section, asked: { part } });
+    assert.deepEqual(back.result.reach, { last: { ordinal: 5, at: said.text.indexOf('The gate') }, end: { ordinal: 5, at: said.text.length - 1 } });
+    const rest = restOf(part, { ordinal: 5, at: said.text.indexOf('The gate') })!;
+    const answered = await askForRecords(modelDouble({ records: answer, passages: [] }).model, {
+        section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, asked: { part },
+    });
+    assert.equal(beginningIn(answered, rest), 2);
+    const less = lessThoseIn(inProse.result, [rest]);
+    assert.deepEqual(less.records.map((row) => row.evidence), ['2021 | kept', 'The roof was mended in May.']);
+    assert.deepEqual([less.counts.answered - less.counts.kept, less.counts.kept, less.typed.get('finding')], [0, 2, { answered: 2, kept: 2 }], 'none of them dropped');
+    assert.equal(lessThoseIn(inProse.result, [part.slice(0, 1)]).records.length, 3, 'of another passage, its own alone');
+});
+
+// @lesson -- red with a part's values the passage's alone (maskRecords, passageSubjects over the whole text): the parts of one passage give a value of the
 // other's to its persons, unowned, over what the call that read it said.
 test('@lesson a passage read in two parts gives each value of its text the subjects the part that holds it gave; one of no part, as its persons alone give it', async () => {
     const [seven, eight, nine] = [7, 8, 9].map((n) => tier3Tag('AMOUNT', PAGE_TWO, n)) as [string, string, string];

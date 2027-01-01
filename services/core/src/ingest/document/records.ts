@@ -31,6 +31,9 @@ import { DerivedPastBounds, type DerivedResult, type DerivedSource, type Derived
 /** The label of the call, with its usage: this prefix and the document's id, never content. */
 export const RECORDS_CALLER = 'DocumentRecords_';
 
+/** One call's budget where its caller gives it none: a section read, and up to PART_RECORDS records of a part of it written. */
+export const RECORDS_TIMEOUT_MS = 240_000;
+
 /** The most characters of passages a section holds, a passage never split: one longer than it is a section alone. */
 export const SECTION_CHARS = 18_000;
 
@@ -148,8 +151,6 @@ export type SectionRecords = {
     readonly records: readonly RecordRow[];
     /** Each passage of the part that names a person, by its ordinal: the subjects of the Tier 3 values its stretch holds (core.value_subjects_ok). */
     readonly passageSubjects: ReadonlyMap<number, ValueSubjects>;
-    /** How far into its part the answer's records rest, in the text's own units: where a part whose answer gave as many as asked is read on from; null where none does. */
-    readonly reach: { readonly ordinal: number; readonly at: number } | null;
     /** The derived writes the section's records were masked as, in their order, each of consecutive records; none where no record was. */
     readonly writes: readonly DerivedWrite[];
     readonly counts: RecordCounts;
@@ -184,8 +185,11 @@ export function sectionsOf(passages: readonly SourcePassage[]): SourcePassage[][
 /** A stretch of a passage's text, from one place to another, in the text's own units. */
 export type Stretch = { readonly passage: SourcePassage; readonly start: number; readonly end: number };
 
-/** What one call of a section is asked for: consecutive stretches of it, in its order. */
+/** What one call of a section is asked for: consecutive stretches of it, in its order, one of a passage at the most. */
 export type Part = readonly Stretch[];
+
+/** A place in a section's text: a passage's ordinal, and where in its text, in the text's own units. */
+export type Place = { readonly ordinal: number; readonly at: number };
 
 const wordsOf = ({ passage, start, end }: Stretch): string => passage.text.slice(start, end);
 
@@ -221,7 +225,8 @@ function cutInParts(section: readonly SourcePassage[], rows: number): Part[] {
     let part: Stretch[] = [];
     let [size, lines] = [0, 0];
     for (const stretch of section.flatMap((passage) => stretchesOf(passage, rows))) {
-        const [n, r] = [codePoints(wordsOf(stretch)), rowsIn(stretch)];
+        // A passage's next run goes on with the line's end between the two.
+        const [n, r] = [codePoints(wordsOf(stretch)) + (part.at(-1)?.passage === stretch.passage ? 1 : 0), rowsIn(stretch)];
         if (part.length > 0 && (size + n > PART_CHARS || lines + r > rows)) {
             parts.push(part);
             part = [];
@@ -232,7 +237,7 @@ function cutInParts(section: readonly SourcePassage[], rows: number): Part[] {
         lines += r;
     }
     if (part.length > 0) parts.push(part);
-    return parts;
+    return parts.map(joined);
 }
 
 /** The parts of each of a version's sections: `most` in all, its tables' lines told apart while they are no more, else its characters alone cutting it. */
@@ -253,7 +258,7 @@ export function halvesOf(part: Part): readonly [Part, Part] | null {
     return [joined(lines.slice(0, cut)), joined(lines.slice(cut))];
 }
 
-/** Lines of a part as its stretches: those of one passage that follow one another, one stretch. */
+/** Runs of lines as a part's stretches: those of one passage, which follow one another, one stretch. */
 function joined(lines: readonly Stretch[]): Part {
     const out: Stretch[] = [];
     for (const line of lines) {
@@ -265,15 +270,18 @@ function joined(lines: readonly Stretch[]): Part {
 }
 
 /** What is left of a part after a place of it, a passage's ordinal and where in its text: null where nothing but white space is. */
-export function restOf(part: Part, place: { readonly ordinal: number; readonly at: number }): Part | null {
+export function restOf(part: Part, place: Place): Part | null {
     const left = part.filter(({ passage }) => passage.ordinal >= place.ordinal)
         .map((stretch) => (stretch.passage.ordinal === place.ordinal ? { ...stretch, start: Math.max(stretch.start, place.at) } : stretch))
         .filter((stretch) => wordsOf(stretch).trim() !== '');
     return left.length === 0 ? null : left;
 }
 
+/** Whether a place of a section's text is past another. */
+const isPast = (a: Place, b: Place): boolean => a.ordinal > b.ordinal || (a.ordinal === b.ordinal && a.at > b.at);
+
 /** A part up to a place of it, as restOf says one: what a call that stopped there read. */
-export function upTo(part: Part, place: { readonly ordinal: number; readonly at: number }): Part {
+export function upTo(part: Part, place: Place): Part {
     return part.filter(({ passage, start }) => passage.ordinal < place.ordinal || (passage.ordinal === place.ordinal && start < place.at))
         .map((stretch) => (stretch.passage.ordinal === place.ordinal ? { ...stretch, end: Math.min(stretch.end, place.at) } : stretch));
 }
@@ -522,6 +530,8 @@ const ordinalOf = (value: unknown): number | null => {
 type Read = {
     readonly type: TypeContract;
     readonly passage: SourcePassage;
+    /** Where its words begin in its passage's text, in the text's own units; null where it rests on none of the part's. */
+    readonly at: number | null;
     readonly evidence: { readonly text: string; readonly start: number; readonly end: number } | null;
     readonly tags: readonly string[];
     /** The model's attribution as it wrote it, read once the masker answered (subjects.ts, modelAttribution): its subjects retyped then. */
@@ -786,7 +796,7 @@ export type CallInput = SectionInput & {
     readonly project: ProjectRef | null;
     /** Of the call: the part of the section asked for, the section whole unless given; the most records; whether what its speaker says of itself is `self`. */
     readonly asked?: Asked;
-    /** The time the call may take, in milliseconds; the settings' unless given. */
+    /** The time the call may take, in milliseconds; RECORDS_TIMEOUT_MS unless given. */
     readonly timeoutMs?: number;
 };
 
@@ -796,7 +806,11 @@ type Counts = { -readonly [k in keyof RecordCounts]: k extends 'subjects' ? { -r
 export type Answered = {
     readonly part: Part;
     readonly read: readonly Read[];
-    readonly reach: SectionRecords['reach'];
+    /**
+     * Where in the part its records rest: `last`, where the words of the last it gave begin, or their line in a table, and `end`, where the furthest of
+     * their words end; null where none rests on words of the part.
+     */
+    readonly reach: { readonly last: Place; readonly end: Place } | null;
     /** Its passages' attribution as the model wrote it. */
     readonly passages: unknown;
     readonly counts: Counts;
@@ -834,7 +848,7 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
         const { prompt, breaks } = recordsPrompt(section, input.brief, [...types.values()], input.asked);
         // The schema names every passage of the section, whichever part is asked: the provider reads it before the prompt, whose start the parts share.
         const call: ModelCall = {
-            caller: `${RECORDS_CALLER}${input.documentId}`, purpose: 'extraction', prompt, cacheBreaks: breaks, model: null, temperature: null, timeoutMs: input.timeoutMs ?? null, callerGoesOn: true,
+            caller: `${RECORDS_CALLER}${input.documentId}`, purpose: 'extraction', prompt, cacheBreaks: breaks, model: null, temperature: null, timeoutMs: input.timeoutMs ?? RECORDS_TIMEOUT_MS, callerGoesOn: true,
             schema: recordsAnswerSchema([...types.values()], section.map((p) => p.ordinal)), ...(input.project === null ? {} : { project: input.project }),
         };
         const raw = exactNumbers(await model.completeJson(call));
@@ -843,7 +857,7 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
 
     // Each record held to its type and to the part, before the masker.
     const read: Read[] = [];
-    let reach: SectionRecords['reach'] = null;
+    let reach: Answered['reach'] = null;
     const records = Array.isArray(answer.records) ? answer.records : [];
     counts.answered = records.length;
     counts.beyondBound = Math.max(0, records.length - MAX_RECORDS);
@@ -903,13 +917,15 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
         }
         const span = inPart ? spanOf(passage.text, written, at) : null;
         if (span === null && typeof raw.evidence === 'string') counts.evidenceNull += 1;
-        if (span !== null && (reach === null || passage.ordinal > reach.ordinal || (passage.ordinal === reach.ordinal && at + written.length > reach.at))) {
-            reach = { ordinal: passage.ordinal, at: at + written.length };
+        if (span !== null) {
+            const last = { ordinal: passage.ordinal, at: passage.isTable ? Math.max(stretch.start, passage.text.slice(0, at).lastIndexOf('\n') + 1) : at };
+            const end = { ordinal: passage.ordinal, at: at + written.length };
+            reach = { last, end: reach === null || isPast(end, reach.end) ? end : reach.end };
         }
         const event: Record<string, unknown> = isPlain(raw.event) ? raw.event : {};
         const { wrong, ...mark } = markOf(raw.mark, type);
         read.push({
-            type, passage, tags: participants.map((p) => p.tag), attribution: raw.attribution,
+            type, passage, at: span === null ? null : at, tags: participants.map((p) => p.tag), attribution: raw.attribution,
             evidence: span === null ? null : { text: written, ...span }, mark,
             generated: {
                 statement, fields, participants: participants.map(({ role, from, to }) => ({ role, from, to })),
@@ -1056,7 +1072,7 @@ export async function maskRecords(maskDerived: MaskDerived, input: SectionInput,
     }
 
     return answers.map((from) => {
-        const { part, reach, counts, typed } = from;
+        const { part, counts, typed } = from;
         const rows = rowsOf.get(from)!;
         counts.kept = rows.length;
         for (const row of rows) tallied(typed)(row.memoryType, 'kept');
@@ -1081,13 +1097,29 @@ export async function maskRecords(maskDerived: MaskDerived, input: SectionInput,
             const subjects = attributed.valueSubjects as ValueSubjects;
             passageSubjects.set(passage.ordinal, Object.fromEntries(Object.entries(subjects).map(([v, s]) => [v, attributed.pastTheBound.includes(v) ? 'unowned' as const : s])));
         }
-        return { records: rows, passageSubjects, reach, writes: [...writesOf.get(from)!], counts, typed };
+        return { records: rows, passageSubjects, writes: [...writesOf.get(from)!], counts, typed };
     });
 }
 
-/** The records of one call of a section, or of the part of it asked for: asked, then masked and shaped. */
-export async function extractRecords(ports: { readonly model: GeneratingModel; readonly maskDerived: MaskDerived }, input: CallInput): Promise<SectionRecords> {
-    return (await maskRecords(ports.maskDerived, input, [await askForRecords(ports.model, input)]))[0]!;
+/** How many of an answer's records begin in a part: those that an answer of that part gives again. */
+export const beginningIn = (answered: Answered, part: Part): number =>
+    answered.read.filter(({ passage, at }) => at !== null && part.some((stretch) => stretch.passage.ordinal === passage.ordinal && at >= stretch.start && at < stretch.end)).length;
+
+/** An answer's records less those that begin in `parts`, which later answers gave again: taken out of what it gave, and counted of no kind. */
+export function lessThoseIn(read: SectionRecords, parts: readonly Part[]): SectionRecords {
+    const stretches = parts.flat().map(({ passage, start, end }) => ({ ordinal: passage.ordinal, start: codePoints(passage.text.slice(0, start)), end: codePoints(passage.text.slice(0, end)) }));
+    const again = ({ passageOrdinal, evidenceSpan }: RecordRow): boolean =>
+        evidenceSpan !== null && stretches.some(({ ordinal, start, end }) => ordinal === passageOrdinal && evidenceSpan.start >= start && evidenceSpan.start < end);
+    const gone = read.records.filter(again);
+    if (gone.length === 0) return read;
+    const typed = new Map([...read.typed].map(([name, counts]) => {
+        const n = gone.filter(({ memoryType }) => memoryType === name).length;
+        return [name, n === 0 ? counts : { ...counts, answered: (counts.answered ?? 0) - n, kept: (counts.kept ?? 0) - n }] as const;
+    }));
+    return {
+        ...read, records: read.records.filter((record) => !again(record)), typed,
+        counts: { ...read.counts, answered: read.counts.answered - gone.length, kept: read.counts.kept - gone.length },
+    };
 }
 
 /** A passage's attribution with every value of its text in it: one no part's stretch held as the passage's persons alone give it, a page's own marks among them. */
@@ -1237,7 +1269,7 @@ export function typedRows(input: {
     counts.kept = rows.length;
     const { answered, kept, unitKeyRefused, subjectsRefused, noPassage } = counts;
     return {
-        records: rows, passageSubjects: new Map(), reach: null, writes: [], counts,
+        records: rows, passageSubjects: new Map(), writes: [], counts,
         typed: new Map([[type.typeName, { answered, kept, unitKeyRefused, subjectsRefused, noPassage }]]),
     };
 }

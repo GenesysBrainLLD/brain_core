@@ -663,12 +663,16 @@ of each a part at a time: a call is shown the section whole and asked for the re
 `PART_ROWS` (20) lines of a table (`partsOf` in `records.ts`). `sectionParts.ts` says which parts are asked for, and when:
 - every part once, `PARTS_AT_ONCE` (24) calls in flight at the most, before what is left of any. Where the address takes the provider's
   cache, a section's first part goes `PART_LEAD_MS` (5 s) before its others, whose prompts then begin with what the provider holds;
-- what is left of a part whose answer stopped at as many records as it was asked for, from where the last one rests. Each part is asked first
-  for as many as leave room for every other's within `MAX_VERSION_RECORDS` (480); near that bound what is left of the parts waits for the calls
-  under way, then shares the room there is;
+- what is left of a part whose answer stopped at as many records as it was asked for, from where the last of them begins, or its row in a
+  table: the words one record rests on may state another, so they are read again, and the later answer's records there take the place of the
+  earlier one's. Where half of an answer's records or more begin there, as on a line that states more than an answer holds, what is left is
+  asked for from where their words end, and the section is counted read in part;
+- each part first for as many records as leave room for every other's within `MAX_VERSION_RECORDS` (480); near that bound what is left of the
+  parts waits for the calls under way, then shares the room there is;
 - a part whose call was cut, or whose answer no JSON reads, in two halves, each for half as many records, and so on down to one line;
 - a part the provider could not take -- a rate, an overload, a connection dropped --, whole, after the wait its answer said or a pause that
-  doubles, from 1 s to 30 s;
+  doubles, from 1 s to 30 s, for as long as the calls' time lasts. A wait past that time leaves the part unread, for another attempt would
+  meet the same rate; but one longer than the stage has been reading ends the attempt, where the job has another, and the queue waits it;
 - a part refused for good, no more.
 
 A section's answers are masked together, once they are half of what one write of the masker's holds or once none of its calls may answer
@@ -678,11 +682,11 @@ after it no larger. The calls have the attempt's time but its last `AFTER_CALLS`
 `AFTER_MASKINGS` (5%): an attempt writes what it read. A section none of whose text a call read is counted in the version's residue as
 `unread`, and one some of whose text none did as `saturated`; the worker's line says both, and the records tool that the records are short.
 What is no part's own failure ends the attempt, and nothing more is masked: a quota spent, a key refused, a tenant's stop, the masker's
-failure, the job's end. So does a failure met by every part before any answered. An attempt that fails, or runs past its job's deadline,
-loses what it paid, and the next pays again. Within one attempt no answer that came is paid for twice: a stage whose catalogue alone moved
-keeps what it extracted, and asks again only for the records of a type whose name another stage took, or of a base type a declared type took
-(`CatalogMoved`), of the parts that held some. A commit refused by `memories_type_fk` or `memories_type_id_fk` (23503) reads the catalogue
-again ([Types, records and versions](#types-records-and-versions)).
+failure, the job's end. So does a failure met by every part before any answered: the one that another attempt may get past, where any part
+met one. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again. Within one attempt no answer
+that came is paid for twice: a stage whose catalogue alone moved keeps what it extracted, and asks again only for the records of a type
+whose name another stage took, or of a base type a declared type took (`CatalogMoved`), of the parts that held some. A commit refused by
+`memories_type_fk` or `memories_type_id_fk` (23503) reads the catalogue again ([Types, records and versions](#types-records-and-versions)).
 
 A value of a record's key that a model read in a text is written by its thing's name alone, before it is masked: without the pair of brackets
 or of quotation marks about the whole of it, and without the mark that closes its sentence (`keyName.ts`). A tag stays to the character.

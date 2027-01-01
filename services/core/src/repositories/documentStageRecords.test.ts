@@ -760,6 +760,18 @@ function recording(base: LaterDoubles, types: readonly string[], records: readon
     } } } };
 }
 
+/** The model double with the schema step's types chosen and, of each call, those of `records` whose words it asks for, each on the passage that holds them. */
+function recordingAsked(base: LaterDoubles, types: readonly string[], records: ReadonlyArray<{ readonly evidence: string }>): LaterDoubles {
+    const inner = base.model.model;
+    return { ...base, model: { ...base.model, model: { async completeJson(call: Parameters<typeof inner.completeJson>[0]) {
+        const answer = await inner.completeJson(call);
+        if (call.caller.startsWith(SCHEMA_CALLER)) return { use: types, create: [] };
+        if (!call.caller.startsWith(RECORDS_CALLER)) return answer;
+        const asked = passagesAsked(call.prompt).flatMap(({ ordinal, text }) => records.filter(({ evidence }) => text.includes(evidence)).map((record) => ({ ...record, passage: ordinal })));
+        return { records: asked.slice(0, Number(/at most (\d+):/u.exec(call.prompt)![1])), passages: [] };
+    } } } };
+}
+
 /**
  * What a text says happened and what began, in a language and a script of their own -- Japanese and Thai write no space between words --,
  * and its words for each of PLACED_TIMES.
@@ -784,13 +796,12 @@ const PLACED_TIMES = [['-1 week', '[2026-11-30,2026-12-07)', '[2026-11-30,)'], [
 // as if it still held, or the state closed with its time.
 test('a third stage stores an occurrence placed in one time, relative or not, closed on both its bounds and a state open after its start, by its type\'s succession, in every language and script, a relative time on the day its row attests; the controls as their bounds say, and on no day attested no relative time placed', WAITS, async () => {
     const w = await stageWorld(s);
-    const content = `TEST ${PLACED.map(([text]) => text).join(' ')}`;
     const event = { name: null, date: null, end_date: null, location: null, participants: null, outcome: null };
     const role = { holder: 'TEST the harbour master', role: null, organization: null, start_date: null, end_date: null };
     const answered = (type: string, fields: object, from: string | null, to: string | null, label: string | null, statement: string) => ({
-        type, fields, participants: [], statement, evidence: content, passage: 1, event: { from, to, label }, attribution: [],
+        type, fields, participants: [], statement, evidence: statement, passage: 1, event: { from, to, label }, attribution: [],
     });
-    // Each record's statement its place in the answer, so that the rows read in its order.
+    // Each record's statement its place in the text, a line of it, so that the rows read in its order.
     const answer = [...PLACED.flatMap(([text, words], l) => PLACED_TIMES.flatMap(([time], k) => [
         answered('event', { ...event, name: `TEST the inspection ${l}${k}`, date: time }, time, null, words[k], `TEST ${l}${k}a ${text}`),
         answered('person_role', { ...role, role: `TEST chair ${l}${k}`, start_date: time }, time, time, words[k], `TEST ${l}${k}b ${text}`),
@@ -800,9 +811,10 @@ test('a third stage stores an occurrence placed in one time, relative or not, cl
     answered('event', { ...event, name: 'TEST two bounds', date: '-1 month' }, '-1 month', '-1 week', null, 'TEST 9c Two bounds.'),
     answered('person_role', { ...role, role: 'TEST two bounds', start_date: '-1 month', end_date: '-1 week' }, null, null, null, 'TEST 9d Two bounds.'),
     answered('person_role', { ...role, role: 'TEST a stated end', end_date: '-1 week' }, null, null, null, 'TEST 9e A stated end.')];
+    const content = answer.map(({ statement }) => statement).join('\n');
     const stored: Record<string, unknown[]> = {};
-    for (const [name, doubles] of [['issued', recording(issuing(laterDoubles([]), '2026-12-10'), ['event', 'person_role'], answer)],
-        ['not attested', recording(laterDoubles([]), ['event', 'person_role'], answer)]] as const) {
+    for (const [name, doubles] of [['issued', recordingAsked(issuing(laterDoubles([]), '2026-12-10'), ['event', 'person_role'], answer)],
+        ['not attested', recordingAsked(laterDoubles([]), ['event', 'person_role'], answer)]] as const) {
         const written = await receive(s, w, { content });
         const { outcome } = await stageThree(w, written, doubles);
         assert.deepEqual(outcome, { kind: 'committed', written: answer.length }, name);
