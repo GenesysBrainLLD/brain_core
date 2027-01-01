@@ -2990,7 +2990,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   ],
   "safe": false,
   "sessionUse": "data",
-  "summary": "A turn deleted with its answer, the facts it remembered, and every answer derived from them, its thread's later answers among them: its conversation's author's, or an administrator's of the project."
+  "summary": "A turn deleted with its answer and the facts it remembered, every later answer of its thread retired with every answer derived from them in any thread: its conversation's author's, or an administrator's of the project."
  },
  "deleteProject": {
   "body": null,
@@ -16763,7 +16763,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "RecordsPayload": {
   "additionalProperties": false,
-  "description": "The payload in clear inside the envelope of records, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's.",
+  "description": "The payload in clear inside the envelope of records, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's, a filter's value, of a field or of a column, as its rows write it.",
   "properties": {
    "cursor": {
     "description": "The \\"next_cursor\\" a reply gave, as it gave it: where the next page starts.",
@@ -23387,7 +23387,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "records_invalid": {
   "action": "fix_request",
-  "nextStep": "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes), and write them again.",
+  "nextStep": "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes), or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then write them again.",
   "retryable": false,
   "status": 400
  },
@@ -26165,7 +26165,7 @@ export interface OperationMethodsOf<Options> {
      */
     readonly deleteEndUser: (input: Inputs["deleteEndUser"], options?: Options) => Promise<Outputs["deleteEndUser"]>;
     /**
-     * A turn deleted with its answer, the facts it remembered, and every answer derived from them, its thread's later answers among them: its conversation's author's, or an administrator's of the project. (deleteMessage: DELETE /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId})
+     * A turn deleted with its answer and the facts it remembered, every later answer of its thread retired with every answer derived from them in any thread: its conversation's author's, or an administrator's of the project. (deleteMessage: DELETE /v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId})
      *
      * Next step: Ask again in a new turn (sendMessage) what its retired answers said that still matters.
      */

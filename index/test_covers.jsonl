@@ -4965,6 +4965,7 @@
 {"test_file":"tools/product/up.refused.test.ts","module":"services/masker/src/server/compose.ts","kind":"spec"}
 {"test_file":"tools/product/up.refused.test.ts","module":"tools/clients/testing/world.ts","kind":"spec"}
 {"test_file":"tools/product/up.refused.test.ts","module":"tools/product/database.ts","kind":"spec"}
+{"test_file":"tools/product/up.refused.test.ts","module":"tools/product/testing/cutShort.ts","kind":"spec"}
 {"test_file":"tools/product/up.refused.test.ts","module":"tools/product/testing/material.ts","kind":"spec"}
 {"test_file":"tools/product/up.refused.test.ts","module":"tools/product/testing/upWorld.ts","kind":"spec"}
 {"test_file":"tools/product/up.test.ts","module":"packages/masker-wire/src/testing/steps.ts","kind":"spec"}
