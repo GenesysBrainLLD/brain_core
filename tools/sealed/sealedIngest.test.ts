@@ -413,9 +413,9 @@ test('the envelope\'s refusals on the wire: expired, not yet valid, the wrong op
     k = key();
     await attempt('the consent absent', byHand(k, { consent: undefined }), k, 400, 'envelope_invalid', 'consent_missing');
     k = key();
-    await attempt('the consent of no form', byHand(k, { consent: { mode: 'other' } }), k, 400, 'envelope_invalid', 'envelope_malformed');
+    await attempt('the consent of no form', byHand(k, { consent: { mode: 'other' } }), k, 400, 'envelope_invalid', 'consent_invalid');
     k = key();
-    await attempt('a model beside the consent\'s mode', byHand(k, { consent: { mode: 'masked', model: 'tessa-coppervale' } }), k, 400, 'envelope_invalid', 'envelope_malformed');
+    await attempt('a model beside the consent\'s mode', byHand(k, { consent: { mode: 'masked', model: 'tessa-coppervale' } }), k, 400, 'envelope_invalid', 'consent_invalid');
     k = key();
     await attempt('no key in the envelope', byHand(k, { idk: undefined }), k, 400, 'envelope_invalid', 'idempotency_key_missing');
     k = key();
@@ -998,7 +998,7 @@ test('what the client sent and the contract holds is the client\'s to correct, n
     const session = await world.signIn();
     const named = world.ner.calls.length;
     const half = await world.ingest(session, 'Met someone.', { provenance: { sourceDoc: 'pdf_0123456789abcdef' } });
-    assert.deepEqual([half.status, half.body.code, half.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/provenance' }], JSON.stringify([half.body, half.outcome]));
+    assert.deepEqual([half.status, half.body.code, half.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/provenance/sourceDoc' }], JSON.stringify([half.body, half.outcome]));
     assert.equal(world.ner.calls.length, named, 'refused before the model read the page');
     const nul = await world.ingest(session, 'Met some\u0000one.');
     assert.equal(nul.status, 400, JSON.stringify([nul.body, nul.outcome]));
@@ -1016,14 +1016,16 @@ test('@lesson the provenance inside the envelope: a connector\'s text is refused
     const world = await sealedWorld(t, { double: DOUBLE });
     const session = await world.signIn();
     const canary = 'Zorabelcanary';
-    for (const provenance of [
-        { source: 'drive', externalId: `${canary}-id` }, { source: canary, externalId: 'x' }, { source: 'drive', externalId: 'x', container: `${canary} folder` },
-        { source: 'drive', externalId: 'x', sourceUrl: `https://example.test/${canary}` }, { source: 'drive', externalId: 'x', titleBlob: `${canary}'s contract` },
-        { sourceDoc: canary }, { pageNumber: canary }, { docType: canary }, { any: canary }, { nested: { sourceDoc: canary } }, { number: 1e999 },
-    ]) {
+    // A member it does not take is said by its place, and one of a page's by its name.
+    const unknown = { path: '/provenance', code: 'unrecognized_keys', position: 0 } as const;
+    for (const [provenance, place] of [
+        [{ source: 'drive', externalId: `${canary}-id` }, unknown], [{ source: canary, externalId: 'x' }, unknown], [{ source: 'drive', externalId: 'x', container: `${canary} folder` }, unknown],
+        [{ source: 'drive', externalId: 'x', sourceUrl: `https://example.test/${canary}` }, unknown], [{ source: 'drive', externalId: 'x', titleBlob: `${canary}'s contract` }, unknown],
+        ...['sourceDoc', 'pageNumber', 'docType'].map((member) => [{ [member]: canary }, { path: `/provenance/${member}`, code: 'payload_invalid' }] as const),
+        [{ any: canary }, unknown], [{ nested: { sourceDoc: canary } }, unknown], [{ number: 1e999 }, unknown],
+    ] as const) {
         const reply = await world.ingest(session, 'Met someone.', { provenance });
-        assert.deepEqual([reply.status, reply.body.code, reply.body.issues, reply.outcome], [400, 'envelope_invalid', [payloadIssue('ingest', { path: '/provenance', code: 'payload_invalid' })],
-            { refusal: 'payload_invalid', place: '/provenance' }], JSON.stringify(provenance));
+        assert.deepEqual([reply.status, reply.body.code, reply.body.issues, reply.outcome], [400, 'envelope_invalid', [payloadIssue('ingest', place)], { refusal: 'payload_invalid', place: place.path }], JSON.stringify(provenance));
     }
     assert.deepEqual([await world.holding(canary), await jobsOf(world)], [[], 0]);
     assert.equal(world.ner.calls.length, 0, 'no model paid for what is refused');

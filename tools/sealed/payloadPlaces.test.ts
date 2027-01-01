@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { credentialDigest, generateReplyKey } from '../../packages/client/src/index.ts';
 import type { PayloadRefusal } from '../../packages/masker-wire/src/index.ts';
-import { payloadIssue, type PayloadName } from '../../packages/surface/src/payloadForms.ts';
+import { markIssue, payloadIssue, type PayloadName } from '../../packages/surface/src/payloadForms.ts';
 import { honestHeader, sealEnvelope as sealByHand } from '../../services/masker/src/envelope/testing/seal.ts';
 import { OWN_NAMES } from '../clients/testing/wrongPayloads.ts';
 import { CONVERSATIONS_TARGET, PROJECT, SEARCH_TARGET, SPACE, TARGET, newMemoryId, sealedWorld, spaceOf, toolTarget, turnTarget, type SealedWorld } from './testing/world.ts';
@@ -59,7 +59,7 @@ test('@lesson a sealed request off its form is refused 400 envelope_invalid at t
         ['ingest', TARGET, { op: 'ingest' }, [
             ['the speaker', write({ speaker: NAME }), {}, invalid('/speaker'), '/speaker'],
             ['a member not declared', write({ [NAME]: HAN }), {}, invalid('', 2), ''],
-            ['a page\'s provenance', write({ provenance: { ...PAGE, docType: 5, pages: NAME } }), {}, invalid('/provenance'), '/provenance'],
+            ['a page\'s kind', write({ provenance: { ...PAGE, docType: 5, pages: NAME } }), {}, invalid('/provenance/docType'), '/provenance/docType'],
             ['the consent clear', write(), clear, consent, '/consent'],
             ['no consent', write(), noConsent, consent, '/consent'],
             ['a content of half a pair', write({ content: HALF }), {}, halved('/content'), '/content'],
@@ -107,6 +107,36 @@ test('@lesson a sealed request off its form is refused 400 envelope_invalid at t
         }
     }
     assert.equal(refusals, 24);
+    for (const name of OWN_NAMES.slice(0, 3)) assert.deepEqual(await world.holding(name), [], `${name}: in no row, no line, no answer`);
+});
+
+// @lesson -- red with a consent that is no mode alone answered as an envelope of no form (packages/seal/src/gbenv.ts): whoever seals by hand is told to
+// seal as the clients do, where the edge names their consent. The header that holds it is in the clear: the core reads it as it always did, and
+// the masker is asked nothing. Red too with a mark's pad told the form of its names, which is theirs already.
+test('@lesson a consent of no form in a sealed request\'s header is named as the edge names it, whatever it asks, the envelope not opened for it; and a mark refused for its pad is said at the pad, in words of its own', WAITS, async (t: TestContext) => {
+    const world = await sealedWorld(t);
+    const session = await world.signIn();
+    const conversationId = await world.conversation(session);
+    const bound = { conv: conversationId, csp: SPACE };
+    const search = { question: 'Where is the depot?', spaces: [SPACE] };
+    const doors: ReadonlyArray<readonly [PayloadName, string, unknown, Parameters<typeof posted>[4]]> = [
+        ['ingest', TARGET, { memoryId: newMemoryId(), content: 'The depot moved.' }, { op: 'ingest' }], ['search', SEARCH_TARGET, search, { op: 'search' }],
+        ['chat', turnTarget(conversationId), { text: 'The depot moved.' }, { op: 'chat', ...bound, msg: newMemoryId(), want: 'rows' }], ['history', `${CONVERSATIONS_TARGET}/${conversationId}/history`, {}, { op: 'history', ...bound }],
+        ['records', toolTarget('records'), { spaces: [SPACE], type: 'table_line' }, { op: 'records' }],
+    ];
+    for (const [of, target, payload, members] of doors) {
+        for (const consent of [{ mode: 'open' }, { mode: 'masked', [NAME]: HAN }, [CYRILLIC], 'clear']) {
+            const at = `${of}, ${JSON.stringify(consent)}`;
+            const asked = world.maskerLines.length;
+            const answer = await posted(world, session, target, payload, { ...members, consent });
+            assert.deepEqual([answer.status, answer.body.code, answer.body.action, answer.body.issues], [400, 'envelope_invalid', 'fix_request', [payloadIssue(of, { path: '/consent', code: 'consent_invalid' })]], at);
+            assert.deepEqual([answer.outcome, world.maskerLines.length], [{ refusal: 'consent_invalid', place: '/consent' }, asked], `${at}: on the core's line, the masker asked nothing`);
+        }
+    }
+    for (const [payload, issue] of [[{ ...search, clear: ['Quay'] }, markIssue('invalid', '/pad')], [{ ...search, clear: ['Quay', 'Quay'], pad: '0' }, markIssue('invalid')]] as const) {
+        const answer = await posted(world, session, SEARCH_TARGET, payload, { op: 'search' });
+        assert.deepEqual([answer.status, answer.body.code, answer.body.issues], [400, 'clear_refused', [issue]], JSON.stringify(payload));
+    }
     for (const name of OWN_NAMES.slice(0, 3)) assert.deepEqual(await world.holding(name), [], `${name}: in no row, no line, no answer`);
 });
 

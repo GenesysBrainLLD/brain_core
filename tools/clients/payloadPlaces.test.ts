@@ -11,12 +11,14 @@ import { GenesysBrain, GenesysBrainError, OPERATIONS, SCHEMAS, generateClientKey
 import { deref, isObject, resolverOf, type Json } from '../../packages/surface/src/jsonSchema.ts';
 import { PAYLOAD_FORMS, PAYLOAD_PLACES, markIssue, payloadIssue, payloadPlace, placeLogged, type PayloadName } from '../../packages/surface/src/payloadForms.ts';
 import { MaskerRefused } from '../../services/masker/src/calls/refusal.ts';
-import { readEdgeIngest, readEdgeSearch } from '../../services/masker/src/edge/request.ts';
+import { CLEAR_WIDTH } from '../../packages/seal/src/formats.ts';
+import { readEdgeIdentityList, readEdgeIngest, readEdgeSearch } from '../../services/masker/src/edge/request.ts';
 import { readChatPayload, readHistoryPayload, readIngestPayload, readQuestionPayload, readToolPayload } from '../../services/masker/src/envelope/payload.ts';
 import { CLIENT_STEPS } from '../../packages/surface/src/problems.ts';
+import { CONDITIONS, MARK_CONDITIONS } from './testing/readerConditions.ts';
 import { OWN_NAMES, PAYLOADS, SPACE } from './testing/wrongPayloads.ts';
 
-const bytesOf = (payload: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(payload));
+const bytesOf = (payload: unknown): Uint8Array => (payload instanceof Uint8Array ? payload : new TextEncoder().encode(JSON.stringify(payload)));
 
 /** What the envelope's reader refuses of a payload, its places; null where it takes it. */
 function sealedOf(of: string, payload: unknown): readonly PayloadRefusal[] | null {
@@ -110,6 +112,51 @@ test('@lesson what the SDK meets before it seals it refuses at the place and in 
     for (const { what, of } of PAYLOADS) if (!['history'].includes(of) && what !== "a document's page") assert.ok((met.get(what) ?? 0) > 0, `${what}: some of its members held before it is sealed`);
 });
 
+// @lesson -- red with a condition of a reader's left out of the words said at its place (packages/surface/src/payloadForms.ts): a page's version with
+// no pages told that each member is a string, a row's id of emoji told how many characters, a cell of 0.00000001 told that a number is taken.
+test('@lesson each condition a reader of a payload holds, broken alone, is said at its place in words that say that condition; the same payload put right as they say is taken', () => {
+    for (const { of, what, off, path, position, says, mended } of CONDITIONS) {
+        const places = sealedOf(of, off);
+        assert.ok(places !== null, `${of}, ${what}: refused`);
+        assert.deepEqual(places.map((place) => [place.path, place.position]), [[path, position]], `${of}, ${what}`);
+        const message = payloadIssue(of as PayloadName, places[0]!)!.message;
+        assert.match(position === undefined ? message : message.replace(/^the member at place [0-9]+, from 0: /u, ''), says, `${of}, ${what}`);
+        assert.ok(message.length <= 200, `${of}, ${what}: ${message.length}: within an issue's bound`);
+        assert.equal(sealedOf(of, mended), null, `${of}, ${what}: put right, it is taken`);
+    }
+    // A mark's: its names' form, or its pad's, which the sealed door alone takes.
+    const padOf = (clear: unknown): string => '0'.repeat(Math.max(0, CLEAR_WIDTH - new TextEncoder().encode(JSON.stringify(clear ?? [])).length));
+    const marked = (clear: unknown, pad: unknown) => ({ question: 'Where is the quay?', spaces: [SPACE], ...(clear === undefined ? {} : { clear }), ...(pad === undefined ? {} : { pad }) });
+    for (const { what, clear, pad, path, says, mended } of MARK_CONDITIONS) {
+        const right = padOf(clear);
+        const refused = ((): MaskerRefused | null => {
+            try { readQuestionPayload(bytesOf(marked(clear, pad === undefined ? right : pad(right)))); return null; } catch (error) { return error as MaskerRefused; }
+        })();
+        assert.ok(refused instanceof MaskerRefused && refused.code === 'clear_invalid', `a mark, ${what}: ${String(refused)}`);
+        assert.equal((refused.issues as readonly PayloadRefusal[] | null)?.[0]?.path ?? '/clear', path, `a mark, ${what}`);
+        assert.match(markIssue('invalid', path).message!, says, `a mark, ${what}`);
+        assert.deepEqual(readQuestionPayload(bytesOf(marked(mended, padOf(mended)))).clear, mended, `a mark, ${what}: put right, it is taken`);
+    }
+    // A consent, which the edge reads in its body and the sealed door in its header (tools/sealed/payloadPlaces.test.ts); and a list's pairs.
+    const consents: ReadonlyArray<readonly [(body: unknown) => { readonly ok: boolean }, Readonly<Record<string, unknown>>, unknown, RegExp, unknown]> = [
+        [readEdgeIngest, { memoryId: '0'.repeat(32), content: 'a' }, { mode: 'clear' }, /^\{mode: masked\}, and no other member/u, { mode: 'masked' }], [readEdgeIngest, { memoryId: '0'.repeat(32), content: 'a' }, { mode: 'masked', model: 'a' }, /no other member/u, { mode: 'masked' }],
+        [readEdgeSearch, { question: 'a', spaces: [SPACE] }, { mode: 'open' }, /^\{mode: masked\} or \{mode: clear\}/u, { mode: 'clear' }], [readEdgeSearch, { question: 'a', spaces: [SPACE] }, { mode: 'clear', model: 'a' }, /no other member$/u, { mode: 'clear' }],
+        [readEdgeIdentityList, {}, 'clear', /^\{mode: masked\} or \{mode: clear\}/u, { mode: 'clear' }],
+    ];
+    const issueOf = (read: { readonly ok: boolean }) => ((read as unknown as { readonly answer: { readonly body: { readonly issues: ReadonlyArray<{ readonly path: string; readonly message: string }> } } }).answer.body.issues)[0]!;
+    for (const [read, body, consent, says, mended] of consents) {
+        const issue = issueOf(read({ ...body, consent }));
+        assert.equal(issue.path, '/consent');
+        assert.match(issue.message, says, JSON.stringify(consent));
+        assert.ok(read({ ...body, consent: mended }).ok, JSON.stringify(mended));
+    }
+    for (const [pairs, says, mended] of [[-1, /of 0 to/u, 0], [101, /to 100,/u, 100], [1.5, /^A whole number/u, 1]] as const) {
+        const issue = issueOf(readEdgeIdentityList({ pairs }));
+        assert.ok(issue.path === '/pairs' && says.test(issue.message) && readEdgeIdentityList({ pairs: mended }).ok, `${pairs}: ${issue.message}`);
+    }
+    assert.ok(CONDITIONS.length > 300, `${CONDITIONS.length} conditions`);
+});
+
 // @lesson -- red with a bound that a payload's member is held to left out of the words of its form (packages/surface/src/payloadForms.ts): whoever
 // wrote a value past it is told a form that the value has already.
 test('@lesson each bound that the published schema holds a payload\'s member to is in the words of its form, the nearest the table has: its least and its most, how many, each of a closed list, not empty', () => {
@@ -126,7 +173,7 @@ test('@lesson each bound that the published schema holds a payload\'s member to 
             // A number the product gave, handed back, or a step before this one: its bound is what it is.
             const named = /as the next_cursor gave it|a step before this one/.test(words);
             for (const value of (node.enum ?? []) as readonly unknown[]) holds(`one of ${String(value)}`, words.includes(String(value)));
-            if (typeof node.minLength === 'number' && node.pattern === undefined) holds('not empty', /not empty|none blank|1 to/.test(words));
+            if (typeof node.minLength === 'number' && node.pattern === undefined) holds('not empty', /not empty|none blank|1 to|none of the three empty/.test(words));
             for (const bound of ['maxLength', 'minimum', 'maximum', 'maxItems'] as const) if (typeof node[bound] === 'number') holds(`${bound} ${node[bound]}`, named || written(words, node[bound]) || (node[bound] === 2 && /a list of two|\[its Space, its id\]/.test(words)));
             for (const one of [node.oneOf, node.anyOf, node.allOf].flatMap((union) => (union ?? []) as readonly Json[])) walk(one, place, words);
             for (const one of [...((node.prefixItems ?? []) as readonly Json[]), ...(node.items === undefined ? [] : [node.items])]) walk(one, `${place}/*`, words);

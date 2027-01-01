@@ -193,8 +193,9 @@ export const PROBLEMS = Object.freeze({
         'Name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare it (declareType).'),
     selector_mismatch: spec(400, 'fix_request', false, "A typed write's payload names another type or version than its envelope's selector",
         "Seal the write again with its payload naming the type and version its envelope's selector names, as the clients seal a typed write."),
-    records_invalid: spec(400, 'fix_request', false, "A typed write's records do not hold to its type's contract, or a datum of theirs runs on from one value into the next: its issues name each value's path, a member the type does not hold by its place, never a value",
-        "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes), or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then write them again."),
+    records_invalid: spec(400, 'fix_request', false, "A typed write's records do not hold to its type's contract, pass a bound of the product's, or hold a datum that runs on from one value into the next: its issues name each value's path, a member the type does not hold by its place, never a value",
+        "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes); where one is crossed, write the datum that runs on from one value into the next whole in one of them; "
+            + "where one is key_too_long, shorten the values of the type's unit key, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most as whose that value is; then write them again."),
     copies_mismatch: spec(400, 'fix_request', false, "A write's payload holds other tags than its envelope declares it copies",
         'Seal the write again with its envelope naming each tag its payload copies, once, and no other, as the clients seal it.'),
     tag_not_readable: spec(400, 'fix_request', false, 'A write holds a tag its writer reads in clear nowhere: write the value',

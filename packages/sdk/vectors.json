@@ -19105,12 +19105,12 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "search's fields: 1 to 20 of a row's fields, each once: spaceId, documentId, ordinal, page, score, text, isTable, brief, writtenAt, order, source, speaker, mine, app, host, version, day, dayIs, displaced, alsoSaid",
+   "detail": "search's fields: A list of 1 to 20, each once, of spaceId, documentId, ordinal, page, score, text, isTable, brief, writtenAt, order, source, speaker, mine, app, host, version, day, dayIs, displaced, alsoSaid",
    "issues": [
     {
      "code": "fields_invalid",
      "path": "/fields",
-     "message": "1 to 20 of a row's fields, each once: spaceId, documentId, ordinal, page, score, text, isTable, brief, writtenAt, order, source, speaker, mine, app, host, version, day, dayIs, displaced, alsoSaid"
+     "message": "A list of 1 to 20, each once, of spaceId, documentId, ordinal, page, score, text, isTable, brief, writtenAt, order, source, speaker, mine, app, host, version, day, dayIs, displaced, alsoSaid"
     }
    ],
    "cause": "input_off_schema"
@@ -19177,13 +19177,13 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "toolRecords's where: /where: the member at place 1, from 0: A text or a number",
+   "detail": "toolRecords's where: /where: the member at place 1, from 0: a field's name, 1 to 63 lowercase letters, digits and _, a letter first; its value a text or a number a double holds",
    "issues": [
     {
      "code": "payload_invalid",
      "path": "/where",
      "position": 1,
-     "message": "the member at place 1, from 0: A text or a number"
+     "message": "the member at place 1, from 0: a field's name, 1 to 63 lowercase letters, digits and _, a letter first; its value a text or a number a double holds"
     }
    ],
    "cause": "input_off_schema"
@@ -19213,13 +19213,13 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "toolRecords's where: /where/cell: the member at place 0, from 0: A text, a list of texts, one at least, or a number",
+   "detail": "toolRecords's where: /where/cell: the member at place 0, from 0: a column's name; its value a text, a list of texts, one at least, or a number a double holds",
    "issues": [
     {
      "code": "payload_invalid",
      "path": "/where/cell",
      "position": 0,
-     "message": "the member at place 0, from 0: A text, a list of texts, one at least, or a number"
+     "message": "the member at place 0, from 0: a column's name; its value a text, a list of texts, one at least, or a number a double holds"
     }
    ],
    "cause": "input_off_schema"
@@ -19252,12 +19252,12 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "toolPrivate's steps: /steps/0/values/1: An amount's tag as a reply writes it, - before it allowed; a plain number; or {step: n}, a step before this one",
+   "detail": "toolPrivate's steps: /steps/0/values/1: An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, a number nearer 0 than 0.000001 or from 1e21 as a text; or {step: n}, a step before this one, the first 1",
    "issues": [
     {
      "code": "payload_invalid",
      "path": "/steps/0/values/1",
-     "message": "An amount's tag as a reply writes it, - before it allowed; a plain number; or {step: n}, a step before this one"
+     "message": "An amount's tag as a reply writes it or plain digits, 1,234.5, - before either allowed, a number nearer 0 than 0.000001 or from 1e21 as a text; or {step: n}, a step before this one, the first 1"
     }
    ],
    "cause": "input_off_schema"
@@ -19292,12 +19292,12 @@
     "action": "fix_request"
    },
    "canary": "velmorande",
-   "detail": "toolPrivate's steps: /steps/0/rows/0/label: A text of at most 400 characters",
+   "detail": "toolPrivate's steps: /steps/0/rows/0/label: A text of at most 400 UTF-16 units, an emoji two or more of them",
    "issues": [
     {
      "code": "payload_invalid",
      "path": "/steps/0/rows/0/label",
-     "message": "A text of at most 400 characters"
+     "message": "A text of at most 400 UTF-16 units, an emoji two or more of them"
     }
    ],
    "cause": "input_off_schema"
@@ -19549,12 +19549,12 @@
     "code": "clear_refused",
     "action": "fix_request"
    },
-   "detail": "search's clear: 1 to 8 names, each once and none blank, each of at most 128 bytes of UTF-8 and of no control character",
+   "detail": "search's clear: A list of 1 to 8 names, each once and none blank, each of at most 128 bytes of UTF-8, with no control character and no half of a surrogate pair",
    "issues": [
     {
      "path": "/clear",
      "code": "invalid",
-     "message": "1 to 8 names, each once and none blank, each of at most 128 bytes of UTF-8 and of no control character"
+     "message": "A list of 1 to 8 names, each once and none blank, each of at most 128 bytes of UTF-8, with no control character and no half of a surrogate pair"
     }
    ],
    "cause": "input_off_schema"
@@ -20110,12 +20110,12 @@
      "velmorande": "TEST"
     }
    },
-   "detail": "search's consent: {mode: masked} or {mode: clear}",
+   "detail": "search's consent: {mode: masked} or {mode: clear}, and no other member",
    "issues": [
     {
      "path": "/consent",
      "code": "consent_invalid",
-     "message": "{mode: masked} or {mode: clear}"
+     "message": "{mode: masked} or {mode: clear}, and no other member"
     }
    ],
    "cause": "input_off_schema"
@@ -20142,12 +20142,12 @@
      "velmorande": "TEST"
     }
    },
-   "detail": "readHistory's consent: {mode: masked} or {mode: clear}",
+   "detail": "readHistory's consent: {mode: masked} or {mode: clear}, and no other member",
    "issues": [
     {
      "path": "/consent",
      "code": "consent_invalid",
-     "message": "{mode: masked} or {mode: clear}"
+     "message": "{mode: masked} or {mode: clear}, and no other member"
     }
    ],
    "cause": "input_off_schema"
@@ -20176,12 +20176,12 @@
      "velmorande": "TEST"
     }
    },
-   "detail": "toolRecords's consent: {mode: masked} or {mode: clear}",
+   "detail": "toolRecords's consent: {mode: masked} or {mode: clear}, and no other member",
    "issues": [
     {
      "path": "/consent",
      "code": "consent_invalid",
-     "message": "{mode: masked} or {mode: clear}"
+     "message": "{mode: masked} or {mode: clear}, and no other member"
     }
    ],
    "cause": "input_off_schema"

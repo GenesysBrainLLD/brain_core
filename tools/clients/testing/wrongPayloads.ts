@@ -55,8 +55,9 @@ const WRITE: Readonly<Record<string, readonly Off[]>> = {
     source: SOURCE,
 };
 const page = { sourceDoc: 'pdf_0123456789abcdef', pageNumber: '2', docType: 'pdf' };
-const PROVENANCE: readonly Off[] = [['a text', NAME], ['a list', [NAME]], ['null', null], ['half a page', { sourceDoc: page.sourceDoc }], ['a number for a page', { ...page, pageNumber: 2 }],
-    ['page 0', { ...page, pageNumber: '0' }], ['a name for its document', { ...page, sourceDoc: NAME }], ['a member it does not take', { ...page, [NAME]: HAN }], ['a connector\'s', { source: 'drive', externalId: NAME }]];
+const PROVENANCE: readonly Off[] = [['a text', NAME], ['a list', [NAME]], ['null', null], ['half a page', { sourceDoc: page.sourceDoc }, '/sourceDoc'], ['a number for a page', { ...page, pageNumber: 2 }, '/pageNumber'],
+    ['page 0', { ...page, pageNumber: '0' }, '/pageNumber'], ['a name for its document', { ...page, sourceDoc: NAME }, '/sourceDoc'], ['a member it does not take', { ...page, [NAME]: HAN }, '', 3],
+    ['a connector\'s', { source: 'drive', externalId: NAME }, '', 0]];
 const replaced = { document: DOCUMENT, because: 'changed' };
 const REPLACES: readonly Off[] = [['a text', NAME], ['a list', [replaced]], ['null', null], ['a name for its document', { ...replaced, document: NAME }], ['no why', { document: DOCUMENT }],
     ['another why', { ...replaced, because: NAME }], ['version 0', { ...replaced, version: 0 }], ['a member it does not take', { ...replaced, [NAME]: HAN }, '', 2]];

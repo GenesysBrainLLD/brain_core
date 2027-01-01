@@ -2,7 +2,7 @@
 // code. An ingest's, `{ memoryId, content, provenance?, publishToSpace?, speaker?, source?, zone?, replaces? }`, or a typed write's, its
 // `type` and `records` in place of a content and no provenance: memoryId 32 lowercase hex, content a string, empty only on a page -- one an
 // extractor gave no character, which supersedes the page's earlier version (docs/architecture/formats/client.md) --, provenance a page's
-// members alone (packages/masker-wire, provenanceTravels); publishToSpace a boolean, kept when true and absent when false, so that F, which
+// members alone (packages/masker-wire, provenanceFault); publishToSpace a boolean, kept when true and absent when false, so that F, which
 // covers the payload as read (fingerprint.ts), holds the option whichever way a client says it has none; speaker one of SPEAKERS, source one
 // of SOURCES. A record's values are its contract's to hold (calls/ingestMask.ts). THE PLACE: a member off its form, `payload_invalid`, is
 // refused with where it stands and never with what it holds (offForm), which the sealed door and the edge say in the words of one table
@@ -13,7 +13,7 @@ import {
     CLIENT_MEMORY_ID, CURSOR_MOST, DAY, DOCUMENT_ID, FIELD_NAME, MEMORY_ID, PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH, TYPED_ID, TYPED_RECORDS_MOST, TYPE_VERSION_MOST, type TypedSelector, OPENED_TOOLS, QUESTION_WANTS,
     SEARCH_FIELDS, SEARCH_MOST_FIELDS, SEARCH_MOST_ROWS, TYPE_ID,
     SEARCH_MOST_SPACES, SOURCES, SPEAKERS, TYPE_NAME, WHOLE_LEAST, WHOLE_MOST, WRITER, WRITERS_MOST, fieldsOf, firstItem, firstMember, inside, isReplaces, isSource, isZone, namesPage, planFault,
-    provenanceTravels, strangerIn, textsFault, unless, type FormFault, type MaskerRefusal, type OpenedToolName, type PayloadIssueCode, type QuestionWant, type Replaces, type Source, type Speaker, type ToolMember,
+    provenanceFault, strangerIn, textsFault, unless, type FormFault, type MaskerRefusal, type OpenedToolName, type PayloadIssueCode, type QuestionWant, type Replaces, type Source, type Speaker, type ToolMember,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { MINTED_SPACE_ID } from '../../../../packages/seal/src/index.ts';
 import { TIER12_TYPES } from '../../../../packages/gbtag/src/index.ts';
@@ -124,7 +124,7 @@ export function readIngestPayload(bytes: Uint8Array): IngestPayload {
         ['publishToSpace', given(publishToSpace, (value) => typeof value === 'boolean')],
         ['speaker', given(speaker, isSpeaker)],
         ['source', given(source, isSource)],
-        ['provenance', given(provenance, provenanceTravels)],
+        ['provenance', () => (provenance === undefined ? null : provenanceFault(provenance))],
         ['replaces', () => (replaces === undefined ? null : closedFault(replaces, ['document', 'because', 'version'], isReplaces) ?? unless(provenance === undefined))],
         ['content', () => unless(typed || content !== '' || namesPage(provenance as Readonly<Record<string, unknown>> | undefined))],
     );
@@ -146,7 +146,7 @@ const QUESTION_MEMBERS: ReadonlySet<string> = new Set(['question', 'spaces', 'wa
 /**
  * A question's payload, read strictly with an ingest's bound on its structure: `question`, as its asker wrote it, not empty; the Spaces it
  * reads, what else it asks and the names it marks (calls/mark.ts). No member names the asker: who asks is the core's to say. Else
- * payload_invalid, fields_invalid for its fields, each with its place, or clear_invalid for its mark.
+ * payload_invalid, fields_invalid for its fields, each with its place, or clear_invalid for its mark, whose pad's place alone is said.
  */
 export type QuestionPayload = {
     readonly question: string;

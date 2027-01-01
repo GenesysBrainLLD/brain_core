@@ -23387,7 +23387,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "records_invalid": {
   "action": "fix_request",
-  "nextStep": "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes), or, where an issue is crossed, write the datum that runs on from one value into the next whole in one of them; then write them again.",
+  "nextStep": "Change the records where its issues point, a member the type does not hold by its place in its record, to the version's contract (listTypes); where one is crossed, write the datum that runs on from one value into the next whole in one of them; where one is key_too_long, shorten the values of the type's unit key, 2,048 bytes at most once masked; where one is subjects_past_bound, name 16 persons at most as whose that value is; then write them again.",
   "retryable": false,
   "status": 400
  },

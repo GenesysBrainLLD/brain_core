@@ -22,7 +22,7 @@ export type RefusalAnswer =
     | { readonly kind: 'unavailable' }
     | { readonly kind: 'deadline' };
 
-/** A search's mark refused, its reason the issue of `clear_refused`: the client's to correct, the same as the edge answers it. */
+/** A search's mark refused, its reason the issue of `clear_refused`: the client's to correct, the same as the edge answers it. Its pad's, which the sealed door alone takes, is said at its own place. */
 const markRefused = (reason: string): RefusalAnswer => ({ kind: 'problem', code: 'clear_refused', issues: [markIssue(reason)] });
 
 const ANSWER: Readonly<Record<MaskerRefusal, RefusalAnswer>> = {
@@ -140,7 +140,7 @@ export function refusalAnswer({ refusal, issues }: Pick<MaskerRefused, 'refusal'
     if (answer.kind !== 'problem') return answer;
     const places = placesOf(issues);
     if (places !== null) {
-        return { ...answer, issues: places.flatMap((one) => payloadIssue(of, one) ?? []), ...(places[0] === undefined ? {} : { place: placeLogged(places[0]) }) };
+        return { ...answer, issues: places.flatMap((one) => (answer.code === 'clear_refused' ? markIssue('invalid', '/pad') : payloadIssue(of, one)) ?? []), ...(places[0] === undefined ? {} : { place: placeLogged(places[0]) }) };
     }
     if (issues !== null) {
         return { ...answer, issues: (issues as readonly RecordRefusal[]).map((issue) => (issue.position === undefined ? issue : { ...issue, message: unknownMember(issue.position) })) };

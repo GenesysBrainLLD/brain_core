@@ -26,7 +26,7 @@ import { isWordKeys } from './wordKeys.ts';
 import type { MaskingProfile } from './profile.ts';
 import { isFamilies, isPresentation, type ExitFamily, type ExitPolicy, type SealedPresentation } from './policy.ts';
 import { CLEAR_NAMES_MOST } from '../../seal/src/formats.ts';
-import { isPayloadRefusal, type PayloadRefusal } from './formFault.ts';
+import { firstMember, isPayloadRefusal, strangerIn, unless, type FormFault, type PayloadRefusal } from './formFault.ts';
 import { TYPE_READINGS_MOST, isTypeReading, type TypeReading } from './typeReadings.ts';
 import { RECORD_ISSUES, RECORD_ISSUES_MOST, RECORD_MAC, RECORD_PATH, TYPED_ID, TYPED_RECORDS_MOST, type RecordBinding, type RecordIssue, type RecordRefusal, type TypedContract, type TypedRecords } from './typed.ts';
 import type { CopiedMaterial } from './edge.ts';
@@ -423,7 +423,7 @@ export function pageListOf(pages: readonly number[]): string | null {
 }
 
 /**
- * What is wrong with a page's members taken together, or null: the one reading of the rule, the masker's (provenanceTravels) and the core's
+ * What is wrong with a page's members taken together, or null: the one reading of the rule, the masker's (provenanceFault) and the core's
  * contract's, in both shapes of its metadata, so that the masker refuses what the core would -- half a page, one of `sourceDoc` and
  * `pageNumber` or `docType` alone -- before the model reads the page. Each member's own grammar is its reader's.
  */
@@ -444,19 +444,24 @@ export function pageMembersIssue(members: Readonly<Record<string, unknown>>): { 
     return null;
 }
 
+/** A page's members, each with its own grammar: what a payload's provenance may hold. */
+const PAGE_MEMBERS: Readonly<Record<string, (text: string) => boolean>> = Object.freeze({
+    sourceDoc: (text) => PDF_DOCUMENT_ID.test(text), pageNumber: isPageNumber, docType: (text) => text === 'pdf', pages: (text) => parsePageList(text) !== null,
+    version: (text) => DOCUMENT_VERSION.test(text), closes: (text) => DOCUMENT_VERSION.test(text),
+});
+
 /**
- * Whether a payload's provenance can come back to the core: a page's members alone, each of its closed grammar, read together by
- * pageMembersIssue (docs/architecture/formats/client.md). A connector's item is text a client wrote, which the columns would hold as it came and no
- * detector reads: refused inside the envelope, payload_invalid.
+ * Where a payload's provenance cannot come back to the core, null where it can: a page's members alone, each of its closed grammar, read
+ * together by pageMembersIssue (docs/architecture/formats/client.md). A connector's item is text a client wrote, which the columns would hold as it
+ * came and no detector reads: refused inside the envelope, payload_invalid.
  */
-export function provenanceTravels(provenance: unknown): boolean {
-    if (provenance === null || typeof provenance !== 'object' || Array.isArray(provenance)) return false;
+export function provenanceFault(provenance: unknown): FormFault | null {
+    if (provenance === null || typeof provenance !== 'object' || Array.isArray(provenance)) return unless(false);
     const members = provenance as Readonly<Record<string, unknown>>;
-    const each = Object.entries(members).every(([member, value]) => typeof value === 'string' && (
-        (member === 'sourceDoc' && PDF_DOCUMENT_ID.test(value)) || (member === 'pageNumber' && isPageNumber(value))
-        || (member === 'docType' && value === 'pdf') || (member === 'pages' && parsePageList(value) !== null)
-        || ((member === 'version' || member === 'closes') && DOCUMENT_VERSION.test(value))));
-    return each && pageMembersIssue(members) === null;
+    const off = strangerIn(members, (member) => Object.hasOwn(PAGE_MEMBERS, member)) ?? firstMember(members, (value, member) => unless(typeof value === 'string' && PAGE_MEMBERS[member]!(value)));
+    if (off !== null) return off;
+    const issue = pageMembersIssue(members);
+    return issue === null ? null : { at: [issue.member] };
 }
 
 /** Whether a provenance that travels names a page: its document and its number. */
@@ -470,7 +475,7 @@ export const MCP_WRITING = Object.freeze({ speaker: 'agent', source: 'said' } as
 /** What the client sent that is no secret and the core carries to the job: the family, and its provenance as the contract reads it. */
 export type WireRequest = {
     readonly memoryId: string;
-    /** The provenance as the client sent it in the envelope's payload, held to provenanceTravels: metadata the core's contract reads, never the content. */
+    /** The provenance as the client sent it in the envelope's payload, held to its form (provenanceFault): metadata the core's contract reads, never the content. */
     readonly metadata?: Readonly<Record<string, unknown>>;
     /** The writer's option to publish the family to its Space, present when the payload asked for it. */
     readonly publishToSpace?: true;
