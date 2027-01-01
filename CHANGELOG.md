@@ -66,8 +66,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 - `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records may go on.
 - **Pages sent one after another have one brief, asked for after the last**, or five minutes after a page that no other follows. `gb memories
-  ingest --document` and the SDKs' `ingestDocument` say by themselves that others follow; a program that sends a document by several calls
-  says it with `pagesFollow`, `pages_follow` in Python. Nothing changes for a page by itself, a document sent whole or a client of 1.0.x.
+  ingest --document` and the SDKs' `ingestDocument` say by themselves that others follow. A program that sends a document by several calls
+  says it with `pagesFollow`, `pages_follow` in Python, or with the header `GB-Pages-Follow: true` where it posts the pages itself. Nothing
+  changes for a page by itself, a document sent whole or a client of 1.0.x.
 - An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
   so, with which, and to unset it or have it name a file.
 - The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.
