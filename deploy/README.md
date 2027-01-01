@@ -1138,8 +1138,9 @@ nothing of them changed (`schema_refused`).
   in all; but a brief's or a records' stage that had no call taken by the provider -- its address not reached, a connection dropped within a
   second, a 429, a 5xx other than 504 -- is put back without counting its attempt, as for a quota, after a pause that doubles from a second
   to an hour. It waits so for a week where the provider was away for any call alike, and within its first thirty-six waits, from half a day
-  to a day, where its own text may be why: a 500, a connection dropped. So an outage of the provider's leaves one thing to send again, the
-  writes whose first stage failed in it (`packages/model-client/src/outcomes.ts`, `services/core/src/worker/ingestWorker.ts`).
+  to a day, where its own text may be why: a 500, a connection dropped. So an outage in which the provider takes no call leaves one thing to
+  send again, the writes whose first stage failed in it (`packages/model-client/src/outcomes.ts`,
+  `services/core/src/worker/ingestWorker.ts`).
 - **Why the provider refused** is on the core's line, never in an answer: a search's, a turn's and a record search's `http_answered` says it
   in `outcome.provider`. `outcome` is what the client took the provider's answer for: `configuration` or `stop`, yours to put right;
   `refused`, the call itself -- a model the provider does not serve, or, a 404, a path it does not have, which a wrong address gives --;
@@ -1149,11 +1150,12 @@ nothing of them changed (`schema_refused`).
   line may hold, which `./tools/models first-call --settings <file>` (section 5) prints, saying after a change whether the provider answers.
   The worker's `job_attempt_ended` says the same of a write's stage, in its `outcome.provider`: of an attempt that a call of the provider's
   ended, one put off among them, its `state` `deferred`, for a quota or for a provider that is away; and of one that wrote its records but
-  for a part of the document the provider did not answer for. The command below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api` and `worker`. It
-  is put right in the installation's folder -- the key in `secrets/model-key`, the address, `OPENAI_BASE_URL`, in `core.env` and in
-  `masker.env` --, then `kubectl apply -k <installation>`, which starts again the pods that read what changed; on a Mac, in the key's file
-  or the settings' file, then the start again. A write's job says its own to whoever reads it, `outcome.failure` and the provider's
-  `outcome.code`. A write whose job failed so is sent again once the provider answers, under a new idempotency key.
+  for a part of the document the provider did not answer for. The command below counts each cause the lines hold; on a Mac those lines are
+  on the start's terminal, behind `api` and `worker`. It is put right in the installation's folder -- the key in `secrets/model-key`, the
+  address, `OPENAI_BASE_URL`, in `core.env` and in `masker.env` --, then `kubectl apply -k <installation>`, which starts again the pods that
+  read what changed; on a Mac, in the key's file or the settings' file, then the start again. A write's job says its own to whoever reads
+  it, `outcome.failure` and the provider's `outcome.code`. A write whose job failed so is sent again once the provider answers, under a new
+  idempotency key.
   ```sh
   kubectl -n genesysbrain logs -l 'app.kubernetes.io/name in (core-api, core-worker)' --tail=-1 | grep -o '"provider":{[^}]*}' | sort | uniq -c
   ```

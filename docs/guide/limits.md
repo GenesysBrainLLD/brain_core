@@ -719,9 +719,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **While the model provider is away, a document's brief and its records wait for it, and its passages do not.** A later stage none of whose
   calls the provider took -- its address not reached, a connection dropped within a second, a rate (`429`), a `5xx` other than `504` -- goes
   back to the queue without counting the attempt. It comes back after a pause that doubles from a second to an hour, or after the wait the
-  provider names where that is longer, within the same week: so what was written in an outage has its brief and its records within an hour or
-  so of the outage's end, with nothing to send again. But whoever wrote waits for the first stage: it has three attempts, some four seconds
-  in all where each is refused at once, and a write whose job has failed so is sent again, under a new Idempotency-Key.
+  provider names where that is longer, within the same week: so a document whose passages were written as the provider went away has its
+  brief and its records within an hour or so of its return, with nothing to send again. But whoever wrote waits for the first stage: it has
+  three attempts, some four seconds in all where each is refused at once, and a write whose job has failed so is sent again, under a new
+  Idempotency-Key.
 - **A stage is given up sooner where its own text may be why, or where the provider takes some of its calls.** A `500` does not say whether
   the provider is failing or this text fails it, nor does a dropped connection, or a `5xx` other than `502`, `503` and `529`: a stage waits
   for the end of one within its first thirty-six waits alone, from half a day to a day, and then has its three attempts, an hour apart at
@@ -763,9 +764,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A document that nothing was read of for another reason is not told of**, and no set of records says that it may lack its facts: one
   whose records are still to come, as where its pages are sent one after another and the last has not come, where a newer version of it has
   just been received or where a stage waits for the model provider, which [its job's `laterStages`](memory.md#how-a-document-enters) say;
-  one whose brief or records failed; one written while its project's records were off; one for which no type was chosen -- a short memory that states
-  no fact, or any that fits none of the catalog's types once its writer's documents have created [their 20](#types-and-agents) --; and one
-  whose every section is past the masker's budget. The worker's line of its third stage counts its sections unread.
+  one whose brief or records failed; one written while its project's records were off; one for which no type was chosen -- a short memory
+  that states no fact, or any that fits none of the catalog's types once its writer's documents have created [their 20](#types-and-agents)
+  --; and one whose every section is past the masker's budget. The worker's line of its third stage counts its sections unread.
 - **An end user writes no document of pages**: a page that names its document beside an end user is refused, `400 invalid_request`, by the
   core and by the clients before they send it. A page sent under an end user with no such name is written as a memory of that end user's
   alone, whatever its sealed provenance says.
