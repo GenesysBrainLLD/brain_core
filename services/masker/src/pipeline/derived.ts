@@ -1505,10 +1505,14 @@ function bySegment(decided: readonly Decided[], segments: number, work: DerivedW
 
 // ---------------------------------------------------------------- the derived write
 
-/** What is written in place of a stretch of a segment, and what the stretch was read as where that does not say it (readAs). */
+/** What is written in place of a stretch of a segment, and what the stretch was read as where a reading of this text's own says it (readAs). */
 type Replacement = { readonly start: number; readonly end: number; readonly text: string; readonly as?: ReadAs };
 
-/** What a stretch was read as: by the tag written in its place, whose type the write's links may have settled, else as its replacement says. */
+/**
+ * What a stretch was read as: as this text's own reading says; of one read by none, by the tag written in its place. Never by that tag where a
+ * reading says it: its type is the one that the project holds the name under, in whichever of its Spaces, and whoever is told what their text was
+ * read as is not to learn that (calls/typeMask.ts).
+ */
 function readAs({ text, as }: Pick<Replacement, 'text' | 'as'>): ReadAs {
     const tag = as === undefined ? tagAt(text, 0) : null;
     return as ?? (tag === null || tag.kind === 'pending' ? 'TAG' : tag.kind === 'card' ? 'CARD' : tag.type);
@@ -1973,7 +1977,7 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
             const tag = part.rule === 'masked' ? tagOf.get(part) : undefined;
             if (tag === undefined) return;
             counts.masked += 1;
-            replacements.push({ start: part.start, end: part.end, text: tag, ...(tag === REDACTED && part.planned !== undefined ? { as: part.planned.span.type } : {}) });
+            replacements.push({ start: part.start, end: part.end, text: tag, ...(part.planned === undefined ? {} : { as: part.planned.span.type }) });
             if (TIER12_TAG.test(tag)) tagsInOrder.push({ at: part.start, tag });
         };
         for (const k of segment.kept) {
@@ -2020,7 +2024,7 @@ async function masking(source: DerivedSource, derived: readonly DerivedText[], d
                     if (tag === undefined) break;
                     if (decision.rule === 'masked') counts.masked += 1;
                     else counts.sharedPieces += 1;
-                    replacements.push({ start, end, text: tag, ...(tag === REDACTED ? { as: reading.planned.span.type } : {}) });
+                    replacements.push({ start, end, text: tag, as: reading.planned.span.type });
                     if (TIER12_TAG.test(tag)) tagsInOrder.push({ at: start, tag });
                     break;
                 }

@@ -78,6 +78,22 @@ test('@lesson what a type\'s text was read as is told by where its words stand i
     }
 });
 
+// @lesson -- red with a name's reading told by the type the project's registry holds it under (pipeline/derived.ts, readAs): who declares a type would
+// learn of a name, by writing it in one, that some Space of the project holds it, as a firm where the model reads a person.
+test('@lesson what a type\'s text was read as is what the model read in it, whatever the project holds that name as, or whether it holds it', async () => {
+    const world = await sealedWorld();
+    const deps = { ...depsOf(world), ner: nerDouble({ names: [...READS, nameOf('odalys venn', 'PERSON')] }) };
+    const asked = [{ text: 'An item Odalys Venn surveys.' }, { identifiers: ['odalys_venn'] }] as const;
+    const { answer } = await typeMask(callOf(world, asked), deps, signal());
+    assert.deepEqual(answer.read, [{ at: 0, as: 'PERSON', start: 8, end: 19 }, { at: 1, as: 'PERSON', item: 0 }]);
+    const id = /\[PERSON_([0-9a-f]{16})\]/u.exec((answer.derived[0] as { readonly masked: string }).masked)![1]!;
+    for (const type of ['PERSON', 'ORGANIZATION', 'LOCATION'] as const) {
+        const held = await typeMask({ ...callOf(world, asked), knownIdentities: [{ id, type }] }, deps, signal());
+        assert.ok((held.answer.derived[0] as { readonly masked: string }).masked.includes(`[${type}_${id}]`), 'the control: masked as the project holds it');
+        assert.deepEqual(held.answer.read, answer.read, `held as ${type}`);
+    }
+});
+
 // @lesson -- red with a list's verdict told of no identifier, or the readings of a type of many held texts answered whole: a channel's answer,
 // and a refusal, as long as the declaration.
 test('@lesson of a list of names the one read as a name is told by its place and as what; of many words the first, as many as a refusal names', async () => {
