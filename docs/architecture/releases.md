@@ -645,12 +645,12 @@ corrected:
 
 A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
 <installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again: the step runs as the core's pods start, and the worker
-would change rows besides. A table it changes has another digest, and must have the rows the step says. And it has no sixth turn: the older
-core refuses the data as it stays (`schema_refused`), its notes say `Way back: a copy alone`, and what the sixth times is timed in the
-seventh.
+would change rows besides. A table it changes has another digest, and must have the rows the step says; any other has the line it had, as
+all have where the step makes an index alone. And it has no sixth turn: the older core refuses the data as it stays (`schema_refused`), its
+notes say `Way back: a copy alone`, and what the sixth times is timed in the seventh.
 
 **What it does not see**: the mail of an alert, an erasure stopped between two of its steps, and a document half sent. What no reading shows
-is seen by the query alone, and only while the two releases have one schema: the tables `UNSEEN` names, in
+is seen by the query alone, and only in a table that no step of the schema changes: the tables `UNSEEN` names, in
 `tools/release/installation/tables.ts`, and, of any other, the rows and the members that no answer holds, such as the audit's line of a
 member added. What a later writing moves in an answer that ranks or counts what is there is not compared (`moved`, in
 `tools/release/installation/readings.ts`), nor, after a `take`, what is left of an answer that held something taken away: both are held only

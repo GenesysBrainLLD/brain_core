@@ -1805,9 +1805,9 @@ The steps, in turn:
    version, `git checkout <version>`, and every step below runs from it.
 
    A moment between an upgrade's second apply and the folder's next copy (section 6) asks for another version than the plan's: the newest
-   folder is still the older release's, and the data is the newer's already. Where that upgrade moved the schema, as 1.0.3's does, the older
-   images refuse the data at step 5, `the copy's schema is another commit's`, and load nothing. So take the newer version's source and
-   images, in the place of the plan's in every step, with that same folder: once step 3 has brought it back, put the newer tag where its
+   folder is still the older release's, and the data is the newer's already. Where that upgrade moved the schema, as 1.0.3's and 1.1's do,
+   the older images refuse the data at step 5, `the copy's schema is another commit's`, and load nothing. So take the newer version's source
+   and images, in the place of the plan's in every step, with that same folder: once step 3 has brought it back, put the newer tag where its
    kustomization names the older one, and make again what the newer release's notes had you change in it. Whoever finds out at step 5
    deletes the Job, `kubectl -n genesysbrain delete job/restore-data`, does the same, and runs step 5 again.
 2. **A host**: sections 1 to 3 -- the system, NVIDIA's driver and container runtime, the cluster, and the six images built at the
