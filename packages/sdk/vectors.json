@@ -9208,7 +9208,11 @@
      "action": "none",
      "status": null,
      "exhausted": false
-    }
+    },
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -9245,7 +9249,11 @@
      "action": "none",
      "status": null,
      "exhausted": false
-    }
+    },
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -9402,7 +9410,11 @@
      "action": "none",
      "status": null,
      "exhausted": false
-    }
+    },
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -14268,9 +14280,9 @@
      "status": 502,
      "exhausted": false
     },
-    "cause": "front_unavailable",
     "canary": "Bad Gateway",
-    "detail": "status 502"
+    "detail": "status 502",
+    "cause": "front_unavailable"
    }
   },
   {
@@ -14310,9 +14322,14 @@
      "status": 502,
      "exhausted": false
     },
-    "cause": "front_unavailable",
     "canary": "Bad Gateway",
-    "detail": "status 502"
+    "detail": "status 502",
+    "nextStep": "Ask a read again later; the write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14412,7 +14429,12 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14472,7 +14494,12 @@
      "status": 429,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14526,7 +14553,12 @@
      "status": 422,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14580,7 +14612,12 @@
      "status": 409,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14635,7 +14672,12 @@
      "status": 503,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "message",
+     "zone"
+    ]
    }
   },
   {
@@ -14686,7 +14728,10 @@
      "status": 401,
      "exhausted": false
     },
-    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -14742,7 +14787,10 @@
      "status": 500,
      "exhausted": false
     },
-    "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, the id its answer's GB-Request-Id names. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, the id its answer's GB-Request-Id names. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -14848,7 +14896,12 @@
      "status": 409,
      "exhausted": true
     },
-    "nextStep": "Seal the request again to the Space's current epoch, which this answer names (currentEpoch). A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Seal the request again to the Space's current epoch, which this answer names (currentEpoch). The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14916,7 +14969,12 @@
      "status": 400,
      "exhausted": true
     },
-    "nextStep": "Read the masker's certificates again (getMaskerCertificates), and seal to its current ingress key. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Read the masker's certificates again (getMaskerCertificates), and seal to its current ingress key. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -14988,7 +15046,12 @@
      "status": 429,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15055,7 +15118,12 @@
      "status": null,
      "exhausted": false
     },
-    "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15107,7 +15175,10 @@
      "status": 403,
      "exhausted": false
     },
-    "nextStep": "TEST: the step the core carries. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "TEST: the step the core carries. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -15158,7 +15229,10 @@
      "status": 403,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -15199,7 +15273,10 @@
      "status": null,
      "exhausted": true
     },
-    "nextStep": "Ask a read again once the core is reachable. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Ask a read again once the core is reachable. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -15245,7 +15322,10 @@
      "status": 502,
      "exhausted": true
     },
-    "cause": "front_unavailable"
+    "nextStep": "Ask a read again later; the write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -15291,7 +15371,10 @@
      "status": null,
      "exhausted": false
     },
-    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -15358,7 +15441,12 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15425,7 +15513,12 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15492,7 +15585,12 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey",
+     "memoryId",
+     "zone"
+    ]
    }
   },
   {
@@ -15554,11 +15652,14 @@
      "status": 401,
      "exhausted": false
     },
-    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
-   "name": "a write each of whose tries the core's way to its database failed: that it may have been made, whoever holds no key of it told to look first",
+   "name": "a write each of whose tries the core's way to its database failed: that it may have been made, and under what",
    "operationId": "createProject",
    "credential": {
     "kind": "session",
@@ -15618,7 +15719,10 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+    "nextStep": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
+    "write": [
+     "idempotencyKey"
+    ]
    }
   },
   {
@@ -16064,7 +16168,10 @@
      "action": "retry",
      "status": 503,
      "exhausted": true
-    }
+    },
+    "write": [
+     "idempotencyKey"
+    ]
    }
   }
  ],

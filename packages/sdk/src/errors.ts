@@ -2,7 +2,8 @@
 // answer (application/problem+json); or a refusal of the client's own, made before any request or after the answer, with an action from the
 // same table. Its next step is its code's, as the core said it or by the clients' tables (generated.ts), or the client's own where it knows
 // more, never its operation's. A document stopped partway carries
-// where it stopped (`document`), what its resumption gives back, so that no page the core admitted is sent again. A REFUSAL HOLDS NO SECRET
+// where it stopped (`document`), what its resumption gives back, so that no page the core admitted is sent again; and a write that may have
+// been made, what it was sent under (`write`), which makes it the same write again. A REFUSAL HOLDS NO SECRET
 // THE PROCESS KNOWS: every text it is made with -- its code, title, detail, the core's request id, every string of its problem and of its
 // document's stop, a member's name among them -- is redacted of each value a Secret wrapped (secret.ts) before the Error is made, so that its
 // message, its stack and every form it prints in hold none. The peer's text is otherwise kept whole here, for a program: the CLI and the MCP
@@ -45,6 +46,13 @@ export type DocumentStop = {
     readonly source?: Source | null;
 };
 
+/**
+ * What a write was sent under, by the names its operation takes: its Idempotency-Key, the memory's id or the turn's (`memoryId`, `message`), and
+ * the speaker's zone, which the call sends too -- each given by the caller or made by the call, which nobody else holds. Given back beside the same
+ * input, `client.ingestMemory({ ...input, ...error.write })`, it is the same write, never a second.
+ */
+export type WriteSent = { readonly idempotencyKey: string; readonly memoryId?: string; readonly message?: string; readonly zone?: number };
+
 /** A code the clients' tables hold: one that travels on the wire, or one a client alone makes. */
 export type RefusalCode = ProblemCode | ClientProblemCode;
 
@@ -55,6 +63,15 @@ export type RefusalCode = ProblemCode | ClientProblemCode;
 export function stepOfCode(code: string, answered: boolean): string | null {
     if (Object.hasOwn(PROBLEMS, code)) return PROBLEMS[code]!.nextStep;
     return !answered && Object.hasOwn(CLIENT_PROBLEMS, code) ? CLIENT_PROBLEMS[code]!.nextStep : null;
+}
+
+/**
+ * A refusal's step with what it says of a write, `said`, a sentence of the clients' table (CLIENT_STEPS) at a sentence's start or inside one, said
+ * as a door that knows more says it, `instead`; null where it says none of it.
+ */
+export function saidInstead(step: string | null, said: string, instead: string): string | null {
+    const at = (step ?? '').indexOf(said.slice(1)) - 1;
+    return at < 0 ? null : `${step!.slice(0, at)}${step![at] === said[0] ? instead : `${instead.slice(0, 1).toLowerCase()}${instead.slice(1)}`}`;
 }
 
 export type GenesysBrainErrorInit = {
@@ -73,6 +90,8 @@ export type GenesysBrainErrorInit = {
     readonly exhausted?: boolean;
     /** Where a document stopped, for a refusal of one of its pages. */
     readonly document?: DocumentStop | null;
+    /** What a write was sent under, for a refusal after which it may have been made. */
+    readonly write?: WriteSent | null;
     /** Its next step, where the core said it or the client knows more than its code's; else its code's, by the clients' tables. */
     readonly nextStep?: string;
 };
@@ -88,6 +107,8 @@ export class GenesysBrainError extends Error {
     readonly problem: Readonly<Record<string, unknown>> | null;
     readonly exhausted: boolean;
     readonly document: DocumentStop | null;
+    /** Of a write that may have been made, what it was sent under, which makes it the same write again; null of any other refusal. */
+    readonly write: WriteSent | null;
     /** What its caller does next: its code's step, or the client's own where it knows more; null where there is none (stepOfCode). */
     readonly nextStep: string | null;
 
@@ -111,13 +132,14 @@ export class GenesysBrainError extends Error {
         this.problem = problem;
         this.exhausted = init.exhausted ?? false;
         this.document = init.document === undefined || init.document === null ? null : redactJson(init.document) as DocumentStop;
+        this.write = init.write === undefined || init.write === null ? null : redactJson(init.write) as WriteSent;
         this.nextStep = nextStep;
     }
 
     /**
      * The refusal as a problem a program reads: what the CLI prints and the MCP tool's result carries, its next step among it, no stack
      * and no secret the process knows (a credential it never held, or one quoted cut in pieces, it cannot tell from the text around it:
-     * secret.ts); a document's stop in `document`, the pages admitted and the page to send again.
+     * secret.ts); a document's stop in `document`, the pages admitted and the page to send again; what a write was sent under in `write`.
      */
     toProblem(): Readonly<Record<string, unknown>> {
         return {
@@ -128,6 +150,7 @@ export class GenesysBrainError extends Error {
             ...(this.nextStep === null ? {} : { nextStep: this.nextStep }),
             ...(this.exhausted ? { exhausted: true } : {}),
             ...(this.document === null ? {} : { document: this.document }),
+            ...(this.write === null ? {} : { write: this.write }),
         };
     }
 }

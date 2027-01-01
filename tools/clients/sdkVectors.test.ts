@@ -324,7 +324,7 @@ type Behaviour = {
         readonly expected: {
             readonly requests: number; readonly certificateReads?: number; readonly waits: readonly number[]; readonly clockOffsetMs: number; readonly iats?: readonly number[];
             readonly sameIdempotencyKey?: true; readonly sameMemoryId?: true; readonly outcome: Outcome; readonly canary?: string; readonly requestId?: string | null;
-            readonly detail?: string; readonly cause?: ClientCause; readonly nextStep?: string; readonly answer?: Json; readonly problem?: Json;
+            readonly detail?: string; readonly cause?: ClientCause; readonly nextStep?: string; readonly answer?: Json; readonly problem?: Json; readonly write?: readonly string[];
         };
     }>;
     readonly heads: ReadonlyArray<{
@@ -606,6 +606,14 @@ async function checkRetry(c: (typeof behaviour.retries)[number]): Promise<void> 
     if (e.sameIdempotencyKey === true) assert.equal(new Set(sent.map((r) => r.headers['idempotency-key'])).size, 1, 'one Idempotency-Key');
     if (e.sameIdempotencyKey === true) assert.ok(sent.every((r) => typeof r.headers['idempotency-key'] === 'string'));
     if (e.sameMemoryId === true) assert.equal(new Set(sent.map((r) => opened(r.body as string).payload.memoryId)).size, 1, 'one memory id');
+    const write = error instanceof GenesysBrainError ? error.write : null;
+    assert.deepEqual(write === null ? undefined : Object.keys(write).sort(), e.write === undefined ? undefined : [...e.write].sort(), 'what its refusal says the write was sent under');
+    if (write === null) return;
+    const request = sent.at(-1)!;
+    const { header, payload } = 'gb-envelope-proof' in request.headers ? opened(request.body as string) : { header: {} as Record<string, Json>, payload: {} as Record<string, Json> };
+    const under = { idempotencyKey: request.headers['idempotency-key'], memoryId: payload.memoryId, message: header.msg, zone: payload.zone ?? header.zone };
+    assert.deepEqual(write, Object.fromEntries(Object.entries(under).filter(([, value]) => value !== undefined)), 'each what the requests carried');
+    assert.deepEqual((error as GenesysBrainError).toProblem().write, write);
 }
 
 for (const c of behaviour.retries) test(`retries: ${c.name}`, () => checkRetry(c));

@@ -550,6 +550,16 @@ class Behaviour(unittest.TestCase):
             self.assertNotIn(None, keys)
         if expected.get("sameMemoryId"):
             self.assertEqual(len({opened(request.body.decode("ascii"))[1]["memoryId"] for request in script.sent}), 1, "one memory id")
+        write = None if raised is None or raised.write is None else raised.to_problem()["write"]
+        self.assertEqual(None if write is None else sorted(write), sorted(expected["write"]) if "write" in expected else None, "what its refusal says the write was sent under")
+        if write is None:
+            return
+        request = script.sent[-1]
+        header, payload = opened(request.body.decode("ascii")) if "gb-envelope-proof" in request.headers else ({}, {})
+        under = {"idempotencyKey": request.headers["idempotency-key"], "memoryId": payload.get("memoryId"), "message": header.get("msg"), "zone": payload.get("zone", header.get("zone"))}
+        self.assertEqual(write, {name: value for name, value in under.items() if value is not None}, "each what the requests carried")
+        operation = OPERATIONS[case["operationId"]]
+        self.assertEqual(raised.write, python_inputs(case["operationId"], write), "by the operation's own keywords, which take it again")
 
 
 class Pages(unittest.TestCase):
@@ -1855,7 +1865,7 @@ class NextSteps(unittest.TestCase):
         """@lesson -- red with the SDK's own refusals saying their code's step, which reads an issue none of them carries (genesysbrain/client.py):
         each refused_here of such a code gives its cause's step (CLIENT_STEPS), each GenesysBrainError of one carries its issues"""
         reading = sorted(code for code, entry in PROBLEMS.items() if re.search(r"\bissues?\b", entry["nextStep"]))
-        self.assertEqual(reading, ["clear_refused", "envelope_invalid", "invalid_request", "records_invalid"])
+        self.assertEqual(reading, ["clear_refused", "envelope_invalid", "invalid_request", "records_invalid", "type_holds_data"])
         tree = ast.parse(pathlib.Path(HERE, "genesysbrain", "client.py").read_text(encoding="utf-8"))
         made, missing = set(), set()
         for scope in [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]:
@@ -3484,13 +3494,14 @@ class Rereads(unittest.TestCase):
         self.failing = True
         asked = (
             (lambda: client.send_message(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id="conv_" + "0a" * 12, want="rows", text="TEST who?", consent={"mode": "clear"}),
-             CLIENT_STEPS["perhaps_written"]),
-            (lambda: client.search(project_id=PROJECT_ID, spaces=[SPACE_ID], question="TEST who?", consent={"mode": "clear"}), PROBLEMS["unavailable"]["nextStep"]),
+             CLIENT_STEPS["written_under"], ["idempotency_key", "message", "zone"]),
+            (lambda: client.search(project_id=PROJECT_ID, spaces=[SPACE_ID], question="TEST who?", consent={"mode": "clear"}), PROBLEMS["unavailable"]["nextStep"], None),
         )
-        for ask, step in asked:
+        for ask, step, under in asked:
             with self.assertRaises(GenesysBrainError) as raised:
                 ask()
             self.assertEqual((raised.exception.code, raised.exception.status, raised.exception.next_step), ("unavailable", 503, step))
+            self.assertEqual(None if raised.exception.write is None else sorted(raised.exception.write), under, "a turn's key and ids, and a search's none")
         self.assertEqual(self.reads, 3, "the control: the certificates read for the seal, then for each reply")
 
     def test_the_clients_of_one_process_built_with_no_option_share_one_reread(self):

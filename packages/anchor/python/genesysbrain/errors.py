@@ -17,15 +17,22 @@ ACTIONS = (
 )
 
 
+# What a write is sent under, by its keyword here and by the name the core and the TypeScript SDK give it.
+WRITE_MEMBERS = {"idempotency_key": "idempotencyKey", "memory_id": "memoryId", "message": "message", "zone": "zone"}
+
+
 class GenesysBrainError(Exception):
     """A refusal: the core's, by its problem, or the client's own (status None). `request_id` is the id its answer's GB-Request-Id names, by
     which whoever runs the installation finds its line; None of a refusal no answer came with, or of a core of 1.0.x; `problem` the problem
     as it sent it, each member the declaration names, `exhausted` whether the client spent its retries on it, `next_step` its code's step, or the client's own where it
     knows more, None where there is none (step_of_code), and `document` where a document stopped, for a refusal of one of its
     pages: a dict of sourceDoc, version, closes, page, memoryId, idempotencyKey, attempts, ingested, the pages admitted before it, speaker
-    and source, as the TypeScript SDK's DocumentStop names them; what ingest_document's resume takes."""
+    and source, as the TypeScript SDK's DocumentStop names them; what ingest_document's resume takes. `write` is, of a write that may have
+    been made, a dict of what it was sent under by the operation's own keywords -- idempotency_key, memory_id or message, zone --, each given
+    by the caller or made by the call: given back beside the same input, client.ingest_memory(**{**given, **error.write}), it is the same
+    write, never a second; None of any other refusal."""
 
-    def __init__(self, code, action, retryable, title, status, detail=None, request_id=None, problem=None, exhausted=False, document=None, next_step=None):
+    def __init__(self, code, action, retryable, title, status, detail=None, request_id=None, problem=None, exhausted=False, document=None, next_step=None, write=None):
         code, title = redact_json(code), redact_json(title)
         detail = None if detail is None else redact_json(detail)
         problem = None if problem is None else redact_json(problem)
@@ -43,13 +50,14 @@ class GenesysBrainError(Exception):
         self.problem = problem
         self.exhausted = exhausted
         self.document = None if document is None else redact_json(document)
+        self.write = None if write is None else redact_json(write)
         self.next_step = step
 
     def to_problem(self):
         """The refusal as a problem a program reads, its members as the core names them: what a CLI prints and a tool's result
         carries, its next step among it, no traceback and no secret the process knows (a credential it never held, or one quoted cut in
         pieces, it cannot tell from the text around it: secret.py); a document's stop in `document`, the pages admitted and the page to
-        send again."""
+        send again; what a write was sent under in `write`, by the names the core gives them."""
         out = dict(self.problem or {})
         out.update({"code": self.code, "action": self.action, "retryable": self.retryable, "title": self.title, "status": self.status})
         if self.detail is not None:
@@ -62,6 +70,8 @@ class GenesysBrainError(Exception):
             out["exhausted"] = True
         if self.document is not None:
             out["document"] = self.document
+        if self.write is not None:
+            out["write"] = {WRITE_MEMBERS[name]: value for name, value in self.write.items()}
         return out
 
 

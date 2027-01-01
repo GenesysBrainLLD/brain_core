@@ -391,8 +391,9 @@ export type ClientProblemCode = keyof typeof CLIENT_PROBLEMS;
 /**
  * THE SDKs' OWN CAUSES whose code's step reads what their refusal does not carry -- an issue, which a refusal made before any request holds
  * none of, or the core's word, which a front's page is not --: each cause's next step, which both SDKs give their refusal of it
- * (GenesysBrainErrorInit.nextStep); and `perhaps_written`, what they say of a write that one of its tries may have made, whatever
- * refused the last. A door that knows more says its own: the CLI a command line's help, the local MCP a tool's input schema.
+ * (GenesysBrainErrorInit.nextStep); and what they say of a write that one of its tries may have made, whatever refused the last:
+ * `written_under` where the refusal holds what it was sent under, its `write`, and `perhaps_written` of one that takes no key. A door that knows
+ * more says its own: the CLI a command line's help and the flags that make the same write again, the local MCP a tool's input schema.
  */
 export const CLIENT_STEPS = Object.freeze({
     no_operation: "Call an operation the client's table holds (OPERATIONS), by its operationId.",
@@ -418,6 +419,7 @@ export const CLIENT_STEPS = Object.freeze({
     stop_declared_otherwise: 'Give the speaker and the source the stop names, or none.',
     front_unavailable: `Ask a read again later; a ${PERHAPS_WRITTEN}`,
     perhaps_written: `A ${PERHAPS_WRITTEN}`,
+    written_under: "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write.",
     document_unsendable: "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
 } satisfies Record<string, string>);
 

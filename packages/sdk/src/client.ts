@@ -28,7 +28,7 @@ import { ACTIONS, NOTHING_WRITTEN } from '../../surface/src/actions.ts';
 import { atPlace, faultIn, resolverOf, validate, type Json } from '../../surface/src/jsonSchema.ts';
 import { markIssue, payloadIssue, payloadPlace, type PayloadName } from '../../surface/src/payloadForms.ts';
 import { USER_AGENT, userAgentOf } from '../../surface/src/userAgent.ts';
-import { GenesysBrainError, refusedHere, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode } from './errors.ts';
+import { GenesysBrainError, refusedHere, saidInstead, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode, type WriteSent } from './errors.ts';
 import { CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS, type Certificates, type Inputs, type OperationId, type OperationMethodsOf, type Outputs } from './generated.ts';
 import { Secret, knowSecret } from './secret.ts';
 import type { ClientInput, ClientOperation, ClientResponse } from './table.ts';
@@ -611,7 +611,7 @@ export class GenesysBrain {
             return await this.#tried(operation, values, credential, header, options, tries) as Outputs[K];
         } catch (error) {
             // The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
-            throw tries.open && !operation.safe && error instanceof GenesysBrainError ? perhapsWritten(error) : error;
+            throw !operation.safe && error instanceof GenesysBrainError ? perhapsWritten(error, tries.open, sentUnder(operation, values)) : error;
         }
     }
 
@@ -1190,16 +1190,29 @@ function transportFailed(error: unknown, exhausted: boolean, document: DocumentS
 /** The actions whose step has a call asked again, or made as another. */
 const ASKED_ANEW: ReadonlySet<ProblemAction> = new Set<ProblemAction>(['retry', 'use_new_idempotency_key', 'use_new_memory_id', 'ask_rows']);
 
+/** What a call's write is sent under (WriteSent): its key, and what the call mints or adds, by its operation's names; null for one that takes no key. */
+function sentUnder(operation: ClientOperation, values: ReadonlyMap<string, unknown>): WriteSent | null {
+    if (values.get('idempotencyKey') === undefined) return null;
+    const names = operation.inputs.filter((input) => input.name === 'idempotencyKey' || (input.minted && (input.in === 'payload' || input.in === 'envelope')) || isZoneInput(input));
+    return Object.fromEntries(names.map(({ name }) => [name, values.get(name)])) as WriteSent;
+}
+
+/** Whether the core's last answer leaves its own write perhaps made: its deadline, or a failure inside or before it, whose step has it asked again under the same key. */
+const leftOpen = ({ status, code, retryable }: GenesysBrainError): boolean => status !== null && (retryable || status >= 500) && !NOTHING_WRITTEN.has(code);
+
 /**
- * The refusal of a write one of whose tries was left open, saying once that the write may have been made and how it is sent again
- * (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as another. Such a step
- * is true of the try it answers, and whoever followed it would write twice where the core had taken a try before.
+ * The refusal of a write that may have been made, with what it was sent under, `write`; `open`, one of its tries left so. Such a one says once that
+ * the write may have been made and how it is sent again -- with what it holds, or, of a write with no key, by looking first (CLIENT_STEPS,
+ * written_under, perhaps_written) --: after its own step, or in the place of one that has the write asked again or made as another, which is true of
+ * the try it answers, and whoever followed it would write twice where the core had taken a try before.
  */
-function perhapsWritten(refusal: GenesysBrainError): GenesysBrainError {
-    const [own, said] = [refusal.nextStep ?? '', CLIENT_STEPS.perhaps_written];
-    // A refusal of the client's own of an answer says it already, at the start of a sentence or inside one.
-    if (own.includes(said.slice(1))) return refusal;
-    return new GenesysBrainError({ ...refusal, nextStep: own === '' || ASKED_ANEW.has(refusal.action) ? said : `${own} ${said}` });
+function perhapsWritten(refusal: GenesysBrainError, open: boolean, write: WriteSent | null): GenesysBrainError {
+    if (!open && !leftOpen(refusal)) return refusal;
+    const [own, looked] = [refusal.nextStep ?? '', CLIENT_STEPS.perhaps_written];
+    const said = write === null ? looked : CLIENT_STEPS.written_under;
+    // A refusal of the client's own of an answer says it already.
+    const nextStep = saidInstead(own, looked, said) ?? (!open ? refusal.nextStep : own === '' || ASKED_ANEW.has(refusal.action) ? said : `${own} ${said}`);
+    return write === null && nextStep === refusal.nextStep ? refusal : new GenesysBrainError({ ...refusal, nextStep: nextStep ?? undefined, write } as GenesysBrainErrorInit);
 }
 
 /**

@@ -437,18 +437,45 @@ def _transport_failed(error, exhausted, document=None):
 _ASKED_ANEW = ("retry", "use_new_idempotency_key", "use_new_memory_id", "ask_rows")
 
 
-def _perhaps_written(refusal):
-    """The refusal of a write one of whose tries was left open, saying once that the write may have been made and how it is sent again
-    (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as another. Such a
-    step is true of the try it answers, and whoever followed it would write twice where the core had taken a try before. The twin of the
-    TypeScript SDK's perhapsWritten."""
-    own, said = refusal.next_step or "", CLIENT_STEPS["perhaps_written"]
+def _sent_under(operation, values):
+    """What a call's write is sent under, by the operation's keywords: its key, and what the call mints or adds; None for one that takes no key."""
+    if values.get("idempotencyKey") is None:
+        return None
+    return {
+        entry["python"]: values[entry["name"]] for entry in operation["inputs"]
+        if entry["name"] == "idempotencyKey" or (entry["in"] in ("payload", "envelope") and (entry["minted"] or entry["name"] == "zone"))
+    }
+
+
+def _left_open(refusal):
+    """Whether the core's last answer leaves its own write perhaps made: its deadline, or a failure inside or before it, whose step has it
+    asked again under the same key."""
+    return refusal.status is not None and (refusal.retryable or refusal.status >= 500) and refusal.code not in _NOTHING_WRITTEN
+
+
+def _perhaps_written(refusal, opened, write):
+    """The refusal of a write that may have been made, with what it was sent under, `write`; `opened`, one of its tries left so. Such a one
+    says once that the write may have been made and how it is sent again -- with what it holds, or, of a write with no key, by looking first
+    (CLIENT_STEPS, written_under, perhaps_written) --: after its own step, or in the place of one that has the write asked again or made as
+    another, which is true of the try it answers, and whoever followed it would write twice where the core had taken a try before. The twin
+    of the TypeScript SDK's perhapsWritten."""
+    if not opened and not _left_open(refusal):
+        return refusal
+    own, looked = refusal.next_step or "", CLIENT_STEPS["perhaps_written"]
+    said = looked if write is None else CLIENT_STEPS["written_under"]
     # A refusal of the client's own of an answer says it already, at the start of a sentence or inside one.
-    if said[1:] in own:
+    at = own.find(looked[1:]) - 1
+    if at >= 0:
+        next_step = own[:at] + (said if own[at] == looked[0] else said[0].lower() + said[1:])
+    elif not opened:
+        next_step = refusal.next_step
+    else:
+        next_step = said if not own or refusal.action in _ASKED_ANEW else f"{own} {said}"
+    if write is None and next_step == refusal.next_step:
         return refusal
     return GenesysBrainError(
         refusal.code, refusal.action, refusal.retryable, refusal.title, refusal.status, detail=refusal.detail, request_id=refusal.request_id, problem=refusal.problem,
-        exhausted=refusal.exhausted, document=refusal.document, next_step=said if not own or refusal.action in _ASKED_ANEW else f"{own} {said}",
+        exhausted=refusal.exhausted, document=refusal.document, next_step=next_step, write=write,
     )
 
 
@@ -1284,9 +1311,9 @@ class GenesysBrain:
             return self._tried(operation, values, credential, header, reply_key, answered, tries)
         except GenesysBrainError as error:
             # The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
-            if not tries["open"] or operation["safe"]:
+            if operation["safe"]:
                 raise
-            raise _perhaps_written(error) from None
+            raise _perhaps_written(error, tries["open"], _sent_under(operation, values)) from None
 
     def _tried(self, operation, values, credential, header, reply_key, answered, tries):
         """A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries`
