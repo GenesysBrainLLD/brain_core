@@ -152,6 +152,7 @@
 {"from_module":"apps/cli/src/output.ts","to_module":"packages/masker-wire/src/edge.ts","kind":"import"}
 {"from_module":"apps/cli/src/output.ts","to_module":"packages/masker-wire/src/policy.ts","kind":"import"}
 {"from_module":"apps/cli/src/output.ts","to_module":"packages/sdk/src/client.ts","kind":"import"}
+{"from_module":"apps/cli/src/output.ts","to_module":"packages/sdk/src/errors.ts","kind":"import"}
 {"from_module":"apps/cli/src/output.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/output.ts","to_module":"packages/seal/src/formats.ts","kind":"import"}
 {"from_module":"apps/cli/src/output.ts","to_module":"packages/surface/src/heldWords.ts","kind":"import"}
@@ -7975,6 +7976,11 @@
 {"from_module":"tools/clients/localCommands.test.ts","to_module":"packages/seal/src/testing/ids.ts","kind":"import"}
 {"from_module":"tools/clients/localCommands.test.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/localCommands.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
+{"from_module":"tools/clients/lostWrites.test.ts","to_module":"packages/client/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/lostWrites.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/lostWrites.test.ts","to_module":"tools/clients/testing/cuttingFront.ts","kind":"import"}
+{"from_module":"tools/clients/lostWrites.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
+{"from_module":"tools/clients/lostWrites.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/clients/mcp.test.ts","to_module":"apps/cli/src/mcp/server.ts","kind":"import"}
 {"from_module":"tools/clients/mcp.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/mcp.test.ts","to_module":"packages/masker-wire/src/testing/steps.ts","kind":"import"}

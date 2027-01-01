@@ -3982,6 +3982,11 @@
 {"test_file":"tools/clients/localCommands.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"tools/clients/localCommands.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/localCommands.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/clients/lostWrites.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/lostWrites.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/cuttingFront.ts","kind":"lesson"}
+{"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
+{"test_file":"tools/clients/lostWrites.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/mcp.test.ts","module":"apps/cli/src/mcp/server.ts","kind":"lesson"}
 {"test_file":"tools/clients/mcp.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/mcp.test.ts","module":"packages/masker-wire/src/testing/steps.ts","kind":"lesson"}

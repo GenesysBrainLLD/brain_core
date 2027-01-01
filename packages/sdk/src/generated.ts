@@ -23837,7 +23837,8 @@ export type ClientCause =
     | "spaces_missing"
     | "stop_declared_otherwise"
     | "stop_of_another_document"
-    | "stop_off";
+    | "stop_off"
+    | "written_under";
 
 /** Each of those causes' next step, which the SDK gives its refusal of it. */
 export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
@@ -23864,7 +23865,8 @@ export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
  "spaces_missing": "Name the Spaces the read reads, 1 to 50 Spaces' ids, the one its envelope binds first.",
  "stop_declared_otherwise": "Give the speaker and the source the stop names, or none.",
  "stop_of_another_document": "Give back the stop with the sourceDoc it names, or with no sourceDoc.",
- "stop_off": "Give back the stop as the SDK gave it (the refusal's document), with the document's pages as they were first given."
+ "stop_off": "Give back the stop as the SDK gave it (the refusal's document), with the document's pages as they were first given.",
+ "written_under": "The write may have been made: make it again as it was, with the Idempotency-Key and the ids this refusal's write holds, and it is the same write."
 };
 
 export type AbandonedOutcome = {
