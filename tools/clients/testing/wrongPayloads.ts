@@ -93,7 +93,7 @@ const row = { id: 'a', label: 'b', value: '1' };
 const step = (what: string, one: unknown, under: string, position?: number): Off => [what, [sum, one], `/1${under}`, position];
 const STEPS: readonly Off[] = [
     ...NO_LIST, ['17', many(17, () => sum)], step('a text for a step', NAME, ''), step('no operation', { values: ['1'] }, '/op'), step('an operation of no name', { ...sum, op: NAME }, '/op'),
-    step('its operation under another name', { operation: 'sum', values: ['1'] }, '', 0),
+    step('its operation under a name of the caller\'s', { [NAME]: 'sum', values: ['1'] }, '', 0),
     step('a key its operation does not read', { ...sum, n: 3 }, '', 2), step('a key none reads', { ...sum, [NAME]: HAN }, '', 2), step('neither values nor rows', { op: 'sum' }, ''), step('both', { ...sum, rows: [row] }, ''),
     step('a name among its operands', { op: 'sum', values: ['1', NAME] }, '/values/1'), step('no operand', { op: 'sum', values: [] }, '/values'), step('three for a ratio', { op: 'ratio', values: ['1', '2', '3'] }, '/values'),
     step('a later step', { op: 'sum', values: [{ step: 2 }, '1'] }, '/values/0'), step('an earlier step with a name of the caller\'s', { op: 'sum', values: [{ step: 1, [NAME]: HAN }, '1'] }, '/values/0', 1), step('a comparison of no name', { op: 'compare', a: '1', cmp: NAME, b: '2' }, '/cmp'), step('a name compared', { op: 'compare', a: NAME, cmp: 'gt', b: '2' }, '/a'),
