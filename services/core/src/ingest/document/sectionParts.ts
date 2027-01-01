@@ -64,13 +64,13 @@ export type ReadingPorts = {
     readonly pause: (ms: number, ended: AbortSignal) => Promise<void>;
     /** How far a section's first part goes before its others: PART_LEAD_MS where the address takes the provider's cache, else none. */
     readonly leadMs: number;
-    /** Whether the job is tried again after this try: a wait the provider says past this try's time is then the queue's, as any retry's. */
+    /** Whether the job is tried again after this try: a wait past its time that the provider says, longer than the reading has lasted, is then the queue's. */
     readonly triedAgain: boolean;
 };
 
 /**
  * What a reading comes to: the parts read, in the text's order; the sections none of whose text a call read, `unread`, and those some of whose
- * text none did, `inPart`; and, of those, the most binding failure of the model's that left one so.
+ * text none did, or on a line of which an answer may have left some, `inPart`; and, of those, the most binding failure of the model's that left one so.
  */
 export type Reading = { readonly parts: readonly PartRead[]; readonly unread: readonly number[]; readonly inPart: readonly number[]; readonly failure: ModelCallFailure | null };
 
@@ -119,8 +119,8 @@ const lengthOf = (part: Part): number => part.reduce((sum, { start, end }) => su
 const REST_IN = 3;
 
 /**
- * What an answer that stopped at the records asked for leaves of its part: from where its last record begins, or, where half of its records or more begin
- * there, so that little would come of reading it again, from where the furthest of their words end, which may leave some of them unread (`short`).
+ * What an answer that stopped at the records asked for leaves of its part: from where its last record begins; or, where more than half of its records
+ * begin there, so that little would come of reading it again, from where the furthest of their words end, those words perhaps stating more (`short`).
  */
 function leftOf(part: Part, answered: Answered): { readonly rest: Part | null; readonly short: boolean } {
     if (answered.reach === null) return { rest: null, short: true };

@@ -665,8 +665,8 @@ of each a part at a time: a call is shown the section whole and asked for the re
   cache, a section's first part goes `PART_LEAD_MS` (5 s) before its others, whose prompts then begin with what the provider holds;
 - what is left of a part whose answer stopped at as many records as it was asked for, from where the last of them begins, or its row in a
   table: the words one record rests on may state another, so they are read again, and the later answer's records there take the place of the
-  earlier one's. Where half of an answer's records or more begin there, as on a line that states more than an answer holds, what is left is
-  asked for from where their words end, and the section is counted read in part;
+  earlier one's. Where more than half of an answer's records begin there, as on a line that states more than an answer holds, what is left
+  is asked for from where their words end, and the section is counted read in part;
 - each part first for as many records as leave room for every other's within `MAX_VERSION_RECORDS` (480); near that bound what is left of the
   parts waits for the calls under way, then shares the room there is;
 - a part whose call was cut, or whose answer no JSON reads, in two halves, each for half as many records, and so on down to one line;

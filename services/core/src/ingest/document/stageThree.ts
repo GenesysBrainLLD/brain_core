@@ -100,8 +100,8 @@ export type RecordsResidue = {
     readonly sections: number;
     readonly unread: number;
     /**
-     * The sections read in part: past a version's bound of records, past the attempt's time, or where a call was cut at one line or refused for
-     * good; and the records answered past a bound, an answer's or the version's.
+     * The sections read in part: past a version's bound of records, past the attempt's time, where a call was cut at one line or refused for good, or
+     * where a line may state more than an answer gave; and the records answered past a bound, an answer's or the version's.
      */
     readonly saturated: number;
     readonly beyondBound: number;
