@@ -106,8 +106,8 @@ tells its person, and whoever runs the installation puts it right.
 **A turn of the chat asked in clear may be written, and refused `unavailable`.** It is written before the masker renders its reply, and the
 masker may go away between the two. Sent again as it was, under the Idempotency-Key and the message's id it had, as the refusal's next step
 says and the SDKs and the CLI first do themselves, it is that one turn still, and has its reply once the masker is back. Asked as a new
-call, it is a second turn. So give the call a key and an id of your own, and send it again under them; or look first at the conversation's
-history, which the masker is not asked for where it is read masked.
+call, it is a second turn. So send it again with what the refusal holds of it, the SDKs' `write` and the flags `gb` says ([A request sent
+twice](#a-request-sent-twice)); or look first at the conversation's history, which the masker is not asked for where it is read masked.
 
 A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask, and none of them is ever answered from
 the question's words alone. Where the embeddings model gives no vector -- the provider out of reach, overloaded, past a rate or a spent
@@ -164,9 +164,11 @@ passes a week ([Limits](limits.md#writes)).
 - **Any other write** is sent once by the clients, but for the one more send that follows a refusal of the client's clock or of the
   masker's certificates ([The two SDKs](sdks.md#what-a-call-does)); what a second one does is its own, as its description says.
 
-The CLI and the SDKs mint the Idempotency-Key of a call that gives none, the same for each of its tries, and a new one for each call: a
-program that must send one write again later gives its own key, and the same memory id, and sends them again. What the two MCP servers
-mint of a write, and for how long, is [The MCP](mcp.md)'s.
+The CLI and the SDKs mint the Idempotency-Key of a call that gives none, the same for each of its tries, and a new one for each call. A
+refusal that leaves the write perhaps made holds what it was sent under, minted or given, its key and its ids: the SDKs' error in `write`,
+`gb` in the flags its next step names. Sent again with that, it is the same write. A program that must send one write again after it has
+itself ended gives its own key, and the same memory id, from the start. What the two MCP servers mint of a write, and for how long, is [The
+MCP](mcp.md)'s.
 
 An app's, a key's and an ingest's Idempotency-Key is held for its caller, not for its project: once a project's deletion takes what such a
 request made, the job's row among it, the key is free again, and a request under it in another project makes anew where it was refused

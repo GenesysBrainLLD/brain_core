@@ -199,6 +199,10 @@ output it reads to no secret's form.
   of a core of 1.1 or later does; `gb: to recover: <command>` where a store did not take or did not confirm a credential, or
   `gb: to recover, <path> a new file of yours: <template>` where only a template can be given; and last `gb: next step: <step>`. And the exit
   status of its class.
+- **A write whose answer was lost**, or refused by the client, may have been made. Its refusal then holds in `write` what it was sent under --
+  `idempotencyKey`, a memory's `memoryId` or a turn's `message`, the speaker's `zone` --, and its next step says the flags that the line
+  lacks: `give the same line again with --idempotency-key … --memory-id … --zone …, and it is the same write`. So given, it is answered as the
+  first, and writes nothing more. A deletion takes no key, and has no `write`: look first at what is there.
 - The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
   another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
   release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5
