@@ -15704,7 +15704,7 @@
 {"name":"coordinate","kind":"function","module":"packages/anchor/src/gbkey.ts","file":"packages/anchor/src/gbkey.ts","line":202,"exported":false}
 {"name":"coordinate","kind":"function","module":"packages/client/src/reply.ts","file":"packages/client/src/reply.ts","line":71,"exported":false}
 {"name":"coordinate","kind":"function","module":"services/masker/src/custody/secretStore.ts","file":"services/masker/src/custody/secretStore.ts","line":116,"exported":false}
-{"name":"copied","kind":"function","module":"services/core/src/repositories/indexRebuild.test.ts","file":"services/core/src/repositories/indexRebuild.test.ts","line":170,"exported":false}
+{"name":"copied","kind":"function","module":"services/core/src/repositories/indexRebuild.test.ts","file":"services/core/src/repositories/indexRebuild.test.ts","line":172,"exported":false}
 {"name":"copied","kind":"function","module":"tools/rehearsal/steps/agents.ts","file":"tools/rehearsal/steps/agents.ts","line":248,"exported":false}
 {"name":"copied","kind":"function","module":"tools/rehearsal/testing/memory.ts","file":"tools/rehearsal/testing/memory.ts","line":32,"exported":false}
 {"name":"copied","kind":"function","module":"tools/rehearsal/testing/world.ts","file":"tools/rehearsal/testing/world.ts","line":43,"exported":false}
@@ -18022,7 +18022,7 @@
 {"name":"heldAt","kind":"function","module":"tools/rehearsal/testing/fault.ts","file":"tools/rehearsal/testing/fault.ts","line":58,"exported":false}
 {"name":"heldAtCurrent","kind":"function","module":"tools/rehearsal/testing/identities.ts","file":"tools/rehearsal/testing/identities.ts","line":62,"exported":false}
 {"name":"heldBefore","kind":"function","module":"services/core/src/repositories/deletionCounts.test.ts","file":"services/core/src/repositories/deletionCounts.test.ts","line":548,"exported":false}
-{"name":"heldBefore","kind":"function","module":"services/core/src/repositories/indexRebuild.test.ts","file":"services/core/src/repositories/indexRebuild.test.ts","line":159,"exported":false}
+{"name":"heldBefore","kind":"function","module":"services/core/src/repositories/indexRebuild.test.ts","file":"services/core/src/repositories/indexRebuild.test.ts","line":161,"exported":false}
 {"name":"heldBeforeItsKeys","kind":"function","module":"services/core/src/repositories/accountSweep.test.ts","file":"services/core/src/repositories/accountSweep.test.ts","line":289,"exported":false}
 {"name":"heldBeside","kind":"function","module":"services/core/src/repositories/documentVersionOrder.test.ts","file":"services/core/src/repositories/documentVersionOrder.test.ts","line":313,"exported":false}
 {"name":"heldBody","kind":"function","module":"services/core/src/repositories/maskedIngest.test.ts","file":"services/core/src/repositories/maskedIngest.test.ts","line":854,"exported":false}
@@ -18299,7 +18299,7 @@
 {"name":"holdingPort","kind":"function","module":"tools/sealed/sealedIngest.test.ts","file":"tools/sealed/sealedIngest.test.ts","line":1734,"exported":false}
 {"name":"holdingTheApp","kind":"function","module":"services/core/src/http/appRoutes.test.ts","file":"services/core/src/http/appRoutes.test.ts","line":371,"exported":false}
 {"name":"holdingTheLock","kind":"function","module":"services/core/src/repositories/statementPolicy.test.ts","file":"services/core/src/repositories/statementPolicy.test.ts","line":104,"exported":false}
-{"name":"holds","kind":"const","module":"services/core/src/repositories/indexRebuild.test.ts","file":"services/core/src/repositories/indexRebuild.test.ts","line":154,"exported":false}
+{"name":"holds","kind":"const","module":"services/core/src/repositories/indexRebuild.test.ts","file":"services/core/src/repositories/indexRebuild.test.ts","line":156,"exported":false}
 {"name":"holds","kind":"function","module":"packages/client/src/rendering.ts","file":"packages/client/src/rendering.ts","line":203,"exported":false}
 {"name":"holds","kind":"function","module":"packages/seal/src/signedProof.ts","file":"packages/seal/src/signedProof.ts","line":54,"exported":false}
 {"name":"holds","kind":"function","module":"services/core/src/answer/private.ts","file":"services/core/src/answer/private.ts","line":409,"exported":false}

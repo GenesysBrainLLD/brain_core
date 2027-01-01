@@ -597,7 +597,7 @@
 {"path":"services/core/src/repositories/identityRetirement.ts","service":"core","layer":"data","owner":"core/data","loc":182,"is_test":false}
 {"path":"services/core/src/repositories/identitySteps.test.ts","service":"core","layer":"data","owner":"core/data","loc":484,"is_test":true}
 {"path":"services/core/src/repositories/identitySteps.ts","service":"core","layer":"data","owner":"core/data","loc":343,"is_test":false}
-{"path":"services/core/src/repositories/indexRebuild.test.ts","service":"core","layer":"data","owner":"core/data","loc":245,"is_test":true}
+{"path":"services/core/src/repositories/indexRebuild.test.ts","service":"core","layer":"data","owner":"core/data","loc":247,"is_test":true}
 {"path":"services/core/src/repositories/indexRebuild.ts","service":"core","layer":"data","owner":"core/data","loc":78,"is_test":false}
 {"path":"services/core/src/repositories/ingestJobs.test.ts","service":"core","layer":"data","owner":"core/data","loc":911,"is_test":true}
 {"path":"services/core/src/repositories/ingestJobs.ts","service":"core","layer":"data","owner":"core/data","loc":863,"is_test":false}
