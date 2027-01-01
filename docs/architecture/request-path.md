@@ -197,8 +197,7 @@ Every request the hosted server answers with anything of the installation's is a
 | --- | --- |
 | `server/discover`; `initialize`, `notifications/initialized` and `ping`; the list of tools; any other notification | 1, `/v1/edge/credential` |
 | A call of `genesysbrain_get_job` or `genesysbrain_spaces` | 1, its read |
-| A call of `genesysbrain_search` that passes the edge's checks | 2, its admission, then the search |
-| A call of `genesysbrain_ingest` that passes the edge's checks | 3, `/v1/edge/credential`, its admission, then the enqueue; an admission more in half the clock, and where the masker's ring holds an old key ([the same call](#the-same-call-at-the-hosted-mcp)); where the Space's epoch turned between the last admission and the enqueue, both again; the same call made again, no enqueue |
+| A call of `genesysbrain_ingest` or `genesysbrain_search` that passes the edge's checks | 2, its admission, then the enqueue or the search; an ingest whose Space's epoch turned between them, or whose key was written under meanwhile, both again, once for each; the same call of the ingest made again, its admission alone ([the same call](#the-same-call-at-the-hosted-mcp)) |
 | A `GET` or a `DELETE`, 405; a refusal of the protocol; a tool's arguments off its schema or refused by the edge's reader; a write that copies a 65th tag | none |
 
 So an older host connects in three calls, its opening, its notification and its list, where one of `2026-07-28` makes two or one, and a
@@ -376,10 +375,10 @@ after the admission reads the ticket and no credential, checked before a byte of
 `ticket_expired`, `ticket_scope`).
 
 An ingest at the edge (`services/masker/src/edge/work.ts`) is the admission, the limits, then either the request's fingerprint compared with
-the job its key holds, or the masking and the enqueue. An admission's body is bounded by the largest the masker sends, 64 copied tags and
-the first admission's ticket in it (`LARGEST_EDGE_ADMISSION`, `services/core/src/http/edgeRoutes.ts`). The masking is `maskWithoutEnvelope`
-(`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route, under the same bounds. The enqueue reads
-the ticket:
+the job its key holds, or the masking and the enqueue. An admission's body is bounded by the largest the masker sends, 64 copied tags, the
+first admission's ticket and the 32 keys of a hosted MCP's call in it (`LARGEST_EDGE_ADMISSION`, `services/core/src/http/edgeRoutes.ts`).
+The masking is `maskWithoutEnvelope` (`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route,
+under the same bounds. The enqueue reads the ticket:
 - Its 401 `channel_refused` belongs to the channel: the peer, or a ticket absent, forged, expired or another request's. The edge answers
   503 `unavailable`, never `invalid_token`, which would tell a client holding a live credential to get another; its line names
   `enqueue_unauthorized`.
@@ -387,6 +386,10 @@ the ticket:
   passes it on as 401 with `Bearer error="invalid_token"`.
 - Its `stale_epoch` means the Space's epoch turned between the two calls: the edge admits and masks once more, and a second is 503
   `unavailable`, its line naming `epoch_not_current`.
+- Its `idempotency_key_reused` is passed on to a REST client, whose key it is. A hosted MCP's host has none to change: the same call was
+  written meanwhile under the key drawn of it, and the edge admits it once more, where its job is found. A second, or an admission that
+  gives a job whose fingerprint is not the call's, is 503 `unavailable`, its line naming `idempotency_key_reused`: nothing was written by
+  that call, and the key is another later.
 - An enqueue sent that has no answer, or one of 5xx, does not say whether the write was made: the edge's refusal is marked so
   (`EdgeAnswer`, `unconfirmed`), the one its deadline answers among them. A REST client asks again under its key; the hosted MCP tells its
   host, which holds none, to make the same call again, and how long that is the same write (`services/masker/src/edge/mcp/server.ts`).
@@ -394,10 +397,15 @@ the ticket:
 ### The same call at the hosted MCP
 
 An MCP host gives its ingest no key and no memory id, and calls again after an answer it lost. The masker draws both of the call
-(`services/masker/src/edge/mcp/sameCall.ts`): who makes it, the subject and the host that `/v1/edge/credential` names, never the credential,
-which is renewed; its project and its Space; and its payload as the edge's reader made it, each default in its place. Every replica draws
-the same, so nothing is kept between two calls. The ids are drawn of the call's MAC under a key of `K_cont`'s ring (`callMacs`,
-`services/masker/src/custody/custody.ts`), so nobody tries a text against them without the masker's secrets.
+(`services/masker/src/edge/mcp/sameCall.ts`): its project and its Space, and its payload as the edge's reader made it, each default in its
+place. Every replica draws the same, so nothing is kept between two calls. The ids are drawn of the call's MAC under a key of `K_cont`'s
+ring (`callMacs`, `services/masker/src/custody/custody.ts`), so nobody tries a text against them without the masker's secrets.
+
+Who makes the call is part of it too, the subject and the host, never the credential, which is renewed; and only the core knows it, which
+reads the credential as it admits the call. So what the masker drew is made the caller's own after, by a digest over it, the host's client
+id and the subject (`callersOwn`, `packages/masker-wire/src/edge.ts`): the key's by the core, in the admission's statement, whose ticket
+names it and whose job keeps it; the memory id's by the masker, from the caller that the admission's answer names. No two callers share
+either, and the core takes no word of the masker's for whose a call is.
 
 Time is cut in steps of `MCP_KEEPS_SECONDS`, 300 s (`packages/surface/src/mcp.ts`). The key is drawn of the steps two by two, the memory id
 of them two by two the other way, one step on: so two calls less than a step apart share one of the two at the least, wherever in the clock
@@ -407,11 +415,23 @@ the first falls, and two calls two steps apart share neither.
 | --- | --- | --- | --- |
 | the same step | both | its job, found at the admission | the core answers the second's enqueue with the first's job |
 | the next, the memory id turned | the key | its job, its fingerprint compared under either memory id | the core refuses the second's enqueue, `idempotency_key_reused`; the edge admits it again and finds the job |
-| the next, the key turned | the memory id | its job, found by the admission under the key before, which such a step makes first | two writes of one memory, each its job |
+| the next, the key turned | the memory id | its job, found under the key before, which such a step's admission names too | two writes of one memory, each its job |
 | any later | nothing | another write | |
 
-A masker looks under each key its ring still accepts too, so that a ring turned between the two calls changes nothing. The key itself goes
-to the core by its digest alone, as the operation's, and the memory id as any client's.
+One admission looks under every key that the same call may have been written under (`sameCall`, `EdgeCallKey`): its step's, with the two
+memory ids that share it, and, where the key turned at its step, the key before, with the one memory id of that step; and so for each key
+the masker's ring still accepts, as many as sixteen, the nearest the current one in its list, so that a ring turned between the two calls
+changes nothing. The statement probes the jobs' operation index once for each (`calledJob`,
+`services/core/src/repositories/edgeAdmission.ts`), and answers with the first whose job has one of its memory ids, taking no receipt's
+ticket then. A job of the key before with another memory is an older write of the same arguments, and none of this call's. The masker holds
+the job to the request by its fingerprint, as any retry's. So a write is two calls to the core wherever in the clock it falls and whatever
+the ring holds, and the same call made again one. The key itself goes to the core by its digest alone, and the memory id as any client's;
+what was drawn of them is kept by nobody.
+
+For some minutes of an upgrade a masker stands beside a core of the release before, whose admission knows one key alone and refuses a body
+with another member whole. The masker then asks whose the credential is, `/v1/edge/credential`, and is admitted by each key in turn, its own
+last, by the digest that the core of this release stores it under (`storedKey`): the same call is one write whichever core took the first.
+Nothing tells it of such a core but that refusal, and nothing is asked twice of a core that knows a call by its keys.
 
 ### The ticket key
 

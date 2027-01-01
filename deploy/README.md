@@ -657,8 +657,8 @@ secrets document lists, read at its start. A continuation lives 21 s, or 91 s fo
 ring draws the ids of the hosted MCP's writes too, by which the same call made again within five minutes is known for the same write ([The
 hosted server](../docs/guide/mcp.md#the-hosted-server)). After a rotation the old key stays accepted until it is taken out of the document,
 which nothing does by itself: it is taken out five minutes at least after the masker started on the new key, once every continuation sealed
-under it has ended and every call whose ids it drew is past being made again. Until then each of those writes asks the core once or twice
-more.
+under it has ended and every call whose ids it drew is past being made again. Until then the one request that admits each of those writes
+names it by the old key too: by the sixteen keys at the most that the document lists nearest the current one.
 
 The masker's recovery key is kept as the copies' key is, by its owner and off the machine (section 9): it alone opens the custody's
 backup, and a restore without it gives the data back but not the masker's ring: the masker refuses every project of before
