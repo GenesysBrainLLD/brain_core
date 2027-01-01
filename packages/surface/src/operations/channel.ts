@@ -17,9 +17,12 @@ export const internalEdgeAdmit: Operation = {
     tags: ['internal'],
     summary: "The edge's admission of an ingest: the edge credential by its bearer's SHA-256, its subject's write gate, what the masking carries, and the ticket the enqueue takes.",
     description: 'The body is { credentialDigest, audience, projectId, spaceId, operation: ingest, idempotencyKeyDigest }: the SHA-256 of the '
-        + "bearer in lowercase hex, never the bearer; the audience of the edge's route, edge-rest or edge-mcp. One statement: the credential "
+        + "bearer in lowercase hex, never the bearer; the audience of the edge's route, edge-rest or edge-mcp. A call of the hosted MCP's, whose host "
+        + 'gives no key, has sameCall in place of idempotencyKeyDigest: every key the same call may have been written under, its own first, each '
+        + "{ keyDigest, memories }, drawn of the call for no caller and made the credential's caller's in the statement. One statement: the credential "
         + "read through its mother or its family, its subject's write facts, the workspace's roots, the Space's current epoch and its wraps, the "
-        + "job of the operation's key, the names the registry knows and the project's vetoes; the logout clock, the order the ticket carries; and the "
+        + "job of the operation's key, or of whichever of a call's keys it was written under, the names the registry knows and the project's vetoes; the "
+        + "logout clock, the order the ticket carries; and the "
         + "subject's logout epoch's row written at 0 where the statement's snapshot holds none, its one write. The answer: { subject, ticket, ticketExpiresAt, "
         + "currentEpoch, roots, epochKeys, knownIdentities, vetoes, registryGeneration, job, limits, host }, the ticket gbtk1, 300 s; limits, the MCP host's app's in the project, and host, its "
         + "family's client id, what the edge's rate keys a host by. A digest a bound credential holds is 401 bound_credential_requires_request_proof.",

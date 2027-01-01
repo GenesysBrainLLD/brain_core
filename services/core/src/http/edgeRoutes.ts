@@ -12,7 +12,7 @@
 import { administersProject, decideSpaceWrite } from '../../../../packages/kernel-authorization/src/index.ts';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {
-    COPIES_MOST, MAX_PAGE_NUMBER, MAX_TICKET_CHARACTERS, SERVICE_IDENTITY, documentPageText, isEdgeAdmitRequest, isEdgeCredentialRequest, isEdgeJobRequest, isEdgeSpacesRequest,
+    CALL_KEYS_MOST, COPIES_MOST, MAX_PAGE_NUMBER, MAX_TICKET_CHARACTERS, SERVICE_IDENTITY, documentPageText, isEdgeAdmitRequest, isEdgeCredentialRequest, isEdgeJobRequest, isEdgeSpacesRequest,
     readDocumentPage, type EdgeAdmitAnswer, type EdgeAdmitRequest, type EdgeCaller, type EdgeCredentialAnswer, type EdgeJobAnswer,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { presentedDigest } from '../bearer/bearerSecret.ts';
@@ -21,7 +21,7 @@ import { EdgeCredentialReadFailure, readEdgeAdmission, readEdgeCredential, readE
 import { IngestJobReadFailure } from '../repositories/ingestJobs.ts';
 import { readEdgeSpaces, SpaceReadFactsFailure } from '../repositories/spaceReadFacts.ts';
 import { SpaceWriteFactsFailure } from '../repositories/spaceWriteFacts.ts';
-import { hostDigestOf, hostDigestRootOf, mintTicket, ticketHolds, verifyTicket, type TicketKey } from './admissionTicket.ts';
+import { hostDigestOf, hostDigestRootOf, mintTicket, ticketHolds, ticketNames, verifyTicket, type TicketKey } from './admissionTicket.ts';
 import { readFactsOfWrite, replacedSpaces } from '../search/readerView.ts';
 import { copiedOf } from '../repositories/copiedMaterial.ts';
 import { internal, statementFailure, thrown, unauthorized } from './answers.ts';
@@ -39,16 +39,18 @@ export const EDGE_CALL_BODY_LIMIT_BYTES = 2048;
 const EDGE_CALL_STRUCTURE: StructureBudget = Object.freeze({ depth: 4, values: 64, keys: 16 });
 
 /**
- * The largest admission the masker sends (services/masker/src/edge/work.ts, edgeIngest), each member with room for its longest there: the first
- * admission's ticket handed back, a page of a version, which takes more room than the memory a write replaces, never beside it, and
- * COPIES_MOST tags, each of the longest type and counter. What an admission's body is bounded by, its bytes and, twice over, its structure; the
- * channel's grammar (packages/masker-wire, isEdgeAdmitRequest) holds no id and no page's name to a length, and would take a larger one.
+ * The largest admission the masker sends (services/masker/src/edge/work.ts, edgeIngest), each member with room for its longest there: a call of the hosted
+ * MCP's, by CALL_KEYS_MOST keys, which take more room than one of a client's, never beside them; the first admission's ticket handed back; a page of a
+ * version, which takes more room than the memory a write replaces, never beside it, and COPIES_MOST tags, each of the longest type and counter. What an
+ * admission's body is bounded by, its bytes and, twice over, its structure; the channel's grammar (packages/masker-wire, isEdgeAdmitRequest) holds no id and
+ * no page's name to a length, and would take a larger one.
  */
-export const LARGEST_EDGE_ADMISSION: EdgeAdmitRequest = Object.freeze({
-    credentialDigest: 'f'.repeat(64), audience: 'edge-rest', projectId: 'p'.repeat(115), spaceId: 's'.repeat(128), operation: 'ingest', idempotencyKeyDigest: 'f'.repeat(64),
+export const LARGEST_EDGE_ADMISSION = Object.freeze({
+    credentialDigest: 'f'.repeat(64), audience: 'edge-mcp', projectId: 'p'.repeat(115), spaceId: 's'.repeat(128), operation: 'ingest',
+    sameCall: Array.from({ length: CALL_KEYS_MOST }, (_, n) => ({ keyDigest: String(n).padStart(64, 'f'), memories: ['0'.repeat(32), 'f'.repeat(32)] })),
     priorTicket: 't'.repeat(MAX_TICKET_CHARACTERS), page: { sourceDoc: `pdf_${'f'.repeat(16)}`, pageNumber: MAX_PAGE_NUMBER, version: 'f'.repeat(32) },
     copies: Array.from({ length: COPIES_MOST }, (_, n) => `[ADDRESS_${String(n).padStart(16, '0')}_999999]`),
-});
+} satisfies EdgeAdmitRequest);
 const LARGEST_EDGE_ADMISSION_BYTES = Buffer.from(JSON.stringify(LARGEST_EDGE_ADMISSION), 'utf8');
 const EDGE_ADMISSION_STRUCTURE = twice(countStructure(LARGEST_EDGE_ADMISSION_BYTES).count);
 
@@ -106,15 +108,17 @@ export function createEdgeRoutes(options: EdgeRoutesOptions): {
             const at = now();
             const scope = { projectId: body.projectId, clusterId: body.spaceId };
             // The edge's admission again of one request: its first ticket, of the core's MAC, live and of this scope and key, keeps its receipt
-            // for its subject, which the statement reads; any other prior ticket is none, and the request takes a ticket of its own.
+            // for its subject, which the statement reads; any other prior ticket is none, and the request takes a ticket of its own. The key of a call of the
+            // hosted MCP's is its caller's, and compared in the statement, which reads her.
             const verified = body.priorTicket === undefined ? null : verifyTicket(ticketKey, body.priorTicket, at);
-            const prior = verified?.ok === true && ticketHolds(verified.ticket, { projectId: scope.projectId, spaceId: scope.clusterId, idempotencyKeyDigest: body.idempotencyKeyDigest })
-                ? verified.ticket : null;
+            const named = { projectId: scope.projectId, spaceId: scope.clusterId };
+            const prior = verified?.ok === true && (body.sameCall === undefined ? ticketHolds(verified.ticket, { ...named, idempotencyKeyDigest: body.idempotencyKeyDigest })
+                : ticketNames(verified.ticket, named)) ? verified.ticket : null;
             let read;
             try {
                 // The memory the payload names as replaced, read in clear by the edge: the statement reads its subject's candidate of its Space.
-                read = await readEdgeAdmission(database.forRequest(signal), scope, { tokenHash, at, audience: body.audience }, body.idempotencyKeyDigest, prior?.sub ?? null, page,
-                    body.replaces ?? null, body.copies ?? []);
+                read = await readEdgeAdmission(database.forRequest(signal), scope, { tokenHash, at, audience: body.audience }, body.sameCall ?? body.idempotencyKeyDigest,
+                    prior === null ? null : { subject: prior.sub, keyDigest: prior.idk }, page, body.replaces ?? null, body.copies ?? []);
             } catch (error) {
                 return error instanceof SpaceWriteFactsFailure ? statementFailure(error.name, error.code) : thrown(error);
             }
@@ -139,7 +143,7 @@ export function createEdgeRoutes(options: EdgeRoutesOptions): {
                 ...callerOf(credential.subject, credential.family?.clientId ?? null, read.hostApp),
                 ticket: mintTicket(ticketKey, {
                     v: 1, sub: credential.subject, cred: credential.sessionId, aud: credential.audience, ws: scope.projectId, inc: read.incarnationId,
-                    sp: scope.clusterId, op: 'ingest', idk: body.idempotencyKeyDigest, exp, lo: read.logoutOrder, em: read.erasureMark, rg: read.registryGeneration, rt,
+                    sp: scope.clusterId, op: 'ingest', idk: read.operationKey, exp, lo: read.logoutOrder, em: read.erasureMark, rg: read.registryGeneration, rt,
                     hc: credential.family === null ? null : hostDigestOf(hostRoot, scope.projectId, credential.family.clientId),
                     ad: administersProject(facts, 'subject'), rd: body.replaces ?? null, rs: replacedIn, cp: body.copies ?? null,
                 }),

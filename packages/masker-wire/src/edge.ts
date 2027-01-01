@@ -139,14 +139,42 @@ export type EdgeAudience = typeof EDGE_AUDIENCES[number];
 /** A wrap as the core carries it, opaque to it: the masker opens the one whose kid it holds (calls/wraps.ts). */
 export type EdgeWrap = { readonly purpose: number; readonly space: string | null; readonly counter: number; readonly kid: string; readonly blob: string };
 
-export type EdgeAdmitRequest = {
+/**
+ * A key of its operation that a call of the hosted MCP's may have been written under, by its SHA-256, and what the id of its memory may have been
+ * made of there, the call's own time's first: each drawn of the call under a key of the masker's (services/masker/src/edge/mcp/sameCall.ts), and for
+ * no caller, whom the masker does not know before the core has read the credential. What is stored is made of them for the caller (callersOwn).
+ */
+export type EdgeCallKey = { readonly keyDigest: string; readonly memories: readonly string[] };
+
+/** The most keys an admission names one call by: its own time's and the time before's, for each of sixteen keys of the masker's ring at the most. */
+export const CALL_KEYS_MOST = 32;
+/** The most ids a call's memory may have under one of its keys: the two that share it. */
+const CALL_MEMORIES_MOST = 2;
+
+/** What each thing drawn of a call is, as the text that makes it its caller's opens (callersOwn). */
+export const CALLERS_OWN = Object.freeze({ key: 'gbcall/1 operation', memory: 'gbcall/1 memory' } as const);
+
+/**
+ * The text whose SHA-256 is the caller's own of what was drawn of a call for none, so that no two callers share an operation's key or a memory: what it
+ * is, what was drawn, the host's client id and the subject, a line each, of which the last alone may hold a line's end, so that it reads one way. The core
+ * digests it in the statement that reads the credential (services/core/src/repositories/edgeAdmission.ts), from what it read there and nothing it was told;
+ * the masker, from the caller that the core's answer names, for the memory's id.
+ */
+export const callersOwn = (what: keyof typeof CALLERS_OWN, drawn: string, { subject, host }: Pick<EdgeCaller, 'subject' | 'host'>): string => `${CALLERS_OWN[what]}\n${drawn}\n${host ?? ''}\n${subject}`;
+
+/**
+ * What an admission names its ingest's operation by: its client's key, by its SHA-256; or, a call of the hosted MCP's, whose host gives none, every key that
+ * the same call may have been written under, its own the first, which the core answers for together: the job of whichever it was written under, or none.
+ */
+export type EdgeOperation = { readonly idempotencyKeyDigest: string; readonly sameCall?: undefined } | { readonly sameCall: readonly EdgeCallKey[]; readonly idempotencyKeyDigest?: undefined };
+
+export type EdgeAdmitRequest = EdgeOperation & {
     readonly credentialDigest: string;
     readonly audience: EdgeAudience;
     readonly projectId: string;
     readonly spaceId: string;
     readonly operation: 'ingest';
-    readonly idempotencyKeyDigest: string;
-    /** On the edge's admission again of one request, after the enqueue's stale_epoch: the first admission's ticket, whose receipt the core keeps. */
+    /** On the edge's admission again of one request, after the enqueue refused it and wrote nothing: the first admission's ticket, whose receipt the core keeps. */
     readonly priorTicket?: string;
     /** The page the payload's provenance names, read in clear by the edge: what the core reads the document's session by. */
     readonly page?: { readonly sourceDoc: string; readonly pageNumber: number; readonly version?: string };
@@ -556,11 +584,20 @@ const isCaller = (body: Readonly<Record<string, unknown>>): boolean => {
 const isPageShape = (value: unknown): boolean => isRecord(value) && holdsExactly(value, ['sourceDoc', 'pageNumber'], ['version'])
     && isText(value.sourceDoc) && isCount(value.pageNumber) && (value.version === undefined || isText(value.version));
 
-/** The admission's request as the core reads it: a digest of each, the audience, a scope of the grammars, the ingest. */
+/** What a memory's id is drawn of a call as: 16 bytes in lowercase hex. */
+const DRAWN = /^[a-f0-9]{32}$/;
+/** The keys a call may have been written under: one at least, each once, with the ids its memory may have there. */
+const isCallKeys = (value: unknown): value is readonly EdgeCallKey[] => Array.isArray(value) && value.length >= 1 && value.length <= CALL_KEYS_MOST
+    && value.every((key) => isRecord(key) && holdsExactly(key, ['keyDigest', 'memories']) && isDigest(key.keyDigest) && isNames(key.memories, CALL_MEMORIES_MOST, DRAWN))
+    && new Set(value.map((key) => (key as EdgeCallKey).keyDigest)).size === value.length;
+
+/** The admission's request as the core reads it: a digest of each, the audience, a scope of the grammars, the ingest; its key's digest, or the hosted MCP's call's keys, never both. */
 export function isEdgeAdmitRequest(body: unknown): body is EdgeAdmitRequest {
-    return isRecord(body) && holdsExactly(body, ['credentialDigest', 'audience', 'projectId', 'spaceId', 'operation', 'idempotencyKeyDigest'], ['priorTicket', 'page', 'replaces', 'copies'])
+    if (!isRecord(body)) return false;
+    const called = body.audience === 'edge-mcp' && body.sameCall !== undefined;
+    return holdsExactly(body, ['credentialDigest', 'audience', 'projectId', 'spaceId', 'operation', called ? 'sameCall' : 'idempotencyKeyDigest'], ['priorTicket', 'page', 'replaces', 'copies'])
         && isDigest(body.credentialDigest) && isAudience(body.audience) && isText(body.projectId) && isText(body.spaceId) && SPACE_ID.test(body.spaceId)
-        && body.operation === 'ingest' && isDigest(body.idempotencyKeyDigest)
+        && body.operation === 'ingest' && (called ? isCallKeys(body.sameCall) : isDigest(body.idempotencyKeyDigest))
         && (body.priorTicket === undefined || (isText(body.priorTicket) && /^[A-Za-z0-9._-]+$/.test(body.priorTicket) && body.priorTicket.length <= MAX_TICKET_CHARACTERS))
         && (body.page === undefined || isPageShape(body.page)) && (body.replaces === undefined || (isText(body.replaces) && DOCUMENT_ID.test(body.replaces) && body.page === undefined))
         && (body.copies === undefined || isCopies(body.copies));
