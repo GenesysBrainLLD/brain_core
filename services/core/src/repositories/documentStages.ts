@@ -1644,8 +1644,8 @@ function versionOf(row: { readonly version: number } | null): number {
 
 /**
  * A document's held pages past the horizon, in `tx`: its row locked first, as every end of pages takes it, and the horizon read again; then the version open on it closed,
- * where a page of it ended so or none is left to wait for its others (waitsForOthers), its receipt left incomplete: a page of it that comes after is overtaken, and a receipt
- * that read the version open decides again, the document's order moved on (maskedIngest.ts, GB006); last, the pages' writes retired, where a request it dropped held a key of
+ * where no page of it is left to wait for its others (waitsForOthers), its receipt left incomplete: a page of it that comes after is overtaken, and a receipt that read the
+ * version open decides again, the document's order moved on (maskedIngest.ts, GB006); last, the pages' writes retired, where a request it dropped held a key of
  * a name in clear the end counted among the deletions of its project's texts there (pagesRetired).
  */
 async function endHeldOf(tx: Transaction, document: { readonly projectId: string; readonly documentId: string }, at: Date, before: SQL): Promise<void> {
@@ -1663,12 +1663,11 @@ async function endHeldOf(tx: Transaction, document: { readonly projectId: string
         .orderBy(asc(ingestJobs.jobId)).for('update'));
     const ended = await tx.with(left).update(ingestJobs).set({
         state: 'failed', outcome: VERSION_INCOMPLETE, finishedAt: at, request: null, typeMap: null, tier3Ns: null, sealed: null,
-    }).from(left).where(eq(ingestJobs.jobId, left.jobId)).returning({ ns: left.ns, keyed: left.keyed, version: ingestJobs.documentVersion });
+    }).from(left).where(eq(ingestJobs.jobId, left.jobId)).returning({ ns: left.ns, keyed: left.keyed });
     if (row !== null && row.openVersion !== null) {
-        const endedOfIt = ended.some((page) => page.version === row.receivedVersion);
         const waits = waitsForOthers('h', document.projectId, sql`${document.documentId}::pg_catalog.text`, sql`${row.receivedVersion}::pg_catalog.int4`);
         await tx.update(documents).set({ openVersion: null, openPages: 0, admittedOrder: sql`${documents.admittedOrder} + 1` })
-            .where(and(theDocument(document), endedOfIt ? undefined : sql`NOT EXISTS (SELECT 1 FROM core.ingest_jobs AS h WHERE ${waits})`));
+            .where(and(theDocument(document), sql`NOT EXISTS (SELECT 1 FROM core.ingest_jobs AS h WHERE ${waits})`));
     }
     await pagesRetired(tx, [pagesEnded(document.projectId, ended)], at.getTime());
 }

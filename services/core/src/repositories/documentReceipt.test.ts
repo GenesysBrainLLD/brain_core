@@ -373,8 +373,9 @@ test('a page of a version that is over is overtaken, whichever way it ended -- a
 });
 
 // @lesson -- a version open on its document with no page that waits for it is closed by whichever page meets it first: what a server of 1.0.x left,
-// whose week's end ended the pages and left the version open. Red with the version read as open by its row alone: the page sent alone is refused,
-// version_open, for good; and red with a page alone's set read off the newest version received, whole or not: the pages nobody reads enter the set.
+// whose week's end ended the pages and left the version open, a page an erasure had refused among them. Red with the version read as open by its row
+// alone, or by that page: the page sent alone is refused, version_open, for good; and red with a page alone's set read off the newest version
+// received, whole or not: the pages nobody reads enter the set.
 test('a version left open with nothing held for it is closed by the first page that meets it: a page of its own, overtaken; a page sent alone, naming it or not, taken on the newest version a reader gets; a version sent whole', WAITS, async () => {
     for (const meets of ['its own page', 'a page sent alone', 'a page sent alone that names it', 'a version sent whole'] as const) {
         const w = await world();
@@ -382,9 +383,11 @@ test('a version left open with nothing held for it is closed by the first page t
         await receive(w, { page: 1, version: A, pages: '1-2' });
         await receive(w, { page: 2, version: A, pages: '1-2' });
         await receive(w, { page: 1, version: B, pages: '1,7-9' });
+        await heldEnded(w, 'refused');
+        await receive(w, { page: 7, version: B, pages: '1,7-9' });
         await heldEnded(w);
-        assert.deepEqual([(await documentRow(w))!.open_version, (await documentRow(w))!.open_pages], [B, 3], 'the control: open on its document still');
-        if (meets === 'its own page') assert.deepEqual(await cameTo(await receive(w, { page: 7, version: B, pages: '1,7-9' })), OVER, meets);
+        assert.deepEqual([(await documentRow(w))!.open_version, (await documentRow(w))!.open_pages], [B, 2], 'the control: open on its document still');
+        if (meets === 'its own page') assert.deepEqual(await cameTo(await receive(w, { page: 8, version: B, pages: '1,7-9' })), OVER, meets);
         else if (meets === 'a version sent whole') assert.equal((await cameTo(await receive(w, { page: 1, version: hex(16), pages: '1' }))).named, 3, meets);
         else {
             assert.equal((await cameTo(await receive(w, { page: 4, ...(meets.endsWith('names it') ? { closes: B } : {}) }))).named, 3, meets);

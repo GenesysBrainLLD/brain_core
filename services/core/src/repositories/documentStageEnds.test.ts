@@ -392,10 +392,11 @@ test('a week with no page held for a document closes the version open on it with
 
 // What the horizon's end does of a version open on a document whose held pages are another version's: a page of the version before, sent again and held
 // for no stage, is what brings the recovery's pass to the document. With nothing of the open version left -- its pages ended by a server of 1.0.x, which
-// left it open -- the pass closes it; with a page of it an erasure ended, whose sender goes on, it stays open. @lesson -- red with the version closed
-// only where a page of it ended there (endHeldOf), and red with it closed whatever waits for it.
+// left it open, an erasure's among them or none -- the pass closes it; with no page of it ended but by an erasure, whose sender goes on, it stays open.
+// @lesson -- red with it closed whatever waits for it (endHeldOf), and red with a page refused read as waiting beside one the week ended (waitsForOthers).
 test('the recovery\'s pass that meets a document with a version open and nothing left that waits for it closes it; with a page of it refused by an erasure, whose sender goes on, leaves it open', WAITS, async () => {
-    for (const [i, state] of (['failed', 'refused'] as const).entries()) {
+    const ENDED = { failed: { failure: 'version_incomplete' }, refused: { reason: 'masked_before_an_erasure' } };
+    for (const [i, states] of ([['failed'], ['refused'], ['refused', 'failed']] as const).entries()) {
         const w = await stageWorld(s);
         const at = epoch(14 + i);
         const before = twoPages();
@@ -404,15 +405,16 @@ test('the recovery\'s pass that meets a document with a version open and nothing
         const [stage] = await claimed(s, [stageJob(two, 1)]);
         assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), stage!), { kind: 'committed', written: 2 });
         const open = { sourceDoc: before.sourceDoc, version: hex(16), pages: '1-4' };
-        const page = await receive(s, w, { content: 'TEST Page one of four.', page: { ...open, number: 1 }, at });
+        const pages: string[] = [];
+        for (const number of states.keys()) pages.push((await receive(s, w, { content: `TEST Page ${number + 1} of four.`, page: { ...open, number: number + 1 }, at })).jobId);
         const again = await receive(s, w, { content: 'TEST Page two of two, sent again.', page: { ...before, number: 2 }, at });
-        await s.sql`UPDATE core.ingest_jobs SET state = ${state}, outcome = ${s.sql.json(state === 'failed' ? { failure: 'version_incomplete' } : { reason: 'masked_before_an_erasure' })}, finished_at = ${at},
-            request = NULL, type_map = NULL, tier3_ns = NULL, sealed = NULL WHERE job_id = ${page.jobId}`;
+        for (const [p, state] of states.entries()) await s.sql`UPDATE core.ingest_jobs SET state = ${state}, outcome = ${s.sql.json(ENDED[state])}, finished_at = ${at},
+            request = NULL, type_map = NULL, tier3_ns = NULL, sealed = NULL WHERE job_id = ${pages[p]!}`;
         assert.deepEqual([await heldJob(again.jobId), (await openOn(two.documentId)).open], [HELD, open.version], 'the control: a page held for no stage, and the version open');
         await endHeldPastHorizon(s.db, past(at, H + 1), H, 100);
         assert.deepEqual(await heldJob(again.jobId), INCOMPLETE);
         const row = await openOn(two.documentId);
-        assert.deepEqual([row.open, row.pages], state === 'failed' ? [null, 0] : [open.version, 3], state);
+        assert.deepEqual([row.open, row.pages], states.some((state) => state === 'failed') ? [null, 0] : [open.version, 4 - states.length], states.join(' and '));
     }
 });
 

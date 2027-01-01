@@ -118,7 +118,7 @@ test('the round trips on the socket of a page of a writer\'s document: a version
     const cases = [
         [page(1), /insert into "core"\."documents"[\s\S]*INSERT INTO core\.document_receipts/],
         [page(2), /FROM core\.document_receipts r, doc_seen s/],
-        [page(3, false), /doc_seen AS \(select [^)]*from "core"\."documents"/],
+        [page(3, false), /doc_seen AS \(\s*SELECT [^)]*FROM \(select [^)]*from "core"\."documents"/],
     ] as const;
     for (const [provenance, does] of cases) {
         const before = relay.counts();
