@@ -8,10 +8,11 @@
 // once the document is whole or deleted while sent, never one another run made since. A plan is ONE WRITER'S, a session's person or a key's app
 // as the credential names it (GB_PERSON, GB_APP), which a resumption's line names; under another key of the same app a page is another
 // writer's, 409 memory_id_taken, nothing written twice (tools/clients/documentPlans.test.ts, documentKeys.test.ts, documentWriters.test.ts).
-// Its pages are sent alone, each a version of the document, or with `--whole` AS ONE VERSION, WHICH THE PLAN HOLDS TOO, its id and its list of
-// pages: a run again goes on with the version the first one began, and none follows a plan made the other way (tools/clients/wholeDocuments.test.ts).
-// Where the pages a run had sent are not read once the others follow, a run again sends every page anew, under the same document's id: those of a
-// version that is over, and those sent alone before a version that somebody else left open (tools/clients/openVersions.test.ts).
+// Its pages are sent alone, each a version of the document, or with `--whole` AS ONE VERSION, WHICH THE PLAN HOLDS TOO, its id, its list of pages
+// and the key that sends it: a run again goes on with the version the first one began, and none follows a plan made the other way
+// (tools/clients/wholeDocuments.test.ts). Where the pages a run had sent would not be read once the others follow, a run again sends every page
+// anew, under the same document's id: those of a version that is over, or that another key began, and those sent alone before a version that
+// somebody else left open (tools/clients/openVersions.test.ts).
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { closeSync, linkSync, mkdirSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -41,16 +42,17 @@ type PlannedPage = { readonly number: number; readonly memoryId: string; readonl
 
 /**
  * A document's plan: its id, its pages, where a run of it stopped, null until one did, the publication and the declaration its pages ask, where
- * they ask one, and the version they are together, where they are sent whole: a plan with none sends each page alone.
+ * they ask one, and the version they are together, where they are sent whole: a plan with none sends each page alone. Of a version that a key
+ * sends, that key too (context.ts, Writer).
  */
 type DocumentPlan = {
     readonly format: typeof PLAN_FORMAT; readonly sourceDoc: string; readonly pages: readonly PlannedPage[]; readonly stop: DocumentStop | null; readonly publishToSpace?: true;
-    readonly speaker?: Speaker; readonly source?: Source; readonly version?: DocumentVersion;
+    readonly speaker?: Speaker; readonly source?: Source; readonly version?: DocumentVersion; readonly key?: string;
 };
 
 /** The members a plan holds, its MAC beside its type's, and those a page of it and its version hold. */
 const PLAN_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
-    format: true, sourceDoc: true, pages: true, stop: true, publishToSpace: true, speaker: true, source: true, version: true, mac: true,
+    format: true, sourceDoc: true, pages: true, stop: true, publishToSpace: true, speaker: true, source: true, version: true, key: true, mac: true,
 } satisfies Record<keyof DocumentPlan | 'mac', true>));
 const PLANNED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ number: true, memoryId: true, idempotencyKey: true } satisfies Record<keyof PlannedPage, true>));
 const VERSION_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ id: true, pages: true } satisfies Record<keyof DocumentVersion, true>));
@@ -374,10 +376,13 @@ export const ingest: Handler<IngestPrepared> = {
             const spaceId = String(input.spaceId);
             // The plan is its writer's: the person or the app the credential names. One that names neither sends no document, refused
             // before any request: a plan of its token's would be another plan of the same token named otherwise.
-            const writer = writerOf(run.client.credential);
-            if (writer === null) {
+            const writes = writerOf(run.client.credential);
+            if (writes === null) {
                 usage('a document\'s plan is its writer\'s, and the credential names none: GB_APP beside GB_API_KEY, or GB_PERSON in the session\'s file (gb auth login --out writes it)');
             }
+            const { writer } = writes;
+            // The key that a version goes with, where a key sends it: pages sent alone wait for no other, and any key of the app sends the next.
+            const key = whole ? writes.key : undefined;
             const secret = machineSecret(ctx);
             const path = documentPlanPath(ctx.places.state, secret, { profile: ctx.profileName, writer, projectId, spaceId, bytes });
             const publish = input.publishToSpace === true;
@@ -385,9 +390,10 @@ export const ingest: Handler<IngestPrepared> = {
             /** A plan that sends every page of the file, each and their version under names of their own, as the document `sourceDoc`. */
             const minted = (sourceDoc: string): DocumentPlan => ({
                 format: PLAN_FORMAT, sourceDoc, pages: plannedPages(pages.length), stop: null,
-                ...(publish ? { publishToSpace: true } : {}), ...declared, ...(whole ? { version: { id: newVersionId(), pages: listOf(pages) } } : {}),
+                ...(publish ? { publishToSpace: true } : {}), ...declared,
+                ...(whole ? { version: { id: newVersionId(), pages: listOf(pages) } } : {}), ...(key === undefined ? {} : { key }),
             });
-            const { plan, earlier, held } = documentPlan(path, minted(named ?? newDocumentId()), pages, named, secret);
+            let { plan, earlier, held } = documentPlan(path, minted(named ?? newDocumentId()), pages, named, secret);
             let done;
             try {
                 // The pages of a document ask one publication and one declaration, all alike: a run that asks another than its plan's is
@@ -406,7 +412,20 @@ export const ingest: Handler<IngestPrepared> = {
                     usage(`the document's plan was made ${whole ? 'without --whole, and each of its pages is sent alone: run it as it was made, without --whole'
                         : 'with --whole, and its pages are one version: run it as it was made, with --whole'}`);
                 }
-                if (earlier) {
+                // A page waits for the last of its version under the key that sent it: one whose key has ended by then is refused, and a reader keeps the
+                // edition before's in its place. So a version goes with one key from its first page to its last, and one that another key of the app
+                // began is begun again, under the same document's id; its plan read back, for another run may have put its own there since.
+                let again = false;
+                while (plan.key !== key) {
+                    writeStateFile(path, signed(secret, path, minted(plan.sourceDoc)), unwritable(planPlace(path)));
+                    const next = documentPlan(path, minted(plan.sourceDoc), pages, named, secret);
+                    closeSync(held);
+                    ({ plan, held } = next);
+                    again = true;
+                }
+                if (again) {
+                    printDiagnostic(ctx.io.streams)`gb: sending ${plan.sourceDoc} again from its first page, as a newer version: another key of ${writer} began this one, and a page whose key ends before the last page comes is not read`;
+                } else if (earlier) {
                     // Whose plan: the writer is the credential's word, so a GB_APP of another app resumes that app's plan, said here. With no stop it
                     // is a run's that was killed, or one made anew for pages that had gone under other names: what holds of both is said.
                     printDiagnostic(ctx.io.streams)`gb: resuming ${plan.sourceDoc} ${plan.stop === null ? 'from its first page' : `at page ${plan.stop.page}`} by the plan of ${writer}: ${
@@ -449,8 +468,7 @@ export const ingest: Handler<IngestPrepared> = {
                         try {
                             if (!forget && heldAt(path, held) !== 'another') {
                                 writeStateFile(path, signed(secret, path, anew ? minted(plan.sourceDoc) : { ...plan, stop }), unwritable(planPlace(path)));
-                                // Not where a page is another writer's: the same line is refused there again (below).
-                                if (!anew && whole && stop.ingested.length > 0 && code !== 'memory_id_taken') sayConfirmed(ctx, plan, stop.ingested.length, named !== undefined);
+                                if (!anew && whole && stop.ingested.length > 0) sayConfirmed(ctx, plan, stop.ingested.length, named !== undefined);
                             }
                         } catch (unkept) {
                             printDiagnostic(ctx.io.streams)`gb: the document's stop is not in its plan, ${failureSaid(unkept)}: a run again resumes the document from its plan as it stands, each page sent as it was first sent`;

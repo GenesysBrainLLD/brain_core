@@ -1,8 +1,8 @@
 // A version that a run of `gb memories ingest --document <path> --whole` left short of its last page (apps/cli/src/commands/memories.ts), on the real CLI and core:
-// who may go on with it, and what the CLI says to whoever may not. Another key of the app completes it; a page sent alone is refused while it is open, and what `gb`
-// says to do is a line it takes; and where it is over -- a newer edition came, a page sent alone closed it, or a week went by -- a run again stops at the first page
-// that the core takes into no version, and the same line sends the file anew (testing/wholeDocuments.ts, as wholeDocuments.test.ts). Which versions are over is the
-// core's to say (services/core/src/repositories/documentReceipt.test.ts, documentStageEnds.test.ts).
+// who may go on with it, and what the CLI says to whoever may not. The key that began it completes it, or the person; another key of the app sends the file anew; a page
+// sent alone is refused while it is open, and what `gb` says to do is a line it takes; and where it is over -- a newer edition came, a page sent alone closed it, or a week
+// went by --, or its document was deleted, a run again stops at the first page that nobody will read, and the same line sends the file anew (testing/wholeDocuments.ts, as
+// wholeDocuments.test.ts). Which versions are over is the core's to say (services/core/src/repositories/documentReceipt.test.ts, documentStageEnds.test.ts).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,51 +19,72 @@ import { PAGES, atMasking, documentsKept, ingestsAnswered, jobsOf, maskerGoneAt,
 import { relayOf } from './testing/lyingCore.ts';
 import { ok, personMakesAgent, signedInAgain } from './testing/person.ts';
 import { DOCUMENT, LINE, fileOf, linesOf, numbers, pagesConfirmed, planKept, postsFrom, read, received, setting, type WholeDone } from './testing/wholeDocuments.ts';
-import { PERSON, clientsWorld, type CliRun } from './testing/world.ts';
+import { PERSON, clientsWorld, type CliRun, type GbOptions } from './testing/world.ts';
 
-// @lesson -- red with the plan of a version one key's alone (apps/cli/src/commands/memories.ts, writerOf): another key of the app sends the file as another
-// document, and the first key's version waits for its last pages.
-test('@lesson another key of the app completes the version that the first one left open, by the app\'s plan', async (t) => {
+// @lesson -- red with a version gone on with under another key than the one that began it (apps/cli/src/commands/memories.ts, the plan's key): that key had ended
+// when the last page came, its pages were refused, and a reader got those of the edition before among the new ones, exit 0; after a kill the run was refused,
+// memory_id_taken, for a page that the first key had sent. And red with a session's plan held to its session (context.ts, Writer): the person who signed in again
+// sent every page twice.
+test('@lesson a version goes with one key from its first page to its last: another key of the app that runs the line again -- the heir of one that ended, after a refusal; one that lives beside it, after a kill -- sends every page, as a newer version, and says so, and the edition is read whole; the same key, and the person signed in again, go on with the version begun', async (t) => {
     const world = await clientsWorld(t);
-    const { agent, projectId } = await personMakesAgent(world);
-    const file = fileOf({ world, next: 0 }, PAGES);
-    const back = maskerGoneAt(world, world.calls.mask + 2);
-    assert.equal((await world.gb([...LINE, file, '--whole'], agent)).status, 7);
-    back();
-    const { plan } = planKept(world);
-    const second = join(world.home, 'second.env');
-    ok(await world.gb(['--admin', 'keys', 'create', '--operations', 'ingest', '--out', second]), 'a second key of the app, in a file');
-    const again = await world.gb([...LINE, file, '--whole'], { env: { GB_CREDENTIALS: second } });
-    assert.deepEqual([ok<WholeDone>(again, 'the second key\'s run').version, numbers(again)], [plan.version, [1, 2, 3]]);
-    assert.deepEqual([await received(world, projectId), await jobsOf(world, projectId)], [[plan.version!.id], 3]);
+    const { agent, projectId, appId, keyId } = await personMakesAgent(world);
+    const s = { world, next: 0 };
     const worker = await world.worker(t);
-    await worker.settled();
-    assert.deepEqual(await read(world, projectId, plan.sourceDoc), { version: 1, pages: [1, 2, 3] });
-});
+    const edition = (name: string) => ['one', 'two', 'three'].map((n) => `TEST page ${n} of the ${name} edition.`);
+    /** What a reader gets of the document `sourceDoc`, its pages' texts in their order. */
+    const texts = async (sourceDoc: string) => {
+        await worker.settled();
+        return (await world.h.scratch.sql<Array<{ text: string }>>`SELECT p.text FROM core.passages p JOIN core.documents d USING (project_id, document_id, version)
+            WHERE p.project_id = ${projectId} AND d.source_doc = ${sourceDoc} ORDER BY p.page`).map((row) => row.text);
+    };
+    /** A key of the app, in a file of its own. */
+    const key = async (name: string, ...flags: string[]): Promise<GbOptions> => {
+        const file = join(world.home, `${name}.env`);
+        ok(await world.gb(['--admin', 'keys', 'create', '--operations', 'ingest', ...flags, '--out', file]), name);
+        return { env: { GB_CREDENTIALS: file } };
+    };
+    /** A file of an edition, its first page sent `as`, and the version begun: by a run refused at its second page, or killed there before it kept what had gone. */
+    const begun = async (name: string, as: GbOptions, how: 'refused' | 'killed' = 'refused', sourceDoc?: string) => {
+        const file = fileOf(s, edition(name), sourceDoc);
+        if (how === 'refused') {
+            const back = maskerGoneAt(world, world.calls.mask + 2);
+            assert.equal((await world.gb([...LINE, file, '--whole'], as)).status, 7, name);
+            back();
+        } else {
+            const both = ingestsAnswered(world, 2);
+            const run = world.start([...LINE, file, '--whole'], as);
+            const unhook = atMasking(world, world.calls.mask + 2, () => { run.child.kill('SIGKILL'); });
+            assert.equal((await run.done).signal, 'SIGKILL', name);
+            unhook();
+            await both;
+        }
+        const { plan } = planKept(world);
+        assert.equal(plan.stop === null, how === 'killed', name);
+        return { plan, file, from: world.h.answered.length };
+    };
+    /** The line run again `as`: the version its pages went as, how many were sent, and whether the run said that it sent them again. */
+    const again = async ({ plan, file, from }: Awaited<ReturnType<typeof begun>>, as: GbOptions) => {
+        const run = await world.gb([...LINE, file, '--whole'], as);
+        const { version } = ok<WholeDone>(run, file);
+        const said = `gb: sending ${plan.sourceDoc} again from its first page, as a newer version: another key of app:${appId} began this one, and a page whose key ends before the last page comes is not read`;
+        assert.deepEqual([numbers(run), documentsKept(world)], [[1, 2, 3], []]);
+        return { goesOn: version?.id === plan.version!.id, sent: postsFrom(world, from), says: linesOf(run).includes(said), resumes: run.stderr.includes('gb: resuming') };
+    };
+    const [GOES_ON, ANEW] = [{ goesOn: true, sent: 2, says: false, resumes: true }, { goesOn: false, sent: 3, says: true, resumes: false }];
 
-// @lesson -- red with a stop at a page that another key sent told as any other (apps/cli/src/commands/memories.ts, sayConfirmed): to run the line again, which the core refuses
-// again, beside the word that only the other key resumes it.
-test('@lesson a run stopped at a page that another key of the app sent, and was killed before it kept it, is told to resume with that key, and not to run its line again; that key completes the version', async (t) => {
-    const world = await clientsWorld(t);
-    const { agent, projectId } = await personMakesAgent(world);
-    const file = fileOf({ world, next: 0 }, PAGES);
-    const back = maskerGoneAt(world, world.calls.mask + 2);
-    assert.equal((await world.gb([...LINE, file, '--whole'], agent)).status, 7);
-    back();
-    // Killed as page three is masked, page two with the core: the plan's stop stays at page two.
-    const killed = world.start([...LINE, file, '--whole'], agent);
-    const at = atMasking(world, world.calls.mask + 2, () => { killed.child.kill('SIGKILL'); });
-    const taken = ingestsAnswered(world, 1);
-    assert.equal((await killed.done).signal, 'SIGKILL');
-    at();
-    await taken;
-    const second = join(world.home, 'second.env');
-    ok(await world.gb(['--admin', 'keys', 'create', '--operations', 'ingest', '--out', second]), 'a second key of the app, in a file');
-    const other = await world.gb([...LINE, file, '--whole'], { env: { GB_CREDENTIALS: second } });
-    assert.deepEqual([problemOf(other).code, problemOf(other).document?.page, /resume the document with that key/u.test(other.stderr), other.stderr.includes('pages confirmed')],
-        ['memory_id_taken', 2, true, false], other.stderr);
-    const again = await world.gb([...LINE, file, '--whole'], agent);
-    assert.deepEqual([again.status, numbers(again), await jobsOf(world, projectId)], [0, [1, 2, 3], 3], again.stdout + again.stderr);
+    ok(await world.gb([...LINE, fileOf(s, edition('first'), DOCUMENT), '--whole'], agent), 'an edition before');
+    assert.deepEqual(await texts(DOCUMENT), edition('first'));
+    const second = await begun('second', agent, 'refused', DOCUMENT);
+    const heir = await key('heir', '--replaces', keyId, '--overlap', '0');
+    assert.deepEqual(await again(second, heir), ANEW, 'the heir of a key that ended');
+    assert.deepEqual(await texts(DOCUMENT), edition('second'), 'no page of the edition before');
+    assert.deepEqual(await again(await begun('third', heir, 'killed', DOCUMENT), await key('other')), ANEW, 'a key beside the one that began it');
+    assert.deepEqual(await texts(DOCUMENT), edition('third'));
+    assert.deepEqual(await again(await begun('fourth', heir, 'refused', DOCUMENT), heir), GOES_ON, 'the same key');
+    assert.deepEqual(await texts(DOCUMENT), edition('fourth'));
+    const theirs = await begun('fifth', await signedInAgain(world));
+    assert.deepEqual(await again(theirs, await signedInAgain(world)), GOES_ON, 'the person, signed in again');
+    assert.deepEqual(await texts(theirs.plan.sourceDoc), edition('fifth'));
 });
 
 // @lesson -- red with the core's own step for a version that is open (packages/surface/src/problems.ts, version_open), to name it closed in the page's
