@@ -4,6 +4,8 @@
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
 import { connectDatabase, type Database } from '../../../../packages/db/src/index.ts';
 import { renderRecords } from '../../../../packages/masker-wire/src/index.ts';
 import { RECORDS_CALLER } from '../ingest/document/records.ts';
@@ -142,3 +144,31 @@ test('@lesson a key of several fields is held where the project holds them all s
     assert.deepEqual(await keysHeld(s.db, w.projectId, [key('LB-1042'), key('LB-1043'), key('LB-1042', 'event'), key('LB-1042', 'test_ticket', 2), key('LB-1042')]), [true, false, false, false, true], 'each in its place');
     assert.deepEqual(await keysHeld(s.db, w.projectId, []), []);
 });
+
+// @lesson -- red with the words written otherwise than memories_unit_words_idx writes them (writtenKeys.ts, keysHeld): every unit of the project is read for each
+// key that is looked for.
+test('@lesson a key is looked for by one probe of its index, however many units the project holds', WAITS, async (t) => {
+    const w = await desk();
+    await typed(w, 'LB-1042');
+    const held = (await s.sql<Array<{ name: string }>>`SELECT attname AS name FROM pg_catalog.pg_attribute WHERE attrelid = 'core.memories'::pg_catalog.regclass AND attnum > 0 AND NOT attisdropped AND attgenerated = ''`).map(({ name }) => name);
+    const other: Record<string, string> = { memory_id: 'pg_catalog.md5(n::text)', unit_key: 'pg_catalog.jsonb_set(unit_key, \'{2,ref}\', pg_catalog.to_jsonb(\'LB-\' || (2000 + n)))' };
+    await s.sql.begin(async (q) => {
+        await q`SET LOCAL session_replication_role = replica`;
+        await q.unsafe(`INSERT INTO core.memories (${held.join(', ')}) SELECT ${held.map((name) => other[name] ?? name).join(', ')} FROM core.memories, pg_catalog.generate_series(1, 20000) AS n WHERE project_id = '${w.projectId}'`);
+    });
+    await s.sql`ANALYZE core.memories`;
+    const url = new URL(maintenanceUrl());
+    url.pathname = `/${s.name}`;
+    const sent: Array<{ readonly text: string; readonly params: unknown[] }> = [];
+    const client = postgres(url.toString(), { max: 1, debug: (_connection, text, params) => { if (text.includes('unit_key')) sent.push({ text, params: [...params] }); } });
+    t.after(() => client.end({ timeout: 5 }));
+    const keys = ['LB-1042', 'LB-9', 'LB-2001', 'LB-21999'].map((ref) => ({ key: ['test_ticket', [], { ref }] as const, version: 1 }));
+    assert.deepEqual(await keysHeld(drizzle(client), w.projectId, keys), [true, false, true, true]);
+    const [{ 'QUERY PLAN': [root] }] = await client.unsafe(`EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, FORMAT JSON) ${sent[0]!.text}`, sent[0]!.params as never[]) as unknown as [{ 'QUERY PLAN': [{ Plan: PlanNode }] }];
+    const scans: PlanNode[] = [];
+    const walk = (node: PlanNode): void => { if (node['Relation Name'] === 'memories') scans.push(node); for (const child of node.Plans ?? []) walk(child); };
+    walk(root.Plan);
+    assert.deepEqual(scans.map((scan) => [scan['Index Name'], scan['Actual Loops']]), [['memories_unit_words_idx', keys.length]]);
+    assert.ok(root.Plan['Shared Hit Blocks'] + root.Plan['Shared Read Blocks'] < 10 * keys.length, JSON.stringify(root.Plan));
+});
+type PlanNode = { readonly 'Relation Name'?: string; readonly 'Index Name'?: string; readonly 'Actual Loops': number; readonly 'Shared Hit Blocks': number; readonly 'Shared Read Blocks': number; readonly Plans?: readonly PlanNode[] };

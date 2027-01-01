@@ -10,7 +10,7 @@ import {
 import { PART_RECORDS } from './records.ts';
 import { MOST_CALLS, PARTS_AT_ONCE, PART_LEAD_MS, PART_LONGEST_PAUSE_MS, PART_PAUSE_MS, PartTooLate, RecordsOutOfTime } from './sectionParts.ts';
 import { passage } from './testing/fixtures.ts';
-import { drawing, everyFact, reading, type Call, type Fact, type Fails } from './testing/reading.ts';
+import { drawing, everyFact, importing, reading, type Call, type Fact, type Fails } from './testing/reading.ts';
 import { DerivedPastBounds, type SourcePassage } from './types.ts';
 
 /** A section of passages of as many facts each, a line a fact, of `chars` characters a line. */
@@ -175,6 +175,20 @@ test('@lesson a provider out of reach for two minutes of a document\'s reading i
     }
     const gone = await reading(sections, { of: () => ({ fails: away, seconds: 0.5 }) });
     assert.deepEqual([gone.error, gone.seconds > 450 && gone.seconds < 500], [away, true], 'for as long as there is time');
+});
+
+// @lesson -- red with a section asked for in parts before anything is known of it (sectionParts.ts, `waiting`): documents whose every section one answer holds cost
+// their account five times the tokens, and the import comes minutes later; red with a part the account refused taken for read, or left at once.
+test('@lesson an import held to its account\'s tokens of a minute asks a section that one answer holds for once, and ends when the account lets one call a section end; a dense one waits for its parts, every fact read', async () => {
+    const imported = (facts: number) => Array.from({ length: 12 }, (_, d) => Array.from({ length: 8 }, (_s, k) => section(`d${d}s${k}-`, [facts])));
+    const account = { places: 3, tokens: 10_000, perMinute: 400_000 };
+    const thin = await importing(imported(10), account);
+    assert.deepEqual(thin.read.map(({ facts, over }) => [facts, over.unread, over.inPart]), imported(10).map((sections) => [everyFact(sections), [], []]));
+    // Ninety-six calls, forty a minute: the last sixteen go in the third, and answer within it.
+    assert.deepEqual([thin.calls, thin.seconds < 180], [96, true], `${thin.calls} calls, ${thin.seconds} seconds, ${thin.refused} refused`);
+    const dense = await importing(imported(50), account);
+    assert.deepEqual(dense.read.map(({ facts, over }) => [facts, over.unread, over.inPart]), imported(50).map((sections) => [everyFact(sections), [], []]));
+    assert.ok(dense.refused > 0 && dense.calls <= 96 * 3 && dense.seconds < 60 * Math.ceil(dense.calls / 40) + 120, `${dense.calls} calls, ${dense.seconds} seconds, ${dense.refused} refused`);
 });
 
 // @lesson -- red with the calls the provider could not take counted among those the version is asked in (failed, `calls`): an account of few requests a

@@ -102,15 +102,14 @@ export type ReadingOptions = {
     readonly masking?: number; readonly masked?: (section: number) => unknown;
 };
 
-/** A reading of sections: 200 tokens a record, `speed` of them a second, past two seconds. */
-export async function reading(sections: ReadonlyArray<readonly SourcePassage[]>, options: ReadingOptions = {}) {
-    const clock = new Clock();
+/** A reading of sections begun on a clock: 200 tokens a record, `speed` of them a second, past two seconds. */
+function begun(clock: Clock, sections: ReadonlyArray<readonly SourcePassage[]>, options: ReadingOptions) {
     const calls: Call[] = [];
     const given: Fact[][] = [];
     const maskings: Array<{ readonly section: number; readonly records: number; readonly at: number; readonly answeredAll: () => number | null }> = [];
-    const ends = options.leftMs ?? 500_000;
+    const ends = clock.now + (options.leftMs ?? 500_000);
     let [flying, atOnce] = [0, 0];
-    const over = await clock.until<Reading>(readSections(sections.map((section, at): ToRead => ({ at, section, types: [] })), {
+    const over = readSections(sections.map((section, at): ToRead => ({ at, section, types: [] })), {
         ask: async ({ of, part, most, written, shared }: PartAsked, timeoutMs) => {
             const shown = factsIn(of.at, part ?? wholeOf(of.section), options.byLine);
             const call = { section: of.at, facts: shown.map(({ statement }) => statement), whole: part === undefined, most, written, shared, timeoutMs, leftMs: ends - clock.now, at: clock.now };
@@ -137,7 +136,50 @@ export async function reading(sections: ReadonlyArray<readonly SourcePassage[]>,
             return { records: read.map(({ generated }) => generated), passages: new Map(), writes: [], counts: { ...counts, kept: read.length }, typed } as unknown as SectionRecords;
         },
         leftMs: () => ends - clock.now, pause: (ms, ended) => clock.wait(ms, ended), leadMs: options.leadMs ?? 0, triedAgain: options.triedAgain ?? true,
-    }, options.bound ?? 480));
-    const read = over.value?.read.flatMap(({ of, records }) => records.records.map((record) => ({ at: of.at, statement: record.statement }))) ?? [];
-    return { ...over, calls, given, maskings, seconds: clock.now / 1_000, atOnce, records: read, read: read.map(({ statement }) => statement) };
+    }, options.bound ?? 480);
+    return { over, calls, given, maskings, atOnce: () => atOnce };
+}
+
+/** What a reading gave: its records, by their sections' places, and their statements. */
+function recordsOf(over: Reading | undefined) {
+    const records = over?.read.flatMap(({ of, records: read }) => read.records.map((record) => ({ at: of.at, statement: record.statement }))) ?? [];
+    return { records, read: records.map(({ statement }) => statement) };
+}
+
+/** A reading of sections to its end. */
+export async function reading(sections: ReadonlyArray<readonly SourcePassage[]>, options: ReadingOptions = {}) {
+    const clock = new Clock();
+    const { over: work, atOnce, ...told } = begun(clock, sections, options);
+    const over = await clock.until<Reading>(work);
+    return { ...over, ...told, seconds: clock.now / 1_000, atOnce: atOnce(), ...recordsOf(over.value) };
+}
+
+/**
+ * An import: documents read as a worker takes them, `places` at once, each call counting `tokens` of the `perMinute` its account takes in any minute: one past them
+ * is refused at once, with the wait until there is room.
+ */
+export async function importing(documents: ReadonlyArray<ReadonlyArray<readonly SourcePassage[]>>, account: { readonly places: number; readonly tokens: number; readonly perMinute: number }, options: ReadingOptions = {}) {
+    const clock = new Clock();
+    const taken: number[] = [];
+    let refused = 0;
+    const of = (): Fails | null => {
+        const within = taken.filter((at) => at > clock.now - 60_000);
+        const room = Math.floor(account.perMinute / account.tokens);
+        if (within.length < room) {
+            taken.push(clock.now);
+            return null;
+        }
+        refused += 1;
+        return { fails: new ModelCallRetryable({ status: 429, code: 'rate_limit_exceeded', retryAfterMs: within.at(-room)! + 60_000 - clock.now }), seconds: 0 };
+    };
+    const waiting = [...documents.entries()];
+    const read: Array<{ readonly facts: readonly string[]; readonly over: Reading }> = [];
+    const over = await clock.until(Promise.all(Array.from({ length: account.places }, async () => {
+        for (let next = waiting.shift(); next !== undefined; next = waiting.shift()) {
+            const ended = await begun(clock, next[1], { ...options, of }).over;
+            read[next[0]] = { facts: recordsOf(ended).read, over: ended };
+        }
+    })));
+    if (over.error !== undefined) throw over.error;
+    return { read, calls: taken.length, refused, seconds: clock.now / 1_000 };
 }
