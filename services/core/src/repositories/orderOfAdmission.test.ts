@@ -1,10 +1,10 @@
-// The order of admission at the route, as the
-// ingest by document receives it: the route writes every write it admits as a page of a version of its document, held for its
-// version's stages, or ended at once where its version is over, and decides its refusals from the receipts alone, whatever any stage has committed. Each family below is an admission
-// history through the product's route statement, in a world of its own (the harness below), held to what the receipt alone decides of
-// it (received, below): each write admitted, its page held, or ended, or refused at the route -- of two writes of one slot under one memory id the
-// second, and a page sent alone while a version is open. What the core then holds is its versions' stages', the stage protocol's
-// lessons (services/core/src/repositories/documentStages.test.ts).
+// The order of admission at the route, as the ingest by document receives it: the route writes every write it admits as a page of a
+// version of its document, held for its version's stages, or ended at once where its version is over, and decides its refusals from the
+// receipts, and from the pages held for a version open, whatever any stage has committed. Each family below is an admission history through
+// the product's route statement, in a world of its own (the harness below), held to what the receipt decides of it (received, below): each
+// write admitted, its page held, or ended, or refused at the route -- of two writes of one slot under one memory id the second, and a page
+// sent alone while a version is open. What the core then holds is its versions' stages', the stage protocol's lessons
+// (services/core/src/repositories/documentStages.test.ts).
 // Seven fixed histories, and every history of three admissions: orderOfAdmission.histories.test.ts, orderOfAdmission.coordinator.test.ts.
 // Needs a server, as the other suites here.
 

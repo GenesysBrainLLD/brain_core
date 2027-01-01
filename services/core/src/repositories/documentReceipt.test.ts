@@ -282,10 +282,10 @@ test('a page asked again under its key moves nothing and enqueues nothing: its j
 
 // ---------------------------------------------------------------- a page sent alone
 
-// @lesson -- the receipt's model: a page sent alone is a new version of its own, complete at once, whose page set is the newest version's
-// received before it with its page added, in parsePageList's one spelling: runs joined where they touch or meet. Red with the set the
-// page alone.
-test('a page sent alone is a new version of its own, complete at once, its set the newest version\'s received before it with its page added, as runs', WAITS, async () => {
+// @lesson -- the receipt's model: a page sent alone is a new version of its own, complete at once, whose page set is that of the newest
+// version complete before it, or that it closes, with its page added, in parsePageList's one spelling: runs joined where they touch or
+// meet. Red with the set the page alone.
+test('a page sent alone is a new version of its own, complete at once, its set that of the newest version complete before it, or that it closes, with its page added, as runs', WAITS, async () => {
     const w = await world();
     const sets: string[] = [];
     for (const page of [5, 6, 3, 4, 9]) {

@@ -1,9 +1,9 @@
 // The order of admission on the real schema, as the ingest by document's receipt holds it: the route's second statement
 // (maskedIngest.ts) receives each write as a page of a version of a document (core.documents, core.document_receipts), its job held
-// naming the version's number, fixed at its first page's admission, and its own order of admission in the document; from the receipts
-// alone it decides whether a version is open, refuses a page sent alone during one (409 version_open), and closes it. Each lesson below
-// holds one of its rules through the product's statements, the receipt's own tables' CHECKs being documentReceipt.test.ts's. The order
-// of a version's stages, and of their locks against the route's, is the stage protocol's
+// naming the version's number, fixed at its first page's admission, and its own order of admission in the document; from the receipts,
+// and from the pages held, it decides whether a version is open, refuses a page sent alone during one (409 version_open), and closes it.
+// Each lesson below holds one of its rules through the product's statements, the receipt's own tables' CHECKs being
+// documentReceipt.test.ts's. The order of a version's stages, and of their locks against the route's, is the stage protocol's
 // (services/core/src/repositories/documentStages.test.ts); orderOfAdmission.test.ts and its siblings hold each history's admissions.
 // Waits are provoked -- a transaction this suite holds open -- never slept on, each bounded by its test. Needs a server, as the other
 // suites here.
@@ -492,7 +492,7 @@ test('a page sent alone while a version of its document is open is refused, 409 
     assert.equal((await s.sql`SELECT 1 FROM core.entity_identity WHERE project_id = ${w.projectId}`).length, 1);
 });
 
-test('each way of closing a version, decided from the admissions alone: every page of its list admitted, each counted once; a newer version admitted; a page sent alone that names it -- and a page sent alone after each is admitted', WAITS, async () => {
+test('each way an admission closes a version: every page of its list admitted, each counted once; a newer version admitted; a page sent alone that names it -- and a page sent alone after each is admitted', WAITS, async () => {
     // 1. Every page of its list admitted: a page sent twice, under two keys, counts once; a page of another list not at all.
     const w = await world();
     const A = hex(16);
