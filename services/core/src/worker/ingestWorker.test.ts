@@ -4517,6 +4517,31 @@ test('@lesson a later stage waits what its provider\'s answer said, whole, and i
     }
 });
 
+// The queue's row has one count for what the provider keeps a stage waiting for, and one for the masker: a quota met after an absence waits longer at once, an hour at the most, and
+// an absence after a quota too; neither lengthens the masker's pause, which frees its turns in seconds, after the stage has paid for its calls.
+// @lesson -- red with an absence counted as a busy masker's (ingestWorker.ts, failed): the masker, met busy once the provider is back, put the stage and its paid calls off for minutes.
+test('@lesson a quota\'s pauses and an absent provider\'s double on one count, the provider\'s, and a busy masker\'s on its own', WAITS, async (t) => {
+    await emptyQueue();
+    const met: Outcome[] = [{ fail: 'TEST' }, { fail: 'TEST' }, { fail: 'TEST' }, { defer: null }, { fail: 'TEST' }];
+    const masker = stagesMasker();
+    let busy = 1;
+    const w = await meeting(t, BRIEF_CALLER, () => met.shift(), { random: () => 0, masker: { ...masker, async derivedMask(request) {
+        if (busy === 0) return masker.derivedMask(request);
+        busy -= 1;
+        throw new MaskerRefused('masker_busy');
+    } } });
+    const waiting = await triedOnce(w, job(await project(), 4_825), 2);
+    const waits = [];
+    for (let at = 0; ; at += waits.at(-1)!, w.setNow(at), await endedFiring(t, w, waits.length + 2)) {
+        const row = await jobRow(waiting);
+        if (row.state !== 'queued') break;
+        waits.push(row.available_at.getTime() - T0 - at);
+    }
+    assert.deepEqual(waits, [500, 1_000, 2_000, 8 * INGEST_JOB_DEFERRAL_PAUSE_MS, 8_000, INGEST_JOB_RETRY_PAUSES_MS[0]], 'absent three times, its quota spent, absent again, then the masker busy');
+    const row = await jobRow(waiting);
+    assert.deepEqual([row.state, row.attempts, row.deferrals, row.busy_deferrals], ['succeeded', 1, 6, 1]);
+});
+
 // What the queue holds says nothing of a 500 but that it came: the provider's outage, which ends, or this text's own doing, which does not.
 // @lesson -- red with a 500 waited for as a refused connection is, and a text that always meets one tried for a week; red with its tries counted from the first, and a night of 500s failing
 // every document written in it (ingestWorker.ts, INGEST_JOB_DOUBTFUL_DEFERRALS); red with a counted try's pause a retry's, its last three tries spent in three seconds.
