@@ -308,6 +308,18 @@ test('@lesson every operation that takes GB-End-User declares end_user_not_found
     for (const operation of named) assert.ok((operation['x-gb-errors'] as string[]).includes('end_user_not_found'), operation.operationId as string);
 });
 
+// @lesson -- red with a filter's value said to be masked as a question is (operations/tools.ts, schemas/tools.ts): the masker asks it as the
+// rows that hold it write it, where they write it one way.
+test('@lesson how a tool\'s clear words are masked is said of its operation and of its payload alike: as a question\'s, and a filter\'s value as its rows write it of the tool that takes filters, and of no other', () => {
+    const { schemas } = describe(SURFACE).components as unknown as { readonly schemas: Readonly<Record<string, { readonly description?: string }>> };
+    const said = OPENED_TOOL_NAMES.map((name) => {
+        const operation = SURFACE.operations.find((o) => o.operationId === toolOperationId(name))!;
+        const words = [operation.description ?? '', schemas[operation['x-gb-sealed-payload']!.split('/').at(-1)!]?.description ?? ''];
+        return [name, words.every((text) => text.includes('a question')), words.filter((text) => text.includes("a filter's value, of a field or of a column, as its rows write it")).length] as const;
+    });
+    assert.deepEqual(said, OPENED_TOOL_NAMES.map((name) => [name, true, name === 'records' ? 2 : 0]));
+});
+
 // @lesson -- red with the job's fields bound below a list a read declares (packages/masker-wire/src/edge.ts, JOB_FIELDS_MAX_CHARACTERS): a
 // client's own fields, each once, refused for their length.
 test('@lesson the bound on `?fields=` holds every list a read that takes it declares, each field once and comma separated, and no more: the longest such list', () => {

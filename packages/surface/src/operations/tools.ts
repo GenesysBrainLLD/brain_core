@@ -1,13 +1,13 @@
 // The agent's tools opened to outside agents, one operation a tool of the table (packages/masker-wire/src/tools.ts): sealed on the
 // core as the search is, its call the tool's as the agent writes it but for the names and words written in clear, which the masker masks as
-// a question's; its reply masked and encrypted for the envelope's reply key. Each its SDKs' method, its CLI command `gb tools <tool>` and
+// a question's, a filter's value as its rows write it; its reply masked and encrypted for the envelope's reply key. Each its SDKs' method, its CLI command `gb tools <tool>` and
 // its local MCP tool `genesysbrain_<tool>`; never at the edge, which serves the search alone.
 
 import { OPENED_TOOLS, OPENED_TOOL_NAMES, toolComputes, toolOperationId, toolReadsCatalog, type OpenedToolName } from '../../../masker-wire/src/index.ts';
 import type { Operation } from '../model.ts';
 import { param } from '../parameters.ts';
 import { EncryptedReply, RenderedReply } from '../schemas/common.ts';
-import { ToolResult, toolPayloadId } from '../schemas/tools.ts';
+import { ToolResult, filtersAsRows, toolPayloadId } from '../schemas/tools.ts';
 import { ENVELOPE_CODES, sealed } from './content.ts';
 import { KEY_CONES_READ, REQUEST_PROOF_CODES, boundaryProblem, json, noStore, problems } from './shared.ts';
 
@@ -25,7 +25,7 @@ const inClear = (name: OpenedToolName): string => (toolComputes(name)
     : "asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app");
 
 const description = (name: OpenedToolName): string => 'Safe and repeatable within the envelope\'s life, though a POST. The call is sealed for the masker as a search\'s question is, '
-    + "op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against "
+    + `op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question${filtersAsRows(name)}, against `
     + "the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space "
     + 'and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found '
     + 'for the project\'s owner or an administrator, who read every Space the project holds, and for a key\'s own Space that is gone --, naming '

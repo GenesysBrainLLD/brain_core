@@ -83,6 +83,10 @@ function memberSchema(member: ToolMember): z.ZodType {
     return annotate(schema, { description: member.description, ...names });
 }
 
+/** What is said of a tool's filters beside its words, masked as a question's: nothing of a tool that takes none. */
+export const filtersAsRows = (name: OpenedToolName): string => (Object.values<ToolMember>(OPENED_TOOLS[name].members).some(({ kind }) => kind === 'filters')
+    ? ", a filter's value, of a field or of a column, as its rows write it" : '');
+
 /** A tool's payload's component id: its name in PascalCase, `Payload` after it, which names its envelope's operation. */
 export const toolPayloadId = (name: OpenedToolName): string => `${name.split('_').map((word) => word[0]!.toUpperCase() + word.slice(1)).join('')}Payload`;
 
@@ -94,7 +98,7 @@ export const TOOL_PAYLOADS: Readonly<Record<OpenedToolName, z.ZodType>> = Object
     };
     for (const [member, spec] of Object.entries(members)) shape[member] = spec.required === true ? memberSchema(spec) : memberSchema(spec).optional();
     return [name, component(toolPayloadId(name), annotate(z.strictObject(shape), {
-        description: `The payload in clear inside the envelope of ${name}, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's.`,
+        description: `The payload in clear inside the envelope of ${name}, read strictly by the masker: its Spaces, and the tool's call, its clear words masked as a question's${filtersAsRows(name)}.`,
     }))];
 })) as unknown as Record<OpenedToolName, z.ZodType>);
 
