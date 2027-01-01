@@ -25,6 +25,7 @@ import {
     maskBatches, rebuild, retypingOf, storable, textsOf, wellFormed, type GeneratingModel,
 } from './derived.ts';
 import { pastItsTime } from './derivedWrite.ts';
+import { otherWriting } from './keyName.ts';
 import { boundOn, dateOn, daterangeText, daysOf, periodOf, type Period } from './periods.ts';
 import { attribute, byTypeOf, modelAttribution, saidTogether, typedAttribution, type Attributed, type AttributionCounts, type Said, type ValueSubjects } from './subjects.ts';
 import { DerivedPastBounds, type DerivedResult, type DerivedSource, type DerivedWrite, type MaskDerived, type SourcePassage } from './types.ts';
@@ -700,6 +701,25 @@ function keyedOf(type: TypeContract, written: Readonly<Record<string, FieldValue
     const typePeriod = typePeriodOf(type, written, event, day);
     return { fields, typePeriod, unitKey: unitKeyOf(type, fields, typePeriod) };
 }
+
+/** A record a value of whose key has marks around it: its key as its answer writes it, and the record and the key it would have without them (keyName.ts). */
+export type Marked = { readonly record: Read; readonly written: UnitKey; readonly without: Read; readonly other: UnitKey };
+
+/** The records of a section's answers whose key has such values, each of a unit in both writings: what is looked for among the keys the project holds. */
+export function markedIn({ read }: Answered, day: string | null): Marked[] {
+    return read.flatMap((record) => {
+        const { type, generated } = record;
+        const names = new Set([...type.unitKey, ...(type.reference === null ? [] : [type.reference])]);
+        const bare = (value: FieldValue): FieldValue => (typeof value === 'string' ? otherWriting(value) ?? value : Array.isArray(value) ? value.map((one) => otherWriting(one) ?? one) : value);
+        const fields = Object.fromEntries(Object.entries(generated.fields).map(([name, value]) => [name, names.has(name) ? bare(value) : value]));
+        const [written, other] = [generated.fields, fields].map((of) => keyedOf(type, of, generated.event, day).unitKey);
+        if (!Array.isArray(written) || !Array.isArray(other) || jsonbText(Object.values(written[2])) === jsonbText(Object.values(other[2]))) return [];
+        return [{ record, written: written as unknown as UnitKey, without: { ...record, generated: { ...generated, fields } }, other: other as unknown as UnitKey }];
+    });
+}
+
+/** A section's answers with each record of `others` in the place of the one it is of. */
+export const inOtherWriting = (answered: Answered, others: ReadonlyMap<Read, Read>): Answered => ({ ...answered, read: answered.read.map((record) => others.get(record) ?? record) });
 
 const unionOf = (lists: readonly (readonly string[])[]): string[] => [...new Set(lists.flat())].sort(byCodePoint);
 

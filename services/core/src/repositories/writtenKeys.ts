@@ -2,14 +2,16 @@
 // which writes a key by them (services/masker/src/pipeline/recordKeys.ts). The project's rows, whoever reads them: a unit's key is one in
 // every Space, and no reader is handed one. Their distinct forms of words walked by memories_unit_words_idx, one probe each, then the rows of
 // those that hold an identity's tag, which that index reads as a place: WRITTEN_KEYS_BOUND of each, in the index's order, and one more, which
-// says that the walk, or the rows, were not told to the end. Read with the version, in no statement more.
+// says that the walk, or the rows, were not told to the end. Read with the version, in no statement more. And whether a type's rows hold
+// a key as a record would write it: what a document's record is keyed by where its text writes marks around a reference (keysHeld).
 
-import { and, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/pg-core';
 import { KEY_VALUES_MOST, type TypedKey } from '../../../../packages/masker-wire/src/index.ts';
+import type { Executor } from '../../../../packages/db/src/index.ts';
 import type { TypeContract } from '../catalog/typeContract.ts';
 import { IDENTITY_TAG_ANYWHERE } from '../schema/columns.ts';
-import { memories } from '../schema/index.ts';
+import { memories, recordTypes } from '../schema/index.ts';
 
 /** The forms of words of a type's keys that a write is told, and the rows of those that hold a tag: however many keys stand under a tag, one form. */
 export const WRITTEN_KEYS_BOUND = 2_048;
@@ -51,6 +53,23 @@ export function writtenKeys(type: string, bound = WRITTEN_KEYS_BOUND): SQL {
             'cut', CASE WHEN (SELECT pg_catalog.max(w.n) FROM w) > ${most} THEN 'words' WHEN (SELECT pg_catalog.count(*) FROM tagged) > ${most}
                 OR EXISTS (SELECT FROM w WHERE pg_catalog.jsonb_path_exists(w.key, ${A_PLACE})) THEN 'tags' END)
         FROM (SELECT w.key FROM w WHERE NOT ${holdsATag} UNION ALL SELECT tagged.key FROM tagged) AS k)`;
+}
+
+/** A unit's key as a record would have it, [its type's name, its participants, its fields' values], and the version of the type it is of. */
+export type KeyAsked = { readonly key: readonly [string, readonly string[], Readonly<Record<string, unknown>>]; readonly version: number };
+
+/**
+ * Of each key asked, whether a row of its type in the project writes its words so, each identity in them a place: whoever reads the row, since a unit's key is one in
+ * every Space, and the answer is handed to no reader. One statement, one probe of memories_unit_words_idx a key.
+ */
+export async function keysHeld(db: Executor, projectId: string, asked: readonly KeyAsked[]): Promise<readonly boolean[]> {
+    if (asked.length === 0) return [];
+    const wanted = sql`(SELECT a.n, a.of -> 'key' AS key, a.of ->> 'version' AS version FROM pg_catalog.jsonb_array_elements(${JSON.stringify(asked)}::pg_catalog.jsonb) WITH ORDINALITY AS a (of, n)) AS a`;
+    const rows = await db.select({
+        held: sql<boolean>`EXISTS (${db.select({ one: sql`1` }).from(memories).where(and(sql`${memories.projectId} = ${recordTypes.projectId}`, sql`${memories.typeId} = ${recordTypes.typeId}`,
+            isNotNull(memories.unitKey), sql`${unitWords(sql`${memories.unitKey}`)} = ${unitWords(sql`a.key`)}`))})`,
+    }).from(wanted).leftJoin(recordTypes, and(eq(recordTypes.projectId, projectId), sql`${recordTypes.typeName} = a.key ->> 0`, sql`${recordTypes.version} = a.version::pg_catalog.int4`)).orderBy(sql`a.n`);
+    return rows.map((row) => row.held);
 }
 
 const textsOf = (value: unknown): readonly string[] => (typeof value === 'string' ? [value] : Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []);

@@ -12,7 +12,7 @@ import type { DocumentBrief } from './brief.ts';
 import { MASKED_TEXT_RULES, byCodePoint, textsOf, type GeneratingModel } from './derived.ts';
 import type { Period } from './periods.ts';
 import {
-    CUT_CHARS, CUT_ROWS, MAX_RECORDS, PART_LIKELY, PART_RECORDS, RECORDS_CALLER, SECTION_CHARS, TYPES_AS_DATA, askForRecords, coverageOf, gather, leftBy, maskRecords,
+    CUT_CHARS, CUT_ROWS, MAX_RECORDS, PART_LIKELY, PART_RECORDS, RECORDS_CALLER, SECTION_CHARS, TYPES_AS_DATA, askForRecords, coverageOf, gather, inOtherWriting, leftBy, markedIn, maskRecords,
     sectionsOf, smallerThan, subjectsOf, typedRecordRead, unitKeyOctets, wholeOf, writtenOf, type Answered, type Asked, type CallInput, type Part, type PassageSaid, type RecordRow, type SectionRecords,
 } from './records.ts';
 import { recordChk, valueSubjectsOk } from './testing/checks.ts';
@@ -355,6 +355,38 @@ const TICKET: TypeContract = {
         { name: 'watchers', type: 'list', description: 'TEST who follows it', required: false }],
     unitKey: ['ticket_ref'], personalValues: [], period: null, succession: 'state', subject: [['ticket_ref']], reference: null, commonOrder: false,
 };
+
+// @lesson -- red with any value of the record so read (markedIn, `names`): the title loses the brackets its text gives it; red with the key of the record as its
+// answer writes it handed for both: the project is asked nothing of the app's LB-1042.
+test('@lesson a record whose key holds a reference with marks around it is offered in the other writing, its field and its key alike and nothing else of it; one with none, or of no unit, is not; and only those the project holds so are written so', async () => {
+    const text = `TEST The ticket [LB-1042], "(Gate)", follows LB-1041. ${TENANT} paid receipt (RC-7), on (2) terms.`;
+    const section = [passage(1, 1, text)];
+    const input = { section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: [TICKET, PAYMENT], documentId: DOCUMENT_ID, project: PROJECT };
+    const answered = await askForRecords(modelDouble({ passages: [], records: [
+        { ...record('test_ticket', { ticket_ref: '[LB-1042]', title: '"(Gate)"' }), passage: 1, evidence: 'The ticket [LB-1042], "(Gate)"' },
+        { ...record('test_ticket', { ticket_ref: 'LB-1041' }), passage: 1 },
+        { ...record('test_ticket', { title: '[LB-1042]' }), passage: 1 },
+        record('lease_payment', { payer: `(${TENANT})`, label: '(2)', receipt: '(RC-7).', note: '(RC-8)' }, { passage: 1 }),
+    ] }).model, input);
+    const marked = markedIn(answered, null);
+    assert.deepEqual(marked.map(({ record: of, written, other }) => [answered.read.indexOf(of), written, other]), [
+        [0, ['test_ticket', [], { ticket_ref: '[LB-1042]' }], ['test_ticket', [], { ticket_ref: 'LB-1042' }]],
+        [3, ['lease_payment', [TENANT], { payer: `(${TENANT})`, receipt: '(RC-7).' }], ['lease_payment', [TENANT], { payer: TENANT, receipt: 'RC-7' }]],
+    ]);
+    const { records } = await maskRecords(maskerDouble().maskDerived, input, inOtherWriting(answered, new Map(marked.map(({ record: of, without }) => [of, without]))));
+    assert.deepEqual([records[0]!.fields, records[0]!.unitKey, records[0]!.evidence, records[0]!.vectorText.split('\n').slice(1)],
+        [{ ticket_ref: 'LB-1042', title: '"(Gate)"' }, marked[0]!.other, 'The ticket [LB-1042], "(Gate)"', ['title: "(Gate)"', 'ticket_ref: LB-1042']]);
+    assert.deepEqual([records[3]!.fields, records[3]!.unitKey], [{ payer: TENANT, label: '(2)', receipt: 'RC-7', note: '(RC-8)' }, marked[1]!.other], 'the other fields as the text writes them');
+    const some = await maskRecords(maskerDouble().maskDerived, input, inOtherWriting(answered, new Map([[marked[1]!.record, marked[1]!.without]])));
+    assert.deepEqual(some.records.map((row) => row.fields.ticket_ref ?? row.fields.receipt ?? null), ['[LB-1042]', 'LB-1041', null, 'RC-7'], 'one the project does not hold, as its text writes it');
+    // A type keyed by a list: each of its values.
+    const watched = { ...TICKET, unitKey: ['watchers'], subject: [['watchers']] };
+    const [list] = markedIn(await askForRecords(modelDouble({ passages: [], records: [{ ...record('test_ticket', { watchers: ['[LB-1]', 'LB-2', '(a)'] }), passage: 1 }] }).model, { ...input, types: [watched] }), null);
+    assert.deepEqual(list!.other[2], { watchers: ['(a)', 'LB-1', 'LB-2'] });
+    const typed = typedRecordRead(TICKET, { ticket_ref: '[LB-1042]' }, [], null);
+    assert.ok('unitKey' in typed);
+    assert.deepEqual(typed.unitKey, ['test_ticket', [], { ticket_ref: '[LB-1042]' }], 'the control: a typed write\'s value is its writer\'s own');
+});
 
 // @lesson -- an event of 2020 in a statement of 2022 keeps its own period, never the document's nor the dates its passage's heading
 // names, and a role from 2019 to 2021 is no role in 2023. Red with an undated record given the first year its passage names: the

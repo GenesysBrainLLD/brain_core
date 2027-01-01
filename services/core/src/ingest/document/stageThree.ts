@@ -18,13 +18,14 @@ import {
     CatalogMoved, StageEpochStale, StageRefused, StageStoreFailure, readStageLaterSource, runStage, type StageJob, type TypeWriter,
 } from '../../repositories/documentStages.ts';
 import { readTypeMap } from '../../repositories/ingestJobs.ts';
+import { keysHeld } from '../../repositories/writtenKeys.ts';
 import { creatorClassOf } from '../../search/written.ts';
 import type { DocumentBrief } from './brief.ts';
 import { TypesCorrected, derivedFamily, derivedMasker, heldAsRead, namedOnly, withinSourceBudget, type MaskedDerivedWrite } from './derivedWrite.ts';
 import { daterangeText } from './periods.ts';
 import {
-    RECORDS_CALLER, RECORDS_WRITE_UNITS, TYPED_COUNTS, askForRecords, coverageOf, maskRecords, sectionsOf, sourceOfSection, subjectsOf, typedRows,
-    type PassageSaid, type RecordCounts, type RecordRow, type SectionInput, type SectionRecords, type TypedCount, type WriteUnits,
+    RECORDS_CALLER, RECORDS_WRITE_UNITS, TYPED_COUNTS, askForRecords, coverageOf, inOtherWriting, markedIn, maskRecords, sectionsOf, sourceOfSection, subjectsOf, typedRows, type Answered,
+    type Marked, type PassageSaid, type Read, type RecordCounts, type RecordRow, type SectionInput, type SectionRecords, type TypedCount, type WriteUnits,
 } from './records.ts';
 import { SCHEMA_CALLER, chooseTypes, joins, type SchemaCounts, type TypeRefusal } from './schemaStep.ts';
 import { PartTooLate, readSections, type Reading, type ToRead } from './sectionParts.ts';
@@ -279,19 +280,34 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 section, documentId: job.documentId, day,
                 ...(withBrief([...section]) ? { brief, briefWrite, briefEntries: source.briefEntries, briefPersonal, briefSubjects } : { brief: null, briefWrite: null }),
             });
+            // A record whose key has marks around a reference takes the writing without them where the project holds that one and not the record's own: looked
+            // for once every section has answered, in one statement for them all, and in none where no key has such marks.
+            const marked: Marked[] = [];
+            let others: Promise<ReadonlyMap<Read, Read>> | null = null;
+            const asHeld = async (): Promise<ReadonlyMap<Read, Read>> => {
+                const held = await keysHeld(ports.db, job.projectId, marked.flatMap(({ record, written, other }) => [written, other].map((key) => ({ key, version: record.type.version }))));
+                return new Map(marked.flatMap(({ record, without }, k) => (!held[2 * k]! && held[2 * k + 1]! ? [[record, without] as const] : [])));
+            };
+            const keyed = async (answered: Answered, answeredAll: Promise<void>): Promise<Answered> => {
+                const of = markedIn(answered, day);
+                if (of.length === 0) return answered;
+                marked.push(...of);
+                await answeredAll;
+                return inOtherWriting(answered, await (others ??= asHeld()));
+            };
             return readSections(asked, {
                 ask: async ({ of, ...call }, timeoutMs) => askForRecords(model, {
                     ...input(of.section), types: of.types, project: ports.project, timeoutMs, asked: { ...call, said: document.source === 'said' },
                 }),
                 // A write past the masker's bounds, or past its time, is cut smaller there (records.ts, maskedInChunks); any other refusal ends the attempt.
-                mask: async ({ at, section }, answered) => {
+                mask: async ({ at, section }, answered, answeredAll) => {
                     let chunk = 0;
                     try {
                         return await maskRecords((derived, from) => {
                             const family = derivedFamily(job.documentId, job.version, `records:${at}${label}:${chunk++}`);
                             return masking(() => (ended.now ? Promise.reject(new SectionsEnded()) : ports.leftMs(AFTER_MASKINGS) <= 0 ? Promise.reject(new PartTooLate())
                                 : masker(family, `${RECORDS_CALLER}${job.documentId}`, derived, from)));
-                        }, input(section), answered, units);
+                        }, input(section), await keyed(answered, answeredAll), units);
                     } catch (error) {
                         if (!(error instanceof PartTooLate)) ended.now = true;
                         throw error;
