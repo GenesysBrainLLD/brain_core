@@ -1234,6 +1234,16 @@ function ofItsWrite(refusal: GenesysBrainError, { open, own }: Tries, write: Wri
     return write === null && nextStep === refusal.nextStep ? refusal : new GenesysBrainError({ ...refusal, nextStep: nextStep ?? undefined, write } as GenesysBrainErrorInit);
 }
 
+/** Whether a refusal says that its write may have been made, with what it was sent under or, of one that takes no key, without. */
+const saysPerhapsMade = ({ write, nextStep }: GenesysBrainError): boolean => write !== null || saidInstead(nextStep, CLIENT_STEPS.perhaps_written, '') !== null;
+
+/**
+ * The refusal that ended a write made by more calls than one, after `before`, an earlier one's: where that one left the write perhaps made, this
+ * says so too, with what it was sent under. For who makes a call again by itself, as the CLI does once it signed in anew (apps/cli/src/againClient.ts).
+ */
+export const afterCall = (refusal: GenesysBrainError, before: GenesysBrainError): GenesysBrainError =>
+    (saysPerhapsMade(before) && !saysPerhapsMade(refusal) ? ofItsWrite(refusal, { open: true, own: true }, before.write) : refusal);
+
 /**
  * The pages of a document from where a stop left it: each numbered as the flow numbers it, the stopped page given its memory id and its
  * key, the pages before it left out, the pages after it as they were given.
